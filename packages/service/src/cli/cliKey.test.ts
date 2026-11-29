@@ -85,22 +85,17 @@ describe('keyHint and describeFailure', () => {
 });
 
 describe('readPatch', () => {
-  /** Replace stdin with a stream of `text`. */
-  const stdin = (text: string) =>
-    vi
-      .spyOn(process, 'stdin', 'get')
-      .mockReturnValue(
-        Readable.from([Buffer.from(text)]) as typeof process.stdin,
-      );
+  /** A stdin stream of `text`. */
+  const stdin = (text: string) => Readable.from([Buffer.from(text)]);
 
   it('reads a file, else stdin; empty input is {}', async () => {
-    await expect(readPatch(write('p.json', '{"a":1}'))).resolves.toEqual({
-      a: 1,
+    await expect(
+      readPatch(write('p.json', '{"a":1}'), stdin('{"ignored":1}')),
+    ).resolves.toEqual({ a: 1 });
+    await expect(readPatch(undefined, stdin('{"b":2}'))).resolves.toEqual({
+      b: 2,
     });
-    stdin('{"b":2}');
-    await expect(readPatch()).resolves.toEqual({ b: 2 });
-    stdin('  ');
-    await expect(readPatch()).resolves.toEqual({});
+    await expect(readPatch(undefined, stdin('  '))).resolves.toEqual({});
   });
 
   it('refuses anything but a JSON object', async () => {

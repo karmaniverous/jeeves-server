@@ -29,7 +29,7 @@ export const authSchema = z.object({
   /** Active authentication methods. Order determines priority. */
   modes: z
     .array(authModeSchema)
-    .min(1, { message: 'At least one auth mode is required' }),
+    .min(1, { error: 'At least one auth mode is required' }),
   /** Google OAuth config. Required if modes includes "google". */
   google: googleAuthSchema.optional(),
   /** Session cookie signing secret. Required if modes includes "google". */

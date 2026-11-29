@@ -4,7 +4,7 @@
     "url": "https://github.com/karmaniverous/jeeves-server/issues"
   },
   "dependencies": {
-    "@karmaniverous/jeeves": "^0.11.0",
+    "@karmaniverous/jeeves": "^0.12.0",
     "@karmaniverous/jeeves-server-core": "^0.5.0"
   },
   "description": "Typed TypeScript client for the jeeves-server HTTP API: browse, read, write, share, export and every other route, from the server's endpoint catalog. Browser-safe.",
@@ -12,12 +12,12 @@
     "@dotenvx/dotenvx": "^2.38.2",
     "@rollup/plugin-node-resolve": "^16.0.3",
     "@rollup/plugin-typescript": "^12.3.1",
-    "@vitest/coverage-v8": "^5.1.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "cross-env": "^10.1.0",
-    "release-it": "^21.1.2",
-    "rollup": "^4.68.3",
+    "release-it": "^21.1.3",
+    "rollup": "^4.69.0",
     "tslib": "^2.9.1",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=24.22.2"
