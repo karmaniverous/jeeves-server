@@ -437,7 +437,7 @@ Export a Mermaid diagram file as SVG, PNG or PDF.
 | Field | In | Type | Description |
 | --- | --- | --- | --- |
 | `*` | path | `string` | Browse path (e.g. "<drive>/path/to/file.md") |
-| `format` | query | `string` (optional) | svg (default), png or pdf. |
+| `format` | query | `string` (optional) | svg (default), png or pdf; any other format answers 400 SERVER_EXPORT_UNSUPPORTED. |
 
 Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see [Share credentials](#share-credentials).
 
@@ -447,7 +447,7 @@ Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see
 
 `GET /api/plantuml-export/*`
 
-Export a PlantUML diagram file in one of the formats the configured renderers support (SVG, PNG, PDF, EPS).
+Export a PlantUML diagram file as SVG or PNG, or with a local PlantUML jar also PDF or EPS.
 
 **Access:** `content`: an identity, or a share credential for the path; the path itself must be in scope.
 
@@ -456,7 +456,7 @@ Export a PlantUML diagram file in one of the formats the configured renderers su
 | Field | In | Type | Description |
 | --- | --- | --- | --- |
 | `*` | path | `string` | Browse path (e.g. "<drive>/path/to/file.md") |
-| `format` | query | `string` (optional) | svg (default), or another format the renderers support (png, pdf, eps). |
+| `format` | query | `string` (optional) | svg (default) or png; pdf and eps too with a local PlantUML jar. A format this host cannot produce answers 400 SERVER_EXPORT_UNSUPPORTED; linkInfo lists the formats it can. |
 
 Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see [Share credentials](#share-credentials).
 

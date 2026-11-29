@@ -42,7 +42,10 @@ vi.mock('../../services/watcherRender.js', () => ({
 }));
 
 const getOrRenderDiagram = vi.fn();
+const diagramKey = vi.fn((type: string) => `key:${type}`);
 vi.mock('../../services/diagramCache.js', () => ({
+  diagramKey: (type: string, ...rest: unknown[]): unknown =>
+    diagramKey(type, ...(rest as [])),
   getOrRenderDiagram: (...a: unknown[]): unknown => getOrRenderDiagram(...a),
 }));
 vi.mock('../../services/mermaid.js', () => ({
@@ -82,9 +85,8 @@ describe('GET /api/file/*', () => {
     // Invoke the render callback so the per-type renderer choice is observable.
     getOrRenderDiagram
       .mockReset()
-      .mockImplementation((_t: string, _c: string, render: () => string) =>
-        render(),
-      );
+      .mockImplementation((_key: string, render: () => string) => render());
+    diagramKey.mockClear();
     app = await buildApp('insider');
   });
 
@@ -144,7 +146,9 @@ describe('GET /api/file/*', () => {
     write(name, 'graph');
     const { body } = await get(`/api/file/j/${name}`);
     expect(body).toMatchObject({ type, content: 'graph', html });
-    expect(getOrRenderDiagram.mock.calls[0][0]).toBe(type);
+    // Cached under the file's folder too, for PlantUML includes (#287).
+    expect(getOrRenderDiagram.mock.calls[0][0]).toBe(`key:${type}`);
+    expect(diagramKey.mock.calls[0]).toEqual([type, 'graph', tmpDir]);
   });
 
   it('returns raw diagrams without rendering', async () => {

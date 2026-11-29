@@ -50,26 +50,33 @@ describe('getDownloadItems', () => {
     ]);
   });
 
-  it('offers diagram exports for Mermaid and PlantUML sources', () => {
-    const names = (fileName: string, type: string) =>
-      getDownloadItems('r/x', { fileName, type }, false, false).map((i) => [
-        i.label,
-        i.request,
-        i.filename,
-      ]);
-    expect(names('d.mmd', 'mermaid')).toEqual([
+  it("offers a diagram's exports in exactly the formats link-info lists (#283)", () => {
+    const names = (fileName: string, type: string, formats?: string[]) =>
+      getDownloadItems('r/x', { fileName, type }, false, false, formats).map(
+        (i) => [i.label, i.request, i.filename],
+      );
+    expect(names('d.mmd', 'mermaid', ['svg', 'png', 'pdf'])).toEqual([
       ['Raw', { entry: 'raw' }, 'd.mmd'],
       ['SVG', { entry: 'exportMermaid', format: 'svg' }, 'd.svg'],
       ['PNG', { entry: 'exportMermaid', format: 'png' }, 'd.png'],
       ['PDF', { entry: 'exportMermaid', format: 'pdf' }, 'd.pdf'],
     ]);
-    expect(names('d.pu', '.pu').map(([label]) => label)).toEqual([
-      'Raw',
-      'SVG',
-      'PNG',
-      'PDF',
-      'EPS',
+    // A host without the PlantUML jar: no PDF or EPS.
+    expect(names('d.pu', '.pu', ['svg', 'png'])).toEqual([
+      ['Raw', { entry: 'raw' }, 'd.pu'],
+      ['SVG', { entry: 'exportPlantUml', format: 'svg' }, 'd.svg'],
+      ['PNG', { entry: 'exportPlantUml', format: 'png' }, 'd.png'],
     ]);
+    // Until link-info answers: Raw only.
+    expect(names('d.puml', 'plantuml')).toEqual([
+      ['Raw', { entry: 'raw' }, 'd.puml'],
+    ]);
+  });
+
+  it('ignores diagram formats for other files', () => {
+    expect(
+      getDownloadItems('r/a.md', md, false, true, ['svg']).map((i) => i.label),
+    ).toEqual(['Raw', 'PDF', 'DOCX']);
   });
 });
 

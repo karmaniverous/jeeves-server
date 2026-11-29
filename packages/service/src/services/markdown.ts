@@ -89,12 +89,33 @@ function slugify(str: string): string {
     .replace(/^-|-$/g, '');
 }
 
+/** Options of {@link parseMarkdown}. */
+export interface ParseMarkdownOptions {
+  /** Turn filesystem paths in the text into browse links. */
+  linkWindowsPaths?: boolean;
+  /** URL folder relative image sources resolve against. */
+  basePath?: string;
+  /** Filesystem folder of the document: embedded PlantUML resolves relative `!include` there (#287). */
+  contextDir?: string;
+}
+
+/**
+ * Rendered `html_block` with the block's source-map attributes injected
+ * into its leading opening tag. A block that doesn't start with an
+ * opening tag (a closing tag, a comment, a declaration) is left exactly
+ * as written, unmapped: wrapping it in an element would let its closing
+ * tags close the wrapper instead, or leave an empty element behind (#324).
+ */
+function htmlBlockWithSourceMap(content: string, attrs: string): string {
+  return content.replace(/^(\s*<[a-zA-Z][^\s/>]*)/, `$1${attrs}`);
+}
+
 /**
  * Parse markdown to HTML with heading extraction
  */
 export function parseMarkdown(
   markdown: string,
-  options: { linkWindowsPaths?: boolean; basePath?: string } = {},
+  options: ParseMarkdownOptions = {},
 ): { html: string; headings: Heading[] } {
   // Front matter is shown as YAML (less the `jeeves` namespace); source
   // mapping counts lines of the original text, so offset by its block.
@@ -150,11 +171,19 @@ export function parseMarkdown(
 
     // Diagram code blocks → register for async rendering
     if (lang === 'mermaid') {
-      const placeholder = registerDiagram('mermaid', content);
+      const placeholder = registerDiagram(
+        'mermaid',
+        content,
+        options.contextDir,
+      );
       return placeholder.replace('<div ', `<div${sourceAttrs} `);
     }
     if (lang === 'plantuml' || lang === 'puml') {
-      const placeholder = registerDiagram('plantuml', content);
+      const placeholder = registerDiagram(
+        'plantuml',
+        content,
+        options.contextDir,
+      );
       return placeholder.replace('<div ', `<div${sourceAttrs} `);
     }
 
@@ -170,7 +199,7 @@ export function parseMarkdown(
   // Custom html_block renderer to preserve source mapping.
   // markdown-it's default html_block renderer emits token.content verbatim,
   // ignoring attrs set by the source_map core rule. Inject attributes into the
-  // first HTML tag to avoid an extra wrapper <div> that could break CSS selectors.
+  // leading opening tag; never wrap the block (#324).
   md.renderer.rules.html_block = (tokens, idx) => {
     const token = tokens[idx];
     const sourceStart = token.attrGet('data-source-start');
@@ -178,14 +207,7 @@ export function parseMarkdown(
     if (!sourceStart || !sourceEnd) return token.content;
 
     const attrs = ` data-source-start="${String(sourceStart)}" data-source-end="${String(sourceEnd)}"`;
-    // Inject into the first opening HTML tag (allow leading whitespace)
-    const injected = token.content.replace(
-      /^(\s*<[a-zA-Z][^\s/>]*)/,
-      `$1${attrs}`,
-    );
-    // If injection succeeded (content changed), use it; otherwise wrap as fallback
-    if (injected !== token.content) return injected;
-    return `<div${attrs}>${token.content}</div>\n`;
+    return htmlBlockWithSourceMap(token.content, attrs);
   };
 
   // Custom image renderer for src rewriting

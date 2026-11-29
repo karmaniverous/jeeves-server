@@ -137,8 +137,14 @@ export function sourceRangeOf(el: Element): SourceRange {
   };
 }
 
-/** The cell edit of a table cell: its row's source line and column. */
-function cellEdit(el: Element): BlockEdit | null {
+/** A table cell's place in the source: its row's line and its column. */
+interface CellPosition {
+  line: number;
+  col: number;
+}
+
+/** Where a table cell's text is in the source, or `null` when unmapped. */
+function cellPosition(el: Element): CellPosition | null {
   const row = el.closest('tr');
   const table = el.closest('table');
   if (!row || !table) return null;
@@ -157,17 +163,45 @@ function cellEdit(el: Element): BlockEdit | null {
     rowLine = tableStart + 2 + rowIndex;
   }
 
-  const cells = Array.from(row.children);
-  const col = cells.indexOf(el);
+  return { line: rowLine, col: Array.from(row.children).indexOf(el) };
+}
+
+/**
+ * A table row's cell texts as written in the source, trimmed: split on
+ * unescaped pipes (an escaped `\|` stays in its cell), without the empty
+ * edges a leading or trailing pipe leaves.
+ *
+ * @param line - The row's source line.
+ * @returns Its cells.
+ */
+function rowCells(line: string): string[] {
+  const cells = line.split(/(?<!\\)\|/);
+  const trimmed = line.trim();
+  const start = trimmed.startsWith('|') ? 1 : 0;
+  const end = trimmed.endsWith('|') ? cells.length - 1 : cells.length;
+  return cells.slice(start, end).map((cell) => cell.trim());
+}
+
+/** The cell edit of a table cell: its row's source line and column. */
+function cellEdit(el: Element): BlockEdit | null {
+  const position = cellPosition(el);
+  if (!position) return null;
   return {
     label: 'cell',
     mode: {
       kind: 'edit-cell',
-      line: rowLine,
-      col,
+      ...position,
       content: el.textContent?.trim() ?? '',
     },
   };
+}
+
+/** A table cell's source text, or `null` when unmapped or empty. */
+function cellSource(el: Element, rawContent: string): string | null {
+  const position = cellPosition(el);
+  if (!position) return null;
+  const line = rawContent.split(/\r?\n/)[position.line - 1];
+  return (line && rowCells(line)[position.col]) || null;
 }
 
 /**
@@ -231,15 +265,15 @@ export function insertFor(
 }
 
 /**
- * The text the Copy control copies: a cell's text, else the element's source
- * lines. `null` when there is nothing to copy (an empty cell, an unmapped
- * element).
+ * The text the Copy control copies: a cell's source text (its Markdown, as
+ * for a block, #294), else the element's source lines. `null` when there is
+ * nothing to copy (an empty cell, an unmapped element).
  *
  * @param el - The hovered element.
  * @param rawContent - The file's source.
  */
 export function copyTextOf(el: Element, rawContent: string): string | null {
-  if (isCell(el)) return el.textContent?.trim() || null;
+  if (isCell(el)) return cellSource(el, rawContent);
   const { startLine, endLine } = sourceRangeOf(el);
   if (!startLine || !endLine) return null;
   return extractSourceLines(rawContent, startLine, endLine);

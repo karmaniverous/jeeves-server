@@ -1,17 +1,29 @@
 /**
  * Embedded diagram support for Mermaid and PlantUML code blocks in markdown.
  *
- * Strategy: parseMarkdown() calls registerDiagram() which stores the source
- * and returns a placeholder div. The client lazily fetches rendered SVGs
- * via GET /api/diagram/:type/:hash.svg, which renders on-demand and caches.
+ * Strategy: parseMarkdown() calls registerDiagram() which records the
+ * source in the diagram registry and returns a placeholder div. The client
+ * lazily fetches rendered SVGs via GET /api/diagram/:type/:hash.svg, which
+ * renders on-demand and caches.
+ *
+ * PlantUML that reads other files resolves relative paths against the
+ * folder of the document it is embedded in (#287); that folder is part of
+ * its hash, so the same source in two folders never shares a render.
  *
  * For PDF/DOCX export (server-side rendering), renderEmbeddedDiagrams()
- * replaces placeholders with inline SVGs synchronously.
+ * replaces placeholders with inline SVGs.
  */
 
-import crypto from 'node:crypto';
-
-import { getOrRenderDiagram } from './diagramCache.js';
+import {
+  diagramKey,
+  getOrRenderDiagram,
+  includeDirOf,
+} from './diagramCache.js';
+import {
+  type DiagramSource,
+  recallDiagramSource,
+  rememberDiagramSource,
+} from './diagramRegistry.js';
 import { renderMermaidFromSource } from './mermaid.js';
 import { renderPlantUmlFromSource } from './plantuml.js';
 
@@ -19,52 +31,22 @@ import { renderPlantUmlFromSource } from './plantuml.js';
 const PLACEHOLDER_RE = /<!--DIAGRAM:(mermaid|plantuml):([a-f0-9]{64})-->/g;
 
 /**
- * In-flight diagram sources, keyed by content hash.
- * Entries are cleaned up after a TTL to prevent unbounded growth.
- */
-const diagramSources = new Map<string, { source: string; createdAt: number }>();
-
-/** TTL for source map entries (10 minutes) */
-const SOURCE_TTL_MS = 10 * 60 * 1000;
-
-/** Periodic cleanup interval */
-let cleanupInterval: ReturnType<typeof setInterval> | null = null;
-
-function startCleanup(): void {
-  if (cleanupInterval) return;
-  cleanupInterval = setInterval(() => {
-    const now = Date.now();
-    for (const [hash, entry] of diagramSources) {
-      if (now - entry.createdAt > SOURCE_TTL_MS) {
-        diagramSources.delete(hash);
-      }
-    }
-  }, 60_000);
-  // Don't keep process alive just for cleanup
-  cleanupInterval.unref();
-}
-
-/**
- * Compute content hash matching the cache key format.
- */
-function diagramHash(type: string, source: string): string {
-  return crypto.createHash('sha256').update(`${type}\0${source}`).digest('hex');
-}
-
-/**
  * Register a diagram source and return a placeholder HTML div.
  * Called synchronously from the marked renderer.
+ *
+ * @param type - The engine.
+ * @param source - The diagram source.
+ * @param contextDir - The folder of the document it is embedded in.
+ * @returns The placeholder.
  */
 export function registerDiagram(
   type: 'mermaid' | 'plantuml',
   source: string,
+  contextDir?: string,
 ): string {
-  const hash = diagramHash(type, source);
-  diagramSources.set(hash, {
-    source,
-    createdAt: Date.now(),
-  });
-  startCleanup();
+  const includeDir = includeDirOf(type, source, contextDir);
+  const hash = diagramKey(type, source, includeDir);
+  rememberDiagramSource(hash, { source, contextDir: includeDir });
 
   // Emit a client-side placeholder that the LazyDiagram component will hydrate
   return `<div class="embedded-diagram-lazy" data-diagram-type="${type}" data-diagram-hash="${hash}"><!--DIAGRAM:${type}:${hash}--></div>\n`;
@@ -73,28 +55,35 @@ export function registerDiagram(
 /**
  * Look up a registered diagram source by hash.
  * Used by the /api/diagram endpoint for on-demand rendering.
+ *
+ * @param hash - The diagram's hash.
+ * @returns The source and include folder, or null when unknown or expired.
  */
-export function getDiagramSource(
-  hash: string,
-): { type: string; source: string } | null {
-  const entry = diagramSources.get(hash);
-  if (!entry) return null;
-  return { type: '', source: entry.source };
+export function getDiagramSource(hash: string): DiagramSource | null {
+  return recallDiagramSource(hash);
 }
 
 /**
  * Render a diagram to SVG (with cache). Used by the /api/diagram endpoint.
+ *
+ * @param type - The engine.
+ * @param entry - The registered source and include folder.
+ * @returns The SVG, or null when the render failed.
  */
 export async function renderDiagramToSvg(
   type: string,
-  source: string,
+  { source, contextDir }: DiagramSource,
 ): Promise<string | null> {
   try {
-    return await getOrRenderDiagram(type, source, () => {
-      if (type === 'mermaid') return renderMermaidFromSource(source);
-      if (type === 'plantuml') return renderPlantUmlFromSource(source);
-      return null;
-    });
+    return await getOrRenderDiagram(
+      diagramKey(type, source, contextDir),
+      () => {
+        if (type === 'mermaid') return renderMermaidFromSource(source);
+        if (type === 'plantuml')
+          return renderPlantUmlFromSource(source, contextDir);
+        return null;
+      },
+    );
   } catch (err) {
     console.error(
       `[embeddedDiagrams] ${type} render failed:`,
@@ -115,18 +104,16 @@ export async function renderEmbeddedDiagrams(html: string): Promise<string> {
   let result = html;
   for (const match of matches) {
     const [placeholder, type, hash] = match;
-    const entry = diagramSources.get(hash);
-    if (!entry) continue;
-    const source = entry.source;
-    if (!source) continue;
+    const entry = recallDiagramSource(hash);
+    if (!entry?.source) continue;
 
-    const svg = await renderDiagramToSvg(type, source);
+    const svg = await renderDiagramToSvg(type, entry);
 
     if (svg) {
       const wrapped = `<div class="embedded-diagram-rendered" data-type="${type}">${svg}</div>`;
       result = result.replace(placeholder, wrapped);
     } else {
-      const escaped = escapeHtml(source);
+      const escaped = escapeHtml(entry.source);
       const errorBlock = `<div class="embedded-diagram-error" data-type="${type}"><div class="diagram-error-label">${type} render failed</div><pre class="hljs"><code>${escaped}</code></pre></div>`;
       result = result.replace(placeholder, errorBlock);
     }

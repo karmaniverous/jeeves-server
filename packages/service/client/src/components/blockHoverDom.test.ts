@@ -159,7 +159,24 @@ describe('blockHoverDom', () => {
     ).toBeNull();
   });
 
-  it("copies a cell's text or a block's source; nothing when empty or unmapped", () => {
+  it("#294: copies a table cell's Markdown source, not its rendered text", () => {
+    const host = html(`<table data-source-start="1" data-source-end="3">
+  <thead><tr><th>K</th><th>V</th></tr></thead>
+  <tbody><tr><td>a</td><td><strong>b</strong> | <a href="/x">c</a></td></tr></tbody>
+</table>`);
+    const source = 'K | V\n--- | ---\n`a` | **b** \\| [c](/x)';
+    const [first, second] = Array.from(host.querySelectorAll('td'));
+    expect(copyTextOf(first!, source)).toBe('`a`');
+    expect(copyTextOf(second!, source)).toBe('**b** \\| [c](/x)');
+    expect(copyTextOf(host.querySelector('th')!, source)).toBe('K');
+  });
+
+  it('copies nothing for a cell whose table maps past the source', () => {
+    const host = html(TABLE);
+    expect(copyTextOf(host.querySelector('td')!, 'l1')).toBeNull();
+  });
+
+  it("copies a cell's source or a block's source; nothing when empty or unmapped", () => {
     const host = html(
       `${TABLE}<p data-source-start="1" data-source-end="1">p</p><div>u</div>`,
     );

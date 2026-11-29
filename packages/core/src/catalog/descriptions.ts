@@ -32,7 +32,7 @@ export const ENTRY_DESCRIPTIONS = {
   exportCacheClear: 'Clear the export and diagram caches for a given path.',
   exportMermaid: 'Export a Mermaid diagram file as SVG, PNG or PDF.',
   exportPlantUml:
-    'Export a PlantUML diagram file in one of the formats the configured renderers support (SVG, PNG, PDF, EPS).',
+    'Export a PlantUML diagram file as SVG or PNG, or with a local PlantUML jar also PDF or EPS.',
   linkInfo:
     'Query available link types for a path (exists, page URL, raw URL, export links for PDF/DOCX/SVG/PNG).',
   diagram:

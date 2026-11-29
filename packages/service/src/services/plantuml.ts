@@ -1,11 +1,15 @@
 /**
  * PlantUML rendering with fallback pipeline:
- * 1. Local Java jar (if configured) — supports !include directives
+ * 1. Local Java jar (if configured): supports `!include` directives,
+ *    resolved against the source file's folder, or for source text (an
+ *    embedded diagram) against the folder of the document it came from
+ *    (#287)
  * 2. Configured PlantUML servers (in order)
- * 3. Public community server (always last resort)
+ *
+ * Which formats each path produces is in `exportFormats.ts`.
  */
 
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -14,10 +18,30 @@ import plantumlEncoder from 'plantuml-encoder';
 
 import { getConfig } from '../config/index.js';
 
+/** How long one jar render may take. */
+const JAR_TIMEOUT_MS = 60_000;
+
+/** Largest render the jar may write to stdout (`-pipe`). */
+const PIPE_MAX_BYTES = 64 * 1024 * 1024;
+
+/** The jar's `stderr`, when a failed child process carries one. */
+function stderrOf(err: unknown): string | null {
+  return err && typeof err === 'object' && 'stderr' in err
+    ? String(err.stderr)
+    : null;
+}
+
+/** Log a jar render that ended with an error. */
+function logJarError(level: 'warn' | 'error', summary: string, err: unknown) {
+  console[level](`[PlantUML jar] ${summary}`);
+  const stderr = stderrOf(err);
+  if (stderr) console[level]('[PlantUML jar] stderr:', stderr);
+}
+
 /**
- * Try rendering via local PlantUML jar.
- * Output goes to a temp directory to avoid writing in the source tree.
- * Returns the output buffer, or null on failure.
+ * Try rendering a file via local PlantUML jar, with the file's folder as
+ * working directory. Output goes to a temp directory to avoid writing in
+ * the source tree. Returns the output buffer, or null on failure.
  */
 function renderViaJar(filePath: string, format: string): Buffer | null {
   const { plantuml } = getConfig();
@@ -34,7 +58,7 @@ function renderViaJar(filePath: string, format: string): Buffer | null {
     // UNSECURE profile allows remote !include directives (e.g. AWS PuML from GitHub)
     execSync(
       `"${java}" -DPLANTUML_SECURITY_PROFILE=UNSECURE -jar "${plantuml.jarPath}" -t${format} -o "${tmpDir}" "${filePath}"`,
-      { timeout: 60_000, stdio: 'pipe', cwd: dir },
+      { timeout: JAR_TIMEOUT_MS, stdio: 'pipe', cwd: dir },
     );
     if (!fs.existsSync(outFile)) return null;
     const buffer = fs.readFileSync(outFile);
@@ -43,16 +67,10 @@ function renderViaJar(filePath: string, format: string): Buffer | null {
     // PlantUML may produce output even on non-zero exit (e.g. partial render with warnings).
     // Check for output before giving up.
     if (fs.existsSync(outFile)) {
-      console.warn('[PlantUML jar] render completed with warnings');
-      if (err && typeof err === 'object' && 'stderr' in err) {
-        console.warn('[PlantUML jar] stderr:', String(err.stderr));
-      }
+      logJarError('warn', 'render completed with warnings', err);
       return fs.readFileSync(outFile);
     }
-    console.error('[PlantUML jar] render failed:', (err as Error).message);
-    if (err && typeof err === 'object' && 'stderr' in err) {
-      console.error('[PlantUML jar] stderr:', String(err.stderr));
-    }
+    logJarError('error', `render failed: ${(err as Error).message}`, err);
     return null;
   } finally {
     // Clean up temp dir
@@ -61,6 +79,51 @@ function renderViaJar(filePath: string, format: string): Buffer | null {
     } catch {
       /* ignore */
     }
+  }
+}
+
+/**
+ * Try rendering source text via the local PlantUML jar (`-pipe`: source on
+ * stdin, render on stdout), with `cwd` as working directory, so relative
+ * `!include` resolves there (#287). Returns the output, or null on failure.
+ */
+function renderSourceViaJar(
+  source: string,
+  format: string,
+  cwd: string,
+): Buffer | null {
+  const { plantuml } = getConfig();
+  if (!plantuml.jarPath) return null;
+
+  try {
+    const out = execFileSync(
+      plantuml.javaPath ?? 'java',
+      [
+        // UNSECURE profile allows remote !include directives, as for files.
+        '-DPLANTUML_SECURITY_PROFILE=UNSECURE',
+        '-jar',
+        plantuml.jarPath,
+        '-pipe',
+        `-t${format}`,
+      ],
+      {
+        input: source,
+        cwd,
+        timeout: JAR_TIMEOUT_MS,
+        stdio: 'pipe',
+        maxBuffer: PIPE_MAX_BYTES,
+      },
+    );
+    return out.length > 0 ? out : null;
+  } catch (err) {
+    // As for files: a render with errors still writes its output.
+    const out = (err as { stdout?: Buffer }).stdout;
+    if (out && out.length > 0) {
+      logJarError('warn', 'render completed with warnings', err);
+      return out;
+    }
+    logJarError('error', `render failed: ${(err as Error).message}`, err);
+    return null;
   }
 }
 
@@ -85,6 +148,21 @@ async function renderViaServer(
 }
 
 /**
+ * Try the configured PlantUML servers in order.
+ * Returns the first render and the server that produced it, or null.
+ */
+async function renderViaServers(
+  source: string,
+  format: string,
+): Promise<{ buffer: Buffer; method: string } | null> {
+  for (const server of getConfig().plantuml.servers) {
+    const buffer = await renderViaServer(source, format, server);
+    if (buffer) return { buffer, method: server };
+  }
+  return null;
+}
+
+/**
  * Render a PlantUML file with the full fallback pipeline.
  * Returns \{ buffer, method \} or null if all methods fail.
  */
@@ -97,37 +175,28 @@ export async function renderPlantUml(
   if (jarResult) return { buffer: jarResult, method: 'jar' };
 
   // 2. Try configured servers in order
-  const { plantuml } = getConfig();
-  const source = fs.readFileSync(filePath, 'utf8');
-
-  for (const server of plantuml.servers) {
-    const serverResult = await renderViaServer(source, format, server);
-    if (serverResult) return { buffer: serverResult, method: server };
-  }
-
-  return null;
+  return renderViaServers(fs.readFileSync(filePath, 'utf8'), format);
 }
 
 /**
- * Render PlantUML source string to SVG.
- * Writes to a temp file, renders via the full pipeline, cleans up.
+ * Render PlantUML source text (an embedded diagram) to SVG with the full
+ * pipeline. The jar runs in `contextDir`, the folder of the document the
+ * source came from, so relative `!include` resolves there (#287); without
+ * one (or when it no longer exists), in the OS temp dir.
+ *
+ * @param source - The diagram source.
+ * @param contextDir - The folder relative paths resolve against.
+ * @returns The SVG, or null if every renderer failed.
  */
 export async function renderPlantUmlFromSource(
   source: string,
+  contextDir?: string,
 ): Promise<string | null> {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'puml-src-'));
-  const inFile = path.join(tmpDir, 'diagram.puml');
-
-  try {
-    fs.writeFileSync(inFile, source, 'utf8');
-    return await renderPlantUmlSvg(inFile);
-  } finally {
-    try {
-      fs.rmSync(tmpDir, { recursive: true, force: true });
-    } catch {
-      /* ignore */
-    }
-  }
+  const cwd =
+    contextDir && fs.existsSync(contextDir) ? contextDir : os.tmpdir();
+  const jarResult = renderSourceViaJar(source, 'svg', cwd);
+  const buffer = jarResult ?? (await renderViaServers(source, 'svg'))?.buffer;
+  return buffer ? buffer.toString('utf8') : null;
 }
 
 /**
@@ -150,17 +219,4 @@ export async function renderPlantUmlToBuffer(
 ): Promise<Buffer | null> {
   const result = await renderPlantUml(filePath, format);
   return result?.buffer ?? null;
-}
-
-/**
- * Get all export formats supported by PlantUML.
- */
-export function getPlantUmlFormats(): string[] {
-  // PlantUML jar supports all these; server supports svg/png/txt
-  const { plantuml } = getConfig();
-  if (plantuml.jarPath) {
-    return ['svg', 'png', 'pdf', 'eps'];
-  }
-  // Server-only: limited formats
-  return ['svg', 'png'];
 }

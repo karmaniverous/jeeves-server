@@ -169,6 +169,8 @@ Mermaid CLI is bundled as a direct dependency (`@mermaid-js/mermaid-cli`) — no
 GET /api/mermaid-export/<path>?format=svg|png|pdf
 ```
 
+Without `format` the export is SVG; any other format answers **400** `SERVER_EXPORT_UNSUPPORTED`, naming the formats it supports.
+
 ## PlantUML Export
 
 PlantUML files (`.puml`, `.pu`, `.plantuml`) can be exported as SVG, PNG, PDF, or EPS.
@@ -204,15 +206,19 @@ If `plantuml` is omitted entirely, only the public community server is used.
 | PDF    | ✅  | ❌     |
 | EPS    | ✅  | ❌     |
 
+What a host offers depends on whether `jarPath` is set: `GET /api/link-info/*`, `/status` and the web download menu list only the formats it can produce.
+
 ### Export endpoint
 
 ```
 GET /api/plantuml-export/<path>?format=svg|png|pdf|eps
 ```
 
+Without `format` the export is SVG. A format this host can't produce (`pdf` or `eps` without a jar, or anything unknown) answers **400** `SERVER_EXPORT_UNSUPPORTED`, naming the formats it supports.
+
 ### `!include` support
 
-Only the **local jar** method resolves `!include` directives. If your diagrams reference shared PlantUML libraries (e.g., AWS icons, company style files), you must configure `jarPath`. The jar runs with `cwd` set to the diagram's parent directory, so relative includes resolve naturally.
+Only the **local jar** method resolves `!include` directives. If your diagrams reference shared PlantUML libraries (e.g., AWS icons, company style files), you must configure `jarPath`. The jar runs with `cwd` set to the diagram's parent directory, so relative includes resolve naturally. The same holds for PlantUML embedded in a Markdown document: relative includes resolve against the document's folder.
 
 ## Embedded Diagrams in Markdown
 
@@ -239,7 +245,9 @@ Bob --> Alice: Hi!
 Diagram blocks are detected during markdown parsing, replaced with placeholders, and rendered server-side after HTML generation:
 
 - **Mermaid** — rendered via Mermaid CLI (`mmdc`) to SVG
-- **PlantUML** — rendered via the same fallback pipeline as `.puml` files (jar → servers → community)
+- **PlantUML** — rendered via the same fallback pipeline as `.puml` files (jar → servers → community), with the jar running in the document's folder so relative `!include` resolves there
+
+Each rendered diagram is cached by its source, plus the document's folder for PlantUML that reads other files (`!include`, `!import`, `%load_json`), so the same source in two folders never shares a render. The server keeps each diagram's source with the diagram cache for 30 days after the document was last rendered, so a page left open keeps loading its diagrams across a server restart.
 
 If rendering fails, the source code is displayed with a small error label.
 
@@ -260,7 +268,7 @@ Embedded diagrams appear in PDF and DOCX exports as rendered SVGs — what you s
 
 ## Directory Archive Export
 
-Directories can be downloaded as ZIP or tar archives. The download dropdown in the header shows both options when viewing a directory.
+Directories can be downloaded as ZIP or tar archives. The download dropdown in the header shows both options when viewing a directory, and `GET /api/link-info/*` lists both for insiders.
 
 ### Size limit
 

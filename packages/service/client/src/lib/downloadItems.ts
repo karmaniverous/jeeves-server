@@ -1,7 +1,9 @@
 /**
  * Download menu contents for files and directories (pure): each entry names
  * the SDK binary entry that fetches it and the file name it is saved as
- * (`<base name>.<format>`, or `<directory name>.zip`/`.tar`).
+ * (`<base name>.<format>`, or `<directory name>.zip`/`.tar`). A diagram's
+ * formats are the ones the server's link-info lists for it, so the menu
+ * never offers one this host can't produce (#283).
  */
 
 /** The SDK binary entry (and format) a download fetches. */
@@ -17,18 +19,23 @@ export interface DownloadItem {
   filename: string;
 }
 
-/** Diagram download formats, by source kind. */
-const DIAGRAM_DOWNLOADS = {
-  exportMermaid: ['svg', 'png', 'pdf'],
-  exportPlantUml: ['svg', 'png', 'pdf', 'eps'],
-} as const;
+/** The diagram export entry for a file type, or null for other files. */
+export function diagramEntryOf(
+  type: string,
+): 'exportMermaid' | 'exportPlantUml' | null {
+  if (type === 'mermaid' || type === '.mmd') return 'exportMermaid';
+  if (type === 'plantuml' || ['.puml', '.plantuml', '.pu'].includes(type))
+    return 'exportPlantUml';
+  return null;
+}
 
 /** Menu entries for a diagram source's export formats. */
 function diagramItems(
-  entry: keyof typeof DIAGRAM_DOWNLOADS,
+  entry: 'exportMermaid' | 'exportPlantUml',
   baseName: string,
+  formats: readonly string[],
 ): DownloadItem[] {
-  return DIAGRAM_DOWNLOADS[entry].map((format) => ({
+  return formats.map((format) => ({
     label: format.toUpperCase(),
     request: { entry, format },
     filename: `${baseName}.${format}`,
@@ -38,12 +45,21 @@ function diagramItems(
 /**
  * Download menu entries. Directory archives (ZIP/Tar) are insider-only;
  * outsiders get only the formats for the file they were shared.
+ *
+ * @param reqPath - Browse path of the file or directory.
+ * @param file - The file's name and type, or null for a directory.
+ * @param isDirectory - Whether the path is a directory.
+ * @param isInsider - Whether the caller is an insider.
+ * @param diagramFormats - For a diagram, the formats link-info lists for
+ *   it (none until they are known).
+ * @returns The menu entries.
  */
 export function getDownloadItems(
   reqPath: string,
   file: { fileName: string; type: string } | null,
   isDirectory: boolean | undefined,
   isInsider: boolean,
+  diagramFormats: readonly string[] = [],
 ): DownloadItem[] {
   if (isDirectory || !file) {
     if (!isInsider) return [];
@@ -82,14 +98,9 @@ export function getDownloadItems(
     );
   }
 
-  if (file.type === 'mermaid' || file.type === '.mmd')
-    items.push(...diagramItems('exportMermaid', baseName));
-
-  if (
-    file.type === 'plantuml' ||
-    ['.puml', '.plantuml', '.pu'].includes(file.type)
-  )
-    items.push(...diagramItems('exportPlantUml', baseName));
+  const diagramEntry = diagramEntryOf(file.type);
+  if (diagramEntry)
+    items.push(...diagramItems(diagramEntry, baseName, diagramFormats));
 
   return items;
 }

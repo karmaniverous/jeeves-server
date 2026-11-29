@@ -9,13 +9,11 @@ import type { NormalizedScopes } from '../../config/types.js';
 
 // Must set tmpDir before mocks reference it
 let tmpDir: string;
+/** PlantUML jar for the next test: with one, PDF and EPS are offered. */
+let jarPath: string | undefined;
 
 vi.mock('../../config/index.js', () => ({
-  getConfig: () => ({ roots: {} }),
-}));
-
-vi.mock('../../services/plantuml.js', () => ({
-  getPlantUmlFormats: () => ['svg', 'png', 'pdf'],
+  getConfig: () => ({ roots: {}, plantuml: { jarPath } }),
 }));
 
 // Text files go to the watcher through the loader: no rendering here.
@@ -38,6 +36,7 @@ const { linkInfoHandlers } = await import('./linkInfo.js');
 describe('GET /api/link-info', () => {
   beforeEach(() => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jeeves-linkinfo-'));
+    jarPath = undefined;
   });
 
   afterEach(() => {
@@ -103,7 +102,7 @@ describe('GET /api/link-info', () => {
     expect(res).toEqual({ exists: false });
   });
 
-  it('returns directory links with ZIP for insiders', async () => {
+  it('returns directory links with ZIP and Tar for insiders (#294)', async () => {
     fs.mkdirSync(path.join(tmpDir, 'folder'));
     const res = await callHandler('test/folder');
     expect(res.exists).toBe(true);
@@ -112,10 +111,11 @@ describe('GET /api/link-info', () => {
     expect(res.downloadUrl).toBe(null);
     expect(res.exportLinks).toEqual([
       { format: 'zip', url: '/api/export/test/folder?format=zip' },
+      { format: 'tar', url: '/api/export/test/folder?format=tar' },
     ]);
   });
 
-  it('omits ZIP for directories if outsider', async () => {
+  it('omits archives for directories if outsider', async () => {
     fs.mkdirSync(path.join(tmpDir, 'folder'));
     const res = await callHandler('test/folder', 'outsider');
     expect(res.exportLinks).toEqual([]);
@@ -136,15 +136,26 @@ describe('GET /api/link-info', () => {
     expect(links.map((l) => l.format)).toEqual(['svg', 'png', 'pdf']);
   });
 
-  it('returns plantuml export links', async () => {
-    fs.writeFileSync(
-      path.join(tmpDir, 'diag.puml'),
-      '@startuml\nA->B\n@enduml',
-    );
-    const res = await callHandler('test/diag.puml');
-    const links = res.exportLinks as { format: string }[];
-    expect(links.map((l) => l.format)).toEqual(['svg', 'png', 'pdf']);
-  });
+  it.each([
+    ['without', undefined, ['svg', 'png']],
+    ['with', '/tools/plantuml.jar', ['svg', 'png', 'pdf', 'eps']],
+  ])(
+    'returns plantuml export links %s a local jar',
+    async (_with, jar, formats) => {
+      jarPath = jar;
+      fs.writeFileSync(
+        path.join(tmpDir, 'diag.puml'),
+        '@startuml\nA->B\n@enduml',
+      );
+      const res = await callHandler('test/diag.puml');
+      expect(res.exportLinks).toEqual(
+        formats.map((format) => ({
+          format,
+          url: `/api/plantuml-export/test/diag.puml?format=${format}`,
+        })),
+      );
+    },
+  );
 
   it('returns no export links for plain files', async () => {
     fs.writeFileSync(path.join(tmpDir, 'data.json'), '{}');

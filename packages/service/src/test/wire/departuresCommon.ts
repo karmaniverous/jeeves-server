@@ -4,6 +4,14 @@
  * @packageDocumentation
  */
 
+/** #283 (non-breaking, T3): diagram export formats are what the host can produce. */
+export const D283_FORMATS =
+  'next-version.md Non-breaking #283: a diagram export route answers 400 SERVER_EXPORT_UNSUPPORTED for a format its engine cannot produce on this host (never SVG under the requested name), and /status export lists are computed from what the export routes accept';
+
+/** #294 (non-breaking item, T3): link-info lists every archive format. */
+export const D294_TAR =
+  'next-version.md Non-breaking #294 (part): link-info lists tar beside zip for a directory, as /api/export accepts both';
+
 /** One approved departure. */
 export interface WireDeparture {
   /** What the branch base sent, and why it changes. */

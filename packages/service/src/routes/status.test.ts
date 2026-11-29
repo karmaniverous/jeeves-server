@@ -145,8 +145,9 @@ describe('GET /status', () => {
       chromeAvailable: boolean;
     };
     expect(exports.documents).toEqual(['pdf', 'docx']);
-    expect(exports.directories).toEqual(['zip']);
-    expect(exports.diagrams).toEqual(['svg', 'png']);
+    // #283: computed from what the export routes accept on this host (jar).
+    expect(exports.directories).toEqual(['zip', 'tar']);
+    expect(exports.diagrams).toEqual(['svg', 'png', 'pdf', 'eps']);
     expect(exports.chromeAvailable).toBe(true);
     expect((health.diagrams as { mermaid: boolean }).mermaid).toBe(true);
     // Event queue progress (#302, #285): always sent.
@@ -162,6 +163,23 @@ describe('GET /status', () => {
     expect(services).toHaveProperty('watcher');
     expect(services).toHaveProperty('runner');
     expect(services).toHaveProperty('meta');
+  });
+});
+
+describe('GET /status export lists (#283)', () => {
+  it('lists only server-rendered PlantUML formats without a local jar', async () => {
+    const { jarPath } = mockConfig.plantuml;
+    Object.assign(mockConfig.plantuml, { jarPath: undefined });
+    try {
+      const health = await statusAs({ accessMode: 'insider', query: {} });
+      expect((health.exports as { diagrams: string[] }).diagrams).toEqual([
+        'svg',
+        'png',
+        'pdf',
+      ]);
+    } finally {
+      mockConfig.plantuml.jarPath = jarPath;
+    }
   });
 });
 

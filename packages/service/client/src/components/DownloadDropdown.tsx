@@ -10,6 +10,7 @@ import {
   type ActionState,
 } from '@/components/ActionDropdown';
 import { useActionState } from '@/components/useActionState';
+import { useDiagramFormats } from '@/hooks/useDiagramFormats';
 import { useAuthStatus } from '@/lib/AuthStatusContext';
 import { getDownloadItems, showClearCache } from '@/lib/downloadItems';
 import { download } from '@/lib/downloads';
@@ -42,7 +43,17 @@ export function DownloadDropdown({
     onStateChange,
   );
   const { isInsider } = useAuthStatus();
-  const items = getDownloadItems(reqPath, file, isDirectory, isInsider);
+  const diagramFormats = useDiagramFormats(
+    reqPath,
+    isDirectory ? undefined : file?.type,
+  );
+  const items = getDownloadItems(
+    reqPath,
+    file,
+    isDirectory,
+    isInsider,
+    diagramFormats,
+  );
 
   if (items.length === 0) return null;
 

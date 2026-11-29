@@ -272,3 +272,60 @@ describe('code blocks', () => {
     expect(html).toContain('data-diagram-type="plantuml"');
   });
 });
+
+describe('html blocks that open with a closing tag (#324)', () => {
+  /** The DOM a browser builds from rendered HTML. */
+  const dom = (html: string) => {
+    const host = document.createElement('div');
+    host.innerHTML = html;
+    return host;
+  };
+
+  it('keeps the closing tag closing its own element, so side-by-side cells stay apart', () => {
+    const md = [
+      '<div class="row"><div class="k">',
+      '',
+      '#### Label',
+      '',
+      '</div><div class="v">',
+      '',
+      'Body text',
+      '',
+      '</div></div>',
+    ].join('\n');
+    const host = dom(parseMarkdown(md).html);
+    expect(host.querySelector('.k h4')?.textContent).toContain('Label');
+    expect(host.querySelector('.v p')?.textContent).toBe('Body text');
+    expect(host.querySelector('.k p')).toBeNull();
+    expect(host.querySelector('.row > .v')).not.toBeNull();
+  });
+
+  it('never wraps a block in an element: no empty div from a lone closing tag or a comment', () => {
+    const md = '<div class="blog">\n\nText\n\n</div>\n\n<!-- note -->\n';
+    const { html } = parseMarkdown(md);
+    expect(html).not.toMatch(
+      /<div data-source-start="\d+" data-source-end="\d+"><\/div>/,
+    );
+    expect(html).toContain('<!-- note -->\n');
+    expect(dom(html).querySelectorAll('div:empty')).toHaveLength(0);
+  });
+
+  it('still maps a block that opens with an element', () => {
+    const { html } = parseMarkdown('<section class="s">\n\nx\n\n</section>');
+    expect(html).toContain(
+      '<section data-source-start="1" data-source-end="1" class="s">',
+    );
+  });
+});
+
+describe('embedded diagrams and the document folder (#287)', () => {
+  it("registers an including PlantUML block under the document's folder", () => {
+    const md = '```plantuml\n@startuml\n!include s.iuml\n@enduml\n```';
+    const hashIn = (contextDir?: string) =>
+      /data-diagram-hash="([a-f0-9]{64})"/.exec(
+        parseMarkdown(md, { contextDir }).html,
+      )?.[1];
+    expect(hashIn('/docs/a')).not.toBe(hashIn('/docs/b'));
+    expect(hashIn('/docs/a')).not.toBe(hashIn());
+  });
+});

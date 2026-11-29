@@ -6,6 +6,8 @@
  * @packageDocumentation
  */
 
+import path from 'node:path';
+
 import type { FastifyRequest } from 'fastify';
 
 import { isDirectoryUrlPath } from '../../services/contentPath.js';
@@ -41,6 +43,7 @@ export async function renderMarkdownContent(
   const { headings, html: parsedHtml } = parseMarkdown(markdownSource, {
     linkWindowsPaths: true,
     basePath: urlDir,
+    contextDir: path.dirname(resolved),
   });
   let html = parsedHtml;
 

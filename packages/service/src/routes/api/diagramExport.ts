@@ -11,35 +11,60 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { ExportFailed, NotFound } from '../../api/errors.js';
+import {
+  capArg,
+  ExportFailed,
+  ExportUnsupported,
+  NotFound,
+} from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { getConfig } from '../../config/index.js';
 import {
   cacheDiagramBuffer,
+  diagramKey,
   getCachedDiagramBuffer,
 } from '../../services/diagramCache.js';
+import {
+  type DiagramEngine,
+  diagramFormats,
+} from '../../services/exportFormats.js';
 import {
   type MermaidFormat,
   renderMermaidToBuffer,
 } from '../../services/mermaid.js';
-import {
-  getPlantUmlFormats,
-  renderPlantUmlToBuffer,
-} from '../../services/plantuml.js';
+import { renderPlantUmlToBuffer } from '../../services/plantuml.js';
 import { requireChrome } from '../../services/puppeteer.js';
 import { attachmentDisposition } from '../../util/contentDisposition.js';
 import { DIAGRAM_CONTENT_TYPES } from '../../util/fileDetection.js';
 import { getRoots } from '../../util/platform.js';
 import { fsPathOf, requirePath } from './routePath.js';
 
-/** Diagram engine identifier for cache keys. */
-type DiagramEngine = 'mermaid' | 'plantuml';
-
 /** Capitalised engine names for messages. */
 const ENGINE_NAMES: Record<DiagramEngine, string> = {
   mermaid: 'Mermaid',
   plantuml: 'Plantuml',
 };
+
+/** Engine names for the unsupported-format message. */
+const ENGINE_LABELS: Record<DiagramEngine, string> = {
+  mermaid: 'Mermaid',
+  plantuml: 'PlantUML',
+};
+
+/**
+ * The format to render: `svg` when none is asked for, else the asked
+ * format if the engine can produce it on this host. Anything else is
+ * `SERVER_EXPORT_UNSUPPORTED` naming the supported formats, never a
+ * different format under the asked-for name (#283).
+ */
+function exportFormat(engine: DiagramEngine, asked: string | undefined) {
+  if (!asked) return 'svg';
+  const supported = diagramFormats(engine);
+  if (supported.includes(asked)) return asked;
+  throw new ExportUnsupported(
+    `${ENGINE_LABELS[engine]} diagrams export as ${supported.join(', ')}, not ${capArg(asked)}`,
+  );
+}
 
 /** A diagram buffer with its content-type and download disposition. */
 function diagramResult(
@@ -70,8 +95,9 @@ async function serveDiagramExport(
   const source = fs.readFileSync(resolved, 'utf8');
   const baseName = path.basename(resolved, ext);
   const downloadName = `${baseName}.${format}`;
+  const key = diagramKey(engine, source, path.dirname(resolved));
 
-  const cached = getCachedDiagramBuffer(engine, source, format);
+  const cached = getCachedDiagramBuffer(key, format);
   if (cached) return diagramResult(cached, format, downloadName);
 
   // Mermaid renders in Chrome; its renderer reports any failure as null.
@@ -79,7 +105,7 @@ async function serveDiagramExport(
   const buffer = await render(resolved, format);
   if (!buffer) throw new ExportFailed(`${ENGINE_NAMES[engine]} render failed`);
 
-  cacheDiagramBuffer(engine, source, buffer, format);
+  cacheDiagramBuffer(key, buffer, format);
   return diagramResult(buffer, format, downloadName);
 }
 
@@ -95,11 +121,7 @@ export const diagramExportHandlers: HandlersFor<
     if (!fs.existsSync(resolved) || !resolved.toLowerCase().endsWith('.mmd'))
       throw new NotFound('Mermaid file not found');
 
-    const mermaidFormats = ['svg', 'png', 'pdf'];
-    const format =
-      query.format && mermaidFormats.includes(query.format)
-        ? query.format
-        : 'svg';
+    const format = exportFormat('mermaid', query.format);
 
     return serveDiagramExport(
       'mermaid',
@@ -121,9 +143,7 @@ export const diagramExportHandlers: HandlersFor<
     )
       throw new NotFound('PlantUML file not found');
 
-    const supported = getPlantUmlFormats();
-    const format =
-      query.format && supported.includes(query.format) ? query.format : 'svg';
+    const format = exportFormat('plantuml', query.format);
 
     return serveDiagramExport(
       'plantuml',

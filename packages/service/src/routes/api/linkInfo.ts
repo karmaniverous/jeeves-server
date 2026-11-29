@@ -9,12 +9,38 @@ import path from 'node:path';
 
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { getConfig } from '../../config/index.js';
+import {
+  ARCHIVE_FORMATS,
+  type DiagramEngine,
+  diagramFormats,
+  DOCUMENT_FORMATS,
+} from '../../services/exportFormats.js';
 import { loadMarkdownDocument } from '../../services/markdownDocument.js';
-import { getPlantUmlFormats } from '../../services/plantuml.js';
 import { PLANTUML_EXTS } from '../../util/fileDetection.js';
 import { getRoots } from '../../util/platform.js';
 import { fsPathOf, requirePath } from './routePath.js';
 import { requireInScope } from './scopeGuard.js';
+
+/** A diagram source's engine and export route, by extension. */
+function diagramRoute(
+  ext: string,
+): { engine: DiagramEngine; route: string } | null {
+  if (ext === '.mmd') return { engine: 'mermaid', route: 'mermaid-export' };
+  if (PLANTUML_EXTS.includes(ext))
+    return { engine: 'plantuml', route: 'plantuml-export' };
+  return null;
+}
+
+/** Export links of `formats` on `route` for `reqPath`. */
+const exportLinksOf = (
+  route: string,
+  reqPath: string,
+  formats: readonly string[],
+) =>
+  formats.map((format) => ({
+    format,
+    url: `/api/${route}/${reqPath}?format=${format}`,
+  }));
 
 /** `linkInfo`: what views and exports exist for a path. */
 export const linkInfoHandlers: HandlersFor<'linkInfo'> = {
@@ -38,35 +64,25 @@ export const linkInfoHandlers: HandlersFor<'linkInfo'> = {
     const exportLinks: { format: string; url: string }[] = [];
 
     if (isDirectory) {
-      if (request.accessMode === 'insider') {
-        exportLinks.push({
-          format: 'zip',
-          url: `/api/export/${reqPath}?format=zip`,
-        });
-      }
+      // Archives are insider-only, in every format export accepts (#294).
+      if (request.accessMode === 'insider')
+        exportLinks.push(...exportLinksOf('export', reqPath, ARCHIVE_FORMATS));
     } else {
       rawUrl = `/api/raw/${reqPath}`;
 
-      if (ext === '.mmd') {
-        for (const fmt of ['svg', 'png', 'pdf']) {
-          exportLinks.push({
-            format: fmt,
-            url: `/api/mermaid-export/${reqPath}?format=${fmt}`,
-          });
-        }
-      } else if (PLANTUML_EXTS.includes(ext)) {
-        for (const fmt of getPlantUmlFormats()) {
-          exportLinks.push({
-            format: fmt,
-            url: `/api/plantuml-export/${reqPath}?format=${fmt}`,
-          });
-        }
+      const diagram = diagramRoute(ext);
+      if (diagram) {
+        // Only what the engine can produce on this host (#283).
+        exportLinks.push(
+          ...exportLinksOf(
+            diagram.route,
+            reqPath,
+            diagramFormats(diagram.engine),
+          ),
+        );
       } else if (await loadMarkdownDocument(resolved)) {
         // Whatever export accepts: native or watcher-rendered Markdown.
-        exportLinks.push(
-          { format: 'pdf', url: `/api/export/${reqPath}?format=pdf` },
-          { format: 'docx', url: `/api/export/${reqPath}?format=docx` },
-        );
+        exportLinks.push(...exportLinksOf('export', reqPath, DOCUMENT_FORMATS));
       }
     }
 

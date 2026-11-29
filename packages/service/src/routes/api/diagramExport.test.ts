@@ -22,23 +22,21 @@ const tmpDir = path.join(tmpdir(), `diagramExport-test-${String(Date.now())}`);
 
 /** Chrome path for the next test: any existing file passes the check. */
 let chromePath = process.execPath;
+/** PlantUML jar for the next test: with one, PDF and EPS are offered. */
+let jarPath: string | undefined;
 
 vi.mock('../../config/index.js', () => ({
-  getConfig: () => ({ roots: {}, chromePath }),
+  getConfig: () => ({ roots: {}, chromePath, plantuml: { jarPath } }),
 }));
 
 vi.mock('../../services/diagramCache.js', () => {
   const cache: Record<string, Buffer> = {};
   return {
-    getCachedDiagramBuffer: (engine: string, source: string, format: string) =>
-      cache[`${engine}:${source}:${format}`] ?? null,
-    cacheDiagramBuffer: (
-      engine: string,
-      source: string,
-      buffer: Buffer,
-      format: string,
-    ) => {
-      cache[`${engine}:${source}:${format}`] = buffer;
+    diagramKey: (engine: string, source: string) => `${engine}:${source}`,
+    getCachedDiagramBuffer: (key: string, format: string) =>
+      cache[`${key}:${format}`] ?? null,
+    cacheDiagramBuffer: (key: string, buffer: Buffer, format: string) => {
+      cache[`${key}:${format}`] = buffer;
     },
   };
 });
@@ -48,7 +46,6 @@ vi.mock('../../services/mermaid.js', () => ({
 }));
 
 vi.mock('../../services/plantuml.js', () => ({
-  getPlantUmlFormats: () => ['svg', 'png'],
   renderPlantUmlToBuffer: vi.fn(),
 }));
 
@@ -62,6 +59,8 @@ let app: FastifyInstance;
 beforeEach(async () => {
   fs.mkdirSync(tmpDir, { recursive: true });
   chromePath = process.execPath;
+  jarPath = undefined;
+  vi.clearAllMocks();
   app = testApp();
   await app.register(catalogRoutes(diagramExportHandlers));
   await app.ready();
@@ -150,6 +149,60 @@ describe('diagramExportRoutes', () => {
       status: 502,
       body: serverError('SERVER_EXPORT_FAILED', 'Plantuml render failed'),
     });
+  });
+
+  it.each([
+    [
+      'mermaid',
+      'a.mmd',
+      'gif',
+      'Mermaid diagrams export as svg, png, pdf, not gif',
+    ],
+    [
+      'plantuml',
+      'a.puml',
+      'pdf',
+      'PlantUML diagrams export as svg, png, not pdf',
+    ],
+    [
+      'plantuml',
+      'a.puml',
+      'eps',
+      'PlantUML diagrams export as svg, png, not eps',
+    ],
+  ])(
+    '#283: answers SERVER_EXPORT_UNSUPPORTED for a format %s cannot produce (%s?format=%s), rendering nothing',
+    async (engine, file, format, message) => {
+      diagramFile(file, 'source');
+      expect(
+        await get(`/api/${engine}-export/${file}?format=${format}`),
+      ).toEqual({
+        status: 400,
+        body: serverError('SERVER_EXPORT_UNSUPPORTED', message),
+      });
+      expect(renderMermaidToBuffer).not.toHaveBeenCalled();
+      expect(renderPlantUmlToBuffer).not.toHaveBeenCalled();
+    },
+  );
+
+  it('#283: renders the asked format when the engine produces it, SVG when none is asked', async () => {
+    jarPath = '/tools/plantuml.jar';
+    diagramFile('jar.puml', '@startuml\nG -> H\n@enduml');
+    vi.mocked(renderPlantUmlToBuffer).mockResolvedValue(Buffer.from('%PDF'));
+    const pdf = await app.inject({
+      method: 'GET',
+      url: '/api/plantuml-export/jar.puml?format=eps',
+    });
+    expect(pdf.statusCode).toBe(200);
+    expect(vi.mocked(renderPlantUmlToBuffer).mock.calls[0][1]).toBe('eps');
+    expect(pdf.headers['content-disposition']).toContain('jar.eps');
+
+    const svg = await app.inject({
+      method: 'GET',
+      url: '/api/plantuml-export/jar.puml',
+    });
+    expect(svg.statusCode).toBe(200);
+    expect(vi.mocked(renderPlantUmlToBuffer).mock.calls[1][1]).toBe('svg');
   });
 
   it('serves PlantUML without Chrome (it renders on a PlantUML server)', async () => {

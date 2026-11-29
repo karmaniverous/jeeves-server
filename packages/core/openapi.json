@@ -2258,10 +2258,10 @@
             "in": "query",
             "name": "format",
             "schema": {
-              "description": "svg (default), png or pdf.",
+              "description": "svg (default), png or pdf; any other format answers 400 SERVER_EXPORT_UNSUPPORTED.",
               "type": "string"
             },
-            "description": "svg (default), png or pdf."
+            "description": "svg (default), png or pdf; any other format answers 400 SERVER_EXPORT_UNSUPPORTED."
           }
         ],
         "responses": {
@@ -2292,7 +2292,7 @@
     "/api/plantuml-export/{*}": {
       "get": {
         "operationId": "exportPlantUml",
-        "description": "Export a PlantUML diagram file in one of the formats the configured renderers support (SVG, PNG, PDF, EPS).",
+        "description": "Export a PlantUML diagram file as SVG or PNG, or with a local PlantUML jar also PDF or EPS.",
         "security": [
           {
             "query_k": []
@@ -2361,10 +2361,10 @@
             "in": "query",
             "name": "format",
             "schema": {
-              "description": "svg (default), or another format the renderers support (png, pdf, eps).",
+              "description": "svg (default) or png; pdf and eps too with a local PlantUML jar. A format this host cannot produce answers 400 SERVER_EXPORT_UNSUPPORTED; linkInfo lists the formats it can.",
               "type": "string"
             },
-            "description": "svg (default), or another format the renderers support (png, pdf, eps)."
+            "description": "svg (default) or png; pdf and eps too with a local PlantUML jar. A format this host cannot produce answers 400 SERVER_EXPORT_UNSUPPORTED; linkInfo lists the formats it can."
           }
         ],
         "responses": {

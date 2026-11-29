@@ -9,10 +9,10 @@
  * their embedded-diagram cache hashes.
  */
 
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { diagramKey } from './diagramCache.js';
 import { addToPathIndex, takeFromPathIndex } from './pathIndex.js';
 
 let cacheDir: string | null = null;
@@ -167,10 +167,7 @@ export function clearStandaloneDiagramCache(
     return 0;
   }
 
-  const hash = crypto
-    .createHash('sha256')
-    .update(`${diagramType}\0${source}`)
-    .digest('hex');
+  const hash = diagramKey(diagramType, source, path.dirname(fsPath));
 
   let count = 0;
   for (const fmt of ['svg', 'png', 'pdf', 'eps']) {

@@ -1,5 +1,5 @@
 /**
- * `diagram` (`GET /api/diagram/:type/:hash`): an embedded diagram rendered to SVG from its cached source. The type is validated by the catalog; the hash (with an optional `.svg`) here.
+ * `diagram` (`GET /api/diagram/:type/:hash`): an embedded diagram rendered to SVG from its registered source (kept across restarts, #294). The type is validated by the catalog; the hash (with an optional `.svg`) here.
  *
  * @packageDocumentation
  */
@@ -21,7 +21,7 @@ export const diagramsHandlers: HandlersFor<'diagram'> = {
     if (!entry)
       throw new NotFound('Diagram source not found (may have expired)');
 
-    const svg = await renderDiagramToSvg(params.type, entry.source);
+    const svg = await renderDiagramToSvg(params.type, entry);
     if (!svg) throw new ExportFailed('Renderer returned empty result');
 
     return ok(svg, {
