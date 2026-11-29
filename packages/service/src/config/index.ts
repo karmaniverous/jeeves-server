@@ -14,7 +14,11 @@ import { substituteEnvVars } from '@karmaniverous/jeeves';
 
 import { migrateConfigPath } from './migration.js';
 import { buildRuntimeConfig } from './resolve.js';
-import { DEPRECATED_CONFIG_PROPS, jeevesConfigSchema } from './schema.js';
+import {
+  DEPRECATED_CONFIG_PROPS,
+  DEPRECATED_CONFIG_REASONS,
+  jeevesConfigSchema,
+} from './schema.js';
 import type { RuntimeConfig } from './types.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -59,19 +63,14 @@ export function loadConfig(configPath?: string): RuntimeConfig {
     );
   }
 
-  // Strip deprecated v3.6.0 properties before validation
+  // Strip deprecated properties before validation, each with its reason
   const cleanedConfig: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(rawConfig)) {
-    if (
-      DEPRECATED_CONFIG_PROPS.includes(
-        key as (typeof DEPRECATED_CONFIG_PROPS)[number],
-      )
-    ) {
+    const deprecated = DEPRECATED_CONFIG_PROPS.find((prop) => prop === key);
+    if (deprecated) {
       console.warn(
         `[jeeves-server] Deprecated config property "${key}" ignored. ` +
-          `Companion service URLs are now resolved via core config ` +
-          `({configRoot}/jeeves-core/config.json services.{name}.url). ` +
-          `Bind address is resolved via getBindAddress(). ` +
+          `${DEPRECATED_CONFIG_REASONS[deprecated]} ` +
           `Remove "${key}" from ${resolvedPath} to silence this warning.`,
       );
     } else {

@@ -33,6 +33,7 @@ export {
   brandingSchema,
   DEFAULT_BRANDING,
   DEPRECATED_CONFIG_PROPS,
+  DEPRECATED_CONFIG_REASONS,
   emailAuthSchema,
   eventConfigSchema,
   googleAuthSchema,

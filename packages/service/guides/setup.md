@@ -564,4 +564,4 @@ jeeves:
 | `outsiderPolicy` | scopes | — | Global outsider sharing constraints |
 | `oauth` | object | — | OAuth2 credential management (credential directory and named providers) |
 | `go` | object | — | Shortlink redirects (`GET /go/:slug` → target URL) |
-| `mermaidCliPath` | string | — | **Deprecated.** Mermaid is now bundled. |
+| `mermaidCliPath` | string | — | **Deprecated.** Mermaid is bundled; the property is ignored, and the server logs a warning at start-up. |
