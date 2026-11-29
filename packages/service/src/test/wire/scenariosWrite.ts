@@ -5,7 +5,14 @@
  */
 
 import { D, P } from './scenariosContent.js';
-import { CRED, post, put, shareCred, type WireScenario } from './wireTypes.js';
+import {
+  CRED,
+  get,
+  post,
+  put,
+  shareCred,
+  type WireScenario,
+} from './wireTypes.js';
 
 /** `PUT /api/file/*`. */
 const WRITE: WireScenario[] = [
@@ -110,6 +117,28 @@ const WRITE: WireScenario[] = [
  */
 const mutate = (name: string, body: unknown, path: string = P.doc) =>
   post(`fileMutate ${name}`, `/api/file/${path}`, body, { cred: CRED.session });
+
+/**
+ * A block mutation followed by a read of the same file; the read is
+ * recorded, so the baseline shows what the mutation wrote.
+ *
+ * @param name - Scenario suffix.
+ * @param path - Content path.
+ * @param body - Mutation body.
+ * @returns The scenario.
+ */
+const readAfter = (name: string, path: string, body: unknown): WireScenario =>
+  get(`fileContent after ${name}`, `/api/file/${path}`, {
+    cred: CRED.session,
+    before: [
+      {
+        method: 'POST',
+        url: `/api/file/${path}`,
+        payload: body,
+        cred: CRED.session,
+      },
+    ],
+  });
 
 /** `POST /api/file/*` block mutations. */
 const MUTATE: WireScenario[] = [
@@ -223,5 +252,39 @@ const MUTATE: WireScenario[] = [
   ),
 ];
 
+/**
+ * Block edits whose effect shows in the file afterwards (#286): CRLF line
+ * endings, a checkbox-like line inside a code fence, `insert-block` on a
+ * file that does not exist.
+ */
+const MUTATE_EFFECTS: WireScenario[] = [
+  readAfter('edit-block crlf', P.crlf, {
+    action: 'edit-block',
+    startLine: 3,
+    endLine: 3,
+    content: 'Changed paragraph.',
+  }),
+  readAfter('toggle-checkbox after fence', P.fenced, {
+    action: 'toggle-checkbox',
+    index: 0,
+    checked: true,
+  }),
+  mutate(
+    'insert-block missing file',
+    { action: 'insert-block', atLine: 1, position: 'after', content: 'x' },
+    P.missing,
+  ),
+  readAfter('insert-block missing file', P.missing, {
+    action: 'insert-block',
+    atLine: 1,
+    position: 'after',
+    content: 'x',
+  }),
+];
+
 /** File write and mutation scenarios. */
-export const SCENARIOS_WRITE: WireScenario[] = [...WRITE, ...MUTATE];
+export const SCENARIOS_WRITE: WireScenario[] = [
+  ...WRITE,
+  ...MUTATE,
+  ...MUTATE_EFFECTS,
+];

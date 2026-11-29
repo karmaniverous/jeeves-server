@@ -1,5 +1,5 @@
 /**
- * The wire app's fixture: the content corpus (Markdown with front matter, `.markdown`, JSON, CSV, an image, a PDF, Mermaid and PlantUML sources, nested directories, names with spaces and `%`), the seeds and the server config. Writes the corpus to disk with fixed modification times.
+ * The wire app's fixture: the content corpus (Markdown with front matter, `.markdown`, JSON, CSV, an image, a PDF, Mermaid and PlantUML sources, nested directories, names with spaces and `%`, plus the 3.17.0 additions in `wireCorpus317`), the seeds and the server config. Writes the corpus to disk with fixed modification times.
  *
  * @packageDocumentation
  */
@@ -7,6 +7,8 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+
+import { WIRE_CORPUS_3_17 } from './wireCorpus317.js';
 
 /** Linux root id of the content root (Windows uses the drive letter). */
 export const WIRE_ROOT_ID = 'wireroot';
@@ -94,6 +96,7 @@ export const WIRE_CORPUS: Readonly<Record<string, string | Buffer>> = {
   'public/shared.md': '# Shared\n',
   'public/deeper/leaf.md': '# Leaf\n',
   'private/secret.md': '# Secret\n',
+  ...WIRE_CORPUS_3_17,
 };
 
 /** Bytes the export cache holds for `doc.md` (PDF and DOCX). */

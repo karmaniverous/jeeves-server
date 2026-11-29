@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { WIRE_MTIME } from './wireFixture.js';
 import {
   normaliseBody,
   type NormaliseContext,
@@ -71,6 +72,18 @@ describe('normaliseText', () => {
         'a'.repeat(64),
       ].join(' '),
     );
+  });
+});
+
+describe('normaliseText mtime', () => {
+  it('keeps the corpus mtime and replaces one a write just set', () => {
+    const fixed = String(WIRE_MTIME.getTime());
+    expect(
+      normaliseText(
+        `{"mtime":${fixed},"b":{"mtime":1795963548776.9607}}`,
+        linux,
+      ),
+    ).toBe(`{"mtime":${fixed},"b":{"mtime":0}}`);
   });
 });
 

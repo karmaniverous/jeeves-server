@@ -10,6 +10,7 @@ children:
   - ./api-integration.md
   - ./api-reference.md
   - ./migrating-to-3.16.md
+  - ./migrating-to-3.17.md
   - ../CHANGELOG.md
 ---
 
@@ -24,4 +25,5 @@ children:
 - [API & Integration](./api-integration.md) — SDK usage, route behaviour, error codes, Windows path conversion, share link generation, and AI assistant usage.
 - [API Reference](./api-reference.md) — Every route of the endpoint catalog: method, path, access class, parameters and response (generated).
 - [Migrating to 3.16](./migrating-to-3.16.md) — Breaking changes in 3.16.0: error bodies and codes, removed routes, admin-only `/config`, Node 24.22.2, plugin 0.16.0.
+- [Migrating to 3.17](./migrating-to-3.17.md) — What changes for existing callers in 3.17.0 (additive: MCP endpoint, file operations, content safety).
 - [Changelog](../CHANGELOG.md) — Release history for `@karmaniverous/jeeves-server`.
