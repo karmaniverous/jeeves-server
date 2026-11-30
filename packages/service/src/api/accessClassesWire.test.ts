@@ -112,9 +112,10 @@ const MATRIX: [string, WireCred | undefined, Record<AccessClass, Outcome>][] = [
     all(E401, { public: 'ok', eventKey: 'ok' }),
   ],
   [
-    'share key for /event by an insider',
+    // Decision 74: an unscoped insider's event key is accepted.
+    'share key for /event by an unscoped insider',
     { share: 'path', path: '/event' },
-    all(E401, { public: 'ok' }),
+    all(E401, { public: 'ok', eventKey: 'ok' }),
   ],
   ['bad key', { badKey: true }, all(E401, { public: 'ok' })],
 ];

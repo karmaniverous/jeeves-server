@@ -7,6 +7,7 @@
 import {
   D283_FORMATS,
   D294_OAUTH_TITLE,
+  D298_IS_ADMIN,
   type WireDeparture,
 } from './departuresCommon.js';
 
@@ -26,6 +27,14 @@ const OAUTH_TITLE: WireDeparture = {
   status: 400,
 };
 
+/** `authStatus` reports whether the caller is an admin (#298, Decision 74). */
+const AUTH_IS_ADMIN: WireDeparture = {
+  before:
+    '200 without isAdmin; now with isAdmin: true for an unscoped insider session or unscoped machine key, false otherwise',
+  allowedBy: D298_IS_ADMIN,
+  status: 200,
+};
+
 /** Departures of the service, machine and browser scenarios. */
 export const DEPARTURES_SERVICE: Readonly<Record<string, WireDeparture>> = {
   status: STATUS_EXPORTS,
@@ -33,4 +42,8 @@ export const DEPARTURES_SERVICE: Readonly<Record<string, WireDeparture>> = {
   'oauth callback error': OAUTH_TITLE,
   'oauth callback unknown state': OAUTH_TITLE,
   'oauth callback no params': OAUTH_TITLE,
+  'authStatus session': AUTH_IS_ADMIN,
+  'authStatus scoped session': AUTH_IS_ADMIN,
+  'authStatus machine key': AUTH_IS_ADMIN,
+  'authStatus path share': AUTH_IS_ADMIN,
 };

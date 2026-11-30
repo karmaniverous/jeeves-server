@@ -16,6 +16,10 @@ export const D294_TAR =
 export const D294_OAUTH_TITLE =
   'next-version.md Non-breaking #294 (part): the OAuth callback page title uses branding.name instead of a hard-coded "Jeeves Server"';
 
+/** #298 (non-breaking, T4, Decision 74): authStatus says who is an admin. */
+export const D298_IS_ADMIN =
+  'next-version.md Decision 74 and Non-breaking #298: authStatus gains optional isAdmin, so the web UI offers Event links only to admins';
+
 /** One approved departure. */
 export interface WireDeparture {
   /** What the branch base sent, and why it changes. */

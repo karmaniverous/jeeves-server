@@ -1,6 +1,31 @@
 import { describe, expect, it } from 'vitest';
 
-import { deriveShareLink, shareDepthOptions } from './shareLinks';
+import {
+  deriveShareLink,
+  expiryFromSetting,
+  linkMenuFlags,
+  shareDepthOptions,
+} from './shareLinks';
+
+describe('linkMenuFlags (#298)', () => {
+  it('offers the Event link to admins only', () => {
+    expect(linkMenuFlags(true, true).showEvent).toBe(true);
+    expect(linkMenuFlags(false, true).showEvent).toBe(false);
+  });
+
+  it('offers the raw link for files, not directories', () => {
+    expect(linkMenuFlags(false, true)).toEqual({
+      showEvent: false,
+      showRaw: true,
+      isDirectory: false,
+    });
+    expect(linkMenuFlags(true, false)).toEqual({
+      showEvent: true,
+      showRaw: false,
+      isDirectory: true,
+    });
+  });
+});
 
 const ORIGIN = 'https://jeeves.example.com';
 
@@ -19,17 +44,35 @@ describe('deriveShareLink (#279)', () => {
     );
   });
 
-  it('builds the event URL with k, parsing the query instead of splitting', () => {
-    const url = new URL(deriveShareLink(ORIGIN, share, 'event'));
-    expect(url.pathname).toBe('/event');
-    expect(url.searchParams.get('k')).toBe('abc');
-    expect(url.searchParams.has('key')).toBe(false);
-  });
-
   it('only rewrites a leading /browse/ segment', () => {
     expect(deriveShareLink(ORIGIN, '/browse/j/browse/a.md?k=abc', 'raw')).toBe(
       'https://jeeves.example.com/api/raw/j/browse/a.md?k=abc',
     );
+  });
+});
+
+describe('expiryFromSetting', () => {
+  const NOW = 1_700_000_000_000;
+
+  it.each([
+    ['1h', 3_600_000],
+    ['24h', 86_400_000],
+    ['7d', 604_800_000],
+    ['2w', 1_209_600_000],
+    ['30D', 2_592_000_000],
+  ])('counts %s from now', (setting, ms) => {
+    expect(expiryFromSetting(setting, NOW)).toBe(String(NOW + ms));
+  });
+
+  it.each(['', 'never', '5m', 'h', '1.5h'])('gives none for %j', (setting) => {
+    expect(expiryFromSetting(setting, NOW)).toBeUndefined();
+  });
+
+  it('counts from the current time by default', () => {
+    const before = Date.now();
+    const exp = Number(expiryFromSetting('1h'));
+    expect(exp).toBeGreaterThanOrEqual(before + 3_600_000);
+    expect(exp).toBeLessThanOrEqual(Date.now() + 3_600_000);
   });
 });
 

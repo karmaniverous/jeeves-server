@@ -633,6 +633,9 @@
                     "isInsider": {
                       "type": "boolean"
                     },
+                    "isAdmin": {
+                      "type": "boolean"
+                    },
                     "keyCreatedAt": {
                       "type": [
                         "string",
@@ -3283,6 +3286,75 @@
                     ],
                     "additionalProperties": {}
                   }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/event-link": {
+      "post": {
+        "operationId": "eventLink",
+        "description": "Sign an event gateway webhook URL (/event?k=...) with the calling admin's own key, optionally expiring. Rotating that key invalidates it. Insiders with no scopes configured.",
+        "security": [
+          {
+            "query_k": []
+          },
+          {
+            "cookie_jeeves_session": []
+          }
+        ],
+        "x-jeeves-insider-only": true,
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "expiry": {
+                    "description": "Expiry (Unix milliseconds); omit for no expiry.",
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string"
+                    },
+                    "exp": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "url",
+                    "exp"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }

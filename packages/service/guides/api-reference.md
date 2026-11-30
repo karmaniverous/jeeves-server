@@ -51,6 +51,7 @@ Navigation and content entries also accept a share link's query parameters: `k` 
 | [`rotateKey`](#rotatekey) | `POST` | `/api/rotate-key` | insider |
 | [`receiveEvent`](#receiveevent) | `POST` | `/event` | eventKey |
 | [`listEvents`](#listevents) | `GET` | `/api/events` | admin |
+| [`eventLink`](#eventlink) | `POST` | `/api/event-link` | admin |
 | [`oauthStart`](#oauthstart) | `POST` | `/api/oauth/start` | insider |
 | [`oauthStatus`](#oauthstatus) | `GET` | `/api/oauth/status` | insider |
 | [`oauthToken`](#oauthtoken) | `GET` | `/api/oauth/token` | insider |
@@ -155,6 +156,7 @@ Check current authentication status. Returns whether authenticated, email, insid
 | `email` | `string` (optional) |  |
 | `picture` | `string` (optional) |  |
 | `isInsider` | `boolean` |  |
+| `isAdmin` | `boolean` (optional) |  |
 | `keyCreatedAt` | `string \| null` (optional) |  |
 | `searchEnabled` | `boolean` (optional) |  |
 
@@ -694,6 +696,27 @@ Recent event log entries, newest last (insiders with no scopes configured; limit
 | `limit` | query | `string` (optional) | Entries to return (default 20, at most 100). |
 
 **Response:** `object[]` (JSON).
+
+### eventLink
+
+`POST /api/event-link`
+
+Sign an event gateway webhook URL (/event?k=...) with the calling admin's own key, optionally expiring. Rotating that key invalidates it. Insiders with no scopes configured.
+
+**Access:** `admin`: an identity with no scopes configured (an unscoped insider session or machine key).
+
+**Request:**
+
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `expiry` | body | `string` (optional) | Expiry (Unix milliseconds); omit for no expiry. |
+
+**Response** (JSON):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `url` | `string` |  |
+| `exp` | `string \| null` |  |
 
 ### oauthStart
 

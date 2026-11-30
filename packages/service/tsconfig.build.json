@@ -12,6 +12,7 @@
     "server.js",
     "jeeves.config.template.ts",
     "**/*.test.ts",
-    "**/*.spec.ts"
+    "**/*.spec.ts",
+    "src/test/**"
   ]
 }

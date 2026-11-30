@@ -159,20 +159,26 @@ export function machineSeedFor(
   return matched;
 }
 
+/** The path event keys are signed for. */
+export const EVENT_KEY_PATH = '/event';
+
 /**
- * The machine key a webhook's `k` is valid for `/event` under.
+ * The key a webhook's `k` is valid for `/event` under: a machine key's, or
+ * an unscoped insider's (`eventLink`, Decision 74). An expiring key
+ * (`exp`) is valid until it expires; deep-share parameters never apply.
  *
  * @param config - Runtime config.
  * @param query - The raw query.
- * @returns The key's name.
+ * @returns The key's name (machine key name or insider email).
  * @throws `SERVER_UNAUTHORIZED` (401) otherwise.
  */
 export function eventKeyFor(config: RuntimeConfig, query: AuthQuery): string {
   const result = verifyKey(
     config.resolvedKeys,
-    '/event',
+    EVENT_KEY_PATH,
     getUrlKey(query),
-    undefined,
+    query.exp,
+    config.resolvedInsiders.filter((insider) => insider.scopes === null),
   );
   if (!result.valid || !result.keyName) throw new Unauthorized('Unauthorized');
   return result.keyName;

@@ -113,7 +113,7 @@ curl -X POST "https://your-domain.com/event?k=<derived-key>" \
   -d '{"type": "page.content_updated", "data": {"page_id": "abc123"}}'
 ```
 
-Insiders with `/event` scope can also copy an authenticated event URL directly from the **Event link button** in the header bar — no command line needed.
+Admins (insiders with no scopes configured) can also copy an event URL from the **Share** menu: **Copy Event Link** signs `/event` with the admin's own key, and the menu's **Expires** setting applies (depth and directories never do). Rotating that admin's key invalidates every event URL it signed. Scripts get the same URL from `POST /api/event-link` (body `{ "expiry": "<Unix ms>" }`, optional) with an admin's credential. `/event` accepts event keys from machine keys and from insiders with no scopes, and refuses an expired one.
 
 See the [Insiders, Outsiders & Sharing](sharing.md) guide for full details on the key model.
 

@@ -35,7 +35,7 @@ npm run docs        # repo root only
 ## Wire baseline
 
 - `packages/service/src/test/wire/wire-baseline.json` records what the branch base (`main` at `5d4bed4`, service 3.16.1) sends for every route, re-recorded in T1 before any other change. **Never edit it after T1.** A reply that changes is either listed in `packages/service/src/test/wire/departures*.ts` (with what the base sent and the decision that allows it) or a regression to fix.
-- Every departure is also named in `packages/service/guides/migrating-to-3.17.md`; a test enforces it. Version A is additive (Decision 49): the only allowed departures are the rendering changes of the content-safety work (the Decision 45 exception), fixes that turn a plainly wrong result into an error, and the other reply changes the spec's Non-breaking table approves (Decision 70): the corrected capability lists (`/status` export lists and link-info's `tar`, #283 and #294) and the OAuth callback page titled with the server's branding name (#294).
+- Every departure is also named in `packages/service/guides/migrating-to-3.17.md`; a test enforces it. Version A is additive (Decision 49): the only allowed departures are the rendering changes of the content-safety work (the Decision 45 exception), fixes that turn a plainly wrong result into an error, and the other reply changes the spec's Non-breaking table approves (Decision 70): the corrected capability lists (`/status` export lists and link-info's `tar`, #283 and #294) the OAuth callback page titled with the server's branding name (#294), and `authStatus`'s `isAdmin` (#298, Decision 74).
 
 ## Docs
 

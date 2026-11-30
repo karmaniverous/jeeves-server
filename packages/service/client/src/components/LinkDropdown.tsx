@@ -10,18 +10,14 @@ import {
   type ActionState,
 } from '@/components/ActionDropdown';
 import { useActionState } from '@/components/useActionState';
-import { server } from '@/lib/server';
-import {
-  deriveShareLink,
-  type LinkType,
-  shareDepthOptions,
-  type ShareSettings,
-} from '@/lib/shareLinks';
+import { copyShareLink } from '@/lib/copyLink';
+import type { LinkType, ShareSettings } from '@/lib/shareLinks';
 
 interface LinkDropdownProps {
   path: string;
   shareSettings: ShareSettings;
   onShareSettingsChange: (settings: ShareSettings) => void;
+  /** Offer the Event (webhook) link: admins only (#298). */
   showEvent?: boolean;
   showRaw?: boolean;
   compact?: boolean;
@@ -29,38 +25,6 @@ interface LinkDropdownProps {
   variant?: 'header' | 'default' | 'menuItem';
   onError?: (error: string) => void;
   onStateChange?: (state: ActionState) => void;
-}
-
-async function copyShareLink(
-  path: string,
-  settings: ShareSettings,
-  type: LinkType,
-  isDirectory?: boolean,
-) {
-  let expiryParam: string | undefined;
-  if (settings.expiry) {
-    const match = settings.expiry.match(/^(\d+)([hdw])$/i);
-    if (match) {
-      const val = parseInt(match[1], 10);
-      const unit = match[2].toLowerCase();
-      const multiplier: Record<string, number> = {
-        h: 3_600_000,
-        d: 86_400_000,
-        w: 604_800_000,
-      };
-      expiryParam = String(Date.now() + val * multiplier[unit]);
-    }
-  }
-
-  const data = await server.share({
-    path,
-    ...(expiryParam === undefined ? {} : { expiry: expiryParam }),
-    ...shareDepthOptions(settings, isDirectory),
-  });
-  if (!data.url) throw new Error('No URL returned');
-
-  const fullUrl = deriveShareLink(window.location.origin, data.url, type);
-  await navigator.clipboard.writeText(fullUrl);
 }
 
 const EXPIRY_OPTIONS = [

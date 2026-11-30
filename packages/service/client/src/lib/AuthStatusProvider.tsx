@@ -15,6 +15,7 @@ export function AuthStatusProvider({ children }: { children: ReactNode }) {
   const [email, setEmail] = useState<string | undefined>();
   const [picture, setPicture] = useState<string | undefined>();
   const [isInsider, setIsInsider] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [keyCreatedAt, setKeyCreatedAt] = useState<string | null | undefined>();
   const [searchEnabled, setSearchEnabled] = useState(false);
 
@@ -27,6 +28,7 @@ export function AuthStatusProvider({ children }: { children: ReactNode }) {
         setEmail(status.email);
         setPicture(status.picture);
         setIsInsider(status.isInsider);
+        setIsAdmin(!!status.isAdmin);
         setSearchEnabled(!!status.searchEnabled);
         setKeyCreatedAt(status.keyCreatedAt);
       })
@@ -44,6 +46,7 @@ export function AuthStatusProvider({ children }: { children: ReactNode }) {
         email,
         picture,
         isInsider,
+        isAdmin,
         searchEnabled,
         keyCreatedAt,
         rotateKey,

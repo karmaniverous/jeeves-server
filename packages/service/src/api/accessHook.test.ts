@@ -164,6 +164,17 @@ describe('machineSeedOf', () => {
 });
 
 describe('eventKey entries', () => {
+  it("admit an unscoped insider's path key for /event (Decision 74)", async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: `/event?k=${computePathKey(INSIDER_SEED, '/event')}`,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      access: { class: 'eventKey', machineKey: INSIDER_EMAIL },
+    });
+  });
+
   it.each([
     ['a machine path key for /event', computePathKey(MACHINE_SEED, '/event')],
     ['an unscoped machine insider key', computeInsiderKey(MACHINE_SEED)],
@@ -181,7 +192,10 @@ describe('eventKey entries', () => {
       'a scoped machine insider key',
       `?k=${computeInsiderKey(SCOPED_MACHINE_SEED)}`,
     ],
-    ['an insider path key', `?k=${computePathKey(INSIDER_SEED, '/event')}`],
+    [
+      'an insider path key for another path',
+      `?k=${computePathKey(INSIDER_SEED, '/r/a.md')}`,
+    ],
   ])('refuse %s', async (_label, query) => {
     const res = await app.inject({ method: 'POST', url: `/event${query}` });
     expect(res.statusCode).toBe(401);

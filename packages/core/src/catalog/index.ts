@@ -28,6 +28,8 @@ export {
   okResponseSchema,
 } from './contentSchemas.js';
 export {
+  eventLinkBodySchema,
+  eventLinkResponseSchema,
   eventLogEntrySchema,
   receiveEventResponseSchema,
 } from './eventEntries.js';

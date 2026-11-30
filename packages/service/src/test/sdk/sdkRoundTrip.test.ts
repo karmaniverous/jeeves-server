@@ -212,10 +212,11 @@ describe('SDK round trip: insider entries', () => {
   });
 
   it('events, search and OAuth', async () => {
-    calls('receiveEvent', 'listEvents', 'search', 'searchFacets');
+    calls('receiveEvent', 'listEvents', 'eventLink', 'search', 'searchFacets');
     calls('oauthStart', 'oauthStatus', 'oauthToken');
     await expect(admin.receiveEvent({ kind: 'ping' })).resolves.toBeDefined();
     await expect(admin.listEvents({ limit: '5' })).resolves.toBeDefined();
+    await expect(admin.eventLink({})).resolves.toMatchObject({ exp: null });
     for (const call of [
       () => admin.search({ query: 'wire' }),
       () => admin.searchFacets(),

@@ -36,6 +36,8 @@ export const authStatusResponseSchema = z.object({
   picture: z.string().optional(),
   /** Whether the caller is an insider. */
   isInsider: z.boolean(),
+  /** Whether the caller is an admin: an insider identity with no scopes (Decision 74). */
+  isAdmin: z.boolean().optional(),
   /** When the insider's key was last rotated (ISO), or null. */
   keyCreatedAt: z.string().nullable().optional(),
   /** Sessions only: search is available. */
