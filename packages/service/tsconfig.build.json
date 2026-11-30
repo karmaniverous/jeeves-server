@@ -13,6 +13,8 @@
     "jeeves.config.template.ts",
     "**/*.test.ts",
     "**/*.spec.ts",
-    "src/test/**"
+    "**/*.testHelpers.ts",
+    "src/test/**",
+    "src/testing/**"
   ]
 }

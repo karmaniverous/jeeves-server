@@ -73,4 +73,13 @@ describe('jeevesConfigFileSchema (#294)', () => {
     expect(jeevesConfigFileSchema.safeParse(null).success).toBe(false);
     expect(jeevesConfigFileSchema.safeParse([]).success).toBe(false);
   });
+
+  it('reports an unset ${VAR} as an invalid value, never throwing', () => {
+    vi.stubEnv('WIRE_PUBLIC_URL', undefined);
+    const result = jeevesConfigFileSchema.safeParse(file());
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((i) => i.path.join('.'))).toEqual([
+      'publicUrl',
+    ]);
+  });
 });

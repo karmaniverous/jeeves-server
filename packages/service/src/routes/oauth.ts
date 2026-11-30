@@ -7,6 +7,7 @@
 import fsp from 'node:fs/promises';
 
 import type { FastifyPluginAsync } from 'fastify';
+import { z } from 'zod';
 
 import { escapeHtml } from '../auth/pageShell.js';
 import { getConfig } from '../config/index.js';
@@ -30,15 +31,24 @@ function renderPage(title: string, heading: string, message: string): string {
 </html>`;
 }
 
+/** One callback parameter: the first value when it is repeated. */
+const callbackParam = z.preprocess(
+  (value) => (Array.isArray(value) ? (value[0] as unknown) : value),
+  z.string().optional(),
+);
+
+/** The callback's query: each parameter a string, whatever the provider sends. */
+const callbackQuerySchema = z.object({
+  code: callbackParam,
+  state: callbackParam,
+  error: callbackParam,
+  error_description: callbackParam,
+});
+
 export const oauthRoute: FastifyPluginAsync = (fastify) => {
-  fastify.get<{
-    Querystring: {
-      code?: string;
-      state?: string;
-      error?: string;
-      error_description?: string;
-    };
-  }>('/oauth/callback', async (request, reply) => {
+  fastify.get('/oauth/callback', async (rawRequest, reply) => {
+    const parsed = callbackQuerySchema.safeParse(rawRequest.query);
+    const request = { query: parsed.success ? parsed.data : {} };
     const config = getConfig();
     const serverName = config.branding?.name ?? DEFAULT_BRANDING.name;
 

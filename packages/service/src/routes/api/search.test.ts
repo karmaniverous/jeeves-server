@@ -34,7 +34,8 @@ vi.mock('../../config/index.js', () => ({
 vi.mock('../../util/platform.js', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getRoots: () => [],
-  fsPathToUrl: (fsPath: string) => fsPath,
+  rootUrlOf: (fsPath: string) =>
+    fsPath.startsWith('/outside/') ? null : fsPath,
 }));
 
 const { WatcherError } = await import('@karmaniverous/jeeves-watcher-sdk');
@@ -101,6 +102,22 @@ describe('POST /api/search', () => {
     expect(
       res.json<{ results: { browsePath: string }[] }>().results,
     ).toMatchObject([{ browsePath: 'r/a.md' }]);
+  });
+
+  it('never shows a hit under no root, whose raw path could read as a root id', async () => {
+    search.mockResolvedValue(
+      ['/outside/r/x.md', '/r/a.md'].map((file_path, i) => ({
+        id: String(i),
+        score: 0.9,
+        payload: { file_path, chunk_text: 't' },
+      })),
+    );
+    const res = await postSearch({ query: 'q', limit: 3 });
+    expect(
+      res
+        .json<{ results: { browsePath: string }[] }>()
+        .results.map((r) => r.browsePath),
+    ).toEqual(['r/a.md']);
   });
 
   it('groups chunks by file with its metadata, and collects the filter values', async () => {

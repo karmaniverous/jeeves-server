@@ -70,6 +70,23 @@ describe('GET /oauth/callback', () => {
     expect(capture.contentType).toBe('text/html');
   });
 
+  it('reads a repeated parameter as its first value, not a 500', async () => {
+    const handler = await getHandler();
+    const { reply, capture } = buildReply();
+    const result = await handler(
+      {
+        query: {
+          error: ['access_denied', 'x'],
+          error_description: ['<b>first</b>', 'second'],
+        },
+      },
+      reply,
+    );
+    expect(capture.statusCode).toBe(400);
+    expect(result).toContain('&lt;b&gt;first&lt;/b&gt;');
+    expect(result).not.toContain('second');
+  });
+
   it("#294: titles the page with the server's branding name", async () => {
     const handler = await getHandler();
     const { reply } = buildReply();

@@ -135,8 +135,10 @@ export function rootUrlOf(
   for (const root of roots) {
     const rootFs = root.fsPath.replace(/\/+$/, '');
     if (fsPath === rootFs || fsPath.startsWith(rootFs + '/')) {
-      // rest starts with '/' or is empty
-      return '/' + root.id + fsPath.substring(rootFs.length);
+      // rest starts with '/' or is empty; the root itself is `/<id>`, as
+      // urlPathToFs reads it (also for a root at `/`).
+      const rest = fsPath.substring(rootFs.length);
+      return '/' + root.id + (rest === '/' ? '' : rest);
     }
   }
   return null;

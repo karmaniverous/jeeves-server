@@ -73,7 +73,7 @@ describe('URL and filesystem paths are inverses on every root (#293)', () => {
       '/home/me/doc.md',
       '/root/home/me/doc.md',
     ],
-    ['the default root itself', linuxDefault, '/', '/root/'],
+    ['the default root itself', linuxDefault, '/', '/root'],
     ['a configured root', linuxCustom, '/srv/docs/a/b.md', '/docs/a/b.md'],
     ['a configured root itself', linuxCustom, '/srv/docs', '/docs'],
     [
