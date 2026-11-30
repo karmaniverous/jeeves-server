@@ -9,6 +9,7 @@ import MarkdownIt, { type MarkdownIt as MarkdownItInstance } from 'markdown-it';
 import anchor from 'markdown-it-anchor';
 import taskLists from 'markdown-it-task-lists';
 
+import { type RootEntry, rootUrlOf } from '../util/platform.js';
 import { registerDiagram } from './embeddedDiagrams.js';
 import { parseFrontMatter } from './frontMatter.js';
 import { frontMatterBlock } from './frontMatterBlock.js';
@@ -31,34 +32,28 @@ function resolvePathForLink(fsPath: string): string | null {
   return fsPath;
 }
 
-const IS_WINDOWS = process.platform === 'win32';
-
 /**
- * Convert platform-native filesystem paths in markdown text to clickable browse links.
+ * Convert platform-native filesystem paths in markdown text to clickable
+ * browse links: only paths that exist under one of the roots, mapped to
+ * URLs as the routes map them (#293).
  * Windows: C:\\foo\\bar → [C:\\foo\\bar](/browse/c/foo/bar)
- * Linux: /home/user/docs → [/home/user/docs](/browse/home/user/docs)
+ * Linux: /srv/docs/a.md → [/srv/docs/a.md](/browse/docs/a.md) (root `docs` at `/srv/docs`)
  */
-function linkifyFilesystemPaths(markdown: string): string {
+function linkifyFilesystemPaths(
+  markdown: string,
+  roots: RootEntry[],
+  platform: NodeJS.Platform,
+): string {
   // Platform-specific path regex
-  const pathRegex = IS_WINDOWS
-    ? /([A-Z]):\\(?:[^\s"'`<>\\]+\\)*[^\s"'`<>\\]+/g
-    : /(?<=\s|^)(\/(?:home|opt|var|tmp|etc|usr|srv|mnt|media)\/[^\s"'`<>]+)/gm;
+  const pathRegex =
+    platform === 'win32'
+      ? /([A-Z]):\\(?:[^\s"'`<>\\]+\\)*[^\s"'`<>\\]+/g
+      : /(?<=\s|^)(\/[^\s"'`<>]+)/gm;
 
   const linkifyPath = (fsPath: string): string => {
     const resolved = resolvePathForLink(fsPath);
-    if (!resolved) return fsPath;
-
-    let urlPath: string;
-    if (IS_WINDOWS) {
-      urlPath =
-        '/' +
-        resolved
-          .replace(/\\/g, '/')
-          .replace(/^([A-Z]):/, (_m: string, d: string) => d.toLowerCase());
-    } else {
-      urlPath = resolved;
-    }
-    return `[${fsPath}](/browse${urlPath})`;
+    const urlPath = resolved && rootUrlOf(resolved, roots, platform);
+    return urlPath ? `[${fsPath}](/browse${urlPath})` : fsPath;
   };
 
   // Split by code blocks and inline code
@@ -91,8 +86,10 @@ function slugify(str: string): string {
 
 /** Options of {@link parseMarkdown}. */
 export interface ParseMarkdownOptions {
-  /** Turn filesystem paths in the text into browse links. */
-  linkWindowsPaths?: boolean;
+  /** Turn filesystem paths under these roots into browse links (none when absent). */
+  linkPathRoots?: RootEntry[];
+  /** The platform paths are written for (default: this process's). */
+  platform?: NodeJS.Platform;
   /** URL folder relative image sources resolve against. */
   basePath?: string;
   /** Filesystem folder of the document: embedded PlantUML resolves relative `!include` there (#287). */
@@ -123,9 +120,13 @@ export function parseMarkdown(
   let processedMarkdown = body;
   const frontmatterLineCount = frontMatter.lineCount;
 
-  // Optionally linkify Windows paths
-  if (options.linkWindowsPaths) {
-    processedMarkdown = linkifyFilesystemPaths(processedMarkdown);
+  // Optionally linkify filesystem paths
+  if (options.linkPathRoots) {
+    processedMarkdown = linkifyFilesystemPaths(
+      processedMarkdown,
+      options.linkPathRoots,
+      options.platform ?? process.platform,
+    );
   }
 
   const md = new MarkdownIt({ html: true });

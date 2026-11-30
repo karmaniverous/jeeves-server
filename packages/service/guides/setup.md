@@ -197,7 +197,7 @@ jeeves-server config '$.auth.modes'         # Nested query
 }
 ```
 
-On Windows, `roots` is ignored. On Linux, if omitted, it defaults to `{ "root": "/" }`.
+On Windows, `roots` is ignored. On Linux, if omitted, it defaults to `{ "root": "/" }`. Every root keeps its id in URLs, the default one too: `/home/me/a.md` is `/browse/root/home/me/a.md`. Paths written in Markdown documents become links only when they exist under a root, mapped the same way (with the example above, `/opt/projects/x.md` links to `/browse/projects/x.md`).
 
 ### Config persistence
 

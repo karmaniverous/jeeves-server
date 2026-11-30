@@ -95,12 +95,15 @@ vi.mock('../../services/exportCache.js', () => ({
 vi.mock('../../services/diagramCache.js', () => ({
   getDiagramCacheDir: () => tmpRoot,
 }));
+/** What the mocked platform resolves a filesystem path to. */
+const resolvedUrl = vi.hoisted(() => ({ current: '/r/a.md' }));
 vi.mock('../../util/platform.js', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getRoots: () => [{ id: 'r', path: path.join(tmpRoot, 'r') }],
   urlPathToFs: (urlPath: string) =>
     path.join(tmpRoot, ...urlPath.replace(/^\/+/u, '').split('/')),
   fsPathToUrl: () => '/r/a.md',
+  rootUrlOf: () => resolvedUrl.current,
 }));
 
 const { addAccessHook, UNSCOPED_INSIDER_REQUIRED_ERROR } =
@@ -168,6 +171,16 @@ describe('GET /api/resolve-path', () => {
     expect(res.json()).toEqual(
       serverError('SERVER_OUT_OF_SCOPE', 'Path is outside your access scope'),
     );
+  });
+
+  it('answers 404 for a path on a drive that is not a root', async () => {
+    resolvedUrl.current = '/q/a.md';
+    try {
+      const res = await app.inject(`${url}&k=${machineKey}`);
+      expect(res.statusCode).toBe(404);
+    } finally {
+      resolvedUrl.current = '/r/a.md';
+    }
   });
 
   it('answers a machine key', async () => {

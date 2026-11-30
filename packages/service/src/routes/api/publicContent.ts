@@ -43,7 +43,6 @@ export const publicContentHandlers: HandlersFor<'publicContent'> = {
     }
 
     const { html, headings } = parseMarkdown(markdown, {
-      linkWindowsPaths: false,
       contextDir: path.dirname(filePath),
     });
 

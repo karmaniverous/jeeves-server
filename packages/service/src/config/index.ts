@@ -10,15 +10,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { substituteEnvVars } from '@karmaniverous/jeeves';
-
 import { migrateConfigPath } from './migration.js';
 import { buildRuntimeConfig } from './resolve.js';
-import {
-  DEPRECATED_CONFIG_PROPS,
-  DEPRECATED_CONFIG_REASONS,
-  jeevesConfigSchema,
-} from './schema.js';
+import { jeevesConfigSchema, prepareConfigFile } from './schema.js';
 import type { RuntimeConfig } from './types.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -63,24 +57,17 @@ export function loadConfig(configPath?: string): RuntimeConfig {
     );
   }
 
-  // Strip deprecated properties before validation, each with its reason
-  const cleanedConfig: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(rawConfig)) {
-    const deprecated = DEPRECATED_CONFIG_PROPS.find((prop) => prop === key);
-    if (deprecated) {
-      console.warn(
-        `[jeeves-server] Deprecated config property "${key}" ignored. ` +
-          `${DEPRECATED_CONFIG_REASONS[deprecated]} ` +
-          `Remove "${key}" from ${resolvedPath} to silence this warning.`,
-      );
-    } else {
-      cleanedConfig[key] = value;
-    }
-  }
+  // Strip deprecated properties (each warned with its reason) and
+  // substitute ${VAR}s, as `config validate` and config apply do (#294).
+  const prepared = prepareConfigFile(rawConfig, (key, reason) => {
+    console.warn(
+      `[jeeves-server] Deprecated config property "${key}" ignored. ` +
+        `${reason} ` +
+        `Remove "${key}" from ${resolvedPath} to silence this warning.`,
+    );
+  });
 
-  const substituted = substituteEnvVars(cleanedConfig);
-
-  const parseResult = jeevesConfigSchema.safeParse(substituted);
+  const parseResult = jeevesConfigSchema.safeParse(prepared);
   if (!parseResult.success) {
     const issues = parseResult.error.issues
       .map((i) => `  - ${i.path.join('.')}: ${i.message}`)

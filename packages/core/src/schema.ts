@@ -159,7 +159,13 @@ export const jeevesConfigSchema = z
     eventQueue: absolutePathSchema('eventQueue').optional(),
     /** Maximum number of event queue entries processed concurrently. Defaults to 3. */
     eventQueueConcurrency: z.number().int().positive().default(3),
-    /** Public base URL (e.g. https://jeeves.johngalt.id). When set, API responses include full public URLs. */
+    /**
+     * Public base URL (e.g. https://jeeves.johngalt.id): the server's public
+     * origin. Magic links, OAuth redirect URIs, absolute `shareFor` links,
+     * the session cookie's `Secure` flag and `resolvePath`'s `publicUrl`
+     * use it; other responses carry relative URLs. Required for Google,
+     * email or OAuth sign-in unless `trustProxyHeaders` is set.
+     */
     publicUrl: z.url().optional(),
     /**
      * Trust `X-Forwarded-Proto` / `X-Forwarded-Host` / `Host` to build the

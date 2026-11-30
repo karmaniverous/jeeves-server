@@ -8,8 +8,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const IS_WINDOWS = process.platform === 'win32';
-
 export interface RootEntry {
   /** URL-safe identifier (drive letter lowercase on Windows, mount name on Linux) */
   id: string;
@@ -22,12 +20,17 @@ export interface RootEntry {
 /**
  * Discover available filesystem roots.
  * Windows: enumerate accessible drive letters.
- * Linux: return configured roots or default to '/'.
+ * Linux: return configured roots or default to `{ id: 'root', fsPath: '/' }`.
+ *
+ * @param configuredRoots - The `roots` config (Linux only).
+ * @param platform - The platform (default: this process's).
+ * @returns The roots.
  */
 export function getRoots(
   configuredRoots?: Record<string, string>,
+  platform: NodeJS.Platform = process.platform,
 ): RootEntry[] {
-  if (IS_WINDOWS) {
+  if (platform === 'win32') {
     const roots: RootEntry[] = [];
     for (let code = 65; code <= 90; code++) {
       const letter = String.fromCharCode(code);
@@ -63,17 +66,23 @@ export function getRoots(
  *
  * URL paths use forward slashes and start with the root id:
  *   Windows: /e/jeeves-server/README.md → E:\\jeeves-server\\README.md
- *   Linux:   /home/user/docs/README.md → /home/user/docs/README.md
- *            /root/docs/README.md       → /docs/README.md (if root id is "root" mapping to "/")
+ *   Linux:   /docs/README.md → /srv/docs/README.md (root `docs` at `/srv/docs`)
+ *            /root/home/me/a.md → /home/me/a.md (the default root `root` at `/`)
+ *
+ * @param urlPath - The URL path.
+ * @param roots - The roots ({@link getRoots}).
+ * @param platform - The platform (default: this process's).
+ * @returns The filesystem path, or `null` when no root matches.
  */
 export function urlPathToFs(
   urlPath: string,
   roots: RootEntry[],
+  platform: NodeJS.Platform = process.platform,
 ): string | null {
   const normalized = urlPath.replace(/^\/+/, '');
   if (!normalized) return null;
 
-  if (IS_WINDOWS) {
+  if (platform === 'win32') {
     // First segment is the drive letter
     const slashIdx = normalized.indexOf('/');
     const driveLetter =
@@ -99,13 +108,22 @@ export function urlPathToFs(
 }
 
 /**
- * Convert a filesystem path to a URL path.
+ * The URL path of a filesystem path under one of the roots, or `null` when
+ * it lies under none. The inverse of {@link urlPathToFs}: on Linux every
+ * root, the default `root` at `/` included, keeps its id (#293).
  *
- * Windows: E:\\jeeves-server\\README.md → /e/jeeves-server/README.md
- * Linux:   /home/user/docs/README.md → /home/user/docs/README.md (root="root" → "/")
+ * @param fsPath - The filesystem path.
+ * @param roots - The roots ({@link getRoots}).
+ * @param platform - The platform (default: this process's).
+ * @returns The URL path, or `null`.
  */
-export function fsPathToUrl(fsPath: string, roots: RootEntry[]): string {
-  if (IS_WINDOWS) {
+export function rootUrlOf(
+  fsPath: string,
+  roots: RootEntry[],
+  platform: NodeJS.Platform = process.platform,
+): string | null {
+  if (platform === 'win32') {
+    if (!/^[A-Za-z]:/.test(fsPath)) return null;
     return (
       '/' +
       fsPath
@@ -114,21 +132,34 @@ export function fsPathToUrl(fsPath: string, roots: RootEntry[]): string {
     );
   }
 
-  // Linux: find the matching root and prepend the root id
   for (const root of roots) {
     const rootFs = root.fsPath.replace(/\/+$/, '');
     if (fsPath === rootFs || fsPath.startsWith(rootFs + '/')) {
-      const rest = fsPath.substring(rootFs.length); // starts with '/' or is empty
-      if (root.id === 'root' && root.fsPath === '/') {
-        // Default root — URL path is just the fs path
-        return rest || '/';
-      }
-      return '/' + root.id + rest;
+      // rest starts with '/' or is empty
+      return '/' + root.id + fsPath.substring(rootFs.length);
     }
   }
+  return null;
+}
 
-  // Fallback: return as-is with forward slashes
-  return fsPath.replace(/\\/g, '/');
+/**
+ * Convert a filesystem path to a URL path ({@link rootUrlOf}), falling back
+ * to the path itself with forward slashes when it lies under no root.
+ *
+ * Windows: E:\\jeeves-server\\README.md → /e/jeeves-server/README.md
+ * Linux:   /home/me/a.md → /root/home/me/a.md (the default root)
+ *
+ * @param fsPath - The filesystem path.
+ * @param roots - The roots ({@link getRoots}).
+ * @param platform - The platform (default: this process's).
+ * @returns The URL path.
+ */
+export function fsPathToUrl(
+  fsPath: string,
+  roots: RootEntry[],
+  platform: NodeJS.Platform = process.platform,
+): string {
+  return rootUrlOf(fsPath, roots, platform) ?? fsPath.replace(/\\/g, '/');
 }
 
 /**
@@ -149,12 +180,18 @@ export function encodeUrlPath(urlPath: string): string {
 /**
  * Split a filesystem path into breadcrumb parts.
  * Returns [\{label, urlPath\}] from root to leaf.
+ *
+ * @param fsPath - The filesystem path.
+ * @param roots - The roots ({@link getRoots}).
+ * @param platform - The platform (default: this process's).
+ * @returns The parts.
  */
 export function breadcrumbParts(
   fsPath: string,
   roots: RootEntry[],
+  platform: NodeJS.Platform = process.platform,
 ): { label: string; path: string }[] {
-  const urlPath = fsPathToUrl(fsPath, roots);
+  const urlPath = fsPathToUrl(fsPath, roots, platform);
   const parts = urlPath
     .replace(/^\/+/, '')
     .split('/')

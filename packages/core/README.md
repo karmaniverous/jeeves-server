@@ -64,6 +64,8 @@ Shared workspace package consumed by `@karmaniverous/jeeves-server` (service) an
 | `loggingConfigSchema` | Zod schema for `logging` config block (`level`, `file`, both optional) |
 | `LoggingConfig` | Inferred TypeScript type from `loggingConfigSchema` |
 | `jeevesConfigSchema` | Full server config Zod schema (includes `logging`, `oauth`, `publicUrl`, `trustProxyHeaders` and all other fields; requires `publicUrl` or `trustProxyHeaders: true` when email, Google or OAuth login is configured) |
+| `prepareConfigFile` | A config file as written, made ready to validate: deprecated properties stripped (each reported to an optional callback) and `${VAR}` references substituted; the raw object is not changed |
+| `jeevesConfigFileSchema` | `jeevesConfigSchema` for a config file as written (validates `prepareConfigFile`'s result), so `config validate` and config apply accept exactly what startup accepts |
 
 ### API Types
 
@@ -100,7 +102,7 @@ import {
 
 ## How Packages Consume It
 
-- **Service** (`packages/service`) — registers its routes from `SERVER_CATALOG`, validates config with `jeevesConfigSchema`, throws the `SERVER_*` errors and serves `openapi.json`; its [API Reference](../service/guides/api-reference.md) is generated from the catalog.
+- **Service** (`packages/service`) — registers its routes from `SERVER_CATALOG`, validates config with `jeevesConfigSchema` (config files through `prepareConfigFile` and `jeevesConfigFileSchema`), throws the `SERVER_*` errors and serves `openapi.json`; its [API Reference](../service/guides/api-reference.md) is generated from the catalog.
 - **SDK** (`packages/sdk`) — builds its typed client from the browser-safe `./catalog` entry.
 - **Plugin** (`packages/openclaw`) — derives its key with `computeInsiderKey` and builds its catalog tools from `SERVER_CATALOG`.
 

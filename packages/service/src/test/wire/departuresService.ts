@@ -4,7 +4,11 @@
  * @packageDocumentation
  */
 
-import { D283_FORMATS, type WireDeparture } from './departuresCommon.js';
+import {
+  D283_FORMATS,
+  D294_OAUTH_TITLE,
+  type WireDeparture,
+} from './departuresCommon.js';
 
 /** `/status` with its export lists computed (#283). */
 const STATUS_EXPORTS: WireDeparture = {
@@ -14,8 +18,19 @@ const STATUS_EXPORTS: WireDeparture = {
   status: 200,
 };
 
+/** The OAuth callback page titled with the server's branding name (#294). */
+const OAUTH_TITLE: WireDeparture = {
+  before:
+    '400 page titled "Jeeves Server — Authorization Error" whatever branding.name says; now titled with branding.name ("Wire — Authorization Error")',
+  allowedBy: D294_OAUTH_TITLE,
+  status: 400,
+};
+
 /** Departures of the service, machine and browser scenarios. */
 export const DEPARTURES_SERVICE: Readonly<Record<string, WireDeparture>> = {
   status: STATUS_EXPORTS,
   'status insider key': STATUS_EXPORTS,
+  'oauth callback error': OAUTH_TITLE,
+  'oauth callback unknown state': OAUTH_TITLE,
+  'oauth callback no params': OAUTH_TITLE,
 };

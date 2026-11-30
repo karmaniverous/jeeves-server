@@ -6,6 +6,11 @@
 
 export * from './catalog/index.js';
 export {
+  type DeprecatedConfigHandler,
+  jeevesConfigFileSchema,
+  prepareConfigFile,
+} from './configFile.js';
+export {
   absolutePathSchema,
   isAbsolutePath,
   PRINT_PAPER_FORMATS,

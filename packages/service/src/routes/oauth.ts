@@ -8,16 +8,23 @@ import fsp from 'node:fs/promises';
 
 import type { FastifyPluginAsync } from 'fastify';
 
+import { escapeHtml } from '../auth/pageShell.js';
 import { getConfig } from '../config/index.js';
+import { DEFAULT_BRANDING } from '../config/schema.js';
 import { consumePending, credentialPath } from '../services/oauthState.js';
 
+/**
+ * The callback page, every part escaped: the title carries the configured
+ * server name, and the message can carry the provider's
+ * `error_description` or a token endpoint's reply (#294).
+ */
 function renderPage(title: string, heading: string, message: string): string {
   return `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><title>${title}</title></head>
+<head><meta charset="utf-8"><title>${escapeHtml(title)}</title></head>
 <body style="font-family:system-ui,sans-serif;max-width:600px;margin:60px auto;padding:0 20px;">
-<h1>${heading}</h1>
-<p>${message}</p>
+<h1>${escapeHtml(heading)}</h1>
+<p>${escapeHtml(message)}</p>
 </body>
 </html>`;
 }
@@ -32,7 +39,7 @@ export const oauthRoute: FastifyPluginAsync = (fastify) => {
     };
   }>('/oauth/callback', async (request, reply) => {
     const config = getConfig();
-    const serverName = 'Jeeves Server';
+    const serverName = config.branding?.name ?? DEFAULT_BRANDING.name;
 
     if (!config.oauth) {
       void reply.type('text/html').code(501);
@@ -146,7 +153,7 @@ export const oauthRoute: FastifyPluginAsync = (fastify) => {
       return renderPage(
         `${serverName} — Authorization Complete`,
         'Authorization Complete',
-        'Authorization complete &mdash; you may close this tab.',
+        'Authorization complete — you may close this tab.',
       );
     } catch (err) {
       void reply.type('text/html').code(502);

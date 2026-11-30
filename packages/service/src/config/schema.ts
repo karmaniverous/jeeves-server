@@ -1,10 +1,10 @@
 export {
   type AuthMode,
   DEFAULT_BRANDING,
-  DEPRECATED_CONFIG_PROPS,
-  DEPRECATED_CONFIG_REASONS,
   isScopeName,
   type JeevesConfig,
+  jeevesConfigFileSchema,
   jeevesConfigSchema,
   type LoggingConfig,
+  prepareConfigFile,
 } from '@karmaniverous/jeeves-server-core';

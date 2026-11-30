@@ -3,7 +3,7 @@
  */
 import { Moon, Sun, BookOpen, KeyRound, Search, Activity } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 import { AccountMenu } from '@/components/AccountMenu';
 import { GITHUB_URL, GitHubLogo } from '@/components/layout/GitHubLogo';
@@ -12,6 +12,7 @@ import { SearchModal } from '@/components/SearchModal';
 import { useBranding } from '@/lib/BrandingContext';
 import { Button } from '@/components/ui/button';
 import type { BreadcrumbItem } from '@/lib/apiTypes';
+import { browseRoute } from '@/lib/pageAuth';
 
 interface HeaderProps {
   breadcrumbs?: BreadcrumbItem[];
@@ -48,6 +49,9 @@ export function Header({
   linkMenuItem,
 }: HeaderProps) {
   const branding = useBranding();
+  // Breadcrumbs keep a share link's auth query, so a crumb followed under
+  // an outsider share still opens when refreshed or copied (#299).
+  const { search } = useLocation();
   const hasKeyMgmt = isInsider && onRotateKey;
 
   const [searchOpen, setSearchOpen] = useState(false);
@@ -109,7 +113,7 @@ export function Header({
                   </span>
                 ) : (
                   <Link
-                    to={`/browse/${crumb.path}`}
+                    to={browseRoute(crumb.path, search)}
                     className="text-blue-400 hover:underline truncate max-w-48"
                   >
                     {crumb.label}

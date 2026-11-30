@@ -13,7 +13,7 @@ import {
   SERVER_PORT,
 } from '@karmaniverous/jeeves';
 
-import { jeevesConfigSchema } from './config/schema.js';
+import { jeevesConfigFileSchema } from './config/schema.js';
 import { packageVersion } from './util/packageVersion.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -27,7 +27,9 @@ export const serverDescriptor = jeevesComponentDescriptorSchema.parse({
   servicePackage: '@karmaniverous/jeeves-server',
   pluginPackage: '@karmaniverous/jeeves-server-openclaw',
   defaultPort: SERVER_PORT,
-  configSchema: jeevesConfigSchema,
+  // The file as written: `config validate` and config apply substitute
+  // ${VAR}s and strip deprecated keys first, as startup does (#294).
+  configSchema: jeevesConfigFileSchema,
   configFileName: 'config.json',
   initTemplate: () => ({
     chromePath: 'CHANGE_ME_chromePath',

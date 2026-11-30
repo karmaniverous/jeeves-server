@@ -6,7 +6,7 @@
  * the child URL still works when refreshed or copied.
  */
 
-import { buildAuthSuffix } from './pageAuth';
+import { browseRoute } from './pageAuth';
 
 /** Link target for a directory entry. */
 export type EntryLinkTarget =
@@ -26,11 +26,8 @@ export function entryLinkTarget(
   shareUrl: string | null | undefined,
   search = '',
 ): EntryLinkTarget {
-  if (shareUrl === undefined) {
-    const auth = buildAuthSuffix(search);
-    const to = `/browse/${entryPath}`;
-    return { kind: 'route', to: auth ? `${to}?${auth}` : to };
-  }
+  if (shareUrl === undefined)
+    return { kind: 'route', to: browseRoute(entryPath, search) };
   if (shareUrl === null) return { kind: 'none' };
   return { kind: 'share', href: shareUrl };
 }

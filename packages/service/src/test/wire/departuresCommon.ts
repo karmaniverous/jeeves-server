@@ -12,6 +12,10 @@ export const D283_FORMATS =
 export const D294_TAR =
   'next-version.md Non-breaking #294 (part): link-info lists tar beside zip for a directory, as /api/export accepts both';
 
+/** #294 (non-breaking item, T4): the OAuth callback page carries the branding name. */
+export const D294_OAUTH_TITLE =
+  'next-version.md Non-breaking #294 (part): the OAuth callback page title uses branding.name instead of a hard-coded "Jeeves Server"';
+
 /** One approved departure. */
 export interface WireDeparture {
   /** What the branch base sent, and why it changes. */

@@ -24,6 +24,7 @@ describe('GET /oauth/callback', () => {
   beforeEach(() => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jeeves-oauth-cb-'));
     mockConfig = {
+      branding: { name: 'Acme Docs' },
       oauth: {
         credentialDir: tmpDir,
         providers: {},
@@ -44,7 +45,7 @@ describe('GET /oauth/callback', () => {
   }
 
   it('returns 501 when oauth config absent', async () => {
-    mockConfig = { oauth: null };
+    mockConfig = { branding: { name: 'Acme Docs' }, oauth: null };
     const handler = await getHandler();
     const { reply, capture } = buildReply();
     const result = await handler({ query: {} }, reply);
@@ -67,6 +68,37 @@ describe('GET /oauth/callback', () => {
     expect(capture.statusCode).toBe(400);
     expect(result).toContain('User denied access');
     expect(capture.contentType).toBe('text/html');
+  });
+
+  it("#294: titles the page with the server's branding name", async () => {
+    const handler = await getHandler();
+    const { reply } = buildReply();
+    const result = (await handler({ query: {} }, reply)) as string;
+    expect(result).toContain('<title>Acme Docs — Authorization Error</title>');
+    expect(result).not.toContain('Jeeves Server');
+
+    mockConfig = { oauth: null };
+    const unbranded = (await handler(
+      { query: {} },
+      buildReply().reply,
+    )) as string;
+    expect(unbranded).toContain('<title>Jeeves Server — OAuth Error</title>');
+  });
+
+  it('escapes what the provider sends back', async () => {
+    const handler = await getHandler();
+    const { reply } = buildReply();
+    const result = (await handler(
+      {
+        query: {
+          error: 'x',
+          error_description: '<script>alert(1)</script>',
+        },
+      },
+      reply,
+    )) as string;
+    expect(result).not.toContain('<script>');
+    expect(result).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
   });
 
   it('renders error for expired/invalid state', async () => {

@@ -17,7 +17,38 @@ import { logEvent } from '../services/eventLog.js';
 import { enqueue } from '../services/eventQueue.js';
 import { storedBody } from '../util/eventBody.js';
 
-const ajv = new Ajv();
+type EventsConfig = ReturnType<typeof getConfig>['events'];
+type EventConfig = EventsConfig[string];
+
+/** A configured event with its compiled schema. */
+interface CompiledEvent {
+  name: string;
+  eventConfig: EventConfig;
+  validate: (body: unknown) => boolean;
+}
+
+/**
+ * Compiled schemas per loaded `events` config: compiled once, on the first
+ * event after a config load, not on every webhook (#294). A reloaded config
+ * is a new object, so its schemas compile afresh and the old ones (with
+ * their Ajv instance) are collected.
+ */
+const compiledByConfig = new WeakMap<EventsConfig, CompiledEvent[]>();
+
+/** The compiled events of a loaded `events` config. */
+function compiledEvents(events: EventsConfig): CompiledEvent[] {
+  let compiled = compiledByConfig.get(events);
+  if (!compiled) {
+    const ajv = new Ajv();
+    compiled = Object.entries(events).map(([name, eventConfig]) => ({
+      name,
+      eventConfig,
+      validate: ajv.compile(eventConfig.schema),
+    }));
+    compiledByConfig.set(events, compiled);
+  }
+  return compiled;
+}
 
 /**
  * Match request body against configured event schemas
@@ -27,9 +58,7 @@ function matchEvent(
 ): { name: string; cmd: string; map?: JsonMapMap; timeoutMs: number } | null {
   const { events, eventTimeoutMs } = getConfig();
 
-  for (const [name, eventConfig] of Object.entries(events)) {
-    const validate = ajv.compile(eventConfig.schema);
-
+  for (const { name, eventConfig, validate } of compiledEvents(events)) {
     if (validate(body)) {
       return {
         name,

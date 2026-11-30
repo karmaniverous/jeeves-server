@@ -10,6 +10,7 @@ import path from 'node:path';
 
 import type { FastifyRequest } from 'fastify';
 
+import { getConfig } from '../../config/index.js';
 import { isDirectoryUrlPath } from '../../services/contentPath.js';
 import {
   rewriteLinksForDeepShare,
@@ -19,6 +20,7 @@ import { toDeepShareContext } from '../../services/deepShareStack.js';
 import { renderEmbeddedDiagrams } from '../../services/embeddedDiagrams.js';
 import { registerDiagramHashes } from '../../services/exportCache.js';
 import { parseMarkdown } from '../../services/markdown.js';
+import { getRoots } from '../../util/platform.js';
 
 /** Rendered Markdown: HTML plus heading outline. */
 export interface RenderedMarkdown {
@@ -41,7 +43,7 @@ export async function renderMarkdownContent(
     ? reqPath.substring(0, reqPath.lastIndexOf('/'))
     : '';
   const { headings, html: parsedHtml } = parseMarkdown(markdownSource, {
-    linkWindowsPaths: true,
+    linkPathRoots: getRoots(getConfig().roots),
     basePath: urlDir,
     contextDir: path.dirname(resolved),
   });
