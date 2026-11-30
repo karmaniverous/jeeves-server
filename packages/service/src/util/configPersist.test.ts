@@ -1,3 +1,10 @@
+/**
+ * The locked config-write helper (T7, next-api.md Event log): a change is
+ * written atomically under the file lock, validated first and followed by a
+ * reload of the running config; every failure throws, leaves the file as it
+ * was and reloads nothing.
+ */
+
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -6,10 +13,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as AtomicWrite from './atomicWrite.js';
 
-const state = vi.hoisted(() => ({ configPath: '', failWrite: false }));
+const state = vi.hoisted(() => ({
+  configPath: '',
+  failWrite: false,
+  reloads: 0,
+}));
 
 vi.mock('../config/index.js', () => ({
   getConfig: () => ({ configPath: state.configPath }),
+  resetConfig: () => {
+    state.reloads += 1;
+  },
 }));
 
 vi.mock('./atomicWrite.js', async (importOriginal) => {
@@ -22,71 +36,86 @@ vi.mock('./atomicWrite.js', async (importOriginal) => {
   };
 });
 
-const { writeInsiderSeedToConfig } = await import('./configPersist.js');
+const { updateConfigFile, updateInsiderEntry, writeInsiderSeedToConfig } =
+  await import('./configPersist.js');
 
 let dir: string;
 
+/** A valid config with these insiders. */
+const config = (insiders: Record<string, unknown>) => ({
+  chromePath: 'chrome',
+  auth: { modes: ['keys'] },
+  keys: { primary: '${KEY_PRIMARY}' },
+  insiders,
+});
+
 /** Write the config file. */
-function writeConfig(config: unknown): void {
-  fs.writeFileSync(state.configPath, JSON.stringify(config, null, 2));
+function writeConfig(value: unknown): void {
+  fs.writeFileSync(state.configPath, JSON.stringify(value, null, 2));
 }
 
+/** The config file's text. */
+const fileText = () => fs.readFileSync(state.configPath, 'utf8');
+
 /** Read the config file back. */
-function readConfig(): Record<string, unknown> {
-  return JSON.parse(fs.readFileSync(state.configPath, 'utf8')) as Record<
-    string,
-    unknown
-  >;
-}
+const readConfig = () => JSON.parse(fileText()) as Record<string, unknown>;
 
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'config-persist-'));
   state.configPath = path.join(dir, 'jeeves-server.config.json');
   state.failWrite = false;
+  state.reloads = 0;
+  vi.stubEnv('KEY_PRIMARY', 'primary-seed');
 });
 
 afterEach(() => {
-  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
+/** Expect `run` to reject and leave the file byte-identical, unreloaded. */
+async function expectRefused(
+  run: () => Promise<void>,
+  error: unknown,
+): Promise<void> {
+  const before = fileText();
+  await expect(run()).rejects.toThrow(error as Error);
+  expect(fileText()).toBe(before);
+  expect(state.reloads).toBe(0);
+}
+
 describe('writeInsiderSeedToConfig', () => {
-  it('sets seed and keyCreatedAt on the insider matched case-insensitively, keeping everything else', async () => {
-    writeConfig({
-      port: 1934,
-      insiders: {
+  it('sets seed and keyCreatedAt on the insider matched case-insensitively, keeps everything else (${VAR}s too) and reloads once', async () => {
+    writeConfig(
+      config({
         'Ann@Example.com': { scopes: ['/j'], seed: 'old' },
         'bob@example.com': {},
-      },
-    });
-    await writeInsiderSeedToConfig('ann@EXAMPLE.com', 'new-seed', '2026-11-14');
-    expect(readConfig()).toEqual({
-      port: 1934,
-      insiders: {
+      }),
+    );
+    await writeInsiderSeedToConfig('ann@EXAMPLE.com', 'new-seed', 't');
+    expect(readConfig()).toEqual(
+      config({
         'Ann@Example.com': {
           scopes: ['/j'],
           seed: 'new-seed',
-          keyCreatedAt: '2026-11-14',
+          keyCreatedAt: 't',
         },
         'bob@example.com': {},
-      },
-    });
+      }),
+    );
+    expect(state.reloads).toBe(1);
   });
 
-  it('leaves the file byte-identical for an insider not in the config, or no insiders', async () => {
-    for (const config of [
-      { insiders: { 'bob@example.com': {} } },
-      { port: 1934 },
-    ]) {
-      writeConfig(config);
-      const before = fs.readFileSync(state.configPath, 'utf8');
-      await writeInsiderSeedToConfig('ann@example.com', 's', 't');
-      expect(fs.readFileSync(state.configPath, 'utf8')).toBe(before);
-    }
+  it('throws for an insider the file does not have', async () => {
+    writeConfig(config({ 'bob@example.com': {} }));
+    await expectRefused(
+      () => writeInsiderSeedToConfig('ann@example.com', 's', 't'),
+      /no entry for that insider/,
+    );
   });
 
-  it('holds the file lock while updating: a racing update fails fast instead of overwriting', async () => {
-    writeConfig({ insiders: { 'a@x.test': {}, 'b@x.test': {} } });
+  it('holds the file lock: a racing update fails fast instead of overwriting', async () => {
+    writeConfig(config({ 'a@x.test': {}, 'b@x.test': {} }));
     const [first, second] = await Promise.allSettled([
       writeInsiderSeedToConfig('a@x.test', 'sa', 'ta'),
       writeInsiderSeedToConfig('b@x.test', 'sb', 'tb'),
@@ -106,30 +135,70 @@ describe('writeInsiderSeedToConfig', () => {
       'b@x.test': { seed: 'sb', keyCreatedAt: 'tb' },
     });
   });
+});
 
-  it('warns and writes nothing when the config cannot be read as JSON', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+describe('updateInsiderEntry', () => {
+  it('sets the MCP and session fields beside the others', async () => {
+    writeConfig(config({ 'a@x.test': { seed: 's' } }));
+    const time = '2026-11-30T10:00:00.000Z';
+    await updateInsiderEntry('a@x.test', {
+      mcpSeed: 'm',
+      mcpKeyCreatedAt: time,
+      sessionsValidFrom: time,
+    });
+    expect(readConfig().insiders).toEqual({
+      'a@x.test': {
+        seed: 's',
+        mcpSeed: 'm',
+        mcpKeyCreatedAt: time,
+        sessionsValidFrom: time,
+      },
+    });
+  });
+});
+
+describe('updateConfigFile fails loudly', () => {
+  it('when the file is not JSON', async () => {
     fs.writeFileSync(state.configPath, '{ not json');
-    await writeInsiderSeedToConfig('a@x.test', 's', 't');
-    expect(fs.readFileSync(state.configPath, 'utf8')).toBe('{ not json');
-    expect(warn).toHaveBeenCalledWith(
-      'Failed to read config for insider seed update:',
-      expect.any(SyntaxError),
+    await expectRefused(() => updateConfigFile(() => undefined), SyntaxError);
+  });
+
+  it('when the file is not a JSON object', async () => {
+    fs.writeFileSync(state.configPath, '[]');
+    await expectRefused(
+      () => updateConfigFile(() => undefined),
+      /not a JSON object/,
     );
   });
 
-  it('warns, without throwing, when the write fails; the file is unchanged', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    writeConfig({ insiders: { 'a@x.test': {} } });
-    const before = fs.readFileSync(state.configPath, 'utf8');
+  it('when the change would make the config invalid', async () => {
+    writeConfig(config({}));
+    await expectRefused(
+      () =>
+        updateConfigFile((raw) => {
+          raw.auth = { modes: [], sessionsValidFrom: 'later' };
+        }),
+      /result is invalid: auth\.modes: .*; auth\.sessionsValidFrom/,
+    );
+  });
+
+  it('when the write fails', async () => {
+    writeConfig(config({ 'a@x.test': {} }));
     state.failWrite = true;
-    await expect(
-      writeInsiderSeedToConfig('a@x.test', 's', 't'),
-    ).resolves.toBeUndefined();
-    expect(fs.readFileSync(state.configPath, 'utf8')).toBe(before);
-    expect(warn).toHaveBeenCalledWith(
-      'Failed to write config for insider seed update:',
-      expect.objectContaining({ message: 'disk full' }),
+    await expectRefused(
+      () => writeInsiderSeedToConfig('a@x.test', 's', 't'),
+      /disk full/,
+    );
+  });
+
+  it('when the change throws', async () => {
+    writeConfig(config({}));
+    await expectRefused(
+      () =>
+        updateConfigFile(() => {
+          throw new Error('no');
+        }),
+      /no/,
     );
   });
 });

@@ -32,7 +32,7 @@ import {
   renderSignInRejectedPage,
   type SignInRejectionReason,
 } from '../auth/signInRejectedPage.js';
-import { getConfig, resetConfig } from '../config/index.js';
+import { getConfig } from '../config/index.js';
 import { writeInsiderSeedToConfig } from '../util/configPersist.js';
 import { prefersJson } from '../util/prefersJson.js';
 import {
@@ -178,8 +178,8 @@ export const googleSignInRoute: FastifyPluginCallback = (
       const timestamp = new Date().toISOString();
       insider.seed = newSeed;
 
+      // Writes and reloads the config, or throws: no sign-in on a lost key.
       await writeInsiderSeedToConfig(insider.email, newSeed, timestamp);
-      resetConfig(); // Reload to pick up new state
     }
 
     setSessionCookie(reply, request, email, sessionSecret, user.picture);

@@ -1,5 +1,5 @@
 /**
- * Route tests for POST /api/rotate-key, the one rotation route (#292, Decision 20): an insider's seed is rewritten, `insider_key_rotated` is appended to the event log, and the response says what stopped working; machine keys are refused.
+ * Route tests for POST /api/rotate-key, the one rotation route (#292, Decision 20): an insider's seed is rewritten (the write helper also reloads the config), `insider_key_rotated` is appended to the event log, and the response says what stopped working; machine keys are refused; a failed write is a 500 that logs nothing (T7).
  *
  * @packageDocumentation
  */
@@ -12,7 +12,6 @@ import { serverError, testApp } from '../../testing/testApp.js';
 
 const writeSeed = vi.fn(() => Promise.resolve());
 const appendEvent = vi.fn();
-const resetConfig = vi.fn();
 
 vi.mock('../../config/index.js', () => ({
   getConfig: () => ({
@@ -20,9 +19,6 @@ vi.mock('../../config/index.js', () => ({
     resolvedKeys: [],
     resolvedInsiders: [{ email: 'a@x.test', seed: 's', scopes: null }],
   }),
-  resetConfig: () => {
-    resetConfig();
-  },
 }));
 vi.mock('../../util/configPersist.js', () => ({
   writeInsiderSeedToConfig: writeSeed,
@@ -54,7 +50,6 @@ describe('POST /api/rotate-key', () => {
   beforeEach(() => {
     writeSeed.mockClear();
     appendEvent.mockClear();
-    resetConfig.mockClear();
   });
 
   afterEach(async () => {
@@ -82,7 +77,17 @@ describe('POST /api/rotate-key', () => {
       email: 'a@x.test',
       at: body.keyCreatedAt,
     });
-    expect(resetConfig).toHaveBeenCalledOnce();
+  });
+
+  it('answers 500 and logs nothing as rotated when the config write fails', async () => {
+    writeSeed.mockRejectedValueOnce(new Error('disk full'));
+    app = await buildApp('a@x.test');
+    const res = await rotate(app);
+
+    expect(res.statusCode).toBe(500);
+    expect(res.json()).not.toHaveProperty('code');
+    expect(JSON.stringify(res.json())).not.toContain('disk full');
+    expect(appendEvent).not.toHaveBeenCalled();
   });
 
   it('refuses a machine key (no insider email)', async () => {
