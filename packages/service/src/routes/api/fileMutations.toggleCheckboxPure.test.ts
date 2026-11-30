@@ -1,8 +1,8 @@
-﻿import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { toggleCheckbox } from './toggleCheckbox.js';
 
-// â”€â”€â”€ Pure function tests (ported from toggleCheckbox.test.ts) â”€â”€â”€
+// ─── Pure function tests (ported from toggleCheckbox.test.ts) ───
 
 describe('toggleCheckbox (pure function)', () => {
   it('checks an unchecked checkbox', () => {

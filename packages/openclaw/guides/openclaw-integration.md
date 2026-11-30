@@ -89,7 +89,7 @@ The plugin reads `publicUrl` from the server’s own config at `{configRoot}/jee
 | `server_export` | Download URL for an export, in a format the server lists for the path (the `exportLinks` of `server_link_info`; PDF/DOCX for Markdown and for documents the watcher renders as Markdown, ZIP/Tar for directories, SVG/PNG/PDF for Mermaid, SVG/PNG for PlantUML (plus PDF when a PlantUML jar is configured); another format is a tool error naming the listed ones): unkeyed, for an insider's browser session, or with `share: { expiryDays? }` derived from a signed share (files only: directory archives are insider-only, so `share` with `zip`/`tar` is a tool error). Never fetches the export and never carries the plugin key |
 | `server_export_cache_clear` | Clear export and diagram caches for a path |
 | `server_file_write` | Overwrite file content (insider-only) |
-| `server_file_mutate` | Apply structured mutations to `.md` files: edit-block, delete-block, insert-block, edit-cell, toggle-checkbox (insider-only) |
+| `server_file_mutate` | Apply structured mutations to `.md` files: edit-block, delete-block, insert-block, edit-cell, toggle-checkbox (insider-only). Pass `expected` (the addressed lines as you read them) to get 409 `SERVER_CONFLICT` instead of overwriting a file that changed; line endings are kept |
 | `server_auth_status` | Check current authentication status (no auth required) |
 | `server_event_status` | Query event gateway schemas and recent event log entries |
 | `server_resolve_path` | Convert an absolute filesystem path to a server browse path and optional public URL |
@@ -103,7 +103,7 @@ The plugin reads `publicUrl` from the server’s own config at `{configRoot}/jee
 | --- | --- |
 | `oauth_authorize` | Initiate OAuth2 authorization flow (returns auth URL for user to open) |
 | `oauth_status` | Check credential existence and expiry for a provider/account |
-| `oauth_token` | Retrieve a valid access token (auto-refreshes if expired) |
+| `oauth_token` | Retrieve a valid access token (auto-refreshes if expired; `refresh: true` refreshes now, e.g. after the provider answered 401). Its `extra` holds the provider's other token fields (Salesforce `instance_url`), never a token |
 
 The plugin needs jeeves-server 3.16 or later. 0.16.0 removed `server_rotate_key` and made `server_export` return a URL; see [Migrating to 3.16](../../service/guides/migrating-to-3.16.md#openclaw-plugin-0160).
 

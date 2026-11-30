@@ -6,7 +6,7 @@ title: Migrating to 3.17
 
 jeeves-server 3.17.0 is additive: an existing caller, config or document keeps working unchanged. It is released together with `@karmaniverous/jeeves-server-openclaw` 0.17.0, `@karmaniverous/jeeves-server-core` 0.6.0 and `@karmaniverous/jeeves-server-sdk` 0.3.0.
 
-The only replies that change for a request that worked in 3.16.1 are listed below, each by the name of the test scenario that records it: the rendering changes of the content-safety work, fixes that turn a plainly wrong result into an error, capability lists that now report what the server actually offers, the OAuth callback page's title, and `authStatus`'s new `isAdmin` field.
+The only replies that change for a request that worked in 3.16.1 are listed below, each by the name of the test scenario that records it: the rendering changes of the content-safety work, fixes that turn a plainly wrong result into an error, capability lists that now report what the server actually offers, block edits that keep line endings and count only rendered checkboxes, links under a share link that keep its key, the OAuth callback page's title, and `authStatus`'s new `isAdmin` field.
 
 ## Changed replies
 
