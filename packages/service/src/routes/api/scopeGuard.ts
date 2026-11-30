@@ -39,7 +39,7 @@ export function requireInScope(
   contentPath: string,
 ): void {
   const urlPath = '/' + contentPath.replace(/^\/+/, '');
-  const roots = getRoots(getConfig().roots);
-  if (!canAccessResolved(urlPath, request.scopes ?? [], roots))
+  const rootsOf = () => getRoots(getConfig().roots);
+  if (!canAccessResolved(urlPath, request.scopes ?? [], rootsOf))
     throw new OutOfScope();
 }

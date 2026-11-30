@@ -135,8 +135,8 @@ export const directoryHandlers: HandlersFor<'browse'> = {
             const entryPath = path.join(resolved, entry.name);
             const entryUrlPath = fsPathToUrl(entryPath, roots);
             return entry.isDirectory()
-              ? canNavigateResolved(entryUrlPath, scopes, roots)
-              : canAccessResolved(entryUrlPath, scopes, roots);
+              ? canNavigateResolved(entryUrlPath, scopes, () => roots)
+              : canAccessResolved(entryUrlPath, scopes, () => roots);
           })
         : allEntries;
 

@@ -1,5 +1,5 @@
 /**
- * Scope checks on the resolved path (review of PR #330): the canonical browse path follows links, collapses doubled separators, keeps a not-yet-created tail, refuses NTFS stream names; a scope list must allow both spellings.
+ * Scope checks on the resolved path (reviews of PR #330): the canonical browse paths follow links, collapse doubled separators, keep a not-yet-created tail, list every overlapping root, and refuse NTFS stream names; the resolved paths only add denials, so allow rules reach what they reached before.
  */
 
 import fs from 'node:fs';
@@ -13,7 +13,7 @@ import { getRoots, rootUrlOf } from '../util/platform.js';
 import {
   canAccessResolved,
   canNavigateResolved,
-  canonicalBrowsePath,
+  canonicalBrowsePaths,
   realPathOfNearest,
 } from './resolvedScope.js';
 
@@ -21,46 +21,71 @@ const dir = fs.realpathSync.native(
   fs.mkdtempSync(path.join(os.tmpdir(), 'jeeves-resolved-')),
 );
 fs.mkdirSync(path.join(dir, 'secret'));
+fs.mkdirSync(path.join(dir, 'shared'));
+fs.mkdirSync(path.join(dir, 'elsewhere'));
 fs.writeFileSync(path.join(dir, 'secret', 'key.json'), '{}');
+fs.writeFileSync(path.join(dir, 'elsewhere', 'a.md'), '# a');
+// A link to a denied folder, and a link inside an allowed folder.
 fs.symlinkSync(path.join(dir, 'secret'), path.join(dir, 'open'), 'junction');
+fs.symlinkSync(
+  path.join(dir, 'elsewhere'),
+  path.join(dir, 'shared', 'link'),
+  'junction',
+);
 const roots = getRoots({ base: dir });
+const rootsOf = () => roots;
 const url = (...parts: string[]) =>
   rootUrlOf(path.join(dir, ...parts), roots) as string;
 
 afterAll(() => {
   fs.rmSync(path.join(dir, 'open'), { force: true });
+  fs.rmSync(path.join(dir, 'shared', 'link'), { force: true });
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-describe('canonicalBrowsePath', () => {
+describe('canonicalBrowsePaths', () => {
   it('follows a link to the real path', () => {
-    expect(canonicalBrowsePath(`${url('open')}/key.json`, roots)).toBe(
+    expect(canonicalBrowsePaths(`${url('open')}/key.json`, roots)).toEqual([
       url('secret', 'key.json'),
-    );
+    ]);
   });
 
   it('collapses doubled separators', () => {
-    expect(canonicalBrowsePath(`${url('secret')}//key.json`, roots)).toBe(
+    expect(canonicalBrowsePaths(`${url('secret')}//key.json`, roots)).toEqual([
       url('secret', 'key.json'),
-    );
+    ]);
   });
 
   it('keeps a tail that does not exist yet, under the real folder', () => {
-    expect(canonicalBrowsePath(`${url('open')}/new/a.md`, roots)).toBe(
+    expect(canonicalBrowsePaths(`${url('open')}/new/a.md`, roots)).toEqual([
       url('secret', 'new', 'a.md'),
-    );
+    ]);
   });
 
   it('collapses separators of a path under no root', () => {
-    expect(canonicalBrowsePath('//nowhere//a.md', [], 'linux')).toBe(
+    expect(canonicalBrowsePaths('//nowhere//a.md', [], 'linux')).toEqual([
       '/nowhere/a.md',
-    );
+    ]);
   });
 
   it('refuses a Windows path naming an NTFS stream', () => {
-    expect(canonicalBrowsePath('/c/a/b.json::$DATA', [], 'win32')).toBeNull();
-    expect(canonicalBrowsePath('/c/a/b.json:x', [], 'win32')).toBeNull();
+    expect(canonicalBrowsePaths('/c/a/b.json::$DATA', [], 'win32')).toBeNull();
+    expect(canonicalBrowsePaths('/c/a/b.json:x', [], 'win32')).toBeNull();
   });
+
+  it.skipIf(process.platform === 'win32')(
+    // Configured (overlapping) roots exist only off Windows.
+    'lists the path under every root that holds it',
+    () => {
+      const overlapping = getRoots({
+        top: dir,
+        inner: path.join(dir, 'secret'),
+      });
+      expect(
+        canonicalBrowsePaths('/inner/key.json', overlapping)?.sort(),
+      ).toEqual(['/inner/key.json', '/top/secret/key.json']);
+    },
+  );
 });
 
 describe('realPathOfNearest', () => {
@@ -89,27 +114,72 @@ describe('realPathOfNearest', () => {
 describe('canAccessResolved and canNavigateResolved', () => {
   const fence = [scopes(['/**'], [`${url('secret')}/**`])];
 
-  it('admit everything with no scopes', () => {
-    expect(canAccessResolved(`${url('open')}/key.json`, [], roots)).toBe(true);
+  it('admit everything with no scopes, without reading the roots', () => {
+    const never = () => {
+      throw new Error('roots read');
+    };
+    expect(canAccessResolved(`${url('open')}/key.json`, [], never)).toBe(true);
   });
 
   it('refuse a denied path under any spelling', () => {
-    expect(canAccessResolved(url('secret', 'key.json'), fence, roots)).toBe(
+    expect(canAccessResolved(url('secret', 'key.json'), fence, rootsOf)).toBe(
       false,
     );
-    expect(canAccessResolved(`${url('open')}/key.json`, fence, roots)).toBe(
+    expect(canAccessResolved(`${url('open')}/key.json`, fence, rootsOf)).toBe(
       false,
     );
-    expect(canNavigateResolved(url('open'), fence, roots)).toBe(false);
+    expect(canNavigateResolved(url('open'), fence, rootsOf)).toBe(false);
+  });
+
+  it('honour an explicit deny on the resolved path, and an explicit allow over a named deny', () => {
+    const explicit = scopes(['/**']);
+    explicit.explicitDeny = [`${url('secret')}/**`];
+    expect(
+      canAccessResolved(`${url('open')}/key.json`, [explicit], rootsOf),
+    ).toBe(false);
+    const reopened = scopes(['/**'], [`${url('secret')}/**`]);
+    reopened.explicitAllow = [`${url('secret')}/**`];
+    expect(
+      canAccessResolved(`${url('open')}/key.json`, [reopened], rootsOf),
+    ).toBe(true);
   });
 
   it('admit an allowed path', () => {
-    expect(canAccessResolved(url('other.md'), fence, roots)).toBe(true);
-    expect(canNavigateResolved(url(), fence, roots)).toBe(true);
+    expect(canAccessResolved(url('other.md'), fence, rootsOf)).toBe(true);
+    expect(canNavigateResolved(url(), fence, rootsOf)).toBe(true);
   });
 
-  it('refuse a path the spelling already denies, without resolving it', () => {
-    const denyAll = [scopes(['/nothing/**'])];
-    expect(canAccessResolved(url('other.md'), denyAll, roots)).toBe(false);
+  it('keep what an allow rule reached through a link inside it, as before', () => {
+    const sharedOnly = [scopes([`${url('shared')}/**`])];
+    expect(
+      canAccessResolved(`${url('shared', 'link')}/a.md`, sharedOnly, rootsOf),
+    ).toBe(true);
+    expect(
+      canNavigateResolved(url('shared', 'link'), sharedOnly, rootsOf),
+    ).toBe(true);
   });
+
+  it('refuse a path the spelling already denies', () => {
+    const denyAll = [scopes(['/nothing/**'])];
+    expect(canAccessResolved(url('other.md'), denyAll, rootsOf)).toBe(false);
+  });
+
+  it.skipIf(process.platform === 'win32')(
+    // Configured (overlapping) roots exist only off Windows.
+    'keep an allow on the inner of two overlapping roots, and a deny under either',
+    () => {
+      const overlapping = getRoots({
+        top: dir,
+        inner: path.join(dir, 'secret'),
+      });
+      const inner = [scopes(['/inner/**'])];
+      expect(
+        canAccessResolved('/inner/key.json', inner, () => overlapping),
+      ).toBe(true);
+      const fenceTop = [scopes(['/**'], ['/top/secret/**'])];
+      expect(
+        canAccessResolved('/inner/key.json', fenceTop, () => overlapping),
+      ).toBe(false);
+    },
+  );
 });

@@ -138,7 +138,7 @@ export function createSearchHandlers(): HandlersFor<'search' | 'searchFacets'> {
 
         // Check insider scope
         // Same matcher as content routes (dot paths, explicit overrides).
-        if (!canAccessResolved(urlPath, scopes, roots)) continue;
+        if (!canAccessResolved(urlPath, scopes, () => roots)) continue;
 
         permitted.push({ ...r, browsePath });
       }

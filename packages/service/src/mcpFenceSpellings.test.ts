@@ -7,7 +7,9 @@ import path from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { createSessionCookie } from './auth/session.js';
 import { getConfig } from './config/index.js';
+import { WIRE_EMAILS, WIRE_SESSION_SECRET } from './test/wire/wireFixture.js';
 import {
   jsonBody,
   MCP_KEYS,
@@ -123,4 +125,26 @@ describe('every spelling of a fenced path is fenced', () => {
       expect(await send(`/api/raw${dir}/CONFIG~1.JSO`)).toEqual(DENIED);
     },
   );
+});
+
+describe('a link inside an allowed folder still works for a scoped caller', () => {
+  it("serves a file through a link inside the scoped insider's allowed folder", async () => {
+    const link = path.join(mcp.wire.contentDir, 'public', 'elsewhere');
+    fs.symlinkSync(path.join(mcp.wire.contentDir, 'sub dir'), link, 'junction');
+    try {
+      const linkUrl = rootUrlOf(link, getRoots(getConfig().roots)) as string;
+      const url = `/api/file${linkUrl}/inner.md`;
+      const cookie = `jeeves_session=${createSessionCookie(WIRE_EMAILS.scoped, WIRE_SESSION_SECRET)}`;
+      const session = await mcp.wire.app.inject({ url, headers: { cookie } });
+      expect(session.statusCode).toBe(200);
+      const key = await mcp.wire.app.inject({
+        url,
+        headers: { authorization: `Bearer ${MCP_KEYS.scoped}` },
+      });
+      expect(key.statusCode).toBe(200);
+    } finally {
+      // Removes the link only, never what it leads to.
+      fs.rmSync(link, { force: true });
+    }
+  });
 });

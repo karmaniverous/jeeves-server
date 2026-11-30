@@ -105,11 +105,11 @@ function scopesAllow(
   access: RouteAccess,
   contentPath: string,
   identity: Identity,
-  roots: RootEntry[],
+  rootsOf: () => RootEntry[],
 ): boolean {
   return access.class === 'navigation'
-    ? canNavigateResolved(contentPath, identity.scopes, roots)
-    : canAccessResolved(contentPath, identity.scopes, roots);
+    ? canNavigateResolved(contentPath, identity.scopes, rootsOf)
+    : canAccessResolved(contentPath, identity.scopes, rootsOf);
 }
 
 /**
@@ -163,7 +163,7 @@ export function authorizeRequest(request: FastifyRequest): void {
     refuseIdentity(access, identity);
     if (
       contentPath === undefined ||
-      scopesAllow(access, contentPath, identity, getRoots(config.roots))
+      scopesAllow(access, contentPath, identity, () => getRoots(config.roots))
     ) {
       admitIdentity(request, identity);
       return;
