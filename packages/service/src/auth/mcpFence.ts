@@ -38,8 +38,10 @@ interface ProtectedPath {
  * Spelt under every root whose configured or real folder holds the path,
  * by the mapper requests resolve through (`browsePathsOf`), so a request
  * that resolves to a protected path always matches; a path under no root
- * keeps its file system spelling (reachable only through a link, which a
- * request's resolved path follows).
+ * keeps its file system spelling, which a link into it from a root resolves
+ * to. Known limit: the patterns use the roots of the config load, so on
+ * Windows a drive mapped later to the share of a protected UNC path (a
+ * config loaded as `\\server\share\…`) is not fenced until the next load.
  *
  * @param paths - The protected paths.
  * @param roots - The roots ({@link getRoots}).

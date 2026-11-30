@@ -1,5 +1,5 @@
 /**
- * The MCP fence (Decision 71): the built-in protected paths as browse-path patterns (folders with everything below them, literal names escaped, paths under no root dropped, symbolic links resolved) and the fence of a config (the protected paths, then `mcp.scopes`), computed once per config load.
+ * The MCP fence (Decision 71): the built-in protected paths as browse-path patterns (folders with everything below them, literal names escaped, paths under no root kept in their file system spelling, symbolic links resolved, roots behind links) and the fence of a config (the protected paths, then `mcp.scopes`), computed once per config load.
  */
 
 import fs from 'node:fs';
