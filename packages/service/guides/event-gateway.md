@@ -217,7 +217,7 @@ All events — matched and unmatched — are logged to the event log file (co-lo
 {"ts":"2026-02-15T05:00:02Z","kind":"insider_key_rotated","email":"ann@example.com","at":"2026-02-15T05:00:02Z"}
 ```
 
-The server writes its own entries to the same log, each named by `kind`: queue incidents (`queue_parse_error`, `queue_cursor_reset`, `queue_rewound`), export errors (`pdf_export_error`, `docx_export_error`), key rotations (`insider_key_rotated`) and, from 3.17, the MCP-key, session-revocation, download-link and file-operation events. Up to 3.16 these went to a separate `webhook-events.jsonl`, which nothing read or purged; that file is no longer written and can be deleted.
+The server writes its own entries to the same log, each named by `kind`: queue incidents (`queue_parse_error`, `queue_cursor_reset`, `queue_rewound`), export errors (`pdf_export_error`, `docx_export_error`), key rotations (`insider_key_rotated`) and, from 3.17, the MCP-key, session-revocation (`insider_sessions_revoked`, `mcp_key_rotated`), download-link and file-operation events. Up to 3.16 these went to a separate `webhook-events.jsonl`, which nothing read or purged; that file is no longer written and can be deleted.
 
 ### Log purging
 

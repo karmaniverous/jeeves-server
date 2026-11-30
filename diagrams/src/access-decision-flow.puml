@@ -52,7 +52,7 @@ if (Path contains a ".." segment?) then (Yes)
   stop
 endif
 
-if (Valid session cookie, else\nmachine insider key in ?k=?) then (Yes)
+if (Valid session cookie (issued at or after\nboth sessionsValidFrom cut-offs), else\nmachine insider key in ?k=?) then (Yes)
   if (Route session-only and\nnot a session; admin route and\nscoped; or refuses scoped keys?) then (Yes)
     :DENIED (403);<<#ef4444>>
     stop
