@@ -14,7 +14,6 @@ import type {
   RuntimeConfig,
 } from '../config/types.js';
 import { timingSafeEqual } from '../util/crypto.js';
-import { verifyKey } from './keys.js';
 import {
   type AuthQuery,
   extractDeepParams,

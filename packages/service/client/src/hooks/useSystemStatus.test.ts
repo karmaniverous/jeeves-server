@@ -63,7 +63,7 @@ describe('useSystemStatus', () => {
 
   it('drops a reply that arrives once checks stopped', async () => {
     const finish = pending();
-    const hook = await renderHook(useSystemStatus, true);
+    const hook = await renderHook(useSystemStatus, true as boolean);
     await hook.rerender(false);
     await settle(() => {
       finish(reply('late'));
