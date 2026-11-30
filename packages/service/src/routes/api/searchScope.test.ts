@@ -26,7 +26,8 @@ vi.mock('../../util/platform.js', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getRoots: () => [],
   // The watcher reports these already as URL paths in this test.
-  fsPathToUrl: (fsPath: string) => fsPath,
+  rootUrlOf: (fsPath: string) =>
+    fsPath.startsWith('/outside/') ? null : fsPath,
 }));
 
 const { createSearchHandlers } = await import('./search.js');

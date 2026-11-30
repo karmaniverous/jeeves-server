@@ -14,7 +14,7 @@ import { NotAFile, NotFound } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { getConfig } from '../../config/index.js';
 import { csvToHtmlTable } from '../../services/csv.js';
-import { getOrRenderDiagram } from '../../services/diagramCache.js';
+import { diagramKey, getOrRenderDiagram } from '../../services/diagramCache.js';
 import { parseFrontMatter } from '../../services/frontMatter.js';
 import {
   documentTitle,
@@ -85,7 +85,8 @@ export const fileContentHandlers: HandlersFor<'fileContent'> = {
     if (diagramType) {
       const content = fs.readFileSync(resolved, 'utf8');
       if (rawOnly) return ok({ type: diagramType, content, ...base });
-      const html = await getOrRenderDiagram(diagramType, content, () =>
+      const key = diagramKey(diagramType, content, path.dirname(resolved));
+      const html = await getOrRenderDiagram(key, () =>
         diagramType === 'mermaid'
           ? renderMermaidSvg(resolved)
           : renderPlantUmlSvg(resolved),

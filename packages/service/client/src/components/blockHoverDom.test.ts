@@ -4,6 +4,7 @@ import {
   computeOverlayRect,
   copyTextOf,
   editFor,
+  expectedFor,
   extractSourceLines,
   findHoverTarget,
   insertFor,
@@ -115,6 +116,35 @@ describe('blockHoverDom', () => {
       content: 'two',
     });
     expect(editFor(cells[4]!, SOURCE)?.mode).toMatchObject({ line: 6, col: 0 });
+    // An empty cell opens empty.
+    expect(editFor(cells[5]!, SOURCE)?.mode).toMatchObject({
+      line: 6,
+      col: 1,
+      content: '',
+    });
+  });
+
+  it('opens a cell edit with the cell source, not its rendered text (T5)', () => {
+    const host = html(
+      '<table data-source-start="1" data-source-end="3"><thead><tr><th>a</th><th>b</th></tr></thead><tbody><tr><td><code>a</code></td><td><strong>b</strong> | <a href="/x">c</a></td></tr></tbody></table>',
+    );
+    const source = '| a | b |\n|---|---|\n| `a` | **b** \\| [c](/x) |';
+    const [, , first, second] = host.querySelectorAll('th, td');
+    expect(editFor(first!, source)?.mode).toMatchObject({ content: '`a`' });
+    expect(editFor(second!, source)?.mode).toMatchObject({
+      content: '**b** \\| [c](/x)',
+    });
+  });
+
+  it('gives each edit the source lines it addresses as expected', () => {
+    const source = 'one\r\ntwo\nthree\nfour';
+    expect(
+      expectedFor({ kind: 'edit-block', startLine: 2, endLine: 3 }, source),
+    ).toBe('two\nthree');
+    expect(expectedFor({ kind: 'insert-block', atLine: 1 }, source)).toBe(
+      'one',
+    );
+    expect(expectedFor({ kind: 'edit-cell', line: 4 }, source)).toBe('four');
   });
 
   it('edits a block over its source lines; nothing for an unmapped element', () => {
@@ -159,7 +189,24 @@ describe('blockHoverDom', () => {
     ).toBeNull();
   });
 
-  it("copies a cell's text or a block's source; nothing when empty or unmapped", () => {
+  it("#294: copies a table cell's Markdown source, not its rendered text", () => {
+    const host = html(`<table data-source-start="1" data-source-end="3">
+  <thead><tr><th>K</th><th>V</th></tr></thead>
+  <tbody><tr><td>a</td><td><strong>b</strong> | <a href="/x">c</a></td></tr></tbody>
+</table>`);
+    const source = 'K | V\n--- | ---\n`a` | **b** \\| [c](/x)';
+    const [first, second] = Array.from(host.querySelectorAll('td'));
+    expect(copyTextOf(first!, source)).toBe('`a`');
+    expect(copyTextOf(second!, source)).toBe('**b** \\| [c](/x)');
+    expect(copyTextOf(host.querySelector('th')!, source)).toBe('K');
+  });
+
+  it('copies nothing for a cell whose table maps past the source', () => {
+    const host = html(TABLE);
+    expect(copyTextOf(host.querySelector('td')!, 'l1')).toBeNull();
+  });
+
+  it("copies a cell's source or a block's source; nothing when empty or unmapped", () => {
     const host = html(
       `${TABLE}<p data-source-start="1" data-source-end="1">p</p><div>u</div>`,
     );

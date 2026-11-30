@@ -2,77 +2,22 @@
  * Markdown rendering with TOC generation, Windows path linking, and syntax highlighting
  */
 
-import fs from 'node:fs';
-
 import * as cheerio from 'cheerio';
 import MarkdownIt, { type MarkdownIt as MarkdownItInstance } from 'markdown-it';
 import anchor from 'markdown-it-anchor';
 import taskLists from 'markdown-it-task-lists';
 
+import type { RootEntry } from '../util/platform.js';
 import { registerDiagram } from './embeddedDiagrams.js';
 import { parseFrontMatter } from './frontMatter.js';
 import { frontMatterBlock } from './frontMatterBlock.js';
+import { pathLinks } from './pathLinks.js';
+import { TASK_CHECKBOX_CLASS } from './taskList.js';
 
 interface Heading {
   level: number;
   text: string;
   slug: string;
-}
-
-/**
- * Resolve a filesystem path for linking (skip non-existent and templated paths)
- */
-function resolvePathForLink(fsPath: string): string | null {
-  // Skip templated paths
-  if (fsPath.includes('{') || fsPath.includes('}')) return null;
-
-  if (!fs.existsSync(fsPath)) return null;
-
-  return fsPath;
-}
-
-const IS_WINDOWS = process.platform === 'win32';
-
-/**
- * Convert platform-native filesystem paths in markdown text to clickable browse links.
- * Windows: C:\\foo\\bar → [C:\\foo\\bar](/browse/c/foo/bar)
- * Linux: /home/user/docs → [/home/user/docs](/browse/home/user/docs)
- */
-function linkifyFilesystemPaths(markdown: string): string {
-  // Platform-specific path regex
-  const pathRegex = IS_WINDOWS
-    ? /([A-Z]):\\(?:[^\s"'`<>\\]+\\)*[^\s"'`<>\\]+/g
-    : /(?<=\s|^)(\/(?:home|opt|var|tmp|etc|usr|srv|mnt|media)\/[^\s"'`<>]+)/gm;
-
-  const linkifyPath = (fsPath: string): string => {
-    const resolved = resolvePathForLink(fsPath);
-    if (!resolved) return fsPath;
-
-    let urlPath: string;
-    if (IS_WINDOWS) {
-      urlPath =
-        '/' +
-        resolved
-          .replace(/\\/g, '/')
-          .replace(/^([A-Z]):/, (_m: string, d: string) => d.toLowerCase());
-    } else {
-      urlPath = resolved;
-    }
-    return `[${fsPath}](/browse${urlPath})`;
-  };
-
-  // Split by code blocks and inline code
-  const codeBlockRegex = /(```[\s\S]*?```|`[^`\n]+`)/g;
-  const parts = markdown.split(codeBlockRegex);
-
-  return parts
-    .map((part) => {
-      if (part.startsWith('```') || part.startsWith('`')) {
-        return part; // Don't modify code
-      }
-      return part.replace(pathRegex, linkifyPath);
-    })
-    .join('');
 }
 
 /**
@@ -89,25 +34,50 @@ function slugify(str: string): string {
     .replace(/^-|-$/g, '');
 }
 
+/** Options of {@link parseMarkdown}. */
+export interface ParseMarkdownOptions {
+  /** Turn filesystem paths under these roots into browse links (none when absent). */
+  linkPathRoots?: RootEntry[];
+  /** The platform paths are written for (default: this process's). */
+  platform?: NodeJS.Platform;
+  /** URL folder relative image sources resolve against. */
+  basePath?: string;
+  /** Filesystem folder of the document: embedded PlantUML resolves relative `!include` there (#287). */
+  contextDir?: string;
+}
+
+/**
+ * Rendered `html_block` with the block's source-map attributes injected
+ * into its leading opening tag. A block that doesn't start with an
+ * opening tag (a closing tag, a comment, a declaration) is left exactly
+ * as written, unmapped: wrapping it in an element would let its closing
+ * tags close the wrapper instead, or leave an empty element behind (#324).
+ */
+function htmlBlockWithSourceMap(content: string, attrs: string): string {
+  return content.replace(/^(\s*<[a-zA-Z][^\s/>]*)/, `$1${attrs}`);
+}
+
 /**
  * Parse markdown to HTML with heading extraction
  */
 export function parseMarkdown(
   markdown: string,
-  options: { linkWindowsPaths?: boolean; basePath?: string } = {},
+  options: ParseMarkdownOptions = {},
 ): { html: string; headings: Heading[] } {
   // Front matter is shown as YAML (less the `jeeves` namespace); source
   // mapping counts lines of the original text, so offset by its block.
   const { frontMatter, body } = parseFrontMatter(markdown);
-  let processedMarkdown = body;
   const frontmatterLineCount = frontMatter.lineCount;
 
-  // Optionally linkify Windows paths
-  if (options.linkWindowsPaths) {
-    processedMarkdown = linkifyFilesystemPaths(processedMarkdown);
-  }
-
   const md = new MarkdownIt({ html: true });
+
+  // Optionally link filesystem paths (#293)
+  if (options.linkPathRoots) {
+    md.use(pathLinks, {
+      roots: options.linkPathRoots,
+      platform: options.platform ?? process.platform,
+    });
+  }
 
   // Plugin: markdown-it-anchor for heading slugs and permalink anchors
   md.use(anchor, {
@@ -150,11 +120,19 @@ export function parseMarkdown(
 
     // Diagram code blocks → register for async rendering
     if (lang === 'mermaid') {
-      const placeholder = registerDiagram('mermaid', content);
+      const placeholder = registerDiagram(
+        'mermaid',
+        content,
+        options.contextDir,
+      );
       return placeholder.replace('<div ', `<div${sourceAttrs} `);
     }
     if (lang === 'plantuml' || lang === 'puml') {
-      const placeholder = registerDiagram('plantuml', content);
+      const placeholder = registerDiagram(
+        'plantuml',
+        content,
+        options.contextDir,
+      );
       return placeholder.replace('<div ', `<div${sourceAttrs} `);
     }
 
@@ -170,7 +148,7 @@ export function parseMarkdown(
   // Custom html_block renderer to preserve source mapping.
   // markdown-it's default html_block renderer emits token.content verbatim,
   // ignoring attrs set by the source_map core rule. Inject attributes into the
-  // first HTML tag to avoid an extra wrapper <div> that could break CSS selectors.
+  // leading opening tag; never wrap the block (#324).
   md.renderer.rules.html_block = (tokens, idx) => {
     const token = tokens[idx];
     const sourceStart = token.attrGet('data-source-start');
@@ -178,14 +156,7 @@ export function parseMarkdown(
     if (!sourceStart || !sourceEnd) return token.content;
 
     const attrs = ` data-source-start="${String(sourceStart)}" data-source-end="${String(sourceEnd)}"`;
-    // Inject into the first opening HTML tag (allow leading whitespace)
-    const injected = token.content.replace(
-      /^(\s*<[a-zA-Z][^\s/>]*)/,
-      `$1${attrs}`,
-    );
-    // If injection succeeded (content changed), use it; otherwise wrap as fallback
-    if (injected !== token.content) return injected;
-    return `<div${attrs}>${token.content}</div>\n`;
+    return htmlBlockWithSourceMap(token.content, attrs);
   };
 
   // Custom image renderer for src rewriting
@@ -216,7 +187,7 @@ export function parseMarkdown(
 
   // Parse tokens
   const env = {};
-  const tokens = md.parse(processedMarkdown, env);
+  const tokens = md.parse(body, env);
 
   // Extract headings from token stream
   const headings: Heading[] = [];
@@ -251,7 +222,9 @@ export function parseMarkdown(
   {
     const $ = cheerio.load(html);
     let checkboxIndex = 0;
-    $('li input[type="checkbox"]').each(function () {
+    // Only the checkboxes task lists render: toggle-checkbox counts the
+    // same ones (taskCheckboxLines, #286).
+    $(`li input.${TASK_CHECKBOX_CLASS}[type="checkbox"]`).each(function () {
       $(this).attr('data-checkbox-index', String(checkboxIndex++));
     });
     html = $('body').html() ?? html;

@@ -71,6 +71,15 @@ describe('sanitizeConfig', () => {
     expect(result.internalInsiderKey).toBe('[REDACTED]');
   });
 
+  it('redacts watcherApiKey, and adds nothing when unset (T5)', () => {
+    const set = sanitizeConfig(
+      makeConfig({ watcherApiKey: 'w-key' }),
+    ) as Record<string, unknown>;
+    expect(set.watcherApiKey).toBe('[REDACTED]');
+    expect(JSON.stringify(set)).not.toContain('w-key');
+    expect(sanitizeConfig(makeConfig())).not.toHaveProperty('watcherApiKey');
+  });
+
   it('redacts googleAuth.clientSecret but preserves clientId', () => {
     const result = sanitizeConfig(makeConfig()) as Record<string, unknown>;
     const auth = result.googleAuth as {

@@ -1,5 +1,5 @@
 /**
- * Resolves the credentials a request carries, by kind (Decision 8): identities (session cookie, machine insider key, insider-seed insider key) verified as identities, share credentials (path, expiring and deep keys) verified against a content path, and the machine seed and event key of the key-exchange and webhook routes. Pure apart from reading the request.
+ * Resolves the credentials a request carries, by kind (Decision 8): identities (session cookie, machine insider key, insider-seed insider key) verified as identities, share credentials (path, expiring and deep keys) verified against a content path, and the machine seed of the key-exchange route (the webhook route's event keys are in `eventKeys.ts`). Pure apart from reading the request.
  *
  * @packageDocumentation
  */
@@ -14,7 +14,6 @@ import type {
   RuntimeConfig,
 } from '../config/types.js';
 import { timingSafeEqual } from '../util/crypto.js';
-import { verifyKey } from './keys.js';
 import {
   type AuthQuery,
   extractDeepParams,
@@ -157,23 +156,4 @@ export function machineSeedFor(
   );
   if (!matched) throw new Unauthorized('Invalid API key');
   return matched;
-}
-
-/**
- * The machine key a webhook's `k` is valid for `/event` under.
- *
- * @param config - Runtime config.
- * @param query - The raw query.
- * @returns The key's name.
- * @throws `SERVER_UNAUTHORIZED` (401) otherwise.
- */
-export function eventKeyFor(config: RuntimeConfig, query: AuthQuery): string {
-  const result = verifyKey(
-    config.resolvedKeys,
-    '/event',
-    getUrlKey(query),
-    undefined,
-  );
-  if (!result.valid || !result.keyName) throw new Unauthorized('Unauthorized');
-  return result.keyName;
 }

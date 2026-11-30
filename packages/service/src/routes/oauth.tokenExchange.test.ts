@@ -24,6 +24,7 @@ describe('GET /oauth/callback', () => {
   beforeEach(() => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jeeves-oauth-cb-'));
     mockConfig = {
+      branding: { name: 'Acme Docs' },
       oauth: {
         credentialDir: tmpDir,
         providers: {},

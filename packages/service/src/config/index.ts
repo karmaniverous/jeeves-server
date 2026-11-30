@@ -10,11 +10,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { substituteEnvVars } from '@karmaniverous/jeeves';
-
 import { migrateConfigPath } from './migration.js';
 import { buildRuntimeConfig } from './resolve.js';
-import { DEPRECATED_CONFIG_PROPS, jeevesConfigSchema } from './schema.js';
+import { jeevesConfigSchema, prepareConfigFile } from './schema.js';
 import type { RuntimeConfig } from './types.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -59,29 +57,17 @@ export function loadConfig(configPath?: string): RuntimeConfig {
     );
   }
 
-  // Strip deprecated v3.6.0 properties before validation
-  const cleanedConfig: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(rawConfig)) {
-    if (
-      DEPRECATED_CONFIG_PROPS.includes(
-        key as (typeof DEPRECATED_CONFIG_PROPS)[number],
-      )
-    ) {
-      console.warn(
-        `[jeeves-server] Deprecated config property "${key}" ignored. ` +
-          `Companion service URLs are now resolved via core config ` +
-          `({configRoot}/jeeves-core/config.json services.{name}.url). ` +
-          `Bind address is resolved via getBindAddress(). ` +
-          `Remove "${key}" from ${resolvedPath} to silence this warning.`,
-      );
-    } else {
-      cleanedConfig[key] = value;
-    }
-  }
+  // Strip deprecated properties (each warned with its reason) and
+  // substitute ${VAR}s, as `config validate` and config apply do (#294).
+  const prepared = prepareConfigFile(rawConfig, (key, reason) => {
+    console.warn(
+      `[jeeves-server] Deprecated config property "${key}" ignored. ` +
+        `${reason} ` +
+        `Remove "${key}" from ${resolvedPath} to silence this warning.`,
+    );
+  });
 
-  const substituted = substituteEnvVars(cleanedConfig);
-
-  const parseResult = jeevesConfigSchema.safeParse(substituted);
+  const parseResult = jeevesConfigSchema.safeParse(prepared);
   if (!parseResult.success) {
     const issues = parseResult.error.issues
       .map((i) => `  - ${i.path.join('.')}: ${i.message}`)

@@ -1,8 +1,8 @@
 /**
  * Capture the wire baseline from the branch base (`npm run wire:capture`).
  *
- * Checks a git ref (default: `d7c25ab`, the 3.16.0 branch base: 3.15.0 plus
- * #310, #312, #313) out into a temporary git worktree, installs it, copies
+ * Checks a git ref (default: `5d4bed4`, the 3.17.0 branch base: `main` at
+ * service 3.16.1) out into a temporary git worktree, installs it, copies
  * the current wire harness (`src/test/wire/*.ts`, tests excluded) and the
  * recording config into it, records every wire scenario against that
  * ref's routes, and writes the records to `src/test/wire/wire-baseline.json`.
@@ -12,11 +12,10 @@
  * `npx tsx scripts/capture-wire.ts [--ref <ref>] [--out <path>]`
  *
  * The harness must be portable to the ref: it may only import service
- * modules that already exist there. Since 3.16.0 T7 `wireApp.ts` builds the
- * app with `registerServerApp` (`src/app.ts`), which the branch base lacks;
- * the portable harness is the one at commit `a80c55e` (restore its
- * `wireApp.ts` before capturing). The baseline is never re-recorded in
- * normal work: changes go in `departures.ts`.
+ * modules that already exist there (the 3.17.0 base already has
+ * `registerServerApp`, so the current harness is portable to it). The
+ * baseline is recorded once, in 3.17.0 T1, and never re-recorded in normal
+ * work: changes go in `departures*.ts` and `guides/migrating-to-3.17.md`.
  *
  * @packageDocumentation
  */
@@ -41,7 +40,7 @@ const repo = resolve(pkg, '..', '..');
 
 const { values } = parseArgs({
   options: {
-    ref: { type: 'string', default: 'd7c25ab' },
+    ref: { type: 'string', default: '5d4bed4' },
     out: {
       type: 'string',
       default: join(pkg, 'src', 'test', 'wire', 'wire-baseline.json'),

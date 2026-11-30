@@ -4,7 +4,7 @@
  * @packageDocumentation
  */
 
-import { WIRE_ROOT_ID } from './wireFixture.js';
+import { WIRE_MTIME, WIRE_ROOT_ID } from './wireFixture.js';
 
 /** The paths a reply may contain. */
 export interface NormaliseContext {
@@ -51,6 +51,13 @@ const pathForms = (p: string): string[] => [
 /** The rest of a path following a path placeholder (any separators). */
 const TAIL = /\{(dir|pkg)\}((?:(?:\\\\|\\|\/)[^\\/"'<>&?#]*)+)/g;
 
+/**
+ * A numeric `mtime` field. The corpus mtime ({@link WIRE_MTIME}) is kept;
+ * any other (a file a scenario just wrote) becomes `0`, still a number so
+ * the catalog's response schemas parse it.
+ */
+const MTIME = /"mtime":(\d+(?:\.\d+)?)/g;
+
 /** Value patterns that change between runs. */
 const VOLATILE: readonly [RegExp, string][] = [
   [/(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])/g, '{key}'],
@@ -90,7 +97,9 @@ export function normaliseText(text: string, ctx: NormaliseContext): string {
   );
   for (const [pattern, replacement] of VOLATILE)
     out = out.replace(pattern, replacement);
-  return out;
+  return out.replace(MTIME, (match, ms: string) =>
+    Number(ms) === WIRE_MTIME.getTime() ? match : '"mtime":0',
+  );
 }
 
 /** A drive listing entry (`GET /api/drives`). */

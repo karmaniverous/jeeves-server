@@ -30,8 +30,10 @@ const { sharingHandlers } = await import('./sharing.js');
 const { shareForHandlers } = await import('./shareFor.js');
 const { keysHandlers } = await import('../keys.js');
 const { buildRenderUrl } = await import('./export.js');
-const { rewriteLinksForDeepShare, rewriteSimpleImageAuth } =
+const { rewriteLinksForDeepShare } =
   await import('../../services/deepShareLinks.js');
+const { rewriteLinksForPathShare } =
+  await import('../../services/pathShareLinks.js');
 const { setupAuthInterception } = await import('../../services/puppeteer.js');
 
 /**
@@ -150,12 +152,18 @@ describe('generated URLs use k and no OpenClaw-sensitive names', () => {
     expect(agentProblems($('img').attr('src') ?? '')).toEqual([]);
   });
 
-  it('simple image auth', () => {
-    const html = rewriteSimpleImageAuth(
-      '<img src="/api/raw/r/i.png">',
-      INSIDER_SEED,
+  it('plain share links and image auth', () => {
+    const html = rewriteLinksForPathShare(
+      '<a href="b.md">b</a><img src="/api/raw/r/i.png">',
+      {
+        seed: INSIDER_SEED,
+        currentPath: '/r/a.md',
+        sharedPath: '/r',
+        credential: 'k=abc&exp=9',
+      },
     );
     const $ = cheerio.load(html, null, false);
+    expect(agentProblems($('a').attr('href') ?? '')).toEqual([]);
     expect(agentProblems($('img').attr('src') ?? '')).toEqual([]);
   });
 

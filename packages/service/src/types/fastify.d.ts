@@ -10,13 +10,14 @@ declare module 'fastify' {
     /**
      * What the access hook resolved for a catalog route: the entry, its
      * access class, the caller's identity and, on the key-exchange and
-     * webhook entries, the machine key's name.
+     * webhook entries, the signing key's name (a machine key name, or
+     * an insider's email for an event link).
      */
     access?: {
       entry: ServerEntryName;
       class: AccessClass;
       identity?: Identity;
-      machineKey?: string;
+      keyName?: string;
     };
     /**
      * The query string as sent, kept by the access hook before validation

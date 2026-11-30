@@ -13,6 +13,8 @@ export function sanitizeConfig(config: RuntimeConfig): unknown {
     ...config,
     sessionSecret: config.sessionSecret ? '[REDACTED]' : null,
     internalInsiderKey: config.internalInsiderKey ? '[REDACTED]' : null,
+    // Present only when set, so the reply is unchanged without it.
+    ...(config.watcherApiKey ? { watcherApiKey: '[REDACTED]' } : {}),
     googleAuth: config.googleAuth
       ? {
           clientId: config.googleAuth.clientId,

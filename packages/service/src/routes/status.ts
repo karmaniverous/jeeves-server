@@ -15,6 +15,11 @@ import { isAdmin } from '../api/accessHook.js';
 import { type HandlersFor, ok } from '../api/handlerTypes.js';
 import { getConfig } from '../config/index.js';
 import { DEFAULT_BRANDING } from '../config/schema.js';
+import {
+  anyDiagramFormats,
+  ARCHIVE_FORMATS,
+  DOCUMENT_FORMATS,
+} from '../services/exportFormats.js';
 import { getEventQueueHealth } from '../services/queueHealth.js';
 import { packageVersion } from '../util/packageVersion.js';
 import { statusRedirectUris } from '../util/redirectUris.js';
@@ -178,9 +183,10 @@ const handleStatus = createStatusHandler({
       })),
       eventQueue: getEventQueueHealth(),
       exports: {
-        documents: ['pdf', 'docx'],
-        directories: ['zip'],
-        diagrams: ['svg', 'png'],
+        // What this host can produce, from the export routes' own lists (#283).
+        documents: [...DOCUMENT_FORMATS],
+        directories: [...ARCHIVE_FORMATS],
+        diagrams: anyDiagramFormats(),
         chromeAvailable: Boolean(config.chromePath),
       },
       diagrams: {

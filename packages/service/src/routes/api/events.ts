@@ -4,8 +4,11 @@
  * @packageDocumentation
  */
 
+import { Unauthorized } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
+import { EVENT_KEY_PATH, signEventKey } from '../../auth/eventKeys.js';
 import { getRecentEvents } from '../../services/eventLog.js';
+import { pathKeyQuery } from '../../util/shareQuery.js';
 
 /** Entries returned when `limit` is missing or not a number. */
 export const DEFAULT_EVENTS_LIMIT = 20;
@@ -26,10 +29,30 @@ function parseEventsLimit(raw: string | undefined): number {
  * webhook bodies are stored in full and belong to no path a scoped caller
  * could be checked against.
  */
-export const eventsHandlers: HandlersFor<'listEvents'> = {
+export const eventsHandlers: HandlersFor<'listEvents' | 'eventLink'> = {
   listEvents: ({ query }) =>
     Promise.resolve(
       // Copied to plain objects: the response schema is open (looseObject).
       ok(getRecentEvents(parseEventsLimit(query.limit)).map((e) => ({ ...e }))),
     ),
+  /**
+   * `eventLink`: the webhook URL signed for `/event` with a seed derived
+   * from the caller's own (never a share key, see `eventKeys.ts`), expiring when `expiry` is given (Decision 74). An `admin` entry,
+   * so the seed is an unscoped insider's (rotating it invalidates the
+   * link) or an unscoped machine key's; `/event` accepts exactly these.
+   * Depth and directories never apply.
+   */
+  eventLink: ({ body }, request) => {
+    const seed = request.authSeed;
+    if (!seed) throw new Unauthorized('Insider auth required');
+    // Unix milliseconds, as the schema checks.
+    const { expiry } = body;
+    const key = signEventKey(seed, expiry);
+    return Promise.resolve(
+      ok({
+        url: `${EVENT_KEY_PATH}?${pathKeyQuery(key, expiry)}`,
+        exp: expiry ?? null,
+      }),
+    );
+  },
 };

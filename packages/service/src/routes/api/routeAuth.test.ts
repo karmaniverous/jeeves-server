@@ -28,7 +28,6 @@ import {
 import { catalogRoutes } from '../../testing/catalogRoutes.js';
 import { serverError, testApp } from '../../testing/testApp.js';
 import { computeInsiderKey, computePathKey } from '../../util/crypto.js';
-import { storedBody } from '../../util/eventBody.js';
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'route-auth-'));
 fs.mkdirSync(path.join(tmpRoot, 'r'), { recursive: true });
@@ -95,12 +94,15 @@ vi.mock('../../services/exportCache.js', () => ({
 vi.mock('../../services/diagramCache.js', () => ({
   getDiagramCacheDir: () => tmpRoot,
 }));
+/** What the mocked platform resolves a filesystem path to. */
+const resolvedUrl = vi.hoisted(() => ({ current: '/r/a.md' }));
 vi.mock('../../util/platform.js', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getRoots: () => [{ id: 'r', path: path.join(tmpRoot, 'r') }],
   urlPathToFs: (urlPath: string) =>
     path.join(tmpRoot, ...urlPath.replace(/^\/+/u, '').split('/')),
   fsPathToUrl: () => '/r/a.md',
+  rootUrlOf: () => resolvedUrl.current,
 }));
 
 const { addAccessHook, UNSCOPED_INSIDER_REQUIRED_ERROR } =
@@ -168,6 +170,16 @@ describe('GET /api/resolve-path', () => {
     expect(res.json()).toEqual(
       serverError('SERVER_OUT_OF_SCOPE', 'Path is outside your access scope'),
     );
+  });
+
+  it('answers 404 for a path on a drive that is not a root', async () => {
+    resolvedUrl.current = '/q/a.md';
+    try {
+      const res = await app.inject(`${url}&k=${machineKey}`);
+      expect(res.statusCode).toBe(404);
+    } finally {
+      resolvedUrl.current = '/r/a.md';
+    }
   });
 
   it('answers a machine key', async () => {
@@ -255,29 +267,6 @@ describe('DELETE /api/export-cache', () => {
 });
 
 describe('stored event bodies', () => {
-  it('keeps bodies up to the cap untouched', () => {
-    expect(storedBody('{"a":1}')).toEqual({ bodyPreview: '{"a":1}' });
-  });
-
-  it('truncates bodies over the cap and records the original length', () => {
-    const json = JSON.stringify({ data: 'x'.repeat(MAX_STORED_BODY_BYTES) });
-    const stored = storedBody(json);
-    expect(stored.truncated).toBe(true);
-    expect(stored.originalBytes).toBe(Buffer.byteLength(json));
-    expect(Buffer.byteLength(stored.bodyPreview ?? '')).toBe(
-      MAX_STORED_BODY_BYTES,
-    );
-  });
-
-  it('never splits a multi-byte character at the cap', () => {
-    const stored = storedBody('ab\u00e9', 3);
-    expect(stored).toEqual({
-      bodyPreview: 'ab',
-      truncated: true,
-      originalBytes: 4,
-    });
-  });
-
   it('logs an unmatched 300 KiB webhook body capped at 256 KiB', async () => {
     const payload = { blob: 'y'.repeat(300 * 1024) };
     const res = await app.inject({

@@ -1,14 +1,14 @@
 /**
- * The access hook beyond the class matrix: public entries resolve identity opportunistically, the key-exchange and webhook entries verify their machine seed and event key, `..` segments, percent-encoded URLs (checked as the route Fastify matched), what the hook records on the request, and the routes outside the catalog scope (untouched) or inside it (fail closed). Real hook, HMAC keys and sessions; echo handlers.
+ * The access hook beyond the class matrix: public entries resolve identity opportunistically, the key-exchange entries verify their machine seed (the webhook entry: `accessHook.eventKey.test.ts`), `..` segments, percent-encoded URLs (checked as the route Fastify matched), what the hook records on the request, and the routes outside the catalog scope (untouched) or inside it (fail closed). Real hook, HMAC keys and sessions; echo handlers.
  *
  * @packageDocumentation
  */
 
-import cookie from '@fastify/cookie';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { COOKIE_NAME, createSessionCookie } from '../auth/session.js';
+import { accessHookApp } from '../testing/accessHookApp.js';
 import {
   INSIDER_EMAIL,
   INSIDER_SEED,
@@ -16,7 +16,7 @@ import {
   makeRuntimeConfig,
   scopes,
 } from '../testing/authFixture.js';
-import { MASKED_500, serverError, testApp } from '../testing/testApp.js';
+import { MASKED_500, serverError } from '../testing/testApp.js';
 import { computeInsiderKey, computePathKey } from '../util/crypto.js';
 
 const SECRET = 's'.repeat(64);
@@ -31,39 +31,12 @@ const config = makeRuntimeConfig({
 
 vi.mock('../config/index.js', () => ({ getConfig: () => config }));
 
-const { addAccessHook, isAdmin } = await import('./accessHook.js');
 const { machineSeedOf } = await import('../routes/keys.js');
-
-const echo = (request: FastifyRequest) => ({
-  access: request.access ?? null,
-  accessMode: request.accessMode ?? null,
-  authSeed: request.authSeed ?? null,
-  insiderEmail: request.insiderEmail ?? null,
-  keyAge: request.keyAge,
-  authMatchedPath: request.authMatchedPath,
-  admin: isAdmin(request),
-});
 
 let app: FastifyInstance;
 
 beforeAll(async () => {
-  app = testApp();
-  await app.register(cookie);
-  // As production: the hook guards a child scope of catalog routes only.
-  await app.register((child, _options, done) => {
-    addAccessHook(child);
-    child.get('/api/auth/status', echo);
-    child.get('/insider-key', echo);
-    child.post('/event', echo);
-    child.get('/api/file/*', echo);
-    child.get('/api/path/*', echo);
-    child.post('/api/util/share-for', echo);
-    child.get('/config', echo);
-    child.get('/not-an-entry', echo);
-    done();
-  });
-  app.get('/browse/*', echo);
-  await app.ready();
+  app = await accessHookApp(await import('./accessHook.js'));
 });
 
 afterAll(async () => {
@@ -136,7 +109,7 @@ describe('machineSeed entries', () => {
     });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({
-      access: { class: 'machineSeed', machineKey: 'machine' },
+      access: { class: 'machineSeed', keyName: 'machine' },
       authSeed: MACHINE_SEED,
     });
   });
@@ -159,34 +132,6 @@ describe('machineSeedOf', () => {
   it('refuses a request the hook matched no machine seed for', () => {
     expect(() => machineSeedOf({} as FastifyRequest)).toThrow(
       'X-API-Key header required',
-    );
-  });
-});
-
-describe('eventKey entries', () => {
-  it.each([
-    ['a machine path key for /event', computePathKey(MACHINE_SEED, '/event')],
-    ['an unscoped machine insider key', computeInsiderKey(MACHINE_SEED)],
-  ])('admit %s', async (_label, key) => {
-    const res = await app.inject({ method: 'POST', url: `/event?k=${key}` });
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({
-      access: { class: 'eventKey', machineKey: 'machine' },
-    });
-  });
-
-  it.each([
-    ['no key', ''],
-    [
-      'a scoped machine insider key',
-      `?k=${computeInsiderKey(SCOPED_MACHINE_SEED)}`,
-    ],
-    ['an insider path key', `?k=${computePathKey(INSIDER_SEED, '/event')}`],
-  ])('refuse %s', async (_label, query) => {
-    const res = await app.inject({ method: 'POST', url: `/event${query}` });
-    expect(res.statusCode).toBe(401);
-    expect(res.json()).toEqual(
-      serverError('SERVER_UNAUTHORIZED', 'Unauthorized'),
     );
   });
 });

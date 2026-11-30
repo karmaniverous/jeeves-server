@@ -61,6 +61,21 @@ export const oauthStatusResponseSchema = z.object({
   account: z.string(),
 });
 
+/** `oauthToken` query: a credential, and whether to refresh it now. */
+export const oauthTokenQuerySchema = oauthCredentialQuerySchema.extend({
+  /**
+   * `true` (or `1`): refresh now, expired or not (say after the provider
+   * answered 401), when a refresh token is stored (#275). `false` (or `0`)
+   * is the same as leaving it out.
+   */
+  refresh: z
+    .enum(['true', '1', 'false', '0'])
+    .optional()
+    .describe(
+      'true (or 1) to refresh now, expired or not, e.g. after the provider answered 401; needs a stored refresh token. false (or 0), or leaving it out, refreshes only an expired token',
+    ),
+});
+
 /** `oauthToken` response. */
 export const oauthTokenResponseSchema = z.object({
   /** Access token. */
@@ -69,6 +84,17 @@ export const oauthTokenResponseSchema = z.object({
   token_type: z.string(),
   /** Seconds until expiry, or null when unknown. */
   expires_in_seconds: z.number().nullable(),
+  /**
+   * The provider's other token-response fields (Salesforce `instance_url`,
+   * `id`, `issued_at`, `signature`), when it sent any: never the access
+   * or refresh token, `id_token`, or the expiry and scope above (#275).
+   */
+  extra: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .describe(
+      "The provider's other token-response fields (e.g. Salesforce instance_url), when it sent any",
+    ),
 });
 
 /** The OAuth entries. */
@@ -89,7 +115,7 @@ export const OAUTH_ENTRIES = [
   },
   {
     ...route('oauthToken', 'GET', '/api/oauth/token'),
-    query: oauthCredentialQuerySchema,
+    query: oauthTokenQuerySchema,
     response: oauthTokenResponseSchema,
     auth: INSIDER_ONLY,
     kind: 'read',

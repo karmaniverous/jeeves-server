@@ -30,6 +30,13 @@ export const oauthProviderSchema = z.object({
   tokenUrl: z.string().pipe(z.url()),
   pkce: z.boolean().default(false),
   defaultScopes: z.array(z.string()).default([]),
+  /**
+   * Lifetime (seconds) of an access token whose token response has no
+   * `expires_in` (Salesforce): the token counts as expired that long after
+   * it was obtained, so `oauthToken` refreshes it. Without it, such a token
+   * never expires (#275).
+   */
+  defaultExpiresIn: z.number().int().positive().optional(),
 });
 
 /** OAuth configuration */

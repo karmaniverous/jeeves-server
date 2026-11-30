@@ -13,6 +13,7 @@
 import { getUrlKey } from '@karmaniverous/jeeves-server-core';
 
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
+import { isAdminScopes } from '../../auth/admin.js';
 import {
   type AuthQuery,
   extractDeepParams,
@@ -21,7 +22,11 @@ import {
 } from '../../auth/resolve.js';
 import { getConfig } from '../../config/index.js';
 
-/** `authStatus`: who the caller is (session, or a key for `path`). */
+/**
+ * `authStatus`: who the caller is (session, or a key for `path`), and
+ * whether it is an admin (an insider identity with no scopes, not
+ * `_internal`; the web UI's Event link is for admins only, Decision 74).
+ */
 export const authStatusHandlers: HandlersFor<'authStatus'> = {
   authStatus: (_input, request) => {
     const config = getConfig();
@@ -53,6 +58,7 @@ export const authStatusHandlers: HandlersFor<'authStatus'> = {
           email: identity.name,
           picture,
           isInsider: !!insider?.seed,
+          isAdmin: !!insider?.seed && isAdminScopes(insider.scopes),
           keyCreatedAt: insider?.keyCreatedAt ?? null,
           searchEnabled: true,
         }),
@@ -80,6 +86,9 @@ export const authStatusHandlers: HandlersFor<'authStatus'> = {
             authenticated: true as const,
             email: `key:${String(keyResult.keyName)}`,
             isInsider: keyResult.mode === 'insider',
+            isAdmin:
+              keyResult.mode === 'insider' &&
+              isAdminScopes(keyResult.scopes, keyResult.keyName),
             keyCreatedAt: null,
           }),
         );

@@ -143,7 +143,7 @@ Outsiders access the server through a [share link](#sharing) created by an insid
 ### What You Can Do
 
 - **View** the shared file or directory (depending on the link's [scope](#share-link-scope)).
-- **Navigate** within shared directories (if directory listing was enabled in the share).
+- **Navigate** within shared directories (if directory listing was enabled in the share), including by following links in a document to other files the share covers.
 - **Download** the shared content — see [Downloads & Exports](#downloads--exports).
 - **Toggle** between light and dark themes.
 

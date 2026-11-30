@@ -1,6 +1,6 @@
 {
-  "$schema": "./jeeves-server.schema.json",
   "port": 1934,
+  "publicUrl": "https://jeeves.example.com",
   "chromePath": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
   "auth": {
     "modes": ["google", "keys"],

@@ -4,14 +4,14 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"name\":\"server\",\"version\":\"{version}\",\"uptime\":0,\"status\":\"healthy\",\"health\":{\"port\":1934,\"chrome\":{\"configured\":true,\"path\":\"{dir}/no-chrome/chrome\"},\"auth\":{\"modes\":[\"google\",\"keys\",\"email\"],\"insiderCount\":3,\"keyCount\":3},\"events\":[{\"name\":\"ping\",\"cmd\":\"node -e \\\"process.exit(0)\\\"\"}],\"exports\":{\"documents\":[\"pdf\",\"docx\"],\"directories\":[\"zip\"],\"diagrams\":[\"svg\",\"png\"],\"chromeAvailable\":true},\"diagrams\":{\"mermaid\":true,\"plantuml\":{\"localJar\":false,\"servers\":[\"https://www.plantuml.com/plantuml\"]}},\"services\":{\"watcher\":{\"url\":\"http://127.0.0.1:9\",\"reachable\":false},\"runner\":{\"url\":\"http://127.0.0.1:9\",\"reachable\":false},\"meta\":{\"url\":\"http://127.0.0.1:9\",\"reachable\":false},\"lastChecked\":\"{ts}\"},\"branding\":{\"name\":\"Wire\",\"emoji\":\"W\"}}}"
+    "body": "{\"name\":\"server\",\"version\":\"{version}\",\"uptime\":0,\"status\":\"healthy\",\"health\":{\"port\":1934,\"chrome\":{\"configured\":true},\"auth\":{\"modes\":[\"google\",\"keys\",\"email\"],\"insiderCount\":3,\"keyCount\":3,\"googleRedirectUri\":\"https://wire.test/auth/callback\",\"oauthRedirectUri\":\"https://wire.test/oauth/callback\"},\"events\":[{\"name\":\"ping\"}],\"eventQueue\":{\"offset\":0,\"size\":0,\"pendingBytes\":0,\"parseErrors\":0},\"exports\":{\"documents\":[\"pdf\",\"docx\"],\"directories\":[\"zip\"],\"diagrams\":[\"svg\",\"png\"],\"chromeAvailable\":true},\"diagrams\":{\"mermaid\":true,\"plantuml\":{\"localJar\":false,\"servers\":[\"https://www.plantuml.com/plantuml\"]}},\"services\":{\"watcher\":{\"url\":\"http://127.0.0.1:9\",\"reachable\":false},\"runner\":{\"url\":\"http://127.0.0.1:9\",\"reachable\":false},\"meta\":{\"url\":\"http://127.0.0.1:9\",\"reachable\":false},\"lastChecked\":\"{ts}\"},\"branding\":{\"name\":\"Wire\",\"emoji\":\"W\"}}}"
   },
   "status insider key": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"name\":\"server\",\"version\":\"{version}\",\"uptime\":0,\"status\":\"healthy\",\"health\":{\"port\":1934,\"chrome\":{\"configured\":true,\"path\":\"{dir}/no-chrome/chrome\"},\"auth\":{\"modes\":[\"google\",\"keys\",\"email\"],\"insiderCount\":3,\"keyCount\":3},\"events\":[{\"name\":\"ping\",\"cmd\":\"node -e \\\"process.exit(0)\\\"\"}],\"exports\":{\"documents\":[\"pdf\",\"docx\"],\"directories\":[\"zip\"],\"diagrams\":[\"svg\",\"png\"],\"chromeAvailable\":true},\"diagrams\":{\"mermaid\":true,\"plantuml\":{\"localJar\":false,\"servers\":[\"https://www.plantuml.com/plantuml\"]}},\"services\":{\"watcher\":{\"url\":\"http://127.0.0.1:9\",\"reachable\":false},\"runner\":{\"url\":\"http://127.0.0.1:9\",\"reachable\":false},\"meta\":{\"url\":\"http://127.0.0.1:9\",\"reachable\":false},\"lastChecked\":\"{ts}\"},\"branding\":{\"name\":\"Wire\",\"emoji\":\"W\"}}}"
+    "body": "{\"name\":\"server\",\"version\":\"{version}\",\"uptime\":0,\"status\":\"healthy\",\"health\":{\"port\":1934,\"chrome\":{\"configured\":true},\"auth\":{\"modes\":[\"google\",\"keys\",\"email\"],\"insiderCount\":3,\"keyCount\":3,\"googleRedirectUri\":\"https://wire.test/auth/callback\",\"oauthRedirectUri\":\"https://wire.test/oauth/callback\"},\"events\":[{\"name\":\"ping\"}],\"eventQueue\":{\"offset\":0,\"size\":0,\"pendingBytes\":0,\"parseErrors\":0},\"exports\":{\"documents\":[\"pdf\",\"docx\"],\"directories\":[\"zip\"],\"diagrams\":[\"svg\",\"png\"],\"chromeAvailable\":true},\"diagrams\":{\"mermaid\":true,\"plantuml\":{\"localJar\":false,\"servers\":[\"https://www.plantuml.com/plantuml\"]}},\"services\":{\"watcher\":{\"url\":\"http://127.0.0.1:9\",\"reachable\":false},\"runner\":{\"url\":\"http://127.0.0.1:9\",\"reachable\":false},\"meta\":{\"url\":\"http://127.0.0.1:9\",\"reachable\":false},\"lastChecked\":\"{ts}\"},\"branding\":{\"name\":\"Wire\",\"emoji\":\"W\"}}}"
   },
   "status HEAD": {
     "status": 200,
@@ -28,11 +28,11 @@
     "body": "{\"ok\":true}"
   },
   "config": {
-    "status": 200,
+    "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"port\":1934,\"eventTimeoutMs\":30000,\"eventLogPurgeMs\":2592000000,\"maxZipSizeMb\":100,\"chromePath\":\"{dir}/no-chrome/chrome\",\"roots\":{\"{root}\":\"{dir}/content\"},\"plantuml\":{\"servers\":[\"https://www.plantuml.com/plantuml\"]},\"outsiderPolicy\":{\"allow\":[\"/**\"],\"deny\":[\"/{root}/private/**\",\"/{root}/private/**\"],\"explicitAllow\":[],\"explicitDeny\":[\"/{root}/private/**\",\"/{root}/private/**\"]},\"events\":{\"ping\":{\"schema\":{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"ping\"}},\"required\":[\"kind\"]},\"cmd\":\"node -e \\\"process.exit(0)\\\"\"}},\"authModes\":[\"google\",\"keys\",\"email\"],\"resolvedKeys\":[{\"name\":\"_internal\",\"seed\":\"[REDACTED]\",\"scopes\":null},{\"name\":\"primary\",\"seed\":\"[REDACTED]\",\"scopes\":null},{\"name\":\"scoped\",\"seed\":\"[REDACTED]\",\"scopes\":{\"allow\":[\"/{root}/public/**\"],\"deny\":[],\"explicitAllow\":[],\"explicitDeny\":[]}}],\"resolvedInsiders\":[{\"email\":\"admin@wire.test\",\"seed\":\"[REDACTED]\",\"scopes\":null,\"keyCreatedAt\":\"{ts}\"},{\"email\":\"scoped@wire.test\",\"seed\":\"[REDACTED]\",\"scopes\":{\"allow\":[\"/{root}/public/**\"],\"deny\":[],\"explicitAllow\":[],\"explicitDeny\":[]},\"keyCreatedAt\":null},{\"email\":\"noseed@wire.test\",\"seed\":\"[REDACTED]\",\"scopes\":null,\"keyCreatedAt\":null}],\"googleAuth\":{\"clientId\":\"wire-client-id\",\"clientSecret\":\"[REDACTED]\"},\"sessionSecret\":\"[REDACTED]\",\"internalInsiderKey\":\"[REDACTED]\",\"diagramCachePath\":\"{dir}/diagram-cache\",\"oauth\":{\"credentialDir\":\"{dir}/oauth\",\"providers\":{\"wire\":{\"authUrl\":\"https://auth.wire.test/authorize\",\"tokenUrl\":\"http://127.0.0.1:9/token\",\"pkce\":true,\"defaultScopes\":[\"read\"]}}},\"go\":{\"docs\":\"/browse/docs\",\"ext\":\"https://example.com/target\"},\"branding\":{\"name\":\"Wire\",\"emoji\":\"W\"},\"emailAuth\":{\"smtpUrl\":\"[REDACTED]\",\"fromAddress\":\"jeeves@wire.test\"},\"configPath\":\"{dir}/jeeves-server/config.json\",\"publicUrl\":\"https://wire.test\",\"trustProxyHeaders\":false,\"eventQueueConcurrency\":3,\"eventsLog\":\"{dir}/events/webhook-events.jsonl\",\"eventQueuePath\":\"{dir}/events/event-queue.jsonl\",\"eventQueueCursorPath\":\"{dir}/events/event-queue.jsonl.cursor\",\"eventLogPath\":\"{dir}/events/event-log.jsonl\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "config session": {
     "status": 200,
@@ -60,42 +60,49 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unclosed ( at character 3\"}"
+    "body": "{\"statusCode\":400,\"code\":\"JEEVES_CONFIG_QUERY_INVALID\",\"error\":\"Bad Request\",\"message\":\"Unclosed ( at character 3\"}"
   },
   "configApply invalid config": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Config validation failed\",\"issues\":[{\"expected\":\"number\",\"code\":\"invalid_type\",\"path\":[\"port\"],\"message\":\"Invalid input: expected number, received string\"}]}"
+    "body": "{\"statusCode\":400,\"code\":\"JEEVES_CONFIG_INVALID\",\"error\":\"Bad Request\",\"message\":\"Config validation failed: port: Invalid input: expected number, received string\"}"
   },
   "configApply unknown key": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"applied\":true,\"config\":{\"port\":1934,\"chromePath\":\"{dir}/no-chrome/chrome\",\"auth\":{\"modes\":[\"google\",\"keys\",\"email\"],\"google\":{\"clientId\":\"wire-client-id\",\"clientSecret\":\"wire-secret\"},\"sessionSecret\":\"wire-session-secret\",\"email\":{\"smtpUrl\":\"smtp://127.0.0.1:9\",\"fromAddress\":\"jeeves@wire.test\"}},\"scopes\":{\"public\":{\"allow\":[\"/{root}/public/**\"]}},\"insiders\":{\"admin@wire.test\":{\"seed\":\"wire-seed-admin-insider\",\"keyCreatedAt\":\"{ts}\"},\"scoped@wire.test\":{\"scopes\":\"public\",\"seed\":\"wire-seed-scoped-insider\"},\"noseed@wire.test\":{}},\"keys\":{\"_internal\":\"wire-seed-internal-machine-key\",\"primary\":\"wire-seed-primary-machine-key\",\"scoped\":{\"key\":\"wire-seed-scoped-machine-key\",\"scopes\":\"public\"}},\"events\":{\"ping\":{\"schema\":{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"ping\"}},\"required\":[\"kind\"]},\"cmd\":\"node -e \\\"process.exit(0)\\\"\"}},\"eventTimeoutMs\":30000,\"eventLogPurgeMs\":2592000000,\"maxZipSizeMb\":100,\"roots\":{\"{root}\":\"{dir}/content\"},\"diagramCachePath\":\"{dir}/diagram-cache\",\"outsiderPolicy\":{\"deny\":[\"/{root}/private/**\"]},\"oauth\":{\"credentialDir\":\"{dir}/oauth\",\"providers\":{\"wire\":{\"authUrl\":\"https://auth.wire.test/authorize\",\"tokenUrl\":\"http://127.0.0.1:9/token\",\"pkce\":true,\"defaultScopes\":[\"read\"]}}},\"go\":{\"docs\":\"/browse/docs\",\"ext\":\"https://example.com/target\"},\"branding\":{\"name\":\"Wire\",\"emoji\":\"W\"},\"eventQueue\":\"{dir}/events/event-queue.jsonl\",\"eventQueueConcurrency\":3,\"publicUrl\":\"https://wire.test\",\"trustProxyHeaders\":false}}"
+    "body": "{\"applied\":true,\"config\":{\"port\":1934,\"eventTimeoutMs\":30000,\"eventLogPurgeMs\":2592000000,\"maxZipSizeMb\":100,\"chromePath\":\"{dir}/no-chrome/chrome\",\"roots\":{\"{root}\":\"{dir}/content\"},\"plantuml\":{\"servers\":[\"https://www.plantuml.com/plantuml\"]},\"outsiderPolicy\":{\"allow\":[\"/**\"],\"deny\":[\"/{root}/private/**\",\"/{root}/private/**\"],\"explicitAllow\":[],\"explicitDeny\":[\"/{root}/private/**\",\"/{root}/private/**\"]},\"events\":{\"ping\":{\"schema\":{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"ping\"}},\"required\":[\"kind\"]},\"cmd\":\"node -e \\\"process.exit(0)\\\"\"}},\"authModes\":[\"google\",\"keys\",\"email\"],\"resolvedKeys\":[{\"name\":\"_internal\",\"seed\":\"[REDACTED]\",\"scopes\":null},{\"name\":\"primary\",\"seed\":\"[REDACTED]\",\"scopes\":null},{\"name\":\"scoped\",\"seed\":\"[REDACTED]\",\"scopes\":{\"allow\":[\"/{root}/public/**\"],\"deny\":[],\"explicitAllow\":[],\"explicitDeny\":[]}}],\"resolvedInsiders\":[{\"email\":\"admin@wire.test\",\"seed\":\"[REDACTED]\",\"scopes\":null,\"keyCreatedAt\":\"{ts}\"},{\"email\":\"scoped@wire.test\",\"seed\":\"[REDACTED]\",\"scopes\":{\"allow\":[\"/{root}/public/**\"],\"deny\":[],\"explicitAllow\":[],\"explicitDeny\":[]},\"keyCreatedAt\":null},{\"email\":\"noseed@wire.test\",\"seed\":\"[REDACTED]\",\"scopes\":null,\"keyCreatedAt\":null}],\"googleAuth\":{\"clientId\":\"wire-client-id\",\"clientSecret\":\"[REDACTED]\"},\"sessionSecret\":\"[REDACTED]\",\"internalInsiderKey\":\"[REDACTED]\",\"diagramCachePath\":\"{dir}/diagram-cache\",\"oauth\":{\"credentialDir\":\"{dir}/oauth\",\"providers\":{\"wire\":{\"authUrl\":\"https://auth.wire.test/authorize\",\"tokenUrl\":\"http://127.0.0.1:9/token\",\"pkce\":true,\"defaultScopes\":[\"read\"]}}},\"go\":{\"docs\":\"/browse/docs\",\"ext\":\"https://example.com/target\"},\"branding\":{\"name\":\"Wire\",\"emoji\":\"W\"},\"emailAuth\":{\"smtpUrl\":\"[REDACTED]\",\"fromAddress\":\"jeeves@wire.test\"},\"configPath\":\"{dir}/jeeves-server/config.json\",\"publicUrl\":\"https://wire.test\",\"trustProxyHeaders\":false,\"eventQueueConcurrency\":3,\"eventsLog\":\"{dir}/events/webhook-events.jsonl\",\"eventQueuePath\":\"{dir}/events/event-queue.jsonl\",\"eventQueueCursorPath\":\"{dir}/events/event-queue.jsonl.cursor\",\"eventLogPath\":\"{dir}/events/event-log.jsonl\"}}"
   },
   "configApply empty body": {
-    "status": 500,
+    "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"statusCode\":500,\"error\":\"Internal Server Error\",\"message\":\"Cannot convert undefined or null to object\"}"
+    "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"body/patch Invalid input: expected record, received undefined\"}"
   },
   "configApply no body": {
-    "status": 500,
+    "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"statusCode\":500,\"error\":\"Internal Server Error\",\"message\":\"Cannot destructure property 'patch' of 'request' as it is undefined.\"}"
+    "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"body/ Invalid input: expected object, received null\"}"
   },
   "configApply valid patch (temp config)": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"applied\":true,\"config\":{\"port\":1934,\"chromePath\":\"{dir}/no-chrome/chrome\",\"auth\":{\"modes\":[\"google\",\"keys\",\"email\"],\"google\":{\"clientId\":\"wire-client-id\",\"clientSecret\":\"wire-secret\"},\"sessionSecret\":\"wire-session-secret\",\"email\":{\"smtpUrl\":\"smtp://127.0.0.1:9\",\"fromAddress\":\"jeeves@wire.test\"}},\"scopes\":{\"public\":{\"allow\":[\"/{root}/public/**\"]}},\"insiders\":{\"admin@wire.test\":{\"seed\":\"wire-seed-admin-insider\",\"keyCreatedAt\":\"{ts}\"},\"scoped@wire.test\":{\"scopes\":\"public\",\"seed\":\"wire-seed-scoped-insider\"},\"noseed@wire.test\":{}},\"keys\":{\"_internal\":\"wire-seed-internal-machine-key\",\"primary\":\"wire-seed-primary-machine-key\",\"scoped\":{\"key\":\"wire-seed-scoped-machine-key\",\"scopes\":\"public\"}},\"events\":{\"ping\":{\"schema\":{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"ping\"}},\"required\":[\"kind\"]},\"cmd\":\"node -e \\\"process.exit(0)\\\"\"}},\"eventTimeoutMs\":1000,\"eventLogPurgeMs\":2592000000,\"maxZipSizeMb\":100,\"roots\":{\"{root}\":\"{dir}/content\"},\"diagramCachePath\":\"{dir}/diagram-cache\",\"outsiderPolicy\":{\"deny\":[\"/{root}/private/**\"]},\"oauth\":{\"credentialDir\":\"{dir}/oauth\",\"providers\":{\"wire\":{\"authUrl\":\"https://auth.wire.test/authorize\",\"tokenUrl\":\"http://127.0.0.1:9/token\",\"pkce\":true,\"defaultScopes\":[\"read\"]}}},\"go\":{\"docs\":\"/browse/docs\",\"ext\":\"https://example.com/target\"},\"branding\":{\"name\":\"Wire\",\"emoji\":\"W\"},\"eventQueue\":\"{dir}/events/event-queue.jsonl\",\"eventQueueConcurrency\":3,\"publicUrl\":\"https://wire.test\",\"trustProxyHeaders\":false}}"
+    "body": "{\"applied\":true,\"config\":{\"port\":1934,\"eventTimeoutMs\":1000,\"eventLogPurgeMs\":2592000000,\"maxZipSizeMb\":100,\"chromePath\":\"{dir}/no-chrome/chrome\",\"roots\":{\"{root}\":\"{dir}/content\"},\"plantuml\":{\"servers\":[\"https://www.plantuml.com/plantuml\"]},\"outsiderPolicy\":{\"allow\":[\"/**\"],\"deny\":[\"/{root}/private/**\",\"/{root}/private/**\"],\"explicitAllow\":[],\"explicitDeny\":[\"/{root}/private/**\",\"/{root}/private/**\"]},\"events\":{\"ping\":{\"schema\":{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"ping\"}},\"required\":[\"kind\"]},\"cmd\":\"node -e \\\"process.exit(0)\\\"\"}},\"authModes\":[\"google\",\"keys\",\"email\"],\"resolvedKeys\":[{\"name\":\"_internal\",\"seed\":\"[REDACTED]\",\"scopes\":null},{\"name\":\"primary\",\"seed\":\"[REDACTED]\",\"scopes\":null},{\"name\":\"scoped\",\"seed\":\"[REDACTED]\",\"scopes\":{\"allow\":[\"/{root}/public/**\"],\"deny\":[],\"explicitAllow\":[],\"explicitDeny\":[]}}],\"resolvedInsiders\":[{\"email\":\"admin@wire.test\",\"seed\":\"[REDACTED]\",\"scopes\":null,\"keyCreatedAt\":\"{ts}\"},{\"email\":\"scoped@wire.test\",\"seed\":\"[REDACTED]\",\"scopes\":{\"allow\":[\"/{root}/public/**\"],\"deny\":[],\"explicitAllow\":[],\"explicitDeny\":[]},\"keyCreatedAt\":null},{\"email\":\"noseed@wire.test\",\"seed\":\"[REDACTED]\",\"scopes\":null,\"keyCreatedAt\":null}],\"googleAuth\":{\"clientId\":\"wire-client-id\",\"clientSecret\":\"[REDACTED]\"},\"sessionSecret\":\"[REDACTED]\",\"internalInsiderKey\":\"[REDACTED]\",\"diagramCachePath\":\"{dir}/diagram-cache\",\"oauth\":{\"credentialDir\":\"{dir}/oauth\",\"providers\":{\"wire\":{\"authUrl\":\"https://auth.wire.test/authorize\",\"tokenUrl\":\"http://127.0.0.1:9/token\",\"pkce\":true,\"defaultScopes\":[\"read\"]}}},\"go\":{\"docs\":\"/browse/docs\",\"ext\":\"https://example.com/target\"},\"branding\":{\"name\":\"Wire\",\"emoji\":\"W\"},\"emailAuth\":{\"smtpUrl\":\"[REDACTED]\",\"fromAddress\":\"jeeves@wire.test\"},\"configPath\":\"{dir}/jeeves-server/config.json\",\"publicUrl\":\"https://wire.test\",\"trustProxyHeaders\":false,\"eventQueueConcurrency\":3,\"eventsLog\":\"{dir}/events/webhook-events.jsonl\",\"eventQueuePath\":\"{dir}/events/event-queue.jsonl\",\"eventQueueCursorPath\":\"{dir}/events/event-queue.jsonl.cursor\",\"eventLogPath\":\"{dir}/events/event-log.jsonl\"}}"
+  },
+  "configApply none": {
+    "status": 401,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "pathKey": {
     "status": 200,
@@ -116,28 +123,28 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"path query param required\"}"
+    "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"querystring/path Invalid input: expected string, received undefined\"}"
   },
   "pathKey unknown key": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Invalid API key\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Invalid API key\"}"
   },
   "pathKey none": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"X-API-Key header required\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"X-API-Key header required\"}"
   },
   "pathKey insider key in query": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"X-API-Key header required\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"X-API-Key header required\"}"
   },
   "insiderKey": {
     "status": 200,
@@ -158,105 +165,105 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Invalid API key\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Invalid API key\"}"
   },
   "insiderKey none": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"X-API-Key header required\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"X-API-Key header required\"}"
   },
   "legacy rotateKey insider key": {
-    "status": 200,
+    "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"ok\":true,\"keyName\":\"admin@wire.test\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "legacy rotateKey session": {
-    "status": 200,
+    "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"ok\":true,\"keyName\":\"admin@wire.test\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "legacy rotateKey machine key": {
-    "status": 501,
+    "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Machine key rotation is not supported with TypeScript config. Update the key manually in jeeves.config.ts and restart the server.\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "legacy rotateKey bad key": {
-    "status": 401,
+    "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Invalid insider key\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "legacy rotateKey none": {
-    "status": 401,
+    "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Invalid insider key\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "legacy share insider key": {
-    "status": 200,
+    "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"path\":\"/{root}/doc.md\",\"key\":\"{key}\",\"exp\":null,\"url\":\"/browse/{root}/doc.md?k={key}\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "legacy share insider key expiring": {
-    "status": 200,
+    "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"path\":\"/{root}/doc.md\",\"key\":\"{key}\",\"exp\":\"4102444800000\",\"url\":\"/browse/{root}/doc.md?k={key}&exp=4102444800000\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "legacy share session": {
-    "status": 200,
+    "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"path\":\"/{root}/doc.md\",\"key\":\"{key}\",\"exp\":null,\"url\":\"/browse/{root}/doc.md?k={key}\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "legacy share machine key": {
-    "status": 200,
+    "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"path\":\"/{root}/doc.md\",\"key\":\"{key}\",\"exp\":null,\"url\":\"/browse/{root}/doc.md?k={key}\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "legacy share scoped insider key out of scope": {
-    "status": 200,
+    "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"path\":\"/{root}/doc.md\",\"key\":\"{key}\",\"exp\":null,\"url\":\"/browse/{root}/doc.md?k={key}\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "legacy share no path": {
-    "status": 400,
+    "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"path query param required\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "legacy share bad key": {
-    "status": 401,
+    "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Invalid insider key\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "legacy share none": {
-    "status": 401,
+    "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Invalid insider key\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "receiveEvent matched": {
     "status": 200,
@@ -273,18 +280,18 @@
     "body": "{\"matched\":null}"
   },
   "receiveEvent array body": {
-    "status": 200,
+    "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"matched\":null}"
+    "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"body/ Invalid input: expected object, received array\"}"
   },
   "receiveEvent scalar body": {
-    "status": 200,
+    "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"matched\":null}"
+    "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"body/ Invalid input: expected object, received number\"}"
   },
   "receiveEvent empty json body": {
     "status": 400,
@@ -294,39 +301,39 @@
     "body": "{\"statusCode\":400,\"code\":\"FST_ERR_CTP_EMPTY_JSON_BODY\",\"error\":\"Bad Request\",\"message\":\"Body cannot be empty when content-type is set to 'application/json'\"}"
   },
   "receiveEvent text body": {
-    "status": 200,
+    "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"matched\":null}"
+    "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"body/ Invalid input: expected object, received string\"}"
   },
   "receiveEvent none": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "receiveEvent bad key": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "receiveEvent scoped machine key": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "receiveEvent insider key": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "receiveEvent path key": {
     "status": 200,
@@ -394,7 +401,7 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"statusCode\":500,\"error\":\"Internal Server Error\",\"message\":\"fetch failed\"}"
+    "body": "{\"statusCode\":500,\"error\":\"Internal Server Error\",\"message\":\"The server could not complete the request.\"}"
   },
   "auth logout": {
     "status": 302,
@@ -508,7 +515,7 @@
       "content-type": "text/html; charset=utf-8",
       "cache-control": "public, max-age=0"
     },
-    "body": "<!doctype html><title>wire spa</title>\n"
+    "body": "<!doctype html><title>Wire Document - Wire</title><meta property=\"og:title\" content=\"Wire Document\" />\n"
   },
   "spa browse path share": {
     "status": 200,
@@ -516,7 +523,7 @@
       "content-type": "text/html; charset=utf-8",
       "cache-control": "public, max-age=0"
     },
-    "body": "<!doctype html><title>wire spa</title>\n"
+    "body": "<!doctype html><title>Wire Document - Wire</title><meta property=\"og:title\" content=\"Wire Document\" />\n"
   },
   "spa browse expired share": {
     "status": 200,
@@ -589,49 +596,49 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Not found\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "unknown route": {
     "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Not found\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "unknown route POST": {
     "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Not found\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "unknown route POST under browse": {
     "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Not found\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "unknown api route": {
     "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Not found\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "unknown api route none": {
     "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Not found\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "drives none": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "drives session": {
     "status": 200,
@@ -652,7 +659,7 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "drives machine key": {
     "status": 200,
@@ -662,39 +669,39 @@
     "body": "[{\"letter\":\"{root}\",\"label\":\"{dir}/content\"}]"
   },
   "drives scoped machine key": {
-    "status": 401,
+    "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "[{\"letter\":\"{root}\",\"label\":\"{dir}/content\"}]"
   },
   "drives bad key": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "drives root path share": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "browse root none": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "browse root session": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"path\":\"{root}\",\"entries\":[{\"name\":\"private\",\"type\":\"directory\",\"ext\":\"\",\"size\":null,\"mtime\":\"2026-01-02\",\"itemCount\":1},{\"name\":\"public\",\"type\":\"directory\",\"ext\":\"\",\"size\":null,\"mtime\":\"2026-01-02\",\"itemCount\":2},{\"name\":\"sub dir\",\"type\":\"directory\",\"ext\":\"\",\"size\":null,\"mtime\":\"2026-01-02\",\"itemCount\":2},{\"name\":\"data.csv\",\"type\":\"file\",\"ext\":\".csv\",\"size\":8,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"data.json\",\"type\":\"file\",\"ext\":\".json\",\"size\":13,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"doc.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":193,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"embedded.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":44,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"flow.mmd\",\"type\":\"file\",\"ext\":\".mmd\",\"size\":17,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"image.png\",\"type\":\"file\",\"ext\":\".png\",\"size\":68,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"notes.markdown\",\"type\":\"file\",\"ext\":\".markdown\",\"size\":29,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"report.pdf\",\"type\":\"file\",\"ext\":\".pdf\",\"size\":77,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"seq.puml\",\"type\":\"file\",\"ext\":\".puml\",\"size\":25,\"mtime\":\"2026-01-02\",\"itemCount\":null}],\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"}],\"isInsider\":true}"
+    "body": "{\"path\":\"{root}\",\"entries\":[{\"name\":\"big-folder\",\"type\":\"directory\",\"ext\":\"\",\"size\":null,\"mtime\":\"2026-01-02\",\"itemCount\":30},{\"name\":\"private\",\"type\":\"directory\",\"ext\":\"\",\"size\":null,\"mtime\":\"2026-01-02\",\"itemCount\":1},{\"name\":\"public\",\"type\":\"directory\",\"ext\":\"\",\"size\":null,\"mtime\":\"2026-01-02\",\"itemCount\":2},{\"name\":\"sub dir\",\"type\":\"directory\",\"ext\":\"\",\"size\":null,\"mtime\":\"2026-01-02\",\"itemCount\":2},{\"name\":\"crlf.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":42,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"data.bin\",\"type\":\"file\",\"ext\":\".bin\",\"size\":12,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"data.csv\",\"type\":\"file\",\"ext\":\".csv\",\"size\":8,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"data.json\",\"type\":\"file\",\"ext\":\".json\",\"size\":13,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"doc.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":193,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"embedded.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":44,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"feed.xml\",\"type\":\"file\",\"ext\":\".xml\",\"size\":55,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"fenced.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":54,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"flow.mmd\",\"type\":\"file\",\"ext\":\".mmd\",\"size\":17,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"icon.svg\",\"type\":\"file\",\"ext\":\".svg\",\"size\":96,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"image.png\",\"type\":\"file\",\"ext\":\".png\",\"size\":68,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"large.txt\",\"type\":\"file\",\"ext\":\".txt\",\"size\":6600,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"notes.markdown\",\"type\":\"file\",\"ext\":\".markdown\",\"size\":29,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"page.html\",\"type\":\"file\",\"ext\":\".html\",\"size\":94,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"report.pdf\",\"type\":\"file\",\"ext\":\".pdf\",\"size\":77,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"rich.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":161,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"seq.puml\",\"type\":\"file\",\"ext\":\".puml\",\"size\":25,\"mtime\":\"2026-01-02\",\"itemCount\":null}],\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"}],\"isInsider\":true}"
   },
   "browse root scoped session": {
     "status": 200,
@@ -708,42 +715,42 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "browse root scoped insider key": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "browse root machine key": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"path\":\"{root}\",\"entries\":[{\"name\":\"private\",\"type\":\"directory\",\"ext\":\"\",\"size\":null,\"mtime\":\"2026-01-02\",\"itemCount\":1},{\"name\":\"public\",\"type\":\"directory\",\"ext\":\"\",\"size\":null,\"mtime\":\"2026-01-02\",\"itemCount\":2},{\"name\":\"sub dir\",\"type\":\"directory\",\"ext\":\"\",\"size\":null,\"mtime\":\"2026-01-02\",\"itemCount\":2},{\"name\":\"data.csv\",\"type\":\"file\",\"ext\":\".csv\",\"size\":8,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"data.json\",\"type\":\"file\",\"ext\":\".json\",\"size\":13,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"doc.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":193,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"embedded.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":44,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"flow.mmd\",\"type\":\"file\",\"ext\":\".mmd\",\"size\":17,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"image.png\",\"type\":\"file\",\"ext\":\".png\",\"size\":68,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"notes.markdown\",\"type\":\"file\",\"ext\":\".markdown\",\"size\":29,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"report.pdf\",\"type\":\"file\",\"ext\":\".pdf\",\"size\":77,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"seq.puml\",\"type\":\"file\",\"ext\":\".puml\",\"size\":25,\"mtime\":\"2026-01-02\",\"itemCount\":null}],\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"}],\"isInsider\":true}"
+    "body": "{\"path\":\"{root}\",\"entries\":[{\"name\":\"big-folder\",\"type\":\"directory\",\"ext\":\"\",\"size\":null,\"mtime\":\"2026-01-02\",\"itemCount\":30},{\"name\":\"private\",\"type\":\"directory\",\"ext\":\"\",\"size\":null,\"mtime\":\"2026-01-02\",\"itemCount\":1},{\"name\":\"public\",\"type\":\"directory\",\"ext\":\"\",\"size\":null,\"mtime\":\"2026-01-02\",\"itemCount\":2},{\"name\":\"sub dir\",\"type\":\"directory\",\"ext\":\"\",\"size\":null,\"mtime\":\"2026-01-02\",\"itemCount\":2},{\"name\":\"crlf.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":42,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"data.bin\",\"type\":\"file\",\"ext\":\".bin\",\"size\":12,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"data.csv\",\"type\":\"file\",\"ext\":\".csv\",\"size\":8,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"data.json\",\"type\":\"file\",\"ext\":\".json\",\"size\":13,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"doc.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":193,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"embedded.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":44,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"feed.xml\",\"type\":\"file\",\"ext\":\".xml\",\"size\":55,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"fenced.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":54,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"flow.mmd\",\"type\":\"file\",\"ext\":\".mmd\",\"size\":17,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"icon.svg\",\"type\":\"file\",\"ext\":\".svg\",\"size\":96,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"image.png\",\"type\":\"file\",\"ext\":\".png\",\"size\":68,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"large.txt\",\"type\":\"file\",\"ext\":\".txt\",\"size\":6600,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"notes.markdown\",\"type\":\"file\",\"ext\":\".markdown\",\"size\":29,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"page.html\",\"type\":\"file\",\"ext\":\".html\",\"size\":94,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"report.pdf\",\"type\":\"file\",\"ext\":\".pdf\",\"size\":77,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"rich.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":161,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"seq.puml\",\"type\":\"file\",\"ext\":\".puml\",\"size\":25,\"mtime\":\"2026-01-02\",\"itemCount\":null}],\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"}],\"isInsider\":true}"
   },
   "browse root scoped machine key": {
-    "status": 401,
+    "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"path\":\"{root}\",\"entries\":[{\"name\":\"public\",\"type\":\"directory\",\"ext\":\"\",\"size\":null,\"mtime\":\"2026-01-02\",\"itemCount\":2}],\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"}],\"isInsider\":true}"
   },
   "browse root bad key": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "browse root path share": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"path\":\"{root}\",\"entries\":[{\"name\":\"private\",\"type\":\"directory\",\"ext\":\"\",\"size\":null,\"mtime\":\"2026-01-02\",\"itemCount\":1},{\"name\":\"public\",\"type\":\"directory\",\"ext\":\"\",\"size\":null,\"mtime\":\"2026-01-02\",\"itemCount\":2},{\"name\":\"sub dir\",\"type\":\"directory\",\"ext\":\"\",\"size\":null,\"mtime\":\"2026-01-02\",\"itemCount\":2},{\"name\":\"data.csv\",\"type\":\"file\",\"ext\":\".csv\",\"size\":8,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"data.json\",\"type\":\"file\",\"ext\":\".json\",\"size\":13,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"doc.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":193,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"embedded.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":44,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"flow.mmd\",\"type\":\"file\",\"ext\":\".mmd\",\"size\":17,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"image.png\",\"type\":\"file\",\"ext\":\".png\",\"size\":68,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"notes.markdown\",\"type\":\"file\",\"ext\":\".markdown\",\"size\":29,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"report.pdf\",\"type\":\"file\",\"ext\":\".pdf\",\"size\":77,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"seq.puml\",\"type\":\"file\",\"ext\":\".puml\",\"size\":25,\"mtime\":\"2026-01-02\",\"itemCount\":null}],\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"}],\"isInsider\":false}"
+    "body": "{\"path\":\"{root}\",\"entries\":[{\"name\":\"big-folder\",\"type\":\"directory\",\"ext\":\"\",\"size\":null,\"mtime\":\"2026-01-02\",\"itemCount\":30},{\"name\":\"private\",\"type\":\"directory\",\"ext\":\"\",\"size\":null,\"mtime\":\"2026-01-02\",\"itemCount\":1},{\"name\":\"public\",\"type\":\"directory\",\"ext\":\"\",\"size\":null,\"mtime\":\"2026-01-02\",\"itemCount\":2},{\"name\":\"sub dir\",\"type\":\"directory\",\"ext\":\"\",\"size\":null,\"mtime\":\"2026-01-02\",\"itemCount\":2},{\"name\":\"crlf.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":42,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"data.bin\",\"type\":\"file\",\"ext\":\".bin\",\"size\":12,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"data.csv\",\"type\":\"file\",\"ext\":\".csv\",\"size\":8,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"data.json\",\"type\":\"file\",\"ext\":\".json\",\"size\":13,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"doc.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":193,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"embedded.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":44,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"feed.xml\",\"type\":\"file\",\"ext\":\".xml\",\"size\":55,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"fenced.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":54,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"flow.mmd\",\"type\":\"file\",\"ext\":\".mmd\",\"size\":17,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"icon.svg\",\"type\":\"file\",\"ext\":\".svg\",\"size\":96,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"image.png\",\"type\":\"file\",\"ext\":\".png\",\"size\":68,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"large.txt\",\"type\":\"file\",\"ext\":\".txt\",\"size\":6600,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"notes.markdown\",\"type\":\"file\",\"ext\":\".markdown\",\"size\":29,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"page.html\",\"type\":\"file\",\"ext\":\".html\",\"size\":94,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"report.pdf\",\"type\":\"file\",\"ext\":\".pdf\",\"size\":77,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"rich.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":161,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"seq.puml\",\"type\":\"file\",\"ext\":\".puml\",\"size\":25,\"mtime\":\"2026-01-02\",\"itemCount\":null}],\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"}],\"isInsider\":false}"
   },
   "browse public scoped session": {
     "status": 200,
@@ -785,7 +792,7 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "browse public deep share": {
     "status": 200,
@@ -806,14 +813,14 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "browse deeper via deep share without dirs": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "browse deeper via tree share": {
     "status": 200,
@@ -848,21 +855,21 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Path is outside your access scope\"}"
+    "body": "{\"statusCode\":403,\"code\":\"SERVER_OUT_OF_SCOPE\",\"error\":\"Forbidden\",\"message\":\"Path is outside your access scope\"}"
   },
   "browse missing": {
     "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Not found\",\"path\":\"{dir}/content/missing.md\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "browse no root": {
     "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Invalid path\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "browse empty path": {
     "status": 302,
@@ -876,280 +883,315 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Invalid path\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_PATH\",\"error\":\"Bad Request\",\"message\":\"Invalid path\"}"
   },
   "browse traversal backslash": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Invalid path\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_PATH\",\"error\":\"Bad Request\",\"message\":\"Invalid path\"}"
+  },
+  "browse large folder": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"path\":\"{root}/big-folder\",\"entries\":[{\"name\":\"item-01.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-02.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-03.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-04.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-05.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-06.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-07.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-08.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-09.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-10.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-11.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-12.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-13.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-14.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-15.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-16.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-17.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-18.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-19.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-20.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-21.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-22.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-23.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-24.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-25.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-26.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-27.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-28.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-29.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null},{\"name\":\"item-30.md\",\"type\":\"file\",\"ext\":\".md\",\"size\":10,\"mtime\":\"2026-01-02\",\"itemCount\":null}],\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"big-folder\",\"path\":\"{root}/big-folder\"}],\"isInsider\":true}"
   },
   "fileContent markdown": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"type\":\"markdown\",\"content\":\"---\\ntitle: Wire Document\\ntags:\\n  - alpha\\n  - beta\\n---\\n\\n# Wire document\\n\\nSee [inner](sub%20dir/inner.md) and [the image](image.png).\\n\\n- [ ] first\\n- [x] second\\n\\n| A | B |\\n| --- | --- |\\n| 1 | 2 |\\n\",\"html\":\"<div class=\\\"frontmatter-block\\\"><pre><code class=\\\"language-yaml\\\">title: Wire Document\\ntags:\\n  - alpha\\n  - beta</code></pre></div>\\n<h1 id=\\\"wire-document\\\" tabindex=\\\"-1\\\" data-source-start=\\\"8\\\" data-source-end=\\\"8\\\">Wire document <a class=\\\"anchor\\\" href=\\\"#wire-document\\\">#</a></h1>\\n<p data-source-start=\\\"10\\\" data-source-end=\\\"10\\\">See <a href=\\\"sub%20dir/inner.md\\\">inner</a> and <a href=\\\"image.png\\\">the image</a>.</p>\\n<ul class=\\\"contains-task-list\\\" data-source-start=\\\"12\\\" data-source-end=\\\"14\\\">\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"12\\\" data-source-end=\\\"12\\\"><input class=\\\"task-list-item-checkbox\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"0\\\"> first</li>\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"13\\\" data-source-end=\\\"14\\\"><input class=\\\"task-list-item-checkbox\\\" checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"1\\\"> second</li>\\n</ul>\\n<table data-source-start=\\\"15\\\" data-source-end=\\\"17\\\">\\n<thead data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<tr data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n<tbody data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<tr data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<td>1</td>\\n<td>2</td>\\n</tr>\\n</tbody>\\n</table>\\n\",\"headings\":[{\"level\":1,\"text\":\"Wire document\",\"slug\":\"wire-document\"}],\"fileName\":\"doc.md\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"doc.md\",\"path\":\"{root}/doc.md\"}],\"isInsider\":true,\"mtime\":1767323045000}"
+    "body": "{\"type\":\"markdown\",\"content\":\"---\\ntitle: Wire Document\\ntags:\\n  - alpha\\n  - beta\\n---\\n\\n# Wire document\\n\\nSee [inner](sub%20dir/inner.md) and [the image](image.png).\\n\\n- [ ] first\\n- [x] second\\n\\n| A | B |\\n| --- | --- |\\n| 1 | 2 |\\n\",\"html\":\"<div class=\\\"frontmatter-block\\\"><pre><code class=\\\"language-yaml\\\">title: Wire Document\\ntags:\\n  - alpha\\n  - beta</code></pre></div>\\n<h1 id=\\\"wire-document\\\" tabindex=\\\"-1\\\" data-source-start=\\\"8\\\" data-source-end=\\\"8\\\">Wire document <a class=\\\"anchor\\\" href=\\\"#wire-document\\\">#</a></h1>\\n<p data-source-start=\\\"10\\\" data-source-end=\\\"10\\\">See <a href=\\\"sub%20dir/inner.md\\\">inner</a> and <a href=\\\"image.png\\\">the image</a>.</p>\\n<ul class=\\\"contains-task-list\\\" data-source-start=\\\"12\\\" data-source-end=\\\"14\\\">\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"12\\\" data-source-end=\\\"12\\\"><input class=\\\"task-list-item-checkbox\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"0\\\"> first</li>\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"13\\\" data-source-end=\\\"14\\\"><input class=\\\"task-list-item-checkbox\\\" checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"1\\\"> second</li>\\n</ul>\\n<table data-source-start=\\\"15\\\" data-source-end=\\\"17\\\">\\n<thead data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<tr data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n<tbody data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<tr data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<td>1</td>\\n<td>2</td>\\n</tr>\\n</tbody>\\n</table>\\n\",\"headings\":[{\"level\":1,\"text\":\"Wire document\",\"slug\":\"wire-document\"}],\"fileName\":\"doc.md\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"doc.md\",\"path\":\"{root}/doc.md\"}],\"isInsider\":true,\"mtime\":1767323045000,\"title\":\"Wire Document\"}"
   },
   "fileContent markdown raw": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"type\":\"markdown\",\"content\":\"---\\ntitle: Wire Document\\ntags:\\n  - alpha\\n  - beta\\n---\\n\\n# Wire document\\n\\nSee [inner](sub%20dir/inner.md) and [the image](image.png).\\n\\n- [ ] first\\n- [x] second\\n\\n| A | B |\\n| --- | --- |\\n| 1 | 2 |\\n\",\"fileName\":\"doc.md\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"doc.md\",\"path\":\"{root}/doc.md\"}],\"isInsider\":true}"
+    "body": "{\"type\":\"markdown\",\"content\":\"---\\ntitle: Wire Document\\ntags:\\n  - alpha\\n  - beta\\n---\\n\\n# Wire document\\n\\nSee [inner](sub%20dir/inner.md) and [the image](image.png).\\n\\n- [ ] first\\n- [x] second\\n\\n| A | B |\\n| --- | --- |\\n| 1 | 2 |\\n\",\"fileName\":\"doc.md\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"doc.md\",\"path\":\"{root}/doc.md\"}],\"isInsider\":true,\"title\":\"Wire Document\"}"
   },
   "fileContent dot-markdown": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"type\":\"text\",\"content\":\"# Notes\\n\\nA `.markdown` file.\\n\",\"fileName\":\"notes.markdown\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"notes.markdown\",\"path\":\"{root}/notes.markdown\"}],\"isInsider\":true}"
+    "body": "{\"type\":\"markdown\",\"content\":\"# Notes\\n\\nA `.markdown` file.\\n\",\"html\":\"<h1 id=\\\"notes\\\" tabindex=\\\"-1\\\" data-source-start=\\\"1\\\" data-source-end=\\\"1\\\">Notes <a class=\\\"anchor\\\" href=\\\"#notes\\\">#</a></h1>\\n<p data-source-start=\\\"3\\\" data-source-end=\\\"3\\\">A <code>.markdown</code> file.</p>\\n\",\"headings\":[{\"level\":1,\"text\":\"Notes\",\"slug\":\"notes\"}],\"fileName\":\"notes.markdown\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"notes.markdown\",\"path\":\"{root}/notes.markdown\"}],\"isInsider\":true,\"mtime\":1767323045000,\"title\":\"notes.markdown\"}"
   },
   "fileContent json": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"type\":\"text\",\"content\":\"{\\n  \\\"a\\\": 1\\n}\\n\",\"fileName\":\"data.json\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"data.json\",\"path\":\"{root}/data.json\"}],\"isInsider\":true}"
+    "body": "{\"type\":\"text\",\"content\":\"{\\n  \\\"a\\\": 1\\n}\\n\",\"fileName\":\"data.json\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"data.json\",\"path\":\"{root}/data.json\"}],\"isInsider\":true,\"title\":\"data.json\"}"
   },
   "fileContent csv": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"type\":\"csv\",\"content\":\"a,b\\n1,2\\n\",\"html\":\"<table class=\\\"csv-table\\\"><thead><tr><th>a</th><th>b</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table>\",\"fileName\":\"data.csv\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"data.csv\",\"path\":\"{root}/data.csv\"}],\"isInsider\":true}"
+    "body": "{\"type\":\"csv\",\"content\":\"a,b\\n1,2\\n\",\"html\":\"<table class=\\\"csv-table\\\"><thead><tr><th>a</th><th>b</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table>\",\"fileName\":\"data.csv\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"data.csv\",\"path\":\"{root}/data.csv\"}],\"isInsider\":true,\"title\":\"data.csv\"}"
   },
   "fileContent csv raw": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"type\":\"text\",\"content\":\"a,b\\n1,2\\n\",\"fileName\":\"data.csv\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"data.csv\",\"path\":\"{root}/data.csv\"}],\"isInsider\":true}"
+    "body": "{\"type\":\"text\",\"content\":\"a,b\\n1,2\\n\",\"fileName\":\"data.csv\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"data.csv\",\"path\":\"{root}/data.csv\"}],\"isInsider\":true,\"title\":\"data.csv\"}"
   },
   "fileContent png": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"type\":\"image\",\"fileName\":\"image.png\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"image.png\",\"path\":\"{root}/image.png\"}],\"isInsider\":true}"
+    "body": "{\"type\":\"image\",\"fileName\":\"image.png\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"image.png\",\"path\":\"{root}/image.png\"}],\"isInsider\":true,\"title\":\"image.png\"}"
   },
   "fileContent pdf": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"type\":\"text\",\"content\":\"%PDF-1.4\\n1 0 obj << /Type /Catalog >> endobj\\ntrailer << /Root 1 0 R >>\\n%%EOF\\n\",\"fileName\":\"report.pdf\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"report.pdf\",\"path\":\"{root}/report.pdf\"}],\"isInsider\":true}"
+    "body": "{\"type\":\"text\",\"content\":\"%PDF-1.4\\n1 0 obj << /Type /Catalog >> endobj\\ntrailer << /Root 1 0 R >>\\n%%EOF\\n\",\"fileName\":\"report.pdf\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"report.pdf\",\"path\":\"{root}/report.pdf\"}],\"isInsider\":true,\"title\":\"report.pdf\"}"
   },
   "fileContent mermaid cached": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"type\":\"mermaid\",\"content\":\"graph TD\\n  A-->B\\n\",\"html\":\"<svg xmlns=\\\"http://www.w3.org/2000/svg\\\"></svg>\",\"fileName\":\"flow.mmd\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"flow.mmd\",\"path\":\"{root}/flow.mmd\"}],\"isInsider\":true}"
+    "body": "{\"type\":\"mermaid\",\"content\":\"graph TD\\n  A-->B\\n\",\"html\":\"<svg xmlns=\\\"http://www.w3.org/2000/svg\\\"></svg>\",\"fileName\":\"flow.mmd\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"flow.mmd\",\"path\":\"{root}/flow.mmd\"}],\"isInsider\":true,\"title\":\"flow.mmd\"}"
   },
   "fileContent mermaid raw": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"type\":\"mermaid\",\"content\":\"graph TD\\n  A-->B\\n\",\"fileName\":\"flow.mmd\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"flow.mmd\",\"path\":\"{root}/flow.mmd\"}],\"isInsider\":true}"
+    "body": "{\"type\":\"mermaid\",\"content\":\"graph TD\\n  A-->B\\n\",\"fileName\":\"flow.mmd\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"flow.mmd\",\"path\":\"{root}/flow.mmd\"}],\"isInsider\":true,\"title\":\"flow.mmd\"}"
   },
   "fileContent plantuml unrenderable": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"type\":\"plantuml\",\"content\":\"@startuml\\nA -> B\\n@enduml\\n\",\"html\":null,\"fileName\":\"seq.puml\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"seq.puml\",\"path\":\"{root}/seq.puml\"}],\"isInsider\":true}"
+    "body": "{\"type\":\"plantuml\",\"content\":\"@startuml\\nA -> B\\n@enduml\\n\",\"html\":null,\"fileName\":\"seq.puml\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"seq.puml\",\"path\":\"{root}/seq.puml\"}],\"isInsider\":true,\"title\":\"seq.puml\"}"
   },
   "fileContent embedded diagram": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"type\":\"markdown\",\"content\":\"# Embedded\\n\\n```mermaid\\ngraph LR\\n  X-->Y\\n```\\n\",\"html\":\"<h1 id=\\\"embedded\\\" tabindex=\\\"-1\\\" data-source-start=\\\"1\\\" data-source-end=\\\"1\\\">Embedded <a class=\\\"anchor\\\" href=\\\"#embedded\\\">#</a></h1>\\n<div data-source-start=\\\"3\\\" data-source-end=\\\"6\\\" class=\\\"embedded-diagram-lazy\\\" data-diagram-type=\\\"mermaid\\\" data-diagram-hash=\\\"25f69a84ad85697f828dfdcf1c481433b7ca511dd3b138f311bed42f140b252c\\\"><!--DIAGRAM:mermaid:25f69a84ad85697f828dfdcf1c481433b7ca511dd3b138f311bed42f140b252c--></div>\\n\",\"headings\":[{\"level\":1,\"text\":\"Embedded\",\"slug\":\"embedded\"}],\"fileName\":\"embedded.md\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"embedded.md\",\"path\":\"{root}/embedded.md\"}],\"isInsider\":true,\"mtime\":1767323045000}"
+    "body": "{\"type\":\"markdown\",\"content\":\"# Embedded\\n\\n```mermaid\\ngraph LR\\n  X-->Y\\n```\\n\",\"html\":\"<h1 id=\\\"embedded\\\" tabindex=\\\"-1\\\" data-source-start=\\\"1\\\" data-source-end=\\\"1\\\">Embedded <a class=\\\"anchor\\\" href=\\\"#embedded\\\">#</a></h1>\\n<div data-source-start=\\\"3\\\" data-source-end=\\\"6\\\" class=\\\"embedded-diagram-lazy\\\" data-diagram-type=\\\"mermaid\\\" data-diagram-hash=\\\"25f69a84ad85697f828dfdcf1c481433b7ca511dd3b138f311bed42f140b252c\\\"><!--DIAGRAM:mermaid:25f69a84ad85697f828dfdcf1c481433b7ca511dd3b138f311bed42f140b252c--></div>\\n\",\"headings\":[{\"level\":1,\"text\":\"Embedded\",\"slug\":\"embedded\"}],\"fileName\":\"embedded.md\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"embedded.md\",\"path\":\"{root}/embedded.md\"}],\"isInsider\":true,\"mtime\":1767323045000,\"title\":\"embedded.md\"}"
+  },
+  "fileContent svg": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"type\":\"svg\",\"content\":\"<svg xmlns=\\\"http://www.w3.org/2000/svg\\\" viewBox=\\\"0 0 10 10\\\"><circle cx=\\\"5\\\" cy=\\\"5\\\" r=\\\"4\\\"/></svg>\\n\",\"fileName\":\"icon.svg\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"icon.svg\",\"path\":\"{root}/icon.svg\"}],\"isInsider\":true,\"title\":\"icon.svg\"}"
+  },
+  "fileContent binary": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"type\":\"binary\",\"size\":12,\"fileName\":\"data.bin\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"data.bin\",\"path\":\"{root}/data.bin\"}],\"isInsider\":true,\"title\":\"data.bin\"}"
+  },
+  "fileContent large text": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"type\":\"text\",\"content\":\"Line 001: the quick brown fox jumps over the lazy dog.\\nLine 002: the quick brown fox jumps over the lazy dog.\\nLine 003: the quick brown fox jumps over the lazy dog.\\nLine 004: the quick brown fox jumps over the lazy dog.\\nLine 005: the quick brown fox jumps over the lazy dog.\\nLine 006: the quick brown fox jumps over the lazy dog.\\nLine 007: the quick brown fox jumps over the lazy dog.\\nLine 008: the quick brown fox jumps over the lazy dog.\\nLine 009: the quick brown fox jumps over the lazy dog.\\nLine 010: the quick brown fox jumps over the lazy dog.\\nLine 011: the quick brown fox jumps over the lazy dog.\\nLine 012: the quick brown fox jumps over the lazy dog.\\nLine 013: the quick brown fox jumps over the lazy dog.\\nLine 014: the quick brown fox jumps over the lazy dog.\\nLine 015: the quick brown fox jumps over the lazy dog.\\nLine 016: the quick brown fox jumps over the lazy dog.\\nLine 017: the quick brown fox jumps over the lazy dog.\\nLine 018: the quick brown fox jumps over the lazy dog.\\nLine 019: the quick brown fox jumps over the lazy dog.\\nLine 020: the quick brown fox jumps over the lazy dog.\\nLine 021: the quick brown fox jumps over the lazy dog.\\nLine 022: the quick brown fox jumps over the lazy dog.\\nLine 023: the quick brown fox jumps over the lazy dog.\\nLine 024: the quick brown fox jumps over the lazy dog.\\nLine 025: the quick brown fox jumps over the lazy dog.\\nLine 026: the quick brown fox jumps over the lazy dog.\\nLine 027: the quick brown fox jumps over the lazy dog.\\nLine 028: the quick brown fox jumps over the lazy dog.\\nLine 029: the quick brown fox jumps over the lazy dog.\\nLine 030: the quick brown fox jumps over the lazy dog.\\nLine 031: the quick brown fox jumps over the lazy dog.\\nLine 032: the quick brown fox jumps over the lazy dog.\\nLine 033: the quick brown fox jumps over the lazy dog.\\nLine 034: the quick brown fox jumps over the lazy dog.\\nLine 035: the quick brown fox jumps over the lazy dog.\\nLine 036: the quick brown fox jumps over the lazy dog.\\nLine 037: the quick brown fox jumps over the lazy dog.\\nLine 038: the quick brown fox jumps over the lazy dog.\\nLine 039: the quick brown fox jumps over the lazy dog.\\nLine 040: the quick brown fox jumps over the lazy dog.\\nLine 041: the quick brown fox jumps over the lazy dog.\\nLine 042: the quick brown fox jumps over the lazy dog.\\nLine 043: the quick brown fox jumps over the lazy dog.\\nLine 044: the quick brown fox jumps over the lazy dog.\\nLine 045: the quick brown fox jumps over the lazy dog.\\nLine 046: the quick brown fox jumps over the lazy dog.\\nLine 047: the quick brown fox jumps over the lazy dog.\\nLine 048: the quick brown fox jumps over the lazy dog.\\nLine 049: the quick brown fox jumps over the lazy dog.\\nLine 050: the quick brown fox jumps over the lazy dog.\\nLine 051: the quick brown fox jumps over the lazy dog.\\nLine 052: the quick brown fox jumps over the lazy dog.\\nLine 053: the quick brown fox jumps over the lazy dog.\\nLine 054: the quick brown fox jumps over the lazy dog.\\nLine 055: the quick brown fox jumps over the lazy dog.\\nLine 056: the quick brown fox jumps over the lazy dog.\\nLine 057: the quick brown fox jumps over the lazy dog.\\nLine 058: the quick brown fox jumps over the lazy dog.\\nLine 059: the quick brown fox jumps over the lazy dog.\\nLine 060: the quick brown fox jumps over the lazy dog.\\nLine 061: the quick brown fox jumps over the lazy dog.\\nLine 062: the quick brown fox jumps over the lazy dog.\\nLine 063: the quick brown fox jumps over the lazy dog.\\nLine 064: the quick brown fox jumps over the lazy dog.\\nLine 065: the quick brown fox jumps over the lazy dog.\\nLine 066: the quick brown fox jumps over the lazy dog.\\nLine 067: the quick brown fox jumps over the lazy dog.\\nLine 068: the quick brown fox jumps over the lazy dog.\\nLine 069: the quick brown fox jumps over the lazy dog.\\nLine 070: the quick brown fox jumps over the lazy dog.\\nLine 071: the quick brown fox jumps over the lazy dog.\\nLine 072: the quick brown fox jumps over the lazy dog.\\nLine 073: the quick brown fox jumps over the lazy dog.\\nLine 074: the quick brown fox jumps over the lazy dog.\\nLine 075: the quick brown fox jumps over the lazy dog.\\nLine 076: the quick brown fox jumps over the lazy dog.\\nLine 077: the quick brown fox jumps over the lazy dog.\\nLine 078: the quick brown fox jumps over the lazy dog.\\nLine 079: the quick brown fox jumps over the lazy dog.\\nLine 080: the quick brown fox jumps over the lazy dog.\\nLine 081: the quick brown fox jumps over the lazy dog.\\nLine 082: the quick brown fox jumps over the lazy dog.\\nLine 083: the quick brown fox jumps over the lazy dog.\\nLine 084: the quick brown fox jumps over the lazy dog.\\nLine 085: the quick brown fox jumps over the lazy dog.\\nLine 086: the quick brown fox jumps over the lazy dog.\\nLine 087: the quick brown fox jumps over the lazy dog.\\nLine 088: the quick brown fox jumps over the lazy dog.\\nLine 089: the quick brown fox jumps over the lazy dog.\\nLine 090: the quick brown fox jumps over the lazy dog.\\nLine 091: the quick brown fox jumps over the lazy dog.\\nLine 092: the quick brown fox jumps over the lazy dog.\\nLine 093: the quick brown fox jumps over the lazy dog.\\nLine 094: the quick brown fox jumps over the lazy dog.\\nLine 095: the quick brown fox jumps over the lazy dog.\\nLine 096: the quick brown fox jumps over the lazy dog.\\nLine 097: the quick brown fox jumps over the lazy dog.\\nLine 098: the quick brown fox jumps over the lazy dog.\\nLine 099: the quick brown fox jumps over the lazy dog.\\nLine 100: the quick brown fox jumps over the lazy dog.\\nLine 101: the quick brown fox jumps over the lazy dog.\\nLine 102: the quick brown fox jumps over the lazy dog.\\nLine 103: the quick brown fox jumps over the lazy dog.\\nLine 104: the quick brown fox jumps over the lazy dog.\\nLine 105: the quick brown fox jumps over the lazy dog.\\nLine 106: the quick brown fox jumps over the lazy dog.\\nLine 107: the quick brown fox jumps over the lazy dog.\\nLine 108: the quick brown fox jumps over the lazy dog.\\nLine 109: the quick brown fox jumps over the lazy dog.\\nLine 110: the quick brown fox jumps over the lazy dog.\\nLine 111: the quick brown fox jumps over the lazy dog.\\nLine 112: the quick brown fox jumps over the lazy dog.\\nLine 113: the quick brown fox jumps over the lazy dog.\\nLine 114: the quick brown fox jumps over the lazy dog.\\nLine 115: the quick brown fox jumps over the lazy dog.\\nLine 116: the quick brown fox jumps over the lazy dog.\\nLine 117: the quick brown fox jumps over the lazy dog.\\nLine 118: the quick brown fox jumps over the lazy dog.\\nLine 119: the quick brown fox jumps over the lazy dog.\\nLine 120: the quick brown fox jumps over the lazy dog.\\n\",\"fileName\":\"large.txt\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"large.txt\",\"path\":\"{root}/large.txt\"}],\"isInsider\":true,\"title\":\"large.txt\"}"
+  },
+  "fileContent rich (html, tasks, diagram)": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"type\":\"markdown\",\"content\":\"---\\ntitle: Rich Document\\n---\\n\\n# Rich\\n\\n<div class=\\\"note\\\" onclick=\\\"alert(1)\\\">Raw HTML block.</div>\\n\\n- [ ] todo one\\n- [x] todo two\\n\\n```mermaid\\ngraph TD\\n  P-->Q\\n```\\n\",\"html\":\"<div class=\\\"frontmatter-block\\\"><pre><code class=\\\"language-yaml\\\">title: Rich Document</code></pre></div>\\n<h1 id=\\\"rich\\\" tabindex=\\\"-1\\\" data-source-start=\\\"5\\\" data-source-end=\\\"5\\\">Rich <a class=\\\"anchor\\\" href=\\\"#rich\\\">#</a></h1>\\n<div data-source-start=\\\"7\\\" data-source-end=\\\"7\\\" class=\\\"note\\\" onclick=\\\"alert(1)\\\">Raw HTML block.</div>\\n<ul class=\\\"contains-task-list\\\" data-source-start=\\\"9\\\" data-source-end=\\\"11\\\">\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"9\\\" data-source-end=\\\"9\\\"><input class=\\\"task-list-item-checkbox\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"0\\\"> todo one</li>\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"10\\\" data-source-end=\\\"11\\\"><input class=\\\"task-list-item-checkbox\\\" checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"1\\\"> todo two</li>\\n</ul>\\n<div data-source-start=\\\"12\\\" data-source-end=\\\"15\\\" class=\\\"embedded-diagram-lazy\\\" data-diagram-type=\\\"mermaid\\\" data-diagram-hash=\\\"f4dfbdf80c47601510874f0737cb0f4e2ed52dbe733a72f3222464ce5643f91f\\\"><!--DIAGRAM:mermaid:f4dfbdf80c47601510874f0737cb0f4e2ed52dbe733a72f3222464ce5643f91f--></div>\\n\",\"headings\":[{\"level\":1,\"text\":\"Rich\",\"slug\":\"rich\"}],\"fileName\":\"rich.md\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"rich.md\",\"path\":\"{root}/rich.md\"}],\"isInsider\":true,\"mtime\":1767323045000,\"title\":\"Rich Document\"}"
   },
   "fileContent percent name": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"type\":\"markdown\",\"content\":\"# Done\\n\",\"html\":\"<h1 id=\\\"done\\\" tabindex=\\\"-1\\\" data-source-start=\\\"1\\\" data-source-end=\\\"1\\\">Done <a class=\\\"anchor\\\" href=\\\"#done\\\">#</a></h1>\\n\",\"headings\":[{\"level\":1,\"text\":\"Done\",\"slug\":\"done\"}],\"fileName\":\"100% done.md\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"sub dir\",\"path\":\"{root}/sub dir\"},{\"label\":\"100% done.md\",\"path\":\"{root}/sub dir/100% done.md\"}],\"isInsider\":true,\"mtime\":1767323045000}"
+    "body": "{\"type\":\"markdown\",\"content\":\"# Done\\n\",\"html\":\"<h1 id=\\\"done\\\" tabindex=\\\"-1\\\" data-source-start=\\\"1\\\" data-source-end=\\\"1\\\">Done <a class=\\\"anchor\\\" href=\\\"#done\\\">#</a></h1>\\n\",\"headings\":[{\"level\":1,\"text\":\"Done\",\"slug\":\"done\"}],\"fileName\":\"100% done.md\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"sub dir\",\"path\":\"{root}/sub dir\"},{\"label\":\"100% done.md\",\"path\":\"{root}/sub dir/100% done.md\"}],\"isInsider\":true,\"mtime\":1767323045000,\"title\":\"100% done.md\"}"
   },
   "fileContent directory": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Use /api/path/ for directories\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_NOT_A_FILE\",\"error\":\"Bad Request\",\"message\":\"Use /api/path/ for directories\"}"
   },
   "fileContent missing": {
     "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Not found\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "fileContent no root": {
     "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Invalid path\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "fileContent traversal": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Invalid path\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_PATH\",\"error\":\"Bad Request\",\"message\":\"Invalid path\"}"
   },
   "fileContent traversal backslash": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Invalid path\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_PATH\",\"error\":\"Bad Request\",\"message\":\"Invalid path\"}"
   },
   "fileContent empty path": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Path required\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_PATH\",\"error\":\"Bad Request\",\"message\":\"Path required\"}"
   },
   "fileContent none": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "fileContent insider key": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "fileContent scoped insider key": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "fileContent machine key": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"type\":\"markdown\",\"content\":\"---\\ntitle: Wire Document\\ntags:\\n  - alpha\\n  - beta\\n---\\n\\n# Wire document\\n\\nSee [inner](sub%20dir/inner.md) and [the image](image.png).\\n\\n- [ ] first\\n- [x] second\\n\\n| A | B |\\n| --- | --- |\\n| 1 | 2 |\\n\",\"html\":\"<div class=\\\"frontmatter-block\\\"><pre><code class=\\\"language-yaml\\\">title: Wire Document\\ntags:\\n  - alpha\\n  - beta</code></pre></div>\\n<h1 id=\\\"wire-document\\\" tabindex=\\\"-1\\\" data-source-start=\\\"8\\\" data-source-end=\\\"8\\\">Wire document <a class=\\\"anchor\\\" href=\\\"#wire-document\\\">#</a></h1>\\n<p data-source-start=\\\"10\\\" data-source-end=\\\"10\\\">See <a href=\\\"sub%20dir/inner.md\\\">inner</a> and <a href=\\\"image.png\\\">the image</a>.</p>\\n<ul class=\\\"contains-task-list\\\" data-source-start=\\\"12\\\" data-source-end=\\\"14\\\">\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"12\\\" data-source-end=\\\"12\\\"><input class=\\\"task-list-item-checkbox\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"0\\\"> first</li>\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"13\\\" data-source-end=\\\"14\\\"><input class=\\\"task-list-item-checkbox\\\" checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"1\\\"> second</li>\\n</ul>\\n<table data-source-start=\\\"15\\\" data-source-end=\\\"17\\\">\\n<thead data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<tr data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n<tbody data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<tr data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<td>1</td>\\n<td>2</td>\\n</tr>\\n</tbody>\\n</table>\\n\",\"headings\":[{\"level\":1,\"text\":\"Wire document\",\"slug\":\"wire-document\"}],\"fileName\":\"doc.md\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"doc.md\",\"path\":\"{root}/doc.md\"}],\"isInsider\":true,\"mtime\":1767323045000}"
+    "body": "{\"type\":\"markdown\",\"content\":\"---\\ntitle: Wire Document\\ntags:\\n  - alpha\\n  - beta\\n---\\n\\n# Wire document\\n\\nSee [inner](sub%20dir/inner.md) and [the image](image.png).\\n\\n- [ ] first\\n- [x] second\\n\\n| A | B |\\n| --- | --- |\\n| 1 | 2 |\\n\",\"html\":\"<div class=\\\"frontmatter-block\\\"><pre><code class=\\\"language-yaml\\\">title: Wire Document\\ntags:\\n  - alpha\\n  - beta</code></pre></div>\\n<h1 id=\\\"wire-document\\\" tabindex=\\\"-1\\\" data-source-start=\\\"8\\\" data-source-end=\\\"8\\\">Wire document <a class=\\\"anchor\\\" href=\\\"#wire-document\\\">#</a></h1>\\n<p data-source-start=\\\"10\\\" data-source-end=\\\"10\\\">See <a href=\\\"sub%20dir/inner.md\\\">inner</a> and <a href=\\\"image.png\\\">the image</a>.</p>\\n<ul class=\\\"contains-task-list\\\" data-source-start=\\\"12\\\" data-source-end=\\\"14\\\">\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"12\\\" data-source-end=\\\"12\\\"><input class=\\\"task-list-item-checkbox\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"0\\\"> first</li>\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"13\\\" data-source-end=\\\"14\\\"><input class=\\\"task-list-item-checkbox\\\" checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"1\\\"> second</li>\\n</ul>\\n<table data-source-start=\\\"15\\\" data-source-end=\\\"17\\\">\\n<thead data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<tr data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n<tbody data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<tr data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<td>1</td>\\n<td>2</td>\\n</tr>\\n</tbody>\\n</table>\\n\",\"headings\":[{\"level\":1,\"text\":\"Wire document\",\"slug\":\"wire-document\"}],\"fileName\":\"doc.md\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"doc.md\",\"path\":\"{root}/doc.md\"}],\"isInsider\":true,\"mtime\":1767323045000,\"title\":\"Wire Document\"}"
   },
   "fileContent scoped machine key out of scope": {
-    "status": 401,
+    "status": 403,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":403,\"code\":\"SERVER_OUT_OF_SCOPE\",\"error\":\"Forbidden\",\"message\":\"Path is outside your access scope\"}"
   },
   "fileContent scoped session out of scope": {
     "status": 403,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Path is outside your access scope\"}"
+    "body": "{\"statusCode\":403,\"code\":\"SERVER_OUT_OF_SCOPE\",\"error\":\"Forbidden\",\"message\":\"Path is outside your access scope\"}"
   },
   "fileContent bad key": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "fileContent path share": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"type\":\"markdown\",\"content\":\"---\\ntitle: Wire Document\\ntags:\\n  - alpha\\n  - beta\\n---\\n\\n# Wire document\\n\\nSee [inner](sub%20dir/inner.md) and [the image](image.png).\\n\\n- [ ] first\\n- [x] second\\n\\n| A | B |\\n| --- | --- |\\n| 1 | 2 |\\n\",\"html\":\"<div class=\\\"frontmatter-block\\\"><pre><code class=\\\"language-yaml\\\">title: Wire Document\\ntags:\\n  - alpha\\n  - beta</code></pre></div>\\n<h1 id=\\\"wire-document\\\" tabindex=\\\"-1\\\" data-source-start=\\\"8\\\" data-source-end=\\\"8\\\">Wire document <a class=\\\"anchor\\\" href=\\\"#wire-document\\\">#</a></h1>\\n<p data-source-start=\\\"10\\\" data-source-end=\\\"10\\\">See <a href=\\\"sub%20dir/inner.md\\\">inner</a> and <a href=\\\"image.png\\\">the image</a>.</p>\\n<ul class=\\\"contains-task-list\\\" data-source-start=\\\"12\\\" data-source-end=\\\"14\\\">\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"12\\\" data-source-end=\\\"12\\\"><input class=\\\"task-list-item-checkbox\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"0\\\"> first</li>\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"13\\\" data-source-end=\\\"14\\\"><input class=\\\"task-list-item-checkbox\\\" checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"1\\\"> second</li>\\n</ul>\\n<table data-source-start=\\\"15\\\" data-source-end=\\\"17\\\">\\n<thead data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<tr data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n<tbody data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<tr data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<td>1</td>\\n<td>2</td>\\n</tr>\\n</tbody>\\n</table>\\n\",\"headings\":[{\"level\":1,\"text\":\"Wire document\",\"slug\":\"wire-document\"}],\"fileName\":\"doc.md\",\"breadcrumbs\":[{\"label\":\"doc.md\",\"path\":\"{root}/doc.md\"}],\"isInsider\":false,\"mtime\":1767323045000}"
+    "body": "{\"type\":\"markdown\",\"content\":\"---\\ntitle: Wire Document\\ntags:\\n  - alpha\\n  - beta\\n---\\n\\n# Wire document\\n\\nSee [inner](sub%20dir/inner.md) and [the image](image.png).\\n\\n- [ ] first\\n- [x] second\\n\\n| A | B |\\n| --- | --- |\\n| 1 | 2 |\\n\",\"html\":\"<div class=\\\"frontmatter-block\\\"><pre><code class=\\\"language-yaml\\\">title: Wire Document\\ntags:\\n  - alpha\\n  - beta</code></pre></div>\\n<h1 id=\\\"wire-document\\\" tabindex=\\\"-1\\\" data-source-start=\\\"8\\\" data-source-end=\\\"8\\\">Wire document <a class=\\\"anchor\\\" href=\\\"#wire-document\\\">#</a></h1>\\n<p data-source-start=\\\"10\\\" data-source-end=\\\"10\\\">See <a href=\\\"sub%20dir/inner.md\\\">inner</a> and <a href=\\\"image.png\\\">the image</a>.</p>\\n<ul class=\\\"contains-task-list\\\" data-source-start=\\\"12\\\" data-source-end=\\\"14\\\">\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"12\\\" data-source-end=\\\"12\\\"><input class=\\\"task-list-item-checkbox\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"0\\\"> first</li>\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"13\\\" data-source-end=\\\"14\\\"><input class=\\\"task-list-item-checkbox\\\" checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"1\\\"> second</li>\\n</ul>\\n<table data-source-start=\\\"15\\\" data-source-end=\\\"17\\\">\\n<thead data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<tr data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n<tbody data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<tr data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<td>1</td>\\n<td>2</td>\\n</tr>\\n</tbody>\\n</table>\\n\",\"headings\":[{\"level\":1,\"text\":\"Wire document\",\"slug\":\"wire-document\"}],\"fileName\":\"doc.md\",\"breadcrumbs\":[{\"label\":\"doc.md\",\"path\":\"{root}/doc.md\"}],\"isInsider\":false,\"mtime\":1767323045000,\"title\":\"Wire Document\"}"
   },
   "fileContent expiring share": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"type\":\"markdown\",\"content\":\"---\\ntitle: Wire Document\\ntags:\\n  - alpha\\n  - beta\\n---\\n\\n# Wire document\\n\\nSee [inner](sub%20dir/inner.md) and [the image](image.png).\\n\\n- [ ] first\\n- [x] second\\n\\n| A | B |\\n| --- | --- |\\n| 1 | 2 |\\n\",\"html\":\"<div class=\\\"frontmatter-block\\\"><pre><code class=\\\"language-yaml\\\">title: Wire Document\\ntags:\\n  - alpha\\n  - beta</code></pre></div>\\n<h1 id=\\\"wire-document\\\" tabindex=\\\"-1\\\" data-source-start=\\\"8\\\" data-source-end=\\\"8\\\">Wire document <a class=\\\"anchor\\\" href=\\\"#wire-document\\\">#</a></h1>\\n<p data-source-start=\\\"10\\\" data-source-end=\\\"10\\\">See <a href=\\\"sub%20dir/inner.md\\\">inner</a> and <a href=\\\"image.png\\\">the image</a>.</p>\\n<ul class=\\\"contains-task-list\\\" data-source-start=\\\"12\\\" data-source-end=\\\"14\\\">\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"12\\\" data-source-end=\\\"12\\\"><input class=\\\"task-list-item-checkbox\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"0\\\"> first</li>\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"13\\\" data-source-end=\\\"14\\\"><input class=\\\"task-list-item-checkbox\\\" checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"1\\\"> second</li>\\n</ul>\\n<table data-source-start=\\\"15\\\" data-source-end=\\\"17\\\">\\n<thead data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<tr data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n<tbody data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<tr data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<td>1</td>\\n<td>2</td>\\n</tr>\\n</tbody>\\n</table>\\n\",\"headings\":[{\"level\":1,\"text\":\"Wire document\",\"slug\":\"wire-document\"}],\"fileName\":\"doc.md\",\"breadcrumbs\":[{\"label\":\"doc.md\",\"path\":\"{root}/doc.md\"}],\"isInsider\":false,\"mtime\":1767323045000}"
+    "body": "{\"type\":\"markdown\",\"content\":\"---\\ntitle: Wire Document\\ntags:\\n  - alpha\\n  - beta\\n---\\n\\n# Wire document\\n\\nSee [inner](sub%20dir/inner.md) and [the image](image.png).\\n\\n- [ ] first\\n- [x] second\\n\\n| A | B |\\n| --- | --- |\\n| 1 | 2 |\\n\",\"html\":\"<div class=\\\"frontmatter-block\\\"><pre><code class=\\\"language-yaml\\\">title: Wire Document\\ntags:\\n  - alpha\\n  - beta</code></pre></div>\\n<h1 id=\\\"wire-document\\\" tabindex=\\\"-1\\\" data-source-start=\\\"8\\\" data-source-end=\\\"8\\\">Wire document <a class=\\\"anchor\\\" href=\\\"#wire-document\\\">#</a></h1>\\n<p data-source-start=\\\"10\\\" data-source-end=\\\"10\\\">See <a href=\\\"sub%20dir/inner.md\\\">inner</a> and <a href=\\\"image.png\\\">the image</a>.</p>\\n<ul class=\\\"contains-task-list\\\" data-source-start=\\\"12\\\" data-source-end=\\\"14\\\">\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"12\\\" data-source-end=\\\"12\\\"><input class=\\\"task-list-item-checkbox\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"0\\\"> first</li>\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"13\\\" data-source-end=\\\"14\\\"><input class=\\\"task-list-item-checkbox\\\" checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"1\\\"> second</li>\\n</ul>\\n<table data-source-start=\\\"15\\\" data-source-end=\\\"17\\\">\\n<thead data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<tr data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n<tbody data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<tr data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<td>1</td>\\n<td>2</td>\\n</tr>\\n</tbody>\\n</table>\\n\",\"headings\":[{\"level\":1,\"text\":\"Wire document\",\"slug\":\"wire-document\"}],\"fileName\":\"doc.md\",\"breadcrumbs\":[{\"label\":\"doc.md\",\"path\":\"{root}/doc.md\"}],\"isInsider\":false,\"mtime\":1767323045000,\"title\":\"Wire Document\"}"
   },
   "fileContent expired share": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "fileContent deep share": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"type\":\"markdown\",\"content\":\"---\\ntitle: Wire Document\\ntags:\\n  - alpha\\n  - beta\\n---\\n\\n# Wire document\\n\\nSee [inner](sub%20dir/inner.md) and [the image](image.png).\\n\\n- [ ] first\\n- [x] second\\n\\n| A | B |\\n| --- | --- |\\n| 1 | 2 |\\n\",\"html\":\"<div class=\\\"frontmatter-block\\\"><pre><code class=\\\"language-yaml\\\">title: Wire Document\\ntags:\\n  - alpha\\n  - beta</code></pre></div>\\n<h1 id=\\\"wire-document\\\" tabindex=\\\"-1\\\" data-source-start=\\\"8\\\" data-source-end=\\\"8\\\">Wire document <a class=\\\"anchor\\\" href=\\\"#wire-document\\\">#</a></h1>\\n<p data-source-start=\\\"10\\\" data-source-end=\\\"10\\\">See inner and the image.</p>\\n<ul class=\\\"contains-task-list\\\" data-source-start=\\\"12\\\" data-source-end=\\\"14\\\">\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"12\\\" data-source-end=\\\"12\\\"><input class=\\\"task-list-item-checkbox\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"0\\\"> first</li>\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"13\\\" data-source-end=\\\"14\\\"><input class=\\\"task-list-item-checkbox\\\" checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"1\\\"> second</li>\\n</ul>\\n<table data-source-start=\\\"15\\\" data-source-end=\\\"17\\\">\\n<thead data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<tr data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n<tbody data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<tr data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<td>1</td>\\n<td>2</td>\\n</tr>\\n</tbody>\\n</table>\\n\",\"headings\":[{\"level\":1,\"text\":\"Wire document\",\"slug\":\"wire-document\"}],\"fileName\":\"doc.md\",\"breadcrumbs\":[{\"label\":\"doc.md\",\"path\":\"{root}/doc.md\"}],\"isInsider\":false,\"mtime\":1767323045000}"
+    "body": "{\"type\":\"markdown\",\"content\":\"---\\ntitle: Wire Document\\ntags:\\n  - alpha\\n  - beta\\n---\\n\\n# Wire document\\n\\nSee [inner](sub%20dir/inner.md) and [the image](image.png).\\n\\n- [ ] first\\n- [x] second\\n\\n| A | B |\\n| --- | --- |\\n| 1 | 2 |\\n\",\"html\":\"<div class=\\\"frontmatter-block\\\"><pre><code class=\\\"language-yaml\\\">title: Wire Document\\ntags:\\n  - alpha\\n  - beta</code></pre></div>\\n<h1 id=\\\"wire-document\\\" tabindex=\\\"-1\\\" data-source-start=\\\"8\\\" data-source-end=\\\"8\\\">Wire document <a class=\\\"anchor\\\" href=\\\"#wire-document\\\">#</a></h1>\\n<p data-source-start=\\\"10\\\" data-source-end=\\\"10\\\">See inner and the image.</p>\\n<ul class=\\\"contains-task-list\\\" data-source-start=\\\"12\\\" data-source-end=\\\"14\\\">\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"12\\\" data-source-end=\\\"12\\\"><input class=\\\"task-list-item-checkbox\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"0\\\"> first</li>\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"13\\\" data-source-end=\\\"14\\\"><input class=\\\"task-list-item-checkbox\\\" checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"1\\\"> second</li>\\n</ul>\\n<table data-source-start=\\\"15\\\" data-source-end=\\\"17\\\">\\n<thead data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<tr data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n<tbody data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<tr data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<td>1</td>\\n<td>2</td>\\n</tr>\\n</tbody>\\n</table>\\n\",\"headings\":[{\"level\":1,\"text\":\"Wire document\",\"slug\":\"wire-document\"}],\"fileName\":\"doc.md\",\"breadcrumbs\":[{\"label\":\"doc.md\",\"path\":\"{root}/doc.md\"}],\"isInsider\":false,\"mtime\":1767323045000,\"title\":\"Wire Document\"}"
   },
   "fileContent tree share of root": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"type\":\"markdown\",\"content\":\"---\\ntitle: Wire Document\\ntags:\\n  - alpha\\n  - beta\\n---\\n\\n# Wire document\\n\\nSee [inner](sub%20dir/inner.md) and [the image](image.png).\\n\\n- [ ] first\\n- [x] second\\n\\n| A | B |\\n| --- | --- |\\n| 1 | 2 |\\n\",\"html\":\"<div class=\\\"frontmatter-block\\\"><pre><code class=\\\"language-yaml\\\">title: Wire Document\\ntags:\\n  - alpha\\n  - beta</code></pre></div>\\n<h1 id=\\\"wire-document\\\" tabindex=\\\"-1\\\" data-source-start=\\\"8\\\" data-source-end=\\\"8\\\">Wire document <a class=\\\"anchor\\\" href=\\\"#wire-document\\\">#</a></h1>\\n<p data-source-start=\\\"10\\\" data-source-end=\\\"10\\\">See <a href=\\\"sub%20dir/inner.md\\\">inner</a> and <a href=\\\"image.png\\\">the image</a>.</p>\\n<ul class=\\\"contains-task-list\\\" data-source-start=\\\"12\\\" data-source-end=\\\"14\\\">\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"12\\\" data-source-end=\\\"12\\\"><input class=\\\"task-list-item-checkbox\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"0\\\"> first</li>\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"13\\\" data-source-end=\\\"14\\\"><input class=\\\"task-list-item-checkbox\\\" checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"1\\\"> second</li>\\n</ul>\\n<table data-source-start=\\\"15\\\" data-source-end=\\\"17\\\">\\n<thead data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<tr data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n<tbody data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<tr data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<td>1</td>\\n<td>2</td>\\n</tr>\\n</tbody>\\n</table>\\n\",\"headings\":[{\"level\":1,\"text\":\"Wire document\",\"slug\":\"wire-document\"}],\"fileName\":\"doc.md\",\"breadcrumbs\":[{\"label\":\"doc.md\",\"path\":\"{root}/doc.md\"}],\"isInsider\":false,\"mtime\":1767323045000}"
+    "body": "{\"type\":\"markdown\",\"content\":\"---\\ntitle: Wire Document\\ntags:\\n  - alpha\\n  - beta\\n---\\n\\n# Wire document\\n\\nSee [inner](sub%20dir/inner.md) and [the image](image.png).\\n\\n- [ ] first\\n- [x] second\\n\\n| A | B |\\n| --- | --- |\\n| 1 | 2 |\\n\",\"html\":\"<div class=\\\"frontmatter-block\\\"><pre><code class=\\\"language-yaml\\\">title: Wire Document\\ntags:\\n  - alpha\\n  - beta</code></pre></div>\\n<h1 id=\\\"wire-document\\\" tabindex=\\\"-1\\\" data-source-start=\\\"8\\\" data-source-end=\\\"8\\\">Wire document <a class=\\\"anchor\\\" href=\\\"#wire-document\\\">#</a></h1>\\n<p data-source-start=\\\"10\\\" data-source-end=\\\"10\\\">See <a href=\\\"sub%20dir/inner.md\\\">inner</a> and <a href=\\\"image.png\\\">the image</a>.</p>\\n<ul class=\\\"contains-task-list\\\" data-source-start=\\\"12\\\" data-source-end=\\\"14\\\">\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"12\\\" data-source-end=\\\"12\\\"><input class=\\\"task-list-item-checkbox\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"0\\\"> first</li>\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"13\\\" data-source-end=\\\"14\\\"><input class=\\\"task-list-item-checkbox\\\" checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"1\\\"> second</li>\\n</ul>\\n<table data-source-start=\\\"15\\\" data-source-end=\\\"17\\\">\\n<thead data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<tr data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n<tbody data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<tr data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<td>1</td>\\n<td>2</td>\\n</tr>\\n</tbody>\\n</table>\\n\",\"headings\":[{\"level\":1,\"text\":\"Wire document\",\"slug\":\"wire-document\"}],\"fileName\":\"doc.md\",\"breadcrumbs\":[{\"label\":\"doc.md\",\"path\":\"{root}/doc.md\"}],\"isInsider\":false,\"mtime\":1767323045000,\"title\":\"Wire Document\"}"
   },
   "fileContent share for another path": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "fileContent path share legacy key param": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"type\":\"markdown\",\"content\":\"---\\ntitle: Wire Document\\ntags:\\n  - alpha\\n  - beta\\n---\\n\\n# Wire document\\n\\nSee [inner](sub%20dir/inner.md) and [the image](image.png).\\n\\n- [ ] first\\n- [x] second\\n\\n| A | B |\\n| --- | --- |\\n| 1 | 2 |\\n\",\"html\":\"<div class=\\\"frontmatter-block\\\"><pre><code class=\\\"language-yaml\\\">title: Wire Document\\ntags:\\n  - alpha\\n  - beta</code></pre></div>\\n<h1 id=\\\"wire-document\\\" tabindex=\\\"-1\\\" data-source-start=\\\"8\\\" data-source-end=\\\"8\\\">Wire document <a class=\\\"anchor\\\" href=\\\"#wire-document\\\">#</a></h1>\\n<p data-source-start=\\\"10\\\" data-source-end=\\\"10\\\">See <a href=\\\"sub%20dir/inner.md\\\">inner</a> and <a href=\\\"image.png\\\">the image</a>.</p>\\n<ul class=\\\"contains-task-list\\\" data-source-start=\\\"12\\\" data-source-end=\\\"14\\\">\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"12\\\" data-source-end=\\\"12\\\"><input class=\\\"task-list-item-checkbox\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"0\\\"> first</li>\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"13\\\" data-source-end=\\\"14\\\"><input class=\\\"task-list-item-checkbox\\\" checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"1\\\"> second</li>\\n</ul>\\n<table data-source-start=\\\"15\\\" data-source-end=\\\"17\\\">\\n<thead data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<tr data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n<tbody data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<tr data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<td>1</td>\\n<td>2</td>\\n</tr>\\n</tbody>\\n</table>\\n\",\"headings\":[{\"level\":1,\"text\":\"Wire document\",\"slug\":\"wire-document\"}],\"fileName\":\"doc.md\",\"breadcrumbs\":[{\"label\":\"doc.md\",\"path\":\"{root}/doc.md\"}],\"isInsider\":false,\"mtime\":1767323045000}"
+    "body": "{\"type\":\"markdown\",\"content\":\"---\\ntitle: Wire Document\\ntags:\\n  - alpha\\n  - beta\\n---\\n\\n# Wire document\\n\\nSee [inner](sub%20dir/inner.md) and [the image](image.png).\\n\\n- [ ] first\\n- [x] second\\n\\n| A | B |\\n| --- | --- |\\n| 1 | 2 |\\n\",\"html\":\"<div class=\\\"frontmatter-block\\\"><pre><code class=\\\"language-yaml\\\">title: Wire Document\\ntags:\\n  - alpha\\n  - beta</code></pre></div>\\n<h1 id=\\\"wire-document\\\" tabindex=\\\"-1\\\" data-source-start=\\\"8\\\" data-source-end=\\\"8\\\">Wire document <a class=\\\"anchor\\\" href=\\\"#wire-document\\\">#</a></h1>\\n<p data-source-start=\\\"10\\\" data-source-end=\\\"10\\\">See <a href=\\\"sub%20dir/inner.md\\\">inner</a> and <a href=\\\"image.png\\\">the image</a>.</p>\\n<ul class=\\\"contains-task-list\\\" data-source-start=\\\"12\\\" data-source-end=\\\"14\\\">\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"12\\\" data-source-end=\\\"12\\\"><input class=\\\"task-list-item-checkbox\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"0\\\"> first</li>\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"13\\\" data-source-end=\\\"14\\\"><input class=\\\"task-list-item-checkbox\\\" checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"1\\\"> second</li>\\n</ul>\\n<table data-source-start=\\\"15\\\" data-source-end=\\\"17\\\">\\n<thead data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<tr data-source-start=\\\"15\\\" data-source-end=\\\"15\\\">\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n<tbody data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<tr data-source-start=\\\"17\\\" data-source-end=\\\"17\\\">\\n<td>1</td>\\n<td>2</td>\\n</tr>\\n</tbody>\\n</table>\\n\",\"headings\":[{\"level\":1,\"text\":\"Wire document\",\"slug\":\"wire-document\"}],\"fileName\":\"doc.md\",\"breadcrumbs\":[{\"label\":\"doc.md\",\"path\":\"{root}/doc.md\"}],\"isInsider\":false,\"mtime\":1767323045000,\"title\":\"Wire Document\"}"
   },
   "fileContent percent name path share": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"type\":\"markdown\",\"content\":\"# Done\\n\",\"html\":\"<h1 id=\\\"done\\\" tabindex=\\\"-1\\\" data-source-start=\\\"1\\\" data-source-end=\\\"1\\\">Done <a class=\\\"anchor\\\" href=\\\"#done\\\">#</a></h1>\\n\",\"headings\":[{\"level\":1,\"text\":\"Done\",\"slug\":\"done\"}],\"fileName\":\"100% done.md\",\"breadcrumbs\":[{\"label\":\"100% done.md\",\"path\":\"{root}/sub dir/100% done.md\"}],\"isInsider\":false,\"mtime\":1767323045000}"
+    "body": "{\"type\":\"markdown\",\"content\":\"# Done\\n\",\"html\":\"<h1 id=\\\"done\\\" tabindex=\\\"-1\\\" data-source-start=\\\"1\\\" data-source-end=\\\"1\\\">Done <a class=\\\"anchor\\\" href=\\\"#done\\\">#</a></h1>\\n\",\"headings\":[{\"level\":1,\"text\":\"Done\",\"slug\":\"done\"}],\"fileName\":\"100% done.md\",\"breadcrumbs\":[{\"label\":\"100% done.md\",\"path\":\"{root}/sub dir/100% done.md\"}],\"isInsider\":false,\"mtime\":1767323045000,\"title\":\"100% done.md\"}"
   },
   "fileContent shared scoped session": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"type\":\"markdown\",\"content\":\"# Shared\\n\",\"html\":\"<h1 id=\\\"shared\\\" tabindex=\\\"-1\\\" data-source-start=\\\"1\\\" data-source-end=\\\"1\\\">Shared <a class=\\\"anchor\\\" href=\\\"#shared\\\">#</a></h1>\\n\",\"headings\":[{\"level\":1,\"text\":\"Shared\",\"slug\":\"shared\"}],\"fileName\":\"shared.md\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"public\",\"path\":\"{root}/public\"},{\"label\":\"shared.md\",\"path\":\"{root}/public/shared.md\"}],\"isInsider\":true,\"mtime\":1767323045000}"
+    "body": "{\"type\":\"markdown\",\"content\":\"# Shared\\n\",\"html\":\"<h1 id=\\\"shared\\\" tabindex=\\\"-1\\\" data-source-start=\\\"1\\\" data-source-end=\\\"1\\\">Shared <a class=\\\"anchor\\\" href=\\\"#shared\\\">#</a></h1>\\n\",\"headings\":[{\"level\":1,\"text\":\"Shared\",\"slug\":\"shared\"}],\"fileName\":\"shared.md\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"public\",\"path\":\"{root}/public\"},{\"label\":\"shared.md\",\"path\":\"{root}/public/shared.md\"}],\"isInsider\":true,\"mtime\":1767323045000,\"title\":\"shared.md\"}"
   },
   "fileContent shared scoped machine key": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"type\":\"markdown\",\"content\":\"# Shared\\n\",\"html\":\"<h1 id=\\\"shared\\\" tabindex=\\\"-1\\\" data-source-start=\\\"1\\\" data-source-end=\\\"1\\\">Shared <a class=\\\"anchor\\\" href=\\\"#shared\\\">#</a></h1>\\n\",\"headings\":[{\"level\":1,\"text\":\"Shared\",\"slug\":\"shared\"}],\"fileName\":\"shared.md\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"public\",\"path\":\"{root}/public\"},{\"label\":\"shared.md\",\"path\":\"{root}/public/shared.md\"}],\"isInsider\":true,\"mtime\":1767323045000}"
+    "body": "{\"type\":\"markdown\",\"content\":\"# Shared\\n\",\"html\":\"<h1 id=\\\"shared\\\" tabindex=\\\"-1\\\" data-source-start=\\\"1\\\" data-source-end=\\\"1\\\">Shared <a class=\\\"anchor\\\" href=\\\"#shared\\\">#</a></h1>\\n\",\"headings\":[{\"level\":1,\"text\":\"Shared\",\"slug\":\"shared\"}],\"fileName\":\"shared.md\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"public\",\"path\":\"{root}/public\"},{\"label\":\"shared.md\",\"path\":\"{root}/public/shared.md\"}],\"isInsider\":true,\"mtime\":1767323045000,\"title\":\"shared.md\"}"
   },
   "fileContent shared share by scoped insider": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"type\":\"markdown\",\"content\":\"# Shared\\n\",\"html\":\"<h1 id=\\\"shared\\\" tabindex=\\\"-1\\\" data-source-start=\\\"1\\\" data-source-end=\\\"1\\\">Shared <a class=\\\"anchor\\\" href=\\\"#shared\\\">#</a></h1>\\n\",\"headings\":[{\"level\":1,\"text\":\"Shared\",\"slug\":\"shared\"}],\"fileName\":\"shared.md\",\"breadcrumbs\":[{\"label\":\"shared.md\",\"path\":\"{root}/public/shared.md\"}],\"isInsider\":false,\"mtime\":1767323045000}"
+    "body": "{\"type\":\"markdown\",\"content\":\"# Shared\\n\",\"html\":\"<h1 id=\\\"shared\\\" tabindex=\\\"-1\\\" data-source-start=\\\"1\\\" data-source-end=\\\"1\\\">Shared <a class=\\\"anchor\\\" href=\\\"#shared\\\">#</a></h1>\\n\",\"headings\":[{\"level\":1,\"text\":\"Shared\",\"slug\":\"shared\"}],\"fileName\":\"shared.md\",\"breadcrumbs\":[{\"label\":\"shared.md\",\"path\":\"{root}/public/shared.md\"}],\"isInsider\":false,\"mtime\":1767323045000,\"title\":\"shared.md\"}"
   },
   "fileContent private share": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"type\":\"markdown\",\"content\":\"# Secret\\n\",\"html\":\"<h1 id=\\\"secret\\\" tabindex=\\\"-1\\\" data-source-start=\\\"1\\\" data-source-end=\\\"1\\\">Secret <a class=\\\"anchor\\\" href=\\\"#secret\\\">#</a></h1>\\n\",\"headings\":[{\"level\":1,\"text\":\"Secret\",\"slug\":\"secret\"}],\"fileName\":\"secret.md\",\"breadcrumbs\":[{\"label\":\"secret.md\",\"path\":\"{root}/private/secret.md\"}],\"isInsider\":false,\"mtime\":1767323045000}"
+    "body": "{\"type\":\"markdown\",\"content\":\"# Secret\\n\",\"html\":\"<h1 id=\\\"secret\\\" tabindex=\\\"-1\\\" data-source-start=\\\"1\\\" data-source-end=\\\"1\\\">Secret <a class=\\\"anchor\\\" href=\\\"#secret\\\">#</a></h1>\\n\",\"headings\":[{\"level\":1,\"text\":\"Secret\",\"slug\":\"secret\"}],\"fileName\":\"secret.md\",\"breadcrumbs\":[{\"label\":\"secret.md\",\"path\":\"{root}/private/secret.md\"}],\"isInsider\":false,\"mtime\":1767323045000,\"title\":\"secret.md\"}"
   },
   "raw markdown": {
     "status": 200,
@@ -1181,6 +1223,28 @@
     },
     "body": "{\n  \"a\": 1\n}\n"
   },
+  "raw html": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!doctype html>\n<html><body><p>Raw HTML fixture.</p><script>window.x=1</script></body></html>\n"
+  },
+  "raw svg": {
+    "status": 200,
+    "headers": {
+      "content-type": "image/svg+xml"
+    },
+    "body": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><circle cx=\"5\" cy=\"5\" r=\"4\"/></svg>\n"
+  },
+  "raw xml": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/xml"
+    },
+    "bytes": 55,
+    "sha256": "57a169af4f293717b503b34a3a1b5045f3a68e1974f609b64416a7a5ec96d171"
+  },
   "raw percent name": {
     "status": 200,
     "headers": {
@@ -1193,35 +1257,35 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Cannot serve directory as raw — use /api/export for ZIP\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_NOT_A_FILE\",\"error\":\"Bad Request\",\"message\":\"Cannot serve directory as raw — use /api/export for ZIP\"}"
   },
   "raw missing": {
     "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Not found\",\"path\":\"{dir}/content/missing.md\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "raw no root": {
     "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Invalid path\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "raw empty path": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Path required\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_PATH\",\"error\":\"Bad Request\",\"message\":\"Path required\"}"
   },
   "raw png none": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "raw png path share": {
     "status": 200,
@@ -1232,60 +1296,60 @@
     "sha256": "63ef318d96b5d0d0ceba6e04a4e622b1158335cdc67c49e27839132c6f655058"
   },
   "raw png scoped machine key": {
-    "status": 401,
+    "status": 403,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":403,\"code\":\"SERVER_OUT_OF_SCOPE\",\"error\":\"Forbidden\",\"message\":\"Path is outside your access scope\"}"
   },
   "linkInfo none": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "linkInfo session": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"exists\":true,\"isDirectory\":false,\"pageUrl\":\"/browse/{root}/doc.md\",\"rawUrl\":\"/api/raw/{root}/doc.md\",\"exportLinks\":[{\"format\":\"pdf\",\"url\":\"/api/export/{root}/doc.md?format=pdf\"},{\"format\":\"docx\",\"url\":\"/api/export/{root}/doc.md?format=docx\"}]}"
+    "body": "{\"exists\":true,\"isDirectory\":false,\"pageUrl\":\"/browse/{root}/doc.md\",\"rawUrl\":\"/api/raw/{root}/doc.md\",\"downloadUrl\":\"/api/raw/{root}/doc.md?download=1\",\"exportLinks\":[{\"format\":\"pdf\",\"url\":\"/api/export/{root}/doc.md?format=pdf\"},{\"format\":\"docx\",\"url\":\"/api/export/{root}/doc.md?format=docx\"}]}"
   },
   "linkInfo machine key": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"exists\":true,\"isDirectory\":false,\"pageUrl\":\"/browse/{root}/doc.md\",\"rawUrl\":\"/api/raw/{root}/doc.md\",\"exportLinks\":[{\"format\":\"pdf\",\"url\":\"/api/export/{root}/doc.md?format=pdf\"},{\"format\":\"docx\",\"url\":\"/api/export/{root}/doc.md?format=docx\"}]}"
+    "body": "{\"exists\":true,\"isDirectory\":false,\"pageUrl\":\"/browse/{root}/doc.md\",\"rawUrl\":\"/api/raw/{root}/doc.md\",\"downloadUrl\":\"/api/raw/{root}/doc.md?download=1\",\"exportLinks\":[{\"format\":\"pdf\",\"url\":\"/api/export/{root}/doc.md?format=pdf\"},{\"format\":\"docx\",\"url\":\"/api/export/{root}/doc.md?format=docx\"}]}"
   },
   "linkInfo path share": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"exists\":true,\"isDirectory\":false,\"pageUrl\":\"/browse/{root}/doc.md\",\"rawUrl\":\"/api/raw/{root}/doc.md\",\"exportLinks\":[{\"format\":\"pdf\",\"url\":\"/api/export/{root}/doc.md?format=pdf\"},{\"format\":\"docx\",\"url\":\"/api/export/{root}/doc.md?format=docx\"}]}"
+    "body": "{\"exists\":true,\"isDirectory\":false,\"pageUrl\":\"/browse/{root}/doc.md\",\"rawUrl\":\"/api/raw/{root}/doc.md\",\"downloadUrl\":\"/api/raw/{root}/doc.md?download=1\",\"exportLinks\":[{\"format\":\"pdf\",\"url\":\"/api/export/{root}/doc.md?format=pdf\"},{\"format\":\"docx\",\"url\":\"/api/export/{root}/doc.md?format=docx\"}]}"
   },
   "linkInfo directory": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"exists\":true,\"isDirectory\":true,\"pageUrl\":\"/browse/{root}/sub dir\",\"rawUrl\":null,\"exportLinks\":[{\"format\":\"zip\",\"url\":\"/api/export/{root}/sub dir?format=zip\"}]}"
+    "body": "{\"exists\":true,\"isDirectory\":true,\"pageUrl\":\"/browse/{root}/sub dir\",\"rawUrl\":null,\"downloadUrl\":null,\"exportLinks\":[{\"format\":\"zip\",\"url\":\"/api/export/{root}/sub dir?format=zip\"}]}"
   },
   "linkInfo png": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"exists\":true,\"isDirectory\":false,\"pageUrl\":\"/browse/{root}/image.png\",\"rawUrl\":\"/api/raw/{root}/image.png\",\"exportLinks\":[]}"
+    "body": "{\"exists\":true,\"isDirectory\":false,\"pageUrl\":\"/browse/{root}/image.png\",\"rawUrl\":\"/api/raw/{root}/image.png\",\"downloadUrl\":\"/api/raw/{root}/image.png?download=1\",\"exportLinks\":[]}"
   },
   "linkInfo mermaid": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"exists\":true,\"isDirectory\":false,\"pageUrl\":\"/browse/{root}/flow.mmd\",\"rawUrl\":\"/api/raw/{root}/flow.mmd\",\"exportLinks\":[{\"format\":\"svg\",\"url\":\"/api/mermaid-export/{root}/flow.mmd?format=svg\"},{\"format\":\"png\",\"url\":\"/api/mermaid-export/{root}/flow.mmd?format=png\"},{\"format\":\"pdf\",\"url\":\"/api/mermaid-export/{root}/flow.mmd?format=pdf\"}]}"
+    "body": "{\"exists\":true,\"isDirectory\":false,\"pageUrl\":\"/browse/{root}/flow.mmd\",\"rawUrl\":\"/api/raw/{root}/flow.mmd\",\"downloadUrl\":\"/api/raw/{root}/flow.mmd?download=1\",\"exportLinks\":[{\"format\":\"svg\",\"url\":\"/api/mermaid-export/{root}/flow.mmd?format=svg\"},{\"format\":\"png\",\"url\":\"/api/mermaid-export/{root}/flow.mmd?format=png\"},{\"format\":\"pdf\",\"url\":\"/api/mermaid-export/{root}/flow.mmd?format=pdf\"}]}"
   },
   "linkInfo missing": {
     "status": 200,
@@ -1299,14 +1363,14 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Invalid path\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "linkInfo empty path": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Path required\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_PATH\",\"error\":\"Bad Request\",\"message\":\"Path required\"}"
   },
   "fileWrite": {
     "status": 200,
@@ -1334,21 +1398,21 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "fileWrite path share": {
     "status": 403,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Insider access required\"}"
+    "body": "{\"statusCode\":403,\"code\":\"SERVER_INSIDER_REQUIRED\",\"error\":\"Forbidden\",\"message\":\"Insider access required\"}"
   },
   "fileWrite scoped session out of scope": {
     "status": 403,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Path is outside your access scope\"}"
+    "body": "{\"statusCode\":403,\"code\":\"SERVER_OUT_OF_SCOPE\",\"error\":\"Forbidden\",\"message\":\"Path is outside your access scope\"}"
   },
   "fileWrite scoped session in scope": {
     "status": 200,
@@ -1362,35 +1426,35 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Request body must include \\\"content\\\" string\"}"
+    "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"body/content Invalid input: expected string, received undefined\"}"
   },
   "fileWrite non-string content": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Request body must include \\\"content\\\" string\"}"
+    "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"body/content Invalid input: expected string, received number\"}"
   },
   "fileWrite directory": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Can only write to files\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_NOT_A_FILE\",\"error\":\"Bad Request\",\"message\":\"Can only write to files\"}"
   },
   "fileWrite missing": {
     "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"File not found\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"File not found\"}"
   },
   "fileWrite no root": {
     "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Invalid path\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "fileMutate toggle-checkbox": {
     "status": 200,
@@ -1404,14 +1468,14 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Checkbox index 9 out of range\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_REQUEST\",\"error\":\"Bad Request\",\"message\":\"Checkbox index 9 out of range\"}"
   },
   "fileMutate toggle-checkbox bad body": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"toggle-checkbox requires index (number) and checked (boolean)\"}"
+    "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"body/index toggle-checkbox requires index, body/checked toggle-checkbox requires checked\"}"
   },
   "fileMutate edit-block": {
     "status": 200,
@@ -1425,28 +1489,28 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"startLine must not exceed endLine\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_REQUEST\",\"error\":\"Bad Request\",\"message\":\"startLine must not exceed endLine\"}"
   },
   "fileMutate edit-block out of bounds": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Line range out of bounds\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_REQUEST\",\"error\":\"Bad Request\",\"message\":\"Line range out of bounds\"}"
   },
   "fileMutate edit-block empty content": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"content must not be empty\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_REQUEST\",\"error\":\"Bad Request\",\"message\":\"content must not be empty\"}"
   },
   "fileMutate edit-block missing fields": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"edit-block requires startLine, endLine, and content\"}"
+    "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"body/startLine edit-block requires startLine, body/endLine edit-block requires endLine, body/content edit-block requires content\"}"
   },
   "fileMutate delete-block": {
     "status": 200,
@@ -1460,7 +1524,7 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"delete-block requires startLine and endLine\"}"
+    "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"body/startLine delete-block requires startLine, body/endLine delete-block requires endLine\"}"
   },
   "fileMutate insert-block": {
     "status": 200,
@@ -1474,14 +1538,14 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"insert-block requires atLine, content, and position (before|after)\"}"
+    "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"body/position Invalid option: expected one of \\\"before\\\"|\\\"after\\\"\"}"
   },
   "fileMutate insert-block out of bounds": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"atLine out of bounds\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_REQUEST\",\"error\":\"Bad Request\",\"message\":\"atLine out of bounds\"}"
   },
   "fileMutate edit-cell": {
     "status": 200,
@@ -1495,83 +1559,111 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Cannot edit a separator row\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_REQUEST\",\"error\":\"Bad Request\",\"message\":\"Cannot edit a separator row\"}"
   },
   "fileMutate edit-cell bad column": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Column index out of bounds\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_REQUEST\",\"error\":\"Bad Request\",\"message\":\"Column index out of bounds\"}"
   },
   "fileMutate edit-cell missing fields": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"edit-cell requires line, col, and content\"}"
+    "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"body/line edit-cell requires line, body/col edit-cell requires col, body/content edit-cell requires content\"}"
   },
   "fileMutate no action": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Missing action field\"}"
+    "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"body/action Invalid option: expected one of \\\"edit-block\\\"|\\\"delete-block\\\"|\\\"insert-block\\\"|\\\"edit-cell\\\"|\\\"toggle-checkbox\\\"\"}"
   },
   "fileMutate unknown action": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unknown action: explode\"}"
+    "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"body/action Invalid option: expected one of \\\"edit-block\\\"|\\\"delete-block\\\"|\\\"insert-block\\\"|\\\"edit-cell\\\"|\\\"toggle-checkbox\\\"\"}"
   },
   "fileMutate array body": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Missing action field\"}"
+    "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"body/ Invalid input: expected object, received array\"}"
   },
   "fileMutate not markdown": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Only .md files are supported\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_REQUEST\",\"error\":\"Bad Request\",\"message\":\"Only .md files are supported\"}"
   },
   "fileMutate missing": {
     "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"File not found\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"File not found\"}"
   },
   "fileMutate none": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "fileMutate path share": {
     "status": 403,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Insider access required\"}"
+    "body": "{\"statusCode\":403,\"code\":\"SERVER_INSIDER_REQUIRED\",\"error\":\"Forbidden\",\"message\":\"Insider access required\"}"
   },
   "fileMutate scoped session out of scope": {
     "status": 403,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Path is outside your access scope\"}"
+    "body": "{\"statusCode\":403,\"code\":\"SERVER_OUT_OF_SCOPE\",\"error\":\"Forbidden\",\"message\":\"Path is outside your access scope\"}"
+  },
+  "fileContent after edit-block crlf": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"type\":\"markdown\",\"content\":\"# CRLF\\n\\nChanged paragraph.\\n\\n- [ ] task\\n\",\"html\":\"<h1 id=\\\"crlf\\\" tabindex=\\\"-1\\\" data-source-start=\\\"1\\\" data-source-end=\\\"1\\\">CRLF <a class=\\\"anchor\\\" href=\\\"#crlf\\\">#</a></h1>\\n<p data-source-start=\\\"3\\\" data-source-end=\\\"3\\\">Changed paragraph.</p>\\n<ul class=\\\"contains-task-list\\\" data-source-start=\\\"5\\\" data-source-end=\\\"5\\\">\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"5\\\" data-source-end=\\\"5\\\"><input class=\\\"task-list-item-checkbox\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"0\\\"> task</li>\\n</ul>\\n\",\"headings\":[{\"level\":1,\"text\":\"CRLF\",\"slug\":\"crlf\"}],\"fileName\":\"crlf.md\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"crlf.md\",\"path\":\"{root}/crlf.md\"}],\"isInsider\":true,\"mtime\":0,\"title\":\"crlf.md\"}"
+  },
+  "fileContent after toggle-checkbox after fence": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"type\":\"markdown\",\"content\":\"# Fenced\\n\\n```md\\n- [x] not a task\\n```\\n\\n- [ ] real task\\n\",\"html\":\"<h1 id=\\\"fenced\\\" tabindex=\\\"-1\\\" data-source-start=\\\"1\\\" data-source-end=\\\"1\\\">Fenced <a class=\\\"anchor\\\" href=\\\"#fenced\\\">#</a></h1>\\n<pre data-source-start=\\\"3\\\" data-source-end=\\\"5\\\"><code class=\\\"language-md\\\">- [x] not a task\\n</code></pre>\\n<ul class=\\\"contains-task-list\\\" data-source-start=\\\"7\\\" data-source-end=\\\"7\\\">\\n<li class=\\\"task-list-item\\\" data-source-start=\\\"7\\\" data-source-end=\\\"7\\\"><input class=\\\"task-list-item-checkbox\\\" disabled=\\\"\\\" type=\\\"checkbox\\\" data-checkbox-index=\\\"0\\\"> real task</li>\\n</ul>\\n\",\"headings\":[{\"level\":1,\"text\":\"Fenced\",\"slug\":\"fenced\"}],\"fileName\":\"fenced.md\",\"breadcrumbs\":[{\"label\":\"{root}\",\"path\":\"{root}\"},{\"label\":\"fenced.md\",\"path\":\"{root}/fenced.md\"}],\"isInsider\":true,\"mtime\":0,\"title\":\"fenced.md\"}"
+  },
+  "fileMutate insert-block missing file": {
+    "status": 500,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"statusCode\":500,\"error\":\"Internal Server Error\",\"message\":\"The server could not complete the request.\"}"
+  },
+  "fileContent after insert-block missing file": {
+    "status": 404,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "export pdf cached": {
     "status": 200,
     "headers": {
       "content-type": "application/pdf",
-      "content-disposition": "attachment; filename=\"doc.pdf\""
+      "content-disposition": "attachment; filename=\"doc.pdf\"; filename*=UTF-8''doc.pdf"
     },
     "bytes": 19,
     "sha256": "510b6eea30afb01cc734bed523f86b09c2608646106143c0db13157accf1ae6b"
@@ -1580,7 +1672,7 @@
     "status": 200,
     "headers": {
       "content-type": "application/pdf",
-      "content-disposition": "attachment; filename=\"doc.pdf\""
+      "content-disposition": "attachment; filename=\"doc.pdf\"; filename*=UTF-8''doc.pdf"
     },
     "bytes": 19,
     "sha256": "510b6eea30afb01cc734bed523f86b09c2608646106143c0db13157accf1ae6b"
@@ -1589,51 +1681,51 @@
     "status": 200,
     "headers": {
       "content-type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "content-disposition": "attachment; filename=\"doc.docx\""
+      "content-disposition": "attachment; filename=\"doc.docx\"; filename*=UTF-8''doc.docx"
     },
     "bytes": 19,
     "sha256": "510b6eea30afb01cc734bed523f86b09c2608646106143c0db13157accf1ae6b"
   },
   "export pdf without chrome": {
-    "status": 500,
+    "status": 503,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"PDF export failed\",\"details\":\"Error: Browser was not found at the configured executablePath ({dir}/no-chrome/chrome)\"}"
+    "body": "{\"statusCode\":503,\"code\":\"SERVER_CHROME_UNAVAILABLE\",\"error\":\"Service Unavailable\",\"message\":\"Export unavailable: Chrome could not be started (check chromePath)\"}"
   },
   "export docx without chrome": {
-    "status": 500,
+    "status": 503,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"DOCX export failed\",\"details\":\"Error: Browser was not found at the configured executablePath ({dir}/no-chrome/chrome)\"}"
+    "body": "{\"statusCode\":503,\"code\":\"SERVER_CHROME_UNAVAILABLE\",\"error\":\"Service Unavailable\",\"message\":\"Export unavailable: Chrome could not be started (check chromePath)\"}"
   },
   "export dot-markdown pdf": {
-    "status": 400,
+    "status": 503,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Only markdown files support PDF/DOCX export\"}"
+    "body": "{\"statusCode\":503,\"code\":\"SERVER_CHROME_UNAVAILABLE\",\"error\":\"Service Unavailable\",\"message\":\"Export unavailable: Chrome could not be started (check chromePath)\"}"
   },
   "export json pdf": {
-    "status": 400,
+    "status": 502,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Only markdown files support PDF/DOCX export\"}"
+    "body": "{\"statusCode\":502,\"code\":\"SERVER_WATCHER_UNAVAILABLE\",\"error\":\"Bad Gateway\",\"message\":\"Watcher unreachable\"}"
   },
   "export file zip": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Files support pdf or docx export\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_EXPORT_UNSUPPORTED\",\"error\":\"Bad Request\",\"message\":\"Files support pdf or docx export\"}"
   },
   "export directory zip": {
     "status": 200,
     "headers": {
       "content-type": "application/zip",
-      "content-disposition": "attachment; filename=\"sub dir.zip\""
+      "content-disposition": "attachment; filename=\"sub dir.zip\"; filename*=UTF-8''sub%20dir.zip"
     },
     "bytes": 297
   },
@@ -1641,7 +1733,7 @@
     "status": 200,
     "headers": {
       "content-type": "application/x-tar",
-      "content-disposition": "attachment; filename=\"sub dir.tar\""
+      "content-disposition": "attachment; filename=\"sub dir.tar\"; filename*=UTF-8''sub%20dir.tar"
     },
     "bytes": 3072
   },
@@ -1650,41 +1742,41 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Directories only support zip or tar export\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_EXPORT_UNSUPPORTED\",\"error\":\"Bad Request\",\"message\":\"Directories only support zip or tar export\"}"
   },
   "export missing": {
     "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Not found\",\"path\":\"{dir}/content/missing.md\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "export no root": {
     "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Invalid path\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "export empty path": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Path required\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_PATH\",\"error\":\"Bad Request\",\"message\":\"Path required\"}"
   },
   "export pdf cached none": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "export pdf cached path share": {
     "status": 200,
     "headers": {
       "content-type": "application/pdf",
-      "content-disposition": "attachment; filename=\"doc.pdf\""
+      "content-disposition": "attachment; filename=\"doc.pdf\"; filename*=UTF-8''doc.pdf"
     },
     "bytes": 19,
     "sha256": "510b6eea30afb01cc734bed523f86b09c2608646106143c0db13157accf1ae6b"
@@ -1693,24 +1785,24 @@
     "status": 200,
     "headers": {
       "content-type": "application/pdf",
-      "content-disposition": "attachment; filename=\"doc.pdf\""
+      "content-disposition": "attachment; filename=\"doc.pdf\"; filename*=UTF-8''doc.pdf"
     },
     "bytes": 19,
     "sha256": "510b6eea30afb01cc734bed523f86b09c2608646106143c0db13157accf1ae6b"
   },
   "export pdf cached scoped machine key": {
-    "status": 401,
+    "status": 403,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":403,\"code\":\"SERVER_OUT_OF_SCOPE\",\"error\":\"Forbidden\",\"message\":\"Path is outside your access scope\"}"
   },
   "export directory zip path share": {
     "status": 403,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Archive export requires insider access\"}"
+    "body": "{\"statusCode\":403,\"code\":\"SERVER_INSIDER_REQUIRED\",\"error\":\"Forbidden\",\"message\":\"Archive export requires insider access\"}"
   },
   "exportCacheClear session": {
     "status": 200,
@@ -1745,34 +1837,34 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Insider access required\"}"
+    "body": "{\"statusCode\":403,\"code\":\"SERVER_INSIDER_REQUIRED\",\"error\":\"Forbidden\",\"message\":\"Insider access required\"}"
   },
   "exportCacheClear none": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "exportCacheClear no root": {
     "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Invalid path\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "exportCacheClear empty path": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Path required\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_PATH\",\"error\":\"Bad Request\",\"message\":\"Path required\"}"
   },
   "diagramExport mermaid svg cached": {
     "status": 200,
     "headers": {
       "content-type": "image/svg+xml",
-      "content-disposition": "attachment; filename=\"flow.svg\""
+      "content-disposition": "attachment; filename=\"flow.svg\"; filename*=UTF-8''flow.svg"
     },
     "body": "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>"
   },
@@ -1780,85 +1872,85 @@
     "status": 200,
     "headers": {
       "content-type": "image/svg+xml",
-      "content-disposition": "attachment; filename=\"flow.svg\""
+      "content-disposition": "attachment; filename=\"flow.svg\"; filename*=UTF-8''flow.svg"
     },
     "body": "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>"
   },
   "diagramExport mermaid png without chrome": {
-    "status": 500,
+    "status": 503,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Mermaid render failed\"}"
+    "body": "{\"statusCode\":503,\"code\":\"SERVER_CHROME_UNAVAILABLE\",\"error\":\"Service Unavailable\",\"message\":\"Export unavailable: Chrome could not be started (check chromePath)\"}"
   },
   "diagramExport mermaid not mermaid": {
     "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Mermaid file not found\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Mermaid file not found\"}"
   },
   "diagramExport mermaid missing": {
     "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Mermaid file not found\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Mermaid file not found\"}"
   },
   "diagramExport mermaid no root": {
     "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Invalid path\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "diagramExport mermaid empty path": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Path required\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_PATH\",\"error\":\"Bad Request\",\"message\":\"Path required\"}"
   },
   "diagramExport plantuml unrenderable": {
-    "status": 500,
+    "status": 502,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Plantuml render failed\"}"
+    "body": "{\"statusCode\":502,\"code\":\"SERVER_EXPORT_FAILED\",\"error\":\"Bad Gateway\",\"message\":\"Plantuml render failed\"}"
   },
   "diagramExport plantuml png unrenderable": {
-    "status": 500,
+    "status": 502,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Plantuml render failed\"}"
+    "body": "{\"statusCode\":502,\"code\":\"SERVER_EXPORT_FAILED\",\"error\":\"Bad Gateway\",\"message\":\"Plantuml render failed\"}"
   },
   "diagramExport plantuml not plantuml": {
     "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"PlantUML file not found\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"PlantUML file not found\"}"
   },
   "diagramExport plantuml empty path": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Path required\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_PATH\",\"error\":\"Bad Request\",\"message\":\"Path required\"}"
   },
   "diagramExport mermaid none": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "diagramExport mermaid path share": {
     "status": 200,
     "headers": {
       "content-type": "image/svg+xml",
-      "content-disposition": "attachment; filename=\"flow.svg\""
+      "content-disposition": "attachment; filename=\"flow.svg\"; filename*=UTF-8''flow.svg"
     },
     "body": "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>"
   },
@@ -1883,21 +1975,21 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Diagram source not found (may have expired)\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Diagram source not found (may have expired)\"}"
   },
   "diagram invalid type": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Invalid diagram type\"}"
+    "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"params/type Invalid option: expected one of \\\"mermaid\\\"|\\\"plantuml\\\"\"}"
   },
   "diagram invalid hash": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Invalid hash\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_REQUEST\",\"error\":\"Bad Request\",\"message\":\"Invalid hash\"}"
   },
   "publicContent readme": {
     "status": 200,
@@ -1925,21 +2017,21 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Not found\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "publicContent invalid slug": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Invalid slug\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_REQUEST\",\"error\":\"Bad Request\",\"message\":\"Invalid slug\"}"
   },
   "share none": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "share session": {
     "status": 200,
@@ -1960,7 +2052,7 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "share machine key": {
     "status": 200,
@@ -1970,18 +2062,18 @@
     "body": "{\"url\":\"/browse/{root}/public/shared.md?k={key}\",\"path\":\"/{root}/public/shared.md\",\"exp\":null,\"depth\":0,\"dirs\":false,\"isDirectory\":false}"
   },
   "share scoped machine key": {
-    "status": 401,
+    "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"url\":\"/browse/{root}/public/shared.md?k={key}\",\"path\":\"/{root}/public/shared.md\",\"exp\":null,\"depth\":0,\"dirs\":false,\"isDirectory\":false}"
   },
   "share path share": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "share file": {
     "status": 200,
@@ -2002,49 +2094,49 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"url\":\"/browse/{root}/sub dir?k={key}&d=1&dirs=1&s={stack}\",\"path\":\"/{root}/sub dir\",\"exp\":null,\"depth\":1,\"dirs\":true,\"isDirectory\":true}"
+    "body": "{\"url\":\"/browse/{root}/sub%20dir?k={key}&d=1&dirs=1&s={stack}\",\"path\":\"/{root}/sub dir\",\"exp\":null,\"depth\":1,\"dirs\":true,\"isDirectory\":true}"
   },
   "share directory": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"url\":\"/browse/{root}/sub dir?k={key}\",\"path\":\"/{root}/sub dir\",\"exp\":null,\"depth\":0,\"dirs\":false,\"isDirectory\":true}"
+    "body": "{\"url\":\"/browse/{root}/sub%20dir?k={key}\",\"path\":\"/{root}/sub dir\",\"exp\":null,\"depth\":0,\"dirs\":false,\"isDirectory\":true}"
   },
   "share directory trailing slash": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"url\":\"/browse/{root}/sub dir/?k={key}\",\"path\":\"/{root}/sub dir/\",\"exp\":null,\"depth\":0,\"dirs\":false,\"isDirectory\":true}"
+    "body": "{\"url\":\"/browse/{root}/sub%20dir/?k={key}\",\"path\":\"/{root}/sub dir/\",\"exp\":null,\"depth\":0,\"dirs\":false,\"isDirectory\":true}"
   },
   "share percent name": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"url\":\"/browse/{root}/sub dir/100% done.md?k={key}\",\"path\":\"/{root}/sub dir/100% done.md\",\"exp\":null,\"depth\":0,\"dirs\":false,\"isDirectory\":false}"
+    "body": "{\"url\":\"/browse/{root}/sub%20dir/100%25%20done.md?k={key}\",\"path\":\"/{root}/sub dir/100% done.md\",\"exp\":null,\"depth\":0,\"dirs\":false,\"isDirectory\":false}"
   },
   "share missing path": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"path is required\"}"
+    "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"body/path Invalid input: expected string, received undefined\"}"
   },
   "share scoped session out of scope": {
     "status": 403,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Path is outside your access scope\"}"
+    "body": "{\"statusCode\":403,\"code\":\"SERVER_OUT_OF_SCOPE\",\"error\":\"Forbidden\",\"message\":\"Path is outside your access scope\"}"
   },
   "shareFor none": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Insider auth required for utility endpoints\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "shareFor session": {
     "status": 200,
@@ -2086,7 +2178,7 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Insider auth required for utility endpoints\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "shareFor insiders only": {
     "status": 200,
@@ -2121,28 +2213,28 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"url\":\"https://wire.test/browse/{root}/sub dir?k={key}\",\"type\":\"outsider-share\"}"
+    "body": "{\"url\":\"https://wire.test/browse/{root}/sub%20dir?k={key}\",\"type\":\"outsider-share\"}"
   },
   "shareFor deep": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"url\":\"https://wire.test/browse/{root}/sub dir?k={key}&d=1&dirs=1&s={stack}\",\"type\":\"outsider-share\"}"
+    "body": "{\"url\":\"https://wire.test/browse/{root}/sub%20dir?k={key}&d=1&dirs=1&s={stack}\",\"type\":\"outsider-share\"}"
   },
   "shareFor missing path": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"path is required\"}"
+    "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"body/path Invalid input: expected string, received undefined\"}"
   },
   "shareFor insiders not an array": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"insiders array is required\"}"
+    "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"body/insiders Invalid input: expected array, received string\"}"
   },
   "shareFor scoped sharer out of scope": {
     "status": 200,
@@ -2170,14 +2262,14 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"nope.md not found\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"nope.md not found\"}"
   },
   "contentLink invalid name": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Invalid file name\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_REQUEST\",\"error\":\"Bad Request\",\"message\":\"Invalid file name\"}"
   },
   "readmeLink": {
     "status": 200,
@@ -2191,7 +2283,7 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "resolvePath session": {
     "status": 200,
@@ -2201,18 +2293,18 @@
     "body": "{\"browsePath\":\"{root}/doc.md\",\"browseUrl\":\"/browse/{root}/doc.md\",\"publicUrl\":\"https://wire.test/browse/{root}/doc.md\"}"
   },
   "resolvePath scoped session": {
-    "status": 200,
+    "status": 403,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"browsePath\":\"{root}/doc.md\",\"browseUrl\":\"/browse/{root}/doc.md\",\"publicUrl\":\"https://wire.test/browse/{root}/doc.md\"}"
+    "body": "{\"statusCode\":403,\"code\":\"SERVER_OUT_OF_SCOPE\",\"error\":\"Forbidden\",\"message\":\"Path is outside your access scope\"}"
   },
   "resolvePath insider key": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "resolvePath machine key": {
     "status": 200,
@@ -2222,25 +2314,25 @@
     "body": "{\"browsePath\":\"{root}/doc.md\",\"browseUrl\":\"/browse/{root}/doc.md\",\"publicUrl\":\"https://wire.test/browse/{root}/doc.md\"}"
   },
   "resolvePath scoped machine key": {
-    "status": 401,
+    "status": 403,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":403,\"code\":\"SERVER_OUT_OF_SCOPE\",\"error\":\"Forbidden\",\"message\":\"Path is outside your access scope\"}"
   },
   "resolvePath path share": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "resolvePath scoped machine key in scope": {
-    "status": 401,
+    "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"browsePath\":\"{root}/public/shared.md\",\"browseUrl\":\"/browse/{root}/public/shared.md\",\"publicUrl\":\"https://wire.test/browse/{root}/public/shared.md\"}"
   },
   "resolvePath percent name": {
     "status": 200,
@@ -2254,70 +2346,70 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"fsPath query parameter required\"}"
+    "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"querystring/fsPath Invalid input: expected string, received undefined\"}"
   },
   "resolvePath relative": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"fsPath must be an absolute path\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_PATH\",\"error\":\"Bad Request\",\"message\":\"fsPath must be an absolute path\"}"
   },
   "resolvePath outside roots": {
     "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Path does not fall under any configured root\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Path does not fall under any configured root\"}"
   },
   "rotateKey none": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "rotateKey session": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"ok\":true,\"keyCreatedAt\":\"{ts}\"}"
+    "body": "{\"ok\":true,\"keyCreatedAt\":\"{ts}\",\"invalidates\":[\"insiderKey\",\"outsiderLinks\"]}"
   },
   "rotateKey scoped session": {
     "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"ok\":true,\"keyCreatedAt\":\"{ts}\"}"
+    "body": "{\"ok\":true,\"keyCreatedAt\":\"{ts}\",\"invalidates\":[\"insiderKey\",\"outsiderLinks\"]}"
   },
   "rotateKey insider key": {
-    "status": 401,
+    "status": 200,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"ok\":true,\"keyCreatedAt\":\"{ts}\",\"invalidates\":[\"insiderKey\",\"outsiderLinks\"]}"
   },
   "rotateKey machine key": {
     "status": 403,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Insider auth required\"}"
+    "body": "{\"statusCode\":403,\"code\":\"SERVER_MACHINE_KEY_NOT_ROTATABLE\",\"error\":\"Forbidden\",\"message\":\"Machine keys are rotated in the server config, not through this route\"}"
   },
   "rotateKey scoped machine key": {
-    "status": 401,
+    "status": 403,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":403,\"code\":\"SERVER_MACHINE_KEY_NOT_ROTATABLE\",\"error\":\"Forbidden\",\"message\":\"Machine keys are rotated in the server config, not through this route\"}"
   },
   "rotateKey path share": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "authStatus none": {
     "status": 200,
@@ -2408,112 +2500,112 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "search session": {
     "status": 502,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Watcher unreachable: TypeError: fetch failed\"}"
+    "body": "{\"statusCode\":502,\"code\":\"SERVER_WATCHER_UNAVAILABLE\",\"error\":\"Bad Gateway\",\"message\":\"Watcher unreachable\"}"
   },
   "search scoped session": {
     "status": 502,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Watcher unreachable: TypeError: fetch failed\"}"
+    "body": "{\"statusCode\":502,\"code\":\"SERVER_WATCHER_UNAVAILABLE\",\"error\":\"Bad Gateway\",\"message\":\"Watcher unreachable\"}"
   },
   "search insider key": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "search machine key": {
     "status": 502,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Watcher unreachable: TypeError: fetch failed\"}"
+    "body": "{\"statusCode\":502,\"code\":\"SERVER_WATCHER_UNAVAILABLE\",\"error\":\"Bad Gateway\",\"message\":\"Watcher unreachable\"}"
   },
   "search scoped machine key": {
-    "status": 401,
+    "status": 502,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":502,\"code\":\"SERVER_WATCHER_UNAVAILABLE\",\"error\":\"Bad Gateway\",\"message\":\"Watcher unreachable\"}"
   },
   "search path share": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "search missing query": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"query is required\"}"
+    "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"body/query Invalid input: expected string, received undefined\"}"
   },
   "searchFacets none": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "searchFacets session": {
     "status": 502,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Failed to reach watcher\",\"detail\":\"fetch failed\"}"
+    "body": "{\"statusCode\":502,\"code\":\"SERVER_WATCHER_UNAVAILABLE\",\"error\":\"Bad Gateway\",\"message\":\"Watcher unreachable\"}"
   },
   "searchFacets scoped session": {
     "status": 502,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Failed to reach watcher\",\"detail\":\"fetch failed\"}"
+    "body": "{\"statusCode\":502,\"code\":\"SERVER_WATCHER_UNAVAILABLE\",\"error\":\"Bad Gateway\",\"message\":\"Watcher unreachable\"}"
   },
   "searchFacets insider key": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "searchFacets machine key": {
     "status": 502,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Failed to reach watcher\",\"detail\":\"fetch failed\"}"
+    "body": "{\"statusCode\":502,\"code\":\"SERVER_WATCHER_UNAVAILABLE\",\"error\":\"Bad Gateway\",\"message\":\"Watcher unreachable\"}"
   },
   "searchFacets scoped machine key": {
-    "status": 401,
+    "status": 502,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":502,\"code\":\"SERVER_WATCHER_UNAVAILABLE\",\"error\":\"Bad Gateway\",\"message\":\"Watcher unreachable\"}"
   },
   "searchFacets path share": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "listEvents none": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "listEvents session": {
     "status": 200,
@@ -2527,14 +2619,14 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unscoped insider access required\"}"
+    "body": "{\"statusCode\":403,\"code\":\"SERVER_FORBIDDEN\",\"error\":\"Forbidden\",\"message\":\"Unscoped insider access required\"}"
   },
   "listEvents insider key": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "listEvents machine key": {
     "status": 200,
@@ -2544,18 +2636,18 @@
     "body": "[{\"ts\":\"{ts}\",\"event\":null,\"matched\":false,\"bodyPreview\":\"{\\\"other\\\":1}\"}]"
   },
   "listEvents scoped machine key": {
-    "status": 401,
+    "status": 403,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":403,\"code\":\"SERVER_FORBIDDEN\",\"error\":\"Forbidden\",\"message\":\"Unscoped insider access required\"}"
   },
   "listEvents path share": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "listEvents limit": {
     "status": 200,
@@ -2576,7 +2668,7 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "oauthStart session": {
     "status": 200,
@@ -2597,7 +2689,7 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "oauthStart machine key": {
     "status": 200,
@@ -2607,46 +2699,46 @@
     "body": "{\"authUrl\":\"https://auth.wire.test/authorize?response_type=code&client_id=c&redirect_uri=https%3A%2F%2Fwire.test%2Foauth%2Fcallback&scope=read&state={state}&code_challenge={challenge}&code_challenge_method=S256\",\"state\":\"{state}\"}"
   },
   "oauthStart scoped machine key": {
-    "status": 401,
+    "status": 403,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":403,\"code\":\"SERVER_FORBIDDEN\",\"error\":\"Forbidden\",\"message\":\"Scoped machine keys may not call this route\"}"
   },
   "oauthStart path share": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "oauthStart no client credentials": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"provider, account, clientId, and clientSecret are required\"}"
+    "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"body/clientId Invalid input: expected string, received undefined, body/clientSecret Invalid input: expected string, received undefined\"}"
   },
   "oauthStart unknown provider": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"authUrl and tokenUrl are required (either in request body or via named provider config)\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_REQUEST\",\"error\":\"Bad Request\",\"message\":\"authUrl and tokenUrl are required (either in request body or via named provider config)\"}"
   },
   "oauthStart missing fields": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"provider, account, clientId, and clientSecret are required\"}"
+    "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"body/provider Invalid input: expected string, received undefined, body/account Invalid input: expected string, received undefined, body/clientId Invalid input: expected string, received undefined, body/clientSecret Invalid input: expected string, received undefined\"}"
   },
   "oauthStart invalid name": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"provider and account may only contain letters, digits, \\\".\\\", \\\"_\\\", \\\"-\\\", \\\"@\\\" and \\\"+\\\", and may not be \\\".\\\" or \\\"..\\\"\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_REQUEST\",\"error\":\"Bad Request\",\"message\":\"provider and account may only contain letters, digits, \\\".\\\", \\\"_\\\", \\\"-\\\", \\\"@\\\" and \\\"+\\\", and may not be \\\".\\\" or \\\"..\\\"\"}"
   },
   "oauthStart origin": {
     "status": 200,
@@ -2660,7 +2752,7 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"origin must be a valid URL\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_REQUEST\",\"error\":\"Bad Request\",\"message\":\"origin must be a valid URL\"}"
   },
   "oauthStatus exists": {
     "status": 200,
@@ -2688,7 +2780,7 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"refresh_failed\",\"message\":\"Re-authorization required\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_OAUTH_REFRESH_FAILED\",\"error\":\"Unauthorized\",\"message\":\"Re-authorization required\"}"
   },
   "oauthStatus missing file": {
     "status": 200,
@@ -2702,153 +2794,153 @@
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Credential file not found\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Credential file not found\"}"
   },
   "oauthStatus missing params": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"provider and account query params required\"}"
+    "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"querystring/provider Invalid input: expected string, received undefined, querystring/account Invalid input: expected string, received undefined\"}"
   },
   "oauthToken missing params": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"provider and account query params required\"}"
+    "body": "{\"statusCode\":400,\"code\":\"FST_ERR_VALIDATION\",\"error\":\"Bad Request\",\"message\":\"querystring/provider Invalid input: expected string, received undefined, querystring/account Invalid input: expected string, received undefined\"}"
   },
   "oauthStatus invalid name": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"provider and account may only contain letters, digits, \\\".\\\", \\\"_\\\", \\\"-\\\", \\\"@\\\" and \\\"+\\\", and may not be \\\".\\\" or \\\"..\\\"\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_REQUEST\",\"error\":\"Bad Request\",\"message\":\"provider and account may only contain letters, digits, \\\".\\\", \\\"_\\\", \\\"-\\\", \\\"@\\\" and \\\"+\\\", and may not be \\\".\\\" or \\\"..\\\"\"}"
   },
   "oauthToken invalid name": {
     "status": 400,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"provider and account may only contain letters, digits, \\\".\\\", \\\"_\\\", \\\"-\\\", \\\"@\\\" and \\\"+\\\", and may not be \\\".\\\" or \\\"..\\\"\"}"
+    "body": "{\"statusCode\":400,\"code\":\"SERVER_INVALID_REQUEST\",\"error\":\"Bad Request\",\"message\":\"provider and account may only contain letters, digits, \\\".\\\", \\\"_\\\", \\\"-\\\", \\\"@\\\" and \\\"+\\\", and may not be \\\".\\\" or \\\"..\\\"\"}"
   },
   "oauthStatus none": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "oauthToken scoped machine key": {
-    "status": 401,
+    "status": 403,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":403,\"code\":\"SERVER_FORBIDDEN\",\"error\":\"Forbidden\",\"message\":\"Scoped machine keys may not call this route\"}"
   },
   "runner GET /api/runner/jobs": {
-    "status": 502,
+    "status": 503,
     "headers": {
-      "content-type": "text/plain; charset=utf-8"
+      "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Runner unreachable\"}"
+    "body": "{\"statusCode\":503,\"code\":\"SERVER_RUNNER_UNAVAILABLE\",\"error\":\"Service Unavailable\",\"message\":\"Runner unreachable\"}"
   },
   "runner GET /api/runner/jobs/alpha": {
-    "status": 502,
+    "status": 503,
     "headers": {
-      "content-type": "text/plain; charset=utf-8"
+      "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Runner unreachable\"}"
+    "body": "{\"statusCode\":503,\"code\":\"SERVER_RUNNER_UNAVAILABLE\",\"error\":\"Service Unavailable\",\"message\":\"Runner unreachable\"}"
   },
   "runner GET /api/runner/jobs/alpha/runs?limit=5": {
-    "status": 502,
+    "status": 503,
     "headers": {
-      "content-type": "text/plain; charset=utf-8"
+      "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Runner unreachable\"}"
+    "body": "{\"statusCode\":503,\"code\":\"SERVER_RUNNER_UNAVAILABLE\",\"error\":\"Service Unavailable\",\"message\":\"Runner unreachable\"}"
   },
   "runner POST /api/runner/jobs/alpha/run": {
-    "status": 502,
+    "status": 503,
     "headers": {
-      "content-type": "text/plain; charset=utf-8"
+      "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Runner unreachable\"}"
+    "body": "{\"statusCode\":503,\"code\":\"SERVER_RUNNER_UNAVAILABLE\",\"error\":\"Service Unavailable\",\"message\":\"Runner unreachable\"}"
   },
   "runner POST /api/runner/jobs/alpha/enable": {
-    "status": 502,
+    "status": 404,
     "headers": {
-      "content-type": "text/plain; charset=utf-8"
+      "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Runner unreachable\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "runner POST /api/runner/jobs/alpha/disable": {
-    "status": 502,
+    "status": 404,
     "headers": {
-      "content-type": "text/plain; charset=utf-8"
+      "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Runner unreachable\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   },
   "runner GET /api/runner/status": {
-    "status": 502,
+    "status": 503,
     "headers": {
-      "content-type": "text/plain; charset=utf-8"
+      "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Runner unreachable\"}"
+    "body": "{\"statusCode\":503,\"code\":\"SERVER_RUNNER_UNAVAILABLE\",\"error\":\"Service Unavailable\",\"message\":\"Runner unreachable\"}"
   },
   "runner jobs none": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "runner jobs session": {
-    "status": 502,
+    "status": 503,
     "headers": {
-      "content-type": "text/plain; charset=utf-8"
+      "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Runner unreachable\"}"
+    "body": "{\"statusCode\":503,\"code\":\"SERVER_RUNNER_UNAVAILABLE\",\"error\":\"Service Unavailable\",\"message\":\"Runner unreachable\"}"
   },
   "runner jobs scoped session": {
-    "status": 502,
+    "status": 503,
     "headers": {
-      "content-type": "text/plain; charset=utf-8"
+      "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Runner unreachable\"}"
+    "body": "{\"statusCode\":503,\"code\":\"SERVER_RUNNER_UNAVAILABLE\",\"error\":\"Service Unavailable\",\"message\":\"Runner unreachable\"}"
   },
   "runner jobs insider key": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "runner jobs machine key": {
-    "status": 502,
-    "headers": {
-      "content-type": "text/plain; charset=utf-8"
-    },
-    "body": "{\"error\":\"Runner unreachable\"}"
-  },
-  "runner jobs scoped machine key": {
-    "status": 401,
+    "status": 503,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":503,\"code\":\"SERVER_RUNNER_UNAVAILABLE\",\"error\":\"Service Unavailable\",\"message\":\"Runner unreachable\"}"
+  },
+  "runner jobs scoped machine key": {
+    "status": 403,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"statusCode\":403,\"code\":\"SERVER_FORBIDDEN\",\"error\":\"Forbidden\",\"message\":\"Scoped machine keys may not call this route\"}"
   },
   "runner jobs path share": {
     "status": 401,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Unauthorized\"}"
+    "body": "{\"statusCode\":401,\"code\":\"SERVER_UNAUTHORIZED\",\"error\":\"Unauthorized\",\"message\":\"Unauthorized\"}"
   },
   "runner unknown route": {
     "status": 404,
     "headers": {
       "content-type": "application/json; charset=utf-8"
     },
-    "body": "{\"error\":\"Not found\"}"
+    "body": "{\"statusCode\":404,\"code\":\"SERVER_NOT_FOUND\",\"error\":\"Not Found\",\"message\":\"Not found\"}"
   }
 }

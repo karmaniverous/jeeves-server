@@ -1,0 +1,54 @@
+---
+title: Migrating to 3.17
+---
+
+# Migrating to 3.17
+
+jeeves-server 3.17.0 is additive: an existing caller, config or document keeps working unchanged. It is released together with `@karmaniverous/jeeves-server-openclaw` 0.17.0, `@karmaniverous/jeeves-server-core` 0.6.0 and `@karmaniverous/jeeves-server-sdk` 0.3.0.
+
+The only replies that change for a request that worked in 3.16.1 are listed below, each by the name of the test scenario that records it: the rendering changes of the content-safety work, fixes that turn a plainly wrong result into an error, capability lists that now report what the server actually offers, block edits that keep line endings and count only rendered checkboxes, links under a share link that keep its key, the OAuth callback page's title, and `authStatus`'s new `isAdmin` field.
+
+## Changed replies
+
+### Diagram exports and capability lists
+
+- **`diagramExport mermaid default cached`**: `GET /api/mermaid-export/*` and `GET /api/plantuml-export/*` answer **400** `SERVER_EXPORT_UNSUPPORTED` for a `format` the engine can't produce on this host, naming the formats it can. 3.16.1 sent SVG instead, under the requested name, so a "PDF" could be an SVG file. Leaving `format` out still gives SVG. Mermaid produces `svg`, `png` and `pdf`; PlantUML produces `svg` and `png`, plus `pdf` and `eps` when `plantuml.jarPath` is set. `GET /api/link-info/*` lists exactly these, and the web download menu now offers only them (#283).
+- **`status`**, **`status insider key`**: `/status` `health.exports` is computed instead of fixed: `directories` is `["zip","tar"]` (3.16.1 said `["zip"]`, although `tar` worked) and `diagrams` lists every format at least one engine produces here: `["svg","png","pdf"]`, plus `eps` with a local PlantUML jar (3.16.1 always said `["svg","png"]`). A given file's formats come from `GET /api/link-info/*` (#283).
+- **`linkInfo directory`**: for a directory, an insider's `exportLinks` lists `tar` after `zip`, as `GET /api/export/*` accepts both (#294).
+- PlantUML PDF works with the bundled jar: `postinstall` now downloads PlantUML's PDF-enabled jar, replacing the stock jar an earlier install left (which wrote an empty file for PDF, served with 200 and cached). An empty render is never served or cached, and an empty PDF an earlier version cached is rendered again. A `plantuml.jarPath` of your own needs the `plantuml-pdf` build for PDF (#328).
+
+### Share links
+
+- **`fileContent tree share of root`**: under a plain (not deep) path or tree share, links in a rendered document to pages the share covers carry the page's own `k` (and `exp`), as `/browse/<path>?k=…`, so following one opens it. 3.16.1 left them as written and the linked page answered 401. Links outside the share, external links and anchors are unchanged (#299).
+
+### Block edits
+
+- **`fileContent after edit-block crlf`**: block edits (`POST /api/file/*`) keep each line's ending: a CRLF file stays CRLF, a mixed file changes only the edited lines, and a file without a final line break keeps it that way. 3.16.1 rewrote every ending as LF (#286).
+- **`fileContent after toggle-checkbox after fence`**: `toggle-checkbox`'s `index` counts the checkboxes the page shows, never task syntax inside code; 3.16.1 could tick a line in a code fence instead (#286).
+- **`fileMutate insert-block missing file`**: `insert-block` on a missing file is 404 `SERVER_NOT_FOUND` and creates nothing; 3.16.1 answered 500 (#286).
+- New, optional: `expected`, the text of the lines an `edit-block`, `delete-block`, `insert-block` (`atLine`) or `edit-cell` (`line`) addresses, as the caller last read them. When the file no longer reads so, the edit answers 409 `SERVER_CONFLICT` and writes nothing. The web UI sends it, so an edit made on a page that has gone stale asks for a reload instead of overwriting someone else's change. The web cell editor now opens with the cell's Markdown source, so saving keeps its formatting.
+
+### System status (#325)
+
+- New admin entry `systemStatus` (`GET /api/system-status`): the state (`up`, `degraded`, `down`, `unknown`), version and problems of the server, jeeves-watcher, Qdrant (as the watcher reports its collection), jeeves-runner, jeeves-meta and the OpenClaw gateway (`/readyz` at core's `services.openclaw.url`, default `http://127.0.0.1:18789`), each checked within 3 s. The watcher is `degraded` while indexing fails, with `failingSince`.
+- The web UI's System status page (`/system`, a header link for admins) shows it and checks again every 30 s. Only insiders with no scopes may use either; `/status` is unchanged.
+
+### OAuth credentials (#275)
+
+- A provider in `oauth.providers` may set `defaultExpiresIn` (seconds): a token sent without `expires_in` (Salesforce) then expires that long after it was obtained and `GET /api/oauth/token` refreshes it. Without it such a token never expires, as before.
+- `GET /api/oauth/token?refresh=true` refreshes now, expired or not (the `oauth_token` tool's `refresh: true`); without a stored refresh token, or when the provider refuses, it answers the usual 401 `SERVER_OAUTH_REFRESH_FAILED`.
+- The provider's other token-response fields are stored in the credential file as `extra`, merged on each refresh, and returned as `extra`, never with an access, refresh or ID token in it, nested ones included (Slack's `authed_user.access_token`). `refresh=false` (or `0`) is the same as leaving `refresh` out. Credential files written before 3.17 have none; their replies are unchanged.
+
+### Events and the watcher
+
+- The event log is appended to (one line per event) and purged of old entries at most hourly, instead of being rewritten on every event (#294). The queue processor refuses a queued entry whose `body` is an array, as `POST /event` does.
+- New config key `watcherApiKey`: the key jeeves-watcher requires (its `api.apiKey`). The server sends it with render, search and facets calls; `GET /config` shows it as `[REDACTED]`.
+
+### Auth status and event links
+
+- **`authStatus session`**, **`authStatus scoped session`**, **`authStatus machine key`**, **`authStatus path share`**: `GET /api/auth/status` adds `isAdmin`: `true` for an insider session or machine key with no scopes configured (other than `_internal`), else `false`. The web UI offers the Event link only to admins (#298).
+- New: `POST /api/event-link` signs the event gateway URL (`/event?k=…`, plus `exp` when it expires) with the calling admin's own key, so rotating that key invalidates it. `/event` now also accepts an unscoped insider's event key and honours `exp`; machine keys' event keys work as before. 3.16.1's copied Event links never worked (they were signed for the page path) (#298).
+
+### OAuth callback page
+
+- **`oauth callback error`**, **`oauth callback unknown state`**, **`oauth callback no params`**: the page `GET /oauth/callback` shows is titled with the server's `branding.name` ("Acme Docs — Authorization Error"); 3.16.1 always said "Jeeves Server". Status codes and messages are unchanged, and every part of the page is now HTML-escaped, so a provider's `error_description` shows as text (#294).

@@ -92,6 +92,8 @@ export const ROUTE_ACCESS: Readonly<Record<ServerEntryName, RouteAccessValue>> =
     rotateKey: { class: 'insider', loginSeedKey: true },
     receiveEvent: 'eventKey',
     listEvents: 'admin',
+    eventLink: 'admin',
+    systemStatus: 'admin',
     oauthStart: UNSCOPED_KEYS_ONLY,
     oauthStatus: UNSCOPED_KEYS_ONLY,
     oauthToken: UNSCOPED_KEYS_ONLY,

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Standing rules for every agent (human or AI) working in this repository. They apply to every task of the jeeves-server 3.16.0 release (branch `feature/3-16-0`, one PR) and stay until replaced. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup and conventions; these rules sit on top of it.
+Standing rules for every agent (human or AI) working in this repository. They apply to every task of the jeeves-server 3.17.0 release (Version A: service 3.17.0, plugin 0.17.0, core 0.6.0, SDK 0.3.0; branch `feature/3-17-0`, one PR) and stay until replaced. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup and conventions; these rules sit on top of it.
 
 ## Source of truth
 
@@ -34,7 +34,8 @@ npm run docs        # repo root only
 
 ## Wire baseline
 
-- `packages/service/src/test/wire/wire-baseline.json` records what the branch base (3.15.0 plus #310, #312, #313) sends for every route. **Never edit it.** A reply that changes is either listed in `packages/service/src/test/wire/departures.ts` (with what the base sent and the decision that allows it) or a regression to fix.
+- `packages/service/src/test/wire/wire-baseline.json` records what the branch base (`main` at `5d4bed4`, service 3.16.1) sends for every route, re-recorded in T1 before any other change. **Never edit it after T1.** A reply that changes is either listed in `packages/service/src/test/wire/departures*.ts` (with what the base sent and the decision that allows it) or a regression to fix.
+- Every departure is also named in `packages/service/guides/migrating-to-3.17.md`; a test enforces it. Version A is additive (Decision 49): the only allowed departures are the rendering changes of the content-safety work (the Decision 45 exception), fixes that turn a plainly wrong result into an error, and the other reply changes the spec's Non-breaking table approves (Decision 70): the corrected capability lists (`/status` export lists and link-info's `tar`, #283 and #294), block edits that keep line endings and count only rendered checkboxes (#286), links in a document under a plain share that keep its key (#299), the OAuth callback page titled with the server's branding name (#294), and `authStatus`'s `isAdmin` (#298, Decision 74).
 
 ## Docs
 
@@ -44,6 +45,6 @@ npm run docs        # repo root only
 ## Git and PRs
 
 - Conventional Commits. Commit in logical steps and **push after every commit**.
-- Immediately before **every** push: `gh pr list --head feature/3-16-0 --repo karmaniverous/jeeves-server --state all --json number,state`. Push only if there is no PR or the newest one is `OPEN`; if it is `MERGED` or `CLOSED`, stop and report.
+- Immediately before **every** push: `gh pr list --head feature/3-17-0 --repo karmaniverous/jeeves-server --state all --json number,state`. Push only if there is no PR or the newest one is `OPEN`; if it is `MERGED` or `CLOSED`, stop and report.
 - **No version bumps**: never change a package's `version` or the ranges between workspace packages, and never change release configuration beyond what the task asks. Releases, merges, tags and publishing are the owner's.
 - GitHub writes use the bot identity only (`gh api user --jq .login` before any write).

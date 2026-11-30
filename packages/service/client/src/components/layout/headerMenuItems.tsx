@@ -1,7 +1,14 @@
 /**
  * The header controls the account menu shows once the header is too narrow for them, in left-to-right header order, each with the breakpoint below which it moves into the menu.
  */
-import { Activity, BookOpen, KeyRound, Moon, Sun } from 'lucide-react';
+import {
+  Activity,
+  BookOpen,
+  HeartPulse,
+  KeyRound,
+  Moon,
+  Sun,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import type { CollapsedItem } from '@/components/AccountMenu';
@@ -13,6 +20,8 @@ const menuItemClass =
 /** What the menu items depend on (the header's props). */
 interface HeaderMenuOptions {
   isInsider: boolean;
+  /** An insider with no scopes: shows System status (Decision 76). */
+  isAdmin?: boolean;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
   keyAge?: string | null;
@@ -30,6 +39,7 @@ interface HeaderMenuOptions {
  */
 export function headerMenuItems({
   isInsider,
+  isAdmin = false,
   theme,
   onToggleTheme,
   keyAge,
@@ -78,6 +88,19 @@ export function headerMenuItems({
         <Link to="/runner" className={menuItemClass}>
           <Activity className="h-4 w-4 shrink-0" />
           Runner
+        </Link>
+      ),
+    });
+  }
+
+  // System status (admins) - hidden below md (768px), Decision 76
+  if (isAdmin) {
+    collapsedItems.push({
+      breakpoint: 'md',
+      node: (
+        <Link to="/system" className={menuItemClass}>
+          <HeartPulse className="h-4 w-4 shrink-0" />
+          System status
         </Link>
       ),
     });

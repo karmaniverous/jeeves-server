@@ -22,7 +22,7 @@ import {
   watcherAnswered,
   watcherClient,
 } from '../../services/watcher.js';
-import { fsPathToUrl, getRoots, urlPathToFs } from '../../util/platform.js';
+import { getRoots, rootUrlOf, urlPathToFs } from '../../util/platform.js';
 import { requireInsider } from './scopeGuard.js';
 
 /** The facets manifest, as the watcher sends it. */
@@ -130,8 +130,10 @@ export function createSearchHandlers(): HandlersFor<'search' | 'searchFacets'> {
         const fp = r.payload.file_path;
         if (!fp) continue;
 
-        const urlPath = fsPathToUrl(fp, roots);
-        // fsPathToUrl returns "/drive/path"; strip leading slash for browsePath
+        // A hit under no root has no URL: its raw path could read as
+        // another root's id, so it is never shown.
+        const urlPath = rootUrlOf(fp, roots);
+        if (urlPath === null) continue;
         const browsePath = urlPath.replace(/^\//, '');
 
         // Check insider scope

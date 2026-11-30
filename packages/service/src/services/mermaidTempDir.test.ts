@@ -23,6 +23,7 @@ vi.mock('../config/index.js', () => ({
   getConfig: () => ({ chromePath: process.execPath, roots: {} }),
 }));
 vi.mock('./diagramCache.js', () => ({
+  diagramKey: () => 'key',
   getCachedDiagramBuffer: () => null,
   cacheDiagramBuffer: vi.fn(),
 }));

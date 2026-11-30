@@ -24,10 +24,10 @@ Operate and interact with a jeeves-server 3.16 deployment through the plugin's t
 | `server_export` | **Download URL** (not bytes) in a format the server lists for the path (`server_link_info` `exportLinks`): `pdf`/`docx` (Markdown, and documents the watcher renders as Markdown, e.g. JSON), `zip`/`tar` (directories), `svg`/`png`/`pdf` (Mermaid), `svg`/`png` (PlantUML, plus `pdf` when a PlantUML jar is configured). No formats for a non-Markdown file: the watcher doesn't render it as Markdown, or is unreachable. Unkeyed (insider browser session) or `share: { expiryDays? }` for a URL anyone can open (files only: `share` with `zip`/`tar` is an error, archives are insider-only) |
 | `server_export_cache_clear` | Clear cached exports and diagrams of a file or a directory tree |
 | `server_file_write` | Overwrite an existing file (insider) |
-| `server_file_mutate` | `.md` edits: `edit-block`, `delete-block`, `insert-block`, `edit-cell`, `toggle-checkbox` (insider) |
+| `server_file_mutate` | `.md` edits: `edit-block`, `delete-block`, `insert-block`, `edit-cell`, `toggle-checkbox` (insider). Pass `expected` (the addressed lines as you read them) to get 409 `SERVER_CONFLICT` instead of overwriting a file that changed; line endings are kept |
 | `server_auth_status` | Who the server thinks is calling (sent without a key) |
 | `server_event_status` | Event schemas and recent event log entries (`limit`, default 20) |
-| `oauth_authorize` / `oauth_status` / `oauth_token` | OAuth2 credentials: start authorization, check, get a (refreshed) access token |
+| `oauth_authorize` / `oauth_status` / `oauth_token` | OAuth2 credentials: start authorization, check, get a (refreshed) access token. `oauth_token` `refresh: true` forces a refresh (after the provider answered 401); its `extra` holds the provider's other token fields (Salesforce `instance_url`) |
 
 No tool returns a URL carrying the plugin key. `server_rotate_key` no longer exists (machine keys can't rotate). URLs are rewritten to the server's `publicUrl` (read from `{configRoot}/jeeves-server/config.json` or `JEEVES_SERVER_PUBLIC_URL`; it is not a plugin setting).
 
@@ -82,7 +82,7 @@ Other codes (`SERVER_MACHINE_KEY_NOT_ROTATABLE`, `SERVER_SIGN_IN_REJECTED`, `SER
 
 ## Event gateway
 
-`POST /event?k=<key>` with a JSON **object** (anything else is `400 FST_ERR_VALIDATION`). The first configured event whose JSON Schema matches wins; an optional JsonMap transform reshapes it; it is queued in `logs/event-queue.jsonl` and run by up to `eventQueueConcurrency` commands at a time. Delivery is at least once (make commands idempotent); timed-out commands are killed with their process tree. `server_status` shows queue progress in `health.eventQueue` (`offset`, `size`, `pendingBytes`, `parseErrors`, `lastCursorReset`, `lastRewind`); `server_event_status` shows schemas and the log (`queue_parse_error`, `queue_cursor_reset`, `queue_rewound` mark queue incidents; unmatched bodies are kept up to 256 KiB, `truncated` marks cut ones).
+`POST /event?k=<key>` (a machine key's event key, or one an admin copied from the web UI's **Copy Event Link**, which expires per its `exp` and dies when that admin rotates their key) with a JSON **object** (anything else is `400 FST_ERR_VALIDATION`). The first configured event whose JSON Schema matches wins; an optional JsonMap transform reshapes it; it is queued in `logs/event-queue.jsonl` and run by up to `eventQueueConcurrency` commands at a time. Delivery is at least once (make commands idempotent); timed-out commands are killed with their process tree. `server_status` shows queue progress in `health.eventQueue` (`offset`, `size`, `pendingBytes`, `parseErrors`, `lastCursorReset`, `lastRewind`); `server_event_status` shows schemas and the log (`queue_parse_error`, `queue_cursor_reset`, `queue_rewound` mark queue incidents; unmatched bodies are kept up to 256 KiB, `truncated` marks cut ones).
 
 ## Configuration notes
 

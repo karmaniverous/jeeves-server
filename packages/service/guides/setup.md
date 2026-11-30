@@ -15,7 +15,7 @@ title: 'Setup & Configuration'
 npm install -g @karmaniverous/jeeves-server
 ```
 
-The `postinstall` script automatically downloads the PlantUML jar for local diagram rendering.
+The `postinstall` script automatically downloads PlantUML's PDF-enabled jar (`plantuml-pdf-<version>.jar`) for local diagram rendering.
 
 ## Configuration
 
@@ -197,7 +197,7 @@ jeeves-server config '$.auth.modes'         # Nested query
 }
 ```
 
-On Windows, `roots` is ignored. On Linux, if omitted, it defaults to `{ "root": "/" }`.
+On Windows, `roots` is ignored. On Linux, if omitted, it defaults to `{ "root": "/" }`. Every root keeps its id in URLs, the default one too: `/home/me/a.md` is `/browse/root/home/me/a.md`. Paths written in Markdown documents become links only when they exist under a root, mapped the same way (with the example above, `/opt/projects/x.md` links to `/browse/projects/x.md`).
 
 ### Config persistence
 
@@ -559,9 +559,10 @@ jeeves:
 | `printStyles` | object | `{}` | Named PDF print styles ([Print Styles](#print-styles)) |
 | `publicUrl` | string | — | Public base URL (e.g. `https://docs.example.com`). Origin for login links, share-for links, OAuth redirects and the cookie `secure` flag; API responses include full public URLs. **Required** with email, Google or OAuth login unless `trustProxyHeaders` is `true`. |
 | `trustProxyHeaders` | boolean | `false` | Derive the public origin from forwarding/`Host` headers when `publicUrl` is unset. Only behind a proxy that sets those headers. |
+| `watcherApiKey` | string | — | The key jeeves-watcher requires (its `api.apiKey`), sent as a bearer token on render, search and facets calls. Use `${VAR}` to keep it out of the file; `GET /config` shows `[REDACTED]`. |
 | `eventQueue` | string | `{installDir}/logs/event-queue.jsonl` | Absolute path to the durable event queue file. Cursor file is `eventQueue + '.cursor'`. |
 | `eventQueueConcurrency` | number | `3` | Maximum concurrent event queue entries per batch. |
 | `outsiderPolicy` | scopes | — | Global outsider sharing constraints |
-| `oauth` | object | — | OAuth2 credential management (credential directory and named providers) |
+| `oauth` | object | — | OAuth2 credential management (credential directory and named providers). A provider may set `defaultExpiresIn` (seconds): the lifetime of a token whose response has no `expires_in` (Salesforce), so it is refreshed in time |
 | `go` | object | — | Shortlink redirects (`GET /go/:slug` → target URL) |
-| `mermaidCliPath` | string | — | **Deprecated.** Mermaid is now bundled. |
+| `mermaidCliPath` | string | — | **Deprecated.** Mermaid is bundled; the property is ignored, and the server logs a warning at start-up. |

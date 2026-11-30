@@ -115,16 +115,18 @@ async function run(
  * Read a config patch from `file`, else from stdin (empty input = `{}`).
  *
  * @param file - Patch file, if given.
+ * @param stdin - Where to read when there is no file (default `process.stdin`).
  * @returns The patch.
  * @throws With a one-line message when the input isn't a JSON object.
  */
 export async function readPatch(
   file?: string,
+  stdin: AsyncIterable<unknown> = process.stdin,
 ): Promise<Record<string, unknown>> {
   let input: string;
   if (file === undefined) {
     const chunks: Buffer[] = [];
-    for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
+    for await (const chunk of stdin) chunks.push(chunk as Buffer);
     input = Buffer.concat(chunks).toString('utf8');
   } else input = readFileSync(file, 'utf8');
   if (input.trim() === '') return {};

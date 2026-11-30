@@ -28,6 +28,8 @@ export {
   okResponseSchema,
 } from './contentSchemas.js';
 export {
+  eventLinkBodySchema,
+  eventLinkResponseSchema,
   eventLogEntrySchema,
   receiveEventResponseSchema,
 } from './eventEntries.js';
@@ -42,6 +44,7 @@ export {
   oauthStartBodySchema,
   oauthStartResponseSchema,
   oauthStatusResponseSchema,
+  oauthTokenQuerySchema,
   oauthTokenResponseSchema,
 } from './oauthEntries.js';
 export { shareQuerySchema } from './route.js';
@@ -68,6 +71,12 @@ export {
   serverHealthSchema,
   serviceProbeSchema,
 } from './statusSchemas.js';
+export {
+  componentStateSchema,
+  componentStatusSchema,
+  SYSTEM_COMPONENTS,
+  systemStatusResponseSchema,
+} from './systemEntries.js';
 export {
   authStatusQuerySchema,
   authStatusResponseSchema,

@@ -11,6 +11,7 @@ vi.mock('@karmaniverous/jeeves', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getServiceUrl: () => 'http://watcher:1936',
 }));
+vi.mock('../config/index.js', () => ({ getConfig: () => ({}) }));
 const render = vi.hoisted(() => vi.fn());
 const createWatcherClient = vi.hoisted(() => vi.fn(() => ({ render })));
 vi.mock('@karmaniverous/jeeves-watcher-sdk', async (importOriginal) => ({

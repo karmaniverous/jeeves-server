@@ -51,6 +51,7 @@ Navigation and content entries also accept a share link's query parameters: `k` 
 | [`rotateKey`](#rotatekey) | `POST` | `/api/rotate-key` | insider |
 | [`receiveEvent`](#receiveevent) | `POST` | `/event` | eventKey |
 | [`listEvents`](#listevents) | `GET` | `/api/events` | admin |
+| [`eventLink`](#eventlink) | `POST` | `/api/event-link` | admin |
 | [`oauthStart`](#oauthstart) | `POST` | `/api/oauth/start` | insider |
 | [`oauthStatus`](#oauthstatus) | `GET` | `/api/oauth/status` | insider |
 | [`oauthToken`](#oauthtoken) | `GET` | `/api/oauth/token` | insider |
@@ -61,6 +62,7 @@ Navigation and content entries also accept a share link's query parameters: `k` 
 | [`runnerEnableJob`](#runnerenablejob) | `PATCH` | `/api/runner/jobs/:id/enable` | insider |
 | [`runnerDisableJob`](#runnerdisablejob) | `PATCH` | `/api/runner/jobs/:id/disable` | insider |
 | [`runnerStatus`](#runnerstatus) | `GET` | `/api/runner/status` | insider |
+| [`systemStatus`](#systemstatus) | `GET` | `/api/system-status` | admin |
 
 ### status
 
@@ -155,6 +157,7 @@ Check current authentication status. Returns whether authenticated, email, insid
 | `email` | `string` (optional) |  |
 | `picture` | `string` (optional) |  |
 | `isInsider` | `boolean` |  |
+| `isAdmin` | `boolean` (optional) |  |
 | `keyCreatedAt` | `string \| null` (optional) |  |
 | `searchEnabled` | `boolean` (optional) |  |
 
@@ -357,6 +360,7 @@ Apply a structured mutation to a .md file. Insider-only. Supports: edit-block, d
 | `context` | body | `string` (optional) | Optional context for insert-block (e.g. "table-row") |
 | `line` | body | `integer` (optional) | Line number (1-based) for edit-cell |
 | `col` | body | `integer` (optional) | Column index (0-based) for edit-cell |
+| `expected` | body | `string` (optional) | Text of the addressed lines as last read (edit-block, delete-block: startLine..endLine; insert-block: atLine; edit-cell: line); if the file changed there, 409 SERVER_CONFLICT and nothing is written |
 | `index` | body | `integer` (optional) | Checkbox index (0-based) for toggle-checkbox |
 | `checked` | body | `boolean` (optional) | Desired checked state for toggle-checkbox |
 
@@ -437,7 +441,7 @@ Export a Mermaid diagram file as SVG, PNG or PDF.
 | Field | In | Type | Description |
 | --- | --- | --- | --- |
 | `*` | path | `string` | Browse path (e.g. "<drive>/path/to/file.md") |
-| `format` | query | `string` (optional) | svg (default), png or pdf. |
+| `format` | query | `string` (optional) | svg (default), png or pdf; any other format answers 400 SERVER_EXPORT_UNSUPPORTED. |
 
 Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see [Share credentials](#share-credentials).
 
@@ -447,7 +451,7 @@ Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see
 
 `GET /api/plantuml-export/*`
 
-Export a PlantUML diagram file in one of the formats the configured renderers support (SVG, PNG, PDF, EPS).
+Export a PlantUML diagram file as SVG or PNG, or with a local PlantUML jar also PDF or EPS.
 
 **Access:** `content`: an identity, or a share credential for the path; the path itself must be in scope.
 
@@ -456,7 +460,7 @@ Export a PlantUML diagram file in one of the formats the configured renderers su
 | Field | In | Type | Description |
 | --- | --- | --- | --- |
 | `*` | path | `string` | Browse path (e.g. "<drive>/path/to/file.md") |
-| `format` | query | `string` (optional) | svg (default), or another format the renderers support (png, pdf, eps). |
+| `format` | query | `string` (optional) | svg (default) or png; pdf and eps too with a local PlantUML jar. A format this host cannot produce answers 400 SERVER_EXPORT_UNSUPPORTED; linkInfo lists the formats it can. |
 
 Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see [Share credentials](#share-credentials).
 
@@ -695,6 +699,27 @@ Recent event log entries, newest last (insiders with no scopes configured; limit
 
 **Response:** `object[]` (JSON).
 
+### eventLink
+
+`POST /api/event-link`
+
+Sign an event gateway webhook URL (/event?k=...) with the calling admin's own key, optionally expiring. Rotating that key invalidates it. Insiders with no scopes configured.
+
+**Access:** `admin`: an identity with no scopes configured (an unscoped insider session or machine key).
+
+**Request:**
+
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `expiry` | body | `string` (optional) | Expiry (Unix milliseconds); omit for no expiry. |
+
+**Response** (JSON):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `url` | `string` |  |
+| `exp` | `string \| null` |  |
+
 ### oauthStart
 
 `POST /api/oauth/start`
@@ -752,7 +777,7 @@ Check whether valid OAuth2 credentials exist for a provider/account.
 
 `GET /api/oauth/token`
 
-Get a valid access token for a provider/account, refreshing it when expired.
+Get a valid access token for a provider/account, refreshing it when expired (or when refresh=true), with the provider's extra token fields.
 
 **Access:** `insider`: an identity (session or insider/machine key); every path the request addresses must be in its scopes; never a machine key with scopes.
 
@@ -762,6 +787,7 @@ Get a valid access token for a provider/account, refreshing it when expired.
 | --- | --- | --- | --- |
 | `provider` | query | `string` | Provider name. |
 | `account` | query | `string` | Account name. |
+| `refresh` | query | `"0" \| "1" \| "true" \| "false"` (optional) | true (or 1) to refresh now, expired or not, e.g. after the provider answered 401; needs a stored refresh token. false (or 0), or leaving it out, refreshes only an expired token |
 
 **Response** (JSON):
 
@@ -770,6 +796,7 @@ Get a valid access token for a provider/account, refreshing it when expired.
 | `access_token` | `string` |  |
 | `token_type` | `string` |  |
 | `expires_in_seconds` | `number \| null` |  |
+| `extra` | `object` (optional) | The provider's other token-response fields (e.g. Salesforce instance_url), when it sent any |
 
 ### runnerListJobs
 
@@ -871,3 +898,18 @@ jeeves-runner status (runner GET /status).
 **Access:** `insider`: an identity (session or insider/machine key); every path the request addresses must be in its scopes; never a machine key with scopes.
 
 **Response:** `unknown` (JSON).
+
+### systemStatus
+
+`GET /api/system-status`
+
+The health of every part of this Jeeves instance (server, watcher, Qdrant, runner, meta, OpenClaw gateway): state, version and problems. Insiders with no scopes configured.
+
+**Access:** `admin`: an identity with no scopes configured (an unscoped insider session or machine key).
+
+**Response** (JSON):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `checkedAt` | `string` |  |
+| `components` | `object[]` |  |

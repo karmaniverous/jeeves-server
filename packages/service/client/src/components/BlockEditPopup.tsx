@@ -4,6 +4,7 @@
 import { lazy, Suspense, useCallback } from 'react';
 import { Loader2 } from 'lucide-react';
 
+import { expectedFor } from '@/components/blockHoverDom';
 import { errorMessage } from '@/lib/serverErrors';
 import { server } from '@/lib/server';
 import { useUndo } from '@/lib/useUndo';
@@ -67,6 +68,7 @@ export function BlockEditPopup({
             startLine: mode.startLine,
             endLine: mode.endLine,
             content: content + '\n',
+            expected: expectedFor(mode, fileContent),
           });
         } else if (mode.kind === 'insert-block') {
           await server.fileMutate({
@@ -76,6 +78,7 @@ export function BlockEditPopup({
             position: mode.position,
             content: content + '\n',
             ...(mode.context ? { context: mode.context } : {}),
+            expected: expectedFor(mode, fileContent),
           });
         } else if (mode.kind === 'edit-cell') {
           await server.fileMutate({
@@ -84,6 +87,7 @@ export function BlockEditPopup({
             line: mode.line,
             col: mode.col,
             content,
+            expected: expectedFor(mode, fileContent),
           });
         }
         pushUndo(reqPath, fileContent);

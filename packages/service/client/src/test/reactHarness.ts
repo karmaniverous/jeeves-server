@@ -25,6 +25,12 @@ import { createRoot } from 'react-dom/client';
 export { createElement };
 
 /**
+ * React Router's `MemoryRouter`, for components that read the location,
+ * re-exported for the same reason as {@link createElement}.
+ */
+export { MemoryRouter } from 'react-router-dom';
+
+/**
  * Run `fn` inside `act`, then let queued promises and timers settle,
  * waiting `ms` milliseconds more (e.g. for a debounce to elapse).
  */

@@ -74,6 +74,29 @@ describe('deprecated config property migration', () => {
     }
   });
 
+  it('strips mermaidCliPath with a warning that gives its own reason (#294)', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const configPath = writeConfig(tmpDir, {
+        ...VALID_CONFIG,
+        mermaidCliPath: '/usr/bin/mmdc',
+      });
+      const config = loadConfig(configPath) as unknown as Record<
+        string,
+        unknown
+      >;
+
+      expect(config['mermaidCliPath']).toBeUndefined();
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+      const message = String(warnSpy.mock.calls[0]?.[0]);
+      expect(message).toContain('"mermaidCliPath"');
+      expect(message).toContain('Mermaid is bundled');
+      expect(message).not.toContain('Companion service');
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
+
   it('strips deprecated properties from the resulting RuntimeConfig', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {

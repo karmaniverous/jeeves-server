@@ -43,7 +43,7 @@ export const publicContentHandlers: HandlersFor<'publicContent'> = {
     }
 
     const { html, headings } = parseMarkdown(markdown, {
-      linkWindowsPaths: false,
+      contextDir: path.dirname(filePath),
     });
 
     // Return FileContent-shaped response so the SPA can reuse

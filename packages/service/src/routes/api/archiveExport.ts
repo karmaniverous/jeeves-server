@@ -15,15 +15,16 @@ import { ArchiveTooLarge, InsiderRequired } from '../../api/errors.js';
 import { ok } from '../../api/handlerTypes.js';
 import { scopedEntryFilter } from '../../auth/scopeAccess.js';
 import { getConfig } from '../../config/index.js';
+import { ARCHIVE_FORMATS } from '../../services/exportFormats.js';
 import { attachmentDisposition } from '../../util/contentDisposition.js';
 import { getDirSize } from '../../util/platform.js';
 
 /** Supported directory archive formats. */
-export type ArchiveFormat = 'zip' | 'tar';
+export type ArchiveFormat = (typeof ARCHIVE_FORMATS)[number];
 
 /** True when `format` is a supported directory archive format. */
 export function isArchiveFormat(format: string): format is ArchiveFormat {
-  return format === 'zip' || format === 'tar';
+  return (ARCHIVE_FORMATS as readonly string[]).includes(format);
 }
 
 /**

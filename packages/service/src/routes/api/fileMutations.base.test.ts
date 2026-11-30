@@ -33,7 +33,7 @@ describe('fileMutationHandlers.fileMutate', () => {
 
   // ── CRLF handling ──
 
-  it('normalizes CRLF line endings to LF on edit', async () => {
+  it('keeps CRLF line endings on edit (#286)', async () => {
     fs.writeFileSync(testFile, '# Title\r\nParagraph\r\nEnd\r\n');
     const handler = await setupRoute();
     const reply = createReply();
@@ -54,9 +54,8 @@ describe('fileMutationHandlers.fileMutate', () => {
 
     expect(reply.sentData).toHaveProperty('ok', true);
     const result = fs.readFileSync(testFile, 'utf8');
-    // File should be written with LF only, no \r remaining
-    expect(result).not.toContain('\r');
-    expect(result).toBe('# Title\nUpdated\nEnd\n');
+    // Every line keeps its CRLF, the new one included (#286)
+    expect(result).toBe('# Title\r\nUpdated\r\nEnd\r\n');
   });
 
   // ── Auth & Validation ──

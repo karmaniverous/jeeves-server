@@ -3,9 +3,11 @@
  * Wire compatibility: every scenario's reply from the current code must match
  * what the branch base sent (`wire-baseline.json`, recorded by
  * `npm run wire:capture`), unless `departures.ts` lists it with the decision
- * that allows the change. Never edit the baseline to make this pass.
+ * that allows the change and pins the new reply by hash. Never edit the
+ * baseline to make this pass.
  */
 
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -63,6 +65,9 @@ describe('wire baseline', () => {
         ? (JSON.parse(record.body) as { code?: unknown }).code
         : undefined;
       expect(code).toBe(departure.code);
+      expect(
+        createHash('sha256').update(JSON.stringify(record)).digest('hex'),
+      ).toBe(departure.recordSha256);
     },
   );
 });

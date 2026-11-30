@@ -39,14 +39,6 @@ export {
   themeOverridesSchema,
 } from './configFeatureSchemas.js';
 
-/** Config properties deprecated in v3.6.0 (now resolved via core services). */
-export const DEPRECATED_CONFIG_PROPS = [
-  'host',
-  'runnerUrl',
-  'watcherUrl',
-  'metaUrl',
-] as const;
-
 /** Top-level Jeeves Server configuration */
 export const jeevesConfigSchema = z
   .object({
@@ -69,11 +61,10 @@ export const jeevesConfigSchema = z
      * Default: \{ root: '/' \}
      */
     roots: z.record(z.string(), z.string()).optional(),
-    /** @deprecated Mermaid is now bundled. This field is ignored but kept for backward compatibility. */
-    mermaidCliPath: z.string().optional(),
     /**
      * PlantUML rendering configuration.
      * - jarPath: local PlantUML jar (requires Java). Tried first — supports !include.
+     *   PDF needs the PDF-enabled build (plantuml-pdf-<version>.jar, #328).
      * - servers: fallback PlantUML server URLs, tried in order.
      *   The public community server (https://www.plantuml.com/plantuml) is always
      *   appended as the last resort unless explicitly listed.
@@ -128,7 +119,7 @@ export const jeevesConfigSchema = z
           .string()
           .min(1)
           .refine((v) => v.startsWith('/') || /^[a-z]+:\/\//i.test(v), {
-            message:
+            error:
               'Target must be a relative path starting with / or an absolute URL',
           }),
       )
@@ -139,7 +130,13 @@ export const jeevesConfigSchema = z
     eventQueue: absolutePathSchema('eventQueue').optional(),
     /** Maximum number of event queue entries processed concurrently. Defaults to 3. */
     eventQueueConcurrency: z.number().int().positive().default(3),
-    /** Public base URL (e.g. https://jeeves.johngalt.id). When set, API responses include full public URLs. */
+    /**
+     * Public base URL (e.g. https://jeeves.johngalt.id): the server's public
+     * origin. Magic links, OAuth redirect URIs, absolute `shareFor` links,
+     * the session cookie's `Secure` flag and `resolvePath`'s `publicUrl`
+     * use it; other responses carry relative URLs. Required for Google,
+     * email or OAuth sign-in unless `trustProxyHeaders` is set.
+     */
     publicUrl: z.url().optional(),
     /**
      * Trust `X-Forwarded-Proto` / `X-Forwarded-Host` / `Host` to build the
@@ -147,6 +144,12 @@ export const jeevesConfigSchema = z
      * that sets or strips these headers itself. Default: false.
      */
     trustProxyHeaders: z.boolean().default(false),
+    /**
+     * The key jeeves-watcher requires (its `api.apiKey`), sent as a bearer
+     * token on render, search and facets calls. Omit when the watcher
+     * requires none. Redacted by `GET /config`.
+     */
+    watcherApiKey: z.string().min(1).optional(),
   })
   .superRefine((config, ctx) => {
     // Google auth mode requires google config + sessionSecret

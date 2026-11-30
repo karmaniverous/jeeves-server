@@ -138,10 +138,13 @@ describe('catalog response schemas against the wire baseline', () => {
       .filter((e) => !('contentType' in e) && !covered.has(e.name))
       .map((e) => e.name);
     // No success recorded: watcher and runner are unreachable in the wire
-    // app, and no scenario signs an outsider share by URL key alone.
+    // app, and no scenario signs an outsider share by URL key alone;
+    // eventLink and systemStatus are new in 3.17 (Decisions 74, 76), so
+    // 3.16.1 recorded none.
     expect(uncovered).toEqual([
       'search',
       'searchFacets',
+      'eventLink',
       'runnerListJobs',
       'runnerGetJob',
       'runnerListRuns',
@@ -149,6 +152,7 @@ describe('catalog response schemas against the wire baseline', () => {
       'runnerEnableJob',
       'runnerDisableJob',
       'runnerStatus',
+      'systemStatus',
     ]);
   });
 

@@ -97,4 +97,29 @@ describe('oauth_status and oauth_token', () => {
     expect(query.get('account')).toBe('a');
     expect(query.get('k')).toBe(PLUGIN_KEY);
   });
+
+  it.each([
+    [true, 'true'],
+    [false, null],
+    [undefined, null],
+  ])(
+    'oauth_token with refresh %s sends refresh=%s (#275)',
+    async (refresh, sent) => {
+      const requests = fakeServer({
+        'GET /api/oauth/token': {
+          body: {
+            access_token: 't',
+            token_type: 'Bearer',
+            expires_in_seconds: 1,
+          },
+        },
+      });
+      await runTool(pluginTools(), 'oauth_token', {
+        provider: 'google',
+        account: 'a',
+        refresh,
+      });
+      expect(requests[0]?.url.searchParams.get('refresh')).toBe(sent);
+    },
+  );
 });

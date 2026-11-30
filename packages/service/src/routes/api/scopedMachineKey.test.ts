@@ -29,7 +29,7 @@ vi.mock('../../util/platform.js', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getRoots: () => [],
   // The watcher reports these already as URL paths in this test.
-  fsPathToUrl: (fsPath: string) => fsPath,
+  rootUrlOf: (fsPath: string) => fsPath,
 }));
 
 const { addAccessHook } = await import('../../api/accessHook.js');

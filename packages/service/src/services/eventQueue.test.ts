@@ -133,6 +133,8 @@ describe('isQueueEntry', () => {
     ['cmd', { ...entry, cmd: null }],
     ['body', { ...entry, body: null }],
     ['body type', { ...entry, body: 'x' }],
+    // POST /event accepts objects only (Decision 14, T5).
+    ['body array', { ...entry, body: [{}] }],
     ['timeoutMs', { ...entry, timeoutMs: '1' }],
   ])('rejects a bad %s', (_field, value) => {
     expect(isQueueEntry(value)).toBe(false);

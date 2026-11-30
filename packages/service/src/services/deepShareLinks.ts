@@ -100,13 +100,13 @@ export function computeEntryLink(
 }
 
 /** Hrefs left as written: external, protocol-relative, anchors, data, mail. */
-const UNTOUCHED_HREF = /^(?:https?:|\/\/|#|data:|mailto:)/;
+export const UNTOUCHED_HREF = /^(?:https?:|\/\/|#|data:|mailto:)/;
 
 /**
  * The target path of an internal link (before normalisation) and its
  * query and fragment as written.
  */
-function linkTarget(
+export function linkTarget(
   href: string,
   currentPath: string,
 ): { targetPath: string; suffix: string } {
@@ -253,16 +253,4 @@ export function authenticateRawUrl(
     ? deepShareQuery(computeDeepShareKey(seed, rawPath, deepParams), deepParams)
     : pathKeyQuery(computePathKey(seed, rawPath));
   return withCredentialQuery(rawUrl, query);
-}
-
-/**
- * Convenience wrapper: load HTML, authenticate embedded images with simple
- * path keys (no deep share params), and return the updated HTML string.
- *
- * Route handlers can call this directly without importing cheerio.
- */
-export function rewriteSimpleImageAuth(html: string, seed: string): string {
-  const $ = cheerio.load(html, null, false);
-  rewriteImageAuth($, seed);
-  return $.html();
 }

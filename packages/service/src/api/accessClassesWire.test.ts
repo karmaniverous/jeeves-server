@@ -112,7 +112,9 @@ const MATRIX: [string, WireCred | undefined, Record<AccessClass, Outcome>][] = [
     all(E401, { public: 'ok', eventKey: 'ok' }),
   ],
   [
-    'share key for /event by an insider',
+    // An insider's event links are signed with a seed derived for them
+    // (Decision 74), so a share of `/event` is never an event key.
+    'share key for /event by an unscoped insider',
     { share: 'path', path: '/event' },
     all(E401, { public: 'ok' }),
   ],

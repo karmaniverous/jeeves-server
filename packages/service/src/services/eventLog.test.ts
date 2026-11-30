@@ -1,144 +1,110 @@
+// @vitest-environment node
 /**
- * Event log service tests
+ * The event log (#294): each event is one appended line, not a rewrite of
+ * the log; old entries are purged at most once an hour; a torn last line
+ * doesn't swallow the next entry; readers skip malformed lines.
  */
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { EventLogEntry } from '../config/types.js';
-import { nowIso } from '../util/formatters.js';
+import type * as AtomicWrite from '../util/atomicWrite.js';
 
-// Test helper functions (isolated from config system)
-function parseJsonl(filePath: string): EventLogEntry[] {
-  if (!fs.existsSync(filePath)) return [];
+const config = vi.hoisted(() => ({
+  eventLogPath: '',
+  eventLogPurgeMs: 86_400_000,
+}));
+vi.mock('../config/index.js', () => ({ getConfig: () => config }));
 
-  const content = fs.readFileSync(filePath, 'utf8');
-  return content
-    .split('\n')
-    .filter((line) => line.trim())
-    .map((line) => JSON.parse(line) as EventLogEntry);
-}
+const atomic = vi.hoisted(() => ({ writes: 0 }));
+vi.mock('../util/atomicWrite.js', async (importOriginal) => {
+  const real = await importOriginal<typeof AtomicWrite>();
+  return {
+    ...real,
+    writeFileAtomic: (...args: Parameters<typeof real.writeFileAtomic>) => {
+      atomic.writes++;
+      real.writeFileAtomic(...args);
+    },
+  };
+});
 
-function writeJsonl(filePath: string, entries: EventLogEntry[]): void {
-  const content = entries.map((entry) => JSON.stringify(entry)).join('\n');
-  fs.writeFileSync(filePath, content + '\n', 'utf8');
-}
+const { getRecentEvents, logEvent, PURGE_INTERVAL_MS } =
+  await import('./eventLog.js');
 
-function purgeOldEntries(
-  entries: EventLogEntry[],
-  retentionMs: number,
-): EventLogEntry[] {
-  const cutoff = new Date(Date.now() - retentionMs);
-  return entries.filter((entry) => new Date(entry.ts) >= cutoff);
-}
+let dir: string;
+let now = 1_800_000_000_000;
 
-describe('eventLog', () => {
-  it('should parse JSONL entries correctly', () => {
-    const entry1: EventLogEntry = {
-      ts: nowIso(),
-      event: 'test-event',
-      matched: true,
-      exitCode: 0,
-      durationMs: 123,
-    };
-    const entry2: EventLogEntry = {
-      ts: nowIso(),
-      event: null,
-      matched: false,
-      bodyPreview: '{"type":"unknown"}',
-    };
+beforeEach(() => {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'event-log-'));
+  // A new path per test, so each starts unpurged.
+  config.eventLogPath = path.join(dir, `log-${String(now)}.jsonl`);
+  vi.useFakeTimers({ now, toFake: ['Date'] });
+  atomic.writes = 0;
+});
 
-    const tempFile = path.join(process.cwd(), 'test-temp-log.jsonl');
-    writeJsonl(tempFile, [entry1, entry2]);
+afterEach(() => {
+  vi.useRealTimers();
+  fs.rmSync(dir, { recursive: true, force: true });
+  now += 10 * PURGE_INTERVAL_MS;
+});
 
-    const parsed = parseJsonl(tempFile);
+const read = () => fs.readFileSync(config.eventLogPath, 'utf8');
+const entry = (ts: number, event: string) =>
+  JSON.stringify({ ts: new Date(ts).toISOString(), event, matched: true });
 
-    expect(parsed).toHaveLength(2);
-    expect(parsed[0].event).toBe('test-event');
-    expect(parsed[0].matched).toBe(true);
-    expect(parsed[1].event).toBeNull();
-    expect(parsed[1].matched).toBe(false);
-
-    // Cleanup
-    fs.unlinkSync(tempFile);
+describe('logEvent (#294)', () => {
+  it('appends one line per event and reads them newest first', () => {
+    logEvent({ event: 'a', matched: true });
+    logEvent({ event: 'b', matched: false });
+    expect(read().split('\n')).toHaveLength(3);
+    expect(getRecentEvents(10).map((e) => e.event)).toEqual(['b', 'a']);
+    expect(getRecentEvents(1).map((e) => e.event)).toEqual(['b']);
   });
 
-  it('should purge entries older than retention period', () => {
-    const now = Date.now();
-    const retentionMs = 86400000; // 1 day
-
-    const oldEntry: EventLogEntry = {
-      ts: new Date(now - 2 * retentionMs).toISOString(),
-      event: 'old-event',
-      matched: true,
-      exitCode: 0,
-      durationMs: 100,
-    };
-
-    const recentEntry: EventLogEntry = {
-      ts: new Date(now - 0.5 * retentionMs).toISOString(),
-      event: 'recent-event',
-      matched: true,
-      exitCode: 0,
-      durationMs: 200,
-    };
-
-    const currentEntry: EventLogEntry = {
-      ts: new Date(now).toISOString(),
-      event: 'current-event',
-      matched: true,
-      exitCode: 0,
-      durationMs: 300,
-    };
-
-    const purged = purgeOldEntries(
-      [oldEntry, recentEntry, currentEntry],
-      retentionMs,
-    );
-
-    expect(purged).toHaveLength(2);
-    expect(purged[0].event).toBe('recent-event');
-    expect(purged[1].event).toBe('current-event');
+  it('leaves the lines already written as they were', () => {
+    const before = `${entry(now, 'kept')}\n`;
+    fs.writeFileSync(config.eventLogPath, before);
+    logEvent({ event: 'a', matched: true });
+    logEvent({ event: 'b', matched: true });
+    expect(read().startsWith(before)).toBe(true);
+    // The first event purged (nothing to drop, so no rewrite); the second
+    // didn't purge at all.
+    expect(atomic.writes).toBe(0);
   });
 
-  it('should write JSONL with proper newline formatting', () => {
-    const entries: EventLogEntry[] = [
-      {
-        ts: nowIso(),
-        event: 'event1',
-        matched: true,
-        exitCode: 0,
-        durationMs: 100,
-      },
-      {
-        ts: nowIso(),
-        event: 'event2',
-        matched: true,
-        exitCode: 1,
-        durationMs: 200,
-      },
-    ];
+  it('purges old entries, then not again within the interval', () => {
+    const old = now - 2 * config.eventLogPurgeMs;
+    fs.writeFileSync(config.eventLogPath, `${entry(old, 'old')}\n`);
+    logEvent({ event: 'a', matched: true });
+    expect(getRecentEvents(10).map((e) => e.event)).toEqual(['a']);
+    expect(atomic.writes).toBe(1);
 
-    const tempFile = path.join(process.cwd(), 'test-temp-write.jsonl');
-    writeJsonl(tempFile, entries);
+    fs.appendFileSync(config.eventLogPath, `${entry(old, 'old2')}\n`);
+    vi.setSystemTime(now + PURGE_INTERVAL_MS - 1);
+    logEvent({ event: 'b', matched: true });
+    expect(getRecentEvents(10).map((e) => e.event)).toEqual(['b', 'old2', 'a']);
 
-    const content = fs.readFileSync(tempFile, 'utf8');
-    const lines = content.split('\n').filter((line) => line.trim());
-
-    expect(lines).toHaveLength(2);
-    expect((JSON.parse(lines[0]) as EventLogEntry).event).toBe('event1');
-    expect((JSON.parse(lines[1]) as EventLogEntry).event).toBe('event2');
-
-    // Cleanup
-    fs.unlinkSync(tempFile);
+    vi.setSystemTime(now + PURGE_INTERVAL_MS);
+    logEvent({ event: 'c', matched: true });
+    expect(getRecentEvents(10).map((e) => e.event)).toEqual(['c', 'b', 'a']);
   });
 
-  it('should handle empty log file', () => {
-    const tempFile = path.join(process.cwd(), 'test-temp-empty.jsonl');
-    const parsed = parseJsonl(tempFile);
+  it('closes a torn last line before appending', () => {
+    fs.writeFileSync(config.eventLogPath, `${entry(now, 'x')}\n{"ts":"torn`);
+    logEvent({ event: 'a', matched: true });
+    expect(getRecentEvents(10).map((e) => e.event)).toEqual(['a', 'x']);
+  });
 
-    expect(parsed).toHaveLength(0);
+  it('creates the log and its folder on the first event (fresh install)', () => {
+    config.eventLogPath = path.join(dir, 'logs', 'nested', 'event-log.jsonl');
+    logEvent({ event: 'a', matched: false });
+    expect(getRecentEvents(10).map((e) => e.event)).toEqual(['a']);
+  });
+
+  it('reads no events from a missing log', () => {
+    expect(getRecentEvents(5)).toEqual([]);
   });
 });

@@ -27,7 +27,7 @@ export const absolutePathSchema = (label: string) =>
   z
     .string()
     .min(1)
-    .refine(isAbsolutePath, { message: `${label} must be an absolute path` });
+    .refine(isAbsolutePath, { error: `${label} must be an absolute path` });
 
 /** Paper formats Chromium's `page.pdf()` accepts (any case). */
 export const PRINT_PAPER_FORMATS = [
@@ -56,7 +56,7 @@ export const printPageSchema = z
       .refine(
         (f) =>
           (PRINT_PAPER_FORMATS as readonly string[]).includes(f.toLowerCase()),
-        { message: `format must be one of ${PRINT_PAPER_FORMATS.join(', ')}` },
+        { error: `format must be one of ${PRINT_PAPER_FORMATS.join(', ')}` },
       )
       .optional(),
     /** Page width; requires height. */
@@ -67,7 +67,7 @@ export const printPageSchema = z
     margin: z
       .string()
       .regex(/^\s*\S+(?:\s+\S+){0,3}\s*$/, {
-        message: 'margin must be one to four CSS lengths',
+        error: 'margin must be one to four CSS lengths',
       })
       .optional(),
   })
@@ -107,7 +107,7 @@ export const PRINT_STYLE_NAME = /^[a-z0-9][a-z0-9-]*$/;
 /** Named print styles, chosen by documents with `jeeves: { print: <name> }`. */
 export const printStylesSchema = z.record(
   z.string().regex(PRINT_STYLE_NAME, {
-    message:
+    error:
       'Print style names are lower-case letters, digits and hyphens, starting with a letter or digit',
   }),
   printStyleSchema,

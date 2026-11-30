@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { toggleCheckbox } from './fileMutationActions.js';
+import { toggleCheckbox } from './toggleCheckbox.js';
 
 // ─── Pure function tests (ported from toggleCheckbox.test.ts) ───
 

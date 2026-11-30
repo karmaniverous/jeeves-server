@@ -16,6 +16,8 @@ import {
   type WatcherError,
 } from '@karmaniverous/jeeves-watcher-sdk';
 
+import { getConfig } from '../config/index.js';
+
 /** Budgets (ms) for each watcher call the server makes. */
 export const WATCHER_TIMEOUT_MS = {
   /** `POST /render`: the file view degrades to Raw-only past it. */
@@ -28,13 +30,18 @@ export const WATCHER_TIMEOUT_MS = {
 
 /**
  * A watcher client at the watcher URL core resolves now (config may change
- * between calls).
+ * between calls), sending `watcherApiKey` as its bearer key when set.
  *
  * @param timeoutMs - Per-request budget.
  * @returns The client. Throws `WatcherError` `invalid_options` on a bad URL.
  */
 export function watcherClient(timeoutMs: number): WatcherClient {
-  return createWatcherClient({ baseUrl: getServiceUrl('watcher'), timeoutMs });
+  const { watcherApiKey } = getConfig();
+  return createWatcherClient({
+    baseUrl: getServiceUrl('watcher'),
+    timeoutMs,
+    ...(watcherApiKey ? { apiKey: watcherApiKey } : {}),
+  });
 }
 
 /**

@@ -1,5 +1,5 @@
 /**
- * The event entries of the server catalog: the webhook receiver (`receiveEvent`, any JSON object; Decision 14) and the event log (`listEvents`). Pure.
+ * The event entries of the server catalog: the webhook receiver (`receiveEvent`, any JSON object; Decision 14), the event log (`listEvents`) and the webhook URL an admin signs with their own key (`eventLink`, Decision 74). Pure.
  *
  * @packageDocumentation
  */
@@ -12,6 +12,24 @@ import { EVENT_KEY, INSIDER_ONLY, route } from './route.js';
 export const receiveEventResponseSchema = z.object({
   /** Name of the event that matched, or null (the body is logged). */
   matched: z.string().nullable(),
+});
+
+/** `eventLink` body: strict, so share options such as `depth` or `dirs` are refused (400), never ignored. */
+export const eventLinkBodySchema = z.strictObject({
+  /** Expiry (Unix ms, as a string); omit for a link that doesn't expire. */
+  expiry: z
+    .string()
+    .regex(/^\d+$/, 'expiry must be Unix milliseconds')
+    .optional()
+    .describe('Expiry (Unix milliseconds); omit for no expiry.'),
+});
+
+/** `eventLink` response. */
+export const eventLinkResponseSchema = z.object({
+  /** Webhook URL (server-relative): `/event?k=…`, plus `exp` when it expires. */
+  url: z.string(),
+  /** Expiry as given, or null. */
+  exp: z.string().nullable(),
 });
 
 /** One event log entry. Entries written by other versions keep their fields. */
@@ -55,6 +73,13 @@ export const EVENT_ENTRIES = [
         .describe('Entries to return (default 20, at most 100).'),
     }),
     response: z.array(eventLogEntrySchema),
+    auth: INSIDER_ONLY,
+    kind: 'read',
+  },
+  {
+    ...route('eventLink', 'POST', '/api/event-link'),
+    body: eventLinkBodySchema,
+    response: eventLinkResponseSchema,
     auth: INSIDER_ONLY,
     kind: 'read',
   },

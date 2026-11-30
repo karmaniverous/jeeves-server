@@ -15,7 +15,7 @@ import path from 'node:path';
 import { InvalidPath, NotFound } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { getConfig } from '../../config/index.js';
-import { encodeUrlPath, fsPathToUrl, getRoots } from '../../util/platform.js';
+import { encodeUrlPath, getRoots, rootUrlOf } from '../../util/platform.js';
 import { requireNoTraversal } from './contentRoute.js';
 import { requireInScope, requireInsider } from './scopeGuard.js';
 
@@ -36,13 +36,9 @@ export const resolvePathHandlers: HandlersFor<'resolvePath'> = {
 
     const config = getConfig();
     const roots = getRoots(config.roots);
-    const urlPath = fsPathToUrl(fsPath, roots);
-
-    // Verify the path resolved under a known root.
-    // fsPathToUrl returns the input path as-is on Linux when no root matches.
+    const urlPath = rootUrlOf(fsPath, roots);
     const rootIds = roots.map((r) => r.id);
-    const resolved = urlPath.replace(/^\//, '').split('/')[0];
-    if (!resolved || !rootIds.includes(resolved))
+    if (!urlPath || !rootIds.includes(urlPath.split('/')[1]))
       throw new NotFound('Path does not fall under any configured root');
 
     // Strip leading slash to produce a browse path (drive-relative)

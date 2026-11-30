@@ -74,18 +74,8 @@ export interface RuntimeConfig {
   accessContact?: string;
   sessionSecret: string | null;
   internalInsiderKey: string | null;
-  oauth: {
-    credentialDir: string;
-    providers: Record<
-      string,
-      {
-        authUrl: string;
-        tokenUrl: string;
-        pkce: boolean;
-        defaultScopes: string[];
-      }
-    >;
-  } | null;
+  /** OAuth2 credential management, as the config schema reads it. */
+  oauth: NonNullable<JeevesConfig['oauth']> | null;
   /** Logging configuration (not hot-reloadable). */
   logging?: LoggingConfig;
   /** Shortlink slug → redirect target map. */
@@ -112,6 +102,8 @@ export interface RuntimeConfig {
   eventLogPath: string;
   /** Public base URL for shareable links (e.g. https://jeeves.johngalt.id). */
   publicUrl?: string;
+  /** Bearer key for jeeves-watcher (its `api.apiKey`), when it requires one. */
+  watcherApiKey?: string;
   /**
    * Use forwarding/Host headers for the public origin when `publicUrl` is
    * unset (see `getPublicOrigin`).

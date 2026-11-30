@@ -7,32 +7,54 @@
 import fsp from 'node:fs/promises';
 
 import type { FastifyPluginAsync } from 'fastify';
+import { z } from 'zod';
 
+import { escapeHtml } from '../auth/pageShell.js';
 import { getConfig } from '../config/index.js';
+import { DEFAULT_BRANDING } from '../config/schema.js';
+import {
+  type CredentialFile,
+  tokenFields,
+  writeCredential,
+} from '../services/oauthCredentialStore.js';
 import { consumePending, credentialPath } from '../services/oauthState.js';
 
+/**
+ * The callback page, every part escaped: the title carries the configured
+ * server name, and the message can carry the provider's
+ * `error_description` or a token endpoint's reply (#294).
+ */
 function renderPage(title: string, heading: string, message: string): string {
   return `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><title>${title}</title></head>
+<head><meta charset="utf-8"><title>${escapeHtml(title)}</title></head>
 <body style="font-family:system-ui,sans-serif;max-width:600px;margin:60px auto;padding:0 20px;">
-<h1>${heading}</h1>
-<p>${message}</p>
+<h1>${escapeHtml(heading)}</h1>
+<p>${escapeHtml(message)}</p>
 </body>
 </html>`;
 }
 
+/** One callback parameter: the first value when it is repeated. */
+const callbackParam = z.preprocess(
+  (value) => (Array.isArray(value) ? (value[0] as unknown) : value),
+  z.string().optional(),
+);
+
+/** The callback's query: each parameter a string, whatever the provider sends. */
+const callbackQuerySchema = z.object({
+  code: callbackParam,
+  state: callbackParam,
+  error: callbackParam,
+  error_description: callbackParam,
+});
+
 export const oauthRoute: FastifyPluginAsync = (fastify) => {
-  fastify.get<{
-    Querystring: {
-      code?: string;
-      state?: string;
-      error?: string;
-      error_description?: string;
-    };
-  }>('/oauth/callback', async (request, reply) => {
+  fastify.get('/oauth/callback', async (rawRequest, reply) => {
+    const parsed = callbackQuerySchema.safeParse(rawRequest.query);
+    const request = { query: parsed.success ? parsed.data : {} };
     const config = getConfig();
-    const serverName = 'Jeeves Server';
+    const serverName = config.branding?.name ?? DEFAULT_BRANDING.name;
 
     if (!config.oauth) {
       void reply.type('text/html').code(501);
@@ -104,49 +126,31 @@ export const oauthRoute: FastifyPluginAsync = (fastify) => {
         );
       }
 
-      const tokenData = (await response.json()) as Record<string, unknown>;
-
-      // Build credential file
-      const credential: Record<string, unknown> = {
+      // The credential: the token fields (with the provider's others as
+      // `extra`, #275) as the store maps them for every refresh too.
+      const credential: CredentialFile = {
         provider: pending.provider,
         account: pending.account,
-        access_token: tokenData.access_token,
-        token_type: tokenData.token_type ?? 'Bearer',
+        token_type: 'Bearer',
         obtained_at: new Date().toISOString(),
         tokenUrl: pending.tokenUrl,
         clientId: pending.clientId,
         clientSecret: pending.clientSecret,
+        ...tokenFields((await response.json()) as Record<string, unknown>),
       };
 
-      if (tokenData.refresh_token !== undefined) {
-        credential.refresh_token = tokenData.refresh_token;
-      }
-      if (tokenData.expires_in !== undefined) {
-        credential.expires_in = tokenData.expires_in;
-      }
-      if (tokenData.scope !== undefined) {
-        credential.scope = tokenData.scope;
-      }
-
-      // Create credential directory if needed
       const credDir = config.oauth.credentialDir;
       await fsp.mkdir(credDir, { recursive: true });
-
-      // Atomic write: temp file + rename
-      const credPath = credentialPath(
-        credDir,
-        pending.provider,
-        pending.account,
+      await writeCredential(
+        credentialPath(credDir, pending.provider, pending.account),
+        credential,
       );
-      const tmpPath = credPath + '.tmp';
-      await fsp.writeFile(tmpPath, JSON.stringify(credential, null, 2), 'utf8');
-      await fsp.rename(tmpPath, credPath);
 
       void reply.type('text/html');
       return renderPage(
         `${serverName} — Authorization Complete`,
         'Authorization Complete',
-        'Authorization complete &mdash; you may close this tab.',
+        'Authorization complete — you may close this tab.',
       );
     } catch (err) {
       void reply.type('text/html').code(502);

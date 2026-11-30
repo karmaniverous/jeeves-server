@@ -125,7 +125,9 @@ export const CONTENT_ENTRIES = [
     ...route('exportMermaid', 'GET', '/api/mermaid-export/*'),
     params: browsePathParams,
     query: shareQuerySchema.extend({
-      format: formatQuery('svg (default), png or pdf.'),
+      format: formatQuery(
+        'svg (default), png or pdf; any other format answers 400 SERVER_EXPORT_UNSUPPORTED.',
+      ),
     }),
     response: bytes,
     contentType: OCTET_STREAM,
@@ -137,7 +139,7 @@ export const CONTENT_ENTRIES = [
     params: browsePathParams,
     query: shareQuerySchema.extend({
       format: formatQuery(
-        'svg (default), or another format the renderers support (png, pdf, eps).',
+        'svg (default) or png; pdf and eps too with a local PlantUML jar. A format this host cannot produce answers 400 SERVER_EXPORT_UNSUPPORTED; linkInfo lists the formats it can.',
       ),
     }),
     response: bytes,

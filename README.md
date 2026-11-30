@@ -124,6 +124,7 @@ jeeves-server service start|stop|restart|status [--name <service-name>]
 - [API & Integration](packages/service/guides/api-integration.md) — SDK usage, route behaviour, error codes, path conversion, share link generation
 - [API Reference](packages/service/guides/api-reference.md) — Every route of the endpoint catalog (generated); also `GET /openapi.json`
 - [Migrating to 3.16](packages/service/guides/migrating-to-3.16.md) — Breaking changes in 3.16.0 and plugin 0.16.0
+- [Migrating to 3.17](packages/service/guides/migrating-to-3.17.md) — What changes for existing callers in 3.17.0
 - [OpenClaw Integration](packages/openclaw/guides/openclaw-integration.md) — Plugin installation, configuration, tool reference
 
 ## Upgrading from 3.15

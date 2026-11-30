@@ -8,11 +8,9 @@
  * directory instead of the working directory, and the SPA is a one-file
  * stub.
  *
- * Portability: the branch base has no `src/app.ts` (its `server.ts` repeated
- * the registration inline), so this file no longer runs there. The baseline
- * was recorded with the harness as of commit `a80c55e`, which inlined the
- * base's registration; re-recording (never needed: the baseline is never
- * edited) would start from that version of this file.
+ * Portability: the 3.17.0 branch base (`main` at `5d4bed4`, service 3.16.1)
+ * has `src/app.ts`, so `npm run wire:capture` records the baseline with this
+ * file as it is. The baseline is recorded once (3.17.0 T1) and never edited.
  *
  * @packageDocumentation
  */

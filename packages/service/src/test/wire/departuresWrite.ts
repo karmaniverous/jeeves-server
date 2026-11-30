@@ -1,182 +1,36 @@
 /**
- * Approved wire departures for file writes and block mutations: each departing scenario, what the branch base sent, and the decision that allows the change. Pure data.
+ * Approved wire departures for file writes (`PUT /api/file/*`) and block mutations (`POST /api/file/*`): each departing scenario, what the branch base sent, and the decision that allows the change. The baseline is 3.16.1 (`main` at `5d4bed4`); the entries are the #286 fixes (T5). Pure data.
  *
  * @packageDocumentation
  */
 
-import { D_VALIDATION, D4, type WireDeparture } from './departuresCommon.js';
+import { D286_MUTATIONS, type WireDeparture } from './departuresCommon.js';
 
-/** Departures of the file writes and block mutations scenarios. */
+/** Departures of the file-write and block-mutation scenarios. */
 export const DEPARTURES_WRITE: Readonly<Record<string, WireDeparture>> = {
-  'fileWrite none': {
-    before: '401 {"error":"Unauthorized"}',
-    allowedBy: D4,
-    status: 401,
-    code: 'SERVER_UNAUTHORIZED',
-  },
-  'fileWrite path share': {
-    before: '403 {"error":"Insider access required"}',
-    allowedBy: D4,
-    status: 403,
-    code: 'SERVER_INSIDER_REQUIRED',
-  },
-  'fileWrite scoped session out of scope': {
-    before: '403 {"error":"Path is outside your access scope"}',
-    allowedBy: D4,
-    status: 403,
-    code: 'SERVER_OUT_OF_SCOPE',
-  },
-  'fileWrite no content': {
-    before: '400 {"error":"Request body must include \\"content\\" string"}',
-    allowedBy: `${D4}; ${D_VALIDATION}`,
-    status: 400,
-    code: 'FST_ERR_VALIDATION',
-  },
-  'fileWrite non-string content': {
-    before: '400 {"error":"Request body must include \\"content\\" string"}',
-    allowedBy: `${D4}; ${D_VALIDATION}`,
-    status: 400,
-    code: 'FST_ERR_VALIDATION',
-  },
-  'fileWrite directory': {
-    before: '400 {"error":"Can only write to files"}',
-    allowedBy: D4,
-    status: 400,
-    code: 'SERVER_NOT_A_FILE',
-  },
-  'fileWrite missing': {
-    before: '404 {"error":"File not found"}',
-    allowedBy: D4,
-    status: 404,
-    code: 'SERVER_NOT_FOUND',
-  },
-  'fileWrite no root': {
-    before: '404 {"error":"Invalid path"}',
-    allowedBy: D4,
-    status: 404,
-    code: 'SERVER_NOT_FOUND',
-  },
-  'fileMutate toggle-checkbox out of range': {
-    before: '400 {"error":"Checkbox index 9 out of range"}',
-    allowedBy: D4,
-    status: 400,
-    code: 'SERVER_INVALID_REQUEST',
-  },
-  'fileMutate toggle-checkbox bad body': {
+  'fileContent after edit-block crlf': {
     before:
-      '400 {"error":"toggle-checkbox requires index (number) and checked (boolean)"}',
-    allowedBy: `${D4}; ${D_VALIDATION}`,
-    status: 400,
-    code: 'FST_ERR_VALIDATION',
+      'the edited CRLF file read back with every line ending turned to LF; now each line keeps its CRLF',
+    allowedBy: D286_MUTATIONS,
+    status: 200,
+    recordSha256:
+      '31c2d93faae704ad318237a2873d215a7d2df70b8d923affd7ff62a9f93dd166',
   },
-  'fileMutate edit-block reversed': {
-    before: '400 {"error":"startLine must not exceed endLine"}',
-    allowedBy: D4,
-    status: 400,
-    code: 'SERVER_INVALID_REQUEST',
-  },
-  'fileMutate edit-block out of bounds': {
-    before: '400 {"error":"Line range out of bounds"}',
-    allowedBy: D4,
-    status: 400,
-    code: 'SERVER_INVALID_REQUEST',
-  },
-  'fileMutate edit-block empty content': {
-    before: '400 {"error":"content must not be empty"}',
-    allowedBy: D4,
-    status: 400,
-    code: 'SERVER_INVALID_REQUEST',
-  },
-  'fileMutate edit-block missing fields': {
+  'fileContent after toggle-checkbox after fence': {
     before:
-      '400 {"error":"edit-block requires startLine, endLine, and content"}',
-    allowedBy: `${D4}; ${D_VALIDATION}`,
-    status: 400,
-    code: 'FST_ERR_VALIDATION',
+      'toggle-checkbox index 0 ticked the task-like line inside the code fence; now it ticks the first rendered checkbox ("- [x] real task") and leaves the fence alone',
+    allowedBy: D286_MUTATIONS,
+    status: 200,
+    recordSha256:
+      'decbabe9781d2cd47ee2a202dff60e4e9df245ac3fa1e925c0ab72e92cfa7c0c',
   },
-  'fileMutate delete-block missing fields': {
-    before: '400 {"error":"delete-block requires startLine and endLine"}',
-    allowedBy: `${D4}; ${D_VALIDATION}`,
-    status: 400,
-    code: 'FST_ERR_VALIDATION',
-  },
-  'fileMutate insert-block bad position': {
+  'fileMutate insert-block missing file': {
     before:
-      '400 {"error":"insert-block requires atLine, content, and position (before|after)"}',
-    allowedBy: `${D4}; ${D_VALIDATION}`,
-    status: 400,
-    code: 'FST_ERR_VALIDATION',
-  },
-  'fileMutate insert-block out of bounds': {
-    before: '400 {"error":"atLine out of bounds"}',
-    allowedBy: D4,
-    status: 400,
-    code: 'SERVER_INVALID_REQUEST',
-  },
-  'fileMutate edit-cell separator': {
-    before: '400 {"error":"Cannot edit a separator row"}',
-    allowedBy: D4,
-    status: 400,
-    code: 'SERVER_INVALID_REQUEST',
-  },
-  'fileMutate edit-cell bad column': {
-    before: '400 {"error":"Column index out of bounds"}',
-    allowedBy: D4,
-    status: 400,
-    code: 'SERVER_INVALID_REQUEST',
-  },
-  'fileMutate edit-cell missing fields': {
-    before: '400 {"error":"edit-cell requires line, col, and content"}',
-    allowedBy: `${D4}; ${D_VALIDATION}`,
-    status: 400,
-    code: 'FST_ERR_VALIDATION',
-  },
-  'fileMutate no action': {
-    before: '400 {"error":"Missing action field"}',
-    allowedBy: `${D4}; ${D_VALIDATION}`,
-    status: 400,
-    code: 'FST_ERR_VALIDATION',
-  },
-  'fileMutate unknown action': {
-    before: '400 {"error":"Unknown action: explode"}',
-    allowedBy: `${D4}; ${D_VALIDATION}`,
-    status: 400,
-    code: 'FST_ERR_VALIDATION',
-  },
-  'fileMutate array body': {
-    before: '400 {"error":"Missing action field"}',
-    allowedBy: `${D4}; ${D_VALIDATION}`,
-    status: 400,
-    code: 'FST_ERR_VALIDATION',
-  },
-  'fileMutate not markdown': {
-    before: '400 {"error":"Only .md files are supported"}',
-    allowedBy: D4,
-    status: 400,
-    code: 'SERVER_INVALID_REQUEST',
-  },
-  'fileMutate missing': {
-    before: '404 {"error":"File not found"}',
-    allowedBy: D4,
+      '500 Internal Server Error (insert-block read a missing file); now 404 SERVER_NOT_FOUND, like every other action, and no file is created',
+    allowedBy: D286_MUTATIONS,
     status: 404,
+    recordSha256:
+      'f214f2f1dc5b632f62462c6589a195037cad2fec87f144e7fb644e9bf5ab7391',
     code: 'SERVER_NOT_FOUND',
-  },
-  'fileMutate none': {
-    before: '401 {"error":"Unauthorized"}',
-    allowedBy: D4,
-    status: 401,
-    code: 'SERVER_UNAUTHORIZED',
-  },
-  'fileMutate path share': {
-    before: '403 {"error":"Insider access required"}',
-    allowedBy: D4,
-    status: 403,
-    code: 'SERVER_INSIDER_REQUIRED',
-  },
-  'fileMutate scoped session out of scope': {
-    before: '403 {"error":"Path is outside your access scope"}',
-    allowedBy: D4,
-    status: 403,
-    code: 'SERVER_OUT_OF_SCOPE',
   },
 };

@@ -68,7 +68,10 @@ export const MACHINE_SEED = {
   schemes: [{ in: 'header', name: 'X-API-Key' }],
 } as const satisfies AuthSpec;
 
-/** `eventKey` entries: a machine key valid for `/event`, as `k`. */
+/**
+ * `eventKey` entries: a key valid for `/event`, as `k` (with `exp` when it
+ * expires), signed by a machine key or an unscoped insider (Decision 74).
+ */
 export const EVENT_KEY = { schemes: [URL_KEY] } as const satisfies AuthSpec;
 
 /** `public` entries. */

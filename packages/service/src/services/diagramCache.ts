@@ -1,9 +1,15 @@
-﻿/**
+/**
  * Content-addressed diagram render cache.
  *
- * Cache key = sha256(type + '\\0' + source). Cached artifacts are SVG strings
- * stored as files in a single directory. No timestamp comparison needed:
- * if the source changes, the hash changes â†’ automatic cache miss.
+ * Every render is stored under its {@link diagramKey}: the SHA-256 of the
+ * engine and source, plus, for PlantUML from a file, the folder the jar
+ * runs in (#287). PlantUML can read files by relative path in many ways
+ * (`!include`, `!import`, `%load_json`, `<img:…>`, `!theme … from`,
+ * sprites), so the same source in two folders never shares a render.
+ * Cached artifacts are files named `<key>.<format>` in a single directory.
+ * No timestamp comparison: if the source changes, the key changes. Files
+ * the source reads are not part of the key, so editing one does not
+ * refresh a cached render.
  */
 
 import crypto from 'node:crypto';
@@ -29,100 +35,109 @@ export function getDiagramCacheDir(): string | null {
 }
 
 /**
- * Compute the cache key for a diagram.
+ * The folder a diagram renders in, which its render depends on:
+ * `contextDir` (resolved) for PlantUML, which reads files relative to it;
+ * none for Mermaid, which reads no files. Pure.
+ *
+ * @param type - The engine (`mermaid` or `plantuml`).
+ * @param contextDir - The folder of the file the source came from.
+ * @returns The folder, or `undefined` when the render can't depend on one.
  */
-function cacheKey(type: string, source: string): string {
-  return crypto.createHash('sha256').update(`${type}\0${source}`).digest('hex');
+export function includeDirOf(
+  type: string,
+  contextDir?: string,
+): string | undefined {
+  return type === 'plantuml' && contextDir
+    ? path.resolve(contextDir)
+    : undefined;
 }
 
 /**
- * Look up a cached diagram. Returns the content as a string or null on miss.
- * @param format - Output format extension (e.g. 'svg', 'png', 'pdf'). Defaults to 'svg'.
+ * The cache key of a diagram render, which is also the hash an embedded
+ * diagram is registered and served under. Pure.
+ *
+ * @param type - The engine (`mermaid` or `plantuml`).
+ * @param source - The diagram source.
+ * @param contextDir - The folder of the file the source came from.
+ * @returns The hex SHA-256 key.
  */
-function getCachedDiagram(
+export function diagramKey(
   type: string,
   source: string,
-  format: string = 'svg',
-): string | null {
-  if (!cacheDir) return null;
-  const file = path.join(cacheDir, `${cacheKey(type, source)}.${format}`);
-  try {
-    return fs.readFileSync(file, 'utf8');
-  } catch {
-    return null;
-  }
+  contextDir?: string,
+): string {
+  const dir = includeDirOf(type, contextDir);
+  const keyed = dir === undefined ? source : `${dir}\0${source}`;
+  return crypto.createHash('sha256').update(`${type}\0${keyed}`).digest('hex');
+}
+
+/** The cache file of a key and format, or `null` before initialisation. */
+function cacheFile(key: string, format: string): string | null {
+  return cacheDir ? path.join(cacheDir, `${key}.${format}`) : null;
 }
 
 /**
- * Look up a cached diagram as a Buffer (for binary formats like PNG/PDF).
- * @param format - Output format extension (e.g. 'png', 'pdf').
+ * Look up a cached diagram as a Buffer.
+ *
+ * @param key - The {@link diagramKey}.
+ * @param format - Output format extension (e.g. 'svg', 'png', 'pdf').
+ * @returns The bytes, or `null` on a miss. An empty entry is a miss: no
+ *   render is empty, and one cached by an earlier version (#328) is
+ *   rendered again rather than served.
  */
 export function getCachedDiagramBuffer(
-  type: string,
-  source: string,
+  key: string,
   format: string,
 ): Buffer | null {
-  if (!cacheDir) return null;
-  const file = path.join(cacheDir, `${cacheKey(type, source)}.${format}`);
+  const file = cacheFile(key, format);
+  if (!file) return null;
   try {
-    return fs.readFileSync(file);
+    const buffer = fs.readFileSync(file);
+    return buffer.length > 0 ? buffer : null;
   } catch {
     return null;
   }
 }
 
 /**
- * Store a rendered diagram in the cache (string content).
- * @param format - Output format extension. Defaults to 'svg'.
- */
-function cacheDiagram(
-  type: string,
-  source: string,
-  content: string,
-  format: string = 'svg',
-): void {
-  if (!cacheDir) return;
-  const file = path.join(cacheDir, `${cacheKey(type, source)}.${format}`);
-  try {
-    fs.writeFileSync(file, content, 'utf8');
-  } catch (err) {
-    console.error('[diagramCache] write failed:', (err as Error).message);
-  }
-}
-
-/**
- * Store a rendered diagram in the cache (binary content).
- * @param format - Output format extension (e.g. 'png', 'pdf').
+ * Store a rendered diagram in the cache.
+ *
+ * @param key - The {@link diagramKey}.
+ * @param content - The rendered bytes or text.
+ * @param format - Output format extension (e.g. 'svg', 'png', 'pdf').
  */
 export function cacheDiagramBuffer(
-  type: string,
-  source: string,
-  buffer: Buffer,
+  key: string,
+  content: Buffer | string,
   format: string,
 ): void {
-  if (!cacheDir) return;
-  const file = path.join(cacheDir, `${cacheKey(type, source)}.${format}`);
+  const file = cacheFile(key, format);
+  // Nothing empty is ever cached (#328).
+  if (!file || content.length === 0) return;
   try {
-    fs.writeFileSync(file, buffer);
+    fs.writeFileSync(file, content);
   } catch (err) {
     console.error('[diagramCache] write failed:', (err as Error).message);
   }
 }
 
 /**
- * Get a cached diagram or render it and cache the result.
- * Eliminates the repeated getCachedDiagram â†’ render â†’ cacheDiagram pattern.
+ * Get a cached diagram as text, or render it and cache the result.
+ *
+ * @param key - The {@link diagramKey}.
+ * @param renderFn - Renders on a miss (`null` when it fails).
+ * @param format - Output format extension. Defaults to 'svg'.
+ * @returns The text, or `null` when the render failed.
  */
 export async function getOrRenderDiagram(
-  type: string,
-  source: string,
+  key: string,
   renderFn: () => string | null | Promise<string | null>,
   format: string = 'svg',
 ): Promise<string | null> {
-  const cached = getCachedDiagram(type, source, format);
-  if (cached) return cached;
+  const cached = getCachedDiagramBuffer(key, format);
+  if (cached) return cached.toString('utf8');
 
   const result = await renderFn();
-  if (result) cacheDiagram(type, source, result, format);
+  if (result) cacheDiagramBuffer(key, result, format);
   return result;
 }

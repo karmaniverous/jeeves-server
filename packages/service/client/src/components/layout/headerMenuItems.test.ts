@@ -31,6 +31,17 @@ describe('headerMenuItems', () => {
     );
   });
 
+  it('adds System status after Runner for an admin only (Decision 76)', () => {
+    const labels = (isAdmin?: boolean) =>
+      headerMenuItems({ ...base, isInsider: true, isAdmin })
+        .map((i) => JSON.stringify(i.node))
+        .filter((s) => s.includes('/runner') || s.includes('/system'))
+        .map((s) => (s.includes('/system') ? 'system' : 'runner'));
+    expect(labels(true)).toEqual(['runner', 'system']);
+    expect(labels(false)).toEqual(['runner']);
+    expect(labels()).toEqual(['runner']);
+  });
+
   it('leaves out link, download, key and runner items when absent or not an insider', () => {
     expect(
       headerMenuItems({ ...base, isInsider: false }).map((i) => i.breakpoint),

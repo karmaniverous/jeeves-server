@@ -1,9 +1,9 @@
 /**
- * Downloads a pinned PlantUML jar to vendor/plantuml.jar.
+ * Downloads the pinned PDF-enabled PlantUML jar to vendor/plantuml.jar (#328).
  * Run automatically via postinstall, or manually: node scripts/download-plantuml.js
  *
  * The jar is gitignored and server-side only (never touches the client build).
- * To upgrade PlantUML: bump PLANTUML_VERSION below and run npm install.
+ * To upgrade PlantUML: bump PLANTUML_VERSION in plantumlJar.js and run npm install.
  */
 
 import console from 'node:console';
@@ -13,23 +13,26 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-const PLANTUML_VERSION = 'v1.2026.2';
-const PLANTUML_URL = `https://github.com/plantuml/plantuml/releases/download/${PLANTUML_VERSION}/plantuml-${PLANTUML_VERSION.slice(1)}.jar`;
+import { jarMarker, jarUrl, needsDownload } from './plantumlJar.js';
+
+const PLANTUML_URL = jarUrl();
+const PLANTUML_VERSION = jarMarker();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const vendorDir = path.resolve(__dirname, '..', 'vendor');
 const jarPath = path.join(vendorDir, 'plantuml.jar');
 const versionFile = path.join(vendorDir, '.plantuml-version');
 
-// Skip if already downloaded at this version
-if (fs.existsSync(jarPath) && fs.existsSync(versionFile)) {
-  const currentVersion = fs.readFileSync(versionFile, 'utf8').trim();
-  if (currentVersion === PLANTUML_VERSION) {
-    console.log(
-      `PlantUML ${PLANTUML_VERSION} already present, skipping download.`,
-    );
-    process.exit(0);
-  }
+// Skip if this jar (version and variant) is already downloaded; a stock
+// jar recorded under the bare version is replaced.
+const installed = fs.existsSync(versionFile)
+  ? fs.readFileSync(versionFile, 'utf8')
+  : undefined;
+if (!needsDownload(fs.existsSync(jarPath), installed)) {
+  console.log(
+    `PlantUML ${PLANTUML_VERSION} already present, skipping download.`,
+  );
+  process.exit(0);
 }
 
 fs.mkdirSync(vendorDir, { recursive: true });

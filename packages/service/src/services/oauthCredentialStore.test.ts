@@ -12,6 +12,7 @@ import {
   credentialExists,
   type CredentialFile,
   isExpired,
+  publicExtra,
   readCredential,
   refreshCredential,
   remainingSeconds,
@@ -139,21 +140,49 @@ describe('refreshCredential', () => {
     });
   });
 
-  it('keeps the stored refresh token, expiry and scope when omitted', async () => {
-    stubFetch(new Response(JSON.stringify({ access_token: 'new-token' })));
+  it.each([
+    ['omitted', {}],
+    [
+      'sent as null',
+      { refresh_token: null, expires_in: null, scope: null, token_type: null },
+    ],
+  ])(
+    'keeps the stored refresh token, type, expiry and scope when %s',
+    async (_how, fields) => {
+      stubFetch(
+        new Response(JSON.stringify({ access_token: 'new-token', ...fields })),
+      );
 
-    const updated = await refreshCredential(cred(), 'old-refresh');
+      const updated = await refreshCredential(cred(), 'old-refresh');
 
-    expect(updated).toMatchObject({
-      access_token: 'new-token',
-      refresh_token: 'old-refresh',
-      expires_in: 3600,
-      scope: 'repo',
-    });
-  });
+      expect(updated).toMatchObject({
+        access_token: 'new-token',
+        refresh_token: 'old-refresh',
+        token_type: 'Bearer',
+        expires_in: 3600,
+        scope: 'repo',
+      });
+    },
+  );
 
   it('returns null when the token endpoint refuses', async () => {
     stubFetch(new Response('denied', { status: 400 }));
     expect(await refreshCredential(cred(), 'old-refresh')).toBeNull();
+  });
+});
+
+describe('publicExtra (#275)', () => {
+  it('never returns a token, nested ones included', () => {
+    const extra = {
+      ok: true,
+      id_token: 'jwt',
+      authed_user: { id: 'U1', access_token: 'xoxp', refresh_token: 'r' },
+      teams: [{ id: 'T1', access_token: 'xoxb' }],
+    };
+    expect(publicExtra(cred({ extra }))).toEqual({
+      ok: true,
+      authed_user: { id: 'U1' },
+      teams: [{ id: 'T1' }],
+    });
   });
 });

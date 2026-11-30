@@ -46,6 +46,7 @@ const INVENTORY = [
   ['rotateKey', 'POST', '/api/rotate-key', 'destructive', 'insider'],
   ['receiveEvent', 'POST', '/event', 'write', 'eventKey'],
   ['listEvents', 'GET', '/api/events', 'read', 'insider'],
+  ['eventLink', 'POST', '/api/event-link', 'read', 'insider'],
   ['oauthStart', 'POST', '/api/oauth/start', 'write', 'insider'],
   ['oauthStatus', 'GET', '/api/oauth/status', 'read', 'insider'],
   ['oauthToken', 'GET', '/api/oauth/token', 'read', 'insider'],
@@ -68,6 +69,7 @@ const INVENTORY = [
     'insider',
   ],
   ['runnerStatus', 'GET', '/api/runner/status', 'read', 'insider'],
+  ['systemStatus', 'GET', '/api/system-status', 'read', 'insider'],
 ] as const satisfies readonly (readonly [
   string,
   string,

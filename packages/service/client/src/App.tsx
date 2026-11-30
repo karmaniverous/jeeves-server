@@ -6,6 +6,7 @@ import { UndoProvider } from '@/lib/UndoContext';
 import { FileBrowser } from '@/pages/FileBrowser';
 import { Home } from '@/pages/Home';
 import { Runner } from '@/pages/Runner';
+import { SystemStatus } from '@/pages/SystemStatus';
 import { RunnerJob } from '@/pages/RunnerJob';
 import { PublicContent } from '@/pages/PublicContent';
 
@@ -30,6 +31,7 @@ export default function App() {
               />
               <Route path="/runner/:jobId" element={<RunnerJob />} />
               <Route path="/runner" element={<Runner />} />
+              <Route path="/system" element={<SystemStatus />} />
               <Route path="/browse/*" element={<FileBrowser />} />
               <Route path="/" element={<Home />} />
             </Routes>

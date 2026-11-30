@@ -32,6 +32,15 @@ export const P = {
   deeper: '{root}/public/deeper',
   leaf: '{root}/public/deeper/leaf.md',
   private: '{root}/private/secret.md',
+  svg: '{root}/icon.svg',
+  binary: '{root}/data.bin',
+  html: '{root}/page.html',
+  xml: '{root}/feed.xml',
+  largeText: '{root}/large.txt',
+  rich: '{root}/rich.md',
+  bigFolder: '{root}/big-folder',
+  crlf: '{root}/crlf.md',
+  fenced: '{root}/fenced.md',
   missing: '{root}/missing.md',
   // `%2E%2E/` would be resolved away by the URL parser before the request
   // is sent; an encoded separator keeps the `..` segment in the path.
@@ -129,6 +138,9 @@ const BROWSE: WireScenario[] = [
   get('browse traversal backslash', `/api/path/${P.traversalBackslash}`, {
     cred: CRED.session,
   }),
+  get('browse large folder', `/api/path/${P.bigFolder}`, {
+    cred: CRED.session,
+  }),
 ];
 
 /** `GET /api/file/*` for each file type. */
@@ -145,6 +157,10 @@ const FILE_TYPES: WireScenario[] = [
   ['mermaid raw', `${P.mmd}?raw=1`],
   ['plantuml unrenderable', P.puml],
   ['embedded diagram', P.embedded],
+  ['svg', P.svg],
+  ['binary', P.binary],
+  ['large text', P.largeText],
+  ['rich (html, tasks, diagram)', P.rich],
   ['percent name', P.percent],
   ['directory', P.subDir],
   ['missing', P.missing],
@@ -199,6 +215,9 @@ const RAW: WireScenario[] = [
     ['png', P.png],
     ['pdf', P.pdf],
     ['json', P.json],
+    ['html', P.html],
+    ['svg', P.svg],
+    ['xml', P.xml],
     ['percent name', P.percent],
     ['directory', P.subDir],
     ['missing', P.missing],

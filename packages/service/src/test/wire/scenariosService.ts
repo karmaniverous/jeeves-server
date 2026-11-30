@@ -17,6 +17,9 @@ import {
   withCred,
 } from './wireTypes.js';
 
+/** The admin (unscoped insider) session, for the admin-only config routes. */
+const admin = { cred: CRED.session };
+
 /** Status, health and config (config applies write only the temp file). */
 const STANDARD: WireScenario[] = [
   get('status', '/status'),
@@ -25,18 +28,32 @@ const STANDARD: WireScenario[] = [
   get('health', '/health'),
   get('config', '/config'),
   get('config session', '/config', { cred: CRED.session }),
-  get('config jsonpath', '/config?path=%24.port'),
-  get('config jsonpath no match', '/config?path=%24.nope'),
-  get('config invalid jsonpath', '/config?path=%24%5B((('),
-  post('configApply invalid config', '/config/apply', {
-    patch: { port: 'many' },
-  }),
-  post('configApply unknown key', '/config/apply', {
-    patch: { notAKey: true },
-  }),
-  post('configApply empty body', '/config/apply', {}),
-  scenario('configApply no body', 'POST', '/config/apply'),
-  post('configApply valid patch (temp config)', '/config/apply', {
+  // `/config` and `/config/apply` are admin-only since 3.16.0: the cases
+  // below send the unscoped insider's session so they reach the handler.
+  get('config jsonpath', '/config?path=%24.port', admin),
+  get('config jsonpath no match', '/config?path=%24.nope', admin),
+  get('config invalid jsonpath', '/config?path=%24%5B(((', admin),
+  post(
+    'configApply invalid config',
+    '/config/apply',
+    { patch: { port: 'many' } },
+    admin,
+  ),
+  post(
+    'configApply unknown key',
+    '/config/apply',
+    { patch: { notAKey: true } },
+    admin,
+  ),
+  post('configApply empty body', '/config/apply', {}, admin),
+  scenario('configApply no body', 'POST', '/config/apply', admin),
+  post(
+    'configApply valid patch (temp config)',
+    '/config/apply',
+    { patch: { eventTimeoutMs: 1000 } },
+    admin,
+  ),
+  post('configApply none', '/config/apply', {
     patch: { eventTimeoutMs: 1000 },
   }),
 ];

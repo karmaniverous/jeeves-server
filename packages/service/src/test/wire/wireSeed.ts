@@ -10,6 +10,7 @@ import path from 'node:path';
 import { getConfig } from '../../config/index.js';
 import {
   cacheDiagramBuffer,
+  diagramKey,
   getDiagramCacheDir,
 } from '../../services/diagramCache.js';
 import { cacheExport } from '../../services/exportCache.js';
@@ -74,8 +75,9 @@ export function seedCaches(dirs: SeedDirs): void {
   }
 
   const svg = Buffer.from(CACHED_SVG);
-  cacheDiagramBuffer('mermaid', String(WIRE_CORPUS['flow.mmd']), svg, 'svg');
-  cacheDiagramBuffer('mermaid', EMBEDDED_MERMAID, svg, 'svg');
+  const flow = String(WIRE_CORPUS['flow.mmd']);
+  cacheDiagramBuffer(diagramKey('mermaid', flow), svg, 'svg');
+  cacheDiagramBuffer(diagramKey('mermaid', EMBEDDED_MERMAID), svg, 'svg');
 
   for (const cred of [WIRE_CREDENTIAL, WIRE_EXPIRED_CREDENTIAL]) {
     fs.writeFileSync(

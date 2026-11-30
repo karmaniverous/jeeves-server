@@ -65,6 +65,22 @@ export function buildAuthSuffix(search: string): string {
 }
 
 /**
+ * The SPA route of a browse path as in-app links build it: under a share
+ * link it keeps the page's auth query ({@link buildAuthSuffix}), so the
+ * linked page still opens when refreshed or copied (#297, #299); session
+ * browsing gets a bare route.
+ *
+ * @param browsePath - The browse path, without a leading slash.
+ * @param search - The current page's query string.
+ * @returns The route.
+ */
+export function browseRoute(browsePath: string, search: string): string {
+  const auth = buildAuthSuffix(search);
+  const route = `/browse/${browsePath}`;
+  return auth ? `${route}?${auth}` : route;
+}
+
+/**
  * A URL with the page's share credential added (parameters the URL already
  * carries are kept), for fetches outside the SDK such as embedded images.
  *

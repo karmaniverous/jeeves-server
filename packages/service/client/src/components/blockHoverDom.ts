@@ -2,6 +2,12 @@
  * DOM helpers of the block hover controls: which rendered element a pointer is over, its overlay rectangle, its source line range, and the edit or insert a control opens for it. Pure apart from reading the DOM.
  */
 import type { BlockEditMode } from '@/components/BlockEditPopup';
+import {
+  cellPosition,
+  cellSource,
+  lineAttr,
+  sourceLines,
+} from '@/components/blockHoverCells';
 import { blockLabel, blockLanguage } from '@/components/blockUtils';
 
 /** Padding (px) inside the hover border highlight. */
@@ -51,14 +57,40 @@ function getTableColumnCount(table: Element): number {
   return firstRow.querySelectorAll('th, td').length;
 }
 
+/**
+ * The source lines an edit addresses, as the popup read them: the server
+ * refuses the edit with 409 `SERVER_CONFLICT` when the file no longer
+ * reads so (`expected`).
+ *
+ * @param mode - The edit.
+ * @param rawContent - The file's source the edit was opened on.
+ * @returns The text of its lines.
+ */
+export function expectedFor(
+  mode:
+    | { kind: 'edit-block'; startLine: number; endLine: number }
+    | { kind: 'insert-block'; atLine: number }
+    | { kind: 'edit-cell'; line: number },
+  rawContent: string,
+): string {
+  const [start, end] =
+    mode.kind === 'edit-block'
+      ? [mode.startLine, mode.endLine]
+      : mode.kind === 'insert-block'
+        ? [mode.atLine, mode.atLine]
+        : [mode.line, mode.line];
+  return extractSourceLines(rawContent, start, end);
+}
+
 /** Extract raw lines from file content by source line range. */
 export function extractSourceLines(
   content: string,
   startLine: number,
   endLine: number,
 ): string {
-  const lines = content.split(/\r?\n/);
-  return lines.slice(startLine - 1, endLine).join('\n');
+  return sourceLines(content)
+    .slice(startLine - 1, endLine)
+    .join('\n');
 }
 
 /**
@@ -114,10 +146,6 @@ export function computeOverlayRect(
   };
 }
 
-/** A line-number attribute of `el` (0 when absent). */
-const lineAttr = (el: Element, name: string): number =>
-  parseInt(el.getAttribute(name) ?? '0', 10);
-
 /**
  * The source line range of an element: its own `data-source-*` attributes,
  * or its table's for a cell. Zero lines when unmapped.
@@ -137,35 +165,20 @@ export function sourceRangeOf(el: Element): SourceRange {
   };
 }
 
-/** The cell edit of a table cell: its row's source line and column. */
-function cellEdit(el: Element): BlockEdit | null {
-  const row = el.closest('tr');
-  const table = el.closest('table');
-  if (!row || !table) return null;
-  const tableStart = lineAttr(table, 'data-source-start');
-  if (!tableStart) return null;
-
-  const isHeader = row.closest('thead') !== null;
-  let rowLine: number;
-  if (isHeader) {
-    rowLine = tableStart;
-  } else {
-    const tbody = row.closest('tbody');
-    if (!tbody) return null;
-    const bodyRows = Array.from(tbody.querySelectorAll(':scope > tr'));
-    const rowIndex = bodyRows.indexOf(row as HTMLTableRowElement);
-    rowLine = tableStart + 2 + rowIndex;
-  }
-
-  const cells = Array.from(row.children);
-  const col = cells.indexOf(el);
+/**
+ * The cell edit of a table cell: its row's source line and column, opened
+ * with the cell's Markdown source, so saving keeps its formatting, links,
+ * code and escaped pipes.
+ */
+function cellEdit(el: Element, rawContent: string): BlockEdit | null {
+  const position = cellPosition(el);
+  if (!position) return null;
   return {
     label: 'cell',
     mode: {
       kind: 'edit-cell',
-      line: rowLine,
-      col,
-      content: el.textContent?.trim() ?? '',
+      ...position,
+      content: cellSource(el, rawContent) ?? '',
     },
   };
 }
@@ -178,7 +191,7 @@ function cellEdit(el: Element): BlockEdit | null {
  * @param rawContent - The file's source.
  */
 export function editFor(el: Element, rawContent: string): BlockEdit | null {
-  if (isCell(el)) return cellEdit(el);
+  if (isCell(el)) return cellEdit(el, rawContent);
   const { startLine, endLine } = sourceRangeOf(el);
   if (!startLine || !endLine) return null;
   return {
@@ -231,15 +244,15 @@ export function insertFor(
 }
 
 /**
- * The text the Copy control copies: a cell's text, else the element's source
- * lines. `null` when there is nothing to copy (an empty cell, an unmapped
- * element).
+ * The text the Copy control copies: a cell's source text (its Markdown, as
+ * for a block, #294), else the element's source lines. `null` when there is
+ * nothing to copy (an empty cell, an unmapped element).
  *
  * @param el - The hovered element.
  * @param rawContent - The file's source.
  */
 export function copyTextOf(el: Element, rawContent: string): string | null {
-  if (isCell(el)) return el.textContent?.trim() || null;
+  if (isCell(el)) return cellSource(el, rawContent);
   const { startLine, endLine } = sourceRangeOf(el);
   if (!startLine || !endLine) return null;
   return extractSourceLines(rawContent, startLine, endLine);

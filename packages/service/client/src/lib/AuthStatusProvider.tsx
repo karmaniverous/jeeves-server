@@ -15,8 +15,10 @@ export function AuthStatusProvider({ children }: { children: ReactNode }) {
   const [email, setEmail] = useState<string | undefined>();
   const [picture, setPicture] = useState<string | undefined>();
   const [isInsider, setIsInsider] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [keyCreatedAt, setKeyCreatedAt] = useState<string | null | undefined>();
   const [searchEnabled, setSearchEnabled] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     const browsePath = window.location.pathname.replace(/^\/browse/, '') || '/';
@@ -27,10 +29,14 @@ export function AuthStatusProvider({ children }: { children: ReactNode }) {
         setEmail(status.email);
         setPicture(status.picture);
         setIsInsider(status.isInsider);
+        setIsAdmin(!!status.isAdmin);
         setSearchEnabled(!!status.searchEnabled);
         setKeyCreatedAt(status.keyCreatedAt);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        setLoaded(true);
+      });
   }, []);
 
   const rotateKey = useCallback(async () => {
@@ -44,6 +50,8 @@ export function AuthStatusProvider({ children }: { children: ReactNode }) {
         email,
         picture,
         isInsider,
+        isAdmin,
+        loaded,
         searchEnabled,
         keyCreatedAt,
         rotateKey,

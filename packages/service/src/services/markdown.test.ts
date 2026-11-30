@@ -159,83 +159,6 @@ describe('collapsible frontmatter', () => {
   });
 });
 
-describe('source mapping', () => {
-  it('adds data-source-start and data-source-end to block elements', () => {
-    const md = '# Title\n\nA paragraph.';
-    const { html } = parseMarkdown(md);
-    // Heading at line 1
-    expect(html).toMatch(/h1[^>]*data-source-start="1"/);
-    expect(html).toMatch(/h1[^>]*data-source-end="1"/);
-    // Paragraph at line 3
-    expect(html).toMatch(/p[^>]*data-source-start="3"/);
-    expect(html).toMatch(/p[^>]*data-source-end="3"/);
-  });
-
-  it('adjusts source mapping for frontmatter offset', () => {
-    const md = '---\nkey: val\n---\n# Title\n\nA paragraph.';
-    const { html } = parseMarkdown(md);
-    // Frontmatter is 3 lines (---, key: val, ---\n).
-    // frontmatterLineCount = match[0].split('\n').length - 1 = 3
-    // Title: token.map[0]=0, start = 0+1+3 = 4
-    expect(html).toMatch(/h1[^>]*data-source-start="4"/);
-    expect(html).toMatch(/h1[^>]*data-source-end="4"/);
-    // Paragraph: token.map[0]=2, start = 2+1+3 = 6
-    expect(html).toMatch(/p[^>]*data-source-start="6"/);
-    expect(html).toMatch(/p[^>]*data-source-end="6"/);
-  });
-
-  it('maps nested blocks (blockquote > paragraph)', () => {
-    const md = '> A quoted\n> paragraph';
-    const { html } = parseMarkdown(md);
-    // Blockquote wraps lines 1-2
-    expect(html).toMatch(/blockquote[^>]*data-source-start="1"/);
-    expect(html).toMatch(/blockquote[^>]*data-source-end="2"/);
-    // Paragraph inside blockquote also gets source mapping
-    expect(html).toMatch(/p[^>]*data-source-start="1"/);
-    expect(html).toMatch(/p[^>]*data-source-end="2"/);
-  });
-
-  it('maps list items with inner paragraphs', () => {
-    const md = '- Item one\n- Item two';
-    const { html } = parseMarkdown(md);
-    // Whole list spans lines 1-2
-    expect(html).toMatch(/ul[^>]*data-source-start="1"/);
-    expect(html).toMatch(/ul[^>]*data-source-end="2"/);
-    // Individual list items
-    expect(html).toMatch(/li[^>]*data-source-start="1"/);
-    expect(html).toMatch(/li[^>]*data-source-end="1"/);
-  });
-
-  it('maps fenced code blocks', () => {
-    const md = '```js\nconsole.log("hi");\n```';
-    const { html } = parseMarkdown(md);
-    expect(html).toMatch(/pre[^>]*data-source-start="1"/);
-    expect(html).toMatch(/pre[^>]*data-source-end="3"/);
-  });
-
-  it('maps diagram placeholders with source attributes', () => {
-    const md = '```mermaid\ngraph TD;\nA-->B;\n```';
-    const { html } = parseMarkdown(md);
-    expect(html).toMatch(/div[^>]*data-source-start="1"/);
-    expect(html).toMatch(/div[^>]*data-source-end="4"/);
-    expect(html).toContain('embedded-diagram-lazy');
-  });
-
-  it('maps tables', () => {
-    const md = '| A | B |\n|---|---|\n| 1 | 2 |';
-    const { html } = parseMarkdown(md);
-    expect(html).toMatch(/table[^>]*data-source-start="1"/);
-    expect(html).toMatch(/table[^>]*data-source-end="3"/);
-  });
-
-  it('maps hr elements', () => {
-    const md = 'Above\n\n---\n\nBelow';
-    const { html } = parseMarkdown(md);
-    expect(html).toMatch(/hr[^>]*data-source-start="3"/);
-    expect(html).toMatch(/hr[^>]*data-source-end="3"/);
-  });
-});
-
 describe('code blocks', () => {
   it('renders fenced code with language class', () => {
     const md = '```python\nprint("hello")\n```';
@@ -270,5 +193,17 @@ describe('code blocks', () => {
     const { html } = parseMarkdown(md);
     expect(html).toContain('embedded-diagram-lazy');
     expect(html).toContain('data-diagram-type="plantuml"');
+  });
+});
+
+describe('embedded diagrams and the document folder (#287)', () => {
+  it("registers an including PlantUML block under the document's folder", () => {
+    const md = '```plantuml\n@startuml\n!include s.iuml\n@enduml\n```';
+    const hashIn = (contextDir?: string) =>
+      /data-diagram-hash="([a-f0-9]{64})"/.exec(
+        parseMarkdown(md, { contextDir }).html,
+      )?.[1];
+    expect(hashIn('/docs/a')).not.toBe(hashIn('/docs/b'));
+    expect(hashIn('/docs/a')).not.toBe(hashIn());
   });
 });

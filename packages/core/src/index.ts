@@ -6,6 +6,15 @@
 
 export * from './catalog/index.js';
 export {
+  DEPRECATED_CONFIG_PROPS,
+  DEPRECATED_CONFIG_REASONS,
+} from './configDeprecated.js';
+export {
+  type DeprecatedConfigHandler,
+  jeevesConfigFileSchema,
+  prepareConfigFile,
+} from './configFile.js';
+export {
   absolutePathSchema,
   isAbsolutePath,
   PRINT_PAPER_FORMATS,
@@ -32,7 +41,6 @@ export {
   type Branding,
   brandingSchema,
   DEFAULT_BRANDING,
-  DEPRECATED_CONFIG_PROPS,
   emailAuthSchema,
   eventConfigSchema,
   googleAuthSchema,

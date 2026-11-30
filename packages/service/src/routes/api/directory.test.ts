@@ -57,20 +57,15 @@ describe('directory entry mapping', () => {
   });
 
   it('returns null itemCount when directory read fails', async () => {
-    const fakeDirent = {
-      name: 'nonexistent',
-      isDirectory: () => true,
-      isFile: () => false,
-      isBlockDevice: () => false,
-      isCharacterDevice: () => false,
-      isFIFO: () => false,
-      isSocket: () => false,
-      isSymbolicLink: () => false,
-      parentPath: tmpDir,
-      path: tmpDir,
-    } as fs.Dirent;
+    // A real directory entry whose directory is gone by the time it's mapped.
+    fs.mkdirSync(path.join(tmpDir, 'vanished'));
+    const dirent = fs
+      .readdirSync(tmpDir, { withFileTypes: true })
+      .find((e) => e.name === 'vanished');
+    expect(dirent?.isDirectory()).toBe(true);
+    fs.rmSync(path.join(tmpDir, 'vanished'), { recursive: true });
 
-    const mapped = await mapDirectoryEntry(fakeDirent, tmpDir);
+    const mapped = await mapDirectoryEntry(dirent!, tmpDir);
     expect(mapped.itemCount).toBeNull();
     expect(mapped.mtime).toBeNull();
   });

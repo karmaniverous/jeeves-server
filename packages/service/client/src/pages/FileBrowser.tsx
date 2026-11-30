@@ -12,6 +12,8 @@ import { TabBar } from '@/components/TabBar';
 import { UndoRedoControls } from '@/components/UndoRedoControls';
 import { useFileBrowser } from '@/hooks/useFileBrowser';
 import { useUndoRedo } from '@/hooks/useUndoRedo';
+import { useAuthStatus } from '@/lib/AuthStatusContext';
+import { linkMenuFlags } from '@/lib/shareLinks';
 
 /** A menu item's `onStateChange`: dismiss the menu shortly after `done`. */
 const dismissWhenDone = (onDismiss: () => void) => (s: string) => {
@@ -54,6 +56,7 @@ export function FileBrowser() {
     handleSave,
     refetch,
   } = useFileBrowser();
+  const { isAdmin } = useAuthStatus();
 
   // Undo/redo controls for header
   const currentContent = (fileRaw ?? fileRendered)?.content ?? '';
@@ -80,9 +83,7 @@ export function FileBrowser() {
           path: `/${reqPath}`,
           shareSettings,
           onShareSettingsChange: setShareSettings,
-          showEvent: true,
-          showRaw: !!file,
-          isDirectory: !file,
+          ...linkMenuFlags(isAdmin, !!file),
         }
       : undefined;
 
