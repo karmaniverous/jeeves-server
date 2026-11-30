@@ -91,13 +91,20 @@ describe('GET /auth/magic/callback', () => {
     );
   });
 
-  it('fails with no session when the first-sign-in key cannot be saved', async () => {
-    await buildApp({ resolvedInsiders: [unseeded()] });
+  it('fails with no session when the first-sign-in key cannot be saved, and the retry writes again', async () => {
+    const insider = unseeded();
+    await buildApp({ resolvedInsiders: [insider] });
     writeSeed.mockRejectedValueOnce(new Error('disk full'));
     const res = await callback(signToken({ email: INSIDER_EMAIL }, SECRET));
     expect(res.statusCode).toBe(500);
     expect(res.headers['set-cookie']).toBeUndefined();
     expect(res.body).not.toContain('disk full');
+    // No seed is left in the running config by the failed write.
+    expect(insider.seed).toBe('');
+
+    const retry = await callback(signToken({ email: INSIDER_EMAIL }, SECRET));
+    expect(retry.statusCode).toBe(302);
+    expect(writeSeed).toHaveBeenCalledTimes(2);
   });
 
   it.each([

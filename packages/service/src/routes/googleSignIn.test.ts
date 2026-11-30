@@ -116,15 +116,18 @@ describe('GET /auth/callback', () => {
     };
     await buildApp({ resolvedInsiders: [insider] });
     googleReturns(INSIDER_EMAIL);
+    writeSeed.mockClear();
     writeSeed.mockRejectedValueOnce(new Error('disk full'));
     const failed = await callback();
     expect(failed.statusCode).toBe(500);
     expect(failed.headers['set-cookie']).toBeUndefined();
 
-    insider.seed = '';
+    // The failed write left no seed behind: the retry writes again.
+    expect(insider.seed).toBe('');
     const saved = await callback();
     expect(saved.statusCode).toBe(302);
     expect(saved.headers['set-cookie']).toBeDefined();
+    expect(writeSeed).toHaveBeenCalledTimes(2);
     expect(writeSeed).toHaveBeenLastCalledWith(
       INSIDER_EMAIL,
       expect.stringMatching(/^[0-9a-f]{64}$/u),

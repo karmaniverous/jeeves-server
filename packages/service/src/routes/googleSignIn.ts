@@ -176,7 +176,6 @@ export const googleSignInRoute: FastifyPluginCallback = (
     if (!insider.seed) {
       const newSeed = crypto.randomBytes(32).toString('hex');
       const timestamp = new Date().toISOString();
-      insider.seed = newSeed;
 
       // Writes and reloads the config, or throws: no sign-in on a lost key.
       await writeInsiderSeedToConfig(insider.email, newSeed, timestamp);
