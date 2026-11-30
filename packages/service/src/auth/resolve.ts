@@ -18,7 +18,12 @@ import type {
 import { computeInsiderKey, timingSafeEqual } from '../util/crypto.js';
 import { formatRelativeTime } from '../util/formatters.js';
 import { verifyKey } from './keys.js';
-import { COOKIE_NAME, verifySessionCookie } from './session.js';
+import {
+  COOKIE_NAME,
+  issuedBefore,
+  sessionIssuedAt,
+  verifySessionCookie,
+} from './session.js';
 
 interface AuthResult {
   valid: boolean;
@@ -131,10 +136,15 @@ export function resolveSessionAuth(
   const session = verifySessionCookie(cookieValue, sessionSecret);
   if (!session) return FAIL;
 
+  // Revocation cut-offs (Decision 36): server-wide, then the insider's own.
+  const iat = sessionIssuedAt(session);
+  if (issuedBefore(iat, config.sessionsValidFrom)) return FAIL;
+
   const insider = config.resolvedInsiders.find(
     (i) => i.email.toLowerCase() === session.email.toLowerCase(),
   );
   if (!insider?.seed) return FAIL;
+  if (issuedBefore(iat, insider.sessionsValidFrom)) return FAIL;
 
   return {
     valid: true,
