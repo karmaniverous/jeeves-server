@@ -8,7 +8,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { INVALID_BEARER_ERROR } from './api/accessHook.js';
 import { MCP_KEY_ROUTE_ERROR } from './api/identityAccess.js';
 import { WIRE_SEEDS } from './test/wire/wireFixture.js';
-import { MCP_KEYS, type McpWire, startMcpWire } from './testing/mcpWire.js';
+import {
+  jsonBody,
+  MCP_KEYS,
+  type McpWire,
+  startMcpWire,
+} from './testing/mcpWire.js';
 
 let mcp: McpWire;
 
@@ -170,9 +175,7 @@ const cases = MATRIX.flatMap(([label, header, row]) =>
 describe('access matrix: bearer credentials', () => {
   it.each(cases)('%s on %s', async (_label, probe, header, outcome) => {
     const res = await send(PROBES[probe], header);
-    const body = String(res.headers['content-type']).includes('json')
-      ? res.json<{ code?: string; authenticated?: boolean }>()
-      : {};
+    const body = jsonBody<{ code: string; authenticated: boolean }>(res);
     const detail =
       res.statusCode >= 400
         ? body.code

@@ -37,4 +37,7 @@ export function isAdminScopes(
 export const isAdminIdentity = (identity: Identity): boolean =>
   identity.kind !== 'mcpKey' &&
   identity.scopes.length === 0 &&
-  !(identity.kind === 'machineKey' && identity.name === INTERNAL_KEY_NAME);
+  isAdminScopes(
+    null,
+    identity.kind === 'machineKey' ? identity.name : undefined,
+  );

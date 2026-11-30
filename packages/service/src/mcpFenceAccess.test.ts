@@ -15,7 +15,12 @@ import {
   WIRE_SEEDS,
   WIRE_SESSION_SECRET,
 } from './test/wire/wireFixture.js';
-import { MCP_KEYS, type McpWire, startMcpWire } from './testing/mcpWire.js';
+import {
+  jsonBody,
+  MCP_KEYS,
+  type McpWire,
+  startMcpWire,
+} from './testing/mcpWire.js';
 
 let mcp: McpWire;
 
@@ -44,9 +49,7 @@ async function get(url: string, headers: Record<string, string>) {
   const res = await mcp.wire.app.inject({ method: 'GET', url, headers });
   return {
     status: res.statusCode,
-    body: String(res.headers['content-type']).includes('json')
-      ? res.json<{ code?: string; entries?: { name: string }[] }>()
-      : {},
+    body: jsonBody<{ code: string; entries: { name: string }[] }>(res),
   };
 }
 

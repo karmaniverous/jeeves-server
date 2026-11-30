@@ -28,6 +28,20 @@ export const MCP_KEYS = {
   noSeed: computeMcpKey(MCP_SEEDS.noSeed),
 } as const;
 
+/**
+ * A reply's JSON body, or an empty object when it isn't JSON (`raw`).
+ *
+ * @param res - The reply.
+ * @returns The body.
+ */
+export const jsonBody = <T extends object>(res: {
+  headers: Record<string, unknown>;
+  json: () => unknown;
+}): Partial<T> =>
+  String(res.headers['content-type']).includes('json')
+    ? (res.json() as Partial<T>)
+    : {};
+
 /** The wire app with MCP keys, and the browse paths the fence protects. */
 export interface McpWire {
   /** The wire app. */
