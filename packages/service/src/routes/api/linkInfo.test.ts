@@ -5,6 +5,7 @@ import path from 'node:path';
 import type { FastifyError } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { scopeListOf } from '../../auth/scopeAccess.js';
 import type { NormalizedScopes } from '../../config/types.js';
 
 // Must set tmpDir before mocks reference it
@@ -48,7 +49,7 @@ describe('GET /api/link-info', () => {
     accessMode = 'insider',
     insiderScopes: NormalizedScopes | null = null,
   ): Promise<Record<string, unknown>> {
-    const fakeRequest = { accessMode, insiderScopes };
+    const fakeRequest = { accessMode, scopes: scopeListOf(insiderScopes) };
     try {
       const { body } = await linkInfoHandlers.linkInfo(
         { params: { '*': urlPath }, query: {}, body: {} },

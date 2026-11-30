@@ -14,7 +14,7 @@ import { getRoots } from '../../util/platform.js';
 /** `drives`: the roots the caller's scopes can navigate. */
 export const drivesHandlers: HandlersFor<'drives'> = {
   drives: (_input, request) => {
-    const scopes = request.insiderScopes ?? null;
+    const scopes = request.scopes ?? [];
     return Promise.resolve(
       ok(
         getRoots(getConfig().roots)

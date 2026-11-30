@@ -65,7 +65,7 @@ describe('status exposure (Decision 22)', () => {
   });
 
   it('shows event commands and the Chrome path to an admin', async () => {
-    const health = await statusAs(identity(null));
+    const health = await statusAs(identity([]));
     expect(health.events).toEqual([
       { name: 'deploy', cmd: 'deploy.sh' },
       { name: 'notify', cmd: 'notify.sh' },
@@ -78,7 +78,7 @@ describe('status exposure (Decision 22)', () => {
 
   it.each([
     ['no identity', { query: {} }],
-    ['a scoped identity', identity({ allow: ['/**'], deny: [] })],
+    ['a scoped identity', identity([{ allow: ['/**'], deny: [] }])],
   ])('omits them for %s', async (_label, request) => {
     const health = await statusAs(request);
     expect(health.events).toEqual([{ name: 'deploy' }, { name: 'notify' }]);

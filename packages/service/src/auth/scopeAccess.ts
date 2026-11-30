@@ -1,7 +1,8 @@
 /**
  * Path-level scope decisions: strict content access, directory navigation
  * (ancestors of allowed paths), and archive entry filtering. Pure
- * functions over NormalizedScopes; no I/O.
+ * functions over a {@link ScopeList}, the scope objects that must all
+ * pass (Decision 71); no I/O.
  *
  * @packageDocumentation
  */
@@ -14,13 +15,35 @@ import {
   _pathMatchesScopes as pathMatchesScopes,
 } from './keys.js';
 
-/** True when `scopes` grant access to the content at `urlPath` (null = unrestricted). */
-export function canAccessPath(
-  urlPath: string,
+/**
+ * The scopes an identity carries: scope objects that must **all** pass
+ * (Decision 71). Empty: unrestricted. One object: one insider's or key's
+ * scopes, as before 3.17. An MCP key adds the MCP fence, which is never
+ * merged into the insider's object because that object's `explicitAllow`
+ * overrides its own `deny`.
+ */
+export type ScopeList = readonly NormalizedScopes[];
+
+/**
+ * The {@link ScopeList} of one configured scope value.
+ *
+ * @param scopes - The scopes (`null` or absent: unrestricted).
+ * @returns An empty list when unrestricted, else a one-element list.
+ */
+export const scopeListOf = (
   scopes: NormalizedScopes | null | undefined,
-): boolean {
-  if (!scopes) return true;
-  return pathMatchesScopes(urlPath, scopes);
+): ScopeList => (scopes ? [scopes] : []);
+
+/**
+ * True when every scope object grants access to the content at `urlPath`
+ * (an empty list is unrestricted).
+ *
+ * @param urlPath - The content path.
+ * @param scopes - The scope list.
+ * @returns Whether it may be read or written.
+ */
+export function canAccessPath(urlPath: string, scopes: ScopeList): boolean {
+  return scopes.every((s) => pathMatchesScopes(urlPath, s));
 }
 
 /**
@@ -43,15 +66,10 @@ export function isAncestorOfPattern(dirPath: string, pattern: string): boolean {
 }
 
 /**
- * True when `scopes` allow navigating (listing) the directory at `dirPath`:
- * either the directory itself is in scope, or it is an ancestor of an
- * allowed path and is not denied. Listings must still filter their entries.
+ * True when one scope object allows navigating the directory at `dirPath`
+ * (see {@link canNavigatePath}).
  */
-export function canNavigatePath(
-  dirPath: string,
-  scopes: NormalizedScopes | null | undefined,
-): boolean {
-  if (!scopes) return true;
+function canNavigateOne(dirPath: string, scopes: NormalizedScopes): boolean {
   if (pathMatchesScopes(dirPath, scopes)) return true;
   if (
     scopes.explicitDeny.length > 0 &&
@@ -63,6 +81,20 @@ export function canNavigatePath(
   if (scopes.deny.length > 0 && pathMatchesPatterns(dirPath, scopes.deny))
     return false;
   return scopes.allow.some((p) => isAncestorOfPattern(dirPath, p));
+}
+
+/**
+ * True when every scope object allows navigating (listing) the directory at
+ * `dirPath`: either the directory itself is in scope, or it is an ancestor
+ * of an allowed path and is not denied. Listings must still filter their
+ * entries. An empty list is unrestricted.
+ *
+ * @param dirPath - The directory's path.
+ * @param scopes - The scope list.
+ * @returns Whether it may be listed.
+ */
+export function canNavigatePath(dirPath: string, scopes: ScopeList): boolean {
+  return scopes.every((s) => canNavigateOne(dirPath, s));
 }
 
 /**
@@ -81,7 +113,7 @@ export type EntryFilter = (
  */
 export function scopedEntryFilter(
   dirUrlPath: string,
-  scopes: NormalizedScopes | null | undefined,
+  scopes: ScopeList,
 ): EntryFilter {
   const base = dirUrlPath.replace(/\/+$/, '');
   return (relativePath, isDirectory) => {

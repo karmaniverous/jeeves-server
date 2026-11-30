@@ -12,6 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { exportCacheDir } from '../config/cachePaths.js';
 import { diagramKey } from './diagramCache.js';
 import { ALL_DIAGRAM_FORMATS } from './exportFormats.js';
 import { addToPathIndex, takeFromPathIndex } from './pathIndex.js';
@@ -36,7 +37,7 @@ const DIAGRAM_EXT_MAP: Record<string, string> = {
  *   the working directory by default.
  */
 export function initExportCache(dir?: string): void {
-  cacheDir = path.resolve(dir ?? '.export-cache');
+  cacheDir = exportCacheDir(dir);
   fs.mkdirSync(cacheDir, { recursive: true });
 }
 

@@ -12,7 +12,10 @@
  * key (only `shareFor` and `rotateKey`); `contentPath` fixes the content
  * path of an entry without a `*` segment (`drives`); `noScopedMachineKey`
  * refuses machine keys with scopes on entries scopes can't limit (the
- * runner proxy and OAuth, Decisions 28 and 29).
+ * runner proxy and OAuth, Decisions 28 and 29). `mcpKey` admits an
+ * insider's bearer MCP key (the MCP tools and `raw`, Decision 48; every
+ * other entry refuses it); `sessionOnly` admits only a session cookie
+ * (the MCP-key and revocation routes).
  *
  * @packageDocumentation
  */
@@ -38,6 +41,8 @@ export type RouteAccessValue =
       loginSeedKey?: true;
       contentPath?: '/';
       noScopedMachineKey?: true;
+      mcpKey?: true;
+      sessionOnly?: true;
     };
 
 /** An entry's access with every option resolved. */
@@ -48,6 +53,10 @@ export interface RouteAccess {
   loginSeedKey: boolean;
   /** True when machine keys with scopes are refused (`SERVER_FORBIDDEN`). */
   noScopedMachineKey: boolean;
+  /** True when an MCP key is admitted; elsewhere it is `SERVER_FORBIDDEN`. */
+  mcpKey: boolean;
+  /** True when only a session cookie is admitted (`SERVER_FORBIDDEN`). */
+  sessionOnly: boolean;
   /** The fixed content path, for an entry without a `*` segment. */
   contentPath?: '/';
 }
@@ -57,6 +66,16 @@ const UNSCOPED_KEYS_ONLY = {
   class: 'insider',
   noScopedMachineKey: true,
 } as const satisfies RouteAccessValue;
+
+/**
+ * A content or navigation entry that is an MCP tool (or `raw`): it also
+ * admits an insider's MCP key (Decision 48).
+ *
+ * @param accessClass - The class.
+ * @returns The entry's access.
+ */
+const withMcpKey = (accessClass: AccessClass) =>
+  ({ class: accessClass, mcpKey: true }) as const satisfies RouteAccessValue;
 
 /** The access class of every catalog entry. */
 export const ROUTE_ACCESS: Readonly<Record<ServerEntryName, RouteAccessValue>> =
@@ -69,26 +88,26 @@ export const ROUTE_ACCESS: Readonly<Record<ServerEntryName, RouteAccessValue>> =
     sendMagicLink: 'public',
     pathKey: 'machineSeed',
     insiderKey: 'machineSeed',
-    search: 'insider',
-    searchFacets: 'insider',
-    drives: { class: 'navigation', contentPath: '/' },
-    browse: 'navigation',
-    fileContent: 'content',
-    fileWrite: 'content+insider',
+    search: withMcpKey('insider'),
+    searchFacets: withMcpKey('insider'),
+    drives: { class: 'navigation', contentPath: '/', mcpKey: true },
+    browse: withMcpKey('navigation'),
+    fileContent: withMcpKey('content'),
+    fileWrite: withMcpKey('content+insider'),
     fileMutate: 'content+insider',
-    raw: 'content',
+    raw: withMcpKey('content'),
     export: 'content',
     exportCacheClear: 'content+insider',
     exportMermaid: 'content',
     exportPlantUml: 'content',
-    linkInfo: 'navigation',
+    linkInfo: withMcpKey('navigation'),
     diagram: 'public',
     publicContent: 'public',
     share: 'insider',
     shareFor: { class: 'insider', loginSeedKey: true },
     contentLink: 'public',
     readmeLink: 'public',
-    resolvePath: 'insider',
+    resolvePath: withMcpKey('insider'),
     rotateKey: { class: 'insider', loginSeedKey: true },
     receiveEvent: 'eventKey',
     listEvents: 'admin',
@@ -114,13 +133,15 @@ export const ROUTE_ACCESS: Readonly<Record<ServerEntryName, RouteAccessValue>> =
  */
 export function routeAccess(name: ServerEntryName): RouteAccess {
   const value = ROUTE_ACCESS[name];
-  if (typeof value === 'string')
-    return { class: value, loginSeedKey: false, noScopedMachineKey: false };
+  const options: Exclude<RouteAccessValue, AccessClass> =
+    typeof value === 'string' ? { class: value } : value;
   return {
-    class: value.class,
-    loginSeedKey: value.loginSeedKey ?? false,
-    noScopedMachineKey: value.noScopedMachineKey ?? false,
-    ...(value.contentPath ? { contentPath: value.contentPath } : {}),
+    class: options.class,
+    loginSeedKey: options.loginSeedKey ?? false,
+    noScopedMachineKey: options.noScopedMachineKey ?? false,
+    mcpKey: options.mcpKey ?? false,
+    sessionOnly: options.sessionOnly ?? false,
+    ...(options.contentPath ? { contentPath: options.contentPath } : {}),
   };
 }
 

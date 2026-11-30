@@ -59,7 +59,7 @@ beforeEach(async () => {
   app = testApp();
   app.addHook('preHandler', (request, _reply, done) => {
     request.accessMode = 'insider';
-    request.insiderScopes = null;
+    request.scopes = [];
     done();
   });
   await app.register(catalogRoutes(createSearchHandlers()));

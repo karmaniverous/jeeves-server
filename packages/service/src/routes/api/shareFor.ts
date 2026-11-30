@@ -8,6 +8,7 @@ import { Unauthorized } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { _pathMatchesScopes } from '../../auth/keys.js';
 import { findInsider } from '../../auth/resolve.js';
+import { canAccessPath, scopeListOf } from '../../auth/scopeAccess.js';
 import { getConfig } from '../../config/index.js';
 import { isDirectoryUrlPath } from '../../services/contentPath.js';
 import { createDeepShare, createPathShare } from '../../services/shareLinks.js';
@@ -20,7 +21,6 @@ export const shareForHandlers: HandlersFor<'shareFor'> = {
   shareFor: ({ body }, request) => {
     const config = getConfig();
     const sharerSeed = request.authSeed;
-    const sharerScopes = request.insiderScopes ?? null;
     if (!sharerSeed) throw new Unauthorized('Authentication required');
 
     const {
@@ -32,7 +32,7 @@ export const shareForHandlers: HandlersFor<'shareFor'> = {
     } = body;
     requireNoShareTraversal(targetPath);
 
-    if (sharerScopes && !_pathMatchesScopes(targetPath, sharerScopes)) {
+    if (!canAccessPath(targetPath, request.scopes ?? [])) {
       return Promise.resolve(
         ok({
           url: null,
@@ -52,7 +52,7 @@ export const shareForHandlers: HandlersFor<'shareFor'> = {
         unknownIds.push(id);
         continue;
       }
-      if (insider.scopes && !_pathMatchesScopes(targetPath, insider.scopes)) {
+      if (!canAccessPath(targetPath, scopeListOf(insider.scopes))) {
         blockedInsiders.push(id);
       }
     }

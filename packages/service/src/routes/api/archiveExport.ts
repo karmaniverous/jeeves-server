@@ -49,7 +49,7 @@ export function directoryArchive(
   if (request.accessMode !== 'insider')
     throw new InsiderRequired('Archive export requires insider access');
 
-  const includeEntry = scopedEntryFilter(`/${reqPath}`, request.insiderScopes);
+  const includeEntry = scopedEntryFilter(`/${reqPath}`, request.scopes ?? []);
   const { maxZipSizeMb } = getConfig();
   const totalSize = getDirSize(resolved, (rel) => includeEntry(rel, false));
   if (totalSize > maxZipSizeMb * 1024 * 1024) {

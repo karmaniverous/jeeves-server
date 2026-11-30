@@ -25,7 +25,7 @@ export function requireInsider(request: FastifyRequest): void {
 }
 
 /**
- * Require `request.insiderScopes` to grant access to `contentPath` (leading
+ * Require `request.scopes` to grant access to `contentPath` (leading
  * slash optional).
  *
  * @param request - The request.
@@ -37,5 +37,5 @@ export function requireInScope(
   contentPath: string,
 ): void {
   const urlPath = '/' + contentPath.replace(/^\/+/, '');
-  if (!canAccessPath(urlPath, request.insiderScopes)) throw new OutOfScope();
+  if (!canAccessPath(urlPath, request.scopes ?? [])) throw new OutOfScope();
 }

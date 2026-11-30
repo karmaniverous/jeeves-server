@@ -12,6 +12,7 @@ import path from 'node:path';
 import { type FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { scopeListOf } from '../../auth/scopeAccess.js';
 import type { NormalizedScopes } from '../../config/types.js';
 import { catalogRoutes } from '../../testing/catalogRoutes.js';
 import { testApp } from '../../testing/testApp.js';
@@ -58,7 +59,7 @@ async function buildApp(scopes: NormalizedScopes | null) {
   const app = testApp();
   app.addHook('preHandler', (request, _reply, done) => {
     request.accessMode = 'insider';
-    request.insiderScopes = scopes;
+    request.scopes = scopeListOf(scopes);
     done();
   });
   await app.register(catalogRoutes(drivesHandlers));

@@ -16,6 +16,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { diagramCacheDir } from '../config/cachePaths.js';
+
 let cacheDir: string | null = null;
 
 /**
@@ -23,7 +25,7 @@ let cacheDir: string | null = null;
  * Defaults to `.diagram-cache` in the current working directory.
  */
 export function initDiagramCache(dir?: string): void {
-  cacheDir = dir ?? path.resolve('.diagram-cache');
+  cacheDir = diagramCacheDir(dir);
   fs.mkdirSync(cacheDir, { recursive: true });
 }
 

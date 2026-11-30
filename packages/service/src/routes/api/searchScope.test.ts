@@ -8,6 +8,7 @@
 import { type FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { scopeListOf } from '../../auth/scopeAccess.js';
 import type { NormalizedScopes } from '../../config/types.js';
 import { makeRuntimeConfig } from '../../testing/authFixture.js';
 import { catalogRoutes } from '../../testing/catalogRoutes.js';
@@ -63,7 +64,7 @@ beforeAll(async () => {
   app = testApp();
   app.addHook('preHandler', (request, _reply, done) => {
     request.accessMode = 'insider';
-    request.insiderScopes = state.scopes as NormalizedScopes | null;
+    request.scopes = scopeListOf(state.scopes as NormalizedScopes | null);
     done();
   });
   await app.register(catalogRoutes(createSearchHandlers()));

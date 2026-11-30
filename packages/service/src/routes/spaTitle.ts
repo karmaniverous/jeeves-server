@@ -11,7 +11,7 @@ import path from 'node:path';
 
 import { escapeHtml } from '../auth/pageShell.js';
 import type { SpaAccess } from '../auth/resolve.js';
-import { canAccessPath } from '../auth/scopeAccess.js';
+import { canAccessPath, scopeListOf } from '../auth/scopeAccess.js';
 import { DEFAULT_BRANDING } from '../config/schema.js';
 import type { RuntimeConfig } from '../config/types.js';
 import { pathTitle } from '../services/pathTitle.js';
@@ -58,7 +58,8 @@ export async function spaPageTitle(
   config: RuntimeConfig,
 ): Promise<string | null> {
   const urlPath = browsePathOf(url);
-  if (!urlPath || !canAccessPath(urlPath, access.scopes)) return null;
+  if (!urlPath || !canAccessPath(urlPath, scopeListOf(access.scopes)))
+    return null;
   const roots = getRoots(config.roots);
   const fsPath = urlPathToFs(urlPath, roots);
   if (!fsPath) return null;

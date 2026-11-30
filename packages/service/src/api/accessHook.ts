@@ -4,15 +4,21 @@
  * @remarks
  * Public entries resolve an identity when one is present and never fail on
  * it. The key-exchange and webhook entries verify their machine seed or
- * event key. Every other entry rejects a `..` segment in its decoded content
- * path (either separator), then resolves an identity (a session, a machine
- * insider key, or the insider-seed insider key where `loginSeedKey`):
- * `admin` needs one with no scopes (Decision 12) that is not the `_internal`
- * machine key; `noScopedMachineKey` entries refuse a machine key with scopes
- * (Decisions 28, 29); on content and navigation entries an identity
- * outside its scopes falls back to a valid share credential (as an outsider,
- * with the signer's scopes), else `SERVER_OUT_OF_SCOPE`. Without an
- * identity, a share credential valid for the content path admits an
+ * event key. When a request carries `Authorization: Bearer` (Decision 59),
+ * that token alone decides who is calling: the session cookie and the URL
+ * credentials are ignored (`credentialQuery` is emptied), a token that is
+ * no insider's MCP key is `SERVER_UNAUTHORIZED` (anonymous on public
+ * entries), and there is no share-credential fallback. Every other entry
+ * rejects a `..` segment in its decoded content path (either separator),
+ * then resolves an identity (an MCP key under a bearer header, else a
+ * session, a machine insider key, or the insider-seed insider key where
+ * `loginSeedKey`) and refuses what the entry's options don't admit
+ * (`refuseIdentity`: `mcpKey`, `sessionOnly`, `admin`,
+ * `noScopedMachineKey`). On content and navigation entries an identity
+ * outside its scopes (every scope object must pass, the MCP fence included)
+ * falls back to a valid share credential (as an outsider, with the signer's
+ * scopes), else `SERVER_OUT_OF_SCOPE`; an MCP key never falls back. Without
+ * an identity, a share credential valid for the content path admits an
  * outsider (`content+insider`: `SERVER_INSIDER_REQUIRED`); otherwise
  * `SERVER_UNAUTHORIZED`. Handlers of `insider` entries check the paths they
  * address against the identity's scopes.
@@ -22,7 +28,8 @@
 
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
-import { isAdminScopes } from '../auth/admin.js';
+import { isAdminIdentity } from '../auth/admin.js';
+import { bearerToken, resolveMcpKeyIdentity } from '../auth/bearer.js';
 import {
   type Identity,
   machineSeedFor,
@@ -32,7 +39,11 @@ import {
 } from '../auth/credentials.js';
 import { eventKeyFor } from '../auth/eventKeys.js';
 import type { AuthQuery } from '../auth/resolve.js';
-import { canAccessPath, canNavigatePath } from '../auth/scopeAccess.js';
+import {
+  canAccessPath,
+  canNavigatePath,
+  scopeListOf,
+} from '../auth/scopeAccess.js';
 import { getConfig } from '../config/index.js';
 import {
   parseContentRoute,
@@ -40,31 +51,12 @@ import {
 } from '../routes/api/contentRoute.js';
 import { INSIDER_REQUIRED_ERROR } from '../routes/api/scopeGuard.js';
 import { matchCatalogRequest } from './catalogMatch.js';
-import {
-  Forbidden,
-  InsiderRequired,
-  OutOfScope,
-  Unauthorized,
-} from './errors.js';
+import { InsiderRequired, OutOfScope, Unauthorized } from './errors.js';
+import { refuseIdentity } from './identityAccess.js';
 import { type RouteAccess, routeAccess } from './routeAccess.js';
 
-/** Message of `SERVER_FORBIDDEN` on `admin` entries. */
-export const UNSCOPED_INSIDER_REQUIRED_ERROR =
-  'Unscoped insider access required';
-
-/** Message of `SERVER_FORBIDDEN` on `noScopedMachineKey` entries. */
-export const SCOPED_MACHINE_KEY_ERROR =
-  'Scoped machine keys may not call this route';
-
-/**
- * True when an identity is a machine key with scopes: refused where scopes
- * can't limit what the entry reaches (the runner proxy, OAuth).
- *
- * @param identity - The identity.
- * @returns Whether it is.
- */
-const isScopedMachineKey = (identity: Identity): boolean =>
-  identity.kind === 'machineKey' && identity.scopes !== null;
+/** Message of `SERVER_UNAUTHORIZED` for a bearer token that is no MCP key. */
+export const INVALID_BEARER_ERROR = 'Invalid bearer token';
 
 /**
  * Record an identity on the request.
@@ -76,7 +68,7 @@ function admitIdentity(request: FastifyRequest, identity: Identity): void {
   if (request.access) request.access.identity = identity;
   request.accessMode = 'insider';
   request.authSeed = identity.seed;
-  request.insiderScopes = identity.scopes;
+  request.scopes = identity.scopes;
   if (identity.email !== undefined) request.insiderEmail = identity.email;
   if (identity.keyAge !== undefined) request.keyAge = identity.keyAge;
 }
@@ -98,7 +90,7 @@ function admitOutsider(
     throw new InsiderRequired(INSIDER_REQUIRED_ERROR);
   request.accessMode = 'outsider';
   request.authSeed = grant.seed;
-  request.insiderScopes = grant.scopes;
+  request.scopes = scopeListOf(grant.scopes);
   request.authMatchedPath = grant.matchedPath;
   if (grant.deepShareParams) request.deepShareParams = grant.deepShareParams;
 }
@@ -118,22 +110,11 @@ function scopesAllow(
 }
 
 /**
- * True when an identity is an admin ({@link isAdminScopes}).
- *
- * @param identity - The identity.
- * @returns Whether it is.
- */
-const isAdminIdentity = (identity: Identity): boolean =>
-  isAdminScopes(
-    identity.scopes,
-    identity.kind === 'machineKey' ? identity.name : undefined,
-  );
-
-/**
  * Enforce the access class of the catalog entry a request addresses.
  *
  * @param request - The request.
- * @throws `SERVER_INVALID_PATH` (400), `SERVER_UNAUTHORIZED` (401),
+ * @throws `SERVER_INVALID_PATH` (400), `SERVER_UNAUTHORIZED` (401, also for a
+ *   bearer token that is no MCP key),
  *   `SERVER_FORBIDDEN`, `SERVER_OUT_OF_SCOPE` or `SERVER_INSIDER_REQUIRED`
  *   (403), per the access model; a plain error (masked 500) when the
  *   route is no catalog entry.
@@ -158,8 +139,14 @@ export function authorizeRequest(request: FastifyRequest): void {
     request.access.keyName = eventKeyFor(config, query);
     return;
   }
+  // A bearer header alone decides who is calling (Decision 59).
+  const bearer = bearerToken(request.headers.authorization);
+  if (bearer !== undefined) request.credentialQuery = {};
+  const identity =
+    bearer === undefined
+      ? resolveIdentity(config, request, query, access.loginSeedKey)
+      : resolveMcpKeyIdentity(config, bearer);
   if (access.class === 'public') {
-    const identity = resolveIdentity(config, request, query, false);
     if (identity) admitIdentity(request, identity);
     return;
   }
@@ -167,12 +154,10 @@ export function authorizeRequest(request: FastifyRequest): void {
   const contentPath = parseContentRoute(match, access)?.path;
   if (contentPath !== undefined) requireNoTraversal(contentPath);
 
-  const identity = resolveIdentity(config, request, query, access.loginSeedKey);
+  if (bearer !== undefined && !identity)
+    throw new Unauthorized(INVALID_BEARER_ERROR);
   if (identity) {
-    if (access.class === 'admin' && !isAdminIdentity(identity))
-      throw new Forbidden(UNSCOPED_INSIDER_REQUIRED_ERROR);
-    if (access.noScopedMachineKey && isScopedMachineKey(identity))
-      throw new Forbidden(SCOPED_MACHINE_KEY_ERROR);
+    refuseIdentity(access, identity);
     if (
       contentPath === undefined ||
       scopesAllow(access, contentPath, identity)
@@ -180,6 +165,7 @@ export function authorizeRequest(request: FastifyRequest): void {
       admitIdentity(request, identity);
       return;
     }
+    if (identity.kind === 'mcpKey') throw new OutOfScope();
     const grant = verifyShareCredential(config, contentPath, query);
     if (!grant) throw new OutOfScope();
     admitOutsider(request, access, grant);

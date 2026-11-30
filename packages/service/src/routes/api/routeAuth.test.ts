@@ -105,8 +105,9 @@ vi.mock('../../util/platform.js', async (importOriginal) => ({
   rootUrlOf: () => resolvedUrl.current,
 }));
 
-const { addAccessHook, UNSCOPED_INSIDER_REQUIRED_ERROR } =
-  await import('../../api/accessHook.js');
+const { addAccessHook } = await import('../../api/accessHook.js');
+const { UNSCOPED_INSIDER_REQUIRED_ERROR } =
+  await import('../../api/identityAccess.js');
 const { resolvePathHandlers } = await import('./resolvePath.js');
 const { eventsHandlers } = await import('./events.js');
 const { INSIDER_REQUIRED_ERROR } = await import('./scopeGuard.js');

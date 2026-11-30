@@ -61,7 +61,7 @@ async function buildApp(): Promise<FastifyInstance> {
   await app.register(cookie);
   app.addHook('preHandler', (request, _reply, done) => {
     request.authSeed = INSIDER_SEED;
-    request.insiderScopes = null;
+    request.scopes = [];
     done();
   });
   await app.register(catalogRoutes(magicLinkHandlers));

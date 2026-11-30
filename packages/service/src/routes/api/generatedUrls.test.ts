@@ -99,7 +99,7 @@ beforeAll(async () => {
   app = testApp();
   app.addHook('preHandler', (request, _reply, done) => {
     request.authSeed = INSIDER_SEED;
-    request.insiderScopes = null;
+    request.scopes = [];
     done();
   });
   await app.register(
