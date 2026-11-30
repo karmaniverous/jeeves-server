@@ -73,17 +73,6 @@ afterEach(() => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-/** Expect `run` to reject and leave the file byte-identical, unreloaded. */
-async function expectRefused(
-  run: () => Promise<void>,
-  error: unknown,
-): Promise<void> {
-  const before = fileText();
-  await expect(run()).rejects.toThrow(error as Error);
-  expect(fileText()).toBe(before);
-  expect(state.reloads).toBe(0);
-}
-
 describe('writeInsiderSeedToConfig', () => {
   it('sets seed and keyCreatedAt on the insider matched case-insensitively, keeps everything else (${VAR}s too) and reloads once', async () => {
     writeConfig(
@@ -104,14 +93,6 @@ describe('writeInsiderSeedToConfig', () => {
       }),
     );
     expect(state.reloads).toBe(1);
-  });
-
-  it('throws for an insider the file does not have', async () => {
-    writeConfig(config({ 'bob@example.com': {} }));
-    await expectRefused(
-      () => writeInsiderSeedToConfig('ann@example.com', 's', 't'),
-      /no entry for that insider/,
-    );
   });
 
   it('holds the file lock: a racing update fails fast instead of overwriting', async () => {
@@ -157,48 +138,76 @@ describe('updateInsiderEntry', () => {
   });
 });
 
-describe('updateConfigFile fails loudly', () => {
-  it('when the file is not JSON', async () => {
-    fs.writeFileSync(state.configPath, '{ not json');
-    await expectRefused(() => updateConfigFile(() => undefined), SyntaxError);
-  });
+describe('a refused config write', () => {
+  /** A case: its name, the file it starts from and the write to try. */
+  type Case = [string, () => void, () => Promise<void>, RegExp];
 
-  it('when the file is not a JSON object', async () => {
-    fs.writeFileSync(state.configPath, '[]');
-    await expectRefused(
+  const cases: Case[] = [
+    [
+      'an insider the file does not have',
+      () => {
+        writeConfig(config({ 'bob@example.com': {} }));
+      },
+      () => writeInsiderSeedToConfig('ann@example.com', 's', 't'),
+      /no entry for that insider/,
+    ],
+    [
+      'a file that is not JSON',
+      () => {
+        fs.writeFileSync(state.configPath, '{ not json');
+      },
+      () => updateConfigFile(() => undefined),
+      /JSON/,
+    ],
+    [
+      'a file that is not a JSON object',
+      () => {
+        fs.writeFileSync(state.configPath, '[]');
+      },
       () => updateConfigFile(() => undefined),
       /not a JSON object/,
-    );
-  });
-
-  it('when the change would make the config invalid', async () => {
-    writeConfig(config({}));
-    await expectRefused(
+    ],
+    [
+      'a change that would make the config invalid',
+      () => {
+        writeConfig(config({}));
+      },
       () =>
         updateConfigFile((raw) => {
           raw.auth = { modes: [], sessionsValidFrom: 'later' };
         }),
       /result is invalid: auth\.modes: .*; auth\.sessionsValidFrom/,
-    );
-  });
-
-  it('when the write fails', async () => {
-    writeConfig(config({ 'a@x.test': {} }));
-    state.failWrite = true;
-    await expectRefused(
+    ],
+    [
+      'a failed write',
+      () => {
+        writeConfig(config({ 'a@x.test': {} }));
+        state.failWrite = true;
+      },
       () => writeInsiderSeedToConfig('a@x.test', 's', 't'),
       /disk full/,
-    );
-  });
-
-  it('when the change throws', async () => {
-    writeConfig(config({}));
-    await expectRefused(
+    ],
+    [
+      'a change that throws',
+      () => {
+        writeConfig(config({}));
+      },
       () =>
         updateConfigFile(() => {
-          throw new Error('no');
+          throw new Error('change failed');
         }),
-      /no/,
-    );
-  });
+      /change failed/,
+    ],
+  ];
+
+  it.each(cases)(
+    'throws for %s, leaves the file as it was and reloads nothing',
+    async (_name, setup, run, message) => {
+      setup();
+      const before = fileText();
+      await expect(run()).rejects.toThrow(message);
+      expect(fileText()).toBe(before);
+      expect(state.reloads).toBe(0);
+    },
+  );
 });

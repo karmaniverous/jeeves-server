@@ -2,8 +2,8 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { buildRuntimeConfig } from './resolve.js';
 import { DEFAULT_CONFIG_BLOCKS } from '../testing/configDefaults.js';
+import { buildRuntimeConfig } from './resolve.js';
 import type { JeevesConfig } from './schema.js';
 
 describe('buildRuntimeConfig', () => {
