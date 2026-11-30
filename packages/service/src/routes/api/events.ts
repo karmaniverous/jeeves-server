@@ -6,12 +6,8 @@
 
 import { InvalidRequest, Unauthorized } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
-import { EVENT_KEY_PATH } from '../../auth/credentials.js';
+import { EVENT_KEY_PATH, signEventKey } from '../../auth/eventKeys.js';
 import { getRecentEvents } from '../../services/eventLog.js';
-import {
-  computeOutsiderKeyWithExpiry,
-  computePathKey,
-} from '../../util/crypto.js';
 import { pathKeyQuery } from '../../util/shareQuery.js';
 
 /** Entries returned when `limit` is missing or not a number. */
@@ -40,8 +36,8 @@ export const eventsHandlers: HandlersFor<'listEvents' | 'eventLink'> = {
       ok(getRecentEvents(parseEventsLimit(query.limit)).map((e) => ({ ...e }))),
     ),
   /**
-   * `eventLink`: the webhook URL signed for `/event` with the caller's own
-   * seed, expiring when `expiry` is given (Decision 74). An `admin` entry,
+   * `eventLink`: the webhook URL signed for `/event` with a seed derived
+   * from the caller's own (never a share key, see `eventKeys.ts`), expiring when `expiry` is given (Decision 74). An `admin` entry,
    * so the seed is an unscoped insider's (rotating it invalidates the
    * link) or an unscoped machine key's; `/event` accepts exactly these.
    * Depth and directories never apply.
@@ -52,9 +48,7 @@ export const eventsHandlers: HandlersFor<'listEvents' | 'eventLink'> = {
     const { expiry } = body;
     if (expiry !== undefined && !/^\d+$/.test(expiry))
       throw new InvalidRequest('expiry must be Unix milliseconds');
-    const key = expiry
-      ? computeOutsiderKeyWithExpiry(seed, EVENT_KEY_PATH, expiry)
-      : computePathKey(seed, EVENT_KEY_PATH);
+    const key = signEventKey(seed, expiry);
     return Promise.resolve(
       ok({
         url: `${EVENT_KEY_PATH}?${pathKeyQuery(key, expiry)}`,

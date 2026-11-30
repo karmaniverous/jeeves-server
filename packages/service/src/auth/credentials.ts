@@ -1,5 +1,5 @@
 /**
- * Resolves the credentials a request carries, by kind (Decision 8): identities (session cookie, machine insider key, insider-seed insider key) verified as identities, share credentials (path, expiring and deep keys) verified against a content path, and the machine seed and event key of the key-exchange and webhook routes. Pure apart from reading the request.
+ * Resolves the credentials a request carries, by kind (Decision 8): identities (session cookie, machine insider key, insider-seed insider key) verified as identities, share credentials (path, expiring and deep keys) verified against a content path, and the machine seed of the key-exchange route (the webhook route's event keys are in `eventKeys.ts`). Pure apart from reading the request.
  *
  * @packageDocumentation
  */
@@ -157,29 +157,4 @@ export function machineSeedFor(
   );
   if (!matched) throw new Unauthorized('Invalid API key');
   return matched;
-}
-
-/** The path event keys are signed for. */
-export const EVENT_KEY_PATH = '/event';
-
-/**
- * The key a webhook's `k` is valid for `/event` under: a machine key's, or
- * an unscoped insider's (`eventLink`, Decision 74). An expiring key
- * (`exp`) is valid until it expires; deep-share parameters never apply.
- *
- * @param config - Runtime config.
- * @param query - The raw query.
- * @returns The key's name (machine key name or insider email).
- * @throws `SERVER_UNAUTHORIZED` (401) otherwise.
- */
-export function eventKeyFor(config: RuntimeConfig, query: AuthQuery): string {
-  const result = verifyKey(
-    config.resolvedKeys,
-    EVENT_KEY_PATH,
-    getUrlKey(query),
-    query.exp,
-    config.resolvedInsiders.filter((insider) => insider.scopes === null),
-  );
-  if (!result.valid || !result.keyName) throw new Unauthorized('Unauthorized');
-  return result.keyName;
 }

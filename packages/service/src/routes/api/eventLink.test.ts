@@ -3,7 +3,8 @@
  * #298 (Decision 74): an admin signs the event gateway URL with their own
  * key (`POST /api/event-link`), optionally expiring; `/event` accepts it
  * until it expires or the key is rotated, and accepts no scoped insider's
- * key; `authStatus` tells the web UI who is an admin.
+ * key and no share key (event links are signed with a derived seed);
+ * `authStatus` tells the web UI who is an admin.
  */
 
 import fs from 'node:fs';
@@ -73,6 +74,7 @@ vi.mock('../../services/eventQueue.js', () => ({
 }));
 
 const { addAccessHook } = await import('../../api/accessHook.js');
+const { signEventKey } = await import('../../auth/eventKeys.js');
 const { eventsHandlers } = await import('./events.js');
 const { authStatusHandlers } = await import('./auth-status.js');
 const { eventHandlers } = await import('../event.js');
@@ -116,7 +118,7 @@ describe('POST /api/event-link (#298)', () => {
     const res = await eventLink(INSIDER_EMAIL);
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({
-      url: `/event?k=${computePathKey(INSIDER_SEED, '/event')}`,
+      url: `/event?k=${signEventKey(INSIDER_SEED)}`,
       exp: null,
     });
     expect((await post(res.json<{ url: string }>().url)).statusCode).toBe(200);
@@ -127,7 +129,7 @@ describe('POST /api/event-link (#298)', () => {
     const res = await eventLink(INSIDER_EMAIL, { expiry: exp });
     const { url } = res.json<{ url: string; exp: string }>();
     expect(res.json()).toEqual({
-      url: `/event?k=${computeOutsiderKeyWithExpiry(INSIDER_SEED, '/event', exp)}&exp=${exp}`,
+      url: `/event?k=${signEventKey(INSIDER_SEED, exp)}&exp=${exp}`,
       exp,
     });
     expect((await post(url)).statusCode).toBe(200);
@@ -138,8 +140,26 @@ describe('POST /api/event-link (#298)', () => {
 
   it('never accepts an expired event key', async () => {
     const exp = String(Date.now() - 1);
-    const key = computeOutsiderKeyWithExpiry(INSIDER_SEED, '/event', exp);
+    const key = signEventKey(INSIDER_SEED, exp);
     expect((await post(`/event?k=${key}&exp=${exp}`)).statusCode).toBe(401);
+  });
+
+  it("stops working when the insider's key is rotated", async () => {
+    const { url } = (await eventLink(INSIDER_EMAIL)).json<{ url: string }>();
+    expect((await post(url)).statusCode).toBe(200);
+    const insider = config.resolvedInsiders.find(
+      (ri) => ri.email === INSIDER_EMAIL,
+    );
+    if (!insider) throw new Error('fixture insider missing');
+    const seed = insider.seed;
+    insider.seed = 'rotated-insider-seed-0123456789';
+    try {
+      expect((await post(url)).statusCode).toBe(401);
+      const fresh = (await eventLink(INSIDER_EMAIL)).json<{ url: string }>();
+      expect((await post(fresh.url)).statusCode).toBe(200);
+    } finally {
+      insider.seed = seed;
+    }
   });
 
   it('takes no depth or directories', async () => {
@@ -166,16 +186,30 @@ describe('POST /api/event-link (#298)', () => {
       url: `/api/event-link?k=${computeInsiderKey(MACHINE_SEED)}`,
       payload: {},
     });
-    expect(res.json<{ url: string }>().url).toBe(
-      `/event?k=${computePathKey(MACHINE_SEED, '/event')}`,
-    );
+    const { url } = res.json<{ url: string }>();
+    expect(url).toBe(`/event?k=${signEventKey(MACHINE_SEED)}`);
+    expect((await post(url)).statusCode).toBe(200);
   });
 });
 
 describe('POST /event keys (#298)', () => {
   it("refuses a scoped insider's key", async () => {
-    const key = computePathKey(SCOPED_SEED, '/event');
+    expect(
+      (await post(`/event?k=${signEventKey(SCOPED_SEED)}`)).statusCode,
+    ).toBe(401);
+  });
+
+  it.each([
+    ['a share of a root named event', '/event'],
+    ['a share of everything', ''],
+  ])("refuses an insider's %s", async (_label, sharePath) => {
+    const key = computePathKey(INSIDER_SEED, sharePath);
     expect((await post(`/event?k=${key}`)).statusCode).toBe(401);
+    const exp = String(Date.now() + 60_000);
+    const expiring = computeOutsiderKeyWithExpiry(INSIDER_SEED, sharePath, exp);
+    expect((await post(`/event?k=${expiring}&exp=${exp}`)).statusCode).toBe(
+      401,
+    );
   });
 
   it("still accepts a machine key's, as before", async () => {

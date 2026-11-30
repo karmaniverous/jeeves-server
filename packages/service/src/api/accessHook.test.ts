@@ -8,6 +8,7 @@ import cookie from '@fastify/cookie';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { signEventKey } from '../auth/eventKeys.js';
 import { COOKIE_NAME, createSessionCookie } from '../auth/session.js';
 import {
   INSIDER_EMAIL,
@@ -136,7 +137,7 @@ describe('machineSeed entries', () => {
     });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({
-      access: { class: 'machineSeed', machineKey: 'machine' },
+      access: { class: 'machineSeed', keyName: 'machine' },
       authSeed: MACHINE_SEED,
     });
   });
@@ -164,14 +165,14 @@ describe('machineSeedOf', () => {
 });
 
 describe('eventKey entries', () => {
-  it("admit an unscoped insider's path key for /event (Decision 74)", async () => {
+  it("admit an unscoped insider's event link (Decision 74)", async () => {
     const res = await app.inject({
       method: 'POST',
-      url: `/event?k=${computePathKey(INSIDER_SEED, '/event')}`,
+      url: `/event?k=${signEventKey(INSIDER_SEED)}`,
     });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({
-      access: { class: 'eventKey', machineKey: INSIDER_EMAIL },
+      access: { class: 'eventKey', keyName: INSIDER_EMAIL },
     });
   });
 
@@ -182,7 +183,7 @@ describe('eventKey entries', () => {
     const res = await app.inject({ method: 'POST', url: `/event?k=${key}` });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({
-      access: { class: 'eventKey', machineKey: 'machine' },
+      access: { class: 'eventKey', keyName: 'machine' },
     });
   });
 
@@ -195,6 +196,15 @@ describe('eventKey entries', () => {
     [
       'an insider path key for another path',
       `?k=${computePathKey(INSIDER_SEED, '/r/a.md')}`,
+    ],
+    // Share keys: a share of a root named `event`, or of everything.
+    [
+      'an insider share of /event',
+      `?k=${computePathKey(INSIDER_SEED, '/event')}`,
+    ],
+    [
+      'an insider share of everything',
+      `?k=${computePathKey(INSIDER_SEED, '')}`,
     ],
   ])('refuse %s', async (_label, query) => {
     const res = await app.inject({ method: 'POST', url: `/event${query}` });

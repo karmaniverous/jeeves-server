@@ -23,13 +23,13 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
 import {
-  eventKeyFor,
   type Identity,
   machineSeedFor,
   resolveIdentity,
   type ShareGrant,
   verifyShareCredential,
 } from '../auth/credentials.js';
+import { eventKeyFor } from '../auth/eventKeys.js';
 import type { AuthQuery } from '../auth/resolve.js';
 import { canAccessPath, canNavigatePath } from '../auth/scopeAccess.js';
 import { getConfig } from '../config/index.js';
@@ -150,12 +150,12 @@ export function authorizeRequest(request: FastifyRequest): void {
 
   if (access.class === 'machineSeed') {
     const key = machineSeedFor(config, request.headers['x-api-key']);
-    request.access.machineKey = key.name;
+    request.access.keyName = key.name;
     request.authSeed = key.seed;
     return;
   }
   if (access.class === 'eventKey') {
-    request.access.machineKey = eventKeyFor(config, query);
+    request.access.keyName = eventKeyFor(config, query);
     return;
   }
   if (access.class === 'public') {
