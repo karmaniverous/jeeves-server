@@ -12,6 +12,7 @@ import {
   computeOverlayRect,
   copyTextOf,
   editFor,
+  expectedFor,
   insertFor,
   type OverlayRect,
   type SourceRange,
@@ -98,6 +99,10 @@ export function BlockHoverControls({
         action: 'delete-block',
         startLine: deleteTarget.startLine,
         endLine: deleteTarget.endLine,
+        expected: expectedFor(
+          { kind: 'edit-block', ...deleteTarget },
+          rawContent,
+        ),
       });
       pushUndo(reqPath, rawContent);
       clearHover();

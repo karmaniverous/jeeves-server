@@ -4,6 +4,7 @@ import {
   computeOverlayRect,
   copyTextOf,
   editFor,
+  expectedFor,
   extractSourceLines,
   findHoverTarget,
   insertFor,
@@ -115,6 +116,29 @@ describe('blockHoverDom', () => {
       content: 'two',
     });
     expect(editFor(cells[4]!, SOURCE)?.mode).toMatchObject({ line: 6, col: 0 });
+  });
+
+  it('opens a cell edit with the cell source, not its rendered text (T5)', () => {
+    const host = html(
+      '<table data-source-start="1" data-source-end="3"><thead><tr><th>a</th><th>b</th></tr></thead><tbody><tr><td><code>a</code></td><td><strong>b</strong> | <a href="/x">c</a></td></tr></tbody></table>',
+    );
+    const source = '| a | b |\n|---|---|\n| `a` | **b** \\| [c](/x) |';
+    const [, , first, second] = host.querySelectorAll('th, td');
+    expect(editFor(first!, source)?.mode).toMatchObject({ content: '`a`' });
+    expect(editFor(second!, source)?.mode).toMatchObject({
+      content: '**b** \\| [c](/x)',
+    });
+  });
+
+  it('gives each edit the source lines it addresses as expected', () => {
+    const source = 'one\r\ntwo\nthree\nfour';
+    expect(
+      expectedFor({ kind: 'edit-block', startLine: 2, endLine: 3 }, source),
+    ).toBe('two\nthree');
+    expect(expectedFor({ kind: 'insert-block', atLine: 1 }, source)).toBe(
+      'one',
+    );
+    expect(expectedFor({ kind: 'edit-cell', line: 4 }, source)).toBe('four');
   });
 
   it('edits a block over its source lines; nothing for an unmapped element', () => {

@@ -173,6 +173,12 @@ export const jeevesConfigSchema = z
      * that sets or strips these headers itself. Default: false.
      */
     trustProxyHeaders: z.boolean().default(false),
+    /**
+     * The key jeeves-watcher requires (its `api.apiKey`), sent as a bearer
+     * token on render, search and facets calls. Omit when the watcher
+     * requires none. Redacted by `GET /config`.
+     */
+    watcherApiKey: z.string().min(1).optional(),
   })
   .superRefine((config, ctx) => {
     // Google auth mode requires google config + sessionSecret

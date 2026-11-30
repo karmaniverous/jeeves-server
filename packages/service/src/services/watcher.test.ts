@@ -16,6 +16,8 @@ vi.mock('@karmaniverous/jeeves', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getServiceUrl: (name: string) => `http://${name}.test:1936`,
 }));
+const config = vi.hoisted((): { watcherApiKey?: string } => ({}));
+vi.mock('../config/index.js', () => ({ getConfig: () => config }));
 vi.mock('@karmaniverous/jeeves-watcher-sdk', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   createWatcherClient,
@@ -46,6 +48,20 @@ describe('watcherClient', () => {
       baseUrl: 'http://watcher.test:1936',
       timeoutMs: 1234,
     });
+  });
+
+  it('sends watcherApiKey as its key when configured (T5)', () => {
+    config.watcherApiKey = 'w-key';
+    try {
+      watcherClient(5);
+      expect(createWatcherClient).toHaveBeenLastCalledWith({
+        baseUrl: 'http://watcher.test:1936',
+        timeoutMs: 5,
+        apiKey: 'w-key',
+      });
+    } finally {
+      delete config.watcherApiKey;
+    }
   });
 });
 

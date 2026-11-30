@@ -51,6 +51,31 @@ function getTableColumnCount(table: Element): number {
   return firstRow.querySelectorAll('th, td').length;
 }
 
+/**
+ * The source lines an edit addresses, as the popup read them: the server
+ * refuses the edit with 409 `SERVER_CONFLICT` when the file no longer
+ * reads so (`expected`).
+ *
+ * @param mode - The edit.
+ * @param rawContent - The file's source the edit was opened on.
+ * @returns The text of its lines.
+ */
+export function expectedFor(
+  mode:
+    | { kind: 'edit-block'; startLine: number; endLine: number }
+    | { kind: 'insert-block'; atLine: number }
+    | { kind: 'edit-cell'; line: number },
+  rawContent: string,
+): string {
+  const [start, end] =
+    mode.kind === 'edit-block'
+      ? [mode.startLine, mode.endLine]
+      : mode.kind === 'insert-block'
+        ? [mode.atLine, mode.atLine]
+        : [mode.line, mode.line];
+  return extractSourceLines(rawContent, start, end);
+}
+
 /** Extract raw lines from file content by source line range. */
 export function extractSourceLines(
   content: string,
@@ -182,8 +207,12 @@ function rowCells(line: string): string[] {
   return cells.slice(start, end).map((cell) => cell.trim());
 }
 
-/** The cell edit of a table cell: its row's source line and column. */
-function cellEdit(el: Element): BlockEdit | null {
+/**
+ * The cell edit of a table cell: its row's source line and column, opened
+ * with the cell's Markdown source, so saving keeps its formatting, links,
+ * code and escaped pipes.
+ */
+function cellEdit(el: Element, rawContent: string): BlockEdit | null {
   const position = cellPosition(el);
   if (!position) return null;
   return {
@@ -191,7 +220,7 @@ function cellEdit(el: Element): BlockEdit | null {
     mode: {
       kind: 'edit-cell',
       ...position,
-      content: el.textContent?.trim() ?? '',
+      content: cellSource(el, rawContent) ?? '',
     },
   };
 }
@@ -212,7 +241,7 @@ function cellSource(el: Element, rawContent: string): string | null {
  * @param rawContent - The file's source.
  */
 export function editFor(el: Element, rawContent: string): BlockEdit | null {
-  if (isCell(el)) return cellEdit(el);
+  if (isCell(el)) return cellEdit(el, rawContent);
   const { startLine, endLine } = sourceRangeOf(el);
   if (!startLine || !endLine) return null;
   return {

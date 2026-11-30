@@ -13,6 +13,7 @@ import { type RootEntry, rootUrlOf } from '../util/platform.js';
 import { registerDiagram } from './embeddedDiagrams.js';
 import { parseFrontMatter } from './frontMatter.js';
 import { frontMatterBlock } from './frontMatterBlock.js';
+import { TASK_CHECKBOX_CLASS } from './taskList.js';
 
 interface Heading {
   level: number;
@@ -274,7 +275,9 @@ export function parseMarkdown(
   {
     const $ = cheerio.load(html);
     let checkboxIndex = 0;
-    $('li input[type="checkbox"]').each(function () {
+    // Only the checkboxes task lists render: toggle-checkbox counts the
+    // same ones (taskCheckboxLines, #286).
+    $(`li input.${TASK_CHECKBOX_CLASS}[type="checkbox"]`).each(function () {
       $(this).attr('data-checkbox-index', String(checkboxIndex++));
     });
     html = $('body').html() ?? html;

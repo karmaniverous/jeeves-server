@@ -559,6 +559,7 @@ jeeves:
 | `printStyles` | object | `{}` | Named PDF print styles ([Print Styles](#print-styles)) |
 | `publicUrl` | string | — | Public base URL (e.g. `https://docs.example.com`). Origin for login links, share-for links, OAuth redirects and the cookie `secure` flag; API responses include full public URLs. **Required** with email, Google or OAuth login unless `trustProxyHeaders` is `true`. |
 | `trustProxyHeaders` | boolean | `false` | Derive the public origin from forwarding/`Host` headers when `publicUrl` is unset. Only behind a proxy that sets those headers. |
+| `watcherApiKey` | string | — | The key jeeves-watcher requires (its `api.apiKey`), sent as a bearer token on render, search and facets calls. Use `${VAR}` to keep it out of the file; `GET /config` shows `[REDACTED]`. |
 | `eventQueue` | string | `{installDir}/logs/event-queue.jsonl` | Absolute path to the durable event queue file. Cursor file is `eventQueue + '.cursor'`. |
 | `eventQueueConcurrency` | number | `3` | Maximum concurrent event queue entries per batch. |
 | `outsiderPolicy` | scopes | — | Global outsider sharing constraints |

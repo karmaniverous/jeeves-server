@@ -20,6 +20,10 @@ export const D294_OAUTH_TITLE =
 export const D298_IS_ADMIN =
   'next-version.md Decision 74 and Non-breaking #298: authStatus gains optional isAdmin, so the web UI offers Event links only to admins';
 
+/** #286 (non-breaking, T5): block edits keep line endings, count rendered checkboxes, never create files. */
+export const D286_MUTATIONS =
+  'next-version.md Non-breaking #286: block edits keep CRLF, toggle-checkbox counts only rendered checkboxes (not task syntax in code fences), insert-block on a missing file is 404';
+
 /** One approved departure. */
 export interface WireDeparture {
   /** What the branch base sent, and why it changes. */

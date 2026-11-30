@@ -16,6 +16,18 @@ The only replies that change for a request that worked in 3.16.1 are listed belo
 - **`status`**, **`status insider key`**: `/status` `health.exports` is computed instead of fixed: `directories` is `["zip","tar"]` (3.16.1 said `["zip"]`, although `tar` worked) and `diagrams` lists every format at least one engine produces here: `["svg","png","pdf"]`, plus `eps` with a local PlantUML jar (3.16.1 always said `["svg","png"]`). A given file's formats come from `GET /api/link-info/*` (#283).
 - **`linkInfo directory`**: for a directory, an insider's `exportLinks` lists `tar` after `zip`, as `GET /api/export/*` accepts both (#294).
 
+### Block edits
+
+- **`fileContent after edit-block crlf`**: block edits (`POST /api/file/*`) keep each line's ending: a CRLF file stays CRLF, a mixed file changes only the edited lines, and a file without a final line break keeps it that way. 3.16.1 rewrote every ending as LF (#286).
+- **`fileContent after toggle-checkbox after fence`**: `toggle-checkbox`'s `index` counts the checkboxes the page shows, never task syntax inside code; 3.16.1 could tick a line in a code fence instead (#286).
+- **`fileMutate insert-block missing file`**: `insert-block` on a missing file is 404 `SERVER_NOT_FOUND` and creates nothing; 3.16.1 answered 500 (#286).
+- New, optional: `expected`, the text of the lines an `edit-block`, `delete-block`, `insert-block` (`atLine`) or `edit-cell` (`line`) addresses, as the caller last read them. When the file no longer reads so, the edit answers 409 `SERVER_CONFLICT` and writes nothing. The web UI sends it, so an edit made on a page that has gone stale asks for a reload instead of overwriting someone else's change. The web cell editor now opens with the cell's Markdown source, so saving keeps its formatting.
+
+### Events and the watcher
+
+- The event log is appended to (one line per event) and purged of old entries at most hourly, instead of being rewritten on every event (#294). The queue processor refuses a queued entry whose `body` is an array, as `POST /event` does.
+- New config key `watcherApiKey`: the key jeeves-watcher requires (its `api.apiKey`). The server sends it with render, search and facets calls; `GET /config` shows it as `[REDACTED]`.
+
 ### Auth status and event links
 
 - **`authStatus session`**, **`authStatus scoped session`**, **`authStatus machine key`**, **`authStatus path share`**: `GET /api/auth/status` adds `isAdmin`: `true` for an insider session or machine key with no scopes configured (other than `_internal`), else `false`. The web UI offers the Event link only to admins (#298).

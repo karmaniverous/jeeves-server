@@ -359,6 +359,7 @@ Apply a structured mutation to a .md file. Insider-only. Supports: edit-block, d
 | `context` | body | `string` (optional) | Optional context for insert-block (e.g. "table-row") |
 | `line` | body | `integer` (optional) | Line number (1-based) for edit-cell |
 | `col` | body | `integer` (optional) | Column index (0-based) for edit-cell |
+| `expected` | body | `string` (optional) | Text of the addressed lines as last read (edit-block, delete-block: startLine..endLine; insert-block: atLine; edit-cell: line); if the file changed there, 409 SERVER_CONFLICT and nothing is written |
 | `index` | body | `integer` (optional) | Checkbox index (0-based) for toggle-checkbox |
 | `checked` | body | `boolean` (optional) | Desired checked state for toggle-checkbox |
 

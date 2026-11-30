@@ -63,6 +63,18 @@ export const fileMutateBodySchema = z
     line: whole('Line number (1-based) for edit-cell'),
     /** Table column (edit-cell). */
     col: whole('Column index (0-based) for edit-cell'),
+    /**
+     * The addressed lines as the caller last read them (edit-block and
+     * delete-block: startLine..endLine; insert-block: atLine; edit-cell:
+     * line). When the file no longer reads so, 409 SERVER_CONFLICT and
+     * nothing is written. Ignored by toggle-checkbox.
+     */
+    expected: z
+      .string()
+      .optional()
+      .describe(
+        'Text of the addressed lines as last read (edit-block, delete-block: startLine..endLine; insert-block: atLine; edit-cell: line); if the file changed there, 409 SERVER_CONFLICT and nothing is written',
+      ),
     /** Checkbox index (toggle-checkbox). */
     index: whole('Checkbox index (0-based) for toggle-checkbox'),
     /** Desired state (toggle-checkbox). */

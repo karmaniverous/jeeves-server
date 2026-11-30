@@ -66,6 +66,8 @@ export function isQueueEntry(
     typeof value.cmd === 'string' &&
     value.body !== null &&
     typeof value.body === 'object' &&
+    // An object, as POST /event accepts: never an array (Decision 14).
+    !Array.isArray(value.body) &&
     typeof value.timeoutMs === 'number'
   );
 }

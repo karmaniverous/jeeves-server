@@ -112,6 +112,8 @@ export interface RuntimeConfig {
   eventLogPath: string;
   /** Public base URL for shareable links (e.g. https://jeeves.johngalt.id). */
   publicUrl?: string;
+  /** Bearer key for jeeves-watcher (its `api.apiKey`), when it requires one. */
+  watcherApiKey?: string;
   /**
    * Use forwarding/Host headers for the public origin when `publicUrl` is
    * unset (see `getPublicOrigin`).

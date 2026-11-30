@@ -214,6 +214,7 @@ export function buildRuntimeConfig(
         : null,
     configPath,
     publicUrl: config.publicUrl,
+    watcherApiKey: config.watcherApiKey,
     trustProxyHeaders: config.trustProxyHeaders,
     eventQueueConcurrency: config.eventQueueConcurrency,
     ...resolveEventPaths(config.eventQueue, rootDir),
