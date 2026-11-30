@@ -12,7 +12,12 @@ import { nowIso } from '../util/formatters.js';
 import { parseJsonObject } from '../util/jsonl.js';
 import { runEventCommand } from './eventCommand.js';
 import { logEvent } from './eventLog.js';
-import { appendEvent, isQueueEntry, withQueueLock } from './eventQueue.js';
+import {
+  appendEvent,
+  isQueueEntry,
+  type KindEntry,
+  withQueueLock,
+} from './eventQueue.js';
 import { type QueueLine, readBatch } from './queueBatch.js';
 import {
   cursorAt,
@@ -41,12 +46,12 @@ export interface DrainOptions {
 }
 
 /**
- * Record a queue incident in the webhook events log; a failure to record
+ * Record a queue incident in the event log; a failure to record
  * (a full disk) is logged and doesn't stop the queue.
  *
  * @param event - The incident.
  */
-function recordIncident(event: Record<string, unknown>): void {
+function recordIncident(event: KindEntry): void {
   try {
     appendEvent(event);
   } catch (err) {

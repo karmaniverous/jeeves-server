@@ -15,13 +15,14 @@ import { INSIDER_EMAIL, makeRuntimeConfig } from '../testing/authFixture.js';
 import { serverError, testApp } from '../testing/testApp.js';
 
 const state = vi.hoisted((): { config: unknown } => ({ config: null }));
+const writeSeed = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 
 vi.mock('../config/index.js', () => ({
   getConfig: () => state.config,
   resetConfig: vi.fn(),
 }));
 vi.mock('../util/configPersist.js', () => ({
-  writeInsiderSeedToConfig: vi.fn(),
+  writeInsiderSeedToConfig: writeSeed,
 }));
 
 const { googleSignInRoute } = await import('./googleSignIn.js');
@@ -104,6 +105,34 @@ describe('GET /auth/callback', () => {
     expect(res.headers.location).toBe('/browse/j/a.md');
     expect(res.headers['set-cookie']).toBeDefined();
     expect(rejections()).toEqual([]);
+  });
+
+  it('saves a first-login insider key, and signs in only once it is saved (T7)', async () => {
+    const insider = {
+      email: INSIDER_EMAIL,
+      seed: '',
+      scopes: null,
+      keyCreatedAt: null,
+    };
+    await buildApp({ resolvedInsiders: [insider] });
+    googleReturns(INSIDER_EMAIL);
+    writeSeed.mockClear();
+    writeSeed.mockRejectedValueOnce(new Error('disk full'));
+    const failed = await callback();
+    expect(failed.statusCode).toBe(500);
+    expect(failed.headers['set-cookie']).toBeUndefined();
+
+    // The failed write left no seed behind: the retry writes again.
+    expect(insider.seed).toBe('');
+    const saved = await callback();
+    expect(saved.statusCode).toBe(302);
+    expect(saved.headers['set-cookie']).toBeDefined();
+    expect(writeSeed).toHaveBeenCalledTimes(2);
+    expect(writeSeed).toHaveBeenLastCalledWith(
+      INSIDER_EMAIL,
+      expect.stringMatching(/^[0-9a-f]{64}$/u),
+      expect.any(String),
+    );
   });
 
   it('shows a non-insider the rejection page', async () => {

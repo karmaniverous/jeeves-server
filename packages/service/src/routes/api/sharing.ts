@@ -22,10 +22,10 @@ import {
 } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { findInsider } from '../../auth/resolve.js';
-import { getConfig, resetConfig } from '../../config/index.js';
+import { getConfig } from '../../config/index.js';
 import { INTERNAL_KEY_NAME } from '../../config/types.js';
 import { isDirectoryUrlPath } from '../../services/contentPath.js';
-import { appendEvent } from '../../services/eventQueue.js';
+import { logOperationEvent } from '../../services/operationEvents.js';
 import { createDeepShare, createPathShare } from '../../services/shareLinks.js';
 import { writeInsiderSeedToConfig } from '../../util/configPersist.js';
 import { fsPathToUrl, getRoots } from '../../util/platform.js';
@@ -117,9 +117,14 @@ export const sharingHandlers: HandlersFor<
 
     const newSeed = crypto.randomBytes(32).toString('hex');
     const now = new Date().toISOString();
+    // Writes and reloads the config, or throws before the event (500; 409
+    // while another config write holds the lock).
     await writeInsiderSeedToConfig(insider.email, newSeed, now);
-    appendEvent({ kind: 'insider_key_rotated', email: insider.email, at: now });
-    resetConfig();
+    logOperationEvent({
+      kind: 'insider_key_rotated',
+      email: insider.email,
+      at: now,
+    });
 
     return ok({
       ok: true as const,

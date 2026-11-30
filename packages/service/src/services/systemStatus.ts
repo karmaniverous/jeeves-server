@@ -1,6 +1,7 @@
 /**
  * The system status (`systemStatus`, Decision 76, #325): every part of the
- * Jeeves instance checked in parallel, each within {@link PROBE_TIMEOUT_MS}.
+ * Jeeves instance checked in parallel, each by the shared probe
+ * (`serviceProbe.ts`) within its budget.
  * The Jeeves services answer their standard `/status` (`healthy`,
  * `degraded`, `unhealthy`); the watcher's also tells indexing health and
  * whether it can read the Qdrant collection; the OpenClaw gateway answers
@@ -13,6 +14,7 @@ import { getServiceUrl } from '@karmaniverous/jeeves';
 import type { ServerResponse } from '@karmaniverous/jeeves-server-core';
 
 import { packageVersion } from '../util/packageVersion.js';
+import { type Fetch, type Probe, probe } from './serviceProbe.js';
 
 /** The `systemStatus` reply. */
 export type SystemStatus = ServerResponse<'systemStatus'>;
@@ -20,64 +22,8 @@ export type SystemStatus = ServerResponse<'systemStatus'>;
 /** One component of it. */
 export type ComponentStatus = SystemStatus['components'][number];
 
-/** Budget for each probe. */
-export const PROBE_TIMEOUT_MS = 3000;
-
 /** The gateway's URL when core's config names none. */
 export const DEFAULT_OPENCLAW_URL = 'http://127.0.0.1:18789';
-
-/** A fetch, injectable for tests. */
-export type Fetch = typeof fetch;
-
-/** What a probe got: a JSON body and its HTTP status, or why not. */
-type Probe =
-  | { ok: true; status: number; body: Record<string, unknown> }
-  | { ok: false; problem: string };
-
-/** A URL's origin for a problem text, or the URL itself when it has none. */
-function originOf(url: string): string {
-  try {
-    return new URL(url).origin;
-  } catch {
-    return url;
-  }
-}
-
-/**
- * GET a JSON endpoint within the budget. Any answer with a JSON object body
- * counts (an unready gateway answers 503 with one). The base URL is resolved
- * here, so a service core can't resolve is only that component's problem.
- */
-async function probe(
-  fetchFn: Fetch,
-  baseOf: () => string,
-  path: string,
-): Promise<Probe> {
-  let base: string;
-  try {
-    base = baseOf();
-  } catch (error) {
-    return {
-      ok: false,
-      problem: `No URL configured: ${(error as Error).message}`,
-    };
-  }
-  try {
-    const res = await fetchFn(`${base}${path}`, {
-      signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
-    });
-    const body = (await res.json().catch(() => null)) as unknown;
-    if (body === null || typeof body !== 'object' || Array.isArray(body))
-      return { ok: false, problem: `Answered HTTP ${String(res.status)}` };
-    return {
-      ok: true,
-      status: res.status,
-      body: body as Record<string, unknown>,
-    };
-  } catch {
-    return { ok: false, problem: `Not reachable at ${originOf(base)}` };
-  }
-}
 
 /** The URL core resolves for a service, or `fallback` when it names none. */
 function serviceUrl(name: string, fallback?: string): string {

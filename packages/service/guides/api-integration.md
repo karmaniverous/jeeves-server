@@ -70,7 +70,7 @@ Behaviour the reference doesn't spell out:
 - **Share credentials on content routes.** Content and navigation routes (`/api/path`, `/api/file`, `/api/raw`, `/api/export`, `/api/mermaid-export`, `/api/plantuml-export`, `/api/link-info`) verify `?k=` against the content path after the route prefix, so a share link's query string works on all of them. Writes, block edits, `DELETE /api/export-cache` and directory archives (`zip`, `tar`) need an insider (`403 SERVER_INSIDER_REQUIRED` for share keys).
 - **Scopes.** Directory listings and link info admit ancestors of in-scope paths (for navigation) and list only reachable entries; every other content route requires the path itself to be in scope (`403 SERVER_OUT_OF_SCOPE`). Insider routes that take a path in the body or query (`share`, `search`, `resolve-path`) check it against the caller's scopes. See [Sharing → How scopes are enforced](sharing.md#how-scopes-are-enforced).
 - **Admin routes.** `/config`, `/config/apply` and `/api/events` accept only identities with no scopes configured: an unscoped insider session or machine key (such as the plugin's `_plugin` key). Any configured scope, even `allow: ['/**']`, gets `403 SERVER_FORBIDDEN`.
-- **Key rotation.** `POST /api/rotate-key` takes a session or an insider-seed insider key (machine keys get `403 SERVER_MACHINE_KEY_NOT_ROTATABLE`), logs `insider_key_rotated` and answers `{ ok, keyCreatedAt, invalidates: ['insiderKey', 'outsiderLinks'] }`: the insider key and every outsider link the insider signed stop working. The legacy `POST /rotate-key` and `GET /share` were removed in 3.16.0 (see [Migrating to 3.16](./migrating-to-3.16.md)).
+- **Key rotation.** `POST /api/rotate-key` takes a session or an insider-seed insider key (machine keys get `403 SERVER_MACHINE_KEY_NOT_ROTATABLE`), logs `insider_key_rotated` and answers `{ ok, keyCreatedAt, invalidates: ['insiderKey', 'outsiderLinks'] }`: the insider key and every outsider link the insider signed stop working. If the new seed can't be written to the config file, it answers 500 (409 `SERVER_CONFLICT` while another config write holds the file's lock) and nothing is rotated or logged. The legacy `POST /rotate-key` and `GET /share` were removed in 3.16.0 (see [Migrating to 3.16](./migrating-to-3.16.md)).
 - **OAuth.** `provider` and `account` may only contain letters, digits, `.`, `_`, `-`, `@` and `+` (so `jason@johngalt.id` works), and may not be `.` or `..`; anything else is `400 SERVER_INVALID_REQUEST`.
 - **Events.** `POST /event` takes a JSON object (anything else is `400 FST_ERR_VALIDATION`). Unmatched webhook bodies are logged in full up to 256 KiB; larger ones are cut at the cap and carry `truncated: true` and `originalBytes`.
 - **Sign-in pages** (`/auth/magic/verify`, `/auth/magic/callback`, `/oauth/callback`, `/go/:slug`) are browser routes, not catalog entries: they answer with pages and redirects.
@@ -92,23 +92,27 @@ Branch on `code`, never on `message` (it is for people and may change). The code
 
 | Status | Code | When |
 | --- | --- | --- |
-| `400` | `SERVER_INVALID_PATH` | A path that is empty, has a `..` segment, or isn't absolute where it must be |
+| `400` | `SERVER_INVALID_PATH` | A path that is empty, has a `..` segment, or isn't absolute where it must be; a refused file or folder name |
 | `400` | `SERVER_INVALID_REQUEST` | A request field is missing or invalid (a line range, a mutation's fields, an OAuth origin) |
-| `400` | `SERVER_NOT_A_FILE` / `SERVER_NOT_A_DIRECTORY` | A file route addressed a directory, or the reverse |
+| `400` | `SERVER_NOT_A_FILE` / `SERVER_NOT_A_DIRECTORY` | A file route (a download link included) addressed a directory, or the reverse |
 | `400` | `SERVER_EXPORT_UNSUPPORTED` | No export in that format for that path |
 | `401` | `SERVER_UNAUTHORIZED` | No valid credential for the route |
 | `401` | `SERVER_OAUTH_REFRESH_FAILED` | A stored OAuth credential expired and could not be refreshed: authorize again |
-| `403` | `SERVER_FORBIDDEN` | Known caller, but not allowed (e.g. `/api/events` for a scoped insider) |
+| `403` | `SERVER_FORBIDDEN` | Known caller, but not allowed (e.g. `/api/events` for a scoped insider, an MCP key on a route that doesn't take one, a non-browser identity on a browser-only route, a protected path such as the server's config) |
 | `403` | `SERVER_OUT_OF_SCOPE` | The path is outside the caller's scopes |
 | `403` | `SERVER_INSIDER_REQUIRED` | A share key on an insider-only route |
 | `403` | `SERVER_MACHINE_KEY_NOT_ROTATABLE` | Key rotation with a machine key (machine seeds rotate in config) |
 | `403` | `SERVER_SIGN_IN_REJECTED` | Sign-in refused for that account |
 | `404` | `SERVER_NOT_FOUND` | Nothing there (file, directory, page, route, credential, or a path under no root) |
-| `409` | `SERVER_CONFLICT` | A change raced another change to the same file |
+| `409` | `SERVER_CONFLICT` | A change raced another change to the same file, or the target of a create, copy, move, rename or upload exists |
 | `413` | `SERVER_ARCHIVE_TOO_LARGE` | The directory exceeds `maxZipSizeMb` |
+| `413` | `SERVER_TOO_LARGE` | Content over a size limit the route checks (base64 content, an upload, a copy, `maxBytes`, an image, a diagram); a body over the route's own limit is Fastify's `FST_ERR_CTP_BODY_TOO_LARGE` |
+| `415` | `SERVER_UNSUPPORTED_MEDIA` | A file the route can't return in the asked form (not a supported image, a binary where text was asked for); the message names `downloadLink` |
+| `428` | `SERVER_CONFIRMATION_REQUIRED` | A delete, move or rename without `userConfirmed: true`: nothing was done; the message says what would happen |
 | `500` | `SERVER_INTERNAL_KEY_MISSING` | The server has no `_internal` key, which the route needs |
 | `500` | `SERVER_EMAIL_UNAVAILABLE` | The sign-in email could not be sent |
-| `501` | `SERVER_NOT_CONFIGURED` | The feature (OAuth) is not configured on this server |
+| `500` | `SERVER_INCOMPLETE` | A folder delete or cross-drive move failed part-way; the message lists what was done and what is left |
+| `501` | `SERVER_NOT_CONFIGURED` | The feature is not configured on this server (OAuth, a public origin for download links, Java for diagram renders) |
 | `502` | `SERVER_EXPORT_FAILED` | The document or diagram did not render |
 | `502` | `SERVER_WATCHER_UNAVAILABLE` | jeeves-watcher failed or could not be reached |
 | `503` | `SERVER_CHROME_UNAVAILABLE` | No usable Chrome for an export (check `chromePath`) |

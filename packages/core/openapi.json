@@ -3218,7 +3218,7 @@
     "/api/events": {
       "get": {
         "operationId": "listEvents",
-        "description": "Recent event log entries, newest last (insiders with no scopes configured; limit capped at 100).",
+        "description": "Recent event log entries, newest first: webhook bodies and command results, and the server operation and incident entries (`kind`: key rotations, file operations, export errors, queue incidents). Insiders with no scopes configured; limit capped at 100.",
         "security": [
           {
             "query_k": []
@@ -3247,48 +3247,68 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "properties": {
-                      "ts": {
-                        "type": "string"
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "ts": {
+                            "type": "string"
+                          },
+                          "event": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "matched": {
+                            "type": "boolean"
+                          },
+                          "exitCode": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "timedOut": {
+                            "type": "boolean"
+                          },
+                          "durationMs": {
+                            "type": "number"
+                          },
+                          "bodyPreview": {
+                            "type": "string"
+                          },
+                          "truncated": {
+                            "type": "boolean"
+                          },
+                          "originalBytes": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "ts",
+                          "event",
+                          "matched"
+                        ],
+                        "additionalProperties": {}
                       },
-                      "event": {
-                        "type": [
-                          "string",
-                          "null"
-                        ]
-                      },
-                      "matched": {
-                        "type": "boolean"
-                      },
-                      "exitCode": {
-                        "type": [
-                          "number",
-                          "null"
-                        ]
-                      },
-                      "timedOut": {
-                        "type": "boolean"
-                      },
-                      "durationMs": {
-                        "type": "number"
-                      },
-                      "bodyPreview": {
-                        "type": "string"
-                      },
-                      "truncated": {
-                        "type": "boolean"
-                      },
-                      "originalBytes": {
-                        "type": "number"
+                      {
+                        "type": "object",
+                        "properties": {
+                          "ts": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "ts",
+                          "kind"
+                        ],
+                        "additionalProperties": {}
                       }
-                    },
-                    "required": [
-                      "ts",
-                      "event",
-                      "matched"
-                    ],
-                    "additionalProperties": {}
+                    ]
                   }
                 }
               }

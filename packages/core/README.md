@@ -63,8 +63,10 @@ Shared workspace package consumed by `@karmaniverous/jeeves-server` (service) an
 | --- | --- |
 | `loggingConfigSchema` | Zod schema for `logging` config block (`level`, `file`, both optional) |
 | `LoggingConfig` | Inferred TypeScript type from `loggingConfigSchema` |
-| `jeevesConfigSchema` | Full server config Zod schema (includes `logging`, `oauth`, `publicUrl`, `trustProxyHeaders` and all other fields; requires `publicUrl` or `trustProxyHeaders: true` when email, Google or OAuth login is configured) |
+| `jeevesConfigSchema` | Full server config Zod schema (includes `logging`, `oauth`, `publicUrl`, `trustProxyHeaders`, the 3.17 `mcp`, `files`, `diagrams` and `browse` blocks and all other fields; requires `publicUrl` or `trustProxyHeaders: true` when email, Google or OAuth login is configured) |
 | `prepareConfigFile` | A config file as written, made ready to validate: deprecated properties stripped (each reported to an optional callback) and `${VAR}` references substituted; the raw object is not changed |
+| `mcpConfigSchema`, `filesConfigSchema`, `diagramsConfigSchema`, `browseConfigSchema` | The 3.17 blocks: MCP limits and `mcp.scopes` (the MCP fence), file operation limits, `diagrams.render` limits, `browse.sortCacheSeconds`; every key optional with its default, and a limit with a ceiling refuses a higher value (Decision 53) |
+| `CONFIG_LIMIT_CEILINGS`, `CONFIG_LIMIT_DEFAULTS` | Each limit's fixed ceiling and default (also on `./catalog`, so catalog entries set their `bodyLimit` from a ceiling) |
 | `jeevesConfigFileSchema` | `jeevesConfigSchema` for a config file as written (validates `prepareConfigFile`'s result), so `config validate` and config apply accept exactly what startup accepts |
 
 ### API Types

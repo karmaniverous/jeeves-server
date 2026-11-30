@@ -21,15 +21,9 @@ import {
   DOCUMENT_FORMATS,
 } from '../services/exportFormats.js';
 import { getEventQueueHealth } from '../services/queueHealth.js';
+import { checkService, type ServiceStatus } from '../services/serviceProbe.js';
 import { packageVersion } from '../util/packageVersion.js';
 import { statusRedirectUris } from '../util/redirectUris.js';
-
-/** Health status of a single downstream service. */
-interface ServiceStatus {
-  url: string;
-  reachable: boolean;
-  version?: string;
-}
 
 /** Background cache for downstream service health checks. */
 interface ServiceCache {
@@ -41,36 +35,13 @@ interface ServiceCache {
 
 let serviceCache: ServiceCache | null = null;
 
-/**
- * Probe a single service's health endpoint.
- *
- * Tries `/status` then `/health`, returning the first successful
- * response. Times out after 1 500 ms per attempt.
- */
-async function checkService(url: string): Promise<ServiceStatus> {
-  for (const endpoint of ['/status', '/health']) {
-    try {
-      const res = await fetch(`${url}${endpoint}`, {
-        signal: AbortSignal.timeout(1500),
-      });
-      if (res.ok) {
-        const data = (await res.json()) as { version?: string };
-        return { url, reachable: true, version: data.version };
-      }
-    } catch {
-      // try next endpoint
-    }
-  }
-  return { url, reachable: false };
-}
-
 /** Refresh the background service-health cache. */
 async function refreshServiceCache(): Promise<void> {
   try {
     const [watcher, runner, meta] = await Promise.all([
-      checkService(getServiceUrl('watcher')),
-      checkService(getServiceUrl('runner')),
-      checkService(getServiceUrl('meta')),
+      checkService(fetch, getServiceUrl('watcher')),
+      checkService(fetch, getServiceUrl('runner')),
+      checkService(fetch, getServiceUrl('meta')),
     ]);
 
     serviceCache = {

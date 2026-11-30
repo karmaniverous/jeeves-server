@@ -63,7 +63,7 @@ describe('startQueueProcessor', () => {
 
   it('keeps going when a queue incident cannot be recorded', async () => {
     const { drainOnce } = await import('./queueProcessor.js');
-    fs.mkdirSync(fx.eventsLog);
+    fs.mkdirSync(fx.eventLogPath);
     fs.writeFileSync(fx.eventQueuePath, 'bad\n');
     await expect(drainOnce()).resolves.toBe(true);
     expect(console.error).toHaveBeenCalledWith(

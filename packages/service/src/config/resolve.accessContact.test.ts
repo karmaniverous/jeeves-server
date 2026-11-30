@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { DEFAULT_CONFIG_BLOCKS } from '../testing/configDefaults.js';
 import { buildRuntimeConfig } from './resolve.js';
 import type { JeevesConfig } from './schema.js';
 
@@ -17,6 +18,7 @@ const config = (auth: JeevesConfig['auth']): JeevesConfig => ({
   go: {},
   eventQueueConcurrency: 3,
   trustProxyHeaders: false,
+  ...DEFAULT_CONFIG_BLOCKS,
 });
 
 const build = (auth: JeevesConfig['auth']) =>

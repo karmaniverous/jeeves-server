@@ -34,7 +34,11 @@ export function capArg(value: string): string {
 /** No valid credential for the route; `%s` says which one was expected. */
 export const Unauthorized = defineError('SERVER_UNAUTHORIZED', '%s', 401);
 
-/** The caller is known but may not use the route (e.g. an admin route). */
+/**
+ * The caller is known but may not use the route or path: an admin route, an
+ * MCP key on an entry without `mcpKey`, a non-session identity on a
+ * `sessionOnly` entry, a protected path.
+ */
 export const Forbidden = defineError('SERVER_FORBIDDEN', '%s', 403);
 
 /** A path outside the caller's scopes. */
@@ -51,13 +55,13 @@ export const InsiderRequired = defineError(
   403,
 );
 
-/** An empty path, a `..` segment or a path that must be absolute. */
+/** An empty path, a `..` segment, a path that must be absolute, or a refused name. */
 export const InvalidPath = defineError('SERVER_INVALID_PATH', '%s', 400);
 
 /** Nothing there: file, directory, page, route or credential. */
 export const NotFound = defineError('SERVER_NOT_FOUND', '%s', 404);
 
-/** A file route addressed a directory. */
+/** A file route (`downloadLink` included) addressed a directory. */
 export const NotAFile = defineError('SERVER_NOT_A_FILE', '%s', 400);
 
 /** A directory route addressed a file. */
@@ -122,7 +126,7 @@ export const InternalKeyMissing = defineError(
   500,
 );
 
-/** A change raced another change to the same file. */
+/** A change raced another change to the same file, or its target exists. */
 export const Conflict = defineError('SERVER_CONFLICT', '%s', 409);
 
 /** Sign-in refused for that account; `%s` names the reason (#304). */
@@ -131,7 +135,10 @@ export const SignInRejected = defineError('SERVER_SIGN_IN_REJECTED', '%s', 403);
 /** A request field the route checks itself is missing or invalid. */
 export const InvalidRequest = defineError('SERVER_INVALID_REQUEST', '%s', 400);
 
-/** The feature the route serves is not configured on this server. */
+/**
+ * The feature the route serves is not configured on this server (OAuth, a
+ * public origin for download links, Java for PlantUML renders).
+ */
 export const NotConfigured = defineError('SERVER_NOT_CONFIGURED', '%s', 501);
 
 /** A stored OAuth credential expired and could not be refreshed. */
@@ -140,3 +147,29 @@ export const OAuthRefreshFailed = defineError(
   'Re-authorization required',
   401,
 );
+
+/**
+ * A destructive operation without `userConfirmed: true` (Decision 44);
+ * `%s` says nothing was done, what would happen, and the next step.
+ */
+export const ConfirmationRequired = defineError(
+  'SERVER_CONFIRMATION_REQUIRED',
+  '%s',
+  428,
+);
+
+/** A file the route can't return in the asked form; `%s` names `downloadLink`. */
+export const UnsupportedMedia = defineError(
+  'SERVER_UNSUPPORTED_MEDIA',
+  '%s',
+  415,
+);
+
+/** Content over a size limit the route checks itself; `%s` names the limit. */
+export const TooLarge = defineError('SERVER_TOO_LARGE', '%s', 413);
+
+/**
+ * An operation that failed part-way (Decision 55); `%s` lists what was done
+ * and what is left.
+ */
+export const Incomplete = defineError('SERVER_INCOMPLETE', '%s', 500);

@@ -71,7 +71,7 @@ Every API error is `{ statusCode, code?, error, message }`. Branch on `code`:
 | `SERVER_CONFLICT` / `SERVER_ARCHIVE_TOO_LARGE` | 409 / 413 | Edit raced another change / directory over `maxZipSizeMb` |
 | `SERVER_OAUTH_REFRESH_FAILED` / `SERVER_NOT_CONFIGURED` | 401 / 501 | Re-authorize / OAuth not configured |
 
-Other codes (`SERVER_MACHINE_KEY_NOT_ROTATABLE`, `SERVER_SIGN_IN_REJECTED`, `SERVER_EMAIL_UNAVAILABLE`, `SERVER_INTERNAL_KEY_MISSING`) and every route are in the API Reference and API & Integration guides. A 500 with no `code` is masked; the detail is in the server log.
+Other codes (`SERVER_MACHINE_KEY_NOT_ROTATABLE`, `SERVER_SIGN_IN_REJECTED`, `SERVER_EMAIL_UNAVAILABLE`, `SERVER_INTERNAL_KEY_MISSING`, and 3.17's `SERVER_CONFIRMATION_REQUIRED` 428, `SERVER_UNSUPPORTED_MEDIA` 415, `SERVER_TOO_LARGE` 413, `SERVER_INCOMPLETE` 500) and every route are in the API Reference and API & Integration guides. A 500 with no `code` is masked; the detail is in the server log.
 
 ## Documents and exports
 

@@ -39,7 +39,35 @@ The only replies that change for a request that worked in 3.16.1 are listed belo
 - `GET /api/oauth/token?refresh=true` refreshes now, expired or not (the `oauth_token` tool's `refresh: true`); without a stored refresh token, or when the provider refuses, it answers the usual 401 `SERVER_OAUTH_REFRESH_FAILED`.
 - The provider's other token-response fields are stored in the credential file as `extra`, merged on each refresh, and returned as `extra`, never with an access, refresh or ID token in it, nested ones included (Slack's `authed_user.access_token`). `refresh=false` (or `0`) is the same as leaving `refresh` out. Credential files written before 3.17 have none; their replies are unchanged.
 
+### New config keys
+
+Every new key is optional; a config without them behaves as before. A size, time or expiry limit with a ceiling can only be lowered: a higher value fails validation.
+
+| Key | Default | Ceiling | Meaning |
+| --- | --- | --- | --- |
+| `mcp.maxImageBytes` | 5 MiB | 5 MiB | Largest image returned to MCP clients |
+| `mcp.maxTextBytes` | 1 MiB | 5 MiB | Largest file returned as text to MCP clients |
+| `mcp.scopes` | none |  | A scope value (name, list or `{ allow, deny }`) fencing every MCP key, beside the built-in protected paths |
+| `files.createBase64MaxBytes` | 1 MiB | 1 MiB | Largest decoded `contentBase64` of a file create |
+| `files.uploadMaxMb` | 50 | 100 | Largest upload |
+| `files.copyMaxMb` | `maxZipSizeMb` |  | Largest total size of a copy or cross-drive move |
+| `files.downloadLinkTtlMinutes` | 60 | 1440 | Expiry of a download link |
+| `diagrams.render.timeoutMs` | 30000 | 60000 | Time limit of one diagram render |
+| `diagrams.render.maxSourceBytes` | 256 KiB | 1 MiB | Largest diagram source to render |
+| `browse.sortCacheSeconds` | 30 |  | How long a folder's list sorted by size or date is cached |
+| `auth.sessionsValidFrom` | none |  | ISO time: every session cookie issued earlier is refused |
+| `insiders.<email>.sessionsValidFrom` | none |  | ISO time: this insider's session cookies issued earlier are refused |
+| `insiders.<email>.mcpSeed`, `.mcpKeyCreatedAt` | none |  | The insider's MCP seed and its time, written by the server |
+
+The features that use these keys arrive with the rest of 3.17; the keys are read now.
+
+- **`config session`**, **`configApply unknown key`**, **`configApply valid patch (temp config)`**: the running config that `GET /config` and `POST /config/apply` report ends with `mcp`, `files`, `diagrams` and `browse`, each with its values or defaults, and no longer has `eventsLog` (see the event log below). Secrets stay `[REDACTED]`, an insider's `mcpSeed` included.
+
+The server's own writes to its config file (a new insider key at first sign-in, a key rotation) are now made under the file lock and reload the running config at once, and a failed write is an error: `POST /api/rotate-key` answers 500 and logs nothing as rotated, and a first sign-in whose key can't be saved fails instead of signing in with a key that would be lost. 3.16.1 logged a warning and carried on. `POST /config/apply` takes the same lock, so it can no longer overwrite such a write made meanwhile. Any of these writes that finds the lock held by another (a rotation, a first sign-in or an apply) answers 409 `SERVER_CONFLICT` and changes nothing: try again.
+
 ### Events and the watcher
+
+- One event log. The server's own entries (key rotations, export errors, queue incidents, and the 3.17 operation events), which 3.16.1 wrote to a separate `webhook-events.jsonl` that nothing read or purged, now go to the event log (`event-log.jsonl`) beside the webhook entries. They carry `ts` and a `kind`, `GET /api/events` lists them, and they are purged after `eventLogPurgeMs` (default 30 days) like every other entry. An old `webhook-events.jsonl` is no longer written and can be deleted.
 
 - The event log is appended to (one line per event) and purged of old entries at most hourly, instead of being rewritten on every event (#294). The queue processor refuses a queued entry whose `body` is an array, as `POST /event` does.
 - New config key `watcherApiKey`: the key jeeves-watcher requires (its `api.apiKey`). The server sends it with render, search and facets calls; `GET /config` shows it as `[REDACTED]`.

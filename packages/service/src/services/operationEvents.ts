@@ -1,0 +1,79 @@
+/**
+ * The operation and key events the server logs (Decision 66; next-api.md, Event log): one schema per kind, each with the acting identity (`actor`: an insider's email or a machine key's name; `email` for the 3.16 `insider_key_rotated`), written through {@link appendEvent} to the event log, which stamps the time (`ts`), lists them in `listEvents` and purges them after `eventLogPurgeMs`. An event is checked against its schema before it is written, so a malformed entry never reaches the log.
+ *
+ * @packageDocumentation
+ */
+
+import { z } from 'zod';
+
+import { appendEvent } from './eventQueue.js';
+
+/** Who acted: an insider's email or a machine key's name. */
+const actor = z.string().min(1);
+
+/** A path event's fields: the browse paths and how many entries it touched. */
+const pathFields = {
+  actor,
+  /** Browse paths: the created or deleted path, or source then destination. */
+  paths: z.array(z.string().min(1)).min(1),
+  /** Files and folders the operation touched. */
+  entries: z.number().int().nonnegative(),
+};
+
+/** Whether the caller asserted `userConfirmed: true` (Decision 44). */
+const userConfirmed = z.boolean();
+
+/** Every operation and key event, by `kind`. */
+const operationEventSchema = z.discriminatedUnion('kind', [
+  // 3.16: POST /api/rotate-key.
+  z.strictObject({
+    kind: z.literal('insider_key_rotated'),
+    email: z.string().min(1),
+    at: z.string(),
+  }),
+  z.strictObject({ kind: z.literal('mcp_key_created'), actor }),
+  z.strictObject({ kind: z.literal('mcp_key_rotated'), actor }),
+  z.strictObject({
+    kind: z.literal('insider_sessions_revoked'),
+    actor,
+    target: z.enum(['self', 'all']),
+  }),
+  z.strictObject({
+    kind: z.literal('download_link_issued'),
+    actor,
+    path: z.string().min(1),
+    /** Expiry of the link. */
+    exp: z.string().min(1),
+  }),
+  z.strictObject({ kind: z.literal('path_created'), ...pathFields }),
+  z.strictObject({ kind: z.literal('path_copied'), ...pathFields }),
+  z.strictObject({
+    kind: z.literal('path_deleted'),
+    ...pathFields,
+    userConfirmed,
+  }),
+  z.strictObject({
+    kind: z.literal('path_moved'),
+    ...pathFields,
+    userConfirmed,
+  }),
+  z.strictObject({
+    kind: z.literal('path_renamed'),
+    ...pathFields,
+    userConfirmed,
+  }),
+]);
+
+/** An operation or key event. */
+export type OperationEvent = z.infer<typeof operationEventSchema>;
+
+/**
+ * Log an operation or key event, checked against its kind's schema.
+ *
+ * @param event - The event.
+ * @throws A `ZodError` when the event doesn't match its kind (nothing is
+ *   written).
+ */
+export function logOperationEvent(event: OperationEvent): void {
+  appendEvent(operationEventSchema.parse(event));
+}

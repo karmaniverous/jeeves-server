@@ -1,14 +1,17 @@
 /**
- * Event logging service: logs all events (matched and unmatched) to a JSONL
- * file. Each event is appended (one line, #294), not a rewrite of the whole
- * log; entries older than `eventLogPurgeMs` are purged at most once per
- * {@link PURGE_INTERVAL_MS}, by an atomic rewrite.
+ * The event log (`event-log.jsonl`): webhook bodies and command results
+ * (`logEvent`), and since 3.17 the server's operation and incident entries
+ * (`appendLogEntry`, named by `kind`), which 3.16 wrote to a separate
+ * `webhook-events.jsonl` that nothing read or purged. Each entry is
+ * appended (one line, #294), not a rewrite of the whole log; entries older
+ * than `eventLogPurgeMs` are purged at most once per
+ * {@link PURGE_INTERVAL_MS}, by an atomic rewrite. `listEvents` reads it.
  */
 
 import fs from 'node:fs';
 
 import { getConfig } from '../config/index.js';
-import type { EventLogEntry } from '../config/types.js';
+import type { EventLogEntry, OperationLogEntry } from '../config/types.js';
 import { writeFileAtomic } from '../util/atomicWrite.js';
 import { nowIso } from '../util/formatters.js';
 import { appendJsonlLine, parseJsonlObjects } from '../util/jsonl.js';
@@ -23,15 +26,18 @@ const lastPurgeAt = new Map<string, number>();
  * Parse the JSONL file line by line; a malformed line (torn by a full disk
  * or a crash) is skipped, so it can't break a reader or the next write.
  */
-function parseJsonl(filePath: string): EventLogEntry[] {
+function parseJsonl(filePath: string): LogEntry[] {
   if (!fs.existsSync(filePath)) return [];
 
   const content = fs.readFileSync(filePath, 'utf8');
   return parseJsonlObjects(content, filePath).entries.filter(
-    (entry): entry is Record<string, unknown> & EventLogEntry =>
+    (entry): entry is Record<string, unknown> & LogEntry =>
       typeof entry.ts === 'string',
   );
 }
+
+/** An entry of the event log: a webhook entry or an operation entry. */
+export type LogEntry = EventLogEntry | OperationLogEntry;
 
 /**
  * Rewrite the log without entries older than the retention period,
@@ -49,12 +55,14 @@ function purgeOldEntries(filePath: string, retentionMs: number): void {
 }
 
 /**
- * Append an event to the log; purge old entries when the last purge is
- * older than {@link PURGE_INTERVAL_MS}. The log's folder is created when
- * missing; a torn last line (a crash mid-write) is closed first, so the new
- * entry stays readable.
+ * Append an entry to the log, stamped `ts`; purge old entries when the
+ * last purge is older than {@link PURGE_INTERVAL_MS}. The log's folder is
+ * created when missing; a torn last line (a crash mid-write) is closed
+ * first, so the new entry stays readable.
+ *
+ * @param entry - The entry, without `ts`.
  */
-export function logEvent(entry: Omit<EventLogEntry, 'ts'>): void {
+export function appendLogEntry(entry: Record<string, unknown>): void {
   const { eventLogPath, eventLogPurgeMs } = getConfig();
 
   appendJsonlLine(eventLogPath, { ts: nowIso(), ...entry });
@@ -67,9 +75,18 @@ export function logEvent(entry: Omit<EventLogEntry, 'ts'>): void {
 }
 
 /**
+ * Log a webhook body or a command result.
+ *
+ * @param entry - The entry, without `ts`.
+ */
+export function logEvent(entry: Omit<EventLogEntry, 'ts'>): void {
+  appendLogEntry({ ...entry });
+}
+
+/**
  * Get the most recent N event log entries (newest first).
  */
-export function getRecentEvents(limit: number): EventLogEntry[] {
+export function getRecentEvents(limit: number): LogEntry[] {
   const { eventLogPath } = getConfig();
   const entries = parseJsonl(eventLogPath);
   return entries.slice(-limit).reverse();

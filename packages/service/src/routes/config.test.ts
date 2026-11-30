@@ -5,11 +5,13 @@
 import { describe, expect, it } from 'vitest';
 
 import type { RuntimeConfig } from '../config/types.js';
+import { DEFAULT_RUNTIME_LIMITS } from '../testing/configDefaults.js';
 import { sanitizeConfig } from './config.js';
 
 /** Minimal RuntimeConfig fixture with sensitive fields populated. */
 function makeConfig(overrides: Partial<RuntimeConfig> = {}): RuntimeConfig {
   return {
+    ...DEFAULT_RUNTIME_LIMITS,
     port: 1934,
     eventTimeoutMs: 30_000,
     eventLogPurgeMs: 604_800_000,
@@ -43,7 +45,6 @@ function makeConfig(overrides: Partial<RuntimeConfig> = {}): RuntimeConfig {
     oauth: null,
     go: {},
     configPath: '/etc/jeeves-server.config.json',
-    eventsLog: '/var/log/events.log',
     eventQueuePath: '/var/queue.jsonl',
     eventQueueCursorPath: '/var/cursor.json',
     eventLogPath: '/var/event-log.jsonl',
@@ -123,6 +124,35 @@ describe('sanitizeConfig', () => {
     expect(insiders[0].email).toBe('jason@example.com');
     expect(insiders[0].seed).toBe('[REDACTED]');
     expect(insiders[0].keyCreatedAt).toBe('2026-01-01T00:00:00Z');
+  });
+
+  it('redacts an insider MCP seed (T7), keeping its time, and adds none when unset', () => {
+    const result = sanitizeConfig(
+      makeConfig({
+        resolvedInsiders: [
+          {
+            email: 'ann@example.com',
+            seed: 's',
+            scopes: null,
+            keyCreatedAt: null,
+            mcpSeed: 'mcp-seed-secret',
+            mcpKeyCreatedAt: '2026-11-30T10:00:00.000Z',
+          },
+          {
+            email: 'bob@example.com',
+            seed: 's',
+            scopes: null,
+            keyCreatedAt: null,
+          },
+        ],
+      }),
+    ) as { resolvedInsiders: Record<string, unknown>[] };
+    expect(JSON.stringify(result)).not.toContain('mcp-seed-secret');
+    expect(result.resolvedInsiders[0]).toMatchObject({
+      mcpSeed: '[REDACTED]',
+      mcpKeyCreatedAt: '2026-11-30T10:00:00.000Z',
+    });
+    expect(result.resolvedInsiders[1]).not.toHaveProperty('mcpSeed');
   });
 
   it('preserves non-sensitive fields', () => {

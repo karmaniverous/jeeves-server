@@ -1,0 +1,106 @@
+/**
+ * Config schemas for the 3.17 limits and the MCP fence: `mcp`, `files`, `diagrams` and `browse`. Every key is optional with the default of the spec's next-api.md (Config keys); a limit with a ceiling refuses a higher value (Decision 53).
+ *
+ * @packageDocumentation
+ */
+
+import { z } from 'zod';
+
+import {
+  CONFIG_LIMIT_CEILINGS as CEILING,
+  CONFIG_LIMIT_DEFAULTS as DEFAULT,
+} from './catalog/limits.js';
+import { scopesSchema } from './configAuthSchema.js';
+
+/** A positive integer limit, at most `ceiling`, defaulting to `fallback`. */
+function limit(ceiling: number, fallback: number, describe: string) {
+  return z
+    .number()
+    .int()
+    .positive()
+    .max(ceiling)
+    .default(fallback)
+    .describe(
+      `${describe} Default ${String(fallback)}, at most ${String(ceiling)}.`,
+    );
+}
+
+/** MCP limits and the MCP fence (Decisions 63, 71). */
+export const mcpConfigSchema = z.object({
+  maxImageBytes: limit(
+    CEILING.mcpMaxImageBytes,
+    DEFAULT.mcpMaxImageBytes,
+    'Largest image fileImage returns (bytes); also jeeves maxImageBytes.',
+  ),
+  maxTextBytes: limit(
+    CEILING.mcpMaxTextBytes,
+    DEFAULT.mcpMaxTextBytes,
+    'Largest file the MCP fileContent tool returns as text (bytes).',
+  ),
+  /**
+   * A scope value (a name, a list of names, or `{ allow, deny }`) applied to
+   * every MCP key as a fence, beside the built-in protected paths.
+   */
+  scopes: scopesSchema
+    .optional()
+    .describe(
+      'Scope applied to every MCP key as a fence (Decision 71); without it only the built-in protected paths apply.',
+    ),
+});
+
+/** File operation limits (Decisions 43, 53, 55). */
+export const filesConfigSchema = z.object({
+  createBase64MaxBytes: limit(
+    CEILING.filesCreateBase64MaxBytes,
+    DEFAULT.filesCreateBase64MaxBytes,
+    'Largest decoded contentBase64 fileCreate accepts (bytes).',
+  ),
+  uploadMaxMb: limit(
+    CEILING.filesUploadMaxMb,
+    DEFAULT.filesUploadMaxMb,
+    'Largest fileUpload body (MiB).',
+  ),
+  /** Total size of a copy or cross-drive move (MiB); default `maxZipSizeMb`. */
+  copyMaxMb: z
+    .number()
+    .positive()
+    .optional()
+    .describe(
+      'Largest total size of a copy or cross-drive move (MiB). Default maxZipSizeMb.',
+    ),
+  downloadLinkTtlMinutes: limit(
+    CEILING.filesDownloadLinkTtlMinutes,
+    DEFAULT.filesDownloadLinkTtlMinutes,
+    'Expiry of a downloadLink (minutes).',
+  ),
+});
+
+/** Diagram render limits for `renderDiagram` (Decision 52). */
+export const diagramsConfigSchema = z.object({
+  render: z
+    .object({
+      timeoutMs: limit(
+        CEILING.diagramsRenderTimeoutMs,
+        DEFAULT.diagramsRenderTimeoutMs,
+        'Time limit of one renderDiagram render (ms).',
+      ),
+      maxSourceBytes: limit(
+        CEILING.diagramsRenderMaxSourceBytes,
+        DEFAULT.diagramsRenderMaxSourceBytes,
+        'Largest renderDiagram source (bytes).',
+      ),
+    })
+    .prefault({}),
+});
+
+/** Folder listing settings (Decision 40). */
+export const browseConfigSchema = z.object({
+  sortCacheSeconds: z
+    .number()
+    .int()
+    .positive()
+    .default(DEFAULT.browseSortCacheSeconds)
+    .describe(
+      `How long a folder's list sorted by size or modified is cached (seconds). Default ${String(DEFAULT.browseSortCacheSeconds)}.`,
+    ),
+});

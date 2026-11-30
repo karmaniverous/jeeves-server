@@ -28,6 +28,8 @@ export function sanitizeConfig(config: RuntimeConfig): unknown {
     resolvedInsiders: config.resolvedInsiders.map((i) => ({
       ...i,
       seed: '[REDACTED]',
+      // Present only when set, as in the runtime config.
+      ...(i.mcpSeed ? { mcpSeed: '[REDACTED]' } : {}),
     })),
     emailAuth: config.emailAuth
       ? {

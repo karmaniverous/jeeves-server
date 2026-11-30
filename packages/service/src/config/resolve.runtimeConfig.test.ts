@@ -2,6 +2,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { DEFAULT_CONFIG_BLOCKS } from '../testing/configDefaults.js';
 import { buildRuntimeConfig } from './resolve.js';
 import type { JeevesConfig } from './schema.js';
 
@@ -20,6 +21,7 @@ describe('buildRuntimeConfig', () => {
     go: {},
     eventQueueConcurrency: 3,
     trustProxyHeaders: false,
+    ...DEFAULT_CONFIG_BLOCKS,
   } as JeevesConfig;
 
   it('constructs correct path fields', () => {
@@ -29,9 +31,11 @@ describe('buildRuntimeConfig', () => {
       '/srv/jeeves/config.json',
     );
 
-    expect(result.eventsLog).toBe(
-      path.join('/srv/jeeves', 'logs', 'webhook-events.jsonl'),
+    expect(result.eventLogPath).toBe(
+      path.join('/srv/jeeves', 'logs', 'event-log.jsonl'),
     );
+    // One log since 3.17: no separate webhook events log.
+    expect(result).not.toHaveProperty('eventsLog');
     expect(result.configPath).toBe('/srv/jeeves/config.json');
     expect(result.port).toBe(1934);
     expect(result.authModes).toEqual(['keys']);
@@ -49,9 +53,6 @@ describe('buildRuntimeConfig', () => {
     );
     expect(result.eventQueueCursorPath).toBe(
       path.join('/srv/jeeves', 'logs', 'event-queue.cursor'),
-    );
-    expect(result.eventsLog).toBe(
-      path.join('/srv/jeeves', 'logs', 'webhook-events.jsonl'),
     );
     expect(result.eventLogPath).toBe(
       path.join('/srv/jeeves', 'logs', 'event-log.jsonl'),
@@ -73,9 +74,6 @@ describe('buildRuntimeConfig', () => {
     expect(result.eventQueuePath).toBe('/var/state/server/event-queue.jsonl');
     expect(result.eventQueueCursorPath).toBe(
       '/var/state/server/event-queue.jsonl.cursor',
-    );
-    expect(result.eventsLog).toBe(
-      path.join('/var/state/server', 'webhook-events.jsonl'),
     );
     expect(result.eventLogPath).toBe(
       path.join('/var/state/server', 'event-log.jsonl'),

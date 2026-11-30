@@ -7,6 +7,9 @@
 
 import { z } from 'zod';
 
+/** An ISO 8601 date-time with `Z` or an offset, as `Date.prototype.toISOString` writes. */
+const isoTimeSchema = z.iso.datetime({ offset: true });
+
 /** Supported authentication methods */
 export const authModeSchema = z.enum(['google', 'keys', 'email']);
 
@@ -34,6 +37,8 @@ export const authSchema = z.object({
   google: googleAuthSchema.optional(),
   /** Session cookie signing secret. Required if modes includes "google". */
   sessionSecret: z.string().min(1).optional(),
+  /** ISO time; every session cookie issued earlier is refused (Decision 36). */
+  sessionsValidFrom: isoTimeSchema.optional(),
   /** Email (magic link) auth config. Required if modes includes "email". */
   email: emailAuthSchema.optional(),
   /**
@@ -89,6 +94,12 @@ export const insiderEntrySchema = z.object({
   seed: z.string().min(1).optional(),
   /** ISO timestamp of when the seed was created */
   keyCreatedAt: z.string().optional(),
+  /** MCP seed, written by the server; the MCP key is derived from it (Decision 33). */
+  mcpSeed: z.string().min(1).optional(),
+  /** ISO time the MCP seed was created, written with it. */
+  mcpKeyCreatedAt: isoTimeSchema.optional(),
+  /** ISO time; this insider's session cookies issued earlier are refused (Decision 36). */
+  sessionsValidFrom: isoTimeSchema.optional(),
 });
 
 /** Key entry — plain string (seed, no scopes) or object with key + optional scopes */

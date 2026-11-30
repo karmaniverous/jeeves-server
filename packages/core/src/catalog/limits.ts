@@ -1,0 +1,42 @@
+/**
+ * The fixed ceilings of the 3.17 size, time and expiry limits (Decision 53): config can lower each limit, never raise it past its ceiling, so a catalog `bodyLimit` set from a ceiling holds whatever config says. The defaults are what a server uses when config leaves a limit out (the spec's next-api.md, Config keys). Pure data.
+ *
+ * @packageDocumentation
+ */
+
+/** One kibibyte. */
+const KiB = 1024;
+
+/** One mebibyte. */
+const MiB = 1024 * KiB;
+
+/** The highest value config may set for each limit. */
+export const CONFIG_LIMIT_CEILINGS = {
+  /** `mcp.maxImageBytes`: the `fileImage` cap and jeeves's `maxImageBytes`. */
+  mcpMaxImageBytes: 5 * MiB,
+  /** `mcp.maxTextBytes`: the `maxBytes` fixed on the MCP `fileContent` tool. */
+  mcpMaxTextBytes: 5 * MiB,
+  /** `files.createBase64MaxBytes`: decoded `contentBase64` of `fileCreate`. */
+  filesCreateBase64MaxBytes: MiB,
+  /** `files.uploadMaxMb`: a `fileUpload` body, in MiB. */
+  filesUploadMaxMb: 100,
+  /** `files.downloadLinkTtlMinutes`: a `downloadLink`'s expiry. */
+  filesDownloadLinkTtlMinutes: 1440,
+  /** `diagrams.render.timeoutMs`: a `renderDiagram` render. */
+  diagramsRenderTimeoutMs: 60_000,
+  /** `diagrams.render.maxSourceBytes`: a `renderDiagram` source. */
+  diagramsRenderMaxSourceBytes: MiB,
+} as const;
+
+/** What a server uses for each limit config leaves out. */
+export const CONFIG_LIMIT_DEFAULTS = {
+  mcpMaxImageBytes: 5 * MiB,
+  mcpMaxTextBytes: MiB,
+  filesCreateBase64MaxBytes: MiB,
+  filesUploadMaxMb: 50,
+  filesDownloadLinkTtlMinutes: 60,
+  diagramsRenderTimeoutMs: 30_000,
+  diagramsRenderMaxSourceBytes: 256 * KiB,
+  /** `browse.sortCacheSeconds`: the sorted-listing cache (no ceiling). */
+  browseSortCacheSeconds: 30,
+} as const;
