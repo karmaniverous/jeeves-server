@@ -25,6 +25,7 @@ import { oauthApiHandlers } from './oauth.js';
 import { publicContentHandlers } from './publicContent.js';
 import { rawHandlers } from './raw.js';
 import { resolvePathHandlers } from './resolvePath.js';
+import { revokeSessionsHandlers } from './revokeSessions.js';
 import { runnerHandlers } from './runner.js';
 import { createSearchHandlers } from './search.js';
 import { shareForHandlers } from './shareFor.js';
@@ -60,6 +61,7 @@ export function createServerHandlers(): ServerHandlers {
     ...publicContentHandlers,
     ...rawHandlers,
     ...resolvePathHandlers,
+    ...revokeSessionsHandlers,
     ...runnerHandlers,
     ...createSearchHandlers(),
     ...shareForHandlers,

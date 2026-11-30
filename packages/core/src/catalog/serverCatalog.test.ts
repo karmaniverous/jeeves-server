@@ -17,7 +17,8 @@ type Access =
   | 'insider'
   | 'insiderOrBearer'
   | 'machineSeed'
-  | 'eventKey';
+  | 'eventKey'
+  | 'session';
 
 /** The inventory: name, method, path, kind and access, in catalog order. */
 const INVENTORY = [
@@ -76,6 +77,7 @@ const INVENTORY = [
   ],
   ['runnerStatus', 'GET', '/api/runner/status', 'read', 'insider'],
   ['systemStatus', 'GET', '/api/system-status', 'read', 'insider'],
+  ['revokeSessions', 'POST', '/api/revoke-sessions', 'destructive', 'session'],
 ] as const satisfies readonly (readonly [
   string,
   string,
@@ -97,6 +99,7 @@ const AUTH: Record<Access, AuthSpec> = {
   insiderOrBearer: { schemes: [URL_KEY, SESSION, BEARER], insiderOnly: true },
   machineSeed: { schemes: [{ in: 'header', name: 'X-API-Key' }] },
   eventKey: { schemes: [URL_KEY] },
+  session: { schemes: [SESSION], insiderOnly: true },
 };
 
 /** Content and navigation entries: they take the share parameters. */

@@ -50,6 +50,8 @@ export const ENTRY_DESCRIPTIONS = {
     'Convert an absolute filesystem path to a server browse path and optional public URL.',
   rotateKey:
     'Rotate the key of the calling insider. The old insider key and every outsider link the insider signed stop working.',
+  revokeSessions:
+    'End every browser session of the calling insider and rotate their MCP key, keeping the calling browser signed in with a fresh session cookie. Target all (insiders with no scopes configured, confirmed with the host name of the instance) ends every insider session and rotates every existing MCP key. Share links and machine keys are untouched. Browser sessions only.',
   pathKey:
     'Compute the outsider path key for a path from the machine seed sent in X-API-Key.',
   insiderKey: 'Compute the insider key for the machine seed sent in X-API-Key.',

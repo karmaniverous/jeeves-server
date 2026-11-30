@@ -63,6 +63,7 @@ Navigation and content entries also accept a share link's query parameters: `k` 
 | [`runnerDisableJob`](#runnerdisablejob) | `PATCH` | `/api/runner/jobs/:id/disable` | insider |
 | [`runnerStatus`](#runnerstatus) | `GET` | `/api/runner/status` | insider |
 | [`systemStatus`](#systemstatus) | `GET` | `/api/system-status` | admin |
+| [`revokeSessions`](#revokesessions) | `POST` | `/api/revoke-sessions` | insider |
 
 ### status
 
@@ -913,3 +914,25 @@ The health of every part of this Jeeves instance (server, watcher, Qdrant, runne
 | --- | --- | --- |
 | `checkedAt` | `string` |  |
 | `components` | `object[]` |  |
+
+### revokeSessions
+
+`POST /api/revoke-sessions`
+
+End every browser session of the calling insider and rotate their MCP key, keeping the calling browser signed in with a fresh session cookie. Target all (insiders with no scopes configured, confirmed with the host name of the instance) ends every insider session and rotates every existing MCP key. Share links and machine keys are untouched. Browser sessions only.
+
+**Access:** `insider`: an identity (session or insider/machine key); every path the request addresses must be in its scopes.
+
+**Request:**
+
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `target` | body | `"self" \| "all"` | self: the calling insider's sessions and MCP key; all: every insider's sessions and every existing MCP key (unscoped insiders only). |
+| `confirmHost` | body | `string` (optional) | Required for target all: the host name of the public URL of this instance, typed by the user as confirmation. |
+
+**Response** (JSON):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `target` | `"self" \| "all"` | self: the calling insider's sessions and MCP key; all: every insider's sessions and every existing MCP key (unscoped insiders only). |
+| `revokedAt` | `string` |  |
