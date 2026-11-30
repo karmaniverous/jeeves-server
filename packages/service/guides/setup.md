@@ -143,6 +143,16 @@ By default the event queue is stored inside the npm install directory, which is 
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
+| `mcp.maxImageBytes` | number | `5242880` (5 MiB) | Largest image returned to MCP clients; at most 5 MiB |
+| `mcp.maxTextBytes` | number | `1048576` (1 MiB) | Largest file returned as text to MCP clients; at most 5 MiB |
+| `mcp.scopes` | scopes | — | A scope value (name, list or `{ allow, deny }`) fencing every MCP key, beside the built-in protected paths (the server's config file, export cache and diagram cache) |
+| `files.createBase64MaxBytes` | number | `1048576` (1 MiB) | Largest decoded `contentBase64` of a file create; at most 1 MiB |
+| `files.uploadMaxMb` | number | `50` | Largest upload (MiB); at most 100 |
+| `files.copyMaxMb` | number | `maxZipSizeMb` | Largest total size of a copy or cross-drive move (MiB) |
+| `files.downloadLinkTtlMinutes` | number | `60` | Expiry of a download link (minutes); at most 1440 |
+| `diagrams.render.timeoutMs` | number | `30000` | Time limit of one diagram render; at most 60000 |
+| `diagrams.render.maxSourceBytes` | number | `262144` (256 KiB) | Largest diagram source to render; at most 1 MiB |
+| `browse.sortCacheSeconds` | number | `30` | How long a folder's list sorted by size or date is cached |
 | `eventQueue` | string | `{installDir}/logs/event-queue.jsonl` | Absolute path to the durable event queue file. The cursor file is created alongside as `eventQueue + '.cursor'`. |
 | `eventQueueConcurrency` | number | `3` | Maximum concurrent event queue entries per batch. |
 
@@ -201,7 +211,7 @@ On Windows, `roots` is ignored. On Linux, if omitted, it defaults to `{ "root": 
 
 ### Config persistence
 
-The config file is loaded at startup and validated against the Zod schema. The server writes back to `config.json` in two cases: when an insider's key seed is auto-generated on first login (Google OAuth or email magic link), and when an insider rotates their key. These updates are atomic (file-locked) and the server reloads the affected config section automatically.
+The config file is loaded at startup and validated against the Zod schema. The server writes back to `config.json` in two cases: when an insider's key seed is auto-generated on first login (Google OAuth or email magic link), and when an insider rotates their key. Each write is made under the config file's lock, checked as start-up would check it, written atomically, and followed by a reload of the running config. A write that fails is an error, never a warning: key rotation answers 500, and a first sign-in whose key can't be saved fails.
 
 ---
 
@@ -552,6 +562,9 @@ jeeves:
 | ~~`metaUrl`~~ | — | — | **Deprecated in v3.6.0.** Use core service discovery. |
 | `branding` | object | — | Instance branding (name, emoji, theme, email template) |
 | `auth.email` | object | — | Email magic link config (required when modes includes `"email"`) |
+| `auth.sessionsValidFrom` | string (ISO time) | — | Every session cookie issued before this time is refused |
+| `insiders.<email>.sessionsValidFrom` | string (ISO time) | — | This insider's session cookies issued before this time are refused |
+| `insiders.<email>.mcpSeed`, `.mcpKeyCreatedAt` | string | — | The insider's MCP seed and its creation time, written by the server; `GET /config` shows the seed as `[REDACTED]` |
 | `auth.accessContact` | string | — | Who to ask for access, shown when Google sign-in is refused (an email in it becomes a `mailto:` link) |
 | `plantuml` | object | — | PlantUML rendering config |
 | `diagramCachePath` | string | `.diagram-cache` | Cached rendered diagram directory |
