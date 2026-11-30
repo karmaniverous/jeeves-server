@@ -11,7 +11,7 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const child = vi.hoisted(() => ({ execFileSync: vi.fn(), execSync: vi.fn() }));
+const child = vi.hoisted(() => ({ execFileSync: vi.fn() }));
 vi.mock('node:child_process', () => child);
 
 const plantuml = vi.hoisted(() => ({
@@ -127,17 +127,35 @@ describe('renderPlantUml (files)', () => {
   it("still renders a file in its own folder, falling back to the servers with the file's source", async () => {
     const file = path.join(docDir, 'd.puml');
     fs.writeFileSync(file, SOURCE);
-    child.execSync.mockImplementation(() => {
+    child.execFileSync.mockImplementation(() => {
       throw new Error('no java');
     });
     fetchMock.mockImplementation(() =>
       Promise.resolve(new Response('<svg>server</svg>')),
     );
     const result = await renderPlantUml(file, 'svg');
-    expect((child.execSync.mock.calls[0][1] as { cwd: string }).cwd).toBe(
+    expect((child.execFileSync.mock.calls[0][2] as { cwd: string }).cwd).toBe(
       docDir,
     );
     expect(result?.method).toBe('https://puml.test/plantuml');
     expect(result?.buffer.toString()).toBe('<svg>server</svg>');
+  });
+
+  it('passes a file name with shell syntax as one argument, never to a shell', async () => {
+    // (No `"` in the name: Windows refuses it.)
+    const file = path.join(docDir, 'x$(touch pwned) `id`.puml');
+    fs.writeFileSync(file, SOURCE);
+    child.execFileSync.mockReturnValue(Buffer.alloc(0));
+    fetchMock.mockRejectedValue(new Error('offline'));
+    await renderPlantUml(file, 'svg');
+    const [java, args] = child.execFileSync.mock.calls[0] as [string, string[]];
+    expect(java).toBe('/jdk/java');
+    expect(args.at(-1)).toBe(file);
+    expect(args.slice(0, 4)).toEqual([
+      '-DPLANTUML_SECURITY_PROFILE=UNSECURE',
+      '-jar',
+      plantuml.jarPath,
+      '-tsvg',
+    ]);
   });
 });

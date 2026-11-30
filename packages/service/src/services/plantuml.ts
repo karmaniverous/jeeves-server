@@ -9,7 +9,7 @@
  * Which formats each path produces is in `exportFormats.ts`.
  */
 
-import { execFileSync, execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -54,10 +54,19 @@ function renderViaJar(filePath: string, format: string): Buffer | null {
   const outFile = path.join(tmpDir, `${base}.${format}`);
 
   try {
-    const java = plantuml.javaPath ?? 'java';
-    // UNSECURE profile allows remote !include directives (e.g. AWS PuML from GitHub)
-    execSync(
-      `"${java}" -DPLANTUML_SECURITY_PROFILE=UNSECURE -jar "${plantuml.jarPath}" -t${format} -o "${tmpDir}" "${filePath}"`,
+    // Arguments, never a shell string: a file name can hold `$(...)` or `"`.
+    execFileSync(
+      plantuml.javaPath ?? 'java',
+      [
+        // UNSECURE profile allows remote !include directives (e.g. AWS PuML from GitHub)
+        '-DPLANTUML_SECURITY_PROFILE=UNSECURE',
+        '-jar',
+        plantuml.jarPath,
+        `-t${format}`,
+        '-o',
+        tmpDir,
+        filePath,
+      ],
       { timeout: JAR_TIMEOUT_MS, stdio: 'pipe', cwd: dir },
     );
     if (!fs.existsSync(outFile)) return null;

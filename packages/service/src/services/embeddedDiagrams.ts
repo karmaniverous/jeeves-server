@@ -111,11 +111,12 @@ export async function renderEmbeddedDiagrams(html: string): Promise<string> {
 
     if (svg) {
       const wrapped = `<div class="embedded-diagram-rendered" data-type="${type}">${svg}</div>`;
-      result = result.replace(placeholder, wrapped);
+      // A replacer function: `$'`, `$&`… in the SVG stay as they are.
+      result = result.replace(placeholder, () => wrapped);
     } else {
       const escaped = escapeHtml(entry.source);
       const errorBlock = `<div class="embedded-diagram-error" data-type="${type}"><div class="diagram-error-label">${type} render failed</div><pre class="hljs"><code>${escaped}</code></pre></div>`;
-      result = result.replace(placeholder, errorBlock);
+      result = result.replace(placeholder, () => errorBlock);
     }
   }
 

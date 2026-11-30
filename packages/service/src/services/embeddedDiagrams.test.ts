@@ -127,6 +127,19 @@ describe('embedded PlantUML includes (#287)', () => {
     error.mockRestore();
   });
 
+  it("inlines `$'`, `$&` and `$$` in a render or a failed source literally", async () => {
+    const ok = registerDiagram('plantuml', '@startuml\nA -> B\n@enduml', docA);
+    const failing = registerDiagram('mermaid', "graph $' $& $$", docA);
+    renderPlantUmlFromSource.mockResolvedValue("<svg>$' $& $$ $`</svg>");
+    renderMermaidFromSource.mockResolvedValue(null);
+    const html = await renderEmbeddedDiagrams(
+      `<p>a</p>${ok}${failing}<p>z</p>`,
+    );
+    expect(html).toContain("<svg>$' $& $$ $`</svg>");
+    expect(html).toContain("graph $' $&amp; $$");
+    expect(html.endsWith('</div>\n<p>z</p>')).toBe(true);
+  });
+
   it('leaves HTML without placeholders untouched', async () => {
     expect(await renderEmbeddedDiagrams('<p>x</p>')).toBe('<p>x</p>');
   });
