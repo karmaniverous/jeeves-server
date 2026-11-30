@@ -88,7 +88,7 @@ export const authStatusHandlers: HandlersFor<'authStatus'> = {
             isInsider: keyResult.mode === 'insider',
             isAdmin:
               keyResult.mode === 'insider' &&
-              isAdminScopes(keyResult.scopes, keyResult.keyName ?? undefined),
+              isAdminScopes(keyResult.scopes, keyResult.keyName),
             keyCreatedAt: null,
           }),
         );

@@ -20,7 +20,7 @@ import { INTERNAL_KEY_NAME, type NormalizedScopes } from '../config/types.js';
  */
 export function isAdminScopes(
   scopes: NormalizedScopes | null | undefined,
-  machineKeyName?: string,
+  machineKeyName?: string | null,
 ): boolean {
   return scopes === null && machineKeyName !== INTERNAL_KEY_NAME;
 }

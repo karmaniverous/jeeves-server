@@ -14,11 +14,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const child = vi.hoisted(() => ({ execFileSync: vi.fn() }));
 vi.mock('node:child_process', () => child);
 
-const plantuml = vi.hoisted(() => ({
-  jarPath: undefined as string | undefined,
-  javaPath: '/jdk/java',
-  servers: ['https://puml.test/plantuml'],
-}));
+const plantuml = vi.hoisted(() => {
+  const config: { jarPath?: string; javaPath?: string; servers: string[] } = {
+    javaPath: '/jdk/java',
+    servers: ['https://puml.test/plantuml'],
+  };
+  return config;
+});
 vi.mock('../config/index.js', () => ({ getConfig: () => ({ plantuml }) }));
 
 const fetchMock = vi.fn();
