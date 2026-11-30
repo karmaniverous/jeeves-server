@@ -1,5 +1,5 @@
 /**
- * Scope checks on the path a request resolves to, not only the string it spells (reviews of PR #330): a doubled separator, a link inside a root, an NTFS stream suffix or an 8.3 short name can name a fenced or denied file under another spelling. The request's own spelling must pass the scopes as before; the paths it resolves to (its lexically normalised spelling and its real path, under every root's configured and real folder) may only add denials: no scope object's deny rules may refuse any of them (for a folder, as navigation reads them). So a scoped identity keeps every path its allow rules reached in 3.16.1 (through a link inside an allowed folder, under an overlapping root), and a deny, the MCP fence's included, holds under every spelling. Reads the file system; only when scopes apply.
+ * Scope checks on the path a request resolves to, not only the string it spells (reviews of PR #330): a doubled separator, a link inside a root, an NTFS stream suffix or an 8.3 short name can name a fenced or denied file under another spelling. The request's own spelling must pass the scopes as before; the paths it resolves to (its lexically normalised spelling and its real path, under every root's configured and real folder) may only add denials: no scope object's deny rules may refuse any of them (for a folder, as navigation reads them). So a scoped identity keeps what its allow rules reached in 3.16.1 (through a link inside an allowed folder, under an overlapping root), except where an explicit allow under one spelling was all that overrode a deny written for the same file under another; and a deny, the MCP fence's included, holds under every spelling. Reads the file system; only when scopes apply.
  *
  * @packageDocumentation
  */
@@ -88,7 +88,7 @@ function underFolder(
  * @param platform - The platform.
  * @returns The browse paths.
  */
-function browsePathsOf(
+export function browsePathsOf(
   fsPath: string,
   roots: RootEntry[],
   platform: NodeJS.Platform,

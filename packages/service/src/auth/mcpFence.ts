@@ -8,8 +8,8 @@ import path from 'node:path';
 
 import { diagramCacheDir, exportCacheDir } from '../config/cachePaths.js';
 import type { NormalizedScopes, RuntimeConfig } from '../config/types.js';
-import { fsPathToUrl, getRoots, type RootEntry } from '../util/platform.js';
-import { realPathOfNearest } from './resolvedScope.js';
+import { getRoots, type RootEntry } from '../util/platform.js';
+import { browsePathsOf, realPathOfNearest } from './resolvedScope.js';
 import type { ScopeList } from './scopeAccess.js';
 
 /** Characters a glob pattern reads as syntax, escaped in a literal path. */
@@ -35,10 +35,11 @@ interface ProtectedPath {
 /**
  * The built-in protected paths as browse-path patterns: a folder as
  * `/<root>/<path>/**` (which matches the folder itself), a file as itself.
- * Mapped through the roots as `canonicalBrowsePath` maps a request, so a
- * request that resolves to a protected path always matches; a path under no
- * root keeps its file system spelling (reachable only through a link,
- * which a request's canonical path follows).
+ * Spelt under every root whose configured or real folder holds the path,
+ * by the mapper requests resolve through (`browsePathsOf`), so a request
+ * that resolves to a protected path always matches; a path under no root
+ * keeps its file system spelling (reachable only through a link, which a
+ * request's resolved path follows).
  *
  * @param paths - The protected paths.
  * @param roots - The roots ({@link getRoots}).
@@ -50,11 +51,12 @@ export function protectedPatterns(
   roots: RootEntry[],
   platform: NodeJS.Platform = process.platform,
 ): string[] {
-  return paths.map(({ fsPath, folder }) => {
-    const urlPath = fsPathToUrl(fsPath, roots, platform);
-    const pattern = literalPattern(urlPath.replace(/\/+$/, ''));
-    return folder ? `${pattern}/**` : pattern;
-  });
+  return paths.flatMap(({ fsPath, folder }) =>
+    browsePathsOf(fsPath, roots, platform).map((urlPath) => {
+      const pattern = literalPattern(urlPath.replace(/\/+$/, ''));
+      return folder ? `${pattern}/**` : pattern;
+    }),
+  );
 }
 
 /**

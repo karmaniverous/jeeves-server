@@ -10,6 +10,8 @@ import type { NormalizedScopes } from '../config/types.js';
 import {
   canAccessPath,
   canNavigatePath,
+  deniesAccess,
+  deniesNavigation,
   isAncestorOfPattern,
   scopedEntryFilter,
   scopeListOf,
@@ -159,5 +161,55 @@ describe('scopedEntryFilter', () => {
     const include = scopedEntryFilter('/j', [jeeves]);
     expect(include('domains/projects', true)).toBe(true);
     expect(include('domains/top.md', false)).toBe(false);
+  });
+});
+
+describe('deniesAccess and deniesNavigation (drift guard)', () => {
+  // Every combination of explicit deny, explicit allow and named deny over
+  // the folder /j/p, its file and a folder below it, against paths around
+  // them: a spelled pass must never be denied (they are its deny halves).
+  const SETS = [[], ['/j/p/**'], ['/j/p/x/**'], ['/j/p/f.md']];
+  const OBJECTS = SETS.flatMap((explicitDeny) =>
+    SETS.flatMap((explicitAllow) =>
+      SETS.map((deny) => ({
+        allow: ['/j/**', ...explicitAllow],
+        deny,
+        explicitAllow,
+        explicitDeny,
+      })),
+    ),
+  );
+  const PATHS = ['/j', '/j/p', '/j/p/f.md', '/j/p/x', '/j/p/x/y.md', '/j/q'];
+
+  /** Every (object, path) where a check and its deny half disagree. */
+  const disagreements = (
+    allowed: (p: string, s: NormalizedScopes) => boolean,
+    denied: (p: string, s: NormalizedScopes) => boolean,
+  ) =>
+    OBJECTS.flatMap((s) =>
+      PATHS.filter((p) => allowed(p, s) && denied(p, s)).map((p) => ({ p, s })),
+    );
+
+  it('a path canAccessPath allows is never denied by deniesAccess', () => {
+    expect(
+      disagreements((p, s) => canAccessPath(p, [s]), deniesAccess),
+    ).toEqual([]);
+  });
+
+  it('a folder canNavigatePath allows is never denied by deniesNavigation', () => {
+    expect(
+      disagreements((p, s) => canNavigatePath(p, [s]), deniesNavigation),
+    ).toEqual([]);
+  });
+
+  it('denies something: the guard is not vacuous', () => {
+    const denied = OBJECTS.flatMap((s) =>
+      PATHS.filter((p) => deniesAccess(p, s)),
+    );
+    const navDenied = OBJECTS.flatMap((s) =>
+      PATHS.filter((p) => deniesNavigation(p, s)),
+    );
+    expect(denied.length).toBeGreaterThan(0);
+    expect(navDenied.length).toBeGreaterThan(0);
   });
 });

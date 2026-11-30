@@ -12,6 +12,7 @@ import { makeRuntimeConfig, scopes } from '../testing/authFixture.js';
 import { DEFAULT_RUNTIME_LIMITS } from '../testing/configDefaults.js';
 import { getRoots, rootUrlOf } from '../util/platform.js';
 import { mcpFence, protectedPatterns } from './mcpFence.js';
+import { canAccessResolved } from './resolvedScope.js';
 import { canAccessPath, canNavigatePath } from './scopeAccess.js';
 
 const LINUX_ROOTS = getRoots({ srv: '/srv/data', etc: '/etc' }, 'linux');
@@ -125,6 +126,31 @@ describe('mcpFence', () => {
     expect(fence).toHaveLength(2);
     expect(fence[1]).toBe(fenceScopes);
   });
+
+  it.skipIf(process.platform === 'win32')(
+    // Configured roots exist only off Windows.
+    'fences the config under a root configured through a link, loaded in its real spelling',
+    () => {
+      const rootLink = path.join(dir, 'root-link');
+      fs.symlinkSync(dir, rootLink, 'dir');
+      try {
+        const linkedRoots = { docs: rootLink };
+        const fence = mcpFence(configFor({ roots: linkedRoots }));
+        const rootsOf = () => getRoots(linkedRoots);
+        expect(
+          canAccessResolved('/docs/real/config.json', fence, rootsOf),
+        ).toBe(false);
+        expect(
+          canAccessResolved('/docs//real/config.json', fence, rootsOf),
+        ).toBe(false);
+        expect(canAccessResolved('/docs/real/other.json', fence, rootsOf)).toBe(
+          true,
+        );
+      } finally {
+        fs.rmSync(rootLink, { force: true });
+      }
+    },
+  );
 
   it('is computed once per config load', () => {
     const config = configFor({});
