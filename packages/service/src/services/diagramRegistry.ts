@@ -75,8 +75,14 @@ function persist(hash: string, entry: DiagramSource): void {
     fs.writeFileSync(tmp, JSON.stringify(entry));
     fs.renameSync(tmp, file);
   } catch (err) {
-    fs.rmSync(tmp, { force: true });
     console.error('[diagramRegistry] write failed:', (err as Error).message);
+    // The cleanup fails too when the folder can't hold files (ENOTDIR on
+    // Linux): the entry stays in memory either way, never an error.
+    try {
+      fs.rmSync(tmp, { force: true });
+    } catch {
+      // Nothing was written.
+    }
   }
 }
 

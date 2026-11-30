@@ -92,6 +92,21 @@ describe('diagram source registry (#294)', () => {
     expect(fs.statSync(sourceFile()).mtimeMs).toBeGreaterThan(old.getTime());
   });
 
+  it('carries on when even the cleanup of a failed write fails (ENOTDIR on Linux)', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const registry = await boot();
+    vi.spyOn(fs, 'renameSync').mockImplementation(() => {
+      throw new Error('rename failed');
+    });
+    vi.spyOn(fs, 'rmSync').mockImplementation(() => {
+      throw new Error('ENOTDIR: not a directory');
+    });
+    expect(() => {
+      registry.rememberDiagramSource(HASH, ENTRY);
+    }).not.toThrow();
+    expect(registry.recallDiagramSource(HASH)).toEqual(ENTRY);
+  });
+
   it('never leaves a partial file when a write fails', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const registry = await boot();
