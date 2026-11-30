@@ -10,7 +10,10 @@ import path from 'node:path';
 
 import { NotFound, Unauthorized } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
-import { canAccessPath, canNavigatePath } from '../../auth/scopeAccess.js';
+import {
+  canAccessResolved,
+  canNavigateResolved,
+} from '../../auth/resolvedScope.js';
 import { getConfig } from '../../config/index.js';
 import { computeEntryLink } from '../../services/deepShareLinks.js';
 import {
@@ -132,8 +135,8 @@ export const directoryHandlers: HandlersFor<'browse'> = {
             const entryPath = path.join(resolved, entry.name);
             const entryUrlPath = fsPathToUrl(entryPath, roots);
             return entry.isDirectory()
-              ? canNavigatePath(entryUrlPath, scopes)
-              : canAccessPath(entryUrlPath, scopes);
+              ? canNavigateResolved(entryUrlPath, scopes, roots)
+              : canAccessResolved(entryUrlPath, scopes, roots);
           })
         : allEntries;
 

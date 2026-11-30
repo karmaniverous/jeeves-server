@@ -30,14 +30,14 @@ describe('protectedPatterns', () => {
     ).toEqual(['/etc/jeeves/config.json', '/srv/.export-cache/**']);
   });
 
-  it('drops a path under no root: there is nothing to fence', () => {
+  it('keeps a path under no root in its file system spelling, as canonical request paths spell it', () => {
     expect(
       protectedPatterns(
         [{ fsPath: '/opt/jeeves/config.json', folder: false }],
         LINUX_ROOTS,
         'linux',
       ),
-    ).toEqual([]);
+    ).toEqual(['/opt/jeeves/config.json']);
   });
 
   it('maps Windows paths to their drive', () => {

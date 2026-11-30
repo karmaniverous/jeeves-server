@@ -4,11 +4,12 @@
  * @packageDocumentation
  */
 
-import fs from 'node:fs';
+import path from 'node:path';
 
 import { diagramCacheDir, exportCacheDir } from '../config/cachePaths.js';
 import type { NormalizedScopes, RuntimeConfig } from '../config/types.js';
-import { getRoots, type RootEntry, rootUrlOf } from '../util/platform.js';
+import { fsPathToUrl, getRoots, type RootEntry } from '../util/platform.js';
+import { realPathOfNearest } from './resolvedScope.js';
 import type { ScopeList } from './scopeAccess.js';
 
 /** Characters a glob pattern reads as syntax, escaped in a literal path. */
@@ -23,21 +24,6 @@ const GLOB_SYNTAX = /[\\*?[\]{}()!+@]/g;
 const literalPattern = (urlPath: string): string =>
   urlPath.replace(GLOB_SYNTAX, (c) => `\\${c}`);
 
-/**
- * A file system path resolved through symbolic links, or as given when it
- * doesn't exist yet (a cache folder before its first use).
- *
- * @param fsPath - The path (absolute).
- * @returns Its real path.
- */
-function realPathOf(fsPath: string): string {
-  try {
-    return fs.realpathSync(fsPath);
-  } catch {
-    return fsPath;
-  }
-}
-
 /** A protected path: where it is and whether it is a folder. */
 interface ProtectedPath {
   /** Absolute file system path. */
@@ -49,7 +35,10 @@ interface ProtectedPath {
 /**
  * The built-in protected paths as browse-path patterns: a folder as
  * `/<root>/<path>/**` (which matches the folder itself), a file as itself.
- * A path under no root is dropped: there is nothing to fence.
+ * Mapped through the roots as `canonicalBrowsePath` maps a request, so a
+ * request that resolves to a protected path always matches; a path under no
+ * root keeps its file system spelling (reachable only through a link,
+ * which a request's canonical path follows).
  *
  * @param paths - The protected paths.
  * @param roots - The roots ({@link getRoots}).
@@ -61,28 +50,36 @@ export function protectedPatterns(
   roots: RootEntry[],
   platform: NodeJS.Platform = process.platform,
 ): string[] {
-  return paths.flatMap(({ fsPath, folder }) => {
-    const urlPath = rootUrlOf(realPathOf(fsPath), roots, platform);
-    if (urlPath === null) return [];
+  return paths.map(({ fsPath, folder }) => {
+    const urlPath = fsPathToUrl(fsPath, roots, platform);
     const pattern = literalPattern(urlPath.replace(/\/+$/, ''));
-    return [folder ? `${pattern}/**` : pattern];
+    return folder ? `${pattern}/**` : pattern;
   });
 }
 
 /**
  * The built-in protected paths of a config: the file it was loaded from
- * and its two cache folders.
+ * and its two cache folders, each as given (resolved) and as its real path
+ * when a link leads to it.
  *
  * @param config - Runtime config.
  * @returns The paths.
  */
-export const builtInProtectedPaths = (
-  config: RuntimeConfig,
-): ProtectedPath[] => [
-  { fsPath: config.configPath, folder: false },
-  { fsPath: exportCacheDir(config.exportCachePath), folder: true },
-  { fsPath: diagramCacheDir(config.diagramCachePath), folder: true },
-];
+export function builtInProtectedPaths(config: RuntimeConfig): ProtectedPath[] {
+  const paths: ProtectedPath[] = [
+    { fsPath: config.configPath, folder: false },
+    { fsPath: exportCacheDir(config.exportCachePath), folder: true },
+    { fsPath: diagramCacheDir(config.diagramCachePath), folder: true },
+  ];
+  return paths.flatMap(({ fsPath, folder }) => {
+    const given = path.resolve(fsPath);
+    const real = realPathOfNearest(given);
+    return (real === given ? [given] : [given, real]).map((p) => ({
+      fsPath: p,
+      folder,
+    }));
+  });
+}
 
 /** The fence of each config object: computed once per config load. */
 const fences = new WeakMap<RuntimeConfig, ScopeList>();

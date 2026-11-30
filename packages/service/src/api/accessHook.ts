@@ -40,16 +40,17 @@ import {
 import { eventKeyFor } from '../auth/eventKeys.js';
 import type { AuthQuery } from '../auth/resolve.js';
 import {
-  canAccessPath,
-  canNavigatePath,
-  scopeListOf,
-} from '../auth/scopeAccess.js';
+  canAccessResolved,
+  canNavigateResolved,
+} from '../auth/resolvedScope.js';
+import { scopeListOf } from '../auth/scopeAccess.js';
 import { getConfig } from '../config/index.js';
 import {
   parseContentRoute,
   requireNoTraversal,
 } from '../routes/api/contentRoute.js';
 import { INSIDER_REQUIRED_ERROR } from '../routes/api/scopeGuard.js';
+import { getRoots, type RootEntry } from '../util/platform.js';
 import { matchCatalogRequest } from './catalogMatch.js';
 import { InsiderRequired, OutOfScope, Unauthorized } from './errors.js';
 import { refuseIdentity } from './identityAccess.js';
@@ -96,17 +97,19 @@ function admitOutsider(
 }
 
 /**
- * True when `scopes` allow the entry's content path: navigation admits
- * non-denied ancestors of allowed paths, content needs the path itself.
+ * True when the identity's scopes allow the entry's content path, as spelt
+ * and as it resolves on disk: navigation admits non-denied ancestors of
+ * allowed paths, content needs the path itself.
  */
 function scopesAllow(
   access: RouteAccess,
   contentPath: string,
   identity: Identity,
+  roots: RootEntry[],
 ): boolean {
   return access.class === 'navigation'
-    ? canNavigatePath(contentPath, identity.scopes)
-    : canAccessPath(contentPath, identity.scopes);
+    ? canNavigateResolved(contentPath, identity.scopes, roots)
+    : canAccessResolved(contentPath, identity.scopes, roots);
 }
 
 /**
@@ -160,7 +163,7 @@ export function authorizeRequest(request: FastifyRequest): void {
     refuseIdentity(access, identity);
     if (
       contentPath === undefined ||
-      scopesAllow(access, contentPath, identity)
+      scopesAllow(access, contentPath, identity, getRoots(config.roots))
     ) {
       admitIdentity(request, identity);
       return;

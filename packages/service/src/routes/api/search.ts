@@ -15,7 +15,7 @@ import {
   WatcherUnavailable,
 } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
-import { canAccessPath } from '../../auth/scopeAccess.js';
+import { canAccessResolved } from '../../auth/resolvedScope.js';
 import { getConfig } from '../../config/index.js';
 import {
   WATCHER_TIMEOUT_MS,
@@ -138,7 +138,7 @@ export function createSearchHandlers(): HandlersFor<'search' | 'searchFacets'> {
 
         // Check insider scope
         // Same matcher as content routes (dot paths, explicit overrides).
-        if (!canAccessPath(urlPath, scopes)) continue;
+        if (!canAccessResolved(urlPath, scopes, roots)) continue;
 
         permitted.push({ ...r, browsePath });
       }
