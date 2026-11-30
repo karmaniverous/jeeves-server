@@ -70,6 +70,17 @@ describe('GET /oauth/callback', () => {
     expect(capture.contentType).toBe('text/html');
   });
 
+  it('treats a query it cannot read (a nested parameter) as missing code and state', async () => {
+    const handler = await getHandler();
+    const { reply, capture } = buildReply();
+    const result = await handler(
+      { query: { code: { nested: '1' }, state: 's' } },
+      reply,
+    );
+    expect(capture.statusCode).toBe(400);
+    expect(result).toContain('Missing code or state parameter.');
+  });
+
   it('reads a repeated parameter as its first value, not a 500', async () => {
     const handler = await getHandler();
     const { reply, capture } = buildReply();

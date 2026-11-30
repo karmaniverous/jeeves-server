@@ -17,6 +17,22 @@ describe('blockHoverCells', () => {
     expect(rowCells(line)).toEqual(cells);
   });
 
+  it('finds no source for a cell outside a mapped table', () => {
+    /** A cell in a row appended straight to a table (no thead or tbody). */
+    const cellIn = (table: HTMLTableElement) => {
+      const td = document.createElement('td');
+      table.appendChild(document.createElement('tr')).appendChild(td);
+      return td;
+    };
+    const mapped = document.createElement('table');
+    mapped.setAttribute('data-source-start', '1');
+    expect(cellSource(cellIn(document.createElement('table')), '| a |')).toBe(
+      null,
+    );
+    expect(cellSource(cellIn(mapped), '| a |')).toBeNull();
+    expect(cellSource(document.createElement('td'), '| a |')).toBeNull();
+  });
+
   it("copies a block-quoted table's first cell, not the quote marker", () => {
     const host = document.createElement('div');
     host.innerHTML = `<blockquote><table data-source-start="2" data-source-end="4">

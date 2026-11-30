@@ -139,6 +139,37 @@ describe('diagram source registry (#294)', () => {
     expect(registry.recallDiagramSource(fresh)).toEqual({ source: 'graph LR' });
   });
 
+  it('sweeps hourly once a source is registered, keeping fresh memory entries', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'Date'] });
+    try {
+      const registry = await boot();
+      registry.rememberDiagramSource(HASH, ENTRY);
+      const old = new Date(Date.now() - registry.SOURCE_TTL_MS - 60_000);
+      fs.utimesSync(sourceFile(), old, old);
+      vi.advanceTimersByTime(60 * 60 * 1000);
+      expect(fs.existsSync(sourceFile())).toBe(false);
+      // A source registered just now survives a sweep.
+      registry.rememberDiagramSource('d'.repeat(64), ENTRY);
+      registry.sweepDiagramSources(Date.now());
+      expect(registry.recallDiagramSource('d'.repeat(64))).toEqual(ENTRY);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('sweeps memory only without a diagram cache, or before any source is stored', async () => {
+    const memoryOnly = await boot(false);
+    memoryOnly.rememberDiagramSource(HASH, ENTRY, 0);
+    memoryOnly.sweepDiagramSources(memoryOnly.MEMORY_TTL_MS);
+    expect(memoryOnly.recallDiagramSource(HASH, 0)).toBeNull();
+
+    const empty = await boot();
+    expect(() => {
+      empty.sweepDiagramSources(Date.now());
+    }).not.toThrow();
+    expect(fs.existsSync(path.join(dir, 'sources'))).toBe(false);
+  });
+
   it('logs and carries on when a source cannot be stored', async () => {
     const error = vi
       .spyOn(console, 'error')

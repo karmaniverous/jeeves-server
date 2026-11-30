@@ -71,6 +71,21 @@ describe('useSystemStatus', () => {
     expect(hook.result.current?.status).toBeNull();
   });
 
+  it('drops an error that arrives once checks stopped', async () => {
+    let fail: (reason: unknown) => void = () => undefined;
+    server.systemStatus.mockReturnValueOnce(
+      new Promise((_resolve, reject) => {
+        fail = reject;
+      }),
+    );
+    const hook = await renderHook(useSystemStatus, true as boolean);
+    await hook.rerender(false);
+    await settle(() => {
+      fail(new Error('late'));
+    });
+    expect(hook.result.current?.error).toBeNull();
+  });
+
   it('checks again on the refresh interval', async () => {
     vi.useFakeTimers({ toFake: ['setInterval'] });
     server.systemStatus.mockResolvedValue(reply('t'));

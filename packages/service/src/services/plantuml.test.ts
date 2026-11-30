@@ -33,6 +33,7 @@ let docDir: string;
 beforeEach(() => {
   vi.clearAllMocks();
   plantuml.jarPath = '/tools/plantuml.jar';
+  plantuml.javaPath = '/jdk/java';
   docDir = fs.mkdtempSync(path.join(os.tmpdir(), 'puml-doc-'));
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -140,6 +141,31 @@ describe('renderPlantUml (files)', () => {
     expect(result?.method).toBe('https://puml.test/plantuml');
     expect(result?.buffer.toString()).toBe('<svg>server</svg>');
   });
+
+  it.each([
+    ['exits 0', false, 0],
+    ['exits non-zero with output', true, 1],
+  ])(
+    'serves the output of a jar that %s, run with the default java',
+    async (_how, fails, warnings) => {
+      const file = path.join(docDir, 'd.puml');
+      fs.writeFileSync(file, SOURCE);
+      plantuml.javaPath = undefined;
+      child.execFileSync.mockImplementation((_java: string, args: string[]) => {
+        const outDir = args[args.indexOf('-o') + 1];
+        fs.writeFileSync(path.join(outDir, 'd.svg'), '<svg>jar</svg>');
+        if (fails) throw new Error('exit 1');
+        return Buffer.alloc(0);
+      });
+      const result = await renderPlantUml(file, 'svg');
+      expect(result).toMatchObject({ method: 'jar' });
+      expect(result?.buffer.toString()).toBe('<svg>jar</svg>');
+      expect(child.execFileSync.mock.calls[0][0]).toBe('java');
+      // A render with warnings is logged as one.
+      expect(console.warn).toHaveBeenCalledTimes(warnings);
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([
     ['exits 0', false],

@@ -53,8 +53,28 @@ describe('useDiagramFormats (#283)', () => {
     client.linkInfo.mockResolvedValueOnce({ exists: false });
     const gone = await render('j/b.mmd', 'mermaid');
     expect(gone.result.current).toEqual([]);
+    client.linkInfo.mockResolvedValueOnce({ exists: true });
+    const unlisted = await render('j/c.mmd', 'mermaid');
+    expect(unlisted.result.current).toEqual([]);
     await failed.unmount();
     await gone.unmount();
+    await unlisted.unmount();
+  });
+
+  it('drops an answer for a file it no longer shows', async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    client.linkInfo.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    client.linkInfo.mockResolvedValueOnce(info(['svg']));
+    const hook = await render('j/a.mmd', 'mermaid');
+    await hook.rerender({ reqPath: 'j/b.puml', type: 'plantuml' });
+    answer(info(['svg', 'png', 'pdf']));
+    await hook.rerender({ reqPath: 'j/b.puml', type: 'plantuml' });
+    expect(hook.result.current).toEqual(['svg']);
+    await hook.unmount();
   });
 
   it("never shows a previous file's formats for the next one", async () => {

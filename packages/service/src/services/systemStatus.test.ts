@@ -66,6 +66,10 @@ const byName = async (answers: Record<string, Answer>) =>
     (await checkSystem(fetchFor(answers))).components.map((c) => [c.name, c]),
   );
 
+/** The components, with the gateway at the default URL answering `answer`. */
+const gateway = (answer: Answer) =>
+  byName({ ...ALL_UP, [`${DEFAULT_OPENCLAW_URL}/readyz`]: answer });
+
 beforeEach(() => {
   urls.openclaw = undefined;
   urls.broken = undefined;
@@ -234,53 +238,41 @@ describe('checkSystem', () => {
     expect(c.meta).toMatchObject({ state: 'down', problems });
   });
 
-  it('an HTTP error from the watcher leaves Qdrant unknown', async () => {
-    const c = await byName({
-      ...ALL_UP,
-      'http://watcher.test/status': {
-        status: 500,
-        body: { health: COLLECTION },
-      },
-    });
-    expect(c.qdrant.state).toBe('unknown');
-  });
+  it.each([
+    ['an HTTP error', 500, { health: COLLECTION }, 'unknown'],
+    ['no health at all', 200, { version: '1', status: 'healthy' }, 'down'],
+  ])(
+    'a watcher answering %s leaves Qdrant %s',
+    async (_why, s, body, state) => {
+      const c = await byName({
+        ...ALL_UP,
+        'http://watcher.test/status': { status: s, body },
+      });
+      expect(c.qdrant.state).toBe(state);
+    },
+  );
 
   it('an unready gateway is degraded, naming what fails', async () => {
-    const c = await byName({
-      ...ALL_UP,
-      [`${DEFAULT_OPENCLAW_URL}/readyz`]: {
-        status: 503,
-        body: { ready: false, failing: ['slack', { id: 'hooks' }] },
-      },
+    const c = await gateway({
+      status: 503,
+      body: { ready: false, failing: ['slack', { id: 'hooks' }] },
     });
     expect(c.openclaw).toEqual({
       name: 'openclaw',
       state: 'degraded',
       problems: ['Not ready: slack', 'Not ready: {"id":"hooks"}'],
     });
-    const bare = await byName({
-      ...ALL_UP,
-      [`${DEFAULT_OPENCLAW_URL}/readyz`]: {
-        status: 503,
-        body: { ready: false },
-      },
-    });
+    const bare = await gateway({ status: 503, body: { ready: false } });
     expect(bare.openclaw.problems).toEqual(['Not ready']);
   });
 
   it('a gateway answering something else is down', async () => {
-    const c = await byName({
-      ...ALL_UP,
-      [`${DEFAULT_OPENCLAW_URL}/readyz`]: { status: 404, body: { error: 'x' } },
-    });
+    const c = await gateway({ status: 404, body: { error: 'x' } });
     expect(c.openclaw).toMatchObject({
       state: 'down',
       problems: ['Answered HTTP 404'],
     });
-    const gone = await byName({
-      ...ALL_UP,
-      [`${DEFAULT_OPENCLAW_URL}/readyz`]: 'unreachable',
-    });
+    const gone = await gateway('unreachable');
     expect(gone.openclaw.problems).toEqual([
       `Not reachable at ${DEFAULT_OPENCLAW_URL}`,
     ]);

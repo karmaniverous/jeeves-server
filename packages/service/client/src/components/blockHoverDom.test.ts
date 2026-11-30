@@ -116,6 +116,12 @@ describe('blockHoverDom', () => {
       content: 'two',
     });
     expect(editFor(cells[4]!, SOURCE)?.mode).toMatchObject({ line: 6, col: 0 });
+    // An empty cell opens empty.
+    expect(editFor(cells[5]!, SOURCE)?.mode).toMatchObject({
+      line: 6,
+      col: 1,
+      content: '',
+    });
   });
 
   it('opens a cell edit with the cell source, not its rendered text (T5)', () => {

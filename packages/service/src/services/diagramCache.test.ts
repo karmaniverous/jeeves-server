@@ -65,6 +65,16 @@ describe('includeDirOf and diagramKey (#287)', () => {
   });
 });
 
+describe('before the cache is initialised', () => {
+  it('misses every read and stores nothing', async () => {
+    vi.resetModules();
+    const fresh = await import('./diagramCache.js');
+    fresh.cacheDiagramBuffer('k0', 'x', 'svg');
+    expect(fresh.getCachedDiagramBuffer('k0', 'svg')).toBeNull();
+    expect(fresh.getDiagramCacheDir()).toBeNull();
+  });
+});
+
 describe('the key-addressed store', () => {
   let dir: string;
 
