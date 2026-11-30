@@ -1,7 +1,16 @@
 /**
  * The top bar: brand link, breadcrumbs and the header controls, which collapse into the account menu as the viewport narrows; Ctrl/Cmd+K opens search.
  */
-import { Moon, Sun, BookOpen, KeyRound, Search, Activity } from 'lucide-react';
+import {
+  Moon,
+  Sun,
+  BookOpen,
+  KeyRound,
+  Search,
+  Activity,
+  HeartPulse,
+} from 'lucide-react';
+import { useAuthStatus } from '@/lib/AuthStatusContext';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
@@ -52,6 +61,7 @@ export function Header({
   // Breadcrumbs keep a share link's auth query, so a crumb followed under
   // an outsider share still opens when refreshed or copied (#299).
   const { search } = useLocation();
+  const { isAdmin } = useAuthStatus();
   const hasKeyMgmt = isInsider && onRotateKey;
 
   const [searchOpen, setSearchOpen] = useState(false);
@@ -74,6 +84,7 @@ export function Header({
   // Account menu collapsed items in left-to-right header order
   const collapsedItems = headerMenuItems({
     isInsider,
+    isAdmin,
     theme,
     onToggleTheme,
     keyAge,
@@ -184,6 +195,23 @@ export function Header({
                 className="text-zinc-300 hover:text-white hover:bg-white/10 h-8 w-8"
               >
                 <Activity className="h-4 w-4" />
+              </Button>
+            </Link>
+          )}
+
+          {/* System status (admins): visible md+ (768px), Decision 76 */}
+          {isAdmin && (
+            <Link
+              to="/system"
+              title="System status"
+              className="hidden md:inline-flex"
+            >
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-zinc-300 hover:text-white hover:bg-white/10 h-8 w-8"
+              >
+                <HeartPulse className="h-4 w-4" />
               </Button>
             </Link>
           )}

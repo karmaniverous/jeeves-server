@@ -62,6 +62,7 @@ Navigation and content entries also accept a share link's query parameters: `k` 
 | [`runnerEnableJob`](#runnerenablejob) | `PATCH` | `/api/runner/jobs/:id/enable` | insider |
 | [`runnerDisableJob`](#runnerdisablejob) | `PATCH` | `/api/runner/jobs/:id/disable` | insider |
 | [`runnerStatus`](#runnerstatus) | `GET` | `/api/runner/status` | insider |
+| [`systemStatus`](#systemstatus) | `GET` | `/api/system-status` | admin |
 
 ### status
 
@@ -897,3 +898,18 @@ jeeves-runner status (runner GET /status).
 **Access:** `insider`: an identity (session or insider/machine key); every path the request addresses must be in its scopes; never a machine key with scopes.
 
 **Response:** `unknown` (JSON).
+
+### systemStatus
+
+`GET /api/system-status`
+
+The health of every part of this Jeeves instance (server, watcher, Qdrant, runner, meta, OpenClaw gateway): state, version and problems. Insiders with no scopes configured.
+
+**Access:** `admin`: an identity with no scopes configured (an unscoped insider session or machine key).
+
+**Response** (JSON):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `checkedAt` | `string` |  |
+| `components` | `object[]` |  |

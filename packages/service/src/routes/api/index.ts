@@ -29,6 +29,7 @@ import { runnerHandlers } from './runner.js';
 import { createSearchHandlers } from './search.js';
 import { shareForHandlers } from './shareFor.js';
 import { sharingHandlers } from './sharing.js';
+import { systemStatusHandlers } from './systemStatus.js';
 
 /**
  * The server's catalog handlers.
@@ -48,6 +49,7 @@ export function createServerHandlers(): ServerHandlers {
     ...directoryHandlers,
     ...drivesHandlers,
     ...eventsHandlers,
+    ...systemStatusHandlers,
     ...exportHandlers,
     ...fileContentHandlers,
     ...fileMutationHandlers,

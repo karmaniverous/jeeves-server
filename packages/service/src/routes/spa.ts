@@ -23,6 +23,7 @@ const SPA_ROUTES = [
   '/browse/*',
   '/runner',
   '/runner/*',
+  '/system',
   '/readme',
   '/privacy',
   '/terms',

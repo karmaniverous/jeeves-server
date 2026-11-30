@@ -212,11 +212,25 @@ describe('SDK round trip: insider entries', () => {
   });
 
   it('events, search and OAuth', async () => {
-    calls('receiveEvent', 'listEvents', 'eventLink', 'search', 'searchFacets');
+    calls(
+      'receiveEvent',
+      'listEvents',
+      'eventLink',
+      'systemStatus',
+      'search',
+      'searchFacets',
+    );
     calls('oauthStart', 'oauthStatus', 'oauthToken');
     await expect(admin.receiveEvent({ kind: 'ping' })).resolves.toBeDefined();
     await expect(admin.listEvents({ limit: '5' })).resolves.toBeDefined();
     await expect(admin.eventLink({})).resolves.toMatchObject({ exp: null });
+    // Nothing else runs in the test app: the server is up, the rest down.
+    await expect(admin.systemStatus()).resolves.toMatchObject({
+      components: expect.arrayContaining([
+        expect.objectContaining({ name: 'server', state: 'up' }),
+        expect.objectContaining({ name: 'watcher', state: 'down' }),
+      ]) as unknown,
+    });
     for (const call of [
       () => admin.search({ query: 'wire' }),
       () => admin.searchFacets(),

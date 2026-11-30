@@ -71,6 +71,12 @@ export {
   serviceProbeSchema,
 } from './statusSchemas.js';
 export {
+  componentStateSchema,
+  componentStatusSchema,
+  SYSTEM_COMPONENTS,
+  systemStatusResponseSchema,
+} from './systemEntries.js';
+export {
   authStatusQuerySchema,
   authStatusResponseSchema,
   healthResponseSchema,

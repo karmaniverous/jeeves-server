@@ -60,6 +60,8 @@ export const ENTRY_DESCRIPTIONS = {
     'Event gateway webhook receiver: matches a JSON object against the configured event schemas and queues the matching command.',
   listEvents:
     'Recent event log entries, newest last (insiders with no scopes configured; limit capped at 100).',
+  systemStatus:
+    'The health of every part of this Jeeves instance (server, watcher, Qdrant, runner, meta, OpenClaw gateway): state, version and problems. Insiders with no scopes configured.',
   eventLink:
     "Sign an event gateway webhook URL (/event?k=...) with the calling admin's own key, optionally expiring. Rotating that key invalidates it. Insiders with no scopes configured.",
   oauthStart:

@@ -60,12 +60,13 @@ describe('ROUTE_ACCESS', () => {
     });
   });
 
-  it('makes config, configApply, eventLink and listEvents the admin entries', () => {
+  it('makes config, configApply, eventLink, listEvents and systemStatus the admin entries', () => {
     expect(where((n) => routeAccess(n).class === 'admin')).toEqual([
       'config',
       'configApply',
       'eventLink',
       'listEvents',
+      'systemStatus',
     ]);
   });
 

@@ -23,6 +23,11 @@ The only replies that change for a request that worked in 3.16.1 are listed belo
 - **`fileMutate insert-block missing file`**: `insert-block` on a missing file is 404 `SERVER_NOT_FOUND` and creates nothing; 3.16.1 answered 500 (#286).
 - New, optional: `expected`, the text of the lines an `edit-block`, `delete-block`, `insert-block` (`atLine`) or `edit-cell` (`line`) addresses, as the caller last read them. When the file no longer reads so, the edit answers 409 `SERVER_CONFLICT` and writes nothing. The web UI sends it, so an edit made on a page that has gone stale asks for a reload instead of overwriting someone else's change. The web cell editor now opens with the cell's Markdown source, so saving keeps its formatting.
 
+### System status (#325)
+
+- New admin entry `systemStatus` (`GET /api/system-status`): the state (`up`, `degraded`, `down`, `unknown`), version and problems of the server, jeeves-watcher, Qdrant (as the watcher reports its collection), jeeves-runner, jeeves-meta and the OpenClaw gateway (`/readyz` at core's `services.openclaw.url`, default `http://127.0.0.1:18789`), each checked within 3 s. The watcher is `degraded` while indexing fails, with `failingSince`.
+- The web UI's System status page (`/system`, a header link for admins) shows it and checks again every 30 s. Only insiders with no scopes may use either; `/status` is unchanged.
+
 ### OAuth credentials (#275)
 
 - A provider in `oauth.providers` may set `defaultExpiresIn` (seconds): a token sent without `expires_in` (Salesforce) then expires that long after it was obtained and `GET /api/oauth/token` refreshes it. Without it such a token never expires, as before.

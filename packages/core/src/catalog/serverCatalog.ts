@@ -26,6 +26,7 @@ import { INSIDER_ONLY } from './route.js';
 import { RUNNER_ENTRIES } from './runnerEntries.js';
 import { SHARING_ENTRIES } from './sharingEntries.js';
 import { serverHealthSchema } from './statusSchemas.js';
+import { SYSTEM_ENTRIES } from './systemEntries.js';
 import { UTILITY_ENTRIES } from './utilityEntries.js';
 
 /** The jeeves-server endpoint catalog. */
@@ -40,6 +41,7 @@ export const SERVER_CATALOG = defineCatalog([
   ...EVENT_ENTRIES,
   ...OAUTH_ENTRIES,
   ...RUNNER_ENTRIES,
+  ...SYSTEM_ENTRIES,
 ]);
 
 /** The server endpoint catalog's type. */

@@ -69,6 +69,7 @@ const INVENTORY = [
     'insider',
   ],
   ['runnerStatus', 'GET', '/api/runner/status', 'read', 'insider'],
+  ['systemStatus', 'GET', '/api/system-status', 'read', 'insider'],
 ] as const satisfies readonly (readonly [
   string,
   string,
