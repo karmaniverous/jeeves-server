@@ -116,7 +116,7 @@ describe('renderMarkdownContent', () => {
       request({
         authSeed: 'seed',
         authMatchedPath: '/j',
-        query: { key: 'K', exp: '9' },
+        credentialQuery: { key: 'K', exp: '9' },
       }),
       '/fs/a.md',
       'j/a.md',

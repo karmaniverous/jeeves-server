@@ -83,15 +83,15 @@ export async function renderMarkdownContent(
         isDirectoryUrlPath,
       );
     } else {
-      // A plain share's key covers its path and everything under it (#299).
-      const query = request.query as Record<string, unknown>;
+      // A plain share's key covers its path and everything under it (#299):
+      // links carry the credential the access hook verified.
+      const query = request.credentialQuery ?? {};
       const key = getUrlKey(query);
-      const exp = typeof query.exp === 'string' ? query.exp : undefined;
       html = rewriteLinksForPathShare(html, {
         seed,
         currentPath: `/${reqPath}`,
         sharedPath: request.authMatchedPath ?? `/${reqPath}`,
-        credential: key && pathKeyQuery(key, exp),
+        credential: key && pathKeyQuery(key, query.exp),
       });
     }
   }

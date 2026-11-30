@@ -4,7 +4,11 @@
  * @packageDocumentation
  */
 
-import { D294_TAR, type WireDeparture } from './departuresCommon.js';
+import {
+  D294_TAR,
+  D299_SHARE_LINKS,
+  type WireDeparture,
+} from './departuresCommon.js';
 
 /** Departures of the drives, browse, file content, raw files and link info scenarios. */
 export const DEPARTURES_CONTENT: Readonly<Record<string, WireDeparture>> = {
@@ -15,5 +19,13 @@ export const DEPARTURES_CONTENT: Readonly<Record<string, WireDeparture>> = {
     status: 200,
     recordSha256:
       '05c566d196fa12b0ae6fd82efc1ba90df111e8ab9bb4f6666ef6ca8e75587632',
+  },
+  'fileContent tree share of root': {
+    before:
+      'links in the rendered document were left as written (sub%20dir/inner.md, image.png), so an outsider following one got 401 although the tree share covers it; now each reads /browse/<root>/<path>?k=<the page key>',
+    allowedBy: D299_SHARE_LINKS,
+    status: 200,
+    recordSha256:
+      '90dfd5b18dcbba1bc097b31474266fbf9bb42d9a55eef69bb7a219bce22b7405',
   },
 };

@@ -17,6 +17,10 @@ The only replies that change for a request that worked in 3.16.1 are listed belo
 - **`linkInfo directory`**: for a directory, an insider's `exportLinks` lists `tar` after `zip`, as `GET /api/export/*` accepts both (#294).
 - PlantUML PDF works with the bundled jar: `postinstall` now downloads PlantUML's PDF-enabled jar, replacing the stock jar an earlier install left (which wrote an empty file for PDF, served with 200 and cached). An empty render is never served or cached, and an empty PDF an earlier version cached is rendered again. A `plantuml.jarPath` of your own needs the `plantuml-pdf` build for PDF (#328).
 
+### Share links
+
+- **`fileContent tree share of root`**: under a plain (not deep) path or tree share, links in a rendered document to pages the share covers carry the page's own `k` (and `exp`), as `/browse/<path>?k=…`, so following one opens it. 3.16.1 left them as written and the linked page answered 401. Links outside the share, external links and anchors are unchanged (#299).
+
 ### Block edits
 
 - **`fileContent after edit-block crlf`**: block edits (`POST /api/file/*`) keep each line's ending: a CRLF file stays CRLF, a mixed file changes only the edited lines, and a file without a final line break keeps it that way. 3.16.1 rewrote every ending as LF (#286).
@@ -33,7 +37,7 @@ The only replies that change for a request that worked in 3.16.1 are listed belo
 
 - A provider in `oauth.providers` may set `defaultExpiresIn` (seconds): a token sent without `expires_in` (Salesforce) then expires that long after it was obtained and `GET /api/oauth/token` refreshes it. Without it such a token never expires, as before.
 - `GET /api/oauth/token?refresh=true` refreshes now, expired or not (the `oauth_token` tool's `refresh: true`); without a stored refresh token, or when the provider refuses, it answers the usual 401 `SERVER_OAUTH_REFRESH_FAILED`.
-- The provider's other token-response fields are stored in the credential file as `extra`, merged on each refresh, and returned as `extra` (never `id_token`). Credential files written before 3.17 have none; their replies are unchanged.
+- The provider's other token-response fields are stored in the credential file as `extra`, merged on each refresh, and returned as `extra`, never with an access, refresh or ID token in it, nested ones included (Slack's `authed_user.access_token`). `refresh=false` (or `0`) is the same as leaving `refresh` out. Credential files written before 3.17 have none; their replies are unchanged.
 
 ### Events and the watcher
 

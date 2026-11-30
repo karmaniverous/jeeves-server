@@ -16,6 +16,10 @@ export const D294_TAR =
 export const D294_OAUTH_TITLE =
   'next-version.md Non-breaking #294 (part): the OAuth callback page title uses branding.name instead of a hard-coded "Jeeves Server"';
 
+/** #299 (non-breaking, T4): in-app links keep a plain share's query. */
+export const D299_SHARE_LINKS =
+  'next-version.md Non-breaking #299: breadcrumbs and other in-app links keep the share query under a plain outsider share, so links in a rendered document to pages the share covers carry its key';
+
 /** #298 (non-breaking, T4, Decision 74): authStatus says who is an admin. */
 export const D298_IS_ADMIN =
   'next-version.md Decision 74 and Non-breaking #298: authStatus gains optional isAdmin, so the web UI offers Event links only to admins';
