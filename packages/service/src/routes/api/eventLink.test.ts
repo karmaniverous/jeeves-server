@@ -211,12 +211,7 @@ describe('authStatus isAdmin (#298)', () => {
       false,
     ],
     ['the _internal key', computeInsiderKey(INTERNAL_SEED), true, false],
-    [
-      'a path share key',
-      computePathKey(INSIDER_SEED, '/r/a.md'),
-      false,
-      false,
-    ],
+    ['a path share key', computePathKey(INSIDER_SEED, '/r/a.md'), false, false],
   ])('for %s: insider %s, admin %s', async (_label, k, isInsider, isAdmin) => {
     const res = await app.inject({
       method: 'GET',
