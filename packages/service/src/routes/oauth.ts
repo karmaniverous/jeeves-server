@@ -12,7 +12,11 @@ import { z } from 'zod';
 import { escapeHtml } from '../auth/pageShell.js';
 import { getConfig } from '../config/index.js';
 import { DEFAULT_BRANDING } from '../config/schema.js';
-import { extraFields } from '../services/oauthCredentialStore.js';
+import {
+  type CredentialFile,
+  tokenFields,
+  writeCredential,
+} from '../services/oauthCredentialStore.js';
 import { consumePending, credentialPath } from '../services/oauthState.js';
 
 /**
@@ -122,46 +126,25 @@ export const oauthRoute: FastifyPluginAsync = (fastify) => {
         );
       }
 
-      const tokenData = (await response.json()) as Record<string, unknown>;
-
-      // Build credential file
-      const credential: Record<string, unknown> = {
+      // The credential: the token fields (with the provider's others as
+      // `extra`, #275) as the store maps them for every refresh too.
+      const credential: CredentialFile = {
         provider: pending.provider,
         account: pending.account,
-        access_token: tokenData.access_token,
-        token_type: tokenData.token_type ?? 'Bearer',
+        token_type: 'Bearer',
         obtained_at: new Date().toISOString(),
         tokenUrl: pending.tokenUrl,
         clientId: pending.clientId,
         clientSecret: pending.clientSecret,
+        ...tokenFields((await response.json()) as Record<string, unknown>),
       };
 
-      if (tokenData.refresh_token !== undefined) {
-        credential.refresh_token = tokenData.refresh_token;
-      }
-      if (tokenData.expires_in !== undefined) {
-        credential.expires_in = tokenData.expires_in;
-      }
-      if (tokenData.scope !== undefined) {
-        credential.scope = tokenData.scope;
-      }
-      // The provider's other fields (Salesforce instance_url, #275).
-      const extra = extraFields(tokenData);
-      if (extra) credential.extra = extra;
-
-      // Create credential directory if needed
       const credDir = config.oauth.credentialDir;
       await fsp.mkdir(credDir, { recursive: true });
-
-      // Atomic write: temp file + rename
-      const credPath = credentialPath(
-        credDir,
-        pending.provider,
-        pending.account,
+      await writeCredential(
+        credentialPath(credDir, pending.provider, pending.account),
+        credential,
       );
-      const tmpPath = credPath + '.tmp';
-      await fsp.writeFile(tmpPath, JSON.stringify(credential, null, 2), 'utf8');
-      await fsp.rename(tmpPath, credPath);
 
       void reply.type('text/html');
       return renderPage(

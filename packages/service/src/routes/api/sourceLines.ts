@@ -15,6 +15,9 @@ export interface SourceLine {
   eol: string;
 }
 
+/** Any line break: CRLF, LF or a lone CR, as markdown-it counts lines. */
+export const LINE_BREAK = /\r\n|\r|\n/;
+
 /**
  * Split a file into lines at CRLF, LF or a lone CR, as markdown-it counts
  * them, so a line number means the line the renderer mapped. A file ending
@@ -24,7 +27,7 @@ export interface SourceLine {
  * @returns Its lines.
  */
 export function splitLines(content: string): SourceLine[] {
-  const parts = content.split(/(\r\n|\r|\n)/);
+  const parts = content.split(new RegExp(`(${LINE_BREAK.source})`));
   const lines: SourceLine[] = [];
   for (let i = 0; i < parts.length; i += 2)
     lines.push({ text: parts[i], eol: parts[i + 1] ?? '' });
@@ -47,7 +50,7 @@ export function joinLines(lines: readonly SourceLine[]): string {
  * @param lines - The file's lines.
  * @returns The break.
  */
-export function fileEol(lines: readonly SourceLine[]): string {
+function fileEol(lines: readonly SourceLine[]): string {
   return lines.find((line) => line.eol !== '')?.eol ?? '\n';
 }
 

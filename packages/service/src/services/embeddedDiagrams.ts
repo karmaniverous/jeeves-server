@@ -14,6 +14,7 @@
  * replaces placeholders with inline SVGs.
  */
 
+import { escapeHtml } from '../auth/pageShell.js';
 import {
   diagramKey,
   getOrRenderDiagram,
@@ -50,17 +51,6 @@ export function registerDiagram(
 
   // Emit a client-side placeholder that the LazyDiagram component will hydrate
   return `<div class="embedded-diagram-lazy" data-diagram-type="${type}" data-diagram-hash="${hash}"><!--DIAGRAM:${type}:${hash}--></div>\n`;
-}
-
-/**
- * Look up a registered diagram source by hash.
- * Used by the /api/diagram endpoint for on-demand rendering.
- *
- * @param hash - The diagram's hash.
- * @returns The source and include folder, or null when unknown or expired.
- */
-export function getDiagramSource(hash: string): DiagramSource | null {
-  return recallDiagramSource(hash);
 }
 
 /**
@@ -121,12 +111,4 @@ export async function renderEmbeddedDiagrams(html: string): Promise<string> {
   }
 
   return result;
-}
-
-function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }

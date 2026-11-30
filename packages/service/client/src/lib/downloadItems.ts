@@ -6,6 +6,8 @@
  * never offers one this host can't produce (#283).
  */
 
+import { MERMAID_EXTENSIONS, PLANTUML_EXTENSIONS } from './diagramExtensions';
+
 /** The SDK binary entry (and format) a download fetches. */
 export type DownloadRequest =
   | { entry: 'raw' }
@@ -23,8 +25,9 @@ export interface DownloadItem {
 export function diagramEntryOf(
   type: string,
 ): 'exportMermaid' | 'exportPlantUml' | null {
-  if (type === 'mermaid' || type === '.mmd') return 'exportMermaid';
-  if (type === 'plantuml' || ['.puml', '.plantuml', '.pu'].includes(type))
+  if (type === 'mermaid' || MERMAID_EXTENSIONS.includes(type))
+    return 'exportMermaid';
+  if (type === 'plantuml' || PLANTUML_EXTENSIONS.includes(type))
     return 'exportPlantUml';
   return null;
 }

@@ -7,10 +7,8 @@
 import { ExportFailed, InvalidRequest, NotFound } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { diagramKey } from '../../services/diagramCache.js';
-import {
-  getDiagramSource,
-  renderDiagramToSvg,
-} from '../../services/embeddedDiagrams.js';
+import { recallDiagramSource } from '../../services/diagramRegistry.js';
+import { renderDiagramToSvg } from '../../services/embeddedDiagrams.js';
 
 /** The diagram handler. */
 export const diagramsHandlers: HandlersFor<'diagram'> = {
@@ -21,7 +19,7 @@ export const diagramsHandlers: HandlersFor<'diagram'> = {
     // The hash is the key of the source under its engine: asked for under
     // another engine, it is not found, so it is never rendered or cached
     // under a key it doesn't own.
-    const entry = getDiagramSource(hash);
+    const entry = recallDiagramSource(hash);
     if (
       !entry ||
       diagramKey(params.type, entry.source, entry.contextDir) !== hash

@@ -3328,7 +3328,8 @@
                 "properties": {
                   "expiry": {
                     "description": "Expiry (Unix milliseconds); omit for no expiry.",
-                    "type": "string"
+                    "type": "string",
+                    "pattern": "^\\d+$"
                   }
                 },
                 "additionalProperties": false

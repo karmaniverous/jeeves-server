@@ -26,8 +26,8 @@ export interface TableRow {
  * @returns The row.
  */
 export function splitTableRow(line: string): TableRow {
-  const prefix = /^[\s>]*/.exec(line)?.[0] ?? '';
-  const body = line.slice(prefix.length);
+  const body = line.replace(/^[\s>]*/, '');
+  const prefix = line.slice(0, line.length - body.length);
   const parts = body.split(/(?<!\\)\|/);
   const first = body.startsWith('|') ? 1 : 0;
   const trimmed = body.trimEnd();

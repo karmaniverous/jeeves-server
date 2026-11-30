@@ -66,6 +66,34 @@ export function extraFields(
 }
 
 /**
+ * The credential fields a token response sets, for the first exchange and
+ * every refresh alike: the access token, and the token type, refresh
+ * token, expiry and scope when it sends them (a field it omits, or sends
+ * as `null`, is left out, so a refresh keeps the stored one), plus its
+ * other fields as `extra`.
+ *
+ * @param tokenData - The token response.
+ * @returns The fields.
+ */
+export function tokenFields(
+  tokenData: Record<string, unknown>,
+): Partial<CredentialFile> & { access_token: string } {
+  const fields: Partial<CredentialFile> & { access_token: string } = {
+    access_token: tokenData.access_token as string,
+  };
+  if (tokenData.token_type != null)
+    fields.token_type = tokenData.token_type as string;
+  if (tokenData.refresh_token != null)
+    fields.refresh_token = tokenData.refresh_token as string;
+  if (tokenData.expires_in != null)
+    fields.expires_in = tokenData.expires_in as number;
+  if (tokenData.scope != null) fields.scope = tokenData.scope as string;
+  const extra = extraFields(tokenData);
+  if (extra) fields.extra = extra;
+  return fields;
+}
+
+/**
  * The `extra` fields a caller may see (never an access, refresh or ID
  * token, nested ones included), or undefined when there are none.
  */
@@ -170,23 +198,13 @@ export async function refreshCredential(
   });
   if (!response.ok) return null;
 
-  const tokenData = (await response.json()) as Record<string, unknown>;
-  const updated: CredentialFile = {
+  const fields = tokenFields(
+    (await response.json()) as Record<string, unknown>,
+  );
+  return {
     ...cred,
-    access_token: tokenData.access_token as string,
-    token_type: (tokenData.token_type as string | undefined) ?? cred.token_type,
+    ...fields,
     obtained_at: new Date().toISOString(),
+    ...(fields.extra && { extra: { ...cred.extra, ...fields.extra } }),
   };
-  if (tokenData.refresh_token) {
-    updated.refresh_token = tokenData.refresh_token as string;
-  }
-  if (tokenData.expires_in !== undefined) {
-    updated.expires_in = tokenData.expires_in as number;
-  }
-  if (tokenData.scope !== undefined) {
-    updated.scope = tokenData.scope as string;
-  }
-  const extra = extraFields(tokenData);
-  if (extra) updated.extra = { ...cred.extra, ...extra };
-  return updated;
 }

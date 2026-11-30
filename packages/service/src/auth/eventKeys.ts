@@ -15,12 +15,13 @@ import crypto from 'node:crypto';
 import { getUrlKey } from '@karmaniverous/jeeves-server-core';
 
 import { Unauthorized } from '../api/errors.js';
-import { INTERNAL_KEY_NAME, type RuntimeConfig } from '../config/types.js';
+import type { RuntimeConfig } from '../config/types.js';
 import {
   computeOutsiderKeyWithExpiry,
   computePathKey,
   timingSafeEqual,
 } from '../util/crypto.js';
+import { isAdminScopes } from './admin.js';
 import { verifyKey } from './keys.js';
 import type { AuthQuery } from './resolve.js';
 
@@ -83,10 +84,10 @@ export function eventKeyFor(config: RuntimeConfig, query: AuthQuery): string {
 
   const signers = [
     ...config.resolvedKeys
-      .filter((rk) => rk.scopes === null && rk.name !== INTERNAL_KEY_NAME)
+      .filter((rk) => isAdminScopes(rk.scopes, rk.name))
       .map((rk) => ({ name: rk.name, seed: rk.seed })),
     ...config.resolvedInsiders
-      .filter((ri) => ri.scopes === null && ri.seed)
+      .filter((ri) => ri.seed && isAdminScopes(ri.scopes))
       .map((ri) => ({ name: ri.email, seed: ri.seed })),
   ];
   const signer = signers.find((s) => isEventKey(s.seed, key, query.exp));

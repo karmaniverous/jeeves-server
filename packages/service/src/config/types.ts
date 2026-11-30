@@ -74,20 +74,8 @@ export interface RuntimeConfig {
   accessContact?: string;
   sessionSecret: string | null;
   internalInsiderKey: string | null;
-  oauth: {
-    credentialDir: string;
-    providers: Record<
-      string,
-      {
-        authUrl: string;
-        tokenUrl: string;
-        pkce: boolean;
-        defaultScopes: string[];
-        /** Lifetime (s) of a token sent without `expires_in` (#275). */
-        defaultExpiresIn?: number;
-      }
-    >;
-  } | null;
+  /** OAuth2 credential management, as the config schema reads it. */
+  oauth: NonNullable<JeevesConfig['oauth']> | null;
   /** Logging configuration (not hot-reloadable). */
   logging?: LoggingConfig;
   /** Shortlink slug → redirect target map. */

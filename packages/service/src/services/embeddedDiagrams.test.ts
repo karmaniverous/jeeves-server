@@ -17,12 +17,9 @@ vi.mock('./plantuml.js', () => ({ renderPlantUmlFromSource }));
 vi.mock('./mermaid.js', () => ({ renderMermaidFromSource }));
 
 const { diagramKey, initDiagramCache } = await import('./diagramCache.js');
-const {
-  getDiagramSource,
-  registerDiagram,
-  renderDiagramToSvg,
-  renderEmbeddedDiagrams,
-} = await import('./embeddedDiagrams.js');
+const { recallDiagramSource } = await import('./diagramRegistry.js');
+const { registerDiagram, renderDiagramToSvg, renderEmbeddedDiagrams } =
+  await import('./embeddedDiagrams.js');
 
 const INCLUDING = '@startuml\n!include styles.iuml\nA -> B\n@enduml\n';
 let cacheDir: string;
@@ -55,7 +52,7 @@ describe('embedded PlantUML includes (#287)', () => {
     const hash = hashOf(placeholder);
     expect(hash).toBe(diagramKey('plantuml', INCLUDING, docA));
     expect(placeholder).toContain(`<!--DIAGRAM:plantuml:${hash}-->`);
-    expect(getDiagramSource(hash)).toEqual({
+    expect(recallDiagramSource(hash)).toEqual({
       source: INCLUDING,
       contextDir: path.resolve(docA),
     });
@@ -66,8 +63,8 @@ describe('embedded PlantUML includes (#287)', () => {
     const hashB = hashOf(registerDiagram('plantuml', INCLUDING, docB));
     expect(hashA).not.toBe(hashB);
 
-    const entryA = getDiagramSource(hashA);
-    const entryB = getDiagramSource(hashB);
+    const entryA = recallDiagramSource(hashA);
+    const entryB = recallDiagramSource(hashB);
     expect(await renderDiagramToSvg('plantuml', entryA!)).toBe(
       `<svg>${path.resolve(docA)}</svg>`,
     );
@@ -85,16 +82,16 @@ describe('embedded PlantUML includes (#287)', () => {
     const image = '@startuml\nA : <img:logo.png>\n@enduml\n';
     const hash = hashOf(registerDiagram('plantuml', image, docA));
     expect(hash).toBe(diagramKey('plantuml', image, docA));
-    expect(await renderDiagramToSvg('plantuml', getDiagramSource(hash)!)).toBe(
-      `<svg>${path.resolve(docA)}</svg>`,
-    );
+    expect(
+      await renderDiagramToSvg('plantuml', recallDiagramSource(hash)!),
+    ).toBe(`<svg>${path.resolve(docA)}</svg>`);
   });
 
   it('keeps folder-free hashes for Mermaid, which reads no files', () => {
     expect(hashOf(registerDiagram('mermaid', 'graph LR', docA))).toBe(
       diagramKey('mermaid', 'graph LR'),
     );
-    expect(getDiagramSource(diagramKey('mermaid', 'graph LR'))).toEqual({
+    expect(recallDiagramSource(diagramKey('mermaid', 'graph LR'))).toEqual({
       source: 'graph LR',
     });
   });
@@ -141,7 +138,7 @@ describe('embedded PlantUML includes (#287)', () => {
       `<p>a</p>${ok}${failing}<p>z</p>`,
     );
     expect(html).toContain("<svg>$' $& $$ $`</svg>");
-    expect(html).toContain("graph $' $&amp; $$");
+    expect(html).toContain('graph $&#39; $&amp; $$');
     expect(html.endsWith('</div>\n<p>z</p>')).toBe(true);
   });
 

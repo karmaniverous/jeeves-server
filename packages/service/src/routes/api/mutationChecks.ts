@@ -7,14 +7,11 @@
  */
 
 import { Conflict, InvalidRequest } from '../../api/errors.js';
-import { linesText, type SourceLine } from './sourceLines.js';
+import { LINE_BREAK, linesText, type SourceLine } from './sourceLines.js';
 
 /** Message of `SERVER_CONFLICT` from a block edit. */
 export const CONFLICT_MESSAGE =
   'The file changed since it was read; reload it and try again';
-
-/** Any line break: CRLF, LF or a lone CR. */
-const BREAK = /\r\n|\r|\n/;
 
 /**
  * Lines of new content, without the empty element a trailing break leaves.
@@ -23,7 +20,7 @@ const BREAK = /\r\n|\r|\n/;
  * @returns Its lines.
  */
 export function contentLines(content: string): string[] {
-  const newLines = content.split(BREAK);
+  const newLines = content.split(LINE_BREAK);
   if (newLines.length > 0 && newLines[newLines.length - 1] === '')
     newLines.pop();
   return newLines;
@@ -49,7 +46,7 @@ export function checkExpected(
   if (
     start < 1 ||
     end > lines.length ||
-    linesText(lines, start, end) !== expected.split(BREAK).join('\n')
+    linesText(lines, start, end) !== expected.split(LINE_BREAK).join('\n')
   )
     throw new Conflict(CONFLICT_MESSAGE);
 }

@@ -13,6 +13,7 @@
 import { getUrlKey } from '@karmaniverous/jeeves-server-core';
 
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
+import { isAdminScopes } from '../../auth/admin.js';
 import {
   type AuthQuery,
   extractDeepParams,
@@ -20,7 +21,6 @@ import {
   resolveKeyAuth,
 } from '../../auth/resolve.js';
 import { getConfig } from '../../config/index.js';
-import { INTERNAL_KEY_NAME } from '../../config/types.js';
 
 /**
  * `authStatus`: who the caller is (session, or a key for `path`), and
@@ -58,7 +58,7 @@ export const authStatusHandlers: HandlersFor<'authStatus'> = {
           email: identity.name,
           picture,
           isInsider: !!insider?.seed,
-          isAdmin: !!insider?.seed && insider.scopes === null,
+          isAdmin: !!insider?.seed && isAdminScopes(insider.scopes),
           keyCreatedAt: insider?.keyCreatedAt ?? null,
           searchEnabled: true,
         }),
@@ -88,8 +88,7 @@ export const authStatusHandlers: HandlersFor<'authStatus'> = {
             isInsider: keyResult.mode === 'insider',
             isAdmin:
               keyResult.mode === 'insider' &&
-              keyResult.scopes === null &&
-              keyResult.keyName !== INTERNAL_KEY_NAME,
+              isAdminScopes(keyResult.scopes, keyResult.keyName ?? undefined),
             keyCreatedAt: null,
           }),
         );

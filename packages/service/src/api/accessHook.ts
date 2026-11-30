@@ -22,6 +22,7 @@
 
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
+import { isAdminScopes } from '../auth/admin.js';
 import {
   type Identity,
   machineSeedFor,
@@ -33,7 +34,6 @@ import { eventKeyFor } from '../auth/eventKeys.js';
 import type { AuthQuery } from '../auth/resolve.js';
 import { canAccessPath, canNavigatePath } from '../auth/scopeAccess.js';
 import { getConfig } from '../config/index.js';
-import { INTERNAL_KEY_NAME } from '../config/types.js';
 import {
   parseContentRoute,
   requireNoTraversal,
@@ -118,16 +118,16 @@ function scopesAllow(
 }
 
 /**
- * True when an identity is an admin: no scopes configured (Decision 12),
- * and not the server's own `_internal` machine key, which signs export
- * renders and share links but never administers the server.
+ * True when an identity is an admin ({@link isAdminScopes}).
  *
  * @param identity - The identity.
  * @returns Whether it is.
  */
 const isAdminIdentity = (identity: Identity): boolean =>
-  identity.scopes === null &&
-  !(identity.kind === 'machineKey' && identity.name === INTERNAL_KEY_NAME);
+  isAdminScopes(
+    identity.scopes,
+    identity.kind === 'machineKey' ? identity.name : undefined,
+  );
 
 /**
  * Enforce the access class of the catalog entry a request addresses.

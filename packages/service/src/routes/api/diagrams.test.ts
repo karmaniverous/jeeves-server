@@ -11,10 +11,10 @@ import { diagramKey } from '../../services/diagramCache.js';
 
 const sources = vi.hoisted(() => new Map<string, { source: string }>());
 const renderDiagramToSvg = vi.hoisted(() => vi.fn());
-vi.mock('../../services/embeddedDiagrams.js', () => ({
-  getDiagramSource: (hash: string) => sources.get(hash) ?? null,
-  renderDiagramToSvg,
+vi.mock('../../services/diagramRegistry.js', () => ({
+  recallDiagramSource: (hash: string) => sources.get(hash) ?? null,
 }));
+vi.mock('../../services/embeddedDiagrams.js', () => ({ renderDiagramToSvg }));
 
 const { diagramsHandlers } = await import('./diagrams.js');
 

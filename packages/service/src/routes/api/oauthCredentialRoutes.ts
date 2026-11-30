@@ -16,7 +16,6 @@ import type { FastifyRequest } from 'fastify';
 
 import { NotFound, OAuthRefreshFailed } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
-import type { RuntimeConfig } from '../../config/types.js';
 import {
   credentialExists,
   type CredentialFile,
@@ -60,16 +59,14 @@ function resolveCredential(
   request: FastifyRequest,
   { provider, account }: CredentialQuery,
 ): CredentialTarget {
-  const oauth: NonNullable<RuntimeConfig['oauth']> =
-    requireOAuthInsider(request);
+  const oauth = requireOAuthInsider(request);
   requireValidCredentialNames(provider, account);
 
   return {
     filePath: credentialPath(oauth.credentialDir, provider, account),
-    defaultExpiresIn: (
-      oauth.providers[provider] as
-        NonNullable<RuntimeConfig['oauth']>['providers'][string] | undefined
-    )?.defaultExpiresIn,
+    defaultExpiresIn: Object.hasOwn(oauth.providers, provider)
+      ? oauth.providers[provider].defaultExpiresIn
+      : undefined,
   };
 }
 

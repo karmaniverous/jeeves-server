@@ -19,6 +19,7 @@ export const eventLinkBodySchema = z.strictObject({
   /** Expiry (Unix ms, as a string); omit for a link that doesn't expire. */
   expiry: z
     .string()
+    .regex(/^\d+$/, 'expiry must be Unix milliseconds')
     .optional()
     .describe('Expiry (Unix milliseconds); omit for no expiry.'),
 });

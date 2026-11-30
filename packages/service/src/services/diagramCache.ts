@@ -135,7 +135,7 @@ export async function getOrRenderDiagram(
   format: string = 'svg',
 ): Promise<string | null> {
   const cached = getCachedDiagramBuffer(key, format);
-  if (cached && cached.length > 0) return cached.toString('utf8');
+  if (cached) return cached.toString('utf8');
 
   const result = await renderFn();
   if (result) cacheDiagramBuffer(key, result, format);

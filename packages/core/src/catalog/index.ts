@@ -44,6 +44,7 @@ export {
   oauthStartBodySchema,
   oauthStartResponseSchema,
   oauthStatusResponseSchema,
+  oauthTokenQuerySchema,
   oauthTokenResponseSchema,
 } from './oauthEntries.js';
 export { shareQuerySchema } from './route.js';

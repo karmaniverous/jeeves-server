@@ -25,6 +25,14 @@ const PLANTUML_SERVER_FORMATS: readonly string[] = ['svg', 'png'];
 const PLANTUML_JAR_FORMATS: readonly string[] = ['svg', 'png', 'pdf', 'eps'];
 
 /**
+ * Every format a diagram is ever cached in, whatever the host: what clearing
+ * a diagram's cache removes.
+ */
+export const ALL_DIAGRAM_FORMATS: readonly string[] = [
+  ...new Set([...MERMAID_FORMATS, ...PLANTUML_JAR_FORMATS]),
+];
+
+/**
  * The formats a diagram engine can produce on this host.
  *
  * @param engine - The engine.

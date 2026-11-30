@@ -4,7 +4,7 @@
  * @packageDocumentation
  */
 
-import { InvalidRequest, Unauthorized } from '../../api/errors.js';
+import { Unauthorized } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { EVENT_KEY_PATH, signEventKey } from '../../auth/eventKeys.js';
 import { getRecentEvents } from '../../services/eventLog.js';
@@ -45,9 +45,8 @@ export const eventsHandlers: HandlersFor<'listEvents' | 'eventLink'> = {
   eventLink: ({ body }, request) => {
     const seed = request.authSeed;
     if (!seed) throw new Unauthorized('Insider auth required');
+    // Unix milliseconds, as the schema checks.
     const { expiry } = body;
-    if (expiry !== undefined && !/^\d+$/.test(expiry))
-      throw new InvalidRequest('expiry must be Unix milliseconds');
     const key = signEventKey(seed, expiry);
     return Promise.resolve(
       ok({

@@ -9,7 +9,7 @@
  * Which formats each path produces is in `exportFormats.ts`.
  */
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, type ExecFileSyncOptions } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -38,6 +38,29 @@ function logJarError(level: 'warn' | 'error', summary: string, err: unknown) {
   if (stderr) console[level]('[PlantUML jar] stderr:', stderr);
 }
 
+/**
+ * Run the PlantUML jar with `args`: as an argument list, never a shell
+ * string (a file name can hold `$(...)` or `"`), within the timeout. The
+ * UNSECURE profile allows remote `!include` (e.g. AWS PuML from GitHub).
+ *
+ * @param jarPath - The jar.
+ * @param args - Its arguments after `-jar <jarPath>`.
+ * @param options - Working folder, stdin, output limit.
+ * @returns Its stdout.
+ * @throws When it exits non-zero or times out (`stdout` on the error).
+ */
+function runJar(
+  jarPath: string,
+  args: string[],
+  options: Pick<ExecFileSyncOptions, 'cwd' | 'input' | 'maxBuffer'>,
+): Buffer {
+  return execFileSync(
+    getConfig().plantuml.javaPath ?? 'java',
+    ['-DPLANTUML_SECURITY_PROFILE=UNSECURE', '-jar', jarPath, ...args],
+    { ...options, timeout: JAR_TIMEOUT_MS, stdio: 'pipe' },
+  );
+}
+
 /** A jar output file's bytes, or null when it is missing or empty. */
 function nonEmptyOutput(outFile: string): Buffer | null {
   if (!fs.existsSync(outFile)) return null;
@@ -61,21 +84,9 @@ function renderViaJar(filePath: string, format: string): Buffer | null {
   const outFile = path.join(tmpDir, `${base}.${format}`);
 
   try {
-    // Arguments, never a shell string: a file name can hold `$(...)` or `"`.
-    execFileSync(
-      plantuml.javaPath ?? 'java',
-      [
-        // UNSECURE profile allows remote !include directives (e.g. AWS PuML from GitHub)
-        '-DPLANTUML_SECURITY_PROFILE=UNSECURE',
-        '-jar',
-        plantuml.jarPath,
-        `-t${format}`,
-        '-o',
-        tmpDir,
-        filePath,
-      ],
-      { timeout: JAR_TIMEOUT_MS, stdio: 'pipe', cwd: dir },
-    );
+    runJar(plantuml.jarPath, [`-t${format}`, '-o', tmpDir, filePath], {
+      cwd: dir,
+    });
     // An empty file is a failed render (the stock jar writes one for -tpdf
     // and exits 0, #328), never a result.
     const output = nonEmptyOutput(outFile);
@@ -115,24 +126,11 @@ function renderSourceViaJar(
   if (!plantuml.jarPath) return null;
 
   try {
-    const out = execFileSync(
-      plantuml.javaPath ?? 'java',
-      [
-        // UNSECURE profile allows remote !include directives, as for files.
-        '-DPLANTUML_SECURITY_PROFILE=UNSECURE',
-        '-jar',
-        plantuml.jarPath,
-        '-pipe',
-        `-t${format}`,
-      ],
-      {
-        input: source,
-        cwd,
-        timeout: JAR_TIMEOUT_MS,
-        stdio: 'pipe',
-        maxBuffer: PIPE_MAX_BYTES,
-      },
-    );
+    const out = runJar(plantuml.jarPath, ['-pipe', `-t${format}`], {
+      input: source,
+      cwd,
+      maxBuffer: PIPE_MAX_BYTES,
+    });
     return out.length > 0 ? out : null;
   } catch (err) {
     // As for files: a render with errors still writes its output.

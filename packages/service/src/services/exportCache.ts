@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { diagramKey } from './diagramCache.js';
+import { ALL_DIAGRAM_FORMATS } from './exportFormats.js';
 import { addToPathIndex, takeFromPathIndex } from './pathIndex.js';
 
 let cacheDir: string | null = null;
@@ -170,7 +171,7 @@ export function clearStandaloneDiagramCache(
   const hash = diagramKey(diagramType, source, path.dirname(fsPath));
 
   let count = 0;
-  for (const fmt of ['svg', 'png', 'pdf', 'eps']) {
+  for (const fmt of ALL_DIAGRAM_FORMATS) {
     try {
       fs.unlinkSync(path.join(diagramCacheDir, `${hash}.${fmt}`));
       count++;

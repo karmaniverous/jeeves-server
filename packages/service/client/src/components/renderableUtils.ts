@@ -2,15 +2,17 @@
  * Utility functions for determining if a file is renderable.
  */
 import type { FileContent } from '@/lib/apiTypes';
+import {
+  MERMAID_EXTENSIONS,
+  PLANTUML_EXTENSIONS,
+} from '@/lib/diagramExtensions';
 
 const RENDERABLE_EXTENSIONS = new Set([
   '.md',
   '.csv',
   '.svg',
-  '.mmd',
-  '.puml',
-  '.plantuml',
-  '.pu',
+  ...MERMAID_EXTENSIONS,
+  ...PLANTUML_EXTENSIONS,
 ]);
 
 export function isRenderable(file: FileContent): boolean {
