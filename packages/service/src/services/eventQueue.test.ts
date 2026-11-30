@@ -191,10 +191,10 @@ describe('appendEvent', () => {
     const lines = content.split('\n').filter((l) => l.trim());
 
     expect(lines).toHaveLength(2);
-    expect((JSON.parse(lines[0]) as Record<string, unknown>).event).toBe(
+    expect((JSON.parse(lines[0]) as Record<string, unknown>).kind).toBe(
       'first',
     );
-    expect((JSON.parse(lines[1]) as Record<string, unknown>).event).toBe(
+    expect((JSON.parse(lines[1]) as Record<string, unknown>).kind).toBe(
       'second',
     );
   });
