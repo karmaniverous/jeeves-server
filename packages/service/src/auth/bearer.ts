@@ -44,7 +44,6 @@ export function resolveMcpKeyIdentity(
   config: RuntimeConfig,
   token: string,
 ): Identity | undefined {
-  if (!token) return undefined;
   const insider = config.resolvedInsiders.find(
     (ri) =>
       ri.mcpSeed !== undefined &&

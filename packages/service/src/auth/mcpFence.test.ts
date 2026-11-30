@@ -105,16 +105,15 @@ describe('mcpFence', () => {
     expect(canNavigatePath(urlOf(path.join(dir, 'real')), fence)).toBe(true);
   });
 
-  it.skipIf(process.platform === 'win32')(
-    // Creating a symbolic link needs elevation on Windows.
-    'fences the real path of a config loaded through a symbolic link',
-    () => {
-      const link = path.join(dir, 'link.json');
-      fs.symlinkSync(configPath, link);
-      const fence = mcpFence(configFor({ configPath: link }));
-      expect(canAccessPath(urlOf(configPath), fence)).toBe(false);
-    },
-  );
+  it('fences the real path of a config loaded through a linked folder', () => {
+    // A junction on Windows (no elevation needed), a symbolic link elsewhere.
+    const link = path.join(dir, 'linked');
+    fs.symlinkSync(path.dirname(configPath), link, 'junction');
+    const fence = mcpFence(
+      configFor({ configPath: path.join(link, 'config.json') }),
+    );
+    expect(canAccessPath(urlOf(configPath), fence)).toBe(false);
+  });
 
   it('adds mcp.scopes as its own object, after the protected paths', () => {
     const fenceScopes = scopes(['/**'], ['/base/private/**']);
