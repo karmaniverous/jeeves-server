@@ -152,6 +152,14 @@ describe('a refused config write', () => {
       /no entry for that insider/,
     ],
     [
+      'a file with no insiders at all',
+      () => {
+        writeConfig({ ...config({}), insiders: undefined });
+      },
+      () => writeInsiderSeedToConfig('ann@example.com', 's', 't'),
+      /no entry for that insider/,
+    ],
+    [
       'a file that is not JSON',
       () => {
         fs.writeFileSync(state.configPath, '{ not json');
