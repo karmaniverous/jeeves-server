@@ -80,6 +80,28 @@ describe('diagram source registry (#294)', () => {
     expect(fs.statSync(sourceFile()).mtimeMs).toBeGreaterThan(old.getTime());
   });
 
+  it('a render after a restart restarts the stored TTL at once', async () => {
+    (await boot()).rememberDiagramSource(HASH, ENTRY);
+    const old = new Date(Date.now() - 20 * 24 * 60 * 60 * 1000);
+    fs.utimesSync(sourceFile(), old, old);
+
+    const after = await boot();
+    const now = Date.now();
+    expect(after.recallDiagramSource(HASH, now)).toEqual(ENTRY);
+    after.rememberDiagramSource(HASH, ENTRY, now + 1000);
+    expect(fs.statSync(sourceFile()).mtimeMs).toBeGreaterThan(old.getTime());
+  });
+
+  it('never leaves a partial file when a write fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const registry = await boot();
+    vi.spyOn(fs, 'renameSync').mockImplementation(() => {
+      throw new Error('disk full');
+    });
+    registry.rememberDiagramSource(HASH, ENTRY);
+    expect(fs.readdirSync(path.join(dir, 'sources'))).toEqual([]);
+  });
+
   it('is memory-only without a diagram cache, for the memory TTL', async () => {
     const registry = await boot(false);
     registry.rememberDiagramSource(HASH, ENTRY, 1000);

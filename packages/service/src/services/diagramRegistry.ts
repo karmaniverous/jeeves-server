@@ -43,8 +43,15 @@ export const SOURCE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 /** How often expired entries are removed. */
 const SWEEP_INTERVAL_MS = 60 * 60 * 1000;
 
-/** Memory entries, by hash, with the time they were stored or loaded. */
-const memory = new Map<string, { entry: DiagramSource; at: number }>();
+/**
+ * Memory entries, by hash: the time they were stored or loaded (`at`) and
+ * the time their file was last written (`storedAt`), which a load from
+ * disk does not change.
+ */
+const memory = new Map<
+  string,
+  { entry: DiagramSource; at: number; storedAt: number }
+>();
 
 let sweepTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -54,28 +61,42 @@ function sourcesDir(): string | null {
   return dir ? path.join(dir, 'sources') : null;
 }
 
-/** Store an entry on disk; a fresh write also restarts its TTL. */
+/**
+ * Store an entry on disk; a fresh write also restarts its TTL. Written to a
+ * temporary file and renamed, so a reader never sees a partial entry.
+ */
 function persist(hash: string, entry: DiagramSource): void {
   const dir = sourcesDir();
   if (!dir) return;
+  const file = path.join(dir, `${hash}.json`);
+  const tmp = `${file}.${String(process.pid)}.tmp`;
   try {
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, `${hash}.json`), JSON.stringify(entry));
+    fs.writeFileSync(tmp, JSON.stringify(entry));
+    fs.renameSync(tmp, file);
   } catch (err) {
+    fs.rmSync(tmp, { force: true });
     console.error('[diagramRegistry] write failed:', (err as Error).message);
   }
 }
 
-/** A stored entry younger than {@link SOURCE_TTL_MS}, or null. */
-function loadStored(hash: string, now: number): DiagramSource | null {
+/** A stored entry younger than {@link SOURCE_TTL_MS}, with when it was written, or null. */
+function loadStored(
+  hash: string,
+  now: number,
+): { entry: DiagramSource; storedAt: number } | null {
   const dir = sourcesDir();
   if (!dir) return null;
   const file = path.join(dir, `${hash}.json`);
   try {
-    if (now - fs.statSync(file).mtimeMs > SOURCE_TTL_MS) return null;
+    const storedAt = fs.statSync(file).mtimeMs;
+    if (now - storedAt > SOURCE_TTL_MS) return null;
     const parsed: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
     return isDiagramSource(parsed)
-      ? { source: parsed.source, contextDir: parsed.contextDir }
+      ? {
+          entry: { source: parsed.source, contextDir: parsed.contextDir },
+          storedAt,
+        }
       : null;
   } catch {
     return null;
@@ -93,9 +114,10 @@ function startSweep(): void {
 
 /**
  * Register a diagram's source under its hash. Within
- * {@link MEMORY_TTL_MS} of the last store, registering again does
+ * {@link MEMORY_TTL_MS} of the last write, registering again does
  * nothing, so a document rendered often writes each source at most that
- * often.
+ * often; an entry only loaded from disk is written again, restarting its
+ * {@link SOURCE_TTL_MS}.
  *
  * @param hash - The diagram's hash (its `diagramKey`).
  * @param entry - Its source and include folder.
@@ -107,8 +129,8 @@ export function rememberDiagramSource(
   now = Date.now(),
 ): void {
   const known = memory.get(hash);
-  if (known && now - known.at < MEMORY_TTL_MS) return;
-  memory.set(hash, { entry, at: now });
+  if (known && now - known.storedAt < MEMORY_TTL_MS) return;
+  memory.set(hash, { entry, at: now, storedAt: now });
   persist(hash, entry);
   startSweep();
 }
@@ -128,9 +150,9 @@ export function recallDiagramSource(
   const known = memory.get(hash);
   if (known && now - known.at < MEMORY_TTL_MS) return known.entry;
   const stored = loadStored(hash, now);
-  if (stored) memory.set(hash, { entry: stored, at: now });
+  if (stored) memory.set(hash, { ...stored, at: now });
   else memory.delete(hash);
-  return stored;
+  return stored?.entry ?? null;
 }
 
 /**
