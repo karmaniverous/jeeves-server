@@ -208,6 +208,8 @@ If `plantuml` is omitted entirely, only the public community server is used.
 
 What a host offers depends on whether `jarPath` is set: `GET /api/link-info/*`, `/status` and the web download menu list only the formats it can produce.
 
+PDF needs PlantUML's PDF-enabled jar (`plantuml-pdf-<version>.jar`), which bundles the Batik/FOP libraries PDF output depends on: the stock jar writes an empty file instead. The jar `postinstall` downloads is the PDF-enabled one, and a stock jar from an earlier install is replaced on the next `npm install` (#328). If `jarPath` points at a jar of your own, use the `plantuml-pdf` build for PDF. An empty render is never served or cached: with a stock jar, a PDF export falls back to the servers, and answers **502** `SERVER_EXPORT_FAILED` when none of them can produce it.
+
 ### Export endpoint
 
 ```

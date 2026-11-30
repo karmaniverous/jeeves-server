@@ -98,6 +98,14 @@ describe('the key-addressed store', () => {
     expect(await getOrRenderDiagram('k4', () => '<svg/>')).toBe('<svg/>');
   });
 
+  it('never stores an empty buffer, and reads an empty entry as a miss (#328)', () => {
+    cacheDiagramBuffer('k6', Buffer.alloc(0), 'pdf');
+    expect(fs.existsSync(path.join(dir, 'k6.pdf'))).toBe(false);
+    // An empty PDF an earlier version cached is not served again.
+    fs.writeFileSync(path.join(dir, 'k7.pdf'), '');
+    expect(getCachedDiagramBuffer('k7', 'pdf')).toBeNull();
+  });
+
   it('logs and carries on when the cache cannot be written', () => {
     const error = vi
       .spyOn(console, 'error')

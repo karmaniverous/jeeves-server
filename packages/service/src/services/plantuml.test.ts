@@ -141,6 +141,30 @@ describe('renderPlantUml (files)', () => {
     expect(result?.buffer.toString()).toBe('<svg>server</svg>');
   });
 
+  it.each([
+    ['exits 0', false],
+    ['exits non-zero', true],
+  ])(
+    'treats an empty file from a jar that %s as a failed render (#328)',
+    async (_how, fails) => {
+      const file = path.join(docDir, 'd.puml');
+      fs.writeFileSync(file, SOURCE);
+      // As the stock jar does for -tpdf: an empty output file.
+      child.execFileSync.mockImplementation((_java: string, args: string[]) => {
+        const outDir = args[args.indexOf('-o') + 1];
+        fs.writeFileSync(path.join(outDir, 'd.pdf'), '');
+        if (fails) throw new Error('exit 1');
+        return Buffer.alloc(0);
+      });
+      fetchMock.mockImplementation(() =>
+        Promise.resolve(new Response('%PDF-server')),
+      );
+      const result = await renderPlantUml(file, 'pdf');
+      expect(result?.method).toBe('https://puml.test/plantuml');
+      expect(result?.buffer.toString()).toBe('%PDF-server');
+    },
+  );
+
   it('passes a file name with shell syntax as one argument, never to a shell', async () => {
     // (No `"` in the name: Windows refuses it.)
     const file = path.join(docDir, 'x$(touch pwned) `id`.puml');

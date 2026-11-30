@@ -81,7 +81,9 @@ function cacheFile(key: string, format: string): string | null {
  *
  * @param key - The {@link diagramKey}.
  * @param format - Output format extension (e.g. 'svg', 'png', 'pdf').
- * @returns The bytes, or `null` on a miss.
+ * @returns The bytes, or `null` on a miss. An empty entry is a miss: no
+ *   render is empty, and one cached by an earlier version (#328) is
+ *   rendered again rather than served.
  */
 export function getCachedDiagramBuffer(
   key: string,
@@ -90,7 +92,8 @@ export function getCachedDiagramBuffer(
   const file = cacheFile(key, format);
   if (!file) return null;
   try {
-    return fs.readFileSync(file);
+    const buffer = fs.readFileSync(file);
+    return buffer.length > 0 ? buffer : null;
   } catch {
     return null;
   }
@@ -109,7 +112,8 @@ export function cacheDiagramBuffer(
   format: string,
 ): void {
   const file = cacheFile(key, format);
-  if (!file) return;
+  // Nothing empty is ever cached (#328).
+  if (!file || content.length === 0) return;
   try {
     fs.writeFileSync(file, content);
   } catch (err) {

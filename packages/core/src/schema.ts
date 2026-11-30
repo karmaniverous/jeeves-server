@@ -64,6 +64,7 @@ export const jeevesConfigSchema = z
     /**
      * PlantUML rendering configuration.
      * - jarPath: local PlantUML jar (requires Java). Tried first — supports !include.
+     *   PDF needs the PDF-enabled build (plantuml-pdf-<version>.jar, #328).
      * - servers: fallback PlantUML server URLs, tried in order.
      *   The public community server (https://www.plantuml.com/plantuml) is always
      *   appended as the last resort unless explicitly listed.

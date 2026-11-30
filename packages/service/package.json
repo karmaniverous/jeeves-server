@@ -62,7 +62,8 @@
     "dist",
     "content",
     "guides",
-    "scripts"
+    "scripts",
+    "!scripts/*.test.mjs"
   ],
   "keywords": [
     "fastify",

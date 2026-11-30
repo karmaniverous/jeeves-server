@@ -38,6 +38,13 @@ function logJarError(level: 'warn' | 'error', summary: string, err: unknown) {
   if (stderr) console[level]('[PlantUML jar] stderr:', stderr);
 }
 
+/** A jar output file's bytes, or null when it is missing or empty. */
+function nonEmptyOutput(outFile: string): Buffer | null {
+  if (!fs.existsSync(outFile)) return null;
+  const buffer = fs.readFileSync(outFile);
+  return buffer.length > 0 ? buffer : null;
+}
+
 /**
  * Try rendering a file via local PlantUML jar, with the file's folder as
  * working directory. Output goes to a temp directory to avoid writing in
@@ -69,15 +76,18 @@ function renderViaJar(filePath: string, format: string): Buffer | null {
       ],
       { timeout: JAR_TIMEOUT_MS, stdio: 'pipe', cwd: dir },
     );
-    if (!fs.existsSync(outFile)) return null;
-    const buffer = fs.readFileSync(outFile);
-    return buffer;
+    // An empty file is a failed render (the stock jar writes one for -tpdf
+    // and exits 0, #328), never a result.
+    const output = nonEmptyOutput(outFile);
+    if (!output) logJarError('error', 'render wrote no output', undefined);
+    return output;
   } catch (err) {
     // PlantUML may produce output even on non-zero exit (e.g. partial render with warnings).
     // Check for output before giving up.
-    if (fs.existsSync(outFile)) {
+    const output = nonEmptyOutput(outFile);
+    if (output) {
       logJarError('warn', 'render completed with warnings', err);
-      return fs.readFileSync(outFile);
+      return output;
     }
     logJarError('error', `render failed: ${(err as Error).message}`, err);
     return null;
