@@ -35,6 +35,10 @@ describe('server error codes', () => {
       SERVER_INVALID_REQUEST: 400,
       SERVER_NOT_CONFIGURED: 501,
       SERVER_OAUTH_REFRESH_FAILED: 401,
+      SERVER_CONFIRMATION_REQUIRED: 428,
+      SERVER_UNSUPPORTED_MEDIA: 415,
+      SERVER_TOO_LARGE: 413,
+      SERVER_INCOMPLETE: 500,
     });
     expect(new Set(SERVER_ERROR_CODES).size).toBe(SERVER_ERROR_CODES.length);
   });
