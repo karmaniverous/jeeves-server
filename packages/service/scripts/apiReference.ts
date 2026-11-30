@@ -60,6 +60,10 @@ const PATHS = (
 const SHARE_PARAMS = new Set(Object.keys(shareQuerySchema.shape));
 
 /** Who may call each access class (Decision 8). */
+/** The access text of a `sessionOnly` entry, in place of its class's. */
+const SESSION_ONLY_TEXT =
+  'a browser session only (the `jeeves_session` cookie); every other identity is refused';
+
 const ACCESS_TEXT: Record<AccessClass, string> = {
   public: 'anyone (a credential, when sent, is resolved but never refused)',
   navigation:
@@ -236,15 +240,13 @@ export function renderApiReference(): string {
       '',
       entry.description,
       '',
-      `**Access:** \`${access.class}\`: ${ACCESS_TEXT[access.class]}${
+      `**Access:** \`${access.class}\`: ${
+        access.sessionOnly ? SESSION_ONLY_TEXT : ACCESS_TEXT[access.class]
+      }${
         access.loginSeedKey ? '; also the insider-seed insider key' : ''
       }${access.noScopedMachineKey ? '; never a machine key with scopes' : ''}${
         access.mcpKey
           ? "; also an insider's MCP key (`Authorization: Bearer`)"
-          : ''
-      }${
-        access.sessionOnly
-          ? '; a browser session only, every other identity is refused'
           : ''
       }.`,
       '',

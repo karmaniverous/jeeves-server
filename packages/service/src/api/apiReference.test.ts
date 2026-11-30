@@ -44,8 +44,8 @@ describe('guides/api-reference.md', () => {
         .slice(reference.indexOf(`### ${name}\n`))
         .split('\n')
         .find((line) => line.startsWith('**Access:**'));
-    expect(access('revokeSessions')).toMatch(
-      /; a browser session only, every other identity is refused\.$/,
+    expect(access('revokeSessions')).toBe(
+      '**Access:** `insider`: a browser session only (the `jeeves_session` cookie); every other identity is refused.',
     );
     expect(access('browse')).toMatch(
       /; also an insider's MCP key \(`Authorization: Bearer`\)\.$/,

@@ -921,7 +921,7 @@ The health of every part of this Jeeves instance (server, watcher, Qdrant, runne
 
 End every browser session of the calling insider and rotate their MCP key, keeping the calling browser signed in with a fresh session cookie. Target all (insiders with no scopes configured, confirmed with the host name of the instance) ends every insider session and rotates every existing MCP key. Share links and machine keys are untouched. Browser sessions only.
 
-**Access:** `insider`: an identity (session or insider/machine key); every path the request addresses must be in its scopes; a browser session only, every other identity is refused.
+**Access:** `insider`: a browser session only (the `jeeves_session` cookie); every other identity is refused.
 
 **Request:**
 

@@ -156,14 +156,14 @@ describe('Revoke all sessions dialog', () => {
         ['self', true],
         ['all', false],
       ]);
+      // Both choices point to Rotate share key for leaked links.
+      const leaked = 'If links may have leaked, use Rotate share key as well.';
+      expect(dialog()?.textContent).toContain(leaked);
       await settle(() => {
         radios[1].click();
       });
       expect(dialog()?.textContent).toContain('Every insider is signed out');
-      // Both choices point to Rotate share key for leaked links.
-      expect(dialog()?.textContent).toContain(
-        'If links may have leaked, use Rotate share key as well.',
-      );
+      expect(dialog()?.textContent).toContain(leaked);
       expect(dialog()?.textContent).toContain(HOST);
       expect(button('Revoke sessions').hasAttribute('disabled')).toBe(true);
       await typeHost('other.example.com');
