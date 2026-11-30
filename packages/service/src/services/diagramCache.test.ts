@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
- * The diagram render cache: keys that include a PlantUML include folder only
- * when the source reads files (#287), and the key-addressed store.
+ * The diagram render cache: PlantUML keys include the folder it renders in
+ * (#287), and the key-addressed store.
  */
 
 import crypto from 'node:crypto';
@@ -32,28 +32,24 @@ describe('includeDirOf and diagramKey (#287)', () => {
 
   it.each([
     ['!include', INCLUDING],
-    ['!import', '@startuml\n!import lib\n@enduml'],
-    ['%load_json', '@startjson\n%load_json("d.json")\n@endjson'],
-  ])('depends on the folder for PlantUML using %s', (_name, source) => {
-    expect(includeDirOf('plantuml', source, dirA)).toBe(dirA);
+    ['<img:…>', '@startuml\nA : <img:logo.png>\n@enduml'],
+    ['!theme … from', '@startuml\n!theme x from ./themes\n@enduml'],
+    ['nothing at all', PLAIN],
+  ])('keys PlantUML using %s by its folder', (_name, source) => {
+    expect(includeDirOf('plantuml', dirA)).toBe(dirA);
+    expect(diagramKey('plantuml', source, dirA)).toBe(
+      sha(`plantuml\0${dirA}\0${source}`),
+    );
     expect(diagramKey('plantuml', source, dirA)).not.toBe(
       diagramKey('plantuml', source, dirB),
     );
   });
 
-  it('keys an including source by folder and source', () => {
-    expect(diagramKey('plantuml', INCLUDING, dirA)).toBe(
-      sha(`plantuml\0${dirA}\0${INCLUDING}`),
-    );
-  });
-
-  it('keeps the plain key for sources that read no files, Mermaid, or no folder', () => {
-    expect(includeDirOf('plantuml', PLAIN, dirA)).toBeUndefined();
-    expect(includeDirOf('mermaid', '%% !include x', dirA)).toBeUndefined();
-    expect(includeDirOf('plantuml', INCLUDING)).toBeUndefined();
-    expect(diagramKey('plantuml', PLAIN, dirA)).toBe(sha(`plantuml\0${PLAIN}`));
-    expect(diagramKey('plantuml', PLAIN, dirA)).toBe(
-      diagramKey('plantuml', PLAIN, dirB),
+  it('keeps the plain key for Mermaid, or without a folder', () => {
+    expect(includeDirOf('mermaid', dirA)).toBeUndefined();
+    expect(includeDirOf('plantuml')).toBeUndefined();
+    expect(diagramKey('plantuml', INCLUDING)).toBe(
+      sha(`plantuml\0${INCLUDING}`),
     );
     expect(diagramKey('mermaid', 'graph LR', dirA)).toBe(
       sha('mermaid\0graph LR'),
@@ -62,7 +58,7 @@ describe('includeDirOf and diagramKey (#287)', () => {
 
   it('resolves the folder, so two spellings share a key', () => {
     const spelled = `${dirA}${path.sep}..${path.sep}${path.basename(dirA)}`;
-    expect(includeDirOf('plantuml', INCLUDING, spelled)).toBe(dirA);
+    expect(includeDirOf('plantuml', spelled)).toBe(dirA);
     expect(diagramKey('plantuml', INCLUDING, spelled)).toBe(
       diagramKey('plantuml', INCLUDING, dirA),
     );

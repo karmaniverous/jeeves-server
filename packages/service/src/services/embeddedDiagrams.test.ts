@@ -81,11 +81,16 @@ describe('embedded PlantUML includes (#287)', () => {
     expect(renderPlantUmlFromSource).toHaveBeenCalledTimes(2);
   });
 
-  it('keeps folder-free hashes for diagrams that read no files', () => {
-    const plain = '@startuml\nA -> B\n@enduml\n';
-    expect(hashOf(registerDiagram('plantuml', plain, docA))).toBe(
-      diagramKey('plantuml', plain),
+  it('renders PlantUML that names no include in its folder too, for images and themes', async () => {
+    const image = '@startuml\nA : <img:logo.png>\n@enduml\n';
+    const hash = hashOf(registerDiagram('plantuml', image, docA));
+    expect(hash).toBe(diagramKey('plantuml', image, docA));
+    expect(await renderDiagramToSvg('plantuml', getDiagramSource(hash)!)).toBe(
+      `<svg>${path.resolve(docA)}</svg>`,
     );
+  });
+
+  it('keeps folder-free hashes for Mermaid, which reads no files', () => {
     expect(hashOf(registerDiagram('mermaid', 'graph LR', docA))).toBe(
       diagramKey('mermaid', 'graph LR'),
     );

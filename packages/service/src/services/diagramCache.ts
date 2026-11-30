@@ -2,12 +2,14 @@
  * Content-addressed diagram render cache.
  *
  * Every render is stored under its {@link diagramKey}: the SHA-256 of the
- * engine and source, plus, for PlantUML that reads other files
- * (`!include`, `!import`, `%load_json`), the folder those relative paths
- * resolve against (#287), so the same source in two folders never shares
- * a render. Cached artifacts are files named `<key>.<format>` in a single
- * directory. No timestamp comparison: if the source changes, the key
- * changes.
+ * engine and source, plus, for PlantUML from a file, the folder the jar
+ * runs in (#287). PlantUML can read files by relative path in many ways
+ * (`!include`, `!import`, `%load_json`, `<img:…>`, `!theme … from`,
+ * sprites), so the same source in two folders never shares a render.
+ * Cached artifacts are files named `<key>.<format>` in a single directory.
+ * No timestamp comparison: if the source changes, the key changes. Files
+ * the source reads are not part of the key, so editing one does not
+ * refresh a cached render.
  */
 
 import crypto from 'node:crypto';
@@ -15,9 +17,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 let cacheDir: string | null = null;
-
-/** PlantUML directives and functions that read files by relative path. */
-const READS_FILES = /!include|!import|%load_json/;
 
 /**
  * Initialize the cache directory. Call once at startup.
@@ -36,20 +35,19 @@ export function getDiagramCacheDir(): string | null {
 }
 
 /**
- * The folder a diagram's render depends on: `contextDir` (resolved) for
- * PlantUML source that reads other files, otherwise none. Pure.
+ * The folder a diagram renders in, which its render depends on:
+ * `contextDir` (resolved) for PlantUML, which reads files relative to it;
+ * none for Mermaid, which reads no files. Pure.
  *
  * @param type - The engine (`mermaid` or `plantuml`).
- * @param source - The diagram source.
  * @param contextDir - The folder of the file the source came from.
  * @returns The folder, or `undefined` when the render can't depend on one.
  */
 export function includeDirOf(
   type: string,
-  source: string,
   contextDir?: string,
 ): string | undefined {
-  return type === 'plantuml' && contextDir && READS_FILES.test(source)
+  return type === 'plantuml' && contextDir
     ? path.resolve(contextDir)
     : undefined;
 }
@@ -68,7 +66,7 @@ export function diagramKey(
   source: string,
   contextDir?: string,
 ): string {
-  const dir = includeDirOf(type, source, contextDir);
+  const dir = includeDirOf(type, contextDir);
   const keyed = dir === undefined ? source : `${dir}\0${source}`;
   return crypto.createHash('sha256').update(`${type}\0${keyed}`).digest('hex');
 }

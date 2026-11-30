@@ -218,7 +218,7 @@ Without `format` the export is SVG. A format this host can't produce (`pdf` or `
 
 ### `!include` support
 
-Only the **local jar** method resolves `!include` directives. If your diagrams reference shared PlantUML libraries (e.g., AWS icons, company style files), you must configure `jarPath`. The jar runs with `cwd` set to the diagram's parent directory, so relative includes resolve naturally. The same holds for PlantUML embedded in a Markdown document: relative includes resolve against the document's folder.
+Only the **local jar** method resolves `!include` directives. If your diagrams reference shared PlantUML libraries (e.g., AWS icons, company style files), you must configure `jarPath`. The jar runs with `cwd` set to the diagram's parent directory, so relative includes resolve naturally. The same holds for PlantUML embedded in a Markdown document: relative includes, images and themes resolve against the document's folder. A cached render does not notice edits to the files it includes; see [How it works](#how-it-works).
 
 ## Embedded Diagrams in Markdown
 
@@ -245,9 +245,9 @@ Bob --> Alice: Hi!
 Diagram blocks are detected during markdown parsing, replaced with placeholders, and rendered server-side after HTML generation:
 
 - **Mermaid** — rendered via Mermaid CLI (`mmdc`) to SVG
-- **PlantUML** — rendered via the same fallback pipeline as `.puml` files (jar → servers → community), with the jar running in the document's folder so relative `!include` resolves there
+- **PlantUML** — rendered via the same fallback pipeline as `.puml` files (jar → servers → community), with the jar running in the document's folder so relative paths (`!include`, `!import`, `%load_json`, `<img:…>`, `!theme … from`, sprites) resolve there
 
-Each rendered diagram is cached by its source, plus the document's folder for PlantUML that reads other files (`!include`, `!import`, `%load_json`), so the same source in two folders never shares a render. The server keeps each diagram's source with the diagram cache for 30 days after the document was last rendered, so a page left open keeps loading its diagrams across a server restart.
+Each rendered diagram is cached by its source, plus the document's folder for PlantUML, so the same source in two folders never shares a render. Files a diagram reads are not part of the cache key: editing an included file does not refresh a diagram already rendered (it is also served to browsers as unchanging). Edit the diagram's own source, or clear the diagram cache, to see the change. The server keeps each diagram's source with the diagram cache for 30 days after the document was last rendered, so a page left open keeps loading its diagrams across a server restart.
 
 If rendering fails, the source code is displayed with a small error label.
 

@@ -44,7 +44,7 @@ export function registerDiagram(
   source: string,
   contextDir?: string,
 ): string {
-  const includeDir = includeDirOf(type, source, contextDir);
+  const includeDir = includeDirOf(type, contextDir);
   const hash = diagramKey(type, source, includeDir);
   rememberDiagramSource(hash, { source, contextDir: includeDir });
 
