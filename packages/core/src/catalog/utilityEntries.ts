@@ -6,7 +6,7 @@
 
 import { z } from 'zod';
 
-import { INSIDER_ONLY, MACHINE_SEED, PUBLIC, route } from './route.js';
+import { INSIDER_OR_BEARER, MACHINE_SEED, PUBLIC, route } from './route.js';
 import {
   authStatusQuerySchema,
   authStatusResponseSchema,
@@ -60,13 +60,13 @@ export const UTILITY_ENTRIES = [
     ...route('search', 'POST', '/api/search'),
     body: searchBodySchema,
     response: searchResponseSchema,
-    auth: INSIDER_ONLY,
+    auth: INSIDER_OR_BEARER,
     kind: 'read',
   },
   {
     ...route('searchFacets', 'GET', '/api/search/facets'),
     response: z.unknown(),
-    auth: INSIDER_ONLY,
+    auth: INSIDER_OR_BEARER,
     kind: 'read',
   },
 ] as const;

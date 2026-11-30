@@ -42,6 +42,25 @@ export function computeDeepShareKey(
   return hash.substring(0, 32);
 }
 
+/** HMAC message of the MCP key derivation (Decision 38). */
+export const MCP_KEY_LABEL = 'jeeves-server:mcp-key';
+
+/**
+ * The MCP key of an insider's MCP seed (Decision 33): HMAC-SHA256 of
+ * {@link MCP_KEY_LABEL} keyed with the seed, as 64 hex characters. Its own
+ * derivation label, never `computeInsiderKey`'s, so an MCP key and an
+ * insider key can never be mistaken for each other (Decision 38).
+ *
+ * @param mcpSeed - The insider's MCP seed (`mcpSeed`).
+ * @returns The key, sent as `Authorization: Bearer <key>`.
+ */
+export function computeMcpKey(mcpSeed: string): string {
+  return crypto
+    .createHmac('sha256', mcpSeed)
+    .update(MCP_KEY_LABEL)
+    .digest('hex');
+}
+
 /**
  * Timing-safe string comparison
  */

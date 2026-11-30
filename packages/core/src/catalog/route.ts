@@ -4,8 +4,10 @@
  * @remarks
  * Auth specs are descriptive (jeeves spec Decision 80): the service's access
  * hook enforces the access model. Identity and share credentials travel as
- * the `k` query parameter or the `jeeves_session` cookie; the key-exchange
- * routes take the raw machine seed in `X-API-Key`.
+ * the `k` query parameter or the `jeeves_session` cookie; an insider's MCP
+ * key travels as `Authorization: Bearer`, declared only on the entries that
+ * accept it (Decision 48); the key-exchange routes take the raw machine seed
+ * in `X-API-Key`.
  *
  * @packageDocumentation
  */
@@ -46,6 +48,9 @@ const URL_KEY = { in: 'query', name: 'k' } as const;
 /** The browser session cookie. */
 const SESSION_COOKIE = { in: 'cookie', name: 'jeeves_session' } as const;
 
+/** An insider's MCP key, `Authorization: Bearer <key>` (Decision 33). */
+const BEARER = { in: 'bearer' } as const;
+
 /**
  * `navigation` and `content` entries: an identity (session or insider key)
  * or a share credential.
@@ -60,6 +65,23 @@ export const KEY_OR_SESSION = {
  */
 export const INSIDER_ONLY = {
   schemes: [URL_KEY, SESSION_COOKIE],
+  insiderOnly: true,
+} as const satisfies AuthSpec;
+
+/**
+ * `navigation` and `content` entries that also accept an MCP key
+ * (`mcpKey`, Decision 48): {@link KEY_OR_SESSION} plus the bearer scheme.
+ */
+export const KEY_SESSION_OR_BEARER = {
+  schemes: [URL_KEY, SESSION_COOKIE, BEARER],
+} as const satisfies AuthSpec;
+
+/**
+ * Identity-only entries that also accept an MCP key (`mcpKey`, Decision
+ * 48): {@link INSIDER_ONLY} plus the bearer scheme.
+ */
+export const INSIDER_OR_BEARER = {
+  schemes: [URL_KEY, SESSION_COOKIE, BEARER],
   insiderOnly: true,
 } as const satisfies AuthSpec;
 

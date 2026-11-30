@@ -835,6 +835,9 @@
           },
           {
             "cookie_jeeves_session": []
+          },
+          {
+            "bearer": []
           }
         ],
         "x-jeeves-insider-only": true,
@@ -1004,6 +1007,9 @@
           },
           {
             "cookie_jeeves_session": []
+          },
+          {
+            "bearer": []
           }
         ],
         "x-jeeves-insider-only": true,
@@ -1039,6 +1045,9 @@
           },
           {
             "cookie_jeeves_session": []
+          },
+          {
+            "bearer": []
           }
         ],
         "parameters": [
@@ -1138,6 +1147,9 @@
           },
           {
             "cookie_jeeves_session": []
+          },
+          {
+            "bearer": []
           }
         ],
         "parameters": [
@@ -1352,6 +1364,9 @@
           },
           {
             "cookie_jeeves_session": []
+          },
+          {
+            "bearer": []
           }
         ],
         "parameters": [
@@ -1558,6 +1573,9 @@
           },
           {
             "cookie_jeeves_session": []
+          },
+          {
+            "bearer": []
           }
         ],
         "x-jeeves-insider-only": true,
@@ -1875,6 +1893,9 @@
           },
           {
             "cookie_jeeves_session": []
+          },
+          {
+            "bearer": []
           }
         ],
         "parameters": [
@@ -2409,6 +2430,9 @@
           },
           {
             "cookie_jeeves_session": []
+          },
+          {
+            "bearer": []
           }
         ],
         "parameters": [
@@ -3042,6 +3066,9 @@
           },
           {
             "cookie_jeeves_session": []
+          },
+          {
+            "bearer": []
           }
         ],
         "x-jeeves-insider-only": true,
@@ -4142,6 +4169,10 @@
         "type": "apiKey",
         "in": "header",
         "name": "X-API-Key"
+      },
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
       }
     }
   }

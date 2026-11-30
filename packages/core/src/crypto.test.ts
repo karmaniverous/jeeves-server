@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import {
   computeDeepShareKey,
   computeInsiderKey,
+  computeMcpKey,
   computeOutsiderKeyWithExpiry,
   computePathKey,
   timingSafeEqual,
@@ -86,5 +87,20 @@ describe('timingSafeEqual', () => {
     expect(timingSafeEqual('abc', 'abc')).toBe(true);
     expect(timingSafeEqual('abc', 'abd')).toBe(false);
     expect(timingSafeEqual('abc', 'abcd')).toBe(false);
+  });
+});
+
+describe('computeMcpKey (Decision 38)', () => {
+  it('is HMAC-SHA256 of its own label, keyed with the MCP seed', () => {
+    // Computed with node:crypto, outside this module.
+    expect(computeMcpKey('mcp-seed-1')).toBe(
+      'a00b32ac06663c353288f05c14c7b592297d411f8efdd727f51a4f721ad7ae86',
+    );
+  });
+
+  it('never equals the insider key of the same seed, and differs per seed', () => {
+    expect(computeMcpKey(SEED)).not.toBe(computeInsiderKey(SEED));
+    expect(computeMcpKey(SEED)).not.toContain(computeInsiderKey(SEED));
+    expect(computeMcpKey('mcp-seed-2')).not.toBe(computeMcpKey('mcp-seed-1'));
   });
 });
