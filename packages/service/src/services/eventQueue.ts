@@ -11,6 +11,9 @@ import { nowIso } from '../util/formatters.js';
 import { appendJsonlLine } from '../util/jsonl.js';
 import { appendLogEntry } from './eventLog.js';
 
+/** An entry `appendEvent` writes: a `kind` and that kind's fields. */
+export type KindEntry = { kind: string } & Record<string, unknown>;
+
 /**
  * Log an operation or incident entry (export errors, key rotations, queue
  * incidents; named by `kind`) to the event log, beside the webhook
@@ -18,7 +21,7 @@ import { appendLogEntry } from './eventLog.js';
  *
  * @param event - The entry, without `ts`.
  */
-export function appendEvent(event: Record<string, unknown>): void {
+export function appendEvent(event: KindEntry): void {
   appendLogEntry(event);
 }
 

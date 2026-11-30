@@ -67,6 +67,9 @@ export const operationLogEntrySchema = z.looseObject({
   kind: z.string(),
 });
 
+/** One operation or incident entry of the event log. */
+export type OperationLogEntry = z.infer<typeof operationLogEntrySchema>;
+
 /** The event entries. */
 export const EVENT_ENTRIES = [
   {

@@ -181,8 +181,8 @@ describe('appendEvent', () => {
   });
 
   it('appends multiple events as separate lines', () => {
-    appendEvent({ event: 'first' });
-    appendEvent({ event: 'second' });
+    appendEvent({ kind: 'first' });
+    appendEvent({ kind: 'second' });
 
     const content = fs.readFileSync(
       path.join(tmpDir, 'event-log.jsonl'),

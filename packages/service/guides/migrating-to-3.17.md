@@ -63,7 +63,7 @@ The features that use these keys arrive with the rest of 3.17; the keys are read
 
 - **`config session`**, **`configApply unknown key`**, **`configApply valid patch (temp config)`**: the running config that `GET /config` and `POST /config/apply` report ends with `mcp`, `files`, `diagrams` and `browse`, each with its values or defaults, and no longer has `eventsLog` (see the event log below). Secrets stay `[REDACTED]`, an insider's `mcpSeed` included.
 
-The server's own writes to its config file (a new insider key at first sign-in, a key rotation) are now made under the file lock and reload the running config at once, and a failed write is an error: `POST /api/rotate-key` answers 500 and logs nothing as rotated, and a first sign-in whose key can't be saved fails instead of signing in with a key that would be lost. 3.16.1 logged a warning and carried on.
+The server's own writes to its config file (a new insider key at first sign-in, a key rotation) are now made under the file lock and reload the running config at once, and a failed write is an error: `POST /api/rotate-key` answers 500 and logs nothing as rotated, and a first sign-in whose key can't be saved fails instead of signing in with a key that would be lost. 3.16.1 logged a warning and carried on. `POST /config/apply` takes the same lock, so it can no longer overwrite such a write made meanwhile: while another write holds the lock it answers 409 `SERVER_CONFLICT` and changes nothing (try again).
 
 ### Events and the watcher
 

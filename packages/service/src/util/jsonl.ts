@@ -1,5 +1,5 @@
 /**
- * JSONL helpers shared by the queue, the event log and the webhook events log: appends with append hygiene (a torn last line is closed before the next entry) and tolerant line-by-line parsing (malformed lines are skipped, counted and logged at debug).
+ * JSONL helpers shared by the queue and the event log: appends with append hygiene (a torn last line is closed before the next entry) and tolerant line-by-line parsing (malformed lines are skipped, counted and logged at debug).
  *
  * @packageDocumentation
  */

@@ -105,10 +105,10 @@ Branch on `code`, never on `message` (it is for people and may change). The code
 | `403` | `SERVER_SIGN_IN_REJECTED` | Sign-in refused for that account |
 | `404` | `SERVER_NOT_FOUND` | Nothing there (file, directory, page, route, credential, or a path under no root) |
 | `409` | `SERVER_CONFLICT` | A change raced another change to the same file, or the target of a create, copy, move, rename or upload exists |
+| `413` | `SERVER_ARCHIVE_TOO_LARGE` | The directory exceeds `maxZipSizeMb` |
 | `413` | `SERVER_TOO_LARGE` | Content over a size limit the route checks (base64 content, an upload, a copy, `maxBytes`, an image, a diagram); a body over the route's own limit is Fastify's `FST_ERR_CTP_BODY_TOO_LARGE` |
 | `415` | `SERVER_UNSUPPORTED_MEDIA` | A file the route can't return in the asked form (not a supported image, a binary where text was asked for); the message names `downloadLink` |
 | `428` | `SERVER_CONFIRMATION_REQUIRED` | A delete, move or rename without `userConfirmed: true`: nothing was done; the message says what would happen |
-| `413` | `SERVER_ARCHIVE_TOO_LARGE` | The directory exceeds `maxZipSizeMb` |
 | `500` | `SERVER_INTERNAL_KEY_MISSING` | The server has no `_internal` key, which the route needs |
 | `500` | `SERVER_EMAIL_UNAVAILABLE` | The sign-in email could not be sent |
 | `500` | `SERVER_INCOMPLETE` | A folder delete or cross-drive move failed part-way; the message lists what was done and what is left |
