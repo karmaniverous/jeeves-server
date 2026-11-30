@@ -99,6 +99,7 @@ Scopes apply to every authenticated identity: Google-session insiders, insider k
 - **Runner proxy and OAuth** — `/api/runner/*` and `/api/oauth/start`, `/status` and `/token` reach past any path, so scopes can't limit them: a scoped machine key gets 403 (`SERVER_FORBIDDEN`). Sessions, scoped or not, and unscoped machine keys may use them.
 - **Admin routes** — `/config`, `/config/apply` and `/api/events` need an identity with no scopes at all (any scopes, even `/**`, get 403). `/status` is public, but only admins see event commands and the Chrome path.
 - **Identity vs share key** — an identity requesting an out-of-scope path still gets access if the URL carries a valid share key for it (the key's access then applies, as an outsider); otherwise 403. An MCP key never falls back this way.
+- **Deny rules follow links** — a `deny` (or explicit deny) also applies to the path a request resolves to, so a doubled separator or a symbolic link or junction inside a root can't reach a denied file; `allow` rules are matched on the path as requested, so a link inside an allowed folder works as before.
 - **MCP keys** — an MCP key carries the insider's scopes plus the [MCP fence](#mcp-keys-and-the-mcp-fence); every rule above applies to both, and the fence also hides fenced entries from listings and search results.
 
 ---
@@ -238,7 +239,7 @@ Every MCP key is also held inside the **MCP fence**, whatever the insider's scop
 - **Built-in protected paths**: the config file the server loaded (its real path), the export cache and the diagram cache. They can't be configured away.
 - **`mcp.scopes`**: an optional scope value (a name, a list of names, or `{ allow, deny }`) for other administrative files inside the roots, such as other services' config, the OAuth credential folder (`oauth.credentialDir`, which holds refresh tokens) and the server's log folder (event log and queue).
 
-The fence is an intersection: a path must pass the insider's scopes **and** each part of the fence, so an insider's explicit `allow` can't reopen a fenced path, and an unscoped insider's MCP key is fenced like any other. Fenced paths are refused (`403 SERVER_OUT_OF_SCOPE`) under every spelling that leads to them (doubled separators, links inside a root, short names, stream names), hidden from directory listings and dropped from search results. Sessions, insider keys and machine keys are not fenced: an unscoped insider in the browser still manages the server's files as before.
+The fence is an intersection: a path must pass the insider's scopes **and** each part of the fence, so an insider's explicit `allow` can't reopen a fenced path, and an unscoped insider's MCP key is fenced like any other. Fenced paths are refused (`403 SERVER_OUT_OF_SCOPE`) under every spelling that leads to them (doubled separators, symbolic links and junctions inside a root, short names, stream names), hidden from directory listings and dropped from search results. Sessions, insider keys and machine keys are not fenced: an unscoped insider in the browser still manages the server's files as before.
 
 ```json
 {
