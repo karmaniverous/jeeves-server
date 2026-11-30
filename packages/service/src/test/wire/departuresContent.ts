@@ -13,5 +13,7 @@ export const DEPARTURES_CONTENT: Readonly<Record<string, WireDeparture>> = {
       '200 with exportLinks [zip] for an insider; now [zip, tar], in that order',
     allowedBy: D294_TAR,
     status: 200,
+    recordSha256:
+      '05c566d196fa12b0ae6fd82efc1ba90df111e8ab9bb4f6666ef6ca8e75587632',
   },
 };

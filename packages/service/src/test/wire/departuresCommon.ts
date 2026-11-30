@@ -32,6 +32,12 @@ export interface WireDeparture {
   allowedBy: string;
   /** HTTP status of the new reply. */
   status: number;
+  /**
+   * SHA-256 of the new normalised record (`JSON.stringify` of what
+   * `runScenario` returns), so a later change to a departed reply fails
+   * like a change to any other.
+   */
+  recordSha256: string;
   /** The `code` of the new standard error body (error replies only). */
   code?: string;
 }

@@ -20,9 +20,11 @@ const guide = readFileSync(
 );
 
 describe('migrating-to-3.17 guide', () => {
-  it('names every wire departure', () => {
+  it('names every wire departure as its bold key', () => {
+    // The key as the guide writes it, not the word anywhere: a common
+    // name such as `status` would otherwise pass without its entry.
     const missing = Object.keys(WIRE_DEPARTURES).filter(
-      (name) => !guide.includes(name),
+      (name) => !guide.includes(`**\`${name}\`**`),
     );
     expect(missing).toEqual([]);
   });
