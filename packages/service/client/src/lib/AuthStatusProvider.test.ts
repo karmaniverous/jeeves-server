@@ -4,10 +4,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 
-import {
-  AuthStatusContext,
-  type AuthStatusState,
-} from '@/lib/AuthStatusContext';
+import { type AuthStatusState, useAuthStatus } from '@/lib/AuthStatusContext';
 import { createElement, mountComponent, settle } from '@/test/reactHarness';
 
 const client = vi.hoisted(() => ({ authStatus: vi.fn() }));
@@ -18,11 +15,10 @@ const { AuthStatusProvider } = await import('./AuthStatusProvider');
 /** Mount the provider; the latest context value it gives. */
 async function mountProvider() {
   const seen: { current?: AuthStatusState } = {};
-  const Probe = () =>
-    createElement(AuthStatusContext.Consumer, null, (value) => {
-      seen.current = value;
-      return null;
-    });
+  const Probe = () => {
+    seen.current = useAuthStatus();
+    return null;
+  };
   const page = await mountComponent(
     () => createElement(AuthStatusProvider, null, createElement(Probe)),
     {},
