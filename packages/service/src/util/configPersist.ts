@@ -1,5 +1,5 @@
 /**
- * The server's own writes to its config file: one locked helper that reads the file, applies a change, checks the result as startup would, writes it atomically and reloads the running config at once. Every failure throws (a route answers 500), so a revocation or rotation is never reported done when it wasn't (next-api.md, Event log).
+ * The server's writes to its config file, all under the file's lock ({@link withConfigLock}, which `POST /config/apply` takes too): one helper that reads the file, applies a change, checks the result as startup would, writes it atomically and reloads the running config at once. Every failure throws (a route answers 500, or 409 while another write holds the lock), so a revocation or rotation is never reported done when it wasn't, and an apply can't overwrite it (next-api.md, Event log).
  *
  * @packageDocumentation
  */
@@ -8,9 +8,36 @@ import fs from 'node:fs';
 
 import { withFileLock } from '@karmaniverous/jeeves';
 
+import { Conflict } from '../api/errors.js';
 import { getConfig, resetConfig } from '../config/index.js';
 import { jeevesConfigFileSchema } from '../config/schema.js';
 import { writeFileAtomic } from './atomicWrite.js';
+
+/**
+ * Run `fn` holding the lock of the config file the service loaded, so no
+ * other write to it (the server's own, or a config apply) runs meanwhile.
+ *
+ * @param fn - The work.
+ * @returns Its result.
+ * @throws `SERVER_CONFLICT` (409) when another write holds the lock (the
+ *   lock fails fast); whatever `fn` throws.
+ */
+export async function withConfigLock<T>(fn: () => T | Promise<T>): Promise<T> {
+  const { configPath } = getConfig();
+  const results: T[] = [];
+  try {
+    await withFileLock(configPath, async () => {
+      results.push(await fn());
+    });
+  } catch (err) {
+    if ((err as { code?: unknown } | null)?.code === 'ELOCKED')
+      throw new Conflict(
+        'The server config file is being changed by another write; try again',
+      );
+    throw err;
+  }
+  return results[0];
+}
 
 /** A change to the parsed config file, made in place. */
 export type ConfigChange = (raw: Record<string, unknown>) => void;
@@ -30,14 +57,14 @@ function readConfigFile(configPath: string): Record<string, unknown> {
  * running config before the lock is released.
  *
  * @param change - The change, made in place on the parsed file.
- * @throws When the file can't be read or parsed, is locked by another
- *   write (`ELOCKED`), the change throws, the result is invalid, or the
- *   write or reload fails. The file is then unchanged, except when only
- *   the reload failed.
+ * @throws `SERVER_CONFLICT` while another write holds the lock; and when
+ *   the file can't be read or parsed, the change throws, the result is
+ *   invalid, or the write or reload fails. The file is then unchanged,
+ *   except when only the reload failed.
  */
 export async function updateConfigFile(change: ConfigChange): Promise<void> {
   const { configPath } = getConfig();
-  await withFileLock(configPath, () => {
+  await withConfigLock(() => {
     const raw = readConfigFile(configPath);
     change(raw);
     const checked = jeevesConfigFileSchema.safeParse(raw);

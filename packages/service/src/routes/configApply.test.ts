@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { init, resetInit } from '@karmaniverous/jeeves';
+import { init, resetInit, withFileLock } from '@karmaniverous/jeeves';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -136,6 +136,20 @@ describe('POST /config/apply', () => {
         'Config validation failed: port: Invalid input: expected number, received string',
     });
     expect(fs.readFileSync(configPath, 'utf8')).toBe(before);
+  });
+
+  it('answers 409 and writes nothing while another config write holds the lock (T7)', async () => {
+    const before = fs.readFileSync(configPath, 'utf8');
+    let res: Awaited<ReturnType<typeof apply>> | undefined;
+    await withFileLock(configPath, async () => {
+      res = await apply({ patch: { port: 4321 } });
+    });
+
+    expect(res?.statusCode).toBe(409);
+    expect(res?.json()).toMatchObject({ code: 'SERVER_CONFLICT' });
+    expect(fs.readFileSync(configPath, 'utf8')).toBe(before);
+    // Released: the next apply goes through.
+    expect((await apply({ patch: { port: 4321 } })).statusCode).toBe(200);
   });
 
   it('validates replace: true against the full schema', async () => {

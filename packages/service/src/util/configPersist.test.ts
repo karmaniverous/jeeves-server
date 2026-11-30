@@ -95,7 +95,7 @@ describe('writeInsiderSeedToConfig', () => {
     expect(state.reloads).toBe(1);
   });
 
-  it('holds the file lock: a racing update fails fast instead of overwriting', async () => {
+  it('holds the file lock: a racing update fails fast with 409 instead of overwriting', async () => {
     writeConfig(config({ 'a@x.test': {}, 'b@x.test': {} }));
     const [first, second] = await Promise.allSettled([
       writeInsiderSeedToConfig('a@x.test', 'sa', 'ta'),
@@ -104,7 +104,7 @@ describe('writeInsiderSeedToConfig', () => {
     expect(first.status).toBe('fulfilled');
     expect(second).toMatchObject({
       status: 'rejected',
-      reason: { code: 'ELOCKED' },
+      reason: { code: 'SERVER_CONFLICT', statusCode: 409 },
     });
     expect(readConfig().insiders).toEqual({
       'a@x.test': { seed: 'sa', keyCreatedAt: 'ta' },
