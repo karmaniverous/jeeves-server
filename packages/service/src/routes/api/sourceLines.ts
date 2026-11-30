@@ -11,19 +11,20 @@
 export interface SourceLine {
   /** The line's text, without its break. */
   text: string;
-  /** `'\r\n'`, `'\n'`, or `''` at the end of the file. */
+  /** `'\r\n'`, `'\n'`, a lone `'\r'`, or `''` at the end of the file. */
   eol: string;
 }
 
 /**
- * Split a file into lines. A file ending in a break has an empty last line,
- * as `content.split(/\r?\n/)` gives, so line numbers are unchanged.
+ * Split a file into lines at CRLF, LF or a lone CR, as markdown-it counts
+ * them, so a line number means the line the renderer mapped. A file ending
+ * in a break has an empty last line.
  *
  * @param content - The file.
  * @returns Its lines.
  */
 export function splitLines(content: string): SourceLine[] {
-  const parts = content.split(/(\r?\n)/);
+  const parts = content.split(/(\r\n|\r|\n)/);
   const lines: SourceLine[] = [];
   for (let i = 0; i < parts.length; i += 2)
     lines.push({ text: parts[i], eol: parts[i + 1] ?? '' });
@@ -87,6 +88,7 @@ export function replaceLines(
   texts: readonly string[],
 ): void {
   const eol = fileEol(lines);
+  const endedWithBreak = endsWithBreak(lines);
   const end = start + deleteCount;
   const items = texts.map((text) => ({ text, eol }));
   const last = items.at(-1);
@@ -103,4 +105,17 @@ export function replaceLines(
   }
   if (deleteCount > 0 && last) last.eol = lines[end - 1].eol;
   lines.splice(start, deleteCount, ...items);
+  // A file that ended with a break still does after an edit or insert at
+  // its empty last line.
+  const tail = lines.at(-1);
+  if (endedWithBreak && tail && tail.text !== '') {
+    tail.eol = eol;
+    lines.push({ text: '', eol: '' });
+  }
+}
+
+/** Whether the file ends with a break: its last line is the empty one after it. */
+function endsWithBreak(lines: readonly SourceLine[]): boolean {
+  const tail = lines[lines.length - 1];
+  return lines.length > 1 && tail.text === '' && tail.eol === '';
 }

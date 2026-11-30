@@ -6,43 +6,21 @@
 
 import fs from 'node:fs/promises';
 
+import { capArg, InvalidRequest, NotFound } from '../../api/errors.js';
 import {
-  capArg,
-  Conflict,
-  InvalidRequest,
-  NotFound,
-} from '../../api/errors.js';
-import { taskCheckboxLines } from '../../services/taskList.js';
+  checkExpected,
+  checkRangeBounds,
+  checkRangeOrder,
+  contentLines,
+} from './mutationChecks.js';
 import {
   joinLines,
-  linesText,
   replaceLines,
   type SourceLine,
   splitLines,
 } from './sourceLines.js';
-
-/** The checkbox marker on a task item's line: its first `[ ]` or `[x]`. */
-const CHECKBOX_MARKER = /\[[ xX]\]/;
-
-/**
- * Toggle a task-list checkbox by the index the renderer gives it: only
- * checkboxes task lists render count, never task syntax in code (#286).
- * Returns the updated content, or null if the index is out of range.
- */
-export function toggleCheckbox(
-  content: string,
-  index: number,
-  checked: boolean,
-): { result: string; total: number } | null {
-  const checkboxLines = taskCheckboxLines(content);
-  const lineNumber = checkboxLines[index] as number | undefined;
-  if (lineNumber === undefined) return null;
-
-  const lines = splitLines(content);
-  const line = lines[lineNumber - 1];
-  line.text = line.text.replace(CHECKBOX_MARKER, checked ? '[x]' : '[ ]');
-  return { result: joinLines(lines), total: checkboxLines.length };
-}
+import { joinTableRow, splitTableRow } from './tableRow.js';
+import { toggleCheckbox } from './toggleCheckbox.js';
 
 /** Text of the addressed lines as the caller last read them. */
 interface Expected {
@@ -111,63 +89,6 @@ async function writeLines(
   lines: readonly SourceLine[],
 ): Promise<void> {
   await fs.writeFile(filePath, joinLines(lines), 'utf8');
-}
-
-/** Lines of new content, without the empty element a trailing break leaves. */
-function contentLines(content: string): string[] {
-  const newLines = content.split(/\r?\n/);
-  if (newLines.length > 0 && newLines[newLines.length - 1] === '')
-    newLines.pop();
-  return newLines;
-}
-
-/** Message of `SERVER_CONFLICT` from a block edit. */
-export const CONFLICT_MESSAGE =
-  'The file changed since it was read; reload it and try again';
-
-/**
- * Check the addressed lines still read as the caller saw them (line
- * endings aside). Without `expected` there is nothing to check.
- *
- * @throws `SERVER_CONFLICT` (409) when they differ or no longer exist.
- */
-function checkExpected(
-  lines: readonly SourceLine[],
-  start: number,
-  end: number,
-  expected: string | undefined,
-): void {
-  if (expected === undefined) return;
-  if (
-    start < 1 ||
-    end > lines.length ||
-    linesText(lines, start, end) !== expected.replace(/\r\n/g, '\n')
-  )
-    throw new Conflict(CONFLICT_MESSAGE);
-}
-
-/**
- * Check a block range: `startLine` not after `endLine`.
- *
- * @throws `SERVER_INVALID_REQUEST` when reversed.
- */
-function checkRangeOrder(startLine: number, endLine: number): void {
-  if (startLine > endLine)
-    throw new InvalidRequest('startLine must not exceed endLine');
-}
-
-/**
- * Check a block range lies within the file.
- *
- * @throws `SERVER_INVALID_REQUEST` when out of bounds.
- */
-function checkRangeBounds(
-  startLine: number,
-  endLine: number,
-  lines: readonly SourceLine[],
-): void {
-  if (startLine < 1 || endLine > lines.length)
-    throw new InvalidRequest('Line range out of bounds');
 }
 
 async function editBlock(filePath: string, body: EditBlockBody) {
@@ -260,35 +181,19 @@ async function editCell(filePath: string, body: EditCellBody) {
   if (line < 1 || line > lines.length)
     throw new InvalidRequest('Line out of bounds');
 
-  const rawLine = lines[line - 1].text;
+  const row = splitTableRow(lines[line - 1].text);
 
   // Reject edits to separator rows (e.g. |---|:---:|---:|)
-  if (/^\|?[\s:|-]+\|?$/.test(rawLine))
+  if (/^[\s:|-]+$/.test(row.parts.join('|')))
     throw new InvalidRequest('Cannot edit a separator row');
 
-  const PIPE_PLACEHOLDER = '%%PIPE%%';
-
-  // Replace escaped pipes with a placeholder before splitting
-  const escaped = rawLine.replace(/\\\|/g, PIPE_PLACEHOLDER);
-  const cells = escaped.split('|');
-
-  const trimmed = escaped.trim();
-  const dataStart = trimmed.startsWith('|') ? 1 : 0;
-  const dataEnd = trimmed.endsWith('|') ? cells.length - 1 : cells.length; // exclusive
-
-  if (col < 0 || col >= dataEnd - dataStart)
+  if (col < 0 || col >= row.count)
     throw new InvalidRequest('Column index out of bounds');
 
-  // Escape unescaped pipes in user content to prevent breaking table structure
-  const escapedContent = content.replace(/(?<!\\)\|/g, '\\|');
-
-  // Replace the data cell, preserving spacing style
-  cells[dataStart + col] = ` ${escapedContent} `;
-
-  // Reconstruct and restore escaped pipes
-  lines[line - 1].text = cells
-    .join('|')
-    .replace(new RegExp(PIPE_PLACEHOLDER, 'g'), '\\|');
+  // Escape unescaped pipes in user content to prevent breaking table
+  // structure; replace the data cell, preserving spacing style.
+  row.parts[row.first + col] = ` ${content.replace(/(?<!\\)\|/g, '\\|')} `;
+  lines[line - 1].text = joinTableRow(row);
 
   await writeLines(filePath, lines);
 }

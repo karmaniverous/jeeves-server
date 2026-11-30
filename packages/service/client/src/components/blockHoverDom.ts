@@ -2,6 +2,12 @@
  * DOM helpers of the block hover controls: which rendered element a pointer is over, its overlay rectangle, its source line range, and the edit or insert a control opens for it. Pure apart from reading the DOM.
  */
 import type { BlockEditMode } from '@/components/BlockEditPopup';
+import {
+  cellPosition,
+  cellSource,
+  lineAttr,
+  sourceLines,
+} from '@/components/blockHoverCells';
 import { blockLabel, blockLanguage } from '@/components/blockUtils';
 
 /** Padding (px) inside the hover border highlight. */
@@ -82,8 +88,9 @@ export function extractSourceLines(
   startLine: number,
   endLine: number,
 ): string {
-  const lines = content.split(/\r?\n/);
-  return lines.slice(startLine - 1, endLine).join('\n');
+  return sourceLines(content)
+    .slice(startLine - 1, endLine)
+    .join('\n');
 }
 
 /**
@@ -139,10 +146,6 @@ export function computeOverlayRect(
   };
 }
 
-/** A line-number attribute of `el` (0 when absent). */
-const lineAttr = (el: Element, name: string): number =>
-  parseInt(el.getAttribute(name) ?? '0', 10);
-
 /**
  * The source line range of an element: its own `data-source-*` attributes,
  * or its table's for a cell. Zero lines when unmapped.
@@ -162,51 +165,6 @@ export function sourceRangeOf(el: Element): SourceRange {
   };
 }
 
-/** A table cell's place in the source: its row's line and its column. */
-interface CellPosition {
-  line: number;
-  col: number;
-}
-
-/** Where a table cell's text is in the source, or `null` when unmapped. */
-function cellPosition(el: Element): CellPosition | null {
-  const row = el.closest('tr');
-  const table = el.closest('table');
-  if (!row || !table) return null;
-  const tableStart = lineAttr(table, 'data-source-start');
-  if (!tableStart) return null;
-
-  const isHeader = row.closest('thead') !== null;
-  let rowLine: number;
-  if (isHeader) {
-    rowLine = tableStart;
-  } else {
-    const tbody = row.closest('tbody');
-    if (!tbody) return null;
-    const bodyRows = Array.from(tbody.querySelectorAll(':scope > tr'));
-    const rowIndex = bodyRows.indexOf(row as HTMLTableRowElement);
-    rowLine = tableStart + 2 + rowIndex;
-  }
-
-  return { line: rowLine, col: Array.from(row.children).indexOf(el) };
-}
-
-/**
- * A table row's cell texts as written in the source, trimmed: split on
- * unescaped pipes (an escaped `\|` stays in its cell), without the empty
- * edges a leading or trailing pipe leaves.
- *
- * @param line - The row's source line.
- * @returns Its cells.
- */
-function rowCells(line: string): string[] {
-  const cells = line.split(/(?<!\\)\|/);
-  const trimmed = line.trim();
-  const start = trimmed.startsWith('|') ? 1 : 0;
-  const end = trimmed.endsWith('|') ? cells.length - 1 : cells.length;
-  return cells.slice(start, end).map((cell) => cell.trim());
-}
-
 /**
  * The cell edit of a table cell: its row's source line and column, opened
  * with the cell's Markdown source, so saving keeps its formatting, links,
@@ -223,14 +181,6 @@ function cellEdit(el: Element, rawContent: string): BlockEdit | null {
       content: cellSource(el, rawContent) ?? '',
     },
   };
-}
-
-/** A table cell's source text, or `null` when unmapped or empty. */
-function cellSource(el: Element, rawContent: string): string | null {
-  const position = cellPosition(el);
-  if (!position) return null;
-  const line = rawContent.split(/\r?\n/)[position.line - 1];
-  return (line && rowCells(line)[position.col]) || null;
 }
 
 /**

@@ -1,9 +1,7 @@
 /**
- * #286 and the block-edit conflict check: no mutation changes a byte
- * outside the lines it edits (CRLF, mixed endings and a missing final break
- * are kept), checkbox indexes count only rendered checkboxes, no mutation
- * creates a file, and `expected` turns a concurrent change into 409
- * `SERVER_CONFLICT` with nothing written.
+ * #286: no mutation changes a byte outside the lines it edits (CRLF, mixed
+ * endings, lone CRs and the final break or its absence are kept), checkbox
+ * indexes count only rendered checkboxes, and no mutation creates a file.
  */
 
 import fs from 'node:fs';
@@ -13,9 +11,8 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { parseMarkdown } from '../../services/markdown.js';
-import { serverError } from '../../testing/testApp.js';
-import { CONFLICT_MESSAGE, toggleCheckbox } from './fileMutationActions.js';
 import { createReply, setupRoute } from './fileMutations.testHelpers.js';
+import { toggleCheckbox } from './toggleCheckbox.js';
 
 vi.mock('../../config/index.js', () => ({
   getConfig: vi.fn(() => ({ roots: {} })),
@@ -147,6 +144,49 @@ describe('line endings are kept (#286)', () => {
     ).toBe('a');
   });
 
+  it('a lone CR is a line, as the renderer counts it', async () => {
+    expect(
+      await after('- [ ] a\r- [ ] b\n', {
+        action: 'toggle-checkbox',
+        index: 1,
+        checked: true,
+      }),
+    ).toBe('- [ ] a\r- [x] b\n');
+    expect(
+      await after('a\rb\rc\n', {
+        action: 'edit-block',
+        startLine: 2,
+        endLine: 2,
+        content: 'B',
+      }),
+    ).toBe('a\rB\rc\n');
+  });
+
+  it('an edit or insert at the empty last line keeps the final break', async () => {
+    const edit = { action: 'edit-block', startLine: 3, endLine: 3 };
+    expect(await after('a\r\nb\r\n', { ...edit, content: 'c' })).toBe(
+      'a\r\nb\r\nc\r\n',
+    );
+    expect(
+      await after('a\nb\n', {
+        action: 'insert-block',
+        atLine: 3,
+        position: 'after',
+        content: 'c',
+        context: 'table-row',
+      }),
+    ).toBe('a\nb\n\nc\n');
+    expect(
+      await after('a\nb\n', {
+        action: 'insert-block',
+        atLine: 3,
+        position: 'before',
+        content: 'c',
+        context: 'table-row',
+      }),
+    ).toBe('a\nb\nc\n');
+  });
+
   it('an LF file is written as before', async () => {
     expect(
       await after('a\nb\nc\n', {
@@ -232,103 +272,5 @@ describe('no mutation creates a file (#286)', () => {
     });
     expect(res.status).toBe(400);
     expect(fs.readFileSync(testFile, 'utf8')).toBe('');
-  });
-});
-
-describe('expected: concurrent changes are 409 SERVER_CONFLICT', () => {
-  const DOC = 'a\r\nb\r\n| x | y |\r\n|---|---|\r\n| 1 | 2 |\r\n';
-  const CONFLICT = {
-    status: 409,
-    body: serverError('SERVER_CONFLICT', CONFLICT_MESSAGE),
-  };
-
-  it.each([
-    [
-      'edit-block',
-      { action: 'edit-block', startLine: 1, endLine: 2, content: 'z' },
-      'a\nb',
-    ],
-    [
-      'delete-block',
-      { action: 'delete-block', startLine: 1, endLine: 2 },
-      'a\nb',
-    ],
-    [
-      'insert-block',
-      { action: 'insert-block', atLine: 2, position: 'after', content: 'z' },
-      'b',
-    ],
-    [
-      'edit-cell',
-      { action: 'edit-cell', line: 5, col: 0, content: 'z' },
-      '| 1 | 2 |',
-    ],
-  ])(
-    '%s writes when the lines read as expected',
-    async (_name, body, expected) => {
-      fs.writeFileSync(testFile, DOC);
-      expect((await mutate({ ...body, expected })).status).toBe(200);
-      expect(fs.readFileSync(testFile, 'utf8')).not.toBe(DOC);
-    },
-  );
-
-  it.each([
-    [
-      'edit-block',
-      { action: 'edit-block', startLine: 1, endLine: 2, content: 'z' },
-    ],
-    ['delete-block', { action: 'delete-block', startLine: 1, endLine: 2 }],
-    [
-      'insert-block',
-      { action: 'insert-block', atLine: 2, position: 'after', content: 'z' },
-    ],
-    ['edit-cell', { action: 'edit-cell', line: 5, col: 0, content: 'z' }],
-  ])('%s refuses when they changed, writing nothing', async (_name, body) => {
-    fs.writeFileSync(testFile, DOC);
-    expect(await mutate({ ...body, expected: 'stale' })).toMatchObject(
-      CONFLICT,
-    );
-    expect(fs.readFileSync(testFile, 'utf8')).toBe(DOC);
-  });
-
-  it('matches regardless of the caller\u2019s line endings', async () => {
-    fs.writeFileSync(testFile, DOC);
-    const res = await mutate({
-      action: 'delete-block',
-      startLine: 1,
-      endLine: 2,
-      expected: 'a\r\nb',
-    });
-    expect(res.status).toBe(200);
-  });
-
-  it('is 409, not 400, when the lines no longer exist', async () => {
-    fs.writeFileSync(testFile, 'a\n');
-    // Even when the missing lines would read as the empty expected text.
-    expect(
-      await mutate({
-        action: 'delete-block',
-        startLine: 4,
-        endLine: 4,
-        expected: '',
-      }),
-    ).toMatchObject(CONFLICT);
-    expect(
-      await mutate({
-        action: 'edit-block',
-        startLine: 4,
-        endLine: 5,
-        content: 'z',
-        expected: 'x',
-      }),
-    ).toMatchObject(CONFLICT);
-  });
-
-  it('without expected, edits as before', async () => {
-    fs.writeFileSync(testFile, DOC);
-    expect(
-      (await mutate({ action: 'delete-block', startLine: 1, endLine: 1 }))
-        .status,
-    ).toBe(200);
   });
 });

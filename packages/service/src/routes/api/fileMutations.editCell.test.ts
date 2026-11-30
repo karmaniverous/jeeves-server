@@ -198,5 +198,28 @@ describe('fileMutationHandlers.fileMutate', () => {
       // Should not have added leading/trailing pipes
       expect(lines[2]).not.toMatch(/^\|/);
     });
+
+    it('edits a table inside a block quote by its data columns', async () => {
+      fs.writeFileSync(testFile, '> | A | B |\n> |---|---|\n> | 1 | 2 |\n');
+      const handler = await setupRoute();
+      const edit = async (line: number) => {
+        const reply = createReply();
+        await handler(
+          {
+            accessMode: 'insider',
+            params: { '*': 'any/test.md' },
+            body: { action: 'edit-cell', line, col: 0, content: 'z' },
+          },
+          reply,
+        );
+        return reply.statusCode;
+      };
+
+      expect(await edit(3)).toBe(200);
+      expect(fs.readFileSync(testFile, 'utf8')).toBe(
+        '> | A | B |\n> |---|---|\n> | z | 2 |\n',
+      );
+      expect(await edit(2)).toBe(400);
+    });
   });
 });
