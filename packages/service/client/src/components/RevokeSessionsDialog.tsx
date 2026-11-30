@@ -23,7 +23,8 @@ import { errorMessage } from '@/lib/serverErrors';
 
 interface RevokeSessionsDialogProps {
   open: boolean;
-  onOpenChange: (open: boolean) => void;
+  /** Called when the dialog closes (cancelled or done). */
+  onClose: () => void;
   /** The instance's host name (the browser's, by default). */
   host?: string;
 }
@@ -35,7 +36,7 @@ const TARGETS: { value: RevokeTarget; label: string }[] = [
 
 export function RevokeSessionsDialog({
   open,
-  onOpenChange,
+  onClose,
   host = window.location.hostname,
 }: RevokeSessionsDialogProps) {
   const { isAdmin } = useAuthStatus();
@@ -45,13 +46,11 @@ export function RevokeSessionsDialog({
   const [error, setError] = useState<string | null>(null);
 
   // Every opening starts from the default.
-  const change = (next: boolean) => {
-    if (!next) {
-      setTarget('self');
-      setTyped('');
-      setError(null);
-    }
-    onOpenChange(next);
+  const close = () => {
+    setTarget('self');
+    setTyped('');
+    setError(null);
+    onClose();
   };
 
   const confirm = async () => {
@@ -61,7 +60,7 @@ export function RevokeSessionsDialog({
       await server.revokeSessions(
         target === 'all' ? { target, confirmHost: typed } : { target },
       );
-      change(false);
+      close();
     } catch (err) {
       setError(errorMessage(err, 'Revoking sessions failed.'));
     } finally {
@@ -70,7 +69,7 @@ export function RevokeSessionsDialog({
   };
 
   return (
-    <AlertDialog open={open} onOpenChange={change}>
+    <AlertDialog open={open} onOpenChange={close}>
       <AlertDialogContent>
         <AlertDialogTitle>Revoke all sessions?</AlertDialogTitle>
         {isAdmin && (

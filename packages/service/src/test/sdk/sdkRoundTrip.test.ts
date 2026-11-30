@@ -286,8 +286,7 @@ describe('SDK round trip: insider entries', () => {
     await expect(
       session.revokeSessions({ target: 'self' }),
     ).resolves.toMatchObject({ target: 'self' });
-    // The entry declares only the session cookie, so a key client sends no
-    // credential (a key sent anyway is 403, revokeSessions.test.ts).
+    // Session-only: a key client sends no credential at all.
     await expect(
       failure(admin.revokeSessions({ target: 'self' })),
     ).resolves.toMatchObject({ status: 401, code: 'SERVER_UNAUTHORIZED' });

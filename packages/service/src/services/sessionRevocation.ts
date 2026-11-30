@@ -60,7 +60,7 @@ export function revocationChange(
       return;
     }
 
-    const auth = (raw.auth ?? {}) as Record<string, unknown>;
+    const auth = raw.auth as Record<string, unknown> | undefined;
     raw.auth = { ...auth, sessionsValidFrom: revokedAt };
     Object.keys(insiders).forEach(rotate);
   };

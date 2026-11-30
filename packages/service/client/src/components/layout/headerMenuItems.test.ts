@@ -30,7 +30,13 @@ describe('headerMenuItems', () => {
       ],
     );
     // The key submenu is a nested dropdown too (Decision 36).
-    expect(typeof items[2].node).toBe('function');
+    const dismiss = vi.fn();
+    const keyMenu = items[2].node as (d: () => void) => { props: unknown };
+    expect(keyMenu(dismiss).props).toEqual({
+      variant: 'menuItem',
+      keyAge: undefined,
+      onSelect: dismiss,
+    });
     expect(items[2].hasNestedDropdown).toBe(true);
   });
 

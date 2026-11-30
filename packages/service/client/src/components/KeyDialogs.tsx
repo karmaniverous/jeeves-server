@@ -20,8 +20,9 @@ export function KeyDialogsProvider({ children }: { children: ReactNode }) {
     }),
     [],
   );
-  const openChange = (dialog: KeyDialog) => (open: boolean) => {
-    setOpenDialog(open ? dialog : null);
+  // The dialogs are opened only through `open`; they report only closing.
+  const close = () => {
+    setOpenDialog(null);
   };
 
   return (
@@ -29,7 +30,7 @@ export function KeyDialogsProvider({ children }: { children: ReactNode }) {
       {children}
       <ConfirmDialog
         open={openDialog === 'rotateShareKey'}
-        onOpenChange={openChange('rotateShareKey')}
+        onOpenChange={close}
         title="Rotate share key?"
         description={ROTATE_SHARE_KEY_DESCRIPTION}
         confirmLabel="Rotate share key"
@@ -37,7 +38,7 @@ export function KeyDialogsProvider({ children }: { children: ReactNode }) {
       />
       <RevokeSessionsDialog
         open={openDialog === 'revokeSessions'}
-        onOpenChange={openChange('revokeSessions')}
+        onClose={close}
       />
     </KeyDialogsContext.Provider>
   );
