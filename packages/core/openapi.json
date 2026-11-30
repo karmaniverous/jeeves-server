@@ -3565,7 +3565,7 @@
     "/api/oauth/token": {
       "get": {
         "operationId": "oauthToken",
-        "description": "Get a valid access token for a provider/account, refreshing it when expired.",
+        "description": "Get a valid access token for a provider/account, refreshing it when expired (or when refresh=true), with the provider's extra token fields.",
         "security": [
           {
             "query_k": []
@@ -3595,6 +3595,19 @@
             },
             "required": true,
             "description": "Account name."
+          },
+          {
+            "in": "query",
+            "name": "refresh",
+            "schema": {
+              "description": "true (or 1) to refresh now, expired or not, e.g. after the provider answered 401; needs a stored refresh token",
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            },
+            "description": "true (or 1) to refresh now, expired or not, e.g. after the provider answered 401; needs a stored refresh token"
           }
         ],
         "responses": {
@@ -3616,6 +3629,14 @@
                         "number",
                         "null"
                       ]
+                    },
+                    "extra": {
+                      "description": "The provider's other token-response fields (e.g. Salesforce instance_url), when it sent any",
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
                     }
                   },
                   "required": [

@@ -23,6 +23,12 @@ The only replies that change for a request that worked in 3.16.1 are listed belo
 - **`fileMutate insert-block missing file`**: `insert-block` on a missing file is 404 `SERVER_NOT_FOUND` and creates nothing; 3.16.1 answered 500 (#286).
 - New, optional: `expected`, the text of the lines an `edit-block`, `delete-block`, `insert-block` (`atLine`) or `edit-cell` (`line`) addresses, as the caller last read them. When the file no longer reads so, the edit answers 409 `SERVER_CONFLICT` and writes nothing. The web UI sends it, so an edit made on a page that has gone stale asks for a reload instead of overwriting someone else's change. The web cell editor now opens with the cell's Markdown source, so saving keeps its formatting.
 
+### OAuth credentials (#275)
+
+- A provider in `oauth.providers` may set `defaultExpiresIn` (seconds): a token sent without `expires_in` (Salesforce) then expires that long after it was obtained and `GET /api/oauth/token` refreshes it. Without it such a token never expires, as before.
+- `GET /api/oauth/token?refresh=true` refreshes now, expired or not (the `oauth_token` tool's `refresh: true`); without a stored refresh token, or when the provider refuses, it answers the usual 401 `SERVER_OAUTH_REFRESH_FAILED`.
+- The provider's other token-response fields are stored in the credential file as `extra`, merged on each refresh, and returned as `extra` (never `id_token`). Credential files written before 3.17 have none; their replies are unchanged.
+
 ### Events and the watcher
 
 - The event log is appended to (one line per event) and purged of old entries at most hourly, instead of being rewritten on every event (#294). The queue processor refuses a queued entry whose `body` is an array, as `POST /event` does.

@@ -27,7 +27,7 @@ Operate and interact with a jeeves-server 3.16 deployment through the plugin's t
 | `server_file_mutate` | `.md` edits: `edit-block`, `delete-block`, `insert-block`, `edit-cell`, `toggle-checkbox` (insider). Pass `expected` (the addressed lines as you read them) to get 409 `SERVER_CONFLICT` instead of overwriting a file that changed; line endings are kept |
 | `server_auth_status` | Who the server thinks is calling (sent without a key) |
 | `server_event_status` | Event schemas and recent event log entries (`limit`, default 20) |
-| `oauth_authorize` / `oauth_status` / `oauth_token` | OAuth2 credentials: start authorization, check, get a (refreshed) access token |
+| `oauth_authorize` / `oauth_status` / `oauth_token` | OAuth2 credentials: start authorization, check, get a (refreshed) access token. `oauth_token` `refresh: true` forces a refresh (after the provider answered 401); its `extra` holds the provider's other token fields (Salesforce `instance_url`) |
 
 No tool returns a URL carrying the plugin key. `server_rotate_key` no longer exists (machine keys can't rotate). URLs are rewritten to the server's `publicUrl` (read from `{configRoot}/jeeves-server/config.json` or `JEEVES_SERVER_PUBLIC_URL`; it is not a plugin setting).
 

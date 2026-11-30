@@ -20,24 +20,92 @@ export interface CredentialFile {
   tokenUrl: string;
   clientId: string;
   clientSecret: string;
+  /**
+   * The token response's other fields (Salesforce `instance_url`, `id`,
+   * ...), merged on every refresh (#275). Absent in older files.
+   */
+  extra?: Record<string, unknown>;
 }
 
-/** True when the credential has an expiry and it has passed. */
-export function isExpired(cred: CredentialFile): boolean {
-  if (cred.expires_in === undefined) return false;
+/** Token-response fields the credential keeps by name, not in `extra`. */
+const NAMED_FIELDS = new Set([
+  'access_token',
+  'refresh_token',
+  'token_type',
+  'expires_in',
+  'scope',
+]);
+
+/** `extra` fields never returned to callers. */
+const PRIVATE_EXTRA = new Set(['id_token']);
+
+/**
+ * A token response's fields other than the named ones.
+ *
+ * @param tokenData - The token response.
+ * @returns Its other fields, or undefined when there are none.
+ */
+export function extraFields(
+  tokenData: Record<string, unknown>,
+): Record<string, unknown> | undefined {
+  const extra = Object.fromEntries(
+    Object.entries(tokenData).filter(([key]) => !NAMED_FIELDS.has(key)),
+  );
+  return Object.keys(extra).length ? extra : undefined;
+}
+
+/**
+ * The `extra` fields a caller may see (never `id_token`), or undefined when
+ * there are none.
+ */
+export function publicExtra(
+  cred: CredentialFile,
+): Record<string, unknown> | undefined {
+  if (!cred.extra) return undefined;
+  const shown = Object.fromEntries(
+    Object.entries(cred.extra).filter(([key]) => !PRIVATE_EXTRA.has(key)),
+  );
+  return Object.keys(shown).length ? shown : undefined;
+}
+
+/**
+ * The credential's lifetime in seconds: its `expires_in`, else the
+ * provider's `defaultExpiresIn`, else none (never expires).
+ */
+function lifetimeOf(
+  cred: CredentialFile,
+  defaultExpiresIn: number | undefined,
+): number | undefined {
+  return cred.expires_in ?? defaultExpiresIn;
+}
+
+/**
+ * True when the credential has a lifetime (its own, or the provider's
+ * `defaultExpiresIn`) and it has passed.
+ */
+export function isExpired(
+  cred: CredentialFile,
+  defaultExpiresIn?: number,
+): boolean {
+  const lifetime = lifetimeOf(cred, defaultExpiresIn);
+  if (lifetime === undefined) return false;
   const obtainedMs = new Date(cred.obtained_at).getTime();
-  return Date.now() > obtainedMs + cred.expires_in * 1000;
+  return Date.now() > obtainedMs + lifetime * 1000;
 }
 
 /**
  * Whole seconds until the credential expires (never negative), or null when
  * it has no expiry.
  */
-export function remainingSeconds(cred: CredentialFile): number | null {
-  if (cred.expires_in === undefined) return null;
+export function remainingSeconds(
+  cred: CredentialFile,
+  defaultExpiresIn?: number,
+): number | null {
+  const lifetime = lifetimeOf(cred, defaultExpiresIn);
+  if (lifetime === undefined) return null;
   const obtainedMs = new Date(cred.obtained_at).getTime();
   const remaining = Math.floor(
-    (obtainedMs + cred.expires_in * 1000 - Date.now()) / 1000,
+    (obtainedMs + lifetime * 1000 - Date.now()) / 1000,
   );
   return Math.max(0, remaining);
 }
@@ -72,7 +140,8 @@ export async function writeCredential(
 /**
  * Exchange `refreshToken` at the credential's token URL. Returns the
  * updated credential (not yet written), keeping the stored refresh token,
- * expiry and scope when the response omits them, or null when the token
+ * expiry and scope when the response omits them and merging its other
+ * fields into `extra` (#275), or null when the token
  * endpoint refuses. Throws on network or parse failures.
  */
 export async function refreshCredential(
@@ -108,5 +177,7 @@ export async function refreshCredential(
   if (tokenData.scope !== undefined) {
     updated.scope = tokenData.scope as string;
   }
+  const extra = extraFields(tokenData);
+  if (extra) updated.extra = { ...cred.extra, ...extra };
   return updated;
 }

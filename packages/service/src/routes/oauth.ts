@@ -11,6 +11,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { escapeHtml } from '../auth/pageShell.js';
 import { getConfig } from '../config/index.js';
 import { DEFAULT_BRANDING } from '../config/schema.js';
+import { extraFields } from '../services/oauthCredentialStore.js';
 import { consumePending, credentialPath } from '../services/oauthState.js';
 
 /**
@@ -134,6 +135,9 @@ export const oauthRoute: FastifyPluginAsync = (fastify) => {
       if (tokenData.scope !== undefined) {
         credential.scope = tokenData.scope;
       }
+      // The provider's other fields (Salesforce instance_url, #275).
+      const extra = extraFields(tokenData);
+      if (extra) credential.extra = extra;
 
       // Create credential directory if needed
       const credDir = config.oauth.credentialDir;

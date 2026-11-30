@@ -107,11 +107,24 @@ export function createOAuthTools(context: ToolContext): ToolDescriptor[] {
     {
       name: 'oauth_token',
       description:
-        'Retrieve a valid access token for a provider/account. Automatically refreshes expired tokens when possible.',
-      parameters: CREDENTIAL_PARAMETERS,
+        "Retrieve a valid access token for a provider/account. Automatically refreshes expired tokens when possible; pass refresh: true to refresh now (e.g. after the provider answered 401). The result's extra holds the provider's other token fields (e.g. Salesforce instance_url).",
+      parameters: {
+        ...CREDENTIAL_PARAMETERS,
+        properties: {
+          ...CREDENTIAL_PROPERTIES,
+          refresh: {
+            type: 'boolean',
+            description:
+              'Refresh the token now, expired or not (needs a stored refresh token)',
+          },
+        },
+      },
       execute: (_id, params) =>
         runServerCall(context, (client) =>
-          client.oauthToken(credentialOf(params)),
+          client.oauthToken({
+            ...credentialOf(params),
+            ...(params.refresh === true ? { refresh: 'true' as const } : {}),
+          }),
         ),
     },
   ];

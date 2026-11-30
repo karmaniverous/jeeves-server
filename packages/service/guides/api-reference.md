@@ -776,7 +776,7 @@ Check whether valid OAuth2 credentials exist for a provider/account.
 
 `GET /api/oauth/token`
 
-Get a valid access token for a provider/account, refreshing it when expired.
+Get a valid access token for a provider/account, refreshing it when expired (or when refresh=true), with the provider's extra token fields.
 
 **Access:** `insider`: an identity (session or insider/machine key); every path the request addresses must be in its scopes; never a machine key with scopes.
 
@@ -786,6 +786,7 @@ Get a valid access token for a provider/account, refreshing it when expired.
 | --- | --- | --- | --- |
 | `provider` | query | `string` | Provider name. |
 | `account` | query | `string` | Account name. |
+| `refresh` | query | `"1" \| "true"` (optional) | true (or 1) to refresh now, expired or not, e.g. after the provider answered 401; needs a stored refresh token |
 
 **Response** (JSON):
 
@@ -794,6 +795,7 @@ Get a valid access token for a provider/account, refreshing it when expired.
 | `access_token` | `string` |  |
 | `token_type` | `string` |  |
 | `expires_in_seconds` | `number \| null` |  |
+| `extra` | `object` (optional) | The provider's other token-response fields (e.g. Salesforce instance_url), when it sent any |
 
 ### runnerListJobs
 

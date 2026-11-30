@@ -83,6 +83,8 @@ export interface RuntimeConfig {
         tokenUrl: string;
         pkce: boolean;
         defaultScopes: string[];
+        /** Lifetime (s) of a token sent without `expires_in` (#275). */
+        defaultExpiresIn?: number;
       }
     >;
   } | null;

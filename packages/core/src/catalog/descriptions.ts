@@ -67,7 +67,7 @@ export const ENTRY_DESCRIPTIONS = {
   oauthStatus:
     'Check whether valid OAuth2 credentials exist for a provider/account.',
   oauthToken:
-    'Get a valid access token for a provider/account, refreshing it when expired.',
+    "Get a valid access token for a provider/account, refreshing it when expired (or when refresh=true), with the provider's extra token fields.",
   runnerListJobs: 'List the jeeves-runner jobs (runner GET /jobs).',
   runnerGetJob: 'One jeeves-runner job (runner GET /jobs/:id).',
   runnerListRuns:

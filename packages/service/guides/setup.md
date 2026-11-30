@@ -563,6 +563,6 @@ jeeves:
 | `eventQueue` | string | `{installDir}/logs/event-queue.jsonl` | Absolute path to the durable event queue file. Cursor file is `eventQueue + '.cursor'`. |
 | `eventQueueConcurrency` | number | `3` | Maximum concurrent event queue entries per batch. |
 | `outsiderPolicy` | scopes | — | Global outsider sharing constraints |
-| `oauth` | object | — | OAuth2 credential management (credential directory and named providers) |
+| `oauth` | object | — | OAuth2 credential management (credential directory and named providers). A provider may set `defaultExpiresIn` (seconds): the lifetime of a token whose response has no `expires_in` (Salesforce), so it is refreshed in time |
 | `go` | object | — | Shortlink redirects (`GET /go/:slug` → target URL) |
 | `mermaidCliPath` | string | — | **Deprecated.** Mermaid is bundled; the property is ignored, and the server logs a warning at start-up. |
