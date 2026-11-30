@@ -7,9 +7,9 @@
 import { getConfig } from '../config/index.js';
 import type { QueueEntry } from '../config/types.js';
 import { withFileLock } from '../util/fileMutex.js';
-import { appendLogEntry } from './eventLog.js';
 import { nowIso } from '../util/formatters.js';
 import { appendJsonlLine } from '../util/jsonl.js';
+import { appendLogEntry } from './eventLog.js';
 
 /**
  * Log an operation or incident entry (export errors, key rotations, queue
