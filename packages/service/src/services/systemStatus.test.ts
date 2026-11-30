@@ -23,8 +23,8 @@ vi.mock('@karmaniverous/jeeves', async (importOriginal) => ({
   },
 }));
 
-const { checkSystem, DEFAULT_OPENCLAW_URL, PROBE_TIMEOUT_MS } =
-  await import('./systemStatus.js');
+const { checkSystem, DEFAULT_OPENCLAW_URL } = await import('./systemStatus.js');
+const { PROBE_TIMEOUT_MS } = await import('./serviceProbe.js');
 const { packageVersion } = await import('../util/packageVersion.js');
 
 type Answer = { status: number; body: unknown } | 'unreachable';
