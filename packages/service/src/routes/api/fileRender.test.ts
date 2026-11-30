@@ -36,13 +36,16 @@ vi.mock('../../services/embeddedDiagrams.js', () => ({
 }));
 
 const rewriteLinksForDeepShare = vi.fn();
-const rewriteSimpleImageAuth = vi.fn();
 vi.mock('../../services/deepShareLinks.js', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   rewriteLinksForDeepShare: (...a: unknown[]): unknown =>
     rewriteLinksForDeepShare(...a),
-  rewriteSimpleImageAuth: (...a: unknown[]): unknown =>
-    rewriteSimpleImageAuth(...a),
+}));
+
+const rewriteLinksForPathShare = vi.fn();
+vi.mock('../../services/pathShareLinks.js', () => ({
+  rewriteLinksForPathShare: (...a: unknown[]): unknown =>
+    rewriteLinksForPathShare(...a),
 }));
 
 const { renderMarkdownContent } = await import('./fileRender.js');
@@ -53,7 +56,7 @@ describe('renderMarkdownContent', () => {
     vi.clearAllMocks();
     renderEmbeddedDiagrams.mockResolvedValue('<rendered/>');
     rewriteLinksForDeepShare.mockReturnValue('<deep/>');
-    rewriteSimpleImageAuth.mockReturnValue('<simple/>');
+    rewriteLinksForPathShare.mockReturnValue('<simple/>');
   });
 
   const request = (r: Partial<FastifyRequest> & { query?: object }) =>
@@ -72,7 +75,7 @@ describe('renderMarkdownContent', () => {
     expect(registerDiagramHashes).toHaveBeenCalledWith('/fs/j/doc/a.md', [
       HASH,
     ]);
-    expect(rewriteSimpleImageAuth).not.toHaveBeenCalled();
+    expect(rewriteLinksForPathShare).not.toHaveBeenCalled();
     expect(rewriteLinksForDeepShare).not.toHaveBeenCalled();
   });
 
@@ -107,15 +110,41 @@ describe('renderMarkdownContent', () => {
     expect(out.html).toBe('<rendered/>');
   });
 
-  it('rewrites image auth for simple outsider links', async () => {
+  it('rewrites links and images for a plain share with its own credential (#299)', async () => {
     const out = await renderMarkdownContent(
+      'hi',
+      request({
+        authSeed: 'seed',
+        authMatchedPath: '/j',
+        query: { key: 'K', exp: '9' },
+      }),
+      '/fs/a.md',
+      'j/a.md',
+      false,
+    );
+    expect(out.html).toBe('<simple/>');
+    expect(rewriteLinksForPathShare).toHaveBeenCalledWith(expect.any(String), {
+      seed: 'seed',
+      currentPath: '/j/a.md',
+      sharedPath: '/j',
+      credential: 'k=K&exp=9',
+    });
+  });
+
+  it('rewrites only images for an outsider without a URL key', async () => {
+    await renderMarkdownContent(
       'hi',
       request({ authSeed: 'seed' }),
       '/fs/a.md',
       'j/a.md',
       false,
     );
-    expect(out.html).toBe('<simple/>');
+    expect(rewriteLinksForPathShare).toHaveBeenCalledWith(expect.any(String), {
+      seed: 'seed',
+      currentPath: '/j/a.md',
+      sharedPath: '/j/a.md',
+      credential: undefined,
+    });
   });
 
   it('rewrites links for deep outsider shares', async () => {

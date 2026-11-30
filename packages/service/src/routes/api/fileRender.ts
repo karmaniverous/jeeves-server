@@ -8,19 +8,19 @@
 
 import path from 'node:path';
 
+import { getUrlKey } from '@karmaniverous/jeeves-server-core';
 import type { FastifyRequest } from 'fastify';
 
 import { getConfig } from '../../config/index.js';
 import { isDirectoryUrlPath } from '../../services/contentPath.js';
-import {
-  rewriteLinksForDeepShare,
-  rewriteSimpleImageAuth,
-} from '../../services/deepShareLinks.js';
+import { rewriteLinksForDeepShare } from '../../services/deepShareLinks.js';
 import { toDeepShareContext } from '../../services/deepShareStack.js';
 import { renderEmbeddedDiagrams } from '../../services/embeddedDiagrams.js';
 import { registerDiagramHashes } from '../../services/exportCache.js';
 import { parseMarkdown } from '../../services/markdown.js';
+import { rewriteLinksForPathShare } from '../../services/pathShareLinks.js';
 import { getRoots } from '../../util/platform.js';
+import { pathKeyQuery } from '../../util/shareQuery.js';
 
 /** Rendered Markdown: HTML plus heading outline. */
 export interface RenderedMarkdown {
@@ -83,7 +83,16 @@ export async function renderMarkdownContent(
         isDirectoryUrlPath,
       );
     } else {
-      html = rewriteSimpleImageAuth(html, seed);
+      // A plain share's key covers its path and everything under it (#299).
+      const query = request.query as Record<string, unknown>;
+      const key = getUrlKey(query);
+      const exp = typeof query.exp === 'string' ? query.exp : undefined;
+      html = rewriteLinksForPathShare(html, {
+        seed,
+        currentPath: `/${reqPath}`,
+        sharedPath: request.authMatchedPath ?? `/${reqPath}`,
+        credential: key && pathKeyQuery(key, exp),
+      });
     }
   }
 

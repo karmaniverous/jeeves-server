@@ -110,7 +110,7 @@ An outsider is someone viewing a **specific file or directory** via a share link
 
 - View the shared file (rendered Markdown, code, images, etc.)
 - Download the file (raw, PDF, or DOCX)
-- Navigate within a shared directory (if a directory link was shared)
+- Navigate within a shared directory (if a directory link was shared): breadcrumbs, directory entries and links inside rendered documents to files under the shared directory keep the share link's key (and expiry), so they open and still work when copied
 
 ### What outsiders cannot do
 
