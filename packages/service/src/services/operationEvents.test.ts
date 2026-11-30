@@ -1,0 +1,108 @@
+/**
+ * The operation and key event kinds (T7; next-api.md, Event log): each kind
+ * is written with its fields and the actor; an event that doesn't match its
+ * kind is refused and nothing is written.
+ */
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const appendEvent = vi.hoisted(() => vi.fn());
+vi.mock('./eventQueue.js', () => ({ appendEvent }));
+
+const { logOperationEvent } = await import('./operationEvents.js');
+
+type Event = Parameters<typeof logOperationEvent>[0];
+
+beforeEach(() => {
+  appendEvent.mockClear();
+});
+
+const actor = 'ann@example.com';
+
+const valid: Event[] = [
+  { kind: 'insider_key_rotated', email: actor, at: '2026-11-30T10:00:00Z' },
+  { kind: 'mcp_key_created', actor },
+  { kind: 'mcp_key_rotated', actor },
+  { kind: 'insider_sessions_revoked', actor, target: 'self' },
+  { kind: 'insider_sessions_revoked', actor, target: 'all' },
+  {
+    kind: 'download_link_issued',
+    actor,
+    path: '/j/a.pdf',
+    exp: '1767225600000',
+  },
+  { kind: 'path_created', actor: 'machine', paths: ['/j/new'], entries: 1 },
+  { kind: 'path_copied', actor, paths: ['/j/a', '/j/b/a'], entries: 3 },
+  {
+    kind: 'path_deleted',
+    actor,
+    paths: ['/j/a'],
+    entries: 3,
+    userConfirmed: true,
+  },
+  {
+    kind: 'path_moved',
+    actor,
+    paths: ['/j/a', '/d/a'],
+    entries: 1,
+    userConfirmed: false,
+  },
+  {
+    kind: 'path_renamed',
+    actor,
+    paths: ['/j/a', '/j/b'],
+    entries: 1,
+    userConfirmed: true,
+  },
+];
+
+describe('logOperationEvent', () => {
+  it.each(valid)('writes $kind as given', (event) => {
+    logOperationEvent(event);
+    expect(appendEvent).toHaveBeenCalledExactlyOnceWith(event);
+  });
+
+  it('logs every kind of the spec', () => {
+    expect(new Set(valid.map((e) => e.kind))).toEqual(
+      new Set([
+        'insider_key_rotated',
+        'mcp_key_created',
+        'mcp_key_rotated',
+        'insider_sessions_revoked',
+        'download_link_issued',
+        'path_created',
+        'path_deleted',
+        'path_copied',
+        'path_moved',
+        'path_renamed',
+      ]),
+    );
+  });
+
+  it.each([
+    ['an unknown kind', { kind: 'path_exploded', actor }],
+    ['no actor', { kind: 'mcp_key_created', actor: '' }],
+    [
+      'a destructive event without userConfirmed',
+      { kind: 'path_deleted', actor, paths: ['/j/a'], entries: 1 },
+    ],
+    [
+      'a path event without paths',
+      { kind: 'path_created', actor, paths: [], entries: 1 },
+    ],
+    [
+      'a revoke for someone else',
+      { kind: 'insider_sessions_revoked', actor, target: 'bob' },
+    ],
+    ['an extra field', { kind: 'mcp_key_rotated', actor, seed: 'secret' }],
+    [
+      'a negative count',
+      { kind: 'path_copied', actor, paths: ['/a', '/b'], entries: -1 },
+    ],
+  ])('refuses %s and writes nothing', (_name, event) => {
+    expect(() => {
+      logOperationEvent(event as Event);
+    }).toThrow();
+    expect(appendEvent).not.toHaveBeenCalled();
+  });
+});
