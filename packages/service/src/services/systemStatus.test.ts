@@ -87,14 +87,10 @@ describe('checkSystem', () => {
 
   it('gives each probe its own abort signal for the budget', async () => {
     const timeout = vi.spyOn(AbortSignal, 'timeout');
-    try {
-      await checkSystem(fetchFor(ALL_UP));
-      expect(timeout.mock.calls).toEqual(
-        Array.from({ length: 4 }, () => [PROBE_TIMEOUT_MS]),
-      );
-    } finally {
-      timeout.mockRestore();
-    }
+    await checkSystem(fetchFor(ALL_UP));
+    const calls = [...timeout.mock.calls];
+    timeout.mockRestore();
+    expect(calls).toEqual([0, 1, 2, 3].map(() => [PROBE_TIMEOUT_MS]));
   });
 
   it('a service core cannot resolve is down alone, not the whole check', async () => {
@@ -107,12 +103,10 @@ describe('checkSystem', () => {
     });
     expect(status.watcher.state).toBe('up');
     expect(status.meta.state).toBe('up');
-  });
-
-  it('names an unparsable URL as it is when unreachable', async () => {
+    // An unparsable URL is named as configured.
     urls.openclaw = 'not a url';
-    const status = await byName(ALL_UP);
-    expect(status.openclaw.problems).toEqual(['Not reachable at not a url']);
+    const gw = await byName(ALL_UP);
+    expect(gw.openclaw.problems).toEqual(['Not reachable at not a url']);
   });
 
   it('shows failing indexing as a degraded watcher, with since when', async () => {

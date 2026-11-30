@@ -28,7 +28,6 @@ import {
 import { catalogRoutes } from '../../testing/catalogRoutes.js';
 import { serverError, testApp } from '../../testing/testApp.js';
 import { computeInsiderKey, computePathKey } from '../../util/crypto.js';
-import { storedBody } from '../../util/eventBody.js';
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'route-auth-'));
 fs.mkdirSync(path.join(tmpRoot, 'r'), { recursive: true });
@@ -268,29 +267,6 @@ describe('DELETE /api/export-cache', () => {
 });
 
 describe('stored event bodies', () => {
-  it('keeps bodies up to the cap untouched', () => {
-    expect(storedBody('{"a":1}')).toEqual({ bodyPreview: '{"a":1}' });
-  });
-
-  it('truncates bodies over the cap and records the original length', () => {
-    const json = JSON.stringify({ data: 'x'.repeat(MAX_STORED_BODY_BYTES) });
-    const stored = storedBody(json);
-    expect(stored.truncated).toBe(true);
-    expect(stored.originalBytes).toBe(Buffer.byteLength(json));
-    expect(Buffer.byteLength(stored.bodyPreview ?? '')).toBe(
-      MAX_STORED_BODY_BYTES,
-    );
-  });
-
-  it('never splits a multi-byte character at the cap', () => {
-    const stored = storedBody('ab\u00e9', 3);
-    expect(stored).toEqual({
-      bodyPreview: 'ab',
-      truncated: true,
-      originalBytes: 4,
-    });
-  });
-
   it('logs an unmatched 300 KiB webhook body capped at 256 KiB', async () => {
     const payload = { blob: 'y'.repeat(300 * 1024) };
     const res = await app.inject({

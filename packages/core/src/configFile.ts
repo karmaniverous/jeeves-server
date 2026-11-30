@@ -12,8 +12,8 @@ import { z } from 'zod';
 import {
   DEPRECATED_CONFIG_PROPS,
   DEPRECATED_CONFIG_REASONS,
-  jeevesConfigSchema,
-} from './schema.js';
+} from './configDeprecated.js';
+import { jeevesConfigSchema } from './schema.js';
 
 /** A deprecated property found in a config file, with its reason. */
 export type DeprecatedConfigHandler = (key: string, reason: string) => void;
