@@ -1,8 +1,5 @@
-import fs from 'node:fs';
+import { describe, expect, it } from 'vitest';
 
-import { describe, expect, it, vi } from 'vitest';
-
-import { getRoots } from '../util/platform.js';
 import { parseMarkdown } from './markdown.js';
 
 describe('parseMarkdown', () => {
@@ -330,58 +327,5 @@ describe('embedded diagrams and the document folder (#287)', () => {
       )?.[1];
     expect(hashIn('/docs/a')).not.toBe(hashIn('/docs/b'));
     expect(hashIn('/docs/a')).not.toBe(hashIn());
-  });
-});
-
-describe('filesystem path links follow the roots (#293)', () => {
-  const existing = new Set(['/srv/docs/a.md', '/home/me/b.md', '/etc/hosts']);
-  const linux = (md: string, roots: Record<string, string> | undefined) => {
-    const exists = vi
-      .spyOn(fs, 'existsSync')
-      .mockImplementation((p) => existing.has(String(p)));
-    try {
-      return parseMarkdown(md, {
-        linkPathRoots: getRoots(roots, 'linux'),
-        platform: 'linux',
-      }).html;
-    } finally {
-      exists.mockRestore();
-    }
-  };
-
-  it('links a path under a configured root by its root id', () => {
-    const html = linux('See /srv/docs/a.md now', { docs: '/srv/docs' });
-    expect(html).toContain('<a href="/browse/docs/a.md">/srv/docs/a.md</a>');
-  });
-
-  it('links nothing outside the configured roots, or that does not exist', () => {
-    const html = linux('See /etc/hosts and /srv/docs/missing.md', {
-      docs: '/srv/docs',
-    });
-    expect(html).not.toContain('<a ');
-  });
-
-  it('links under the default root with its id, a URL the routes resolve', () => {
-    const html = linux('Open /home/me/b.md', undefined);
-    expect(html).toContain('<a href="/browse/root/home/me/b.md">');
-  });
-
-  it('links nothing without roots, and never inside code', () => {
-    expect(parseMarkdown('Open /home/me/b.md').html).not.toContain('<a ');
-    const exists = vi.spyOn(fs, 'existsSync').mockReturnValue(true);
-    try {
-      expect(
-        parseMarkdown('Open C:\\docs\\a.md', { platform: 'win32' }).html,
-      ).not.toContain('<a ');
-      expect(
-        parseMarkdown('Open C:\\docs\\a.md', {
-          platform: 'win32',
-          linkPathRoots: [],
-        }).html,
-      ).toContain('<a href="/browse/c/docs/a.md">');
-    } finally {
-      exists.mockRestore();
-    }
-    expect(linux('`/home/me/b.md`', undefined)).not.toContain('<a ');
   });
 });

@@ -2,73 +2,22 @@
  * Markdown rendering with TOC generation, Windows path linking, and syntax highlighting
  */
 
-import fs from 'node:fs';
-
 import * as cheerio from 'cheerio';
 import MarkdownIt, { type MarkdownIt as MarkdownItInstance } from 'markdown-it';
 import anchor from 'markdown-it-anchor';
 import taskLists from 'markdown-it-task-lists';
 
-import { type RootEntry, rootUrlOf } from '../util/platform.js';
+import type { RootEntry } from '../util/platform.js';
 import { registerDiagram } from './embeddedDiagrams.js';
 import { parseFrontMatter } from './frontMatter.js';
 import { frontMatterBlock } from './frontMatterBlock.js';
+import { pathLinks } from './pathLinks.js';
 import { TASK_CHECKBOX_CLASS } from './taskList.js';
 
 interface Heading {
   level: number;
   text: string;
   slug: string;
-}
-
-/**
- * Resolve a filesystem path for linking (skip non-existent and templated paths)
- */
-function resolvePathForLink(fsPath: string): string | null {
-  // Skip templated paths
-  if (fsPath.includes('{') || fsPath.includes('}')) return null;
-
-  if (!fs.existsSync(fsPath)) return null;
-
-  return fsPath;
-}
-
-/**
- * Convert platform-native filesystem paths in markdown text to clickable
- * browse links: only paths that exist under one of the roots, mapped to
- * URLs as the routes map them (#293).
- * Windows: C:\\foo\\bar → [C:\\foo\\bar](/browse/c/foo/bar)
- * Linux: /srv/docs/a.md → [/srv/docs/a.md](/browse/docs/a.md) (root `docs` at `/srv/docs`)
- */
-function linkifyFilesystemPaths(
-  markdown: string,
-  roots: RootEntry[],
-  platform: NodeJS.Platform,
-): string {
-  // Platform-specific path regex
-  const pathRegex =
-    platform === 'win32'
-      ? /([A-Z]):\\(?:[^\s"'`<>\\]+\\)*[^\s"'`<>\\]+/g
-      : /(?<=\s|^)(\/[^\s"'`<>]+)/gm;
-
-  const linkifyPath = (fsPath: string): string => {
-    const resolved = resolvePathForLink(fsPath);
-    const urlPath = resolved && rootUrlOf(resolved, roots, platform);
-    return urlPath ? `[${fsPath}](/browse${urlPath})` : fsPath;
-  };
-
-  // Split by code blocks and inline code
-  const codeBlockRegex = /(```[\s\S]*?```|`[^`\n]+`)/g;
-  const parts = markdown.split(codeBlockRegex);
-
-  return parts
-    .map((part) => {
-      if (part.startsWith('```') || part.startsWith('`')) {
-        return part; // Don't modify code
-      }
-      return part.replace(pathRegex, linkifyPath);
-    })
-    .join('');
 }
 
 /**
@@ -118,19 +67,17 @@ export function parseMarkdown(
   // Front matter is shown as YAML (less the `jeeves` namespace); source
   // mapping counts lines of the original text, so offset by its block.
   const { frontMatter, body } = parseFrontMatter(markdown);
-  let processedMarkdown = body;
   const frontmatterLineCount = frontMatter.lineCount;
 
-  // Optionally linkify filesystem paths
-  if (options.linkPathRoots) {
-    processedMarkdown = linkifyFilesystemPaths(
-      processedMarkdown,
-      options.linkPathRoots,
-      options.platform ?? process.platform,
-    );
-  }
-
   const md = new MarkdownIt({ html: true });
+
+  // Optionally link filesystem paths (#293)
+  if (options.linkPathRoots) {
+    md.use(pathLinks, {
+      roots: options.linkPathRoots,
+      platform: options.platform ?? process.platform,
+    });
+  }
 
   // Plugin: markdown-it-anchor for heading slugs and permalink anchors
   md.use(anchor, {
@@ -240,7 +187,7 @@ export function parseMarkdown(
 
   // Parse tokens
   const env = {};
-  const tokens = md.parse(processedMarkdown, env);
+  const tokens = md.parse(body, env);
 
   // Extract headings from token stream
   const headings: Heading[] = [];
