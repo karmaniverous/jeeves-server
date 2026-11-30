@@ -72,6 +72,12 @@ The server's own writes to its config file (a new insider key at first sign-in, 
 - The event log is appended to (one line per event) and purged of old entries at most hourly, instead of being rewritten on every event (#294). The queue processor refuses a queued entry whose `body` is an array, as `POST /event` does.
 - New config key `watcherApiKey`: the key jeeves-watcher requires (its `api.apiKey`). The server sends it with render, search and facets calls; `GET /config` shows it as `[REDACTED]`.
 
+### MCP keys and the MCP fence
+
+- New credential: an insider's **MCP key**, `Authorization: Bearer <key>`, derived from the insider's `mcpSeed` with its own label (the MCP page that creates it arrives later in 3.17). It is accepted only on `drives`, `browse`, `fileContent`, `fileWrite`, `linkInfo`, `resolvePath`, `search`, `searchFacets` and `raw`, whose catalog `auth` now declares the `bearer` scheme (so OpenAPI, the SDK and jeeves see it); every other identity route answers it `403 SERVER_FORBIDDEN`, and it is never an admin.
+- A request with `Authorization: Bearer` is decided by that token alone: the session cookie and URL credentials are ignored, an invalid token is `401 SERVER_UNAUTHORIZED` (anonymous on `/status` and `/api/auth/status`), and there is no share-key fallback. `GET /api/auth/status` reports a valid MCP key's insider. Requests without a bearer header are decided exactly as in 3.16.1, and a proxy's `Authorization: Basic` is ignored as before; a client that sent some other bearer token beside its `k` or cookie, which 3.16.1 ignored, now gets 401 and should drop the header (Decision 59).
+- **The MCP fence** keeps every MCP key away from the server's config file, export cache and diagram cache, and from `mcp.scopes` (see the config table above), on top of the insider's scopes. Set `mcp.scopes` before handing out MCP keys if other administrative files live inside your roots. Sessions, insider keys and machine keys are not fenced.
+
 ### Auth status and event links
 
 - **`authStatus session`**, **`authStatus scoped session`**, **`authStatus machine key`**, **`authStatus path share`**: `GET /api/auth/status` adds `isAdmin`: `true` for an insider session or machine key with no scopes configured (other than `_internal`), else `false`. The web UI offers the Event link only to admins (#298).

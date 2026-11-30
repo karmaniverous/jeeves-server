@@ -88,7 +88,7 @@ Scopes restrict which paths an insider can access. Three formats are supported:
 
 ### How scopes are enforced
 
-Scopes apply to every authenticated identity: Google-session insiders, insider keys, scoped machine keys, and share links minted by a scoped insider (which carry the issuer's scopes). A session or an insider key (`?k=` with a machine key's insider key) identifies the caller wherever it is used; its scopes are then checked against the path the request addresses.
+Scopes apply to every authenticated identity: Google-session insiders, insider keys, MCP keys, scoped machine keys, and share links minted by a scoped insider (which carry the issuer's scopes). A session or an insider key (`?k=` with a machine key's insider key) identifies the caller wherever it is used; its scopes are then checked against the path the request addresses.
 
 - **Navigation** — directory listings (`/api/path/...`) and link info (`/api/link-info/...`) for a directory are allowed when the directory is in scope **or** is an ancestor of an allowed path, so a scoped insider can browse down to their scope from the root. Listings only show entries the insider can reach.
 - **Content** — viewing, raw download, export, export-cache, diagram export, file writes (`PUT`/`POST /api/file/...`) and file metadata require the path itself to be in scope. Out-of-scope requests return **403** (`Path is outside your access scope`).
@@ -98,7 +98,8 @@ Scopes apply to every authenticated identity: Google-session insiders, insider k
 - **Insider routes** — search, sharing and `/api/resolve-path` take any identity, scoped or not, and check what they address: search shows only in-scope results, and `POST /api/share` and `/api/resolve-path` answer 403 for a path outside the caller's scopes. Share links never authenticate these routes.
 - **Runner proxy and OAuth** — `/api/runner/*` and `/api/oauth/start`, `/status` and `/token` reach past any path, so scopes can't limit them: a scoped machine key gets 403 (`SERVER_FORBIDDEN`). Sessions, scoped or not, and unscoped machine keys may use them.
 - **Admin routes** — `/config`, `/config/apply` and `/api/events` need an identity with no scopes at all (any scopes, even `/**`, get 403). `/status` is public, but only admins see event commands and the Chrome path.
-- **Identity vs share key** — an identity requesting an out-of-scope path still gets access if the URL carries a valid share key for it (the key's access then applies, as an outsider); otherwise 403.
+- **Identity vs share key** — an identity requesting an out-of-scope path still gets access if the URL carries a valid share key for it (the key's access then applies, as an outsider); otherwise 403. An MCP key never falls back this way.
+- **MCP keys** — an MCP key carries the insider's scopes plus the [MCP fence](#mcp-keys-and-the-mcp-fence); every rule above applies to both, and the fence also hides fenced entries from listings and search results.
 
 ---
 
@@ -228,11 +229,28 @@ Machine keys follow the same derivation model:
 
 Reserved for server-side operations. Puppeteer uses this key when rendering PDFs and DOCX files (it loads the page in headless Chrome and needs to authenticate). Although unscoped, it is never an admin: `/config`, `/config/apply` and `/api/events` refuse it (`403 SERVER_FORBIDDEN`). It must be unscoped — the schema enforces this.
 
+### MCP keys and the MCP fence
+
+An insider can also hold an **MCP key**, derived from a separate MCP seed (`mcpSeed` in the insider entry) and sent by MCP clients as `Authorization: Bearer <key>`. It identifies that insider, with the insider's scopes, and signs anything it creates (download links) with the insider's login seed, so rotating or revoking it never breaks the insider's share links. It is accepted only on the MCP tool routes and `/api/raw`, and it is never an admin.
+
+Every MCP key is also held inside the **MCP fence**, whatever the insider's scopes:
+
+- **Built-in protected paths**: the config file the server loaded (its real path), the export cache and the diagram cache. They can't be configured away.
+- **`mcp.scopes`**: an optional scope value (a name, a list of names, or `{ allow, deny }`) for other administrative files inside the roots, such as other services' config.
+
+The fence is an intersection: a path must pass the insider's scopes **and** each part of the fence, so an insider's explicit `allow` can't reopen a fenced path, and an unscoped insider's MCP key is fenced like any other. Fenced paths are refused (`403 SERVER_OUT_OF_SCOPE`), hidden from directory listings and dropped from search results. Sessions, insider keys and machine keys are not fenced: an unscoped insider in the browser still manages the server's files as before.
+
+```json
+{
+  "mcp": { "scopes": { "deny": ["/c/ProgramData/openclaw/**"] } }
+}
+```
+
 ---
 
 ## Access Decision Flow
 
-When a request arrives, the server determines access as follows:
+When a request arrives, the server determines access as follows (a bearer header is decided on its own, before any cookie or URL key):
 
 ![Access Decision Flow](../../../diagrams/out/access-decision-flow.png)
 
