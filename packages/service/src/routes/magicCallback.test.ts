@@ -117,16 +117,14 @@ describe('GET /auth/magic/callback', () => {
     [
       'a token for someone else',
       signToken({ email: 'eve@example.com' }, SECRET),
+      403,
     ],
-  ] as const)(
-    'refuses %s with no session',
-    async (_name, token, status = 403) => {
-      await buildApp();
-      const res = await callback(token);
-      expect(res.statusCode).toBe(status);
-      expect(res.headers['set-cookie']).toBeUndefined();
-    },
-  );
+  ] as const)('refuses %s with no session', async (_name, token, status) => {
+    await buildApp();
+    const res = await callback(token);
+    expect(res.statusCode).toBe(status);
+    expect(res.headers['set-cookie']).toBeUndefined();
+  });
 
   it('answers 500 without a session secret', async () => {
     await buildApp({ sessionSecret: null });
