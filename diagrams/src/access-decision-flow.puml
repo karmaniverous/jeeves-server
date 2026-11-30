@@ -18,20 +18,16 @@ endif
 
 if (Authorization: Bearer?\n(any case; other schemes ignored)) then (Yes)
   :Cookie and URL keys ignored\n(k, key, exp, d, dirs, s);
-  if (Insider's MCP key?) then (No)
-    if (Public route?) then (Yes)
-      :ANONYMOUS;<<#22c55e>>
-      stop
-    endif
-    :DENIED (401);<<#f59e0b>>
-    stop
-  endif
   if (Public route?) then (Yes)
-    :MCP KEY identity\n(authStatus reports it);<<#22c55e>>
+    :MCP KEY identity if valid,\nelse ANONYMOUS\n(authStatus reports it);<<#22c55e>>
     stop
   endif
   if (Path contains a ".." segment?) then (Yes)
     :REJECTED (400);<<#ef4444>>
+    stop
+  endif
+  if (Insider's MCP key?) then (No)
+    :DENIED (401);<<#f59e0b>>
     stop
   endif
   if (Route accepts MCP keys?\n(MCP tools and raw);\nnot session-only or admin) then (No)
