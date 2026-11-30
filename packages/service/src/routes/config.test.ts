@@ -45,7 +45,6 @@ function makeConfig(overrides: Partial<RuntimeConfig> = {}): RuntimeConfig {
     oauth: null,
     go: {},
     configPath: '/etc/jeeves-server.config.json',
-    eventsLog: '/var/log/events.log',
     eventQueuePath: '/var/queue.jsonl',
     eventQueueCursorPath: '/var/cursor.json',
     eventLogPath: '/var/event-log.jsonl',

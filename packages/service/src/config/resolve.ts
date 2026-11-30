@@ -137,14 +137,13 @@ function resolveEventPaths(
   rootDir: string,
 ): Pick<
   RuntimeConfig,
-  'eventsLog' | 'eventQueuePath' | 'eventQueueCursorPath' | 'eventLogPath'
+  'eventQueuePath' | 'eventQueueCursorPath' | 'eventLogPath'
 > {
   const logDir = eventQueue
     ? path.dirname(eventQueue)
     : path.join(rootDir, 'logs');
 
   return {
-    eventsLog: path.join(logDir, 'webhook-events.jsonl'),
     eventQueuePath: eventQueue ?? path.join(logDir, 'event-queue.jsonl'),
     eventQueueCursorPath: eventQueue
       ? eventQueue + '.cursor'

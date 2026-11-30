@@ -102,7 +102,6 @@ export interface RuntimeConfig {
     fromAddress: string;
   } | null;
   configPath: string;
-  eventsLog: string;
   eventQueuePath: string;
   eventQueueCursorPath: string;
   eventLogPath: string;
@@ -164,6 +163,16 @@ export interface QueueEntry {
   cmd: string;
   body: Record<string, unknown>;
   timeoutMs: number;
+}
+
+/**
+ * An operation or incident entry of the event log (3.17): what happened
+ * (`kind`) and that kind's own fields.
+ */
+export interface OperationLogEntry {
+  ts: string;
+  kind: string;
+  [field: string]: unknown;
 }
 
 /**

@@ -1,5 +1,5 @@
 /**
- * The operation and key events the server logs (Decision 66; next-api.md, Event log): one schema per kind, each with the acting identity (`actor`: an insider's email or a machine key's name; `email` for the 3.16 `insider_key_rotated`), written through {@link appendEvent}, which adds the time (`at`). An event is checked against its schema before it is written, so a malformed entry never reaches the log.
+ * The operation and key events the server logs (Decision 66; next-api.md, Event log): one schema per kind, each with the acting identity (`actor`: an insider's email or a machine key's name; `email` for the 3.16 `insider_key_rotated`), written through {@link appendEvent} to the event log, which stamps the time (`ts`), lists them in `listEvents` and purges them after `eventLogPurgeMs`. An event is checked against its schema before it is written, so a malformed entry never reaches the log.
  *
  * @packageDocumentation
  */

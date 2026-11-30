@@ -48,7 +48,7 @@ const AUTH_IS_ADMIN: SharedDeparture = {
 /** The running config gains the 3.17 settings (T7). */
 const CONFIG_KEYS: SharedDeparture = {
   before:
-    '200 with the running config as 3.16.1 resolved it; now the same fields followed by mcp, files, diagrams and browse with their defaults (redacted as before; an insider MCP seed is redacted too)',
+    '200 with the running config as 3.16.1 resolved it; now without eventsLog (the separate webhook events log is gone: its entries go to the event log at eventLogPath) and ending with mcp, files, diagrams and browse with their defaults (redacted as before; an insider MCP seed is redacted too)',
   allowedBy: T7_CONFIG_KEYS,
   status: 200,
 };
@@ -89,15 +89,15 @@ export const DEPARTURES_SERVICE: Readonly<Record<string, WireDeparture>> = {
   ),
   'config session': pinned(
     CONFIG_KEYS,
-    '21cc47a10c4c66d29d0be3e139a37dbcebfe332a16547456134e4e051b12f536',
+    '2ee22ba502d81beecc9cdaa7306e29073b5faf320fc31237e6b2fdba24d62a63',
   ),
   'configApply unknown key': pinned(
     CONFIG_KEYS,
-    '78cb79a26f4a0ddd7647119137af26bc597d88f80e791974f21583e5bbe6bd00',
+    'c05a6b40bdd0111ed2c5e6b9996b77fc52ae7443bbd45b7fcc9d222e77a5f8cf',
   ),
   'configApply valid patch (temp config)': pinned(
     CONFIG_KEYS,
-    '126b8b24cd6709f44dd9889c1a5d45a2b5b6fc136222f97a733f5c5a7a45d59b',
+    '575a4505fd1244845031eed97f1c8565ef1d7cc56c350ab27ef262cc0e3e92da',
   ),
   'authStatus path share': pinned(
     AUTH_IS_ADMIN,

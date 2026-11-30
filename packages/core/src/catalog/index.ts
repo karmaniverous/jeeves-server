@@ -31,6 +31,7 @@ export {
   eventLinkBodySchema,
   eventLinkResponseSchema,
   eventLogEntrySchema,
+  operationLogEntrySchema,
   receiveEventResponseSchema,
 } from './eventEntries.js';
 export {

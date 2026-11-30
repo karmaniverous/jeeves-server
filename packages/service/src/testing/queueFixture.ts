@@ -1,5 +1,5 @@
 /**
- * Test fixture for the event queue processor: a temp directory with the queue, cursor, event log and webhook events log paths, helpers to write entries and read incidents, and a recording entry runner.
+ * Test fixture for the event queue processor: a temp directory with the queue, cursor and event log paths, helpers to write entries and read incidents, and a recording entry runner.
  *
  * @packageDocumentation
  */
@@ -16,7 +16,6 @@ export interface QueueFixture {
   eventQueuePath: string;
   eventQueueCursorPath: string;
   eventLogPath: string;
-  eventsLog: string;
   eventQueueConcurrency: number;
   eventLogPurgeMs: number;
 }
@@ -34,7 +33,6 @@ export function makeQueueFixture(): QueueFixture {
     eventQueuePath,
     eventQueueCursorPath: `${eventQueuePath}.cursor`,
     eventLogPath: path.join(dir, 'event-log.jsonl'),
-    eventsLog: path.join(dir, 'webhook-events.jsonl'),
     eventQueueConcurrency: 2,
     eventLogPurgeMs: 30 * 24 * 3600 * 1000,
   };
@@ -56,7 +54,7 @@ export const queueLine = (name: string): string =>
   } satisfies QueueEntry)}\n`;
 
 /**
- * The webhook events log's entries of one kind.
+ * The event log's entries of one kind (queue incidents).
  *
  * @param fx - The fixture.
  * @param kind - The incident kind.
@@ -66,9 +64,9 @@ export function incidents(
   fx: QueueFixture,
   kind: string,
 ): Record<string, unknown>[] {
-  if (!fs.existsSync(fx.eventsLog)) return [];
+  if (!fs.existsSync(fx.eventLogPath)) return [];
   return fs
-    .readFileSync(fx.eventsLog, 'utf8')
+    .readFileSync(fx.eventLogPath, 'utf8')
     .split('\n')
     .filter(Boolean)
     .map((l) => JSON.parse(l) as Record<string, unknown>)

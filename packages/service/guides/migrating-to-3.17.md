@@ -61,11 +61,13 @@ Every new key is optional; a config without them behaves as before. A size, time
 
 The features that use these keys arrive with the rest of 3.17; the keys are read now.
 
-- **`config session`**, **`configApply unknown key`**, **`configApply valid patch (temp config)`**: the running config that `GET /config` and `POST /config/apply` report keeps every 3.16.1 field and ends with `mcp`, `files`, `diagrams` and `browse`, each with its values or defaults. Secrets stay `[REDACTED]`, an insider's `mcpSeed` included.
+- **`config session`**, **`configApply unknown key`**, **`configApply valid patch (temp config)`**: the running config that `GET /config` and `POST /config/apply` report ends with `mcp`, `files`, `diagrams` and `browse`, each with its values or defaults, and no longer has `eventsLog` (see the event log below). Secrets stay `[REDACTED]`, an insider's `mcpSeed` included.
 
 The server's own writes to its config file (a new insider key at first sign-in, a key rotation) are now made under the file lock and reload the running config at once, and a failed write is an error: `POST /api/rotate-key` answers 500 and logs nothing as rotated, and a first sign-in whose key can't be saved fails instead of signing in with a key that would be lost. 3.16.1 logged a warning and carried on.
 
 ### Events and the watcher
+
+- One event log. The server's own entries (key rotations, export errors, queue incidents, and the 3.17 operation events), which 3.16.1 wrote to a separate `webhook-events.jsonl` that nothing read or purged, now go to the event log (`event-log.jsonl`) beside the webhook entries. They carry `ts` and a `kind`, `GET /api/events` lists them, and they are purged after `eventLogPurgeMs` (default 30 days) like every other entry. An old `webhook-events.jsonl` is no longer written and can be deleted.
 
 - The event log is appended to (one line per event) and purged of old entries at most hourly, instead of being rewritten on every event (#294). The queue processor refuses a queued entry whose `body` is an array, as `POST /event` does.
 - New config key `watcherApiKey`: the key jeeves-watcher requires (its `api.apiKey`). The server sends it with render, search and facets calls; `GET /config` shows it as `[REDACTED]`.

@@ -1,5 +1,5 @@
 /**
- * The durable event queue file and the webhook events log: appends (with append hygiene), the in-process queue mutex (the receiver appends under it; the processor takes it only to rotate), and the queue entry check.
+ * The durable event queue file, and `appendEvent` (operation and incident entries, written to the event log): appends (with append hygiene), the in-process queue mutex (the receiver appends under it; the processor takes it only to rotate), and the queue entry check.
  *
  * @packageDocumentation
  */
@@ -7,18 +7,19 @@
 import { getConfig } from '../config/index.js';
 import type { QueueEntry } from '../config/types.js';
 import { withFileLock } from '../util/fileMutex.js';
+import { appendLogEntry } from './eventLog.js';
 import { nowIso } from '../util/formatters.js';
 import { appendJsonlLine } from '../util/jsonl.js';
 
 /**
- * Append a JSON object as a line to the webhook events log
- * (`webhook-events.jsonl`: exports, key rotations, queue incidents). This
- * is separate from the Event Gateway event log.
+ * Log an operation or incident entry (export errors, key rotations, queue
+ * incidents; named by `kind`) to the event log, beside the webhook
+ * entries, so `listEvents` shows it and `eventLogPurgeMs` purges it.
  *
- * @param event - The event.
+ * @param event - The entry, without `ts`.
  */
 export function appendEvent(event: Record<string, unknown>): void {
-  appendJsonlLine(getConfig().eventsLog, { at: nowIso(), ...event });
+  appendLogEntry(event);
 }
 
 /**

@@ -196,8 +196,14 @@ describe('drainOnce', () => {
     const { ran, run } = recordingRunner();
     await expect(drainOnce({ run })).resolves.toBe(false);
     expect(ran).toEqual([]);
-    expect(getRecentEvents(10)).toEqual([ok]);
+    // The cursor reset is logged in the same log, after the torn line.
+    expect(getRecentEvents(10)).toEqual([
+      expect.objectContaining({ kind: 'queue_cursor_reset' }),
+      ok,
+    ]);
     logEvent({ event: 'next', matched: true, exitCode: 0, durationMs: 1 });
-    expect(getRecentEvents(10).map((e) => e.event)).toEqual(['next', 'a']);
+    expect(
+      getRecentEvents(10).map((e) => ('event' in e ? e.event : e.kind)),
+    ).toEqual(['next', 'queue_cursor_reset', 'a']);
   });
 });

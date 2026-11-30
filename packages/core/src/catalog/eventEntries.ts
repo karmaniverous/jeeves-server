@@ -32,7 +32,7 @@ export const eventLinkResponseSchema = z.object({
   exp: z.string().nullable(),
 });
 
-/** One event log entry. Entries written by other versions keep their fields. */
+/** One webhook event log entry. Entries written by other versions keep their fields. */
 export const eventLogEntrySchema = z.looseObject({
   /** When it was logged (ISO). */
   ts: z.string(),
@@ -54,6 +54,19 @@ export const eventLogEntrySchema = z.looseObject({
   originalBytes: z.number().optional(),
 });
 
+/**
+ * One operation or incident entry of the event log (3.17): a key rotation,
+ * an MCP key, a session revocation, a download link, a file operation, an
+ * export error or a queue incident, named by `kind`, with that kind's own
+ * fields (the acting identity among them).
+ */
+export const operationLogEntrySchema = z.looseObject({
+  /** When it was logged (ISO). */
+  ts: z.string(),
+  /** What happened, e.g. `insider_key_rotated`, `path_deleted`, `queue_parse_error`. */
+  kind: z.string(),
+});
+
 /** The event entries. */
 export const EVENT_ENTRIES = [
   {
@@ -72,7 +85,7 @@ export const EVENT_ENTRIES = [
         .optional()
         .describe('Entries to return (default 20, at most 100).'),
     }),
-    response: z.array(eventLogEntrySchema),
+    response: z.array(z.union([eventLogEntrySchema, operationLogEntrySchema])),
     auth: INSIDER_ONLY,
     kind: 'read',
   },

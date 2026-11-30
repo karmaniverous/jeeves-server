@@ -687,7 +687,7 @@ Event gateway webhook receiver: matches a JSON object against the configured eve
 
 `GET /api/events`
 
-Recent event log entries, newest last (insiders with no scopes configured; limit capped at 100).
+Recent event log entries, newest first: webhook bodies and command results, and the server operation and incident entries (`kind`: key rotations, file operations, export errors, queue incidents). Insiders with no scopes configured; limit capped at 100.
 
 **Access:** `admin`: an identity with no scopes configured (an unscoped insider session or machine key).
 

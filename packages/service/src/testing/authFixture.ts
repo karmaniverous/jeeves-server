@@ -72,7 +72,6 @@ export function makeRuntimeConfig(options: FixtureOptions = {}): RuntimeConfig {
     oauth: null,
     go: {},
     configPath: 'config.json',
-    eventsLog: 'events.log',
     eventQueuePath: 'queue.jsonl',
     eventQueueCursorPath: 'queue.jsonl.cursor',
     eventLogPath: 'event-log.jsonl',

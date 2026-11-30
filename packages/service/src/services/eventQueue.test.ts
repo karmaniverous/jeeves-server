@@ -2,7 +2,8 @@
  * Event queue service tests.
  *
  * Tests the queue writers (`enqueue` under the queue mutex, with append
- * hygiene) and the webhook events log (`appendEvent`) against temp
+ * hygiene) and `appendEvent` (operation and incident entries, written to
+ * the event log `listEvents` reads, and purged with it) against temp
  * directories with a mocked config singleton. The processor is tested in
  * the queueProcessor tests.
  */
@@ -19,7 +20,8 @@ import type { QueueEntry } from '../config/types.js';
 let tmpDir: string;
 
 const mockConfig = () => ({
-  eventsLog: path.join(tmpDir, 'webhook-events.jsonl'),
+  eventLogPath: path.join(tmpDir, 'event-log.jsonl'),
+  eventLogPurgeMs: 24 * 60 * 60 * 1000,
   eventQueuePath: path.join(tmpDir, 'event-queue.jsonl'),
   eventQueueCursorPath: path.join(tmpDir, 'event-queue.cursor'),
   eventQueueConcurrency: 3,
@@ -32,6 +34,7 @@ vi.mock('../config/index.js', () => ({
 // Import after mock
 const { appendEvent, enqueue, isQueueEntry, withQueueLock } =
   await import('./eventQueue.js');
+const { getRecentEvents } = await import('./eventLog.js');
 
 describe('enqueue', () => {
   beforeEach(() => {
@@ -150,18 +153,31 @@ describe('appendEvent', () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  it('writes to the events log with a timestamp', () => {
-    appendEvent({ type: 'webhook', source: 'github' });
+  it('writes to the event log listEvents reads, stamped ts, and no other file', () => {
+    appendEvent({ kind: 'pdf_export_error', error: 'boom' });
 
-    const logPath = path.join(tmpDir, 'webhook-events.jsonl');
-    expect(fs.existsSync(logPath)).toBe(true);
+    expect(fs.readdirSync(tmpDir)).toEqual(['event-log.jsonl']);
+    expect(getRecentEvents(10)).toEqual([
+      {
+        ts: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/) as unknown,
+        kind: 'pdf_export_error',
+        error: 'boom',
+      },
+    ]);
+  });
 
-    const content = fs.readFileSync(logPath, 'utf-8').trim();
-    const entry = JSON.parse(content) as Record<string, unknown>;
+  it('purges entries older than eventLogPurgeMs, as for webhook entries', () => {
+    const old = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+    fs.writeFileSync(
+      path.join(tmpDir, 'event-log.jsonl'),
+      JSON.stringify({ ts: old, kind: 'insider_key_rotated' }) + '\n',
+    );
 
-    expect(entry.at).toMatch(/^\d{4}-\d{2}-\d{2}T/);
-    expect(entry.type).toBe('webhook');
-    expect(entry.source).toBe('github');
+    appendEvent({ kind: 'path_created' });
+
+    expect(
+      getRecentEvents(10).map((e) => ('kind' in e ? e.kind : null)),
+    ).toEqual(['path_created']);
   });
 
   it('appends multiple events as separate lines', () => {
@@ -169,7 +185,7 @@ describe('appendEvent', () => {
     appendEvent({ event: 'second' });
 
     const content = fs.readFileSync(
-      path.join(tmpDir, 'webhook-events.jsonl'),
+      path.join(tmpDir, 'event-log.jsonl'),
       'utf-8',
     );
     const lines = content.split('\n').filter((l) => l.trim());

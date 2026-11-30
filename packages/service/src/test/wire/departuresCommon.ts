@@ -30,7 +30,7 @@ export const D286_MUTATIONS =
 
 /** T7 (next-api.md Config keys, Decision 53): the running config reports the 3.17 settings. */
 export const T7_CONFIG_KEYS =
-  'next-api.md Config keys and Decision 53: the 3.17 config keys are optional with defaults, and the running config that GET /config and a config apply report carries them (mcp, files, diagrams, browse) after every 3.16.1 field';
+  'next-api.md Config keys and Decision 53: the 3.17 config keys are optional with defaults, and the running config that GET /config and a config apply report carries them (mcp, files, diagrams, browse) after every 3.16.1 field; the owner (2026-11-30) merged the webhook events log into the event log, so eventsLog is gone';
 
 /** One approved departure. */
 export interface WireDeparture {

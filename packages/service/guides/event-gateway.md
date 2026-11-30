@@ -174,12 +174,12 @@ A cursor from an earlier version (a plain byte offset) is still read. On each pa
 | Cursor | Processing resumes at | Recorded |
 | --- | --- | --- |
 | Missing (new install) | the start of the queue | — |
-| Unreadable, empty or not a cursor | the **end** of the queue: nothing already in it is replayed | error log; `queue_cursor_reset` in `webhook-events.jsonl`; `health.eventQueue.lastCursorReset` |
+| Unreadable, empty or not a cursor | the **end** of the queue: nothing already in it is replayed | error log; `queue_cursor_reset` in the event log; `health.eventQueue.lastCursorReset` |
 | Past the end of the queue (truncated), or the queue's first bytes changed (replaced) | the start of the current queue: nothing in it is lost | warning; `queue_rewound`; `health.eventQueue.lastRewind` |
 
 ### Damaged lines
 
-A write cut short (a full disk, a crash) leaves a line without its `\n`. Before the first append after start-up, each JSONL writer (the queue, `webhook-events.jsonl`) checks the file's last byte and ends a torn line first, so the fragment stays on its own line. The processor leaves an unterminated last line for a later pass. A line that isn't a valid queue entry is skipped: a warning with its byte offset, a `queue_parse_error` entry (offset and a 200-character preview) in `webhook-events.jsonl`, and a count in `health.eventQueue.parseErrors`. Later entries run as usual. Readers of the event log (`GET /api/events` and each event log write) skip malformed lines the same way.
+A write cut short (a full disk, a crash) leaves a line without its `\n`. Before the first append after start-up, each JSONL writer (the queue, the event log) checks the file's last byte and ends a torn line first, so the fragment stays on its own line. The processor leaves an unterminated last line for a later pass. A line that isn't a valid queue entry is skipped: a warning with its byte offset, a `queue_parse_error` entry (offset and a 200-character preview) in the event log, and a count in `health.eventQueue.parseErrors`. Later entries run as usual. Readers of the event log (`GET /api/events` and each event log write) skip malformed lines the same way.
 
 ### Rotation
 
@@ -214,11 +214,14 @@ All events — matched and unmatched — are logged to the event log file (co-lo
 ```jsonl
 {"ts":"2026-02-15T05:00:00Z","event":"notion-page-update","matched":true,"exitCode":0,"durationMs":1234}
 {"ts":"2026-02-15T05:00:01Z","event":null,"matched":false,"bodyPreview":"..."}
+{"ts":"2026-02-15T05:00:02Z","kind":"insider_key_rotated","email":"ann@example.com","at":"2026-02-15T05:00:02Z"}
 ```
+
+The server writes its own entries to the same log, each named by `kind`: queue incidents (`queue_parse_error`, `queue_cursor_reset`, `queue_rewound`), export errors (`pdf_export_error`, `docx_export_error`), key rotations (`insider_key_rotated`) and, from 3.17, the MCP-key, session-revocation, download-link and file-operation events. Up to 3.16 these went to a separate `webhook-events.jsonl`, which nothing read or purged; that file is no longer written and can be deleted.
 
 ### Log purging
 
-Each log write also purges entries older than `eventLogPurgeMs` (default: 30 days). This keeps the log file from growing unbounded. The purged log replaces the file atomically (temp file, then rename), so a failed write leaves the previous log intact.
+Log writes also purge entries older than `eventLogPurgeMs` (default: 30 days), at most once an hour, the server's own entries included. This keeps the log file from growing unbounded. The purged log replaces the file atomically (temp file, then rename), so a failed write leaves the previous log intact.
 
 ## Writing Event Handlers
 
@@ -260,7 +263,7 @@ process.stdin.on('end', () => {
 curl "http://localhost:1934/api/events?limit=20&k=<machine key>"
 ```
 
-`GET /api/events?limit=N` (1–100, default 20) returns an array of entries, newest first, each with `ts`, `event`, `matched`, `exitCode` and `durationMs` (and `timedOut: true` when the command timed out). Unmatched entries also carry the stored body (`bodyPreview`, with `truncated` and `originalBytes` when it was cut at 256 KiB). It is only for insiders with no scopes configured: a machine key or insider session without `scopes`. Any configured scopes refuse access, even `allow: ['/**']`: such insider sessions get 403, and such machine keys are refused. `/status` does not return event log entries.
+`GET /api/events?limit=N` (1–100, default 20) returns an array of entries, newest first. Webhook entries have `ts`, `event`, `matched`, `exitCode` and `durationMs` (and `timedOut: true` when the command timed out); unmatched ones also carry the stored body (`bodyPreview`, with `truncated` and `originalBytes` when it was cut at 256 KiB). The server's own entries have `ts`, `kind` and that kind's fields. It is only for insiders with no scopes configured: a machine key or insider session without `scopes`. Any configured scopes refuse access, even `allow: ['/**']`: such insider sessions get 403, and such machine keys are refused. `/status` does not return event log entries.
 
 ### Via log files
 
