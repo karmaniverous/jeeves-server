@@ -198,6 +198,7 @@ export async function checkSystem(
   return {
     checkedAt: new Date().toISOString(),
     components: [
+      // Always up: it is answering this request.
       { name: 'server', state: 'up', version: packageVersion, problems: [] },
       fromJeevesStatus('watcher', watcher),
       qdrantFrom(watcher),

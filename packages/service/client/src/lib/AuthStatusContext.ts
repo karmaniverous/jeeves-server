@@ -14,6 +14,8 @@ export interface AuthStatusState {
   isInsider: boolean;
   /** An insider with no scopes: may copy Event links (#298). */
   isAdmin: boolean;
+  /** The status has been fetched (or failed): until then nothing is known. */
+  loaded: boolean;
   searchEnabled: boolean;
   keyCreatedAt?: string | null;
   rotateKey: () => Promise<void>;
@@ -22,6 +24,7 @@ export interface AuthStatusState {
 export const AuthStatusContext = createContext<AuthStatusState>({
   isInsider: false,
   isAdmin: false,
+  loaded: true,
   searchEnabled: false,
   rotateKey: async () => {},
 });
