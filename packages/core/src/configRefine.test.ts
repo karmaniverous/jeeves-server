@@ -108,6 +108,7 @@ describe('refineJeevesConfig', () => {
         insiders: { 'ann@example.com': { scopes: 'nope' } },
         keys: { primary: 'seed', scoped: { key: 'k', scopes: ['nope'] } },
         outsiderPolicy: 'nope',
+        mcp: { scopes: 'nope' },
       },
       [
         [
@@ -120,6 +121,10 @@ describe('refineJeevesConfig', () => {
         ],
         [
           'outsiderPolicy',
+          'Scope "nope" is not defined in the top-level scopes map',
+        ],
+        [
+          'mcp.scopes',
           'Scope "nope" is not defined in the top-level scopes map',
         ],
       ],

@@ -117,7 +117,8 @@ export const sharingHandlers: HandlersFor<
 
     const newSeed = crypto.randomBytes(32).toString('hex');
     const now = new Date().toISOString();
-    // Writes and reloads the config, or throws (500) before the event.
+    // Writes and reloads the config, or throws before the event (500; 409
+    // while another config write holds the lock).
     await writeInsiderSeedToConfig(insider.email, newSeed, now);
     logOperationEvent({
       kind: 'insider_key_rotated',

@@ -1,5 +1,5 @@
 /**
- * Route tests for POST /api/rotate-key, the one rotation route (#292, Decision 20): an insider's seed is rewritten (the write helper also reloads the config), `insider_key_rotated` is appended to the event log, and the response says what stopped working; machine keys are refused; a failed write is a 500 that logs nothing (T7).
+ * Route tests for POST /api/rotate-key, the one rotation route (#292, Decision 20): an insider's seed is rewritten (the write helper also reloads the config), `insider_key_rotated` is appended to the event log, and the response says what stopped working; machine keys are refused; a failed write is an error (500; 409 while the config lock is held, tested in configPersist.test.ts) that logs nothing (T7).
  *
  * @packageDocumentation
  */

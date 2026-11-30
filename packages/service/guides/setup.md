@@ -211,7 +211,7 @@ On Windows, `roots` is ignored. On Linux, if omitted, it defaults to `{ "root": 
 
 ### Config persistence
 
-The config file is loaded at startup and validated against the Zod schema. The server writes back to `config.json` in two cases: when an insider's key seed is auto-generated on first login (Google OAuth or email magic link), and when an insider rotates their key. Each write is made under the config file's lock, checked as start-up would check it, written atomically, and followed by a reload of the running config. A write that fails is an error, never a warning: key rotation answers 500, and a first sign-in whose key can't be saved fails.
+The config file is loaded at startup and validated against the Zod schema. The server writes back to `config.json` in two cases: when an insider's key seed is auto-generated on first login (Google OAuth or email magic link), and when an insider rotates their key. Each write is made under the config file's lock, checked as start-up would check it, written atomically, and followed by a reload of the running config. A write that fails is an error, never a warning: key rotation answers 500, and a first sign-in whose key can't be saved fails. While one write holds the lock, another (a rotation, a first sign-in, `POST /config/apply`) answers 409 `SERVER_CONFLICT` and changes nothing.
 
 ---
 
