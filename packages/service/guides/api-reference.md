@@ -224,7 +224,7 @@ Compute the insider key for the machine seed sent in X-API-Key.
 
 Semantic search through jeeves-watcher, grouped by file and filtered to the scopes of the caller.
 
-**Access:** `insider`: an identity (session or insider/machine key); every path the request addresses must be in its scopes.
+**Access:** `insider`: an identity (session or insider/machine key); every path the request addresses must be in its scopes; also an insider's MCP key (`Authorization: Bearer`).
 
 **Request:**
 
@@ -247,7 +247,7 @@ Semantic search through jeeves-watcher, grouped by file and filtered to the scop
 
 Search facets from jeeves-watcher, passed through unchanged.
 
-**Access:** `insider`: an identity (session or insider/machine key); every path the request addresses must be in its scopes.
+**Access:** `insider`: an identity (session or insider/machine key); every path the request addresses must be in its scopes; also an insider's MCP key (`Authorization: Bearer`).
 
 **Response:** `unknown` (JSON).
 
@@ -257,7 +257,7 @@ Search facets from jeeves-watcher, passed through unchanged.
 
 List available root drives/labels configured on the server.
 
-**Access:** `navigation`: an identity, or a share credential for the path; the path or a non-denied ancestor of an allowed pattern must be in scope.
+**Access:** `navigation`: an identity, or a share credential for the path; the path or a non-denied ancestor of an allowed pattern must be in scope; also an insider's MCP key (`Authorization: Bearer`).
 
 Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see [Share credentials](#share-credentials).
 
@@ -269,7 +269,7 @@ Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see
 
 Get file or directory metadata. For files: size, mtime, content type, rendered HTML availability. For directories: listing of entries.
 
-**Access:** `navigation`: an identity, or a share credential for the path; the path or a non-denied ancestor of an allowed pattern must be in scope.
+**Access:** `navigation`: an identity, or a share credential for the path; the path or a non-denied ancestor of an allowed pattern must be in scope; also an insider's MCP key (`Authorization: Bearer`).
 
 **Request:**
 
@@ -287,7 +287,7 @@ Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see
 
 Get a file with type-specific handling: Markdown, CSV and diagrams rendered to HTML, other text as is, images and binaries by name. `raw=1` skips rendering.
 
-**Access:** `content`: an identity, or a share credential for the path; the path itself must be in scope.
+**Access:** `content`: an identity, or a share credential for the path; the path itself must be in scope; also an insider's MCP key (`Authorization: Bearer`).
 
 **Request:**
 
@@ -322,7 +322,7 @@ Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see
 
 Overwrite the content of an existing file. Insider-only; the file must already exist.
 
-**Access:** `content+insider`: an identity (session or insider/machine key) whose scopes cover the path; share credentials are refused.
+**Access:** `content+insider`: an identity (session or insider/machine key) whose scopes cover the path; share credentials are refused; also an insider's MCP key (`Authorization: Bearer`).
 
 **Request:**
 
@@ -377,7 +377,7 @@ Apply a structured mutation to a .md file. Insider-only. Supports: edit-block, d
 
 Download a file as is, with its own content type. `download=1` always sends it as an attachment.
 
-**Access:** `content`: an identity, or a share credential for the path; the path itself must be in scope.
+**Access:** `content`: an identity, or a share credential for the path; the path itself must be in scope; also an insider's MCP key (`Authorization: Bearer`).
 
 **Request:**
 
@@ -473,7 +473,7 @@ Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see
 
 Query available link types for a path (exists, page URL, raw URL, export links for PDF/DOCX/SVG/PNG).
 
-**Access:** `navigation`: an identity, or a share credential for the path; the path or a non-denied ancestor of an allowed pattern must be in scope.
+**Access:** `navigation`: an identity, or a share credential for the path; the path or a non-denied ancestor of an allowed pattern must be in scope; also an insider's MCP key (`Authorization: Bearer`).
 
 **Request:**
 
@@ -638,7 +638,7 @@ Pre-computed share link for the README of the server.
 
 Convert an absolute filesystem path to a server browse path and optional public URL.
 
-**Access:** `insider`: an identity (session or insider/machine key); every path the request addresses must be in its scopes.
+**Access:** `insider`: an identity (session or insider/machine key); every path the request addresses must be in its scopes; also an insider's MCP key (`Authorization: Bearer`).
 
 **Request:**
 
@@ -921,7 +921,7 @@ The health of every part of this Jeeves instance (server, watcher, Qdrant, runne
 
 End every browser session of the calling insider and rotate their MCP key, keeping the calling browser signed in with a fresh session cookie. Target all (insiders with no scopes configured, confirmed with the host name of the instance) ends every insider session and rotates every existing MCP key. Share links and machine keys are untouched. Browser sessions only.
 
-**Access:** `insider`: an identity (session or insider/machine key); every path the request addresses must be in its scopes.
+**Access:** `insider`: an identity (session or insider/machine key); every path the request addresses must be in its scopes; a browser session only, every other identity is refused.
 
 **Request:**
 
@@ -935,4 +935,4 @@ End every browser session of the calling insider and rotate their MCP key, keepi
 | Field | Type | Description |
 | --- | --- | --- |
 | `target` | `"self" \| "all"` | self: the calling insider's sessions and MCP key; all: every insider's sessions and every existing MCP key (unscoped insiders only). |
-| `revokedAt` | `string` |  |
+| `revokedAt` | `string` | The cut-off written (ISO time): sessions issued before it are refused. |

@@ -110,6 +110,25 @@ export function verifySessionCookie(
 }
 
 /**
+ * The Google picture of the request's session cookie, verified.
+ *
+ * @param request - The request.
+ * @param sessionSecret - The HMAC secret (none: no session).
+ * @returns The picture, if the session carries one.
+ */
+export function sessionPicture(
+  request: FastifyRequest,
+  sessionSecret: string | null,
+): string | undefined {
+  const cookie = (request.cookies as Record<string, string> | undefined)?.[
+    COOKIE_NAME
+  ];
+  return cookie && sessionSecret
+    ? verifySessionCookie(cookie, sessionSecret)?.picture
+    : undefined;
+}
+
+/**
  * When a session was issued, Unix seconds: its `iat`, or for a cookie from
  * before 3.17 (no `iat`) 30 days before its `exp`.
  *

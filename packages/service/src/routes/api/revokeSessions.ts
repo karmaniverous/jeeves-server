@@ -13,11 +13,7 @@ import {
   UNSCOPED_INSIDER_REQUIRED_ERROR,
 } from '../../api/identityAccess.js';
 import { isAdminIdentity } from '../../auth/admin.js';
-import {
-  COOKIE_NAME,
-  sessionCookieHeader,
-  verifySessionCookie,
-} from '../../auth/session.js';
+import { sessionCookieHeader, sessionPicture } from '../../auth/session.js';
 import { getConfig } from '../../config/index.js';
 import { revokeSessions } from '../../services/sessionRevocation.js';
 import {
@@ -68,12 +64,7 @@ export const revokeSessionsHandlers: HandlersFor<'revokeSessions'> = {
     }
 
     // The picture the signed-in browser's cookie carries, kept.
-    const cookie = (request.cookies as Record<string, string> | undefined)?.[
-      COOKIE_NAME
-    ];
-    const picture = cookie
-      ? verifySessionCookie(cookie, sessionSecret)?.picture
-      : undefined;
+    const picture = sessionPicture(request, sessionSecret);
 
     const revokedAt = await revokeSessions(target, identity.email);
 

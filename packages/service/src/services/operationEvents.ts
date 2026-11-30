@@ -4,6 +4,7 @@
  * @packageDocumentation
  */
 
+import { revokeSessionsTargetSchema } from '@karmaniverous/jeeves-server-core';
 import { z } from 'zod';
 
 import { appendEvent } from './eventQueue.js';
@@ -41,7 +42,7 @@ const operationEventSchema = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('insider_sessions_revoked'),
     actor,
-    target: z.enum(['self', 'all']),
+    target: revokeSessionsTargetSchema,
   }),
   z.strictObject({
     kind: z.literal('download_link_issued'),

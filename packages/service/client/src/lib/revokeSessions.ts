@@ -2,8 +2,10 @@
  * The Revoke all sessions dialog's rules and wording (Decision 36; next-sessions.md): the typed host confirmation of **All insiders**, and what each choice does. Pure.
  */
 
+import type { ServerResponse } from '@karmaniverous/jeeves-server-core';
+
 /** Whose sessions end: `self` (Just for me) or `all` (All insiders). */
-export type RevokeTarget = 'self' | 'all';
+export type RevokeTarget = ServerResponse<'revokeSessions'>['target'];
 
 /**
  * Whether the typed confirmation names the host, as the server compares it
@@ -44,7 +46,7 @@ export function revokeConsequences(target: RevokeTarget): string[] {
         'Every insider is signed out, on every device.',
         "Every insider's MCP key is rotated: everyone's MCP clients disconnect until each insider collects a new key.",
         'This browser stays signed in.',
-        "Share links and machine keys (the plugin's included) are untouched.",
+        "Share links and machine keys (the plugin's included) are untouched. If links may have leaked, use Rotate share key as well.",
       ];
 }
 

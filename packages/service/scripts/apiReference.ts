@@ -238,7 +238,15 @@ export function renderApiReference(): string {
       '',
       `**Access:** \`${access.class}\`: ${ACCESS_TEXT[access.class]}${
         access.loginSeedKey ? '; also the insider-seed insider key' : ''
-      }${access.noScopedMachineKey ? '; never a machine key with scopes' : ''}.`,
+      }${access.noScopedMachineKey ? '; never a machine key with scopes' : ''}${
+        access.mcpKey
+          ? "; also an insider's MCP key (`Authorization: Bearer`)"
+          : ''
+      }${
+        access.sessionOnly
+          ? '; a browser session only, every other identity is refused'
+          : ''
+      }.`,
       '',
       ...requestLines(op, sharesPath),
       ...responseLines(op),

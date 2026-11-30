@@ -36,7 +36,11 @@ export const revokeSessionsResponseSchema = z.object({
   /** Whose sessions ended. */
   target: revokeSessionsTargetSchema,
   /** The cut-off written (ISO): sessions issued before it are refused. */
-  revokedAt: z.string(),
+  revokedAt: z
+    .string()
+    .describe(
+      'The cut-off written (ISO time): sessions issued before it are refused.',
+    ),
 });
 
 /** The session entries. */

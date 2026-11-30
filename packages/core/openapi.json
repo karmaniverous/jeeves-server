@@ -4178,7 +4178,8 @@
                       "description": "self: the calling insider's sessions and MCP key; all: every insider's sessions and every existing MCP key (unscoped insiders only)."
                     },
                     "revokedAt": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "The cut-off written (ISO time): sessions issued before it are refused."
                     }
                   },
                   "required": [

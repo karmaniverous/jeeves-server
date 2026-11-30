@@ -23,6 +23,7 @@ import {
   findInsider,
   resolveKeyAuth,
 } from '../../auth/resolve.js';
+import { sessionPicture } from '../../auth/session.js';
 import { getConfig } from '../../config/index.js';
 
 /**
@@ -38,22 +39,7 @@ export const authStatusHandlers: HandlersFor<'authStatus'> = {
     const identity = request.access?.identity;
     if (identity?.kind === 'session') {
       const insider = findInsider(config.resolvedInsiders, identity.name);
-      // Get picture from session cookie directly
-      const cookieValue = (
-        request.cookies as Record<string, string> | undefined
-      )?.['jeeves_session'];
-      let picture: string | undefined;
-      if (cookieValue) {
-        try {
-          const b64 = cookieValue.slice(0, cookieValue.lastIndexOf('.'));
-          const payload = JSON.parse(
-            Buffer.from(b64, 'base64url').toString(),
-          ) as { picture?: string };
-          picture = payload.picture;
-        } catch {
-          /* ignore */
-        }
-      }
+      const picture = sessionPicture(request, config.sessionSecret);
 
       return Promise.resolve(
         ok({
