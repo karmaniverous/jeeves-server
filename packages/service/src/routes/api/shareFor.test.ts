@@ -13,12 +13,30 @@ import {
   INSIDER_EMAIL,
   MACHINE_SEED,
   makeRuntimeConfig,
+  scopes,
 } from '../../testing/authFixture.js';
 import { catalogRoutes } from '../../testing/catalogRoutes.js';
 import { testApp } from '../../testing/testApp.js';
 import { computeInsiderKey } from '../../util/crypto.js';
 
-const config = makeRuntimeConfig();
+const SCOPED_MACHINE_SEED = 'scoped-machine-seed-0123456789';
+const config = makeRuntimeConfig({
+  extraKeys: [
+    {
+      name: 'scoped',
+      seed: SCOPED_MACHINE_SEED,
+      scopes: scopes(['/r/other/**']),
+    },
+  ],
+  extraInsiders: [
+    {
+      email: 'bob@example.com',
+      seed: 'bob-seed-0123456789',
+      scopes: scopes(['/r/other/**']),
+      keyCreatedAt: null,
+    },
+  ],
+});
 
 vi.mock('../../config/index.js', () => ({
   getConfig: () => config,
@@ -107,5 +125,33 @@ describe('share-for insider links', () => {
     );
     expect(opened.statusCode).toBe(200);
     expect(opened.json()).toEqual({ accessMode: 'insider', path: target });
+  });
+});
+
+describe('share-for blocked paths', () => {
+  it("blocks a path outside the sharer's scopes", async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/util/share-for?k=${computeInsiderKey(SCOPED_MACHINE_SEED)}`,
+      payload: { path: DOC, insiders: [INSIDER_EMAIL] },
+    });
+    expect(res.json()).toEqual({
+      url: null,
+      type: 'blocked',
+      reason: 'Sharer does not have access to this path',
+      blocked: [],
+    });
+  });
+
+  it("blocks an insider audience whose scopes don't cover the path", async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/util/share-for?k=${computeInsiderKey(MACHINE_SEED)}`,
+      payload: { path: DOC, insiders: [INSIDER_EMAIL, 'bob@example.com'] },
+    });
+    expect(res.json()).toMatchObject({
+      type: 'blocked',
+      blocked: ['bob@example.com'],
+    });
   });
 });

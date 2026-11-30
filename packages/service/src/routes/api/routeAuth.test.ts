@@ -98,15 +98,16 @@ vi.mock('../../services/diagramCache.js', () => ({
 const resolvedUrl = vi.hoisted(() => ({ current: '/r/a.md' }));
 vi.mock('../../util/platform.js', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  getRoots: () => [{ id: 'r', path: path.join(tmpRoot, 'r') }],
+  getRoots: () => [{ id: 'r', label: 'r', fsPath: path.join(tmpRoot, 'r') }],
   urlPathToFs: (urlPath: string) =>
     path.join(tmpRoot, ...urlPath.replace(/^\/+/u, '').split('/')),
   fsPathToUrl: () => '/r/a.md',
   rootUrlOf: () => resolvedUrl.current,
 }));
 
-const { addAccessHook, UNSCOPED_INSIDER_REQUIRED_ERROR } =
-  await import('../../api/accessHook.js');
+const { addAccessHook } = await import('../../api/accessHook.js');
+const { UNSCOPED_INSIDER_REQUIRED_ERROR } =
+  await import('../../api/identityAccess.js');
 const { resolvePathHandlers } = await import('./resolvePath.js');
 const { eventsHandlers } = await import('./events.js');
 const { INSIDER_REQUIRED_ERROR } = await import('./scopeGuard.js');

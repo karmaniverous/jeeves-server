@@ -1,5 +1,5 @@
 /**
- * Resolves the credentials a request carries, by kind (Decision 8): identities (session cookie, machine insider key, insider-seed insider key) verified as identities, share credentials (path, expiring and deep keys) verified against a content path, and the machine seed of the key-exchange route (the webhook route's event keys are in `eventKeys.ts`). Pure apart from reading the request.
+ * Resolves the credentials a request carries, by kind (Decision 8): identities (session cookie, machine insider key, insider-seed insider key; the MCP key in `bearer.ts`) verified as identities, share credentials (path, expiring and deep keys) verified against a content path, and the machine seed of the key-exchange route (the webhook route's event keys are in `eventKeys.ts`). Pure apart from reading the request.
  *
  * @packageDocumentation
  */
@@ -21,22 +21,26 @@ import {
   resolveKeyAuth,
   resolveSessionAuth,
 } from './resolve.js';
+import { type ScopeList, scopeListOf } from './scopeAccess.js';
 
-/** Kinds of identity credential. */
-export type IdentityKind = 'session' | 'machineKey' | 'loginSeedKey';
+/** Kinds of identity credential (`mcpKey`: an insider's bearer MCP key). */
+export type IdentityKind = 'session' | 'machineKey' | 'loginSeedKey' | 'mcpKey';
 
 /** Who is calling: a verified identity credential. */
 export interface Identity {
   /** The credential that identified the caller. */
   kind: IdentityKind;
-  /** Insider email (sessions, insider-seed keys) or machine key name. */
+  /** Insider email (sessions, insider-seed and MCP keys) or machine key name. */
   name: string;
   /** Insider email; absent for machine keys. */
   email?: string;
-  /** The seed the identity signs with. */
+  /** The seed the identity signs with (an MCP key: the login seed). */
   seed: string;
-  /** The identity's scopes (null: none configured). */
-  scopes: NormalizedScopes | null;
+  /**
+   * The scope objects that must all pass: empty when unrestricted; an MCP
+   * key's always end with the MCP fence (Decision 71).
+   */
+  scopes: ScopeList;
   /** Age of the insider's key (sessions only). */
   keyAge?: string | null;
 }
@@ -77,7 +81,7 @@ export function resolveIdentity(
       name: session.email,
       email: session.email,
       seed: session.seed,
-      scopes: session.scopes ?? null,
+      scopes: scopeListOf(session.scopes),
       keyAge: session.keyAge ?? null,
     };
 
@@ -90,7 +94,7 @@ export function resolveIdentity(
       kind: 'machineKey',
       name: result.keyName ?? '',
       seed: result.seed,
-      scopes: result.scopes ?? null,
+      scopes: scopeListOf(result.scopes),
     };
   return loginSeedKey
     ? {
@@ -98,7 +102,7 @@ export function resolveIdentity(
         name: result.email,
         email: result.email,
         seed: result.seed,
-        scopes: result.scopes ?? null,
+        scopes: scopeListOf(result.scopes),
       }
     : undefined;
 }

@@ -90,7 +90,17 @@ describe('openapi.json', () => {
 
   it('documents the credentials of each access class', () => {
     expect(byId('status')?.security).toEqual([]);
+    // MCP-key entries declare the bearer scheme (Decision 48); others don't.
     expect(byId('browse')?.security).toEqual([
+      { query_k: [] },
+      { cookie_jeeves_session: [] },
+      { bearer: [] },
+    ]);
+    expect(byId('export')?.security).toEqual([
+      { query_k: [] },
+      { cookie_jeeves_session: [] },
+    ]);
+    expect(byId('fileMutate')?.security).toEqual([
       { query_k: [] },
       { cookie_jeeves_session: [] },
     ]);

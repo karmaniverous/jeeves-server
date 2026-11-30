@@ -6,7 +6,7 @@
 
 import { z } from 'zod';
 
-import { INSIDER_ONLY, PUBLIC, route } from './route.js';
+import { INSIDER_ONLY, INSIDER_OR_BEARER, PUBLIC, route } from './route.js';
 
 /** `share` body. */
 export const shareBodySchema = z.object({
@@ -141,7 +141,7 @@ export const SHARING_ENTRIES = [
       fsPath: z.string().describe('Absolute filesystem path to resolve'),
     }),
     response: resolvePathResponseSchema,
-    auth: INSIDER_ONLY,
+    auth: INSIDER_OR_BEARER,
     kind: 'read',
   },
   {

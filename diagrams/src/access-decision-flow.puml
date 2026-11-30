@@ -11,37 +11,70 @@ start
 
 :Request arrives;
 
+if (Key-exchange or webhook route?) then (Yes)
+  :Machine seed (X-API-Key)\nor event key (k);
+  stop
+endif
+
+if (Authorization: Bearer?\n(any case; other schemes ignored)) then (Yes)
+  :Cookie and URL keys ignored\n(k, key, exp, d, dirs, s);
+  if (Public route?) then (Yes)
+    :MCP KEY identity if valid,\nelse ANONYMOUS\n(authStatus reports it);<<#22c55e>>
+    stop
+  endif
+  if (Path contains a ".." segment?) then (Yes)
+    :REJECTED (400);<<#ef4444>>
+    stop
+  endif
+  if (Insider's MCP key?) then (No)
+    :DENIED (401);<<#f59e0b>>
+    stop
+  endif
+  if (Route accepts MCP keys?\n(MCP tools and raw);\nnot session-only or admin) then (No)
+    :DENIED (403);<<#ef4444>>
+    stop
+  endif
+  if (Path within the insider's scopes\nAND the MCP fence?\n(config file, caches, mcp.scopes)) then (Yes)
+    :MCP KEY access\n(signs with the login seed);<<#22c55e>>
+    stop
+  endif
+  :DENIED (403)\nno share fallback;<<#ef4444>>
+  stop
+endif
+
+if (Public route?) then (Yes)
+  :Admitted (identity if any);<<#22c55e>>
+  stop
+endif
+
 if (Path contains a ".." segment?) then (Yes)
   :REJECTED (400);<<#ef4444>>
   stop
 endif
 
-if (Valid session cookie\n(Google OAuth insider)?) then (Yes)
-  if (Path within the\ninsider's scopes?) then (Yes)
+if (Valid session cookie, else\nmachine insider key in ?k=?) then (Yes)
+  if (Route session-only and\nnot a session; admin route and\nscoped; or refuses scoped keys?) then (Yes)
+    :DENIED (403);<<#ef4444>>
+    stop
+  endif
+  if (Path within\nits scopes?) then (Yes)
     :INSIDER access\n(within scopes);<<#22c55e>>
     stop
   endif
 endif
 
-if (Has ?k= parameter?\n(legacy ?key= also accepted)) then (Yes)
-  if (Matches machine\ninsider key?) then (Yes)
-    if (Path within\nkey scopes?) then (Yes)
-      :INSIDER access\n(within scopes);<<#22c55e>>
-      stop
-    endif
-  elseif (Matches outsider key?\n(machine or insider seed)) then (Yes)
-    if (Deep share key: exactly its path\n(content routes only);\nplain key: its path or an ancestor;\nwithin issuer scopes?) then (Yes)
-      :OUTSIDER access;<<#22c55e>>
-      stop
-    endif
+if (Has ?k= share key?\n(legacy ?key= also accepted)) then (Yes)
+  if (Deep share key: exactly its path\n(content routes only);\nplain key: its path or an ancestor;\nwithin issuer scopes?) then (Yes)
+    :OUTSIDER access;<<#22c55e>>
+    stop
   endif
 endif
 
-if (Valid session cookie?) then (Yes)
+if (Identity present?) then (Yes)
   :DENIED (403)\npath outside scope;<<#ef4444>>
   stop
 else (No)
-  :DENIED (401)\n(or redirect to Google login);<<#f59e0b>>
+  :DENIED (401)\n(or redirect to sign-in);<<#f59e0b>>
   stop
 endif
 

@@ -34,9 +34,11 @@ export {
 export {
   computeDeepShareKey,
   computeInsiderKey,
+  computeMcpKey,
   computeOutsiderKeyWithExpiry,
   computePathKey,
   type DeepShareParams,
+  MCP_KEY_LABEL,
   timingSafeEqual,
 } from './crypto.js';
 export { SERVER_OPENAPI_DOCUMENT } from './openapi.js';

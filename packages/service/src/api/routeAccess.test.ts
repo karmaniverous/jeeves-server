@@ -36,6 +36,8 @@ describe('ROUTE_ACCESS', () => {
       class: 'navigation',
       loginSeedKey: false,
       noScopedMachineKey: false,
+      mcpKey: true,
+      sessionOnly: false,
       contentPath: '/',
     });
   });
@@ -57,7 +59,34 @@ describe('ROUTE_ACCESS', () => {
       class: 'insider',
       loginSeedKey: false,
       noScopedMachineKey: true,
+      mcpKey: false,
+      sessionOnly: false,
     });
+  });
+
+  it('admits MCP keys only on the MCP tool entries and raw (Decision 48)', () => {
+    expect(where((n) => routeAccess(n).mcpKey)).toEqual([
+      'browse',
+      'drives',
+      'fileContent',
+      'fileWrite',
+      'linkInfo',
+      'raw',
+      'resolvePath',
+      'search',
+      'searchFacets',
+    ]);
+  });
+
+  it('declares the bearer scheme exactly on the entries that admit MCP keys', () => {
+    const bearer = SERVER_CATALOG.entries
+      .filter(
+        (e) =>
+          e.auth !== 'none' && e.auth.schemes.some((s) => s.in === 'bearer'),
+      )
+      .map((e) => e.name)
+      .sort();
+    expect(bearer).toEqual(where((n) => routeAccess(n).mcpKey));
   });
 
   it('makes config, configApply, eventLink, listEvents and systemStatus the admin entries', () => {

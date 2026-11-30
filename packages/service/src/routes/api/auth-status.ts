@@ -3,9 +3,12 @@
  *
  * Handler: `authStatus` (GET /api/auth/status).
  *
- * A `public` entry: the access hook resolves the caller's session (never
- * failing the request), which this route reports; otherwise a key in `k` is
- * checked against the `path` query, as a share link opening that path.
+ * A `public` entry: the access hook resolves the caller's session or, under
+ * `Authorization: Bearer`, MCP key (never failing the request), which this
+ * route reports; otherwise a key in `k` is checked against the `path`
+ * query, as a share link opening that path. Under a bearer header the URL
+ * credentials are ignored (the hook empties `credentialQuery`), so a token
+ * that is no MCP key reports an anonymous caller (Decision 59).
  *
  * @packageDocumentation
  */
@@ -23,7 +26,7 @@ import {
 import { getConfig } from '../../config/index.js';
 
 /**
- * `authStatus`: who the caller is (session, or a key for `path`), and
+ * `authStatus`: who the caller is (session, MCP key, or a key for `path`), and
  * whether it is an admin (an insider identity with no scopes, not
  * `_internal`; the web UI's Event link is for admins only, Decision 74).
  */
@@ -59,6 +62,22 @@ export const authStatusHandlers: HandlersFor<'authStatus'> = {
           picture,
           isInsider: !!insider?.seed,
           isAdmin: !!insider?.seed && isAdminScopes(insider.scopes),
+          keyCreatedAt: insider?.keyCreatedAt ?? null,
+          searchEnabled: true,
+        }),
+      );
+    }
+
+    // The MCP key the access hook resolved: an insider, never an admin
+    // (Decision 38).
+    if (identity?.kind === 'mcpKey') {
+      const insider = findInsider(config.resolvedInsiders, identity.name);
+      return Promise.resolve(
+        ok({
+          authenticated: true as const,
+          email: identity.name,
+          isInsider: true,
+          isAdmin: false,
           keyCreatedAt: insider?.keyCreatedAt ?? null,
           searchEnabled: true,
         }),

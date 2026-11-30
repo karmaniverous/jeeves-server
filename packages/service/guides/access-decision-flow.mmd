@@ -1,5 +1,15 @@
 flowchart TD
-    A["Request arrives"] --> B{"Has session cookie?\n(Google OAuth)"}
+    A["Request arrives"] --> X{"Authorization:\nBearer header?"}
+
+    X -- Yes --> Y{"Insider's\nMCP key?"}
+    Y -- No --> Y1["❌ DENIED (401)\n(anonymous on public routes)"]
+    Y -- Yes --> Z{"Route accepts MCP keys?\n(MCP tools and raw)"}
+    Z -- No --> Z1["❌ DENIED (403)"]
+    Z -- Yes --> W{"Path within the insider's scopes\nAND the MCP fence?\n(config file, caches, mcp.scopes)"}
+    W -- Yes --> W1["✅ MCP KEY access\n(cookie and URL keys ignored)"]
+    W -- No --> W2["❌ DENIED (403)\n(no share fallback)"]
+
+    X -- No --> B{"Has session cookie?\n(Google OAuth)"}
     B -- Yes --> C{"Email in\ninsiders map?"}
     C -- Yes --> D["✅ INSIDER access\n(within scopes)"]
     C -- No --> E["❌ DENIED"]
@@ -18,7 +28,11 @@ flowchart TD
     style D fill:#22c55e,color:#fff,stroke:#16a34a
     style H fill:#22c55e,color:#fff,stroke:#16a34a
     style K fill:#22c55e,color:#fff,stroke:#16a34a
+    style W1 fill:#22c55e,color:#fff,stroke:#16a34a
     style E fill:#ef4444,color:#fff,stroke:#dc2626
     style L fill:#ef4444,color:#fff,stroke:#dc2626
     style M fill:#ef4444,color:#fff,stroke:#dc2626
+    style Z1 fill:#ef4444,color:#fff,stroke:#dc2626
+    style W2 fill:#ef4444,color:#fff,stroke:#dc2626
+    style Y1 fill:#f59e0b,color:#fff,stroke:#d97706
     style N fill:#f59e0b,color:#fff,stroke:#d97706

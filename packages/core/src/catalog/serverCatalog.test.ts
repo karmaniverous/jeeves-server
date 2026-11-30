@@ -9,9 +9,15 @@ import * as root from '../index.js';
 import * as browser from './index.js';
 import { SERVER_CATALOG } from './serverCatalog.js';
 
-/** Access classes as they appear in an entry's `auth`. */
+/** Access classes as they appear in an entry's `auth`; `…OrBearer`: the entry accepts an MCP key (Decision 48). */
 type Access =
-  'public' | 'keyOrSession' | 'insider' | 'machineSeed' | 'eventKey';
+  | 'public'
+  | 'keyOrSession'
+  | 'keyOrSessionOrBearer'
+  | 'insider'
+  | 'insiderOrBearer'
+  | 'machineSeed'
+  | 'eventKey';
 
 /** The inventory: name, method, path, kind and access, in catalog order. */
 const INVENTORY = [
@@ -23,26 +29,26 @@ const INVENTORY = [
   ['sendMagicLink', 'POST', '/api/auth/magic', 'write', 'public'],
   ['pathKey', 'GET', '/key', 'read', 'machineSeed'],
   ['insiderKey', 'GET', '/insider-key', 'read', 'machineSeed'],
-  ['search', 'POST', '/api/search', 'read', 'insider'],
-  ['searchFacets', 'GET', '/api/search/facets', 'read', 'insider'],
-  ['drives', 'GET', '/api/drives', 'read', 'keyOrSession'],
-  ['browse', 'GET', '/api/path/*', 'read', 'keyOrSession'],
-  ['fileContent', 'GET', '/api/file/*', 'read', 'keyOrSession'],
-  ['fileWrite', 'PUT', '/api/file/*', 'write', 'insider'],
+  ['search', 'POST', '/api/search', 'read', 'insiderOrBearer'],
+  ['searchFacets', 'GET', '/api/search/facets', 'read', 'insiderOrBearer'],
+  ['drives', 'GET', '/api/drives', 'read', 'keyOrSessionOrBearer'],
+  ['browse', 'GET', '/api/path/*', 'read', 'keyOrSessionOrBearer'],
+  ['fileContent', 'GET', '/api/file/*', 'read', 'keyOrSessionOrBearer'],
+  ['fileWrite', 'PUT', '/api/file/*', 'write', 'insiderOrBearer'],
   ['fileMutate', 'POST', '/api/file/*', 'write', 'insider'],
-  ['raw', 'GET', '/api/raw/*', 'read', 'keyOrSession'],
+  ['raw', 'GET', '/api/raw/*', 'read', 'keyOrSessionOrBearer'],
   ['export', 'GET', '/api/export/*', 'read', 'keyOrSession'],
   ['exportCacheClear', 'DELETE', '/api/export-cache/*', 'write', 'insider'],
   ['exportMermaid', 'GET', '/api/mermaid-export/*', 'read', 'keyOrSession'],
   ['exportPlantUml', 'GET', '/api/plantuml-export/*', 'read', 'keyOrSession'],
-  ['linkInfo', 'GET', '/api/link-info/*', 'read', 'keyOrSession'],
+  ['linkInfo', 'GET', '/api/link-info/*', 'read', 'keyOrSessionOrBearer'],
   ['diagram', 'GET', '/api/diagram/:type/:hash', 'read', 'public'],
   ['publicContent', 'GET', '/api/public-content/:slug', 'read', 'public'],
   ['share', 'POST', '/api/share', 'read', 'insider'],
   ['shareFor', 'POST', '/api/util/share-for', 'read', 'insider'],
   ['contentLink', 'GET', '/api/content-link/:file', 'read', 'public'],
   ['readmeLink', 'GET', '/api/readme-link', 'read', 'public'],
-  ['resolvePath', 'GET', '/api/resolve-path', 'read', 'insider'],
+  ['resolvePath', 'GET', '/api/resolve-path', 'read', 'insiderOrBearer'],
   ['rotateKey', 'POST', '/api/rotate-key', 'destructive', 'insider'],
   ['receiveEvent', 'POST', '/event', 'write', 'eventKey'],
   ['listEvents', 'GET', '/api/events', 'read', 'insider'],
@@ -80,12 +86,15 @@ const INVENTORY = [
 
 const URL_KEY = { in: 'query', name: 'k' } as const;
 const SESSION = { in: 'cookie', name: 'jeeves_session' } as const;
+const BEARER = { in: 'bearer' } as const;
 
 /** The `auth` each access class declares. */
 const AUTH: Record<Access, AuthSpec> = {
   public: 'none',
   keyOrSession: { schemes: [URL_KEY, SESSION] },
+  keyOrSessionOrBearer: { schemes: [URL_KEY, SESSION, BEARER] },
   insider: { schemes: [URL_KEY, SESSION], insiderOnly: true },
+  insiderOrBearer: { schemes: [URL_KEY, SESSION, BEARER], insiderOnly: true },
   machineSeed: { schemes: [{ in: 'header', name: 'X-API-Key' }] },
   eventKey: { schemes: [URL_KEY] },
 };

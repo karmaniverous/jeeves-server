@@ -8,6 +8,7 @@
 import { type FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { scopeListOf } from '../../auth/scopeAccess.js';
 import type { NormalizedScopes } from '../../config/types.js';
 import { makeRuntimeConfig } from '../../testing/authFixture.js';
 import { catalogRoutes } from '../../testing/catalogRoutes.js';
@@ -63,7 +64,9 @@ beforeAll(async () => {
   app = testApp();
   app.addHook('preHandler', (request, _reply, done) => {
     request.accessMode = 'insider';
-    request.insiderScopes = state.scopes as NormalizedScopes | null;
+    request.scopes = Array.isArray(state.scopes)
+      ? (state.scopes as NormalizedScopes[])
+      : scopeListOf(state.scopes as NormalizedScopes | null);
     done();
   });
   await app.register(catalogRoutes(createSearchHandlers()));
@@ -75,8 +78,10 @@ afterAll(async () => {
   vi.unstubAllGlobals();
 });
 
-/** Search as an insider with `scopes`; return the result paths. */
-async function searchAs(scopes: NormalizedScopes | null): Promise<string[]> {
+/** Search as an insider with `scopes` (or a scope list); return the result paths. */
+async function searchAs(
+  scopes: NormalizedScopes | NormalizedScopes[] | null,
+): Promise<string[]> {
   state.scopes = scopes;
   const res = await app.inject({
     method: 'POST',
@@ -128,6 +133,31 @@ describe('search scope filtering', () => {
       explicitDeny: ['/r/docs/hidden.md'],
     });
     expect(results).toEqual(['/r/docs/a.md']);
+  });
+
+  it("drops fenced results for an MCP key's list, whatever the insider's explicit allow (Decision 71)", async () => {
+    const fence: NormalizedScopes = {
+      allow: ['/**'],
+      deny: ['/r/secret/**', '/r/.notes/**'],
+      explicitAllow: [],
+      explicitDeny: [],
+    };
+    const insider: NormalizedScopes = {
+      allow: ['/r/docs/**', '/r/secret/explicit.md'],
+      deny: ['/r/secret/**'],
+      explicitAllow: ['/r/secret/explicit.md'],
+      explicitDeny: [],
+    };
+    expect(await searchAs([insider, fence])).toEqual([
+      '/r/docs/a.md',
+      '/r/docs/hidden.md',
+    ]);
+    // An unscoped insider's MCP key: the fence alone.
+    expect(await searchAs([fence])).toEqual([
+      '/r/docs/a.md',
+      '/r/docs/hidden.md',
+      '/r/private/.env',
+    ]);
   });
 
   it('leaves unscoped insiders unfiltered', async () => {

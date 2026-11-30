@@ -7,7 +7,9 @@
 import type { FastifyRequest } from 'fastify';
 
 import { InsiderRequired, OutOfScope } from '../../api/errors.js';
-import { canAccessPath } from '../../auth/scopeAccess.js';
+import { canAccessResolved } from '../../auth/resolvedScope.js';
+import { getConfig } from '../../config/index.js';
+import { getRoots } from '../../util/platform.js';
 
 /** Message of `SERVER_INSIDER_REQUIRED` on insider-only routes. */
 export const INSIDER_REQUIRED_ERROR = 'Insider access required';
@@ -25,8 +27,8 @@ export function requireInsider(request: FastifyRequest): void {
 }
 
 /**
- * Require `request.insiderScopes` to grant access to `contentPath` (leading
- * slash optional).
+ * Require `request.scopes` to grant access to `contentPath` (leading
+ * slash optional), as spelt and as it resolves on disk.
  *
  * @param request - The request.
  * @param contentPath - The content path the route addresses.
@@ -37,5 +39,7 @@ export function requireInScope(
   contentPath: string,
 ): void {
   const urlPath = '/' + contentPath.replace(/^\/+/, '');
-  if (!canAccessPath(urlPath, request.insiderScopes)) throw new OutOfScope();
+  const rootsOf = () => getRoots(getConfig().roots);
+  if (!canAccessResolved(urlPath, request.scopes ?? [], rootsOf))
+    throw new OutOfScope();
 }

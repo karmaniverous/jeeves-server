@@ -30,7 +30,7 @@ export const authStatusQuerySchema = shareQuerySchema.extend({
 export const authStatusResponseSchema = z.object({
   /** Whether a credential was recognised. */
   authenticated: z.boolean(),
-  /** Session email, or `key:<name>` for a key. */
+  /** Session or MCP key (bearer) email, or `key:<name>` for a key. */
   email: z.string().optional(),
   /** Profile picture URL of a Google session. */
   picture: z.string().optional(),
@@ -40,7 +40,7 @@ export const authStatusResponseSchema = z.object({
   isAdmin: z.boolean().optional(),
   /** When the insider's key was last rotated (ISO), or null. */
   keyCreatedAt: z.string().nullable().optional(),
-  /** Sessions only: search is available. */
+  /** Sessions and MCP keys only: search is available. */
   searchEnabled: z.boolean().optional(),
 });
 

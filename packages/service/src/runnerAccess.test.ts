@@ -13,7 +13,7 @@ import {
   vi,
 } from 'vitest';
 
-import { SCOPED_MACHINE_KEY_ERROR } from './api/accessHook.js';
+import { SCOPED_MACHINE_KEY_ERROR } from './api/identityAccess.js';
 import { startWireApp, type WireApp } from './test/wire/wireApp.js';
 import { credentialFor } from './test/wire/wireCredentials.js';
 import { CLOSED_PORT_URL } from './test/wire/wireFetchGuard.js';

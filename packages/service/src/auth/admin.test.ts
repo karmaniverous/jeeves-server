@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest';
 
 import { INTERNAL_KEY_NAME } from '../config/types.js';
 import { scopes } from '../testing/authFixture.js';
-import { isAdminScopes } from './admin.js';
+import { isAdminIdentity, isAdminScopes } from './admin.js';
+import type { Identity, IdentityKind } from './credentials.js';
 
 describe('isAdminScopes', () => {
   it.each([
@@ -19,5 +20,34 @@ describe('isAdminScopes', () => {
     ['an identity of unknown scopes', undefined, undefined, false],
   ])('%s: %s', (_who, given, keyName, expected) => {
     expect(isAdminScopes(given, keyName)).toBe(expected);
+  });
+});
+
+describe('isAdminIdentity', () => {
+  const identity = (
+    kind: IdentityKind,
+    scopeCount: number,
+    name = 'alice@example.com',
+  ): Identity => ({
+    kind,
+    name,
+    seed: 'seed',
+    scopes: Array.from({ length: scopeCount }, () => scopes(['/**'])),
+  });
+
+  it.each([
+    ['an unscoped session', identity('session', 0), true],
+    ['an unscoped machine key', identity('machineKey', 0, 'primary'), true],
+    [
+      'the _internal machine key',
+      identity('machineKey', 0, INTERNAL_KEY_NAME),
+      false,
+    ],
+    ['a scoped session', identity('session', 1), false],
+    // Never an admin, even if its list were empty (Decision 38).
+    ['an MCP key', identity('mcpKey', 0), false],
+    ['an MCP key with the fence', identity('mcpKey', 1), false],
+  ])('%s: %s', (_who, given, expected) => {
+    expect(isAdminIdentity(given)).toBe(expected);
   });
 });

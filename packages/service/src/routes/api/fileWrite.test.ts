@@ -12,6 +12,7 @@ import path from 'node:path';
 import { type FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { scopeListOf } from '../../auth/scopeAccess.js';
 import type { AccessMode, NormalizedScopes } from '../../config/types.js';
 import { catalogRoutes } from '../../testing/catalogRoutes.js';
 import { MASKED_500, serverError, testApp } from '../../testing/testApp.js';
@@ -44,7 +45,7 @@ async function buildApp(
   const app = testApp();
   app.addHook('preHandler', (request, _reply, done) => {
     request.accessMode = accessMode;
-    request.insiderScopes = scopes;
+    request.scopes = scopeListOf(scopes);
     done();
   });
   await app.register(catalogRoutes(fileWriteHandlers));

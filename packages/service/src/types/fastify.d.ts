@@ -3,7 +3,8 @@ import type { ServerEntryName } from '@karmaniverous/jeeves-server-core';
 import type { AccessClass } from '../api/routeAccess.js';
 import type { Identity } from '../auth/credentials.js';
 import type { AuthQuery } from '../auth/resolve.js';
-import type { AccessMode, NormalizedScopes } from '../config/types.js';
+import type { ScopeList } from '../auth/scopeAccess.js';
+import type { AccessMode } from '../config/types.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -27,7 +28,12 @@ declare module 'fastify' {
     credentialQuery?: AuthQuery & { path?: string };
     accessMode?: AccessMode;
     authSeed?: string;
-    insiderScopes?: NormalizedScopes | null;
+    /**
+     * The scope objects the caller's paths must all pass (Decision 71):
+     * the identity's, or a share credential's signer's; empty when
+     * unrestricted; absent on public entries without an identity.
+     */
+    scopes?: ScopeList;
     insiderEmail?: string;
     keyAge?: string | null;
     deepShareParams?: { d: string; dirs: string; s: string };

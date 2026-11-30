@@ -40,6 +40,11 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # Runs the Linux-only cases (configured and overlapping roots, roots
+      # behind links) that the Windows development host skips.
+      - name: Test
+        run: npm test
+
       - name: Knip
         run: npm run knip
 

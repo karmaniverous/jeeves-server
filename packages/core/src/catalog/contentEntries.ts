@@ -21,7 +21,9 @@ import { fileMutateBodySchema } from './fileMutateSchema.js';
 import {
   browsePathParams,
   INSIDER_ONLY,
+  INSIDER_OR_BEARER,
   KEY_OR_SESSION,
+  KEY_SESSION_OR_BEARER,
   PUBLIC,
   route,
   shareQuerySchema,
@@ -44,7 +46,7 @@ export const CONTENT_ENTRIES = [
     ...route('drives', 'GET', '/api/drives'),
     query: shareQuerySchema,
     response: drivesResponseSchema,
-    auth: KEY_OR_SESSION,
+    auth: KEY_SESSION_OR_BEARER,
     kind: 'read',
   },
   {
@@ -52,7 +54,7 @@ export const CONTENT_ENTRIES = [
     params: wildcardParams('Browse path (e.g. "<drive>/path/to/dir")'),
     query: shareQuerySchema,
     response: browseResponseSchema,
-    auth: KEY_OR_SESSION,
+    auth: KEY_SESSION_OR_BEARER,
     kind: 'read',
   },
   {
@@ -60,7 +62,7 @@ export const CONTENT_ENTRIES = [
     params: browsePathParams,
     query: shareQuerySchema.extend(fileContentQuerySchema.shape),
     response: fileContentResponseSchema,
-    auth: KEY_OR_SESSION,
+    auth: KEY_SESSION_OR_BEARER,
     kind: 'read',
   },
   {
@@ -69,7 +71,7 @@ export const CONTENT_ENTRIES = [
     query: shareQuerySchema,
     body: fileWriteBodySchema,
     response: fileWriteResponseSchema,
-    auth: INSIDER_ONLY,
+    auth: INSIDER_OR_BEARER,
     kind: 'write',
   },
   {
@@ -94,7 +96,7 @@ export const CONTENT_ENTRIES = [
     }),
     response: bytes,
     contentType: OCTET_STREAM,
-    auth: KEY_OR_SESSION,
+    auth: KEY_SESSION_OR_BEARER,
     kind: 'read',
   },
   {
@@ -152,7 +154,7 @@ export const CONTENT_ENTRIES = [
     params: browsePathParams,
     query: shareQuerySchema,
     response: linkInfoResponseSchema,
-    auth: KEY_OR_SESSION,
+    auth: KEY_SESSION_OR_BEARER,
     kind: 'read',
   },
   {

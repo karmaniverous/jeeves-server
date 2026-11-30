@@ -10,7 +10,10 @@ import path from 'node:path';
 
 import { NotFound, Unauthorized } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
-import { canAccessPath, canNavigatePath } from '../../auth/scopeAccess.js';
+import {
+  canAccessResolved,
+  canNavigateResolved,
+} from '../../auth/resolvedScope.js';
 import { getConfig } from '../../config/index.js';
 import { computeEntryLink } from '../../services/deepShareLinks.js';
 import {
@@ -93,7 +96,7 @@ export const directoryHandlers: HandlersFor<'browse'> = {
     const resolved = fsPathOf(reqPath, roots);
     if (!fs.existsSync(resolved)) throw new NotFound(NOT_FOUND_MESSAGE);
 
-    const insiderScopes = request.insiderScopes ?? null;
+    const scopes = request.scopes ?? [];
     const stats = await fsp.stat(resolved);
     if (!stats.isDirectory()) {
       // Navigation access (ancestor of an allowed path) is not enough
@@ -126,15 +129,16 @@ export const directoryHandlers: HandlersFor<'browse'> = {
       withFileTypes: true,
     });
 
-    const entries = insiderScopes
-      ? allEntries.filter((entry) => {
-          const entryPath = path.join(resolved, entry.name);
-          const entryUrlPath = fsPathToUrl(entryPath, roots);
-          return entry.isDirectory()
-            ? canNavigatePath(entryUrlPath, insiderScopes)
-            : canAccessPath(entryUrlPath, insiderScopes);
-        })
-      : allEntries;
+    const entries =
+      scopes.length > 0
+        ? allEntries.filter((entry) => {
+            const entryPath = path.join(resolved, entry.name);
+            const entryUrlPath = fsPathToUrl(entryPath, roots);
+            return entry.isDirectory()
+              ? canNavigateResolved(entryUrlPath, scopes, () => roots)
+              : canAccessResolved(entryUrlPath, scopes, () => roots);
+          })
+        : allEntries;
 
     const sorted = entries.sort((a, b) => {
       if (a.isDirectory() && !b.isDirectory()) return -1;
