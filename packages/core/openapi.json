@@ -3600,14 +3600,16 @@
             "in": "query",
             "name": "refresh",
             "schema": {
-              "description": "true (or 1) to refresh now, expired or not, e.g. after the provider answered 401; needs a stored refresh token",
+              "description": "true (or 1) to refresh now, expired or not, e.g. after the provider answered 401; needs a stored refresh token. false (or 0), or leaving it out, refreshes only an expired token",
               "type": "string",
               "enum": [
+                "0",
                 "1",
-                "true"
+                "true",
+                "false"
               ]
             },
-            "description": "true (or 1) to refresh now, expired or not, e.g. after the provider answered 401; needs a stored refresh token"
+            "description": "true (or 1) to refresh now, expired or not, e.g. after the provider answered 401; needs a stored refresh token. false (or 0), or leaving it out, refreshes only an expired token"
           }
         ],
         "responses": {

@@ -144,7 +144,8 @@ export const oauthCredentialHandlers: HandlersFor<
     const cred = await readCredential(filePath);
 
     // Valid and no refresh asked for: return the token.
-    if (query.refresh === undefined && !isExpired(cred, defaultExpiresIn))
+    const forced = query.refresh === 'true' || query.refresh === '1';
+    if (!forced && !isExpired(cred, defaultExpiresIn))
       return ok(tokenBody(cred, defaultExpiresIn));
 
     if (!cred.refresh_token) throw new OAuthRefreshFailed();

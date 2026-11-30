@@ -168,6 +168,18 @@ describe('refresh=true (#275)', () => {
     expect(params.get('refresh_token')).toBe('r1');
   });
 
+  it.each(['false', '0'])(
+    'refresh=%s refreshes only an expired token, like leaving it out',
+    async (refresh) => {
+      const fetch = tokenEndpoint({ access_token: 'forced' });
+      writeCred(60);
+      expect((await call('/api/oauth/token', { refresh })).body).toMatchObject({
+        access_token: 'old',
+      });
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
+
   it('accepts refresh=1 too', async () => {
     tokenEndpoint({ access_token: 'forced' });
     writeCred(60);

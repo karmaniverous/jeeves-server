@@ -36,8 +36,19 @@ const NAMED_FIELDS = new Set([
   'scope',
 ]);
 
-/** `extra` fields never returned to callers. */
-const PRIVATE_EXTRA = new Set(['id_token']);
+/** Token fields never returned in `extra`, at any depth (Slack's `authed_user.access_token`). */
+const PRIVATE_EXTRA = new Set(['access_token', 'refresh_token', 'id_token']);
+
+/** A value with every {@link PRIVATE_EXTRA} field removed, at any depth. */
+function withoutTokens(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutTokens);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => !PRIVATE_EXTRA.has(key))
+      .map(([key, field]) => [key, withoutTokens(field)]),
+  );
+}
 
 /**
  * A token response's fields other than the named ones.
@@ -55,16 +66,14 @@ export function extraFields(
 }
 
 /**
- * The `extra` fields a caller may see (never `id_token`), or undefined when
- * there are none.
+ * The `extra` fields a caller may see (never an access, refresh or ID
+ * token, nested ones included), or undefined when there are none.
  */
 export function publicExtra(
   cred: CredentialFile,
 ): Record<string, unknown> | undefined {
   if (!cred.extra) return undefined;
-  const shown = Object.fromEntries(
-    Object.entries(cred.extra).filter(([key]) => !PRIVATE_EXTRA.has(key)),
-  );
+  const shown = withoutTokens(cred.extra) as Record<string, unknown>;
   return Object.keys(shown).length ? shown : undefined;
 }
 

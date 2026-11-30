@@ -12,6 +12,7 @@ import {
   credentialExists,
   type CredentialFile,
   isExpired,
+  publicExtra,
   readCredential,
   refreshCredential,
   remainingSeconds,
@@ -155,5 +156,21 @@ describe('refreshCredential', () => {
   it('returns null when the token endpoint refuses', async () => {
     stubFetch(new Response('denied', { status: 400 }));
     expect(await refreshCredential(cred(), 'old-refresh')).toBeNull();
+  });
+});
+
+describe('publicExtra (#275)', () => {
+  it('never returns a token, nested ones included', () => {
+    const extra = {
+      ok: true,
+      id_token: 'jwt',
+      authed_user: { id: 'U1', access_token: 'xoxp', refresh_token: 'r' },
+      teams: [{ id: 'T1', access_token: 'xoxb' }],
+    };
+    expect(publicExtra(cred({ extra }))).toEqual({
+      ok: true,
+      authed_user: { id: 'U1' },
+      teams: [{ id: 'T1' }],
+    });
   });
 });

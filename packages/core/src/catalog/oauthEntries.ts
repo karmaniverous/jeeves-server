@@ -65,13 +65,14 @@ export const oauthStatusResponseSchema = z.object({
 export const oauthTokenQuerySchema = oauthCredentialQuerySchema.extend({
   /**
    * `true` (or `1`): refresh now, expired or not (say after the provider
-   * answered 401), when a refresh token is stored (#275).
+   * answered 401), when a refresh token is stored (#275). `false` (or `0`)
+   * is the same as leaving it out.
    */
   refresh: z
-    .enum(['true', '1'])
+    .enum(['true', '1', 'false', '0'])
     .optional()
     .describe(
-      'true (or 1) to refresh now, expired or not, e.g. after the provider answered 401; needs a stored refresh token',
+      'true (or 1) to refresh now, expired or not, e.g. after the provider answered 401; needs a stored refresh token. false (or 0), or leaving it out, refreshes only an expired token',
     ),
 });
 

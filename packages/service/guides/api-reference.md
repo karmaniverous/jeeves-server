@@ -787,7 +787,7 @@ Get a valid access token for a provider/account, refreshing it when expired (or 
 | --- | --- | --- | --- |
 | `provider` | query | `string` | Provider name. |
 | `account` | query | `string` | Account name. |
-| `refresh` | query | `"1" \| "true"` (optional) | true (or 1) to refresh now, expired or not, e.g. after the provider answered 401; needs a stored refresh token |
+| `refresh` | query | `"0" \| "1" \| "true" \| "false"` (optional) | true (or 1) to refresh now, expired or not, e.g. after the provider answered 401; needs a stored refresh token. false (or 0), or leaving it out, refreshes only an expired token |
 
 **Response** (JSON):
 
