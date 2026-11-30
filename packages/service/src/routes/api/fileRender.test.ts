@@ -12,15 +12,25 @@ vi.mock('../../config/index.js', () => ({
   getConfig: () => ({ roots: {} }),
 }));
 
+const getRoots = vi.hoisted(() => vi.fn(() => [{ id: 'r', fsPath: '/r/' }]));
+vi.mock('../../util/platform.js', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  getRoots,
+}));
+
 const HASH = 'a'.repeat(64);
+const parseOptions = vi.hoisted(() => vi.fn());
 vi.mock('../../services/markdown.js', () => ({
-  parseMarkdown: (src: string) => ({
-    html:
-      src === 'plain'
-        ? '<p>plain</p>'
-        : `<p>${src}</p><div data-diagram-hash="${'a'.repeat(64)}"></div>`,
-    headings: [{ level: 1, text: 'H', slug: 'h' }],
-  }),
+  parseMarkdown: (src: string, options: unknown) => {
+    parseOptions(options);
+    return {
+      html:
+        src === 'plain'
+          ? '<p>plain</p>'
+          : `<p>${src}</p><div data-diagram-hash="${'a'.repeat(64)}"></div>`,
+      headings: [{ level: 1, text: 'H', slug: 'h' }],
+    };
+  },
 }));
 
 const registerDiagramHashes = vi.fn();
@@ -172,4 +182,30 @@ describe('renderMarkdownContent', () => {
       isDirectoryUrlPath,
     );
   });
+
+  it.each([
+    ['linux', [{ id: 'r', fsPath: '/r/' }], 1],
+    ['win32', [], 0],
+  ])(
+    'links paths under the roots on %s, scanning no drives on Windows',
+    async (platform, roots, scans) => {
+      const real = process.platform;
+      Object.defineProperty(process, 'platform', { value: platform });
+      try {
+        await renderMarkdownContent(
+          'hi',
+          request({}),
+          '/fs/a.md',
+          'a.md',
+          true,
+        );
+      } finally {
+        Object.defineProperty(process, 'platform', { value: real });
+      }
+      expect(parseOptions).toHaveBeenCalledWith(
+        expect.objectContaining({ linkPathRoots: roots }),
+      );
+      expect(getRoots).toHaveBeenCalledTimes(scans);
+    },
+  );
 });

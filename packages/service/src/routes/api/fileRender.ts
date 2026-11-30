@@ -43,7 +43,10 @@ export async function renderMarkdownContent(
     ? reqPath.substring(0, reqPath.lastIndexOf('/'))
     : '';
   const { headings, html: parsedHtml } = parseMarkdown(markdownSource, {
-    linkPathRoots: getRoots(getConfig().roots),
+    // Windows path links map drive letters themselves: no drive scan per
+    // render (getRoots probes every letter there).
+    linkPathRoots:
+      process.platform === 'win32' ? [] : getRoots(getConfig().roots),
     basePath: urlDir,
     contextDir: path.dirname(resolved),
   });
