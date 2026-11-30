@@ -22,7 +22,7 @@ interface StandalonePageProps {
 /** A page with the shared header, themed. */
 export function StandalonePage({ breadcrumbs, children }: StandalonePageProps) {
   const [theme, toggleTheme] = useTheme();
-  const { isInsider, searchEnabled, keyCreatedAt, rotateKey } = useAuthStatus();
+  const { isInsider, searchEnabled, keyCreatedAt } = useAuthStatus();
   const keyAge = useMemo(() => computeKeyAge(keyCreatedAt), [keyCreatedAt]);
 
   return (
@@ -37,7 +37,7 @@ export function StandalonePage({ breadcrumbs, children }: StandalonePageProps) {
           theme={theme}
           onToggleTheme={toggleTheme}
           keyAge={keyAge}
-          onRotateKey={rotateKey}
+          showKeyMenu
         />
         {children}
       </div>

@@ -154,6 +154,22 @@ describe('revokeSessions: just for me', () => {
     ]);
   });
 
+  it("keeps the signed-in browser's Google picture on the fresh cookie", async () => {
+    const picture = 'https://pictures.wire.test/admin.png';
+    const res = await revoke(
+      {
+        cookie: `jeeves_session=${createSessionCookie(WIRE_EMAILS.admin, WIRE_SESSION_SECRET, picture, Date.now() - 60_000)}`,
+      },
+      { target: 'self' },
+    );
+    const status = await mcp.wire.app.inject({
+      method: 'GET',
+      url: '/api/auth/status',
+      headers: freshCookie(res),
+    });
+    expect(status.json()).toMatchObject({ authenticated: true, picture });
+  });
+
   it('a scoped insider may revoke their own sessions', async () => {
     const res = await revoke(oldSession('scoped'), { target: 'self' });
     expect(res.statusCode).toBe(200);

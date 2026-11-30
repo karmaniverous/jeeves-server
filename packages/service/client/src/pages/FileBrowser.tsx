@@ -1,7 +1,6 @@
 /**
  * FileBrowser — thin composition root that wires hooks and components together.
  */
-import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { DirectoryTable } from '@/components/DirectoryTable';
 import { DownloadDropdown } from '@/components/DownloadDropdown';
 import { DriveList } from '@/components/DriveList';
@@ -46,10 +45,6 @@ export function FileBrowser() {
     isInsider,
     searchEnabled,
     keyAge,
-    rotateKeyDialogOpen,
-    setRotateKeyDialogOpen,
-    handleRotateKey,
-    confirmRotateKey,
     topBarRef,
     mainRef,
     topBarHeight,
@@ -99,7 +94,7 @@ export function FileBrowser() {
           onToggleTheme={toggleTheme}
 
           keyAge={editing ? undefined : keyAge}
-          onRotateKey={editing ? undefined : handleRotateKey}
+          showKeyMenu={!editing}
           downloadDropdown={
             download && (
               <DownloadDropdown
@@ -225,15 +220,6 @@ export function FileBrowser() {
           />
         )}
       </main>
-
-      <ConfirmDialog
-        open={rotateKeyDialogOpen}
-        onOpenChange={setRotateKeyDialogOpen}
-        title="Rotate insider key?"
-        description="This will invalidate ALL existing share links generated with your current key. This action cannot be undone."
-        confirmLabel="Rotate Key"
-        onConfirm={() => void confirmRotateKey()}
-      />
     </div>
   );
 }

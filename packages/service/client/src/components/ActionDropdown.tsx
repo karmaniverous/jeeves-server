@@ -46,6 +46,11 @@ export interface ActionDropdownProps {
   state?: ActionState;
   /** Called when dropdown opens/closes */
   onOpenChange?: (open: boolean) => void;
+  /**
+   * Block the rest of the page while open (default true). False for a menu
+   * whose items open dialogs, so only the dialog blocks the page.
+   */
+  modal?: boolean;
 }
 
 export function ActionDropdown({
@@ -61,6 +66,7 @@ export function ActionDropdown({
   align = 'end',
   contentClass,
   onOpenChange,
+  modal = true,
 }: ActionDropdownProps) {
   const state = externalState ?? 'idle';
   const isMenuItem = variant === 'menuItem';
@@ -107,7 +113,7 @@ export function ActionDropdown({
   );
 
   return (
-    <DropdownMenu onOpenChange={onOpenChange}>
+    <DropdownMenu modal={modal} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
       <DropdownMenuContent align={align} className={contentClass}>
         {errorSlot && (
