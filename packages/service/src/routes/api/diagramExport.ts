@@ -35,21 +35,22 @@ import {
 import { renderPlantUmlToBuffer } from '../../services/plantuml.js';
 import { requireChrome } from '../../services/puppeteer.js';
 import { attachmentDisposition } from '../../util/contentDisposition.js';
-import { DIAGRAM_CONTENT_TYPES } from '../../util/fileDetection.js';
+import {
+  DIAGRAM_CONTENT_TYPES,
+  PLANTUML_EXTS,
+} from '../../util/fileDetection.js';
 import { getRoots } from '../../util/platform.js';
 import { fsPathOf, requirePath } from './routePath.js';
 
-/** Capitalised engine names for messages. */
-const ENGINE_NAMES: Record<DiagramEngine, string> = {
-  mermaid: 'Mermaid',
-  plantuml: 'Plantuml',
-};
-
-/** Engine names for the unsupported-format message. */
-const ENGINE_LABELS: Record<DiagramEngine, string> = {
-  mermaid: 'Mermaid',
-  plantuml: 'PlantUML',
-};
+/**
+ * Each engine's name in messages, and the message of a failed render,
+ * kept as 3.16 sent it (the wire baseline records `Plantuml render failed`).
+ */
+const ENGINES: Record<DiagramEngine, { label: string; renderFailed: string }> =
+  {
+    mermaid: { label: 'Mermaid', renderFailed: 'Mermaid render failed' },
+    plantuml: { label: 'PlantUML', renderFailed: 'Plantuml render failed' },
+  };
 
 /**
  * The format to render: `svg` when none is asked for, else the asked
@@ -62,7 +63,7 @@ function exportFormat(engine: DiagramEngine, asked: string | undefined) {
   const supported = diagramFormats(engine);
   if (supported.includes(asked)) return asked;
   throw new ExportUnsupported(
-    `${ENGINE_LABELS[engine]} diagrams export as ${supported.join(', ')}, not ${capArg(asked)}`,
+    `${ENGINES[engine].label} diagrams export as ${supported.join(', ')}, not ${capArg(asked)}`,
   );
 }
 
@@ -103,7 +104,7 @@ async function serveDiagramExport(
   // Mermaid renders in Chrome; its renderer reports any failure as null.
   if (engine === 'mermaid') requireChrome();
   const buffer = await render(resolved, format);
-  if (!buffer) throw new ExportFailed(`${ENGINE_NAMES[engine]} render failed`);
+  if (!buffer) throw new ExportFailed(ENGINES[engine].renderFailed);
 
   cacheDiagramBuffer(key, buffer, format);
   return diagramResult(buffer, format, downloadName);
@@ -137,10 +138,7 @@ export const diagramExportHandlers: HandlersFor<
       getRoots(getConfig().roots),
     );
     const ext = path.extname(resolved).toLowerCase();
-    if (
-      !fs.existsSync(resolved) ||
-      !['.puml', '.plantuml', '.pu'].includes(ext)
-    )
+    if (!fs.existsSync(resolved) || !PLANTUML_EXTS.includes(ext))
       throw new NotFound('PlantUML file not found');
 
     const format = exportFormat('plantuml', query.format);
