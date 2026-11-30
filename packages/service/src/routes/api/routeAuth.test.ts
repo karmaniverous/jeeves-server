@@ -98,7 +98,7 @@ vi.mock('../../services/diagramCache.js', () => ({
 const resolvedUrl = vi.hoisted(() => ({ current: '/r/a.md' }));
 vi.mock('../../util/platform.js', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  getRoots: () => [{ id: 'r', path: path.join(tmpRoot, 'r') }],
+  getRoots: () => [{ id: 'r', label: 'r', fsPath: path.join(tmpRoot, 'r') }],
   urlPathToFs: (urlPath: string) =>
     path.join(tmpRoot, ...urlPath.replace(/^\/+/u, '').split('/')),
   fsPathToUrl: () => '/r/a.md',

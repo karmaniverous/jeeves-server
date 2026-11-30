@@ -98,6 +98,45 @@ export function canNavigatePath(dirPath: string, scopes: ScopeList): boolean {
 }
 
 /**
+ * True when one scope object's deny rules refuse the content at `urlPath`,
+ * whatever its allow rules say: an explicit deny, or a named deny no
+ * explicit allow overrides (the deny half of `pathMatchesScopes`).
+ *
+ * @param urlPath - The content path.
+ * @param scopes - The scope object.
+ * @returns Whether it denies the path.
+ */
+export function deniesAccess(
+  urlPath: string,
+  scopes: NormalizedScopes,
+): boolean {
+  if (pathMatchesPatterns(urlPath, scopes.explicitDeny)) return true;
+  if (pathMatchesPatterns(urlPath, scopes.explicitAllow)) return false;
+  return pathMatchesPatterns(urlPath, scopes.deny);
+}
+
+/**
+ * True when one scope object's deny rules refuse navigating the directory
+ * at `dirPath`, whatever its allow rules say: an explicit deny, or a named
+ * deny that neither an explicit allow of the directory nor one below it
+ * overrides (the deny half of {@link canNavigateOne}).
+ *
+ * @param dirPath - The directory's path.
+ * @param scopes - The scope object.
+ * @returns Whether it denies navigating it.
+ */
+export function deniesNavigation(
+  dirPath: string,
+  scopes: NormalizedScopes,
+): boolean {
+  if (pathMatchesPatterns(dirPath, scopes.explicitDeny)) return true;
+  return (
+    deniesAccess(dirPath, scopes) &&
+    !scopes.explicitAllow.some((p) => isAncestorOfPattern(dirPath, p))
+  );
+}
+
+/**
  * Predicate over entries below a directory: given an entry's `/`- or
  * `\`-separated path relative to that directory, decides inclusion.
  */

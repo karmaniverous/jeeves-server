@@ -44,8 +44,9 @@ afterAll(() => {
 });
 
 describe('canonicalBrowsePaths', () => {
-  it('follows a link to the real path', () => {
+  it('follows a link to the real path, beside the spelling as written', () => {
     expect(canonicalBrowsePaths(`${url('open')}/key.json`, roots)).toEqual([
+      url('open', 'key.json'),
       url('secret', 'key.json'),
     ]);
   });
@@ -58,6 +59,7 @@ describe('canonicalBrowsePaths', () => {
 
   it('keeps a tail that does not exist yet, under the real folder', () => {
     expect(canonicalBrowsePaths(`${url('open')}/new/a.md`, roots)).toEqual([
+      url('open', 'new', 'a.md'),
       url('secret', 'new', 'a.md'),
     ]);
   });
@@ -67,6 +69,14 @@ describe('canonicalBrowsePaths', () => {
       '/nowhere/a.md',
     ]);
   });
+
+  it.skipIf(process.platform === 'win32')(
+    // Configured roots exist only off Windows.
+    'maps a root folder itself to its root',
+    () => {
+      expect(canonicalBrowsePaths('/base', roots)).toEqual(['/base']);
+    },
+  );
 
   it('refuses a Windows path naming an NTFS stream', () => {
     expect(canonicalBrowsePaths('/c/a/b.json::$DATA', [], 'win32')).toBeNull();
@@ -144,6 +154,35 @@ describe('canAccessResolved and canNavigateResolved', () => {
     ).toBe(true);
   });
 
+  it('keep a folder a named deny covers navigable when an explicit allow lies below it, as before', () => {
+    const reopenedBelow = scopes([`${url()}/**`], [`${url('secret')}/**`]);
+    reopenedBelow.explicitAllow = [`${url('secret')}/pub/**`];
+    expect(canNavigateResolved(url('secret'), [reopenedBelow], rootsOf)).toBe(
+      true,
+    );
+    expect(
+      canAccessResolved(url('secret', 'key.json'), [reopenedBelow], rootsOf),
+    ).toBe(false);
+  });
+
+  it('read deny rules as access for a file and as navigation for a folder, through a link', () => {
+    const reopenedBelow = scopes([`${url()}/**`], [`${url('secret')}/**`]);
+    reopenedBelow.explicitAllow = [`${url('secret')}/pub/**`];
+    expect(canNavigateResolved(url('open'), [reopenedBelow], rootsOf)).toBe(
+      true,
+    );
+    expect(canAccessResolved(url('open'), [reopenedBelow], rootsOf)).toBe(
+      false,
+    );
+  });
+
+  it('refuse navigating an explicitly denied folder, even with an explicit allow below it', () => {
+    const explicit = scopes([`${url()}/**`]);
+    explicit.explicitDeny = [`${url('secret')}/**`];
+    explicit.explicitAllow = [`${url('secret')}/pub/**`];
+    expect(canNavigateResolved(url('open'), [explicit], rootsOf)).toBe(false);
+  });
+
   it('admit an allowed path', () => {
     expect(canAccessResolved(url('other.md'), fence, rootsOf)).toBe(true);
     expect(canNavigateResolved(url(), fence, rootsOf)).toBe(true);
@@ -176,10 +215,41 @@ describe('canAccessResolved and canNavigateResolved', () => {
       expect(
         canAccessResolved('/inner/key.json', inner, () => overlapping),
       ).toBe(true);
-      const fenceTop = [scopes(['/**'], ['/top/secret/**'])];
+      // A deny under one root holds for the same file spelt under the other.
+      const fenceInner = [scopes(['/**'], ['/inner/**'])];
       expect(
-        canAccessResolved('/inner/key.json', fenceTop, () => overlapping),
+        canAccessResolved(
+          '/top/secret/key.json',
+          fenceInner,
+          () => overlapping,
+        ),
       ).toBe(false);
+    },
+  );
+});
+
+describe('a root whose configured folder is a link', () => {
+  it.skipIf(process.platform === 'win32')(
+    // Configured roots exist only off Windows.
+    'keeps a deny written in browse spelling under a doubled separator and a link',
+    () => {
+      const rootLink = path.join(dir, 'root-link');
+      fs.symlinkSync(dir, rootLink, 'dir');
+      try {
+        const linked = getRoots({ docs: rootLink });
+        const denySecret = [scopes(['/docs/**'], ['/docs/secret/**'])];
+        expect(
+          canAccessResolved('/docs//secret/key.json', denySecret, () => linked),
+        ).toBe(false);
+        expect(
+          canAccessResolved('/docs/open/key.json', denySecret, () => linked),
+        ).toBe(false);
+        expect(
+          canAccessResolved('/docs/shared/x.md', denySecret, () => linked),
+        ).toBe(true);
+      } finally {
+        fs.rmSync(rootLink, { force: true });
+      }
     },
   );
 });

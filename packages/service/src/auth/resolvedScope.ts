@@ -1,5 +1,5 @@
 /**
- * Scope checks on the path a request resolves to, not only the string it spells (reviews of PR #330): a doubled separator, a link inside a root, an NTFS stream suffix or an 8.3 short name can name a fenced or denied file under another spelling. The request's own spelling must pass the scopes as before; the paths it resolves to may only add denials: no scope object's deny rules may match any of them. So a scoped identity keeps every path its allow rules reached in 3.16.1 (through a link inside an allowed folder, under an overlapping root), and a deny, the MCP fence's included, holds under every spelling. Reads the file system; only when scopes apply.
+ * Scope checks on the path a request resolves to, not only the string it spells (reviews of PR #330): a doubled separator, a link inside a root, an NTFS stream suffix or an 8.3 short name can name a fenced or denied file under another spelling. The request's own spelling must pass the scopes as before; the paths it resolves to (its lexically normalised spelling and its real path, under every root's configured and real folder) may only add denials: no scope object's deny rules may refuse any of them (for a folder, as navigation reads them). So a scoped identity keeps every path its allow rules reached in 3.16.1 (through a link inside an allowed folder, under an overlapping root), and a deny, the MCP fence's included, holds under every spelling. Reads the file system; only when scopes apply.
  *
  * @packageDocumentation
  */
@@ -8,16 +8,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import type { NormalizedScopes } from '../config/types.js';
-import {
-  fsPathToUrl,
-  type RootEntry,
-  rootUrlOf,
-  urlPathToFs,
-} from '../util/platform.js';
-import { _pathMatchesPatterns as pathMatchesPatterns } from './keys.js';
+import { fsPathToUrl, type RootEntry, urlPathToFs } from '../util/platform.js';
 import {
   canAccessPath,
   canNavigatePath,
+  deniesAccess,
+  deniesNavigation,
   type ScopeList,
 } from './scopeAccess.js';
 
@@ -38,10 +34,54 @@ export function realPathOfNearest(fsPath: string): string {
   }
 }
 
+/** Each root folder's real path, looked up once per folder. */
+const rootRealPaths = new Map<string, string>();
+
 /**
- * Every browse path of a file system path: on Windows its drive spelling;
- * elsewhere one per root that holds it (roots may overlap), or its own
- * spelling under no root (as the MCP fence spells such a path).
+ * The real path of a root's folder (a root may sit behind a link, a subst
+ * or a mapped drive), cached.
+ *
+ * @param root - The root.
+ * @returns Its folder's real path.
+ */
+function rootRealPath(root: RootEntry): string {
+  let real = rootRealPaths.get(root.fsPath);
+  if (real === undefined) {
+    real = realPathOfNearest(root.fsPath);
+    rootRealPaths.set(root.fsPath, real);
+  }
+  return real;
+}
+
+/**
+ * The browse path of a file system path under one folder of a root.
+ *
+ * @param fsPath - The file system path.
+ * @param rootId - The root's id.
+ * @param folder - The root's folder (configured or real).
+ * @param platform - The platform.
+ * @returns The browse path, or null when the folder doesn't hold it.
+ */
+function underFolder(
+  fsPath: string,
+  rootId: string,
+  folder: string,
+  platform: NodeJS.Platform,
+): string | null {
+  const sep = platform === 'win32' ? '\\' : '/';
+  const base = folder.replace(/[\\/]+$/, '');
+  if (fsPath === base) return `/${rootId}`;
+  if (!fsPath.startsWith(base + sep)) return null;
+  return `/${rootId}/${fsPath
+    .slice(base.length + 1)
+    .split(sep)
+    .join('/')}`;
+}
+
+/**
+ * Every browse path of a file system path: one per root whose configured
+ * or real folder holds it (roots may overlap or sit behind links), or its
+ * own spelling under no root (as the MCP fence spells such a path).
  *
  * @param fsPath - The file system path.
  * @param roots - The roots.
@@ -53,16 +93,20 @@ function browsePathsOf(
   roots: RootEntry[],
   platform: NodeJS.Platform,
 ): string[] {
-  if (platform === 'win32') return [fsPathToUrl(fsPath, roots, platform)];
-  const urls = roots.flatMap(
-    (root) => rootUrlOf(fsPath, [root], platform) ?? [],
-  );
-  return urls.length > 0 ? urls : [fsPath];
+  const urls = new Set<string>();
+  for (const root of roots)
+    for (const folder of [root.fsPath, rootRealPath(root)]) {
+      const url = underFolder(fsPath, root.id, folder, platform);
+      if (url !== null) urls.add(url);
+    }
+  if (urls.size === 0) urls.add(fsPathToUrl(fsPath, roots, platform));
+  return [...urls];
 }
 
 /**
- * The canonical browse paths of a browse path: what it resolves to on
- * disk, under every root that holds it.
+ * The canonical browse paths of a browse path: its lexically normalised
+ * spelling and what it resolves to on disk, under every root that holds
+ * them.
  *
  * @param urlPath - The browse path (leading `/`).
  * @param roots - The roots.
@@ -79,39 +123,28 @@ export function canonicalBrowsePaths(
   const fsPath = urlPathToFs(urlPath, roots, platform);
   if (fsPath === null) return [urlPath.replace(/\/{2,}/g, '/')];
   if (platform === 'win32' && fsPath.slice(2).includes(':')) return null;
-  return browsePathsOf(
-    realPathOfNearest(path.resolve(fsPath)),
-    roots,
-    platform,
-  );
+  const lexical = path.resolve(fsPath);
+  return [
+    ...new Set([
+      ...browsePathsOf(lexical, roots, platform),
+      ...browsePathsOf(realPathOfNearest(lexical), roots, platform),
+    ]),
+  ];
 }
 
 /**
- * True when one scope object's deny rules match a path: an explicit deny,
- * or a named deny its explicit allow doesn't override (as
- * `pathMatchesScopes` orders them).
- *
- * @param urlPath - The path.
- * @param scopes - The scope object.
- * @returns Whether it denies the path.
- */
-function denies(urlPath: string, scopes: NormalizedScopes): boolean {
-  const matches = (patterns: string[]) =>
-    pathMatchesPatterns(urlPath, patterns);
-  if (matches(scopes.explicitDeny)) return true;
-  if (matches(scopes.explicitAllow)) return false;
-  return matches(scopes.deny);
-}
-
-/**
- * A scope check on a request's spelling, plus the deny rules on every path
+ * A scope check on a request's spelling, plus a deny check on every path
  * it resolves to.
  *
  * @param check - The scope check of the spelling.
+ * @param denies - The deny check of one scope object.
  * @returns The check; `rootsOf` is called only when scopes apply.
  */
 const resolvedCheck =
-  (check: (urlPath: string, scopes: ScopeList) => boolean) =>
+  (
+    check: (urlPath: string, scopes: ScopeList) => boolean,
+    denies: (urlPath: string, scopes: NormalizedScopes) => boolean,
+  ) =>
   (urlPath: string, scopes: ScopeList, rootsOf: () => RootEntry[]): boolean => {
     if (scopes.length === 0) return true;
     if (!check(urlPath, scopes)) return false;
@@ -126,10 +159,13 @@ const resolvedCheck =
  * True when the scopes grant access to the content at `urlPath` and deny
  * none of the paths it resolves to.
  */
-export const canAccessResolved = resolvedCheck(canAccessPath);
+export const canAccessResolved = resolvedCheck(canAccessPath, deniesAccess);
 
 /**
  * True when the scopes allow navigating the directory at `urlPath` and deny
- * none of the paths it resolves to.
+ * navigating none of the paths it resolves to.
  */
-export const canNavigateResolved = resolvedCheck(canNavigatePath);
+export const canNavigateResolved = resolvedCheck(
+  canNavigatePath,
+  deniesNavigation,
+);
