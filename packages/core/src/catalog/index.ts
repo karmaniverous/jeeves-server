@@ -47,6 +47,7 @@ export {
   oauthTokenQuerySchema,
   oauthTokenResponseSchema,
 } from './oauthEntries.js';
+export { CONFIG_LIMIT_CEILINGS, CONFIG_LIMIT_DEFAULTS } from './limits.js';
 export { shareQuerySchema } from './route.js';
 export {
   SERVER_CATALOG,

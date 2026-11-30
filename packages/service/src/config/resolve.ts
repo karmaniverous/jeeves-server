@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { computeInsiderKey } from '../util/crypto.js';
+import { resolveLimits } from './resolveLimits.js';
 import { resolveNamedScopes } from './resolveScopes.js';
 import type { JeevesConfig } from './schema.js';
 import { DEFAULT_BRANDING } from './schema.js';
@@ -59,6 +60,9 @@ export function resolveInsiders(
       deny?: string[];
       seed?: string;
       keyCreatedAt?: string;
+      mcpSeed?: string;
+      mcpKeyCreatedAt?: string;
+      sessionsValidFrom?: string;
     }
   >,
   namedScopes: Record<string, { allow?: string[]; deny?: string[] }>,
@@ -71,7 +75,17 @@ export function resolveInsiders(
     });
     const seed = entry.seed ?? '';
     const keyCreatedAt = entry.keyCreatedAt ?? null;
-    return { email, seed, scopes, keyCreatedAt };
+    // The 3.17 fields only when set, so an entry without them is as before.
+    const { mcpSeed, mcpKeyCreatedAt, sessionsValidFrom } = entry;
+    return {
+      email,
+      seed,
+      scopes,
+      keyCreatedAt,
+      ...(mcpSeed ? { mcpSeed } : {}),
+      ...(mcpKeyCreatedAt ? { mcpKeyCreatedAt } : {}),
+      ...(sessionsValidFrom ? { sessionsValidFrom } : {}),
+    };
   });
 }
 
@@ -218,5 +232,9 @@ export function buildRuntimeConfig(
     trustProxyHeaders: config.trustProxyHeaders,
     eventQueueConcurrency: config.eventQueueConcurrency,
     ...resolveEventPaths(config.eventQueue, rootDir),
+    ...(config.auth.sessionsValidFrom
+      ? { sessionsValidFrom: config.auth.sessionsValidFrom }
+      : {}),
+    ...resolveLimits(config),
   };
 }

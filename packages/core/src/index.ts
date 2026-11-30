@@ -15,6 +15,12 @@ export {
   prepareConfigFile,
 } from './configFile.js';
 export {
+  browseConfigSchema,
+  diagramsConfigSchema,
+  filesConfigSchema,
+  mcpConfigSchema,
+} from './configLimitsSchemas.js';
+export {
   absolutePathSchema,
   isAbsolutePath,
   PRINT_PAPER_FORMATS,

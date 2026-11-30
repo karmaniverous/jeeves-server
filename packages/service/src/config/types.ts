@@ -43,6 +43,12 @@ export interface ResolvedInsider {
   seed: string;
   scopes: NormalizedScopes | null;
   keyCreatedAt: string | null;
+  /** MCP seed (Decision 33); present only when the insider has one. */
+  mcpSeed?: string;
+  /** ISO time the MCP seed was created; present only when set. */
+  mcpKeyCreatedAt?: string;
+  /** ISO time before which this insider's cookies are refused; only when set. */
+  sessionsValidFrom?: string;
 }
 
 /**
@@ -111,6 +117,23 @@ export interface RuntimeConfig {
   trustProxyHeaders: boolean;
   /** Maximum concurrent event queue entries. */
   eventQueueConcurrency: number;
+  /**
+   * `auth.sessionsValidFrom`: every session cookie issued before this ISO
+   * time is refused (Decision 36); present only when set.
+   */
+  sessionsValidFrom?: string;
+  /** MCP limits and the resolved `mcp.scopes` fence (null: none set). */
+  mcp: {
+    maxImageBytes: number;
+    maxTextBytes: number;
+    scopes: NormalizedScopes | null;
+  };
+  /** File operation limits; `copyMaxMb` defaults to `maxZipSizeMb`. */
+  files: Required<JeevesConfig['files']>;
+  /** Diagram render limits. */
+  diagrams: JeevesConfig['diagrams'];
+  /** Folder listing settings. */
+  browse: JeevesConfig['browse'];
 }
 
 /**

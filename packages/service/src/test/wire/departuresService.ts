@@ -8,6 +8,7 @@ import {
   D283_FORMATS,
   D294_OAUTH_TITLE,
   D298_IS_ADMIN,
+  T7_CONFIG_KEYS,
   type WireDeparture,
 } from './departuresCommon.js';
 
@@ -44,6 +45,14 @@ const AUTH_IS_ADMIN: SharedDeparture = {
   status: 200,
 };
 
+/** The running config gains the 3.17 settings (T7). */
+const CONFIG_KEYS: SharedDeparture = {
+  before:
+    '200 with the running config as 3.16.1 resolved it; now the same fields followed by mcp, files, diagrams and browse with their defaults (redacted as before; an insider MCP seed is redacted too)',
+  allowedBy: T7_CONFIG_KEYS,
+  status: 200,
+};
+
 /** Departures of the service, machine and browser scenarios. */
 export const DEPARTURES_SERVICE: Readonly<Record<string, WireDeparture>> = {
   status: pinned(
@@ -77,6 +86,18 @@ export const DEPARTURES_SERVICE: Readonly<Record<string, WireDeparture>> = {
   'authStatus machine key': pinned(
     AUTH_IS_ADMIN,
     '5c5751bb47d7a2028444e11293349a8d2b0e3f5463a6b72a5bd08c621d9826ad',
+  ),
+  'config session': pinned(
+    CONFIG_KEYS,
+    '21cc47a10c4c66d29d0be3e139a37dbcebfe332a16547456134e4e051b12f536',
+  ),
+  'configApply unknown key': pinned(
+    CONFIG_KEYS,
+    '78cb79a26f4a0ddd7647119137af26bc597d88f80e791974f21583e5bbe6bd00',
+  ),
+  'configApply valid patch (temp config)': pinned(
+    CONFIG_KEYS,
+    '126b8b24cd6709f44dd9889c1a5d45a2b5b6fc136222f97a733f5c5a7a45d59b',
   ),
   'authStatus path share': pinned(
     AUTH_IS_ADMIN,

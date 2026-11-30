@@ -28,6 +28,10 @@ export const D298_IS_ADMIN =
 export const D286_MUTATIONS =
   'next-version.md Non-breaking #286: block edits keep CRLF, toggle-checkbox counts only rendered checkboxes (not task syntax in code fences), insert-block on a missing file is 404';
 
+/** T7 (next-api.md Config keys, Decision 53): the running config reports the 3.17 settings. */
+export const T7_CONFIG_KEYS =
+  'next-api.md Config keys and Decision 53: the 3.17 config keys are optional with defaults, and the running config that GET /config and a config apply report carries them (mcp, files, diagrams, browse) after every 3.16.1 field';
+
 /** One approved departure. */
 export interface WireDeparture {
   /** What the branch base sent, and why it changes. */
