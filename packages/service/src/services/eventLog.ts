@@ -11,7 +11,7 @@ import { getConfig } from '../config/index.js';
 import type { EventLogEntry } from '../config/types.js';
 import { writeFileAtomic } from '../util/atomicWrite.js';
 import { nowIso } from '../util/formatters.js';
-import { parseJsonlObjects } from '../util/jsonl.js';
+import { appendJsonlLine, parseJsonlObjects } from '../util/jsonl.js';
 
 /** Least time between purges of old entries. */
 export const PURGE_INTERVAL_MS = 60 * 60 * 1000;
@@ -48,37 +48,16 @@ function purgeOldEntries(filePath: string, retentionMs: number): void {
   );
 }
 
-/** Whether a file exists and its last byte is not a line break. */
-function endsMidLine(filePath: string): boolean {
-  try {
-    const { size } = fs.statSync(filePath);
-    if (size === 0) return false;
-    const fd = fs.openSync(filePath, 'r');
-    try {
-      const last = Buffer.alloc(1);
-      fs.readSync(fd, last, 0, 1, size - 1);
-      return last[0] !== 0x0a;
-    } finally {
-      fs.closeSync(fd);
-    }
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Append an event to the log; purge old entries when the last purge is
- * older than {@link PURGE_INTERVAL_MS}. A torn last line (a crash mid-write)
- * is closed first, so the new entry stays readable.
+ * older than {@link PURGE_INTERVAL_MS}. The log's folder is created when
+ * missing; a torn last line (a crash mid-write) is closed first, so the new
+ * entry stays readable.
  */
 export function logEvent(entry: Omit<EventLogEntry, 'ts'>): void {
   const { eventLogPath, eventLogPurgeMs } = getConfig();
 
-  const line = JSON.stringify({ ts: nowIso(), ...entry }) + '\n';
-  fs.appendFileSync(
-    eventLogPath,
-    endsMidLine(eventLogPath) ? '\n' + line : line,
-  );
+  appendJsonlLine(eventLogPath, { ts: nowIso(), ...entry });
 
   const now = Date.now();
   if (now - (lastPurgeAt.get(eventLogPath) ?? 0) >= PURGE_INTERVAL_MS) {

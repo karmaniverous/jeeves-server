@@ -98,6 +98,12 @@ describe('logEvent (#294)', () => {
     expect(getRecentEvents(10).map((e) => e.event)).toEqual(['a', 'x']);
   });
 
+  it('creates the log and its folder on the first event (fresh install)', () => {
+    config.eventLogPath = path.join(dir, 'logs', 'nested', 'event-log.jsonl');
+    logEvent({ event: 'a', matched: false });
+    expect(getRecentEvents(10).map((e) => e.event)).toEqual(['a']);
+  });
+
   it('reads no events from a missing log', () => {
     expect(getRecentEvents(5)).toEqual([]);
   });
