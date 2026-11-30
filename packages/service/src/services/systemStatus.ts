@@ -34,13 +34,36 @@ type Probe =
   | { ok: true; status: number; body: Record<string, unknown> }
   | { ok: false; problem: string };
 
+/** A URL's origin for a problem text, or the URL itself when it has none. */
+function originOf(url: string): string {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return url;
+  }
+}
+
 /**
  * GET a JSON endpoint within the budget. Any answer with a JSON object body
- * counts (an unready gateway answers 503 with one).
+ * counts (an unready gateway answers 503 with one). The base URL is resolved
+ * here, so a service core can't resolve is only that component's problem.
  */
-async function probe(fetchFn: Fetch, url: string): Promise<Probe> {
+async function probe(
+  fetchFn: Fetch,
+  baseOf: () => string,
+  path: string,
+): Promise<Probe> {
+  let base: string;
   try {
-    const res = await fetchFn(url, {
+    base = baseOf();
+  } catch (error) {
+    return {
+      ok: false,
+      problem: `No URL configured: ${(error as Error).message}`,
+    };
+  }
+  try {
+    const res = await fetchFn(`${base}${path}`, {
       signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
     });
     const body = (await res.json().catch(() => null)) as unknown;
@@ -52,7 +75,7 @@ async function probe(fetchFn: Fetch, url: string): Promise<Probe> {
       body: body as Record<string, unknown>,
     };
   } catch {
-    return { ok: false, problem: `Not reachable at ${new URL(url).origin}` };
+    return { ok: false, problem: `Not reachable at ${originOf(base)}` };
   }
 }
 
@@ -163,10 +186,14 @@ export async function checkSystem(
   fetchFn: Fetch = fetch,
 ): Promise<SystemStatus> {
   const [watcher, runner, meta, openclaw] = await Promise.all([
-    probe(fetchFn, `${serviceUrl('watcher')}/status`),
-    probe(fetchFn, `${serviceUrl('runner')}/status`),
-    probe(fetchFn, `${serviceUrl('meta')}/status`),
-    probe(fetchFn, `${serviceUrl('openclaw', DEFAULT_OPENCLAW_URL)}/readyz`),
+    probe(fetchFn, () => serviceUrl('watcher'), '/status'),
+    probe(fetchFn, () => serviceUrl('runner'), '/status'),
+    probe(fetchFn, () => serviceUrl('meta'), '/status'),
+    probe(
+      fetchFn,
+      () => serviceUrl('openclaw', DEFAULT_OPENCLAW_URL),
+      '/readyz',
+    ),
   ]);
   return {
     checkedAt: new Date().toISOString(),

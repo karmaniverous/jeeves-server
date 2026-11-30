@@ -7,10 +7,14 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const urls = vi.hoisted(() => ({ openclaw: undefined as string | undefined }));
+const urls = vi.hoisted(() => ({
+  openclaw: undefined as string | undefined,
+  broken: undefined as string | undefined,
+}));
 vi.mock('@karmaniverous/jeeves', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getServiceUrl: (name: string) => {
+    if (name === urls.broken) throw new Error(`bad URL for ${name}`);
     if (name === 'openclaw') {
       if (!urls.openclaw) throw new Error('unknown service');
       return urls.openclaw;
@@ -64,6 +68,7 @@ const byName = async (answers: Record<string, Answer>) =>
 
 beforeEach(() => {
   urls.openclaw = undefined;
+  urls.broken = undefined;
 });
 
 describe('checkSystem', () => {
@@ -80,8 +85,34 @@ describe('checkSystem', () => {
     ]);
   });
 
-  it('probes within the budget', () => {
-    expect(PROBE_TIMEOUT_MS).toBe(3000);
+  it('gives each probe its own abort signal for the budget', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    try {
+      await checkSystem(fetchFor(ALL_UP));
+      expect(timeout.mock.calls).toEqual(
+        Array.from({ length: 4 }, () => [PROBE_TIMEOUT_MS]),
+      );
+    } finally {
+      timeout.mockRestore();
+    }
+  });
+
+  it('a service core cannot resolve is down alone, not the whole check', async () => {
+    urls.broken = 'runner';
+    const status = await byName(ALL_UP);
+    expect(status.runner).toEqual({
+      name: 'runner',
+      state: 'down',
+      problems: ['No URL configured: bad URL for runner'],
+    });
+    expect(status.watcher.state).toBe('up');
+    expect(status.meta.state).toBe('up');
+  });
+
+  it('names an unparsable URL as it is when unreachable', async () => {
+    urls.openclaw = 'not a url';
+    const status = await byName(ALL_UP);
+    expect(status.openclaw.problems).toEqual(['Not reachable at not a url']);
   });
 
   it('shows failing indexing as a degraded watcher, with since when', async () => {
