@@ -1,5 +1,5 @@
 /**
- * The paths file and folder operations refuse (next-file-operations.md, Refused), for every caller: a root itself, a `.git` folder or anything inside one, and the server's own config file, export cache and diagram cache, or a folder holding one of them (403 `SERVER_FORBIDDEN`); a path that resolves outside the roots, through a link or a junction too (403 `SERVER_OUT_OF_SCOPE`); a copy or move into the source itself or below it (400 `SERVER_INVALID_PATH`). Reads the file system (real paths).
+ * The paths file and folder operations refuse (next-file-operations.md, Refused), for every caller: a root itself, a `.git` folder or anything inside one, and the server's own config file, export cache and diagram cache, or (for a tree) a folder holding one of them or another root (403 `SERVER_FORBIDDEN`); a path that resolves outside the roots, through a link or a junction too (403 `SERVER_OUT_OF_SCOPE`); a copy or move into the source itself or below it (400 `SERVER_INVALID_PATH`). Reads the file system (real paths).
  *
  * @packageDocumentation
  */

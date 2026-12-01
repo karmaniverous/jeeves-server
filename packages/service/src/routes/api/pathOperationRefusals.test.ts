@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../config/index.js', async () => {
@@ -27,6 +27,8 @@ vi.mock('../../services/listingDetails.js', async () => {
 const h = await import('./pathOperations.testHelpers.js');
 const { withFileLock } = await import('../../util/lockManager.js');
 const { requirePlainPath } = await import('./pathOperationContext.js');
+const { pathMoveRenameHandlers } = await import('./pathMoveRename.js');
+const { fileCreateHandlers } = await import('./fileCreate.js');
 
 let app: FastifyInstance;
 
@@ -74,6 +76,54 @@ describe('paths not spelt plainly', () => {
       expect(codeOf(res)).toEqual([400, 'SERVER_INVALID_PATH']);
     },
   );
+});
+
+describe('route paths not spelt plainly', () => {
+  // Fastify passes `*` as a raw request spells it; light-my-request would
+  // normalise these spellings away, so the handlers are called directly.
+  const odd = [
+    (rel: string) => rel.replace('/', '/./'),
+    (rel: string) => rel.replace('/', '//'),
+    ...(process.platform === 'win32'
+      ? [(rel: string) => rel.replace(/\/([^/]*)$/, '\\$1')]
+      : []),
+  ];
+  const request = {
+    accessMode: 'insider',
+    scopes: [],
+    access: { entry: 'pathRename', class: 'content+insider' },
+  } as unknown as FastifyRequest;
+
+  it.each(odd)(
+    'rename refuses spelling #%# (400) and renames nothing',
+    async (spell) => {
+      await expect(
+        pathMoveRenameHandlers.pathRename(
+          {
+            params: { '*': spell(h.browse('r/a.md')) },
+            query: {},
+            body: { name: 'n.md', userConfirmed: true },
+          },
+          request,
+        ),
+      ).rejects.toMatchObject({ code: 'SERVER_INVALID_PATH' });
+      expect(h.exists('r/a.md')).toBe(true);
+    },
+  );
+
+  it.each(odd)('fileCreate refuses spelling #%# (400)', async (spell) => {
+    await expect(
+      fileCreateHandlers.fileCreate(
+        {
+          params: { '*': spell(h.browse('r/n.md')) },
+          query: {},
+          body: {},
+        },
+        request,
+      ),
+    ).rejects.toMatchObject({ code: 'SERVER_INVALID_PATH' });
+    expect(h.exists('r/n.md')).toBe(false);
+  });
 });
 
 describe('trees that hold or bring the server’s own files', () => {

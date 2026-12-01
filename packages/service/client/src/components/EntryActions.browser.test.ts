@@ -181,6 +181,36 @@ describe('Rename on the file page', () => {
     });
   });
 
+  it('reports a confirm that fails after the inputs changed', async () => {
+    let refuse: (error: unknown) => void = () => undefined;
+    server.pathRename.mockImplementation((input: { dryRun?: boolean }) =>
+      input.dryRun
+        ? Promise.resolve(preview(['/r/a.md', '/r/b.md']))
+        : new Promise((_resolve, reject) => {
+            refuse = reject;
+          }),
+    );
+    await mountControls('buttons', 'r/a.md');
+    await click('Rename');
+    await typeName('b.md');
+    await click('Review');
+    await vi.waitFor(() => {
+      expect(consequences()).not.toEqual([]);
+    });
+    await click('Rename');
+    await userEvent.type(nameInput() as HTMLInputElement, 'x');
+    refuse(
+      serverError(
+        403,
+        'SERVER_OUT_OF_SCOPE',
+        'Path is outside your access scope',
+      ),
+    );
+    await vi.waitFor(() => {
+      expect(alertText()).toBe('Path is outside your access scope');
+    });
+  });
+
   it('offers a free name when the name is taken (409)', async () => {
     server.pathCopy.mockRejectedValue(
       serverError(409, 'SERVER_CONFLICT', '/r/a.md already exists'),
@@ -239,48 +269,5 @@ describe('Move with the folder picker', () => {
         userConfirmed: true,
       });
     });
-  });
-});
-
-describe('New file and New folder', () => {
-  it('creates a folder in the folder shown', async () => {
-    server.directoryCreate.mockResolvedValue({ created: '/r/new' });
-    await mountControls('toolbar', 'r');
-    await click('New folder');
-    await userEvent.type(nameInput() as HTMLInputElement, 'new');
-    await click('Create');
-    await vi.waitFor(() => {
-      expect(reported.created).toEqual(['r/new']);
-    });
-    expect(server.directoryCreate).toHaveBeenCalledWith({ '*': 'r/new' });
-  });
-
-  it('shows the server’s message when the name is taken', async () => {
-    server.fileCreate.mockRejectedValue(
-      serverError(409, 'SERVER_CONFLICT', '/r/a.md already exists'),
-    );
-    await mountControls('toolbar', 'r');
-    await click('New file');
-    await userEvent.type(nameInput() as HTMLInputElement, 'a.md');
-    await click('Create');
-    await vi.waitFor(() => {
-      expect(alertText()).toBe('/r/a.md already exists');
-    });
-    expect(reported.created).toEqual([]);
-  });
-
-  it('offers a free name after a 409', async () => {
-    server.fileCreate.mockRejectedValue(
-      serverError(409, 'SERVER_CONFLICT', '/r/a.md already exists'),
-    );
-    server.linkInfo.mockImplementation((input: { '*': string }) =>
-      Promise.resolve({ exists: input['*'] === 'r/a (copy).md' }),
-    );
-    await mountControls('toolbar', 'r');
-    await click('New file');
-    await userEvent.type(nameInput() as HTMLInputElement, 'a.md');
-    await click('Create');
-    await click('Use “a (2).md”');
-    expect(nameInput()?.value).toBe('a (2).md');
   });
 });

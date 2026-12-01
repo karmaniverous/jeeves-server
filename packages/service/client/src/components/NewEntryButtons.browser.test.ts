@@ -1,0 +1,94 @@
+/**
+ * New file and New folder in real Chromium (Decision 39; next-file-operations.md, Web UI): each creates in the folder shown, shows the server's message when the name is taken and offers a free name, which editing the name drops. The server is a set of mocks.
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
+
+import {
+  alertText,
+  control,
+  mountControls,
+  nameInput,
+  reported,
+  serverError,
+  unmountControls,
+} from '@/test/operationsHarness';
+
+const server = vi.hoisted(() => ({
+  fileCreate: vi.fn(),
+  directoryCreate: vi.fn(),
+  linkInfo: vi.fn(),
+}));
+vi.mock('@/lib/server', () => ({ server, client: server }));
+
+afterEach(() => {
+  unmountControls();
+  vi.clearAllMocks();
+});
+
+/** Click a control once it is shown. */
+async function click(label: string) {
+  await vi.waitFor(() => {
+    expect(control(label)).toBeDefined();
+  });
+  await userEvent.click(control(label) as HTMLElement);
+}
+
+describe('New file and New folder', () => {
+  it('creates a folder in the folder shown', async () => {
+    server.directoryCreate.mockResolvedValue({ created: '/r/new' });
+    await mountControls('toolbar', 'r');
+    await click('New folder');
+    await userEvent.type(nameInput() as HTMLInputElement, 'new');
+    await click('Create');
+    await vi.waitFor(() => {
+      expect(reported.created).toEqual(['r/new']);
+    });
+    expect(server.directoryCreate).toHaveBeenCalledWith({ '*': 'r/new' });
+  });
+
+  it('shows the server’s message when the name is taken', async () => {
+    server.fileCreate.mockRejectedValue(
+      serverError(409, 'SERVER_CONFLICT', '/r/a.md already exists'),
+    );
+    await mountControls('toolbar', 'r');
+    await click('New file');
+    await userEvent.type(nameInput() as HTMLInputElement, 'a.md');
+    await click('Create');
+    await vi.waitFor(() => {
+      expect(alertText()).toBe('/r/a.md already exists');
+    });
+    expect(reported.created).toEqual([]);
+  });
+
+  it('drops the free name once the name is edited', async () => {
+    server.fileCreate.mockRejectedValue(
+      serverError(409, 'SERVER_CONFLICT', '/r/a.md already exists'),
+    );
+    server.linkInfo.mockResolvedValue({ exists: false });
+    await mountControls('toolbar', 'r');
+    await click('New file');
+    await userEvent.type(nameInput() as HTMLInputElement, 'a.md');
+    await click('Create');
+    await vi.waitFor(() => {
+      expect(control('Use “a (copy).md”')).toBeDefined();
+    });
+    await userEvent.type(nameInput() as HTMLInputElement, 'x');
+    expect(control('Use “a (copy).md”')).toBeUndefined();
+  });
+
+  it('offers a free name after a 409', async () => {
+    server.fileCreate.mockRejectedValue(
+      serverError(409, 'SERVER_CONFLICT', '/r/a.md already exists'),
+    );
+    server.linkInfo.mockImplementation((input: { '*': string }) =>
+      Promise.resolve({ exists: input['*'] === 'r/a (copy).md' }),
+    );
+    await mountControls('toolbar', 'r');
+    await click('New file');
+    await userEvent.type(nameInput() as HTMLInputElement, 'a.md');
+    await click('Create');
+    await click('Use “a (2).md”');
+    expect(nameInput()?.value).toBe('a (2).md');
+  });
+});

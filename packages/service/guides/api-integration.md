@@ -123,7 +123,7 @@ Branch on `code`, never on `message` (it is for people and may change). The code
 | `500` | `SERVER_INTERNAL_KEY_MISSING` | The server has no `_internal` key, which the route needs |
 | `500` | `SERVER_EMAIL_UNAVAILABLE` | The sign-in email could not be sent |
 | `500` | `SERVER_INCOMPLETE` | A folder delete or cross-drive move failed part-way; the message lists what was done and what is left |
-| `501` | `SERVER_NOT_CONFIGURED` | The feature is not configured on this server (OAuth, a public origin for download links, Java for diagram renders) |
+| `501` | `SERVER_NOT_CONFIGURED` | The feature is not configured on this server (OAuth, a public origin for download links, Java for diagram renders, file links a copy must recreate) |
 | `502` | `SERVER_EXPORT_FAILED` | The document or diagram did not render |
 | `502` | `SERVER_WATCHER_UNAVAILABLE` | jeeves-watcher failed or could not be reached |
 | `503` | `SERVER_CHROME_UNAVAILABLE` | No usable Chrome for an export (check `chromePath`) |

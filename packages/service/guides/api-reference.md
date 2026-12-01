@@ -111,6 +111,7 @@ Query server running configuration. Optional JSONPath filter.
 | `result` | `unknown[]` |  |
 | `count` | `number` |  |
 
+`object`
 
 ### configApply
 

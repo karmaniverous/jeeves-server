@@ -107,6 +107,7 @@ export function NewEntryButtons({ folder, onCreated }: NewEntryButtonsProps) {
                 autoFocus
                 onChange={(e) => {
                   setName(e.target.value);
+                  setSuggestion(null);
                 }}
               />
             </label>

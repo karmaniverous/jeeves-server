@@ -167,14 +167,15 @@ function responseLines(op: Operation): string[] {
   const [mediaType, media] = first;
   if (mediaType !== 'application/json')
     return [`**Response:** \`${mediaType}\` bytes.`, ''];
-  const alternatives = (media.schema.anyOf ?? media.schema.oneOf ?? []).filter(
-    (s) => s.properties,
-  );
-  if (alternatives.length > 1)
+  const alternatives = media.schema.anyOf ?? media.schema.oneOf ?? [];
+  if (alternatives.some((schema) => schema.properties))
     return [
       '**Response** (JSON), one of:',
       '',
-      ...alternatives.flatMap((schema) => [...responseTable(schema), '']),
+      ...alternatives.flatMap((schema) => {
+        const table = responseTable(schema);
+        return [...(table.length ? table : [`\`${typeText(schema)}\``]), ''];
+      }),
     ];
   const table = responseTable(media.schema);
   if (table.length === 0)

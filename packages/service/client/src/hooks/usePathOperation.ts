@@ -119,7 +119,8 @@ export function usePathOperation(operation: PathOperation, source: string) {
   const { reviewed } = state;
   const confirm = useCallback(async (): Promise<OperationTarget | null> => {
     if (!reviewed) return null;
-    const seq = ++seqRef.current;
+    // A review still under way is dropped; this call's own failure is not.
+    seqRef.current++;
     setState((s) => ({ ...s, busy: true, error: null }));
     try {
       await callOperation(operation, source, reviewed, {
@@ -128,7 +129,7 @@ export function usePathOperation(operation: PathOperation, source: string) {
       setState(IDLE);
       return reviewed;
     } catch (error) {
-      if (seq === seqRef.current) await fail(error, reviewed);
+      await fail(error, reviewed);
       return null;
     }
   }, [fail, operation, reviewed, source]);

@@ -1,5 +1,5 @@
 /**
- * Move and rename routes (Decisions 39, 44, 55): `pathMove` (POST /api/move/*: into a destination folder, one `rename` on one filesystem, else copy through a temporary sibling, then delete the source, 500 `SERVER_INCOMPLETE` when the source can't all be removed) and `pathRename` (POST /api/rename/*: a new name in the same folder; a change of letter case only goes through a temporary name, renamed back if the second step fails). Both need `userConfirmed`, never overwrite, take their locks in one tree-lock call, drop listing caches and log their event. Writes the file system.
+ * Move and rename routes (Decisions 39, 44, 55): `pathMove` (POST /api/move/*: into a destination folder, one `rename` on one filesystem, else copy through a temporary sibling, then delete the source, 500 `SERVER_INCOMPLETE` when the source can't all be removed) and `pathRename` (POST /api/rename/*: a new name in the same folder; a change of letter case only goes through a temporary name, `services/caseRename.ts`). Both need `userConfirmed`, never overwrite, take their locks in one tree-lock call, drop listing caches and log their event. Writes the file system.
  *
  * @packageDocumentation
  */
@@ -9,16 +9,12 @@ import path from 'node:path';
 
 import { Incomplete } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
+import { isCaseOnlyRename, renameViaTemp } from '../../services/caseRename.js';
 import { logOperationEvent } from '../../services/operationEvents.js';
 import type { Tree, TreeEntry } from '../../services/pathTree.js';
-import {
-  copyTree,
-  type LinkTarget,
-  tempSiblingOf,
-} from '../../services/treeCopy.js';
+import { copyTree, type LinkTarget } from '../../services/treeCopy.js';
 import { deleteTree, TreeDeleteError } from '../../services/treeDelete.js';
 import { withTreeLock } from '../../util/lockManager.js';
-import { pathKey } from '../../util/pathKey.js';
 import {
   type OperationContext,
   operationContext,
@@ -100,26 +96,7 @@ async function moveTree(plan: MovePlan): Promise<void> {
 }
 
 /**
- * Rename through a temporary name (a change of letter case only), renaming
- * back when the second step fails.
- *
- * @param from - The source path.
- * @param to - The new path.
- */
-async function renameViaTemp(from: string, to: string): Promise<void> {
-  const temp = tempSiblingOf(to);
-  await fsp.rename(from, temp);
-  try {
-    await fsp.rename(temp, to);
-  } catch (error) {
-    await fsp.rename(temp, from).catch(() => undefined);
-    throw error;
-  }
-}
-
-/**
- * True when a rename only changes the letter case of one entry: the two
- * paths key alike and name the same file (not a hard link to it).
+ * True when a rename only changes the letter case of the entry.
  *
  * @param source - The source.
  * @param target - The new path.
@@ -131,13 +108,14 @@ async function caseOnly(
   target: OperationPath,
   tree: Tree,
 ): Promise<boolean> {
-  if (target.fsPath === source.fsPath) return false;
-  if (pathKey(target.fsPath) !== pathKey(source.fsPath)) return false;
   const existing = await fsp.lstat(target.fsPath).catch(() => null);
-  return (
-    existing !== null &&
-    existing.dev === tree.stats.dev &&
-    existing.ino === tree.stats.ino
+  const names = await fsp.readdir(path.dirname(target.fsPath));
+  return isCaseOnlyRename(
+    source.fsPath,
+    target.fsPath,
+    tree.stats,
+    existing,
+    names,
   );
 }
 
@@ -149,11 +127,12 @@ export const pathMoveRenameHandlers: HandlersFor<'pathMove' | 'pathRename'> = {
     const target = transferTarget(ctx, source, body);
     return withTreeLock([source.fsPath, target.fsPath], async () => {
       const { tree, links } = await checkTransfer(ctx, source, target);
-      // One rename keeps relative links as written: check them from there.
-      await requireLinksFrom(ctx, tree, source, target);
       const folder = await fsp.stat(path.dirname(target.fsPath));
       const crossDrive = folder.dev !== tree.stats.dev;
       if (crossDrive) requireCopySize(tree);
+      // One rename keeps relative links as written: check them from there.
+      // (A copy across drives recreates them by their current targets.)
+      else await requireLinksFrom(ctx, tree, source, target);
       const preview = previewOrConfirm(
         body,
         'move',
@@ -185,8 +164,8 @@ export const pathMoveRenameHandlers: HandlersFor<'pathMove' | 'pathRename'> = {
       const tree = await sourceTree(source);
       const onlyCase = await caseOnly(source, target, tree);
       if (!onlyCase) await requireAbsent(target);
+      // Relative links keep where they lead: the folder and depth stay.
       requireTreeInScope(ctx, tree, source, target);
-      await requireLinksFrom(ctx, tree, source, target);
       const preview = previewOrConfirm(
         body,
         'rename',

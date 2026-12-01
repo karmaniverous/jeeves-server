@@ -143,7 +143,7 @@ Undo/redo buttons appear in the tab bar after edits are saved.
 
 Insiders can create, rename, copy, move and delete files and folders within their access scopes:
 
-- **New file** and **New folder** sit above a folder's listing. A name that is already taken is refused; nothing is ever overwritten.
+- **New file** and **New folder** sit above a folder's listing. Nothing is ever overwritten: if the name is taken, the dialog offers a free one.
 - Each row of a listing has a **⋮** menu, and a file's page has buttons, for **Rename**, **Copy**, **Move** and **Delete**.
 - **Copy** and **Move** open a folder picker that shows only the folders you may reach. If the name is taken in the destination, the dialog offers a free one, such as "report (copy).md".
 - Every operation first shows what it will do: how many items and how much data, that share links to the old path stop working, and that search re-indexes what moved. Nothing happens until you confirm.
