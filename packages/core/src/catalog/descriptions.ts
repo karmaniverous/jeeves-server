@@ -21,7 +21,7 @@ export const ENTRY_DESCRIPTIONS = {
   browse:
     'Get file or directory metadata. For files: size, mtime, content type, rendered HTML availability. For directories: listing of entries.',
   fileContent:
-    'Get a file with type-specific handling: Markdown, CSV and diagrams rendered to HTML, other text as is, images and binaries by name. `raw=1` skips rendering.',
+    "Get a file with type-specific handling: Markdown, CSV and diagrams rendered to HTML, other text as is, images and binaries by name. `raw=1` skips rendering. `binary=refuse` answers 415 for a file that is not text, `maxBytes` 413 for a larger file (use downloadLink for either), and `links=1` lists where a Markdown document's links lead.",
   fileWrite:
     'Overwrite the content of an existing file. Insider-only; the file must already exist.',
   fileMutate:
@@ -40,6 +40,12 @@ export const ENTRY_DESCRIPTIONS = {
     'Move a file or folder into a destination folder, keeping its name or taking a new one. Destructive (share links to the old path stop working): ask the user first, then call with userConfirmed: true; without it nothing moves and the call fails with 428. Never overwrites (409). dryRun: true answers the preview.',
   pathRename:
     'Rename a file or folder in its folder. Destructive (share links to the old path stop working): ask the user first, then call with userConfirmed: true; without it nothing is renamed and the call fails with 428. Never overwrites (409). dryRun: true answers the preview.',
+  fileImage:
+    'Get an image (PNG, JPEG, GIF or WebP) as an image, with its real type, up to mcp.maxImageBytes (default 5 MiB; larger answers 413 SERVER_TOO_LARGE). Any other file answers 415 SERVER_UNSUPPORTED_MEDIA: use downloadLink.',
+  downloadLink:
+    'Get an expiring download link for one file (not a folder), signed with your own key and limited to your scopes: an absolute URL on the raw route that anyone holding it can fetch until it expires (files.downloadLinkTtlMinutes, default 60 minutes). Fetch it, or give it to the user. Rotate share key ends every such link.',
+  guide:
+    'The jeeves-server guide for MCP clients (Markdown): the tools, how to read, edit, create, organise and download files, paths, access and errors. Read it before your first file operation.',
   raw: 'Download a file as is, with its own content type. `download=1` always sends it as an attachment.',
   export:
     'Export a Markdown document as PDF or DOCX, or a directory as a ZIP or Tar archive (archives for insiders only).',

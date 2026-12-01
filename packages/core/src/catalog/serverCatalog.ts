@@ -23,6 +23,7 @@ import { CONTENT_ENTRIES } from './contentEntries.js';
 import { EVENT_ENTRIES } from './eventEntries.js';
 import { FILE_OPERATION_ENTRIES } from './fileOperationEntries.js';
 import { OAUTH_ENTRIES } from './oauthEntries.js';
+import { READING_ENTRIES } from './readingEntries.js';
 import { INSIDER_ONLY } from './route.js';
 import { RUNNER_ENTRIES } from './runnerEntries.js';
 import { SESSION_ENTRIES } from './sessionEntries.js';
@@ -39,6 +40,7 @@ export const SERVER_CATALOG = defineCatalog([
   }),
   ...UTILITY_ENTRIES,
   ...CONTENT_ENTRIES,
+  ...READING_ENTRIES,
   ...FILE_OPERATION_ENTRIES,
   ...SHARING_ENTRIES,
   ...EVENT_ENTRIES,

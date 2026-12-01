@@ -13,6 +13,10 @@
 import { z } from 'zod';
 
 import { browseBatchFieldsSchema } from './browseSchemas.js';
+import {
+  fileContentLinkSchema,
+  fileContentReadingQuerySchema,
+} from './readingSchemas.js';
 
 /** One breadcrumb of a file or directory view. */
 export const breadcrumbSchema = z.object({
@@ -147,6 +151,11 @@ export const fileContentResponseSchema = z.object({
    * the file name. `fileContent` always sends it; `publicContent` doesn't.
    */
   title: z.string().optional(),
+  /**
+   * With `links=1`, Markdown only: the document's links that lead to a
+   * path the caller may read (Decision 75).
+   */
+  links: z.array(fileContentLinkSchema).optional(),
 });
 
 /** `fileContent` query, beside the share parameters. */
@@ -161,6 +170,7 @@ export const fileContentQuerySchema = z.object({
     .string()
     .optional()
     .describe('1: render embedded diagrams into the HTML.'),
+  ...fileContentReadingQuerySchema.shape,
 });
 
 /** `fileWrite` body. */

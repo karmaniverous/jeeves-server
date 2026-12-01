@@ -41,6 +41,9 @@ export {
   MCP_KEY_LABEL,
   timingSafeEqual,
 } from './crypto.js';
+export { MCP_TOOL_ENTRIES, SERVER_MCP_GUIDE } from './guide/mcpGuide.js';
+export { SERVER_MCP_INSTRUCTIONS } from './guide/mcpInstructions.js';
+export { SERVER_PLUGIN_SKILL } from './guide/pluginSkill.js';
 export { SERVER_OPENAPI_DOCUMENT } from './openapi.js';
 export {
   type AuthMode,

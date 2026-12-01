@@ -77,6 +77,11 @@ export {
   oauthTokenQuerySchema,
   oauthTokenResponseSchema,
 } from './oauthEntries.js';
+export {
+  downloadLinkResponseSchema,
+  fileContentLinkSchema,
+  fileContentReadingQuerySchema,
+} from './readingSchemas.js';
 export { shareQuerySchema } from './route.js';
 export {
   SERVER_CATALOG,
