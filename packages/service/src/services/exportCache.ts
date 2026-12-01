@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { exportCacheDir } from '../config/cachePaths.js';
-import { diagramKey } from './diagramCache.js';
+import { diagramKeys } from './diagramCache.js';
 import { ALL_DIAGRAM_FORMATS } from './exportFormats.js';
 import { addToPathIndex, takeFromPathIndex } from './pathIndex.js';
 
@@ -169,17 +169,16 @@ export function clearStandaloneDiagramCache(
     return 0;
   }
 
-  const hash = diagramKey(diagramType, source, path.dirname(fsPath));
-
   let count = 0;
-  for (const fmt of ALL_DIAGRAM_FORMATS) {
-    try {
-      fs.unlinkSync(path.join(diagramCacheDir, `${hash}.${fmt}`));
-      count++;
-    } catch {
-      // Not present
+  for (const key of diagramKeys(diagramType, source, path.dirname(fsPath)))
+    for (const fmt of ALL_DIAGRAM_FORMATS) {
+      try {
+        fs.unlinkSync(path.join(diagramCacheDir, `${key}.${fmt}`));
+        count++;
+      } catch {
+        // Not present
+      }
     }
-  }
   return count;
 }
 
@@ -209,11 +208,11 @@ export function clearDiagramCacheForFile(
 
   let count = 0;
   const hashes = takeFromPathIndex(diagramIndexFile(cacheDir), fsPath, false);
-  for (const hash of hashes) {
-    // Diagram cache files can be .svg, .png, or .pdf
+  // The hashes are the render keys (each names its policy).
+  for (const key of hashes) {
     for (const ext of ['svg', 'png', 'pdf']) {
       try {
-        fs.unlinkSync(path.join(diagramCacheDir, `${hash}.${ext}`));
+        fs.unlinkSync(path.join(diagramCacheDir, `${key}.${ext}`));
         count++;
       } catch {
         // Not present

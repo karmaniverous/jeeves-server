@@ -42,6 +42,7 @@ Navigation and content entries also accept a share link's query parameters: `k` 
 | [`exportPlantUml`](#exportplantuml) | `GET` | `/api/plantuml-export/*` | content |
 | [`linkInfo`](#linkinfo) | `GET` | `/api/link-info/*` | navigation |
 | [`diagram`](#diagram) | `GET` | `/api/diagram/:type/:hash` | public |
+| [`renderDiagram`](#renderdiagram) | `POST` | `/api/render-diagram` | insider |
 | [`publicContent`](#publiccontent) | `GET` | `/api/public-content/:slug` | public |
 | [`share`](#share) | `POST` | `/api/share` | insider |
 | [`shareFor`](#sharefor) | `POST` | `/api/util/share-for` | insider |
@@ -510,6 +511,25 @@ Get a diagram embedded in a rendered document, as SVG, by its type and content h
 | `hash` | path | `string` | SHA-256 of the diagram source (hex), optionally with .svg. |
 
 **Response:** `image/svg+xml` bytes.
+
+### renderDiagram
+
+`POST /api/render-diagram`
+
+Render a Mermaid or PlantUML diagram from a file (path) or from source text, as PNG (default) or SVG. PlantUML renders on the local jar only: URL and standard-library includes work, local file includes do not. Source size and render time are limited, and an output over the image cap is refused.
+
+**Access:** `insider`: an identity (session or insider/machine key); every path the request addresses must be in its scopes; also an insider's MCP key (`Authorization: Bearer`).
+
+**Request:**
+
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `type` | body | `"mermaid" \| "plantuml"` | Diagram language. |
+| `path` | body | `string` (optional) | Browse path of a file holding the diagram source (e.g. /j/docs/flow.puml). Send exactly one of path and source. |
+| `source` | body | `string` (optional) | Diagram source text. Send exactly one of path and source. |
+| `format` | body | `"svg" \| "png"` (optional) | png (default): an image; svg: the SVG document. |
+
+**Response:** `image/*` bytes.
 
 ### publicContent
 

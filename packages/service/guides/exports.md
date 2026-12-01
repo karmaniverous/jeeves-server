@@ -208,7 +208,7 @@ If `plantuml` is omitted entirely, only the public community server is used.
 
 What a host offers depends on whether `jarPath` is set: `GET /api/link-info/*`, `/status` and the web download menu list only the formats it can produce.
 
-PDF needs PlantUML's PDF-enabled jar (`plantuml-pdf-<version>.jar`), which bundles the Batik/FOP libraries PDF output depends on: the stock jar writes an empty file instead. The jar `postinstall` downloads is the PDF-enabled one, and a stock jar from an earlier install is replaced on the next `npm install` (#328). If `jarPath` points at a jar of your own, use the `plantuml-pdf` build for PDF. An empty render is never served or cached: with a stock jar, a PDF export falls back to the servers, and answers **502** `SERVER_EXPORT_FAILED` when none of them can produce it.
+PDF needs a jar that writes PDF: PlantUML's stock jar does from 1.2026.4 (with OpenPDF); before that only the `plantuml-pdf-<version>.jar` build did, and the stock jar wrote an empty file. The jar `postinstall` downloads is the stock jar of the latest PlantUML release (1.2026.10), and a jar from an earlier install is replaced on the next `npm install` (#328). If `jarPath` points at a jar of your own, use 1.2026.4 or later (or an older `plantuml-pdf` build) for PDF. An empty render is never served or cached: with a stock jar, a PDF export falls back to the servers, and answers **502** `SERVER_EXPORT_FAILED` when none of them can produce it.
 
 ### Export endpoint
 
@@ -220,7 +220,17 @@ Without `format` the export is SVG. A format this host can't produce (`pdf` or `
 
 ### `!include` support
 
-Only the **local jar** method resolves `!include` directives. If your diagrams reference shared PlantUML libraries (e.g., AWS icons, company style files), you must configure `jarPath`. The jar runs with `cwd` set to the diagram's parent directory, so relative includes resolve naturally. The same holds for PlantUML embedded in a Markdown document: relative includes, images and themes resolve against the document's folder. A cached render does not notice edits to the files it includes; see [How it works](#how-it-works).
+Only the **local jar** method resolves local `!include` directives. If your diagrams reference shared PlantUML libraries (e.g., AWS icons, company style files), you must configure `jarPath`. The jar runs with `cwd` set to the diagram's parent directory, so relative includes resolve naturally. The same holds for PlantUML embedded in a Markdown document: relative includes, images and themes resolve against the document's folder. A cached render does not notice edits to the files it includes; see [How it works](#how-it-works).
+
+### PlantUML includes and MCP keys
+
+A render an **MCP key** triggers (the file view of a `.puml` file or of Markdown with its diagrams, and embedded diagrams fetched with the key) runs with PlantUML's `INTERNET` profile and no local file: URL includes (such as libraries on GitHub) and the bundled standard library (`!include <C4/…>`, `<aws/…>`) work, while every local include fails, relative ones included, and the diagram shows PlantUML's error. So no diagram rendered for an MCP client, a prompt-injected model included, can include the server's config or any other local file. A document an MCP key writes is still rendered unrestricted when a person or a share-link viewer opens it, so a planted `!include` or `%load_json` can read a local file in that render and show it there or, through a URL include or image, send it to another host: the GHSA-hchf limitation, accepted for 3.17 by the owner. A render made for an MCP key is never served to anyone else, nor the other way round, and an embedded diagram an MCP key's request registered stays restricted whoever fetches it: its hash names the policy and, for PlantUML, is keyed with a server secret (`hash-key` in the diagram cache folder), so it can't be computed from the source. The jar runs without `_JAVA_OPTIONS`, `JAVA_TOOL_OPTIONS`, `JDK_JAVA_OPTIONS` and `PLANTUML_*` variables for these renders. `renderDiagram` (`POST /api/render-diagram`, for MCP clients) renders diagram source or a file the caller may read, always on the local jar, never a server, and always under these rules, whoever calls it.
+
+Every other render (browser sessions, insider and machine keys, scoped or not, and share links) runs as before: the jar may read any file the server can, so a scoped insider's diagram can include a file outside their scopes. This is a known limitation, tracked as GHSA-hchf.
+
+PlantUML's own folder allow-list (`plantuml.allowlist.path`) can't narrow this: the jar compares include paths as written, so `..` (even one computed in a preprocessor variable) or a sibling folder whose name starts with a listed one gets past it.
+
+`INTERNET` lets a diagram fetch any URL on ports 80 and 443, including a cloud instance's metadata service: on EC2, require IMDSv2 (token-based metadata), which a PlantUML include can't satisfy.
 
 ## Embedded Diagrams in Markdown
 
@@ -247,7 +257,7 @@ Bob --> Alice: Hi!
 Diagram blocks are detected during markdown parsing, replaced with placeholders, and rendered server-side after HTML generation:
 
 - **Mermaid** — rendered via Mermaid CLI (`mmdc`) to SVG
-- **PlantUML** — rendered via the same fallback pipeline as `.puml` files (jar → servers → community), with the jar running in the document's folder so relative paths (`!include`, `!import`, `%load_json`, `<img:…>`, `!theme … from`, sprites) resolve there
+- **PlantUML** — rendered via the same fallback pipeline as `.puml` files (jar → servers → community), with the jar running in the document's folder so relative paths (`!include`, `!import`, `%load_json`, `<img:…>`, `!theme … from`, sprites) resolve there, except for MCP keys (see [PlantUML includes and MCP keys](#plantuml-includes-and-mcp-keys))
 
 Each rendered diagram is cached by its source, plus the document's folder for PlantUML, so the same source in two folders never shares a render. Files a diagram reads are not part of the cache key: editing an included file does not refresh a diagram already rendered (it is also served to browsers as unchanging). Edit the diagram's own source, or clear the diagram cache, to see the change. The server keeps each diagram's source with the diagram cache for 30 days after the document was last rendered, so a page left open keeps loading its diagrams across a server restart.
 

@@ -22,6 +22,7 @@ import { rewriteLinksForPathShare } from '../../services/pathShareLinks.js';
 import { sanitizeHtml } from '../../services/sanitize.js';
 import { getRoots } from '../../util/platform.js';
 import { pathKeyQuery } from '../../util/shareQuery.js';
+import { renderPolicyOf } from './requestRenderPolicy.js';
 
 /** Rendered Markdown: HTML plus heading outline. */
 export interface RenderedMarkdown {
@@ -50,6 +51,7 @@ export async function renderMarkdownContent(
       process.platform === 'win32' ? [] : getRoots(getConfig().roots),
     basePath: urlDir,
     contextDir: path.dirname(resolved),
+    renderPolicy: renderPolicyOf(request),
   });
   let html = parsedHtml;
 
@@ -65,7 +67,7 @@ export async function renderMarkdownContent(
   }
 
   if ((request.query as { render_diagrams?: string }).render_diagrams === '1') {
-    html = await renderEmbeddedDiagrams(html);
+    html = await renderEmbeddedDiagrams(html, renderPolicyOf(request));
   }
 
   const deepShare = request.deepShareParams;

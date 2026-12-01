@@ -22,7 +22,8 @@ describe('kept data- attributes', () => {
     ['data-source-end', '-1'],
     ['data-checkbox-index', '0; drop'],
     ['data-render-state', 'pwned'],
-    ['data-cm', 'a b'],
+    // Nothing writes data-cm (T10g): dropped whatever its value.
+    ['data-cm', 'cell-1'],
   ])('drop %s="%s"', (name, value) => {
     const quoted = value.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
     expect(sanitizeHtml(`<div class="k" ${name}="${quoted}"></div>`)).toBe(

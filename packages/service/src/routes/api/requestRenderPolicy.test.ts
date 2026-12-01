@@ -1,0 +1,55 @@
+/**
+ * The render policy of a request: restricted for an MCP key, unrestricted
+ * for every other caller (sessions, insider and machine keys, scoped or
+ * not, share links, and callers with no credential).
+ */
+
+import type { FastifyRequest } from 'fastify';
+import { describe, expect, it } from 'vitest';
+
+import type { IdentityKind } from '../../auth/credentials.js';
+import type { NormalizedScopes } from '../../config/types.js';
+import { renderPolicyOf } from './requestRenderPolicy.js';
+
+const scopes: NormalizedScopes = {
+  allow: ['/j/**'],
+  deny: [],
+  explicitAllow: [],
+  explicitDeny: [],
+};
+
+/** A request admitted with an identity of `kind` and scopes. */
+const as = (kind: IdentityKind, scoped: boolean) =>
+  ({
+    accessMode: 'insider',
+    scopes: scoped ? [scopes] : [],
+    access: {
+      entry: 'fileContent',
+      class: 'content',
+      identity: { kind, name: 'n', seed: 's', scopes: scoped ? [scopes] : [] },
+    },
+  }) as unknown as FastifyRequest;
+
+describe('renderPolicyOf', () => {
+  it('restricts an MCP key, scoped or not', () => {
+    expect(renderPolicyOf(as('mcpKey', true))).toBe('restricted');
+    expect(renderPolicyOf(as('mcpKey', false))).toBe('restricted');
+  });
+
+  it.each(['session', 'machineKey', 'loginSeedKey'] as const)(
+    'leaves a %s unrestricted, scoped or not',
+    (kind) => {
+      expect(renderPolicyOf(as(kind, true))).toBe('unrestricted');
+      expect(renderPolicyOf(as(kind, false))).toBe('unrestricted');
+    },
+  );
+
+  it('leaves share links and callers with no credential unrestricted', () => {
+    const outsider = {
+      accessMode: 'outsider',
+      scopes: [scopes],
+    } as unknown as FastifyRequest;
+    expect(renderPolicyOf(outsider)).toBe('unrestricted');
+    expect(renderPolicyOf({} as FastifyRequest)).toBe('unrestricted');
+  });
+});

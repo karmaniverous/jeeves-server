@@ -103,7 +103,13 @@ async function serveDiagramExport(
   const source = fs.readFileSync(resolved, 'utf8');
   const baseName = path.basename(resolved, ext);
   const downloadName = `${baseName}.${format}`;
-  const key = diagramKey(engine, source, path.dirname(resolved));
+  // MCP keys can't call the export routes: always unrestricted.
+  const key = diagramKey(
+    engine,
+    source,
+    path.dirname(resolved),
+    'unrestricted',
+  );
 
   const cached = getCachedDiagramBuffer(key, format);
   if (cached) return diagramResult(cached, format, downloadName);
@@ -155,7 +161,9 @@ export const diagramExportHandlers: HandlersFor<
       resolved,
       ext,
       format,
-      renderPlantUmlToBuffer,
+      // MCP keys can't call the export routes (Decision 48): every caller
+      // here renders unrestricted, as before 3.17.
+      (filePath, fmt) => renderPlantUmlToBuffer(filePath, fmt, 'unrestricted'),
     );
   },
 };

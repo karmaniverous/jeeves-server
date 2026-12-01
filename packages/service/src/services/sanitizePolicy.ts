@@ -30,7 +30,6 @@ export const KEPT_DATA_VALUES: ReadonlyMap<string, RegExp> = new Map([
   ['data-diagram-hash', /^[a-f0-9]{64}$/],
   ['data-diagram-type', ENGINE],
   ['data-render-state', /^(?:ready|auth-required|error)$/],
-  ['data-cm', /^[\w-]+$/],
   ['data-type', ENGINE],
 ]);
 

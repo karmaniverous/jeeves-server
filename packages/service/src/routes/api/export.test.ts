@@ -49,13 +49,12 @@ const { urlPathToFs } = await import('../../util/platform.js');
 const mockedFs = vi.mocked(fs);
 const mockedUrlPathToFs = vi.mocked(urlPathToFs);
 
+// Imported once, outside any test: under load the import alone can take
+// longer than a test's time limit.
+const { exportHandlers } = await import('./export.js');
+
 /** Call the export handler. */
-async function exportGet(
-  reqPath: string,
-  query: object,
-  accessMode = 'insider',
-) {
-  const { exportHandlers } = await import('./export.js');
+function exportGet(reqPath: string, query: object, accessMode = 'insider') {
   return exportHandlers.export({ params: { '*': reqPath }, query, body: {} }, {
     accessMode,
   } as never);

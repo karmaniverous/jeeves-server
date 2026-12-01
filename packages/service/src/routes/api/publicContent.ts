@@ -17,6 +17,7 @@ import { InvalidRequest, NotFound } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { parseMarkdown } from '../../services/markdown.js';
 import { sanitizeHtml } from '../../services/sanitize.js';
+import { renderPolicyOf } from './requestRenderPolicy.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const serverRoot = packageDirectorySync({ cwd: __dirname }) ?? __dirname;
@@ -26,7 +27,7 @@ const SLUG_RE = /^[\w-]+$/;
 
 /** `publicContent`: a public page's rendered Markdown (no auth). */
 export const publicContentHandlers: HandlersFor<'publicContent'> = {
-  publicContent: async ({ params }) => {
+  publicContent: async ({ params }, request) => {
     const { slug } = params;
 
     if (!SLUG_RE.test(slug)) throw new InvalidRequest('Invalid slug');
@@ -46,6 +47,7 @@ export const publicContentHandlers: HandlersFor<'publicContent'> = {
 
     const rendered = parseMarkdown(markdown, {
       contextDir: path.dirname(filePath),
+      renderPolicy: renderPolicyOf(request),
     });
     const { headings } = rendered;
     const html = sanitizeHtml(rendered.html);

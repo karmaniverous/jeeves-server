@@ -12,6 +12,7 @@ import { registerDiagram } from './embeddedDiagrams.js';
 import { parseFrontMatter } from './frontMatter.js';
 import { frontMatterBlock } from './frontMatterBlock.js';
 import { pathLinks } from './pathLinks.js';
+import { NARROWEST_RENDER_POLICY, type RenderPolicy } from './renderPolicy.js';
 import { TASK_CHECKBOX_CLASS } from './taskList.js';
 
 interface Heading {
@@ -44,6 +45,12 @@ export interface ParseMarkdownOptions {
   basePath?: string;
   /** Filesystem folder of the document: embedded PlantUML resolves relative `!include` there (#287). */
   contextDir?: string;
+  /**
+   * The rendering request's PlantUML render policy, which its diagrams are
+   * registered under; restricted when left out, so a caller that forgets
+   * fails safe.
+   */
+  renderPolicy?: RenderPolicy;
 }
 
 /**
@@ -124,6 +131,7 @@ export function parseMarkdown(
         'mermaid',
         content,
         options.contextDir,
+        options.renderPolicy ?? NARROWEST_RENDER_POLICY,
       );
       return placeholder.replace('<div ', `<div${sourceAttrs} `);
     }
@@ -132,6 +140,7 @@ export function parseMarkdown(
         'plantuml',
         content,
         options.contextDir,
+        options.renderPolicy ?? NARROWEST_RENDER_POLICY,
       );
       return placeholder.replace('<div ', `<div${sourceAttrs} `);
     }

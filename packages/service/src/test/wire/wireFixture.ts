@@ -49,7 +49,12 @@ export const EMBEDDED_MERMAID = 'graph LR\n  X-->Y\n';
  * server's own diagram key, which gained the renderer version in 3.17
  * (Decision 54).
  */
-export const EMBEDDED_HASH = diagramKey('mermaid', EMBEDDED_MERMAID);
+export const EMBEDDED_HASH = diagramKey(
+  'mermaid',
+  EMBEDDED_MERMAID,
+  undefined,
+  'unrestricted',
+);
 
 /** A 1x1 transparent PNG. */
 const PNG = Buffer.from(

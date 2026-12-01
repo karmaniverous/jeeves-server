@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { diagramKey } from './diagramCache.js';
 import { parseMarkdown } from './markdown.js';
 
 describe('parseMarkdown', () => {
@@ -205,5 +206,25 @@ describe('embedded diagrams and the document folder (#287)', () => {
       )?.[1];
     expect(hashIn('/docs/a')).not.toBe(hashIn('/docs/b'));
     expect(hashIn('/docs/a')).not.toBe(hashIn());
+  });
+
+  it("registers PlantUML under the caller's render policy, restricted when none is given", () => {
+    const source = '@startuml\n!include s.iuml\n@enduml\n';
+    const md = `\`\`\`plantuml\n${source}\`\`\``;
+    const hashOf = (html: string) =>
+      /data-diagram-hash="([a-f0-9]{64})"/.exec(html)?.[1];
+    const key = (policy: 'restricted' | 'unrestricted') =>
+      diagramKey('plantuml', source, '/docs/a', policy);
+    expect(hashOf(parseMarkdown(md, { contextDir: '/docs/a' }).html)).toBe(
+      key('restricted'),
+    );
+    expect(
+      hashOf(
+        parseMarkdown(md, {
+          contextDir: '/docs/a',
+          renderPolicy: 'unrestricted',
+        }).html,
+      ),
+    ).toBe(key('unrestricted'));
   });
 });

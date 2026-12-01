@@ -15,7 +15,7 @@ title: 'Setup & Configuration'
 npm install -g @karmaniverous/jeeves-server
 ```
 
-The `postinstall` script automatically downloads PlantUML's PDF-enabled jar (`plantuml-pdf-<version>.jar`) for local diagram rendering.
+The `postinstall` script automatically downloads the PlantUML jar of the latest release it pins (1.2026.10, which also writes PDF) for local diagram rendering.
 
 ## Configuration
 
@@ -443,7 +443,7 @@ To override the default URL, configure it in `{configRoot}/jeeves-core/config.js
 
 Mermaid is bundled as a direct dependency — no configuration needed. PlantUML uses a fallback pipeline:
 
-1. **Local Java jar** (downloaded automatically via `postinstall`) — fastest, supports `!include`
+1. **Local Java jar** (downloaded automatically via `postinstall`) — fastest, supports `!include` (local includes for every caller but MCP keys: see [Exports → PlantUML includes and MCP keys](exports.md#plantuml-includes-and-mcp-keys))
 2. **Configured PlantUML servers** — private instances, tried in order
 3. **Public community server** (`plantuml.com`) — always appended as last resort
 

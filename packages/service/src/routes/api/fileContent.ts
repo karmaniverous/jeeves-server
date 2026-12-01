@@ -29,6 +29,7 @@ import { filterBreadcrumbsForOutsider } from '../../util/breadcrumbs.js';
 import { looksLikeText, PLANTUML_EXTS } from '../../util/fileDetection.js';
 import { breadcrumbParts, getRoots } from '../../util/platform.js';
 import { renderMarkdownContent } from './fileRender.js';
+import { renderPolicyOf } from './requestRenderPolicy.js';
 import { fsPathOf, NOT_FOUND_MESSAGE, requirePath } from './routePath.js';
 
 /** Image extensions recognized for type detection. */
@@ -87,11 +88,17 @@ export const fileContentHandlers: HandlersFor<'fileContent'> = {
     if (diagramType) {
       const content = fs.readFileSync(resolved, 'utf8');
       if (rawOnly) return ok({ type: diagramType, content, ...base });
-      const key = diagramKey(diagramType, content, path.dirname(resolved));
+      const policy = renderPolicyOf(request);
+      const key = diagramKey(
+        diagramType,
+        content,
+        path.dirname(resolved),
+        policy,
+      );
       const svg = await getOrRenderDiagram(key, () =>
         diagramType === 'mermaid'
           ? renderMermaidSvg(resolved)
-          : renderPlantUmlSvg(resolved),
+          : renderPlantUmlSvg(resolved, policy),
       );
       const html = svg === null ? null : sanitizeSvg(svg);
       return ok({ type: diagramType, content, html, ...base });

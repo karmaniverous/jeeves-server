@@ -27,6 +27,7 @@ export {
   linkInfoResponseSchema,
   okResponseSchema,
 } from './contentSchemas.js';
+export { renderDiagramBodySchema } from './diagramSchemas.js';
 export {
   eventLinkBodySchema,
   eventLinkResponseSchema,

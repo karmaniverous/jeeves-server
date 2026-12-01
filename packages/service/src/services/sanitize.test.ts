@@ -118,7 +118,6 @@ describe('sanitizeHtml keeps', () => {
       'data-diagram-hash': 'f'.repeat(64),
       'data-diagram-type': 'plantuml',
       'data-render-state': 'auth-required',
-      'data-cm': 'cell-1',
       'data-type': 'mermaid',
     };
     expect(Object.keys(values).sort()).toEqual(

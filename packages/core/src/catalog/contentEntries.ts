@@ -17,6 +17,7 @@ import {
   linkInfoResponseSchema,
   okResponseSchema,
 } from './contentSchemas.js';
+import { renderDiagramBodySchema } from './diagramSchemas.js';
 import { fileMutateBodySchema } from './fileMutateSchema.js';
 import {
   browsePathParams,
@@ -168,6 +169,15 @@ export const CONTENT_ENTRIES = [
     response: bytes,
     contentType: 'image/svg+xml',
     auth: PUBLIC,
+    kind: 'read',
+  },
+  {
+    ...route('renderDiagram', 'POST', '/api/render-diagram'),
+    body: renderDiagramBodySchema,
+    response: bytes,
+    // PNG (an image result over MCP) or SVG, per reply.
+    contentType: 'image/*',
+    auth: INSIDER_OR_BEARER,
     kind: 'read',
   },
   {

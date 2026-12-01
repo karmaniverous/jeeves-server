@@ -2,7 +2,8 @@
 /**
  * #287: embedded PlantUML source renders with the jar in the folder of the
  * document it came from (`-pipe`, `cwd`), so relative `!include` resolves
- * there; servers remain the fallback.
+ * there; servers remain the fallback. Policies and the jar-only render are
+ * in `plantumlRender.test.ts`.
  */
 
 import fs from 'node:fs';
@@ -11,8 +12,11 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const child = vi.hoisted(() => ({ execFileSync: vi.fn() }));
-vi.mock('node:child_process', () => child);
+/** The fake jar (`testing/fakeJar.ts`): returns stdout or throws. */
+const jar = vi.hoisted(() => vi.fn());
+vi.mock('node:child_process', async () =>
+  (await import('../testing/fakeJar.js')).fakeChildProcess(jar),
+);
 
 const plantuml = vi.hoisted(() => {
   const config: { jarPath?: string; javaPath?: string; servers: string[] } = {
@@ -48,11 +52,11 @@ afterEach(() => {
 
 describe('renderPlantUmlFromSource (#287)', () => {
   it("pipes the source to the jar with the document's folder as working directory", async () => {
-    child.execFileSync.mockReturnValue(Buffer.from('<svg>ok</svg>'));
-    expect(await renderPlantUmlFromSource(SOURCE, docDir)).toBe(
+    jar.mockReturnValue(Buffer.from('<svg>ok</svg>'));
+    expect(await renderPlantUmlFromSource(SOURCE, docDir, 'unrestricted')).toBe(
       '<svg>ok</svg>',
     );
-    const [java, args, options] = child.execFileSync.mock.calls[0] as [
+    const [java, args, options] = jar.mock.calls[0] as [
       string,
       string[],
       { input: string; cwd: string },
@@ -70,21 +74,25 @@ describe('renderPlantUmlFromSource (#287)', () => {
   });
 
   it('runs in the OS temp dir without a folder, or when it is gone', async () => {
-    child.execFileSync.mockReturnValue(Buffer.from('<svg/>'));
-    await renderPlantUmlFromSource(SOURCE);
-    await renderPlantUmlFromSource(SOURCE, path.join(docDir, 'gone'));
-    for (const call of child.execFileSync.mock.calls)
+    jar.mockReturnValue(Buffer.from('<svg/>'));
+    await renderPlantUmlFromSource(SOURCE, undefined, 'unrestricted');
+    await renderPlantUmlFromSource(
+      SOURCE,
+      path.join(docDir, 'gone'),
+      'unrestricted',
+    );
+    for (const call of jar.mock.calls)
       expect((call[2] as { cwd: string }).cwd).toBe(os.tmpdir());
   });
 
   it('keeps the output of a render that ends with errors, as for files', async () => {
-    child.execFileSync.mockImplementation(() => {
+    jar.mockImplementation(() => {
       throw Object.assign(new Error('exit 200'), {
         stdout: Buffer.from('<svg>error image</svg>'),
         stderr: Buffer.from('Error line 2'),
       });
     });
-    expect(await renderPlantUmlFromSource(SOURCE, docDir)).toBe(
+    expect(await renderPlantUmlFromSource(SOURCE, docDir, 'unrestricted')).toBe(
       '<svg>error image</svg>',
     );
     expect(console.warn).toHaveBeenCalledWith(
@@ -94,13 +102,13 @@ describe('renderPlantUmlFromSource (#287)', () => {
   });
 
   it('falls back to the servers when the jar fails, or is not configured', async () => {
-    child.execFileSync.mockImplementation(() => {
+    jar.mockImplementation(() => {
       throw new Error('no java');
     });
     fetchMock.mockImplementation(() =>
       Promise.resolve(new Response('<svg>server</svg>')),
     );
-    expect(await renderPlantUmlFromSource(SOURCE, docDir)).toBe(
+    expect(await renderPlantUmlFromSource(SOURCE, docDir, 'unrestricted')).toBe(
       '<svg>server</svg>',
     );
     expect(String(fetchMock.mock.calls[0][0])).toMatch(
@@ -108,21 +116,25 @@ describe('renderPlantUmlFromSource (#287)', () => {
     );
 
     plantuml.jarPath = undefined;
-    child.execFileSync.mockClear();
-    expect(await renderPlantUmlFromSource(SOURCE, docDir)).toBe(
+    jar.mockClear();
+    expect(await renderPlantUmlFromSource(SOURCE, docDir, 'unrestricted')).toBe(
       '<svg>server</svg>',
     );
-    expect(child.execFileSync).not.toHaveBeenCalled();
+    expect(jar).not.toHaveBeenCalled();
   });
 
   it('answers null when every renderer fails, or the jar writes nothing', async () => {
-    child.execFileSync.mockReturnValue(Buffer.alloc(0));
+    jar.mockReturnValue(Buffer.alloc(0));
     fetchMock.mockImplementation(() =>
       Promise.resolve(new Response('nope', { status: 500 })),
     );
-    expect(await renderPlantUmlFromSource(SOURCE, docDir)).toBeNull();
+    expect(
+      await renderPlantUmlFromSource(SOURCE, docDir, 'unrestricted'),
+    ).toBeNull();
     fetchMock.mockRejectedValue(new Error('offline'));
-    expect(await renderPlantUmlFromSource(SOURCE, docDir)).toBeNull();
+    expect(
+      await renderPlantUmlFromSource(SOURCE, docDir, 'unrestricted'),
+    ).toBeNull();
   });
 });
 
@@ -130,16 +142,14 @@ describe('renderPlantUml (files)', () => {
   it("still renders a file in its own folder, falling back to the servers with the file's source", async () => {
     const file = path.join(docDir, 'd.puml');
     fs.writeFileSync(file, SOURCE);
-    child.execFileSync.mockImplementation(() => {
+    jar.mockImplementation(() => {
       throw new Error('no java');
     });
     fetchMock.mockImplementation(() =>
       Promise.resolve(new Response('<svg>server</svg>')),
     );
-    const result = await renderPlantUml(file, 'svg');
-    expect((child.execFileSync.mock.calls[0][2] as { cwd: string }).cwd).toBe(
-      docDir,
-    );
+    const result = await renderPlantUml(file, 'svg', 'unrestricted');
+    expect((jar.mock.calls[0][2] as { cwd: string }).cwd).toBe(docDir);
     expect(result?.method).toBe('https://puml.test/plantuml');
     expect(result?.buffer.toString()).toBe('<svg>server</svg>');
   });
@@ -153,16 +163,16 @@ describe('renderPlantUml (files)', () => {
       const file = path.join(docDir, 'd.puml');
       fs.writeFileSync(file, SOURCE);
       plantuml.javaPath = undefined;
-      child.execFileSync.mockImplementation((_java: string, args: string[]) => {
+      jar.mockImplementation((_java: string, args: string[]) => {
         const outDir = args[args.indexOf('-o') + 1];
         fs.writeFileSync(path.join(outDir, 'd.svg'), '<svg>jar</svg>');
         if (fails) throw new Error('exit 1');
         return Buffer.alloc(0);
       });
-      const result = await renderPlantUml(file, 'svg');
+      const result = await renderPlantUml(file, 'svg', 'unrestricted');
       expect(result).toMatchObject({ method: 'jar' });
       expect(result?.buffer.toString()).toBe('<svg>jar</svg>');
-      expect(child.execFileSync.mock.calls[0][0]).toBe('java');
+      expect(jar.mock.calls[0][0]).toBe('java');
       // A render with warnings is logged as one.
       expect(console.warn).toHaveBeenCalledTimes(warnings);
       expect(fetchMock).not.toHaveBeenCalled();
@@ -178,7 +188,7 @@ describe('renderPlantUml (files)', () => {
       const file = path.join(docDir, 'd.puml');
       fs.writeFileSync(file, SOURCE);
       // As the stock jar does for -tpdf: an empty output file.
-      child.execFileSync.mockImplementation((_java: string, args: string[]) => {
+      jar.mockImplementation((_java: string, args: string[]) => {
         const outDir = args[args.indexOf('-o') + 1];
         fs.writeFileSync(path.join(outDir, 'd.pdf'), '');
         if (fails) throw new Error('exit 1');
@@ -187,7 +197,7 @@ describe('renderPlantUml (files)', () => {
       fetchMock.mockImplementation(() =>
         Promise.resolve(new Response('%PDF-server')),
       );
-      const result = await renderPlantUml(file, 'pdf');
+      const result = await renderPlantUml(file, 'pdf', 'unrestricted');
       expect(result?.method).toBe('https://puml.test/plantuml');
       expect(result?.buffer.toString()).toBe('%PDF-server');
     },
@@ -197,10 +207,10 @@ describe('renderPlantUml (files)', () => {
     // (No `"` in the name: Windows refuses it.)
     const file = path.join(docDir, 'x$(touch pwned) `id`.puml');
     fs.writeFileSync(file, SOURCE);
-    child.execFileSync.mockReturnValue(Buffer.alloc(0));
+    jar.mockReturnValue(Buffer.alloc(0));
     fetchMock.mockRejectedValue(new Error('offline'));
-    await renderPlantUml(file, 'svg');
-    const [java, args] = child.execFileSync.mock.calls[0] as [string, string[]];
+    await renderPlantUml(file, 'svg', 'unrestricted');
+    const [java, args] = jar.mock.calls[0] as [string, string[]];
     expect(java).toBe('/jdk/java');
     expect(args.at(-1)).toBe(file);
     expect(args.slice(0, 4)).toEqual([

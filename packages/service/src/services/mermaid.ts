@@ -16,11 +16,19 @@ import { getConfig } from '../config/index.js';
 export type MermaidFormat = 'svg' | 'png' | 'pdf';
 
 /**
+ * Mermaid configuration of every render: `securityLevel: 'strict'`, set
+ * explicitly rather than left to mermaid-cli's default, since
+ * `renderDiagram` renders arbitrary source in Chrome on the server
+ * (next-content-safety.md, Mermaid in renderDiagram).
+ */
+const BASE_CONFIG = { securityLevel: 'strict' } as const;
+
+/**
  * Mermaid configuration of SVG renders: labels as SVG text, not HTML in
  * `foreignObject`, which the sanitizer removes (Decision 54), so SVG
- * labels survive it. PNG and PDF keep Mermaid's defaults.
+ * labels survive it. PNG and PDF keep Mermaid's other defaults.
  */
-const SVG_CONFIG = { htmlLabels: false } as const;
+const SVG_CONFIG = { ...BASE_CONFIG, htmlLabels: false } as const;
 
 /**
  * Render `inFile` to `<temp dir>/diagram.<format>` and return the bytes, or
@@ -52,7 +60,7 @@ async function renderInTempDir(
       parseMMDOptions: {
         backgroundColor: 'white',
         viewport: { width: 1600, height: 1200, deviceScaleFactor: 2 },
-        ...(format === 'svg' && { mermaidConfig: SVG_CONFIG }),
+        mermaidConfig: format === 'svg' ? SVG_CONFIG : BASE_CONFIG,
       },
     });
 
@@ -80,12 +88,27 @@ async function renderInTempDir(
 export async function renderMermaidFromSource(
   source: string,
 ): Promise<string | null> {
-  const svg = await renderInTempDir('svg', (tmpDir) => {
+  const svg = await renderMermaidSourceToBuffer(source, 'svg');
+  return svg ? svg.toString('utf8') : null;
+}
+
+/**
+ * Render Mermaid source text to a format (`renderDiagram`), from a file in
+ * a private temp directory.
+ *
+ * @param source - The diagram source.
+ * @param format - Output format.
+ * @returns The bytes, or null on failure.
+ */
+export function renderMermaidSourceToBuffer(
+  source: string,
+  format: MermaidFormat,
+): Promise<Buffer | null> {
+  return renderInTempDir(format, (tmpDir) => {
     const inFile = path.join(tmpDir, 'diagram.mmd');
     fs.writeFileSync(inFile, source, 'utf8');
     return inFile;
   });
-  return svg ? svg.toString('utf8') : null;
 }
 
 /**

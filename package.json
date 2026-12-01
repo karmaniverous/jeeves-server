@@ -41,10 +41,10 @@
     "node": ">=24.22.2"
   },
   "optionalDependencies": {
-    "@rollup/rollup-darwin-arm64": "4.69.0",
-    "@rollup/rollup-darwin-x64": "4.69.0",
-    "@rollup/rollup-linux-x64-gnu": "4.69.0",
-    "@rollup/rollup-linux-x64-musl": "4.69.0",
+    "@rollup/rollup-darwin-arm64": "4.69.1",
+    "@rollup/rollup-darwin-x64": "4.69.1",
+    "@rollup/rollup-linux-x64-gnu": "4.69.1",
+    "@rollup/rollup-linux-x64-musl": "4.69.1",
     "@tailwindcss/oxide-android-arm64": "4.3.5",
     "@tailwindcss/oxide-darwin-arm64": "4.3.5",
     "@tailwindcss/oxide-darwin-x64": "4.3.5",

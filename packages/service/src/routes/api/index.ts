@@ -24,6 +24,7 @@ import { magicLinkHandlers } from './magicLink.js';
 import { oauthApiHandlers } from './oauth.js';
 import { publicContentHandlers } from './publicContent.js';
 import { rawHandlers } from './raw.js';
+import { renderDiagramHandlers } from './renderDiagram.js';
 import { resolvePathHandlers } from './resolvePath.js';
 import { revokeSessionsHandlers } from './revokeSessions.js';
 import { runnerHandlers } from './runner.js';
@@ -47,6 +48,7 @@ export function createServerHandlers(): ServerHandlers {
     ...authStatusHandlers,
     ...diagramExportHandlers,
     ...diagramsHandlers,
+    ...renderDiagramHandlers,
     ...directoryHandlers,
     ...drivesHandlers,
     ...eventsHandlers,

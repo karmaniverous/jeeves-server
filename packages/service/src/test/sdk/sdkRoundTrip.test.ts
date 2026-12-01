@@ -127,9 +127,7 @@ describe('SDK round trip: content entries', () => {
   it('returns bytes for the binary entries', async () => {
     calls('raw', 'export', 'exportMermaid', 'exportPlantUml', 'diagram');
     const png = await admin.raw({ '*': `${root}/image.png` });
-    expect(Buffer.from(png).equals(WIRE_CORPUS['image.png'] as Buffer)).toBe(
-      true,
-    );
+    expect(Buffer.from(png)).toEqual(WIRE_CORPUS['image.png']);
     const pdf = await admin.export({ '*': `${root}/doc.md`, format: 'pdf' });
     expect(Buffer.from(pdf).equals(CACHED_EXPORT)).toBe(true);
     const svg = await admin.exportMermaid({ '*': `${root}/flow.mmd` });
@@ -140,10 +138,15 @@ describe('SDK round trip: content entries', () => {
       await admin.diagram({ type: 'mermaid', hash: EMBEDDED_HASH }),
     );
     expect(diagram.toString()).toBe(sanitizeSvg(CACHED_SVG)); // Decision 54
-    // No PlantUML renderer is reachable: the error keeps its code.
+    // No PlantUML renderer is reachable: the error keeps its code; no jar
+    // is renderDiagram's 501 (it never uses a server).
     await expect(
       failure(admin.exportPlantUml({ '*': `${root}/seq.puml` })),
     ).resolves.toMatchObject({ status: 502, code: 'SERVER_EXPORT_FAILED' });
+    calls('renderDiagram');
+    await expect(
+      failure(admin.renderDiagram({ type: 'plantuml', source: '@startuml' })),
+    ).resolves.toMatchObject({ status: 501, code: 'SERVER_NOT_CONFIGURED' });
   });
 });
 
@@ -255,25 +258,17 @@ describe('SDK round trip: insider entries', () => {
   });
 
   it('runner proxy, with the runner unreachable', async () => {
-    calls(
-      'runnerListJobs',
-      'runnerGetJob',
-      'runnerListRuns',
-      'runnerRunJob',
-      'runnerEnableJob',
-      'runnerDisableJob',
-      'runnerStatus',
-    );
-    const runnerCalls = [
-      () => admin.runnerListJobs(),
-      () => admin.runnerGetJob({ id: 'x' }),
-      () => admin.runnerListRuns({ id: 'x', limit: '5' }),
-      () => admin.runnerRunJob({ id: 'x' }),
-      () => admin.runnerEnableJob({ id: 'x' }),
-      () => admin.runnerDisableJob({ id: 'x' }),
-      () => admin.runnerStatus(),
-    ];
-    for (const call of runnerCalls)
+    const runnerCalls = {
+      runnerListJobs: () => admin.runnerListJobs(),
+      runnerGetJob: () => admin.runnerGetJob({ id: 'x' }),
+      runnerListRuns: () => admin.runnerListRuns({ id: 'x', limit: '5' }),
+      runnerRunJob: () => admin.runnerRunJob({ id: 'x' }),
+      runnerEnableJob: () => admin.runnerEnableJob({ id: 'x' }),
+      runnerDisableJob: () => admin.runnerDisableJob({ id: 'x' }),
+      runnerStatus: () => admin.runnerStatus(),
+    };
+    calls(...(Object.keys(runnerCalls) as ServerEntryName[]));
+    for (const call of Object.values(runnerCalls))
       await expect(failure(call())).resolves.toMatchObject({
         status: 503,
         code: 'SERVER_RUNNER_UNAVAILABLE',

@@ -1,24 +1,25 @@
 /**
  * Which PlantUML jar postinstall downloads, and when an installed one must
- * be replaced. The PDF-enabled release asset (`plantuml-pdf-<version>.jar`)
- * bundles the Batik/FOP libraries PDF output needs; the stock jar writes an
- * empty file for `-tpdf` (#328). Pure; plain JavaScript, because it runs at
- * postinstall, before (and without) any TypeScript tooling.
+ * be replaced. Since 1.2026.4 the stock release jar (`plantuml-<version>.jar`)
+ * writes PDF itself (OpenPDF), so it is the jar; up to 1.2026.3 only the
+ * `plantuml-pdf` build did, and the stock jar wrote an empty file for
+ * `-tpdf` (#328). Pure; plain JavaScript, because it runs at postinstall,
+ * before (and without) any TypeScript tooling.
  */
 
-/** The pinned PlantUML release. */
-export const PLANTUML_VERSION = 'v1.2026.2';
+/** The pinned PlantUML release: the latest. */
+export const PLANTUML_VERSION = 'v1.2026.10';
 
-/** The jar variant: PlantUML's PDF-enabled build. */
-export const PLANTUML_VARIANT = 'pdf';
+/** The jar variant: `stock` (`plantuml-<version>.jar`) or `pdf` (`plantuml-pdf-<version>.jar`). */
+export const PLANTUML_VARIANT = 'stock';
 
 /**
  * What `vendor/.plantuml-version` records for an installed jar: the
  * version and the variant, so a stock jar of the same version (recorded as
  * the bare version) is replaced.
  *
- * @param {string} version - The release tag (`v1.2026.2`).
- * @param {string} variant - The jar variant (`pdf`).
+ * @param {string} version - The release tag (`v1.2026.10`).
+ * @param {string} variant - The jar variant (`stock` or `pdf`).
  * @returns {string} The marker.
  */
 export function jarMarker(
@@ -31,12 +32,13 @@ export function jarMarker(
 /**
  * The release asset URL of a jar.
  *
- * @param {string} version - The release tag (`v1.2026.2`).
- * @param {string} variant - The jar variant (`pdf`).
+ * @param {string} version - The release tag (`v1.2026.10`).
+ * @param {string} variant - The jar variant (`stock` or `pdf`).
  * @returns {string} The URL.
  */
 export function jarUrl(version = PLANTUML_VERSION, variant = PLANTUML_VARIANT) {
-  return `https://github.com/plantuml/plantuml/releases/download/${version}/plantuml-${variant}-${version.slice(1)}.jar`;
+  const name = variant === 'stock' ? 'plantuml' : `plantuml-${variant}`;
+  return `https://github.com/plantuml/plantuml/releases/download/${version}/${name}-${version.slice(1)}.jar`;
 }
 
 /**
