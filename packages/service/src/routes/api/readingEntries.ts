@@ -26,6 +26,7 @@ import { readHead } from '../../util/fileHead.js';
 import { IMAGE_SIGNATURE_BYTES, imageTypeOf } from '../../util/imageType.js';
 import { getRoots } from '../../util/platform.js';
 import { getPublicOrigin } from '../../util/publicOrigin.js';
+import { actorOf } from './pathOperationContext.js';
 import { fsPathOf, NOT_FOUND_MESSAGE, requirePath } from './routePath.js';
 
 /** One minute, in milliseconds. */
@@ -87,6 +88,7 @@ export const readingEntryHandlers: HandlersFor<
     // An MCP key signs with the insider's login seed, a machine key with
     // its own (Decision 50): the access hook resolved it.
     const seed = request.authSeed;
+    // The access hook admits no identity without one (as for `share`).
     if (!seed) throw new Unauthorized('An identity is required');
 
     const exp = String(
@@ -96,8 +98,7 @@ export const readingEntryHandlers: HandlersFor<
     const url = `${origin}${share.url.replace(/^\/browse/, '/api/raw')}&download=1`;
     logOperationEvent({
       kind: 'download_link_issued',
-      actor:
-        request.access?.identity?.name ?? request.insiderEmail ?? 'unknown',
+      actor: actorOf(request),
       path: urlPath,
       exp,
     });

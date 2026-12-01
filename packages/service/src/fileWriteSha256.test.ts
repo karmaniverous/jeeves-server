@@ -72,6 +72,7 @@ describe('fileContent sha256', () => {
     ['crlf.md', 'raw=1'],
     ['flow.mmd', 'raw=1'],
     ['icon.svg', ''],
+    ['icon.svg', 'raw=1'],
     ['data.csv', ''],
     ['large.txt', 'raw=1'],
   ])('is the hash of the bytes of %s (%s)', async (rel, query) => {

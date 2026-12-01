@@ -78,6 +78,7 @@ describe('linkTarget', () => {
     ['this server without a known origin', 'https://wire.test/browse/j/x.md'],
     ['a route that is no path', '/api/file/j/x.md'],
     ['a mail link', 'mailto:someone@example.com'],
+    ['a link that is no URL', 'http://[bad'],
     ['a path above the roots', '../../../../etc/passwd'],
     ['an encoded traversal', '/browse/j/%2E%2E/%2E%2E/etc'],
     ['an encoded slash traversal', '/browse/j/..%2F..%2Fetc'],
