@@ -1,6 +1,7 @@
 /**
- * New file and New folder in a folder listing's toolbar (Decision 39; next-file-operations.md, Web UI): each asks for a name and creates the entry with `fileCreate` (empty) or `directoryCreate`, which never overwrite; a taken name shows the server's 409 message. `onCreated` reports the new entry's browse path. Insiders only (the caller decides). Calls the API.
+ * New file and New folder in a folder listing's toolbar (Decision 39; next-file-operations.md, Web UI): each asks for a name and creates the entry with `fileCreate` (empty) or `directoryCreate`, which never overwrite; a taken name shows the server's 409 message and offers a free one. `onCreated` reports the new entry's browse path. Insiders only (the caller decides). Calls the API.
  */
+import { isServerError } from '@karmaniverous/jeeves-server-sdk';
 import { FilePlus, FolderPlus } from 'lucide-react';
 import { useState } from 'react';
 
@@ -12,6 +13,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { firstFreeName } from '@/lib/freeName';
 import { joinPath } from '@/lib/pathOperations';
 import { server } from '@/lib/server';
 import { errorMessage } from '@/lib/serverErrors';
@@ -35,17 +37,20 @@ export function NewEntryButtons({ folder, onCreated }: NewEntryButtonsProps) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [suggestion, setSuggestion] = useState<string | null>(null);
 
   const close = () => {
     setKind(null);
     setName('');
     setError(null);
+    setSuggestion(null);
   };
 
   const create = async (what: NewKind) => {
     const path = joinPath(folder, name.trim());
     setBusy(true);
     setError(null);
+    setSuggestion(null);
     try {
       if (what === 'file') await server.fileCreate({ '*': path });
       else await server.directoryCreate({ '*': path });
@@ -53,6 +58,8 @@ export function NewEntryButtons({ folder, onCreated }: NewEntryButtonsProps) {
       onCreated(what, path);
     } catch (e) {
       setError(errorMessage(e, 'Creating it failed.'));
+      if (isServerError(e) && e.status === 409)
+        setSuggestion(await firstFreeName(folder, name.trim()));
     } finally {
       setBusy(false);
     }
@@ -107,6 +114,20 @@ export function NewEntryButtons({ folder, onCreated }: NewEntryButtonsProps) {
               <p role="alert" className="text-sm text-red-500 mt-2">
                 {error}
               </p>
+            )}
+            {suggestion && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-2"
+                onClick={() => {
+                  setName(suggestion);
+                  setSuggestion(null);
+                }}
+              >
+                Use “{suggestion}”
+              </Button>
             )}
             <div className="flex justify-end gap-2 mt-3">
               <AlertDialogCancel type="button">Cancel</AlertDialogCancel>

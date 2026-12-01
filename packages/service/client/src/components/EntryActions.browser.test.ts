@@ -145,6 +145,42 @@ describe('Rename on the file page', () => {
     expect(control('Review')).toBeDefined();
   });
 
+  it('never confirms a target whose review answered after the name changed', async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    server.pathRename.mockImplementation(
+      (input: { name: string; dryRun?: boolean }) =>
+        input.dryRun && input.name === 'b.md'
+          ? new Promise((resolve) => {
+              answer = resolve;
+            })
+          : Promise.resolve(
+              input.dryRun
+                ? preview(['/r/a.md', `/r/${input.name}`])
+                : { renamed: 1, from: '/r/a.md', to: `/r/${input.name}` },
+            ),
+    );
+    await mountControls('buttons', 'r/a.md');
+    await click('Rename');
+    await typeName('b.md');
+    await click('Review');
+    await typeName('c.md');
+    answer(preview(['/r/a.md', '/r/b.md']));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(consequences()).toEqual([]);
+    await click('Review');
+    await vi.waitFor(() => {
+      expect(consequences()[0]).toBe('/r/a.md → /r/c.md: 4 items (5 B).');
+    });
+    await click('Rename');
+    await vi.waitFor(() => {
+      expect(server.pathRename).toHaveBeenLastCalledWith({
+        '*': 'r/a.md',
+        name: 'c.md',
+        userConfirmed: true,
+      });
+    });
+  });
+
   it('offers a free name when the name is taken (409)', async () => {
     server.pathCopy.mockRejectedValue(
       serverError(409, 'SERVER_CONFLICT', '/r/a.md already exists'),
@@ -231,5 +267,20 @@ describe('New file and New folder', () => {
       expect(alertText()).toBe('/r/a.md already exists');
     });
     expect(reported.created).toEqual([]);
+  });
+
+  it('offers a free name after a 409', async () => {
+    server.fileCreate.mockRejectedValue(
+      serverError(409, 'SERVER_CONFLICT', '/r/a.md already exists'),
+    );
+    server.linkInfo.mockImplementation((input: { '*': string }) =>
+      Promise.resolve({ exists: input['*'] === 'r/a (copy).md' }),
+    );
+    await mountControls('toolbar', 'r');
+    await click('New file');
+    await userEvent.type(nameInput() as HTMLInputElement, 'a.md');
+    await click('Create');
+    await click('Use “a (2).md”');
+    expect(nameInput()?.value).toBe('a (2).md');
   });
 });

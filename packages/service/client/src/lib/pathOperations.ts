@@ -107,7 +107,9 @@ export function operationConsequences(
   const lines: string[] =
     operation === 'delete'
       ? [
-          `${from ?? ''} and everything in it: ${count}.`,
+          preview.entries === 1
+            ? `${from ?? ''}: ${count}.`
+            : `${from ?? ''} and everything in it: ${count}.`,
           'It may not be recoverable: deleted items cannot be restored from here.',
         ]
       : [`${from ?? ''} → ${to ?? ''}: ${count}.`];

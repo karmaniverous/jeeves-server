@@ -63,8 +63,8 @@ export function PathOperationDialog({
   };
 
   const confirm = async () => {
-    if (await op.confirm(target))
-      onClose({ target: joinPath(target.folder, target.name) });
+    const done = await op.confirm();
+    if (done) onClose({ target: joinPath(done.folder, done.name) });
   };
 
   return (

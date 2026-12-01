@@ -65,12 +65,20 @@ describe('readableSize', () => {
 
 describe('operationConsequences', () => {
   it('says a delete may not be recoverable and breaks share links', () => {
-    expect(operationConsequences('delete', preview(['/r/a']))).toEqual([
-      '/r/a and everything in it: 1 item (1.5 KB).',
+    expect(
+      operationConsequences('delete', { ...preview(['/r/a']), entries: 3 }),
+    ).toEqual([
+      '/r/a and everything in it: 3 items (1.5 KB).',
       'It may not be recoverable: deleted items cannot be restored from here.',
       'Share links to /r/a will stop working.',
       'Search drops what goes, and metadata stored against it is lost.',
     ]);
+  });
+
+  it('names a single entry without "everything in it"', () => {
+    expect(operationConsequences('delete', preview(['/r/a.md']))[0]).toBe(
+      '/r/a.md: 1 item (1.5 KB).',
+    );
   });
 
   it('says a copy breaks no links', () => {
