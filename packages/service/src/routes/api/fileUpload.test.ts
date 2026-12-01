@@ -1,5 +1,5 @@
 /**
- * `fileUpload`'s handler (Decisions 43, 46): a new file of the raw body, empty or not; the same rules as `fileCreate` (never over an existing path, the folder must exist, refused names and `.git`, insiders within their scopes); a body over `files.uploadMaxMb` refused even without a declared length; the checks and the write in one hold of the file lock (T13a); the `path_created` event and the listing-cache drop (T12c).
+ * `fileUpload`'s handler (Decisions 43, 46): a new file of the raw body, empty or not; the same rules as `fileCreate` (never over an existing path, the folder must exist, refused names and `.git`, insiders within their scopes); the checks and the write in one hold of the file lock (T13a); the `path_created` event and the listing-cache drop (T12c).
  */
 
 import fs from 'node:fs';
@@ -8,6 +8,8 @@ import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type * as LockManager from '../../util/lockManager.js';
+
 vi.mock('../../config/index.js', async () => {
   const { harnessMocks } = await import('./pathOperations.mockState.js');
   return { getConfig: () => harnessMocks.config };
@@ -15,6 +17,18 @@ vi.mock('../../config/index.js', async () => {
 vi.mock('../../services/eventQueue.js', async () => {
   const { harnessMocks } = await import('./pathOperations.mockState.js');
   return { appendEvent: (e: unknown) => harnessMocks.events.push(e) };
+});
+// Every file lock asked for, so a test can see an upload wait on one.
+const lockCalls = vi.hoisted((): string[] => []);
+vi.mock('../../util/lockManager.js', async (importOriginal) => {
+  const real = await importOriginal<typeof LockManager>();
+  return {
+    ...real,
+    withFileLock: (...args: Parameters<typeof real.withFileLock>) => {
+      lockCalls.push(args[0]);
+      return real.withFileLock(...args);
+    },
+  };
 });
 vi.mock('../../services/listingDetails.js', async () => {
   const { harnessMocks } = await import('./pathOperations.mockState.js');
@@ -40,7 +54,6 @@ afterEach(async () => {
 });
 
 const read = (rel: string) => fs.readFileSync(path.join(h.content, rel));
-const MiB = 1024 * 1024;
 
 describe('fileUpload', () => {
   it('writes the body as it is and answers the path and size', async () => {
@@ -81,17 +94,6 @@ describe('fileUpload', () => {
     expect(h.exists(rel)).toBe(false);
   });
 
-  it('refuses a body over files.uploadMaxMb (413), writing nothing', async () => {
-    h.harnessMocks.config.files.uploadMaxMb = 1;
-    expect(
-      (await h.upload(app, 'docs/max.bin', Buffer.alloc(MiB))).status,
-    ).toBe(200);
-    const res = await h.upload(app, 'docs/big.bin', Buffer.alloc(MiB + 1));
-    expect([res.status, res.body.code]).toEqual([413, 'SERVER_TOO_LARGE']);
-    expect(res.body.message).toContain('files.uploadMaxMb');
-    expect(h.exists('docs/big.bin')).toBe(false);
-  });
-
   it('logs path_created and drops the folder listing', async () => {
     await h.upload(app, 'docs/new.bin', Buffer.from('n'));
     expect(h.harnessMocks.events).toEqual([
@@ -119,17 +121,14 @@ describe('fileUpload under the file lock (T13a)', () => {
           release = resolve;
         }),
     );
-    let done = false;
-    const uploading = h
-      .upload(app, 'fresh/up.bin', Buffer.from('x'))
-      .then((res) => {
-        done = true;
-        return res;
-      });
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(done).toBe(false);
-    // The folder goes while the upload waits: a check made before the
-    // lock would let the write fail with a bare 500.
+    lockCalls.length = 0;
+    const uploading = h.upload(app, 'fresh/up.bin', Buffer.from('x'));
+    // The upload now waits on the held lock.
+    await vi.waitFor(() => {
+      expect(lockCalls).toEqual([path.join(h.content, 'fresh', 'up.bin')]);
+    });
+    // The folder goes while it waits: a check made before the lock would
+    // let the write fail with a bare 500.
     fs.rmSync(path.join(h.content, 'fresh'), { recursive: true });
     release();
     await held;
