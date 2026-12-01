@@ -85,9 +85,9 @@ it('compares the hash once it holds the lock, after a change made under it', asy
   );
   // Sent with the hash of the file as read; it waits for the lock.
   const pending = write('mine\n', hash('read\n'));
-  // The holder's call, then the write's: it is waiting on the lock.
+  // The holder's call, then the write's: it is waiting on this file's lock.
   await vi.waitFor(() => {
-    expect(lockCalls).toHaveLength(2);
+    expect(lockCalls.filter((p) => p === file)).toHaveLength(2);
   });
   fs.writeFileSync(file, 'theirs\n');
   release();

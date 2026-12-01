@@ -8,7 +8,7 @@ import * as cheerio from 'cheerio';
 import type { Token } from 'markdown-it';
 import MarkdownIt from 'markdown-it';
 
-import { hasTraversalSegment } from '../routes/api/contentRoute.js';
+import { hasTraversalSegment } from '../util/pathTraversal.js';
 import { encodeUrlPath, type RootEntry } from '../util/platform.js';
 import { parseFrontMatter } from './frontMatter.js';
 import { pathLinks } from './pathLinks.js';

@@ -7,6 +7,7 @@
 import type { CatalogMatch } from '../../api/catalogMatch.js';
 import { InvalidPath } from '../../api/errors.js';
 import { hasContentPath, type RouteAccess } from '../../api/routeAccess.js';
+import { hasTraversalSegment } from '../../util/pathTraversal.js';
 
 /** The content path a request addresses. */
 export interface ContentRoute {
@@ -28,14 +29,6 @@ export function parseContentRoute(
   if (!hasContentPath(access)) return null;
   if (access.contentPath) return { path: access.contentPath };
   return { path: `/${match.wildcard ?? ''}` };
-}
-
-/**
- * True when a content path contains a `..` segment (either separator).
- * Such paths can resolve outside the location they appear to address.
- */
-export function hasTraversalSegment(contentPath: string): boolean {
-  return contentPath.split(/[\\/]/).some((segment) => segment === '..');
 }
 
 /**
