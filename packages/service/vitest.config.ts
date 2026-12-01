@@ -24,7 +24,14 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'happy-dom',
-    exclude: ['dist/**', '.rollup.cache/**', '**/node_modules/**'],
+    exclude: [
+      'dist/**',
+      '.rollup.cache/**',
+      '**/node_modules/**',
+      // The client's real-browser tests run in its own Vitest
+      // (client/vitest.config.ts), in Chromium.
+      'client/src/**/*.browser.test.ts',
+    ],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],

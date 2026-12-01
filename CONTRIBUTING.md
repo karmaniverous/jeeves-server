@@ -77,6 +77,8 @@ There is no standalone Vite dev server. The Fastify server serves the built clie
 
 Client tests (`packages/service/client/src/**/*.test.ts`) run in the service package's Vitest (`npm test` in `packages/service`) under happy-dom, with the client's `@/` alias. Hooks and components are rendered with the small harness in `client/src/test/reactHarness.ts` (`renderHook`, `mount`, `settle`), with client modules such as `@/lib/api` mocked.
 
+Behaviour that needs a real browser (layout, scrolling, sticky positioning, `IntersectionObserver`) is tested in `*.browser.test.ts` files, which run in the client's own Vitest (`packages/service/client/vitest.config.ts`, `npm test` in `packages/service/client`, also part of the root `npm test`): headless Chromium through Playwright (`@vitest/browser-playwright`), on the client's Vite setup with its styles loaded (`client/src/test/browserSetup.ts`). The service's Vitest leaves them out. Install the browser once with `npx playwright install chromium`; CI installs it with `--with-deps` before the tests. `client/src/test/listingPage.ts` mounts the folder listing on a fake server for such tests.
+
 ### Port Conflicts
 
 If port 19340 is already in use from a previous crashed process:

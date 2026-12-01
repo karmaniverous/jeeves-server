@@ -91,7 +91,7 @@ Scopes restrict which paths an insider can access. Three formats are supported:
 
 Scopes apply to every authenticated identity: Google-session insiders, insider keys, MCP keys, scoped machine keys, and share links minted by a scoped insider (which carry the issuer's scopes). A session or an insider key (`?k=` with a machine key's insider key) identifies the caller wherever it is used; its scopes are then checked against the path the request addresses.
 
-- **Navigation** — directory listings (`/api/path/...`) and link info (`/api/link-info/...`) for a directory are allowed when the directory is in scope **or** is an ancestor of an allowed path, so a scoped insider can browse down to their scope from the root. Listings only show entries the insider can reach.
+- **Navigation** — directory listings (`/api/path/...`) and link info (`/api/link-info/...`) for a directory are allowed when the directory is in scope **or** is an ancestor of an allowed path, so a scoped insider can browse down to their scope from the root. Listings only show entries the insider can reach, and count only those (a listing's `total`, a subfolder's `itemCount`).
 - **Content** — viewing, raw download, export, export-cache, diagram export, file writes (`PUT`/`POST /api/file/...`) and file metadata require the path itself to be in scope. Out-of-scope requests return **403** (`Path is outside your access scope`).
 - **Drives** — `/api/drives` lists only roots the insider can navigate into.
 - **Directory archives** — ZIP/tar export omits out-of-scope entries, and the `maxZipSizeMb` limit counts only in-scope content.
@@ -102,7 +102,7 @@ Scopes apply to every authenticated identity: Google-session insiders, insider k
 - **Identity vs share key** — an identity requesting an out-of-scope path still gets access if the URL carries a valid share key for it (the key's access then applies, as an outsider); otherwise 403. An MCP key never falls back this way.
 - **Deny rules follow links** — a `deny` (or explicit deny) also applies to the path a request resolves to, so a doubled separator or a symbolic link or junction inside a root can't reach a denied file; `allow` rules are matched on the path as requested, so a link inside an allowed folder works as before.
 - **PlantUML** — scopes don't reach PlantUML includes: a diagram a scoped insider renders can include any file the server can read (a known limitation, GHSA-hchf). An MCP key's renders, and `renderDiagram`, include no local file at all. See [Exports → PlantUML includes and MCP keys](exports.md#plantuml-includes-and-mcp-keys).
-- **MCP keys** — an MCP key carries the insider's scopes plus the [MCP fence](#mcp-keys-and-the-mcp-fence); every rule above applies to both, and the fence also hides fenced entries from listings and search results.
+- **MCP keys** — an MCP key carries the insider's scopes plus the [MCP fence](#mcp-keys-and-the-mcp-fence); every rule above applies to both, and the fence also hides fenced entries from listings (and their counts) and search results.
 
 ---
 
@@ -250,7 +250,7 @@ Every MCP key is also held inside the **MCP fence**, whatever the insider's scop
 - **Built-in protected paths**: the config file the server loaded (its real path), the export cache and the diagram cache. They can't be configured away.
 - **`mcp.scopes`**: an optional scope value (a name, a list of names, or `{ allow, deny }`) for other administrative files inside the roots, such as other services' config, the OAuth credential folder (`oauth.credentialDir`, which holds refresh tokens) and the server's log folder (event log and queue).
 
-The fence is an intersection: a path must pass the insider's scopes **and** each part of the fence, so an insider's explicit `allow` can't reopen a fenced path, and an unscoped insider's MCP key is fenced like any other. Fenced paths are refused (`403 SERVER_OUT_OF_SCOPE`), hidden from directory listings and dropped from search results; the built-in protected paths and every `deny` in `mcp.scopes` hold under every spelling that leads to them (doubled separators, symbolic links and junctions inside a root, short names, stream names). Sessions, insider keys and machine keys are not fenced: an unscoped insider in the browser still manages the server's files as before.
+The fence is an intersection: a path must pass the insider's scopes **and** each part of the fence, so an insider's explicit `allow` can't reopen a fenced path, and an unscoped insider's MCP key is fenced like any other. Fenced paths are refused (`403 SERVER_OUT_OF_SCOPE`), hidden from directory listings (and not counted) and dropped from search results; the built-in protected paths and every `deny` in `mcp.scopes` hold under every spelling that leads to them (doubled separators, symbolic links and junctions inside a root, short names, stream names). Sessions, insider keys and machine keys are not fenced: an unscoped insider in the browser still manages the server's files as before.
 
 Fence administrative files with `deny`, as below. Like every scope's `allow` rules, an allow-only `mcp.scopes` (a name or a list) is matched on the path as requested, so a link inside an allowed folder leads where it points.
 

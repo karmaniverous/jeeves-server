@@ -30,6 +30,15 @@ Insiders have full authenticated access to the server. After [signing in](#signi
 
 The **file browser** is your home screen. Navigate through directories by clicking folder names. Click any file to view its contents. Use the breadcrumb trail in the header to navigate back up.
 
+In a folder:
+
+- **Sort** by clicking a column header (Name, Type, Size, Modified); click it again for the other order. Folders always come first.
+- **Filter** with the box above the list (names containing the text, ignoring case) and the type menu (folders, files, or one file type the folder holds).
+- **Scroll**: large folders load in batches as you scroll down; **Load more** at the bottom does the same. The header row stays in view.
+- The sort and filters are part of the page's address, so a copied link opens the same view, and **Back** from a file returns you to the same place in the list.
+
+Shared folder views work the same way.
+
 ### Supported File Types
 
 | Type | Extensions | Rendering |

@@ -1,7 +1,7 @@
 import { ServerError } from '@karmaniverous/jeeves-server-sdk';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { renderHook } from '@/test/reactHarness';
+import { renderHook, settle } from '@/test/reactHarness';
 
 const server = vi.hoisted(() => ({
   drives: vi.fn(),
@@ -25,7 +25,10 @@ describe('useFileData', () => {
 
   it('reloads on a path change only, with the tab current at that moment', async () => {
     const hook = await renderHook(useProbe, { path: 'j/a', query: '' });
-    expect(server.browse).toHaveBeenCalledExactlyOnceWith({ '*': 'j/a' });
+    expect(server.browse).toHaveBeenCalledExactlyOnceWith({
+      '*': 'j/a',
+      limit: 100,
+    });
     expect(hook.result.current?.viewTab).toBe('rendered');
 
     // A tab param change alone doesn't reload (nor reset the view tab).
@@ -33,12 +36,43 @@ describe('useFileData', () => {
     expect(server.browse).toHaveBeenCalledOnce();
     expect(hook.result.current?.viewTab).toBe('rendered');
 
-    // The next path change loads with the latest params.
-    await hook.rerender({ path: 'j/b', query: 'tab=raw' });
-    expect(server.browse).toHaveBeenLastCalledWith({ '*': 'j/b' });
+    // The next path change loads with the latest params: the tab, and a
+    // folder's first batch sorted and filtered as the URL says.
+    await hook.rerender({ path: 'j/b', query: 'tab=raw&sort=size&name=x' });
+    expect(server.browse).toHaveBeenLastCalledWith({
+      '*': 'j/b',
+      sort: 'size',
+      name: 'x',
+      limit: 100,
+    });
     expect(server.browse).toHaveBeenCalledTimes(2);
     expect(hook.result.current?.viewTab).toBe('raw');
     expect(hook.result.current?.directory).toEqual({ entries: [] });
+    await hook.unmount();
+  });
+
+  it("drops a folder's answer that arrives after the next folder's", async () => {
+    const answers: ((listing: { entries: never[]; path: string }) => void)[] =
+      [];
+    server.browse.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answers.push(resolve);
+        }),
+    );
+    const hook = await renderHook(useProbe, { path: 'j/b', query: '' });
+    await hook.rerender({ path: 'j/c', query: '' });
+    await settle(() => {
+      answers[1]?.({ entries: [], path: 'j/c' });
+    });
+    await settle(() => {
+      answers[0]?.({ entries: [], path: 'j/b' });
+    });
+    expect(hook.result.current?.directoryPath).toBe('j/c');
+    expect(hook.result.current?.directory).toEqual({
+      entries: [],
+      path: 'j/c',
+    });
     await hook.unmount();
   });
 

@@ -7,6 +7,7 @@
 import fs from 'node:fs/promises';
 
 import { capArg, InvalidRequest, NotFound } from '../../api/errors.js';
+import { invalidateListing } from '../../services/listingDetails.js';
 import {
   checkExpected,
   checkRangeBounds,
@@ -83,12 +84,18 @@ async function readFileLines(filePath: string): Promise<SourceLine[]> {
   return splitLines(await readExisting(filePath));
 }
 
+/** Write a file's new text; its folder's cached listing details go stale. */
+async function writeText(filePath: string, text: string): Promise<void> {
+  await fs.writeFile(filePath, text, 'utf8');
+  invalidateListing(filePath);
+}
+
 /** Write lines back. */
 async function writeLines(
   filePath: string,
   lines: readonly SourceLine[],
 ): Promise<void> {
-  await fs.writeFile(filePath, joinLines(lines), 'utf8');
+  await writeText(filePath, joinLines(lines));
 }
 
 async function editBlock(filePath: string, body: EditBlockBody) {
@@ -212,7 +219,7 @@ async function toggleCheckboxAction(
   if (!toggled)
     throw new InvalidRequest(`Checkbox index ${String(index)} out of range`);
 
-  await fs.writeFile(filePath, toggled.result, 'utf8');
+  await writeText(filePath, toggled.result);
 }
 
 /**

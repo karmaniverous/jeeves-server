@@ -1,6 +1,20 @@
+/**
+ * A folder listing's table (Decision 40): a header pinned to the top of the scroll container, whose column titles sort the listing (click again for the other order), and one row per entry.
+ */
+import { ArrowDown, ArrowUp } from 'lucide-react';
+
 import { DirectoryRow } from '@/components/DirectoryRow';
 import type { DirectoryEntry } from '@/lib/apiTypes';
+import type { ListingOrder, ListingSort } from '@/lib/listingParams';
 import type { ShareSettings } from '@/lib/shareLinks';
+
+/** The columns, in order, with the sort each one asks for. */
+const COLUMNS: readonly { label: string; sort: ListingSort }[] = [
+  { label: 'Name', sort: 'name' },
+  { label: 'Type', sort: 'type' },
+  { label: 'Size', sort: 'size' },
+  { label: 'Modified', sort: 'modified' },
+];
 
 interface DirectoryTableProps {
   entries: DirectoryEntry[];
@@ -8,6 +22,12 @@ interface DirectoryTableProps {
   isInsider: boolean;
   shareSettings: ShareSettings;
   onShareSettingsChange: (settings: ShareSettings) => void;
+  /** The current sort column. */
+  sort: ListingSort;
+  /** The current order. */
+  order: ListingOrder;
+  /** A column header was clicked. */
+  onSort: (column: ListingSort) => void;
 }
 
 export function DirectoryTable({
@@ -16,44 +36,59 @@ export function DirectoryTable({
   isInsider,
   shareSettings,
   onShareSettingsChange,
+  sort,
+  order,
+  onSort,
 }: DirectoryTableProps) {
   return (
-    <div>
-      <p className="text-muted-foreground text-sm mb-4">
-        {entries.length} items
-      </p>
-      <div className="bg-muted/50 rounded-lg overflow-hidden border border-border">
-        <table className="w-full">
-          <thead>
-            <tr className="border-b border-border">
-              <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Name
-              </th>
-              <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Type
-              </th>
-              <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Size
-              </th>
-              <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Modified
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {entries.map((entry) => (
-              <DirectoryRow
-                key={entry.name}
-                entry={entry}
-                basePath={basePath}
-                isInsider={isInsider}
-                shareSettings={shareSettings}
-                onShareSettingsChange={onShareSettingsChange}
-              />
-            ))}
-          </tbody>
-        </table>
-      </div>
+    <div className="bg-muted/50 rounded-lg overflow-clip border border-border">
+      <table className="w-full">
+        <thead>
+          <tr>
+            {COLUMNS.map((column) => {
+              const active = column.sort === sort;
+              const Arrow = order === 'desc' ? ArrowDown : ArrowUp;
+              return (
+                <th
+                  key={column.sort}
+                  scope="col"
+                  aria-sort={
+                    active
+                      ? order === 'desc'
+                        ? 'descending'
+                        : 'ascending'
+                      : 'none'
+                  }
+                  className="sticky top-0 z-10 bg-muted border-b border-border text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSort(column.sort);
+                    }}
+                    className="inline-flex items-center gap-1 uppercase tracking-wider hover:text-foreground"
+                  >
+                    {column.label}
+                    {active && <Arrow className="h-3 w-3" aria-hidden />}
+                  </button>
+                </th>
+              );
+            })}
+          </tr>
+        </thead>
+        <tbody>
+          {entries.map((entry) => (
+            <DirectoryRow
+              key={entry.name}
+              entry={entry}
+              basePath={basePath}
+              isInsider={isInsider}
+              shareSettings={shareSettings}
+              onShareSettingsChange={onShareSettingsChange}
+            />
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

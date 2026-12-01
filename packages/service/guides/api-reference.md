@@ -277,6 +277,12 @@ Get file or directory metadata. For files: size, mtime, content type, rendered H
 | Field | In | Type | Description |
 | --- | --- | --- | --- |
 | `*` | path | `string` | Browse path (e.g. "<drive>/path/to/dir") |
+| `sort` | query | `"name" \| "size" \| "modified" \| "type"` (optional) | Sort by name, size, modified or type (default name). Folders always come before files. |
+| `order` | query | `"asc" \| "desc"` (optional) | Sort order: asc or desc (default asc). |
+| `name` | query | `string` (optional) | Keep entries whose name contains this text (case-insensitive). |
+| `type` | query | `string` (optional) | Keep only folders ("folders"), only files ("files"), or files with this extension (e.g. "md" or ".md"). |
+| `limit` | query | `integer` (optional) | Entries per batch (1-500); absent returns every entry. |
+| `cursor` | query | `string` (optional) | The nextCursor of the previous batch, to continue after it. Only valid with the same sort, order and filters. |
 
 Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see [Share credentials](#share-credentials).
 

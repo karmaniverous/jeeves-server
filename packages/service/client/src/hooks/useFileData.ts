@@ -1,9 +1,10 @@
 /**
  * Data fetching for file browser — drives, directories, and file content.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { DirectoryListing, DriveEntry, FileContent } from '@/lib/apiTypes';
+import { LISTING_BATCH, listingParamsOf } from '@/lib/listingParams';
 import { server } from '@/lib/server';
 import { errorMessage } from '@/lib/serverErrors';
 
@@ -28,6 +29,8 @@ function getFileRaw(path: string): Promise<FileContent> {
 export function useFileData(reqPath: string, searchParams: URLSearchParams) {
   const [drives, setDrives] = useState<DriveEntry[] | null>(null);
   const [directory, setDirectory] = useState<DirectoryListing | null>(null);
+  /** The path `directory` was loaded for. */
+  const [directoryPath, setDirectoryPath] = useState<string | null>(null);
   const [fileRaw, setFileRaw] = useState<FileContent | null>(null);
   const [fileRendered, setFileRendered] = useState<FileContent | null>(null);
   const [loading, setLoading] = useState(true);
@@ -43,8 +46,12 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
 
   const file = fileRendered ?? fileRaw;
 
+  /** The path asked for last: an older load's late answer is dropped. */
+  const latestPath = useRef<string | null>(null);
+
   const loadData = useCallback(
     async (path: string, params: URLSearchParams) => {
+      latestPath.current = path;
       setLoading(true);
       setError(null);
       setRenderError(null);
@@ -66,9 +73,17 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
         }
       } else {
         try {
-          const data = await server.browse({ '*': path });
+          // A folder answers its first batch, sorted and filtered as the
+          // URL says (Decision 40); a file answers its metadata.
+          const data = await server.browse({
+            '*': path,
+            ...listingParamsOf(params),
+            limit: LISTING_BATCH,
+          });
+          if (latestPath.current !== path) return;
           if ('entries' in data) {
             setDirectory(data);
+            setDirectoryPath(path);
             setLoading(false);
           } else {
             getFileRaw(path)
@@ -147,6 +162,7 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
   return {
     drives,
     directory,
+    directoryPath,
     fileRaw,
     fileRendered,
     file,

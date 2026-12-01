@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import { NotAFile, NotFound } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { getConfig } from '../../config/index.js';
+import { invalidateListing } from '../../services/listingDetails.js';
 import { withFileLock } from '../../util/fileMutex.js';
 import { getRoots } from '../../util/platform.js';
 import { fsPathOf } from './routePath.js';
@@ -41,6 +42,7 @@ export const fileWriteHandlers: HandlersFor<'fileWrite'> = {
     await withFileLock(resolved, () =>
       fs.promises.writeFile(resolved, content, 'utf8'),
     );
+    invalidateListing(resolved);
     return ok({
       ok: true as const,
       path: resolved,
