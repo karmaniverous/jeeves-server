@@ -25,7 +25,12 @@ function lockPlan(paths: readonly string[]): [string, LockMode][] {
   return [...modes].sort(([a], [b]) => (a < b ? -1 : 1));
 }
 
-/** Run `fn` holding exclusive locks on `paths` (and their ancestors shared). */
+/**
+ * Run `fn` holding exclusive locks on `paths` (and their ancestors
+ * shared). Not re-entrant: `fn` must not take another path lock, or it can
+ * wait for itself (on the same path, or behind a tree lock queued on a
+ * shared ancestor). Take every path an operation needs in one call.
+ */
 async function withPathLocks<T>(
   paths: readonly string[],
   fn: () => Promise<T>,
@@ -43,7 +48,7 @@ async function withPathLocks<T>(
  * Run `fn` holding the lock of one file (Decision 15): no other file lock
  * on the same file, however spelled, and no tree lock on a folder above
  * it runs meanwhile. File locks on different files of one folder run side
- * by side.
+ * by side. Not re-entrant: `fn` must not take another path lock.
  *
  * @param filePath - The file's path.
  * @param fn - The work.
@@ -60,7 +65,8 @@ export function withFileLock<T>(
  * Run `fn` holding tree locks on folders (or files) a folder operation
  * changes: its source, and for a copy or move its destination. It waits
  * for every lock already held or requested on, above or beneath them, and
- * locks requested later wait for it.
+ * locks requested later wait for it. Not re-entrant: `fn` must not take
+ * another path lock, so name every path in one call.
  *
  * @param paths - The paths the operation changes.
  * @param fn - The work.

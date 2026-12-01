@@ -10,7 +10,8 @@ import path from 'node:path';
  * The key of a file system path: resolved (absolute, `.` and `..` and
  * trailing separators removed) and lower-cased on Windows, where two
  * spellings that differ only in case name one file. Links are not
- * followed.
+ * followed, and a Windows 8.3 short name (`LONGNA~1.MD`) keys apart from
+ * its long name: those spellings of one file get two keys.
  *
  * @param fsPath - A file system path.
  * @returns Its key.
