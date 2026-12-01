@@ -19,12 +19,12 @@ import {
   looksLikeText,
   MARKDOWN_EXTS,
   PLANTUML_EXTS,
+  TEXT_SNIFF_BYTES,
 } from '../../util/fileDetection.js';
 import { readHead } from '../../util/fileHead.js';
 import { imageTypeOf } from '../../util/imageType.js';
 import {
   encodeUrlPath,
-  getRoots,
   type RootEntry,
   urlPathToFs,
 } from '../../util/platform.js';
@@ -39,16 +39,13 @@ const TEXT_EXTS: readonly string[] = [
   '.csv',
 ];
 
-/** Bytes `fileContent` looks at to tell text (no NUL byte in them). */
-const TEXT_SNIFF_BYTES = 8192;
-
 /** `fileContent`'s reading fields, parsed. */
 type ReadingQuery = z.infer<typeof fileContentReadingQuerySchema>;
 
 /**
  * Refuse a file `fileContent` was asked not to return: one that isn't text
  * under `binary: 'refuse'`, or a text file over `maxBytes`. Without either
- * field nothing is refused (Decisions 49, 63).
+ * field nothing is read and nothing is refused (Decisions 49, 63).
  *
  * @param resolved - The file.
  * @param size - Its size in bytes.
@@ -60,6 +57,7 @@ export function requireReturnable(
   size: number,
   { binary, maxBytes }: Pick<ReadingQuery, 'binary' | 'maxBytes'>,
 ): void {
+  if (binary !== 'refuse' && maxBytes === undefined) return;
   const name = path.basename(resolved);
   const head = TEXT_EXTS.includes(path.extname(resolved).toLowerCase())
     ? null
@@ -86,28 +84,28 @@ export function requireReturnable(
  *
  * @param markdown - The document's source.
  * @param documentPath - Its browse path (no leading slash).
+ * @param roots - The roots (as the route resolved them).
  * @param request - The request (its identity, scopes and origin).
  * @returns `{ href, path, url? }` per link, in document order.
  */
 export function readableLinks(
   markdown: string,
   documentPath: string,
+  roots: RootEntry[],
   request: FastifyRequest,
 ): { href: string; path: string; url?: string }[] {
   if (request.accessMode !== 'insider') return [];
-  const config = getConfig();
-  const roots = getRoots(config.roots);
-  const origin = getPublicOrigin(config, request);
-  const hrefs = writtenLinks(markdown, {
+  const origin = getPublicOrigin(getConfig(), request);
+  const links = writtenLinks(markdown, {
     // As the web view renders path links (fileRender.ts).
     linkPathRoots: process.platform === 'win32' ? [] : roots,
     platform: process.platform,
   });
-  return hrefs.flatMap((href) => {
+  return links.flatMap(({ written, href }) => {
     const target = linkTarget(href, documentPath, origin);
     if (!target || !readable(target, roots, request)) return [];
     const url = origin ? `${origin}/browse${encodeUrlPath(target)}` : null;
-    return [{ href, path: target, ...(url ? { url } : {}) }];
+    return [{ href: written, path: target, ...(url ? { url } : {}) }];
   });
 }
 

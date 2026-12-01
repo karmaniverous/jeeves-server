@@ -8,6 +8,7 @@ import * as cheerio from 'cheerio';
 import type { Token } from 'markdown-it';
 import MarkdownIt from 'markdown-it';
 
+import { hasTraversalSegment } from '../routes/api/contentRoute.js';
 import { encodeUrlPath, type RootEntry } from '../util/platform.js';
 import { parseFrontMatter } from './frontMatter.js';
 import { pathLinks } from './pathLinks.js';
@@ -18,6 +19,14 @@ export interface WrittenLinksOptions {
   linkPathRoots: RootEntry[];
   /** The platform paths are written for. */
   platform: NodeJS.Platform;
+}
+
+/** One link written in a document. */
+export interface WrittenLink {
+  /** The link as written (for a filesystem path, the path). */
+  written: string;
+  /** The href the web view gives it (for a filesystem path, its page). */
+  href: string;
 }
 
 /** An origin no document can name, to resolve relative links against. */
@@ -42,17 +51,18 @@ const htmlHrefs = (html: string): string[] =>
  * The link targets written in one token stream level.
  *
  * @param tokens - Tokens (blocks, or an inline token's children).
- * @returns Each link's target as written.
+ * @returns Each link as written and as the web view links it.
  */
-function tokenHrefs(tokens: Token[]): string[] {
-  return tokens.flatMap((token): string[] => {
+function tokenLinks(tokens: Token[]): WrittenLink[] {
+  return tokens.flatMap((token): WrittenLink[] => {
     if (token.type === 'link_open') {
+      const href = String(token.attrGet('href') ?? '');
       const meta = token.meta as { written?: string } | null;
-      return [meta?.written ?? String(token.attrGet('href') ?? '')];
+      return [{ written: meta?.written ?? href, href }];
     }
     if (token.type === 'html_inline' || token.type === 'html_block')
-      return htmlHrefs(token.content);
-    return token.children ? tokenHrefs(token.children) : [];
+      return htmlHrefs(token.content).map((href) => ({ written: href, href }));
+    return token.children ? tokenLinks(token.children) : [];
   });
 }
 
@@ -61,20 +71,24 @@ function tokenHrefs(tokens: Token[]): string[] {
  *
  * @param markdown - The document's source (front matter included).
  * @param options - How path links are found.
- * @returns Each link's target as written.
+ * @returns Each link as written and as the web view links it.
  */
 export function writtenLinks(
   markdown: string,
   options: WrittenLinksOptions,
-): string[] {
+): WrittenLink[] {
   const md = new MarkdownIt({ html: true });
   md.use(pathLinks, {
     roots: options.linkPathRoots,
     platform: options.platform,
   });
   const { body } = parseFrontMatter(markdown);
-  const hrefs = tokenHrefs(md.parse(body, {})).filter(Boolean);
-  return [...new Set(hrefs)];
+  const seen = new Set<string>();
+  return tokenLinks(md.parse(body, {})).filter(({ written }) => {
+    if (!written || seen.has(written)) return false;
+    seen.add(written);
+    return true;
+  });
 }
 
 /**
@@ -115,6 +129,6 @@ export function linkTarget(
     return null;
   }
   target = target.replace(/\/+$/, '');
-  if (target.split('/').includes('..')) return null;
+  if (hasTraversalSegment(target)) return null;
   return target === '' ? null : target;
 }

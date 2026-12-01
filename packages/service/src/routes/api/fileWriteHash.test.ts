@@ -14,10 +14,23 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { catalogRoutes } from '../../testing/catalogRoutes.js';
 import { testApp } from '../../testing/testApp.js';
+import type * as LockManager from '../../util/lockManager.js';
 
 let tmpDir = '';
 
 vi.mock('../../config/index.js', () => ({ getConfig: () => ({ roots: {} }) }));
+// Every file lock asked for, so a test can see a write wait on one.
+const lockCalls = vi.hoisted((): string[] => []);
+vi.mock('../../util/lockManager.js', async (importOriginal) => {
+  const real = await importOriginal<typeof LockManager>();
+  return {
+    ...real,
+    withFileLock: (...args: Parameters<typeof real.withFileLock>) => {
+      lockCalls.push(args[0]);
+      return real.withFileLock(...args);
+    },
+  };
+});
 vi.mock('../../util/platform.js', () => ({
   getRoots: () => [],
   urlPathToFs: (reqPath: string) => {
@@ -61,6 +74,7 @@ const write = (content: string, expectedSha256: string) =>
   });
 
 it('compares the hash once it holds the lock, after a change made under it', async () => {
+  lockCalls.length = 0;
   let release = () => {};
   const held = withFileLock(
     file,
@@ -71,7 +85,10 @@ it('compares the hash once it holds the lock, after a change made under it', asy
   );
   // Sent with the hash of the file as read; it waits for the lock.
   const pending = write('mine\n', hash('read\n'));
-  await new Promise((r) => setTimeout(r, 50));
+  // The holder's call, then the write's: it is waiting on the lock.
+  await vi.waitFor(() => {
+    expect(lockCalls).toHaveLength(2);
+  });
   fs.writeFileSync(file, 'theirs\n');
   release();
   await held;

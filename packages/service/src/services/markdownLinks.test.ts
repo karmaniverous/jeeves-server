@@ -16,6 +16,9 @@ afterAll(() => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
+/** The links as written. */
+const writtenOf = (links: { written: string }[]) => links.map((l) => l.written);
+
 describe('writtenLinks', () => {
   it('finds Markdown links, autolinks and raw HTML anchors, once each, in order', () => {
     const md = [
@@ -26,20 +29,17 @@ describe('writtenLinks', () => {
       '<div><a href="three.md">three</a></div>',
       '',
     ].join('\n');
-    expect(writtenLinks(md, { linkPathRoots: [], platform: 'linux' })).toEqual([
-      'one.md',
-      'https://example.com/x',
-      'two.md',
-      'three.md',
-    ]);
+    expect(
+      writtenOf(writtenLinks(md, { linkPathRoots: [], platform: 'linux' })),
+    ).toEqual(['one.md', 'https://example.com/x', 'two.md', 'three.md']);
   });
 
   it('skips front matter and code', () => {
     const md =
       '---\nlink: "[x](front.md)"\n---\n\n`[y](inline.md)`\n\n```\n[z](fenced.md)\n```\n\n[w](real.md)\n';
-    expect(writtenLinks(md, { linkPathRoots: [], platform: 'linux' })).toEqual([
-      'real.md',
-    ]);
+    expect(
+      writtenOf(writtenLinks(md, { linkPathRoots: [], platform: 'linux' })),
+    ).toEqual(['real.md']);
   });
 
   it('gives a filesystem path link as written, as the web view links it', () => {
@@ -52,7 +52,11 @@ describe('writtenLinks', () => {
             linkPathRoots: [{ id: 'docs', fsPath: dir, label: 'docs' }],
             platform: 'linux' as const,
           };
-    expect(writtenLinks(`See ${file} here.\n`, options)).toEqual([file]);
+    const [link] = writtenLinks(`See ${file} here.\n`, options);
+    expect(link.written).toBe(file);
+    // The page the web view links the path to, never the path itself.
+    expect(link.href).toMatch(/^\/browse\//);
+    expect(link.href.endsWith('/a.md')).toBe(true);
   });
 });
 
@@ -82,6 +86,7 @@ describe('linkTarget', () => {
     ['a path above the roots', '../../../../etc/passwd'],
     ['an encoded traversal', '/browse/j/%2E%2E/%2E%2E/etc'],
     ['an encoded slash traversal', '/browse/j/..%2F..%2Fetc'],
+    ['an encoded backslash traversal', '/browse/j/..%5C..%5Cetc'],
     ['the browse root', '/browse/'],
     ['a bad escape', '/browse/j/%E0%A4%A'],
   ])('leaves out %s', (_name, href) => {

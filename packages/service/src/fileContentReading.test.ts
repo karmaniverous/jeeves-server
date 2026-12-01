@@ -9,6 +9,7 @@ import { computePathKey } from '@karmaniverous/jeeves-server-core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { createSessionCookie } from './auth/session.js';
+import { getConfig } from './config/index.js';
 import {
   WIRE_EMAILS,
   WIRE_SEEDS,
@@ -20,6 +21,7 @@ import {
   type McpWire,
   startMcpWire,
 } from './testing/mcpWire.js';
+import { encodeUrlPath, getRoots, urlPathToFs } from './util/platform.js';
 
 let mcp: McpWire;
 let root: string;
@@ -187,6 +189,20 @@ describe('links=1', () => {
     expect(body.links?.map((l) => l.path)).toEqual([
       `${root}/public/deeper/leaf.md`,
     ]);
+  });
+
+  it('lists a filesystem path written in the text, as the web view links it (#293)', async () => {
+    const target = path.join(mcp.wire.contentDir, 'doc.md');
+    put('paths.md', `See ${target} for more.\n`);
+    const { body } = await read('paths.md', 'raw=1&links=1');
+    expect(body.links).toHaveLength(1);
+    const [link] = body.links ?? [];
+    expect(link.href).toBe(target);
+    const roots = getRoots(getConfig().roots);
+    expect(urlPathToFs(link.path, roots)).toBe(target);
+    expect(link.url).toBe(
+      `https://wire.test/browse${encodeUrlPath(link.path)}`,
+    );
   });
 
   it('leaves out page URLs when no public origin is known', async () => {

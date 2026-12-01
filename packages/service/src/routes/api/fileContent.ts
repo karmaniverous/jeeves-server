@@ -74,7 +74,7 @@ export const fileContentHandlers: HandlersFor<'fileContent'> = {
     // (Decision 75; `content` is never changed).
     const linksOf = (markdown: string) =>
       query.links === '1'
-        ? { links: readableLinks(markdown, reqPath, request) }
+        ? { links: readableLinks(markdown, reqPath, roots, request) }
         : {};
     if (native && rawOnly) {
       const { content, sha256 } = readText(resolved);
