@@ -23,13 +23,13 @@ const row = (name: string, key: ListingRow['key'], isDir = false) => ({
 
 describe('compareRows', () => {
   it('puts a null key first ascending and last descending, folders first', () => {
-    const rows = [row('b', 5), row('a', null), row('dir', 1, true)];
+    const rows = [row('b', 5), row('z', null), row('dir', 1, true)];
     expect(
       [...rows].sort((x, y) => compareRows(x, y, 'asc')).map((r) => r.name),
-    ).toEqual(['dir', 'a', 'b']);
+    ).toEqual(['dir', 'z', 'b']);
     expect(
       [...rows].sort((x, y) => compareRows(x, y, 'desc')).map((r) => r.name),
-    ).toEqual(['dir', 'b', 'a']);
+    ).toEqual(['dir', 'b', 'z']);
   });
 
   it('never treats two different names as the same row', () => {
@@ -126,6 +126,27 @@ describe('folderDetails', () => {
     invalidateListing(dir);
     expect(await sizeIn(dir, entries, 0)).toBe(2);
   });
+
+  it('gives a folder no size', async () => {
+    const { dir } = folderWith('with-sub', 1);
+    fs.mkdirSync(path.join(dir, 'sub'));
+    const entries = fs.readdirSync(dir, { withFileTypes: true });
+    const details = await folderDetails(dir, entries, 30, 0);
+    expect(details.get('sub')?.size).toBeNull();
+    expect(details.get('sub')?.mtimeMs).toEqual(expect.any(Number));
+  });
+
+  // Windows only: two spellings of one folder differ only in case there.
+  it.skipIf(process.platform !== 'win32')(
+    'drops a folder however its path is cased (Windows)',
+    async () => {
+      const { dir, entries } = folderWith('Cased', 1);
+      expect(await sizeIn(dir, entries, 0)).toBe(1);
+      fs.writeFileSync(path.join(dir, 'f.txt'), 'xx');
+      invalidateListing(path.join(dir.toUpperCase(), 'F.TXT'));
+      expect(await sizeIn(dir, entries, 0)).toBe(2);
+    },
+  );
 
   it('reports nulls for an entry it cannot read', async () => {
     const { dir, entries } = folderWith('gone', 1);

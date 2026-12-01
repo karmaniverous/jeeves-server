@@ -22,6 +22,7 @@ Shared workspace package consumed by `@karmaniverous/jeeves-server` (service) an
 | `ServerEntryName`, `ServerEntry<N>`, `ServerInput<N>`, `ServerResponse<N>` | Entry names, an entry, its request input and its success response |
 | `ServerHealth` / `serverHealthSchema` | The `health` block of `GET /status` (`cmd` and `chrome.path` optional: callers that aren't admin don't get them) |
 | `shareQuerySchema` | The share-link parameters (`exp`, `d`, `dirs`, `s`, legacy `key`), in the query of every content and navigation entry |
+| `browseListingQuerySchema`, `BROWSE_LIMIT_MAX` | `browse`'s listing parameters (`sort`, `order`, `name`, `type`, `limit` up to `BROWSE_LIMIT_MAX` = 500, `cursor`; Decision 40); with any of them a listing answers one batch with `nextCursor`, `total` and `extensions` |
 | `*Schema` | Every request and response schema, e.g. `fileContentResponseSchema`, `fileMutateBodySchema`, `shareResponseSchema` |
 
 `auth` is descriptive; the service enforces access itself. Content and navigation entries list the `k` query parameter and the `jeeves_session` cookie; insider and admin entries add `insiderOnly`; public entries are `'none'`; `pathKey` and `insiderKey` take the raw machine seed in `X-API-Key`; `receiveEvent` takes an event key as `k`.

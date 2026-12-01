@@ -60,8 +60,8 @@ beforeAll(async () => {
   fs.mkdirSync(path.join(dir, 'b-dir'));
   fs.writeFileSync(path.join(dir, 'b-dir', 'one.md'), '1');
   fs.writeFileSync(path.join(dir, 'b-dir', 'two.md'), '2');
-  fs.mkdirSync(path.join(dir, 'A-dir'));
-  fs.utimesSync(path.join(dir, 'A-dir'), day(9), day(9));
+  fs.mkdirSync(path.join(dir, 'A.dir'));
+  fs.utimesSync(path.join(dir, 'A.dir'), day(9), day(9));
   fs.utimesSync(path.join(dir, 'b-dir'), day(8), day(8));
   app = testApp();
   await app.register(async (api) => {
@@ -112,7 +112,7 @@ async function allBatches(query: string): Promise<string[]> {
 }
 
 const BY_NAME = [
-  'A-dir',
+  'A.dir',
   'b-dir',
   'alpha.TXT',
   'Beta.md',
@@ -138,12 +138,12 @@ describe('browse without listing parameters', () => {
 describe('browse sorts', () => {
   it.each([
     ['sort=name', BY_NAME],
-    ['sort=name&order=desc', ['b-dir', 'A-dir', ...BY_NAME.slice(2).reverse()]],
+    ['sort=name&order=desc', ['b-dir', 'A.dir', ...BY_NAME.slice(2).reverse()]],
     [
       'sort=size&order=desc',
       [
         'b-dir',
-        'A-dir',
+        'A.dir',
         'notes.markdown',
         'zeta.md',
         'Beta.md',
@@ -155,7 +155,7 @@ describe('browse sorts', () => {
       'sort=modified',
       [
         'b-dir',
-        'A-dir',
+        'A.dir',
         'Beta.md',
         'notes.markdown',
         'zeta.md',
@@ -166,7 +166,7 @@ describe('browse sorts', () => {
     [
       'sort=type',
       [
-        'A-dir',
+        'A.dir',
         'b-dir',
         'gamma',
         'notes.markdown',
@@ -193,9 +193,10 @@ describe('browse sorts', () => {
 describe('browse filters', () => {
   it.each([
     ['name=ET', ['Beta.md', 'zeta.md']],
+    ['name=txt', ['alpha.TXT']],
     ['type=md', ['Beta.md', 'zeta.md']],
     ['type=.MD', ['Beta.md', 'zeta.md']],
-    ['type=folders', ['A-dir', 'b-dir']],
+    ['type=folders', ['A.dir', 'b-dir']],
     ['type=files', BY_NAME.slice(2)],
     [
       'type=files&name=a',
@@ -224,7 +225,7 @@ describe('browse batches', () => {
 
   it('neither skips nor repeats a row when the folder changes between batches', async () => {
     const first = await list('limit=3');
-    expect(names(first.body)).toEqual(['A-dir', 'b-dir', 'alpha.TXT']);
+    expect(names(first.body)).toEqual(['A.dir', 'b-dir', 'alpha.TXT']);
     fs.writeFileSync(path.join(dir, 'aaa.md'), 'new before the cursor');
     fs.writeFileSync(path.join(dir, 'zzz.md'), 'new after the cursor');
     fs.renameSync(path.join(dir, 'gamma'), path.join(tmpRoot, 'gamma'));
