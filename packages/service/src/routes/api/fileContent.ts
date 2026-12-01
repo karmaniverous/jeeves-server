@@ -27,6 +27,7 @@ import { renderPlantUmlSvg } from '../../services/plantuml.js';
 import { sanitizeHtml, sanitizeSvg } from '../../services/sanitize.js';
 import { filterBreadcrumbsForOutsider } from '../../util/breadcrumbs.js';
 import { looksLikeText, PLANTUML_EXTS } from '../../util/fileDetection.js';
+import { readText, sha256Of } from '../../util/fileSha256.js';
 import { breadcrumbParts, getRoots } from '../../util/platform.js';
 import { readableLinks, requireReturnable } from './fileContentReading.js';
 import { renderMarkdownContent } from './fileRender.js';
@@ -76,11 +77,12 @@ export const fileContentHandlers: HandlersFor<'fileContent'> = {
         ? { links: readableLinks(markdown, reqPath, request) }
         : {};
     if (native && rawOnly) {
-      const content = fs.readFileSync(resolved, 'utf8');
+      const { content, sha256 } = readText(resolved);
       const { data } = parseFrontMatter(content).frontMatter;
       return ok({
         type: 'markdown' as const,
         content,
+        sha256,
         ...base,
         title: documentTitle(data, fileName),
         ...linksOf(content),
@@ -95,8 +97,8 @@ export const fileContentHandlers: HandlersFor<'fileContent'> = {
           ? 'plantuml'
           : null;
     if (diagramType) {
-      const content = fs.readFileSync(resolved, 'utf8');
-      if (rawOnly) return ok({ type: diagramType, content, ...base });
+      const { content, sha256 } = readText(resolved);
+      if (rawOnly) return ok({ type: diagramType, content, sha256, ...base });
       const policy = renderPolicyOf(request);
       const key = diagramKey(
         diagramType,
@@ -110,29 +112,32 @@ export const fileContentHandlers: HandlersFor<'fileContent'> = {
           : renderPlantUmlSvg(resolved, policy),
       );
       const html = svg === null ? null : sanitizeSvg(svg);
-      return ok({ type: diagramType, content, html, ...base });
+      return ok({ type: diagramType, content, sha256, html, ...base });
     }
 
     // SVG: the viewer shows `html`, the file through the sanitizer (D62).
     if (ext === '.svg') {
-      const content = fs.readFileSync(resolved, 'utf8');
-      if (rawOnly) return ok({ type: 'svg' as const, content, ...base });
+      const { content, sha256 } = readText(resolved);
+      if (rawOnly)
+        return ok({ type: 'svg' as const, content, sha256, ...base });
       const html = sanitizeSvg(content);
-      return ok({ type: 'svg' as const, content, html, ...base });
+      return ok({ type: 'svg' as const, content, sha256, html, ...base });
     }
 
     // CSV
     if (ext === '.csv') {
-      const content = fs.readFileSync(resolved, 'utf8');
-      if (rawOnly) return ok({ type: 'text' as const, content, ...base });
+      const { content, sha256 } = readText(resolved);
+      if (rawOnly)
+        return ok({ type: 'text' as const, content, sha256, ...base });
       const html = sanitizeHtml(csvToHtmlTable(content));
-      return ok({ type: 'csv' as const, content, html, ...base });
+      return ok({ type: 'csv' as const, content, sha256, html, ...base });
     }
 
     // Markdown documents (native, or text rendered by jeeves-watcher)
     const buffer = fs.readFileSync(resolved);
     if (native || looksLikeText(buffer)) {
       const content = buffer.toString('utf8');
+      const sha256 = sha256Of(buffer);
       const doc = rawOnly ? null : await loadMarkdownDocument(resolved);
       if (doc) {
         const rendered = await renderMarkdownContent(
@@ -145,6 +150,7 @@ export const fileContentHandlers: HandlersFor<'fileContent'> = {
         return ok({
           type: 'markdown' as const,
           content,
+          sha256,
           ...rendered,
           ...base,
           title: doc.title,
@@ -155,7 +161,7 @@ export const fileContentHandlers: HandlersFor<'fileContent'> = {
           ...linksOf(doc.source),
         });
       }
-      return ok({ type: 'text' as const, content, ...base });
+      return ok({ type: 'text' as const, content, sha256, ...base });
     }
 
     // Images

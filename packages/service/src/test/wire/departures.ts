@@ -11,6 +11,7 @@ import { DEPARTURES_DOCUMENTS } from './departuresDocuments.js';
 import { DEPARTURES_EXPORT } from './departuresExport.js';
 import { DEPARTURES_INTEGRATIONS } from './departuresIntegrations.js';
 import { DEPARTURES_LEGACY } from './departuresLegacy.js';
+import { DEPARTURES_READING } from './departuresReading.js';
 import { DEPARTURES_SERVICE } from './departuresService.js';
 import { DEPARTURES_SHARE_URL } from './departuresShareUrl.js';
 import { DEPARTURES_SHARING } from './departuresSharing.js';
@@ -31,4 +32,5 @@ export const WIRE_DEPARTURES: Readonly<Partial<Record<string, WireDeparture>>> =
     ...DEPARTURES_LEGACY,
     ...DEPARTURES_DOCUMENTS,
     ...DEPARTURES_CONTENT_SAFETY,
+    ...DEPARTURES_READING,
   };

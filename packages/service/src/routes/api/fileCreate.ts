@@ -4,7 +4,6 @@
  * @packageDocumentation
  */
 
-import crypto from 'node:crypto';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 
@@ -14,6 +13,7 @@ import { getConfig } from '../../config/index.js';
 import { requireEntryName } from '../../services/entryName.js';
 import { invalidateListing } from '../../services/listingDetails.js';
 import { logOperationEvent } from '../../services/operationEvents.js';
+import { sha256Of } from '../../util/fileSha256.js';
 import { withFileLock, withTreeLock } from '../../util/lockManager.js';
 import {
   type OperationContext,
@@ -124,7 +124,7 @@ export const fileCreateHandlers: HandlersFor<
     return ok({
       created: target.url,
       size: bytes.length,
-      sha256: crypto.createHash('sha256').update(bytes).digest('hex'),
+      sha256: sha256Of(bytes),
     });
   },
   fileUpload: async ({ params, body }, request) => {

@@ -63,7 +63,7 @@ const MCP_TOOLS_SECTION = `## Tools
 | \`server_render_diagram\` | Render Mermaid or PlantUML from a file or from source, as PNG (default) or SVG |
 | \`server_search\` | Semantic search over the indexed files you may read |
 | \`server_search_facets\` | The facets search can filter on |
-| \`server_file_write\` | Replace the whole text of an existing file |
+| \`server_file_write\` | Replace the whole text of an existing file, over the version you read (\`expectedSha256\`) |
 | \`server_file_create\` | Create a new file, empty, with text (\`content\`) or with small base64 bytes (\`contentBase64\`, up to 1 MiB) |
 | \`server_directory_create\` | Create a new folder |
 | \`server_path_copy\` | Copy a file or folder into a folder |
@@ -80,7 +80,7 @@ const MCP_FILES_SECTION = `## Working with files
 - **Links in Markdown.** A Markdown reply lists \`links\`: each link written in the document (\`href\`, as written) that leads to a path you may read, with its browse path (\`path\`, for the tools) and its page URL (\`url\`, for people). Use them instead of resolving relative links yourself. The text itself is never rewritten, so never write those URLs back into the file.
 - **Downloads.** \`server_download_link\` answers \`{ url, exp }\`: a link to one file that works anywhere (no key needed) until \`exp\` (Unix milliseconds). Fetch it yourself or give it to the user; anyone holding it can download the file until it expires.
 - **Images and diagrams.** \`server_file_image\` returns the image itself. \`server_render_diagram\` renders a \`.mmd\` or \`.puml\` file or diagram source; PlantUML may include URLs and the standard library, never local files.
-- **Editing.** \`server_file_write\` replaces the whole text of an existing file: read it with \`server_file_content\`, change the text, write all of it back. \`server_file_create\` never overwrites: an existing path is 409 \`SERVER_CONFLICT\`.
+- **Editing without losing anyone's change.** \`server_file_write\` replaces the whole text of an existing file. Read it with \`server_file_content\`, change the text, and write all of it back with \`expectedSha256\` set to the \`sha256\` the read returned (required). If someone changed the file since you read it, nothing is written and the answer is 409 \`SERVER_CONFLICT\`: read it again, reapply your change to the new text and write with the new hash. Never write your old text back over theirs. Each write answers the new \`sha256\`, so you can write again without reading again. \`server_file_create\` never overwrites: an existing path is 409 \`SERVER_CONFLICT\`.
 - **Large files.** Text over about 1 MB, or binary files over 1 MiB, don't fit in a tool call. From a command line, upload the file instead (it never overwrites): \`curl -T <file> -H "Authorization: Bearer <your MCP key>" <server>/api/upload/<browse path>\`.
 - **Organising.** Copy, move, rename and delete never overwrite (409). Move, rename and delete are destructive: describe what will happen, ask the user, and only then call with \`userConfirmed: true\`. Without it nothing changes and the call fails with 428 \`SERVER_CONFIRMATION_REQUIRED\`. \`dryRun: true\` answers a preview of what would change.
 - **Links for people.** Give the user page URLs (\`url\` from \`links\`, \`server_resolve_path\` or \`server_link_info\`) to see a rendered result. You can't create share links to give out, export, change settings or reach the runner.

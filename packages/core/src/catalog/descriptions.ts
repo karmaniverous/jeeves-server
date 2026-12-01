@@ -23,7 +23,7 @@ export const ENTRY_DESCRIPTIONS = {
   fileContent:
     "Get a file with type-specific handling: Markdown, CSV and diagrams rendered to HTML, other text as is, images and binaries by name. `raw=1` skips rendering. `binary=refuse` answers 415 for a file that is not text, `maxBytes` 413 for a larger file (use downloadLink for either), and `links=1` lists where a Markdown document's links lead.",
   fileWrite:
-    'Overwrite the content of an existing file. Insider-only; the file must already exist.',
+    'Overwrite the content of an existing file. Insider-only; the file must already exist. Send expectedSha256 (the sha256 fileContent returned) to write only over the version you read: a file changed since answers 409 SERVER_CONFLICT and nothing is written. Answers the new sha256.',
   fileMutate:
     'Apply a structured mutation to a .md file. Insider-only. Supports: edit-block, delete-block, insert-block, edit-cell, toggle-checkbox.',
   fileCreate:

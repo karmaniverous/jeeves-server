@@ -4,7 +4,7 @@
  * @packageDocumentation
  */
 
-import type { WireDeparture } from './departuresCommon.js';
+import { D78_SHA256, type WireDeparture } from './departuresCommon.js';
 
 /** Decisions 45, 54 (T10): rendered HTML is sanitized in every view. */
 const D45_SANITIZED =
@@ -21,34 +21,34 @@ export const DEPARTURES_CONTENT_SAFETY: Readonly<
   'fileContent mermaid cached': {
     before:
       'html was the cached SVG as rendered (<svg ...></svg>); now the SVG through the sanitizer, serialized as XML (<svg .../>)',
-    allowedBy: D45_SANITIZED,
+    allowedBy: `${D45_SANITIZED}; ${D78_SHA256}`,
     status: 200,
     recordSha256:
-      'b318ea3a0e7ef2e373aa5b75b1a976843a1f724e4885c62f55ce913ac1967697',
+      '74280819ead0755e2476bb7b08641e9cf227fc2729c598f59736e49ad5347f92',
   },
   'fileContent embedded diagram': {
     before:
       'the diagram placeholder carried an <!--DIAGRAM:mermaid:<hash>--> comment and the 3.16 hash; now the comment is removed and the hash includes the renderer version',
-    allowedBy: D45_SANITIZED,
+    allowedBy: `${D45_SANITIZED}; ${D78_SHA256}`,
     status: 200,
     recordSha256:
-      '5e9a9a99487ea8f74c40c17a5d31aaa4855dc3d404f7a9ed76128ed9238a0c2f',
+      'eee2ff9ccdce97e27346898a6b326c68a765a5088b1e160a9255951556d53b82',
   },
   'fileContent rich (html, tasks, diagram)': {
     before:
       'the raw HTML block kept onclick="alert(1)" and the diagram placeholder its comment and 3.16 hash; now onclick and the comment are removed and the hash includes the renderer version. Task checkboxes, data-checkbox-index and data-source-* are unchanged',
-    allowedBy: D45_SANITIZED,
+    allowedBy: `${D45_SANITIZED}; ${D78_SHA256}`,
     status: 200,
     recordSha256:
-      '1d2fa416ebd9b5595d8011aedef5f320daee965d30faa4d1f2fb0c7bec2f561b',
+      'e3cc9cc9b59a73d1bf927a3e4d4ac82b9d0ba55f34aa1735d6e302d860d20b4b',
   },
   'fileContent svg': {
     before:
       'type svg with the file as content and no html; now also html, the file through the sanitizer',
-    allowedBy: D62_SVG_HTML,
+    allowedBy: `${D62_SVG_HTML}; ${D78_SHA256}`,
     status: 200,
     recordSha256:
-      '8666283287c49fc0b559bc1840baddb7f8d684685ff7b5a1aba2361f4818ce28',
+      'ea4273c73fe31bca02c9b312a5cb950db81cda66b9c0e28ca48f9da2ae314b96',
   },
   'diagram registered and cached': {
     before:

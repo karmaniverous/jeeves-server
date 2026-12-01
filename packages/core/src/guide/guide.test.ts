@@ -86,6 +86,13 @@ describe('the MCP instructions', () => {
       expect(SERVER_MCP_INSTRUCTIONS).toContain(rule);
   });
 
+  it('and the guide say to write with the hash read, and re-read on 409 (Decision 78)', () => {
+    for (const text of [SERVER_MCP_INSTRUCTIONS, SERVER_MCP_GUIDE]) {
+      expect(text).toContain('expectedSha256');
+      expect(text).toMatch(/409[^.]*read it again/);
+    }
+  });
+
   it('give the upload route as the catalog declares it', () => {
     const upload = SERVER_CATALOG.byName('fileUpload');
     const prefix = upload.path.replace('*', '');

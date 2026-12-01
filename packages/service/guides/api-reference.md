@@ -361,12 +361,13 @@ Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see
 | `matchedRules` | `string[]` (optional) |  |
 | `title` | `string` (optional) |  |
 | `links` | `object[]` (optional) |  |
+| `sha256` | `string` (optional) |  |
 
 ### fileWrite
 
 `PUT /api/file/*`
 
-Overwrite the content of an existing file. Insider-only; the file must already exist.
+Overwrite the content of an existing file. Insider-only; the file must already exist. Send expectedSha256 (the sha256 fileContent returned) to write only over the version you read: a file changed since answers 409 SERVER_CONFLICT and nothing is written. Answers the new sha256.
 
 **Access:** `content+insider`: an identity (session or insider/machine key) whose scopes cover the path; share credentials are refused; also an insider's MCP key (`Authorization: Bearer`).
 
@@ -376,6 +377,7 @@ Overwrite the content of an existing file. Insider-only; the file must already e
 | --- | --- | --- | --- |
 | `*` | path | `string` | Browse path (e.g. "<drive>/path/to/file.md") |
 | `content` | body | `string` | New file content |
+| `expectedSha256` | body | `string` (optional) | sha256 of the file as you read it (fileContent): if the file changed since, nothing is written and the answer is 409 SERVER_CONFLICT (read it again, reapply your change, write with the new hash). Required with an MCP key. |
 
 **Response** (JSON):
 
@@ -384,6 +386,7 @@ Overwrite the content of an existing file. Insider-only; the file must already e
 | `ok` | `true` |  |
 | `path` | `string` |  |
 | `size` | `number` |  |
+| `sha256` | `string` (optional) |  |
 
 ### fileMutate
 
@@ -607,6 +610,7 @@ Get one of the public pages of the server (readme, privacy, terms) rendered as M
 | `matchedRules` | `string[]` (optional) |  |
 | `title` | `string` (optional) |  |
 | `links` | `object[]` (optional) |  |
+| `sha256` | `string` (optional) |  |
 
 ### fileImage
 

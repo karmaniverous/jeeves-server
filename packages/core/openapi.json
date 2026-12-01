@@ -1680,6 +1680,9 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "sha256": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -1707,7 +1710,7 @@
       },
       "put": {
         "operationId": "fileWrite",
-        "description": "Overwrite the content of an existing file. Insider-only; the file must already exist.",
+        "description": "Overwrite the content of an existing file. Insider-only; the file must already exist. Send expectedSha256 (the sha256 fileContent returned) to write only over the version you read: a file changed since answers 409 SERVER_CONFLICT and nothing is written. Answers the new sha256.",
         "security": [
           {
             "query_k": []
@@ -1786,6 +1789,11 @@
                   "content": {
                     "type": "string",
                     "description": "New file content"
+                  },
+                  "expectedSha256": {
+                    "description": "sha256 of the file as you read it (fileContent): if the file changed since, nothing is written and the answer is 409 SERVER_CONFLICT (read it again, reapply your change, write with the new hash). Required with an MCP key.",
+                    "type": "string",
+                    "pattern": "^[0-9a-fA-F]{64}$"
                   }
                 },
                 "required": [
@@ -1812,6 +1820,9 @@
                     },
                     "size": {
                       "type": "number"
+                    },
+                    "sha256": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -2972,6 +2983,9 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "sha256": {
+                      "type": "string"
                     }
                   },
                   "required": [

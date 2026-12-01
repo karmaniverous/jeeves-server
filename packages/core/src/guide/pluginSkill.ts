@@ -38,7 +38,7 @@ const PLUGIN_TOOLS_SECTION = `## Tools
 | \`server_share\` | Share link (\`expiryDays\`, \`depth\`, \`dirs\`, or \`insiders\` for an audience); \`rawUrl\` for file shares |
 | \`server_export\` | **Download URL** (not bytes) in a format the server lists for the path (\`server_link_info\` \`exportLinks\`): \`pdf\`/\`docx\` (Markdown, and documents the watcher renders as Markdown, e.g. JSON), \`zip\`/\`tar\` (directories), \`svg\`/\`png\`/\`pdf\` (Mermaid), \`svg\`/\`png\` (PlantUML, plus \`pdf\` when a PlantUML jar is configured). No formats for a non-Markdown file: the watcher doesn't render it as Markdown, or is unreachable. Unkeyed (insider browser session) or \`share: { expiryDays? }\` for a URL anyone can open (files only: \`share\` with \`zip\`/\`tar\` is an error, archives are insider-only) |
 | \`server_export_cache_clear\` | Clear cached exports and diagrams of a file or a directory tree |
-| \`server_file_write\` | Overwrite an existing file (insider) |
+| \`server_file_write\` | Overwrite an existing file (insider). Pass \`expectedSha256\` (the \`sha256\` the file read returned) to get 409 \`SERVER_CONFLICT\` instead of overwriting a file that changed since; the reply carries the new \`sha256\` |
 | \`server_file_mutate\` | \`.md\` edits: \`edit-block\`, \`delete-block\`, \`insert-block\`, \`edit-cell\`, \`toggle-checkbox\` (insider). Pass \`expected\` (the addressed lines as you read them) to get 409 \`SERVER_CONFLICT\` instead of overwriting a file that changed; line endings are kept |
 | \`server_auth_status\` | Who the server thinks is calling (sent without a key) |
 | \`server_event_status\` | Event schemas and recent event log entries (\`limit\`, default 20) |
