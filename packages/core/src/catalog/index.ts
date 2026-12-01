@@ -49,6 +49,22 @@ export {
   type FileMutateBody,
   fileMutateBodySchema,
 } from './fileMutateSchema.js';
+export {
+  directoryCreateResponseSchema,
+  FILE_CREATE_BODY_LIMIT,
+  fileCreateBodySchema,
+  fileCreateResponseSchema,
+  pathCopyBodySchema,
+  pathCopyResponseSchema,
+  pathDeleteBodySchema,
+  pathDeleteResponseSchema,
+  pathMoveBodySchema,
+  pathMoveResponseSchema,
+  type PathOperationPreview,
+  pathOperationPreviewSchema,
+  pathRenameBodySchema,
+  pathRenameResponseSchema,
+} from './fileOperationSchemas.js';
 export { CONFIG_LIMIT_CEILINGS, CONFIG_LIMIT_DEFAULTS } from './limits.js';
 export {
   oauthCredentialQuerySchema,

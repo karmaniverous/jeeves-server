@@ -2922,6 +2922,953 @@
         }
       }
     },
+    "/api/create-file/{*}": {
+      "post": {
+        "operationId": "fileCreate",
+        "description": "Create a new file, empty or with text (content) or small base64 bytes (contentBase64). Never overwrites: an existing path answers 409 SERVER_CONFLICT. Answers the new browse path, size and sha256.",
+        "security": [
+          {
+            "query_k": []
+          },
+          {
+            "cookie_jeeves_session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "x-jeeves-insider-only": true,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "*",
+            "schema": {
+              "type": "string",
+              "description": "Browse path of the new file or folder (e.g. \"<drive>/path/to/new.md\"); its folder must exist."
+            },
+            "required": true,
+            "description": "Browse path of the new file or folder (e.g. \"<drive>/path/to/new.md\"); its folder must exist."
+          },
+          {
+            "in": "query",
+            "name": "exp",
+            "schema": {
+              "description": "Share link expiry (Unix milliseconds), for expiring keys.",
+              "type": "string"
+            },
+            "description": "Share link expiry (Unix milliseconds), for expiring keys."
+          },
+          {
+            "in": "query",
+            "name": "d",
+            "schema": {
+              "description": "Deep share depth.",
+              "type": "string"
+            },
+            "description": "Deep share depth."
+          },
+          {
+            "in": "query",
+            "name": "dirs",
+            "schema": {
+              "description": "Deep share: 1 when directories below the shared path open.",
+              "type": "string"
+            },
+            "description": "Deep share: 1 when directories below the shared path open."
+          },
+          {
+            "in": "query",
+            "name": "s",
+            "schema": {
+              "description": "Deep share path stack.",
+              "type": "string"
+            },
+            "description": "Deep share path stack."
+          },
+          {
+            "in": "query",
+            "name": "key",
+            "schema": {
+              "description": "Legacy name of the k parameter.",
+              "type": "string"
+            },
+            "description": "Legacy name of the k parameter."
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "content": {
+                    "description": "Text of the new file (UTF-8). Send at most one of content and contentBase64; without either the file is empty.",
+                    "type": "string"
+                  },
+                  "contentBase64": {
+                    "description": "Bytes of the new file, base64-encoded, up to files.createBase64MaxBytes decoded (default 1 MiB). Send at most one of content and contentBase64.",
+                    "type": "string",
+                    "format": "base64",
+                    "contentEncoding": "base64",
+                    "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "created": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "type": "number"
+                    },
+                    "sha256": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "created",
+                    "size",
+                    "sha256"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/create-directory/{*}": {
+      "post": {
+        "operationId": "directoryCreate",
+        "description": "Create a new folder; its parent folder must exist. Never overwrites: an existing path answers 409 SERVER_CONFLICT.",
+        "security": [
+          {
+            "query_k": []
+          },
+          {
+            "cookie_jeeves_session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "x-jeeves-insider-only": true,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "*",
+            "schema": {
+              "type": "string",
+              "description": "Browse path of the new file or folder (e.g. \"<drive>/path/to/new.md\"); its folder must exist."
+            },
+            "required": true,
+            "description": "Browse path of the new file or folder (e.g. \"<drive>/path/to/new.md\"); its folder must exist."
+          },
+          {
+            "in": "query",
+            "name": "exp",
+            "schema": {
+              "description": "Share link expiry (Unix milliseconds), for expiring keys.",
+              "type": "string"
+            },
+            "description": "Share link expiry (Unix milliseconds), for expiring keys."
+          },
+          {
+            "in": "query",
+            "name": "d",
+            "schema": {
+              "description": "Deep share depth.",
+              "type": "string"
+            },
+            "description": "Deep share depth."
+          },
+          {
+            "in": "query",
+            "name": "dirs",
+            "schema": {
+              "description": "Deep share: 1 when directories below the shared path open.",
+              "type": "string"
+            },
+            "description": "Deep share: 1 when directories below the shared path open."
+          },
+          {
+            "in": "query",
+            "name": "s",
+            "schema": {
+              "description": "Deep share path stack.",
+              "type": "string"
+            },
+            "description": "Deep share path stack."
+          },
+          {
+            "in": "query",
+            "name": "key",
+            "schema": {
+              "description": "Legacy name of the k parameter.",
+              "type": "string"
+            },
+            "description": "Legacy name of the k parameter."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "created": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "created"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/delete/{*}": {
+      "post": {
+        "operationId": "pathDelete",
+        "description": "Delete a file, or a folder and everything in it. Destructive and may not be recoverable: ask the user first, then call with userConfirmed: true; without it nothing is deleted and the call fails with 428, saying what would go. dryRun: true answers the preview.",
+        "security": [
+          {
+            "query_k": []
+          },
+          {
+            "cookie_jeeves_session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "x-jeeves-insider-only": true,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "*",
+            "schema": {
+              "type": "string",
+              "description": "Browse path of the file or folder (e.g. \"<drive>/path/to/item\")."
+            },
+            "required": true,
+            "description": "Browse path of the file or folder (e.g. \"<drive>/path/to/item\")."
+          },
+          {
+            "in": "query",
+            "name": "exp",
+            "schema": {
+              "description": "Share link expiry (Unix milliseconds), for expiring keys.",
+              "type": "string"
+            },
+            "description": "Share link expiry (Unix milliseconds), for expiring keys."
+          },
+          {
+            "in": "query",
+            "name": "d",
+            "schema": {
+              "description": "Deep share depth.",
+              "type": "string"
+            },
+            "description": "Deep share depth."
+          },
+          {
+            "in": "query",
+            "name": "dirs",
+            "schema": {
+              "description": "Deep share: 1 when directories below the shared path open.",
+              "type": "string"
+            },
+            "description": "Deep share: 1 when directories below the shared path open."
+          },
+          {
+            "in": "query",
+            "name": "s",
+            "schema": {
+              "description": "Deep share path stack.",
+              "type": "string"
+            },
+            "description": "Deep share path stack."
+          },
+          {
+            "in": "query",
+            "name": "key",
+            "schema": {
+              "description": "Legacy name of the k parameter.",
+              "type": "string"
+            },
+            "description": "Legacy name of the k parameter."
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "userConfirmed": {
+                    "description": "true only after the user agreed to this exact operation: ask the user first. Without it nothing changes and the call fails with 428 SERVER_CONFIRMATION_REQUIRED, whose message says what would happen.",
+                    "type": "boolean"
+                  },
+                  "dryRun": {
+                    "description": "true: change nothing and answer the preview (paths, entries, bytes, crossDrive). Wins over userConfirmed.",
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "deleted": {
+                          "type": "number"
+                        },
+                        "paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "deleted",
+                        "paths"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "dryRun": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "entries": {
+                          "type": "number"
+                        },
+                        "bytes": {
+                          "type": "number"
+                        },
+                        "crossDrive": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "dryRun",
+                        "paths",
+                        "entries",
+                        "bytes",
+                        "crossDrive"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/copy/{*}": {
+      "post": {
+        "operationId": "pathCopy",
+        "description": "Copy a file or folder into a destination folder, keeping its name or taking a new one. Never overwrites (409 SERVER_CONFLICT); the copy appears complete or not at all. dryRun: true answers the preview.",
+        "security": [
+          {
+            "query_k": []
+          },
+          {
+            "cookie_jeeves_session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "x-jeeves-insider-only": true,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "*",
+            "schema": {
+              "type": "string",
+              "description": "Browse path of the file or folder (e.g. \"<drive>/path/to/item\")."
+            },
+            "required": true,
+            "description": "Browse path of the file or folder (e.g. \"<drive>/path/to/item\")."
+          },
+          {
+            "in": "query",
+            "name": "exp",
+            "schema": {
+              "description": "Share link expiry (Unix milliseconds), for expiring keys.",
+              "type": "string"
+            },
+            "description": "Share link expiry (Unix milliseconds), for expiring keys."
+          },
+          {
+            "in": "query",
+            "name": "d",
+            "schema": {
+              "description": "Deep share depth.",
+              "type": "string"
+            },
+            "description": "Deep share depth."
+          },
+          {
+            "in": "query",
+            "name": "dirs",
+            "schema": {
+              "description": "Deep share: 1 when directories below the shared path open.",
+              "type": "string"
+            },
+            "description": "Deep share: 1 when directories below the shared path open."
+          },
+          {
+            "in": "query",
+            "name": "s",
+            "schema": {
+              "description": "Deep share path stack.",
+              "type": "string"
+            },
+            "description": "Deep share path stack."
+          },
+          {
+            "in": "query",
+            "name": "key",
+            "schema": {
+              "description": "Legacy name of the k parameter.",
+              "type": "string"
+            },
+            "description": "Legacy name of the k parameter."
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "destination": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Browse path of the destination folder (e.g. \"<drive>/path/to\")."
+                  },
+                  "name": {
+                    "description": "Name in the destination folder; default: the source name.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "dryRun": {
+                    "description": "true: change nothing and answer the preview (paths, entries, bytes, crossDrive). Wins over userConfirmed.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "destination"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "copied": {
+                          "type": "number"
+                        },
+                        "from": {
+                          "type": "string"
+                        },
+                        "to": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "copied",
+                        "from",
+                        "to"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "dryRun": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "entries": {
+                          "type": "number"
+                        },
+                        "bytes": {
+                          "type": "number"
+                        },
+                        "crossDrive": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "dryRun",
+                        "paths",
+                        "entries",
+                        "bytes",
+                        "crossDrive"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/move/{*}": {
+      "post": {
+        "operationId": "pathMove",
+        "description": "Move a file or folder into a destination folder, keeping its name or taking a new one. Destructive (share links to the old path stop working): ask the user first, then call with userConfirmed: true; without it nothing moves and the call fails with 428. Never overwrites (409). dryRun: true answers the preview.",
+        "security": [
+          {
+            "query_k": []
+          },
+          {
+            "cookie_jeeves_session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "x-jeeves-insider-only": true,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "*",
+            "schema": {
+              "type": "string",
+              "description": "Browse path of the file or folder (e.g. \"<drive>/path/to/item\")."
+            },
+            "required": true,
+            "description": "Browse path of the file or folder (e.g. \"<drive>/path/to/item\")."
+          },
+          {
+            "in": "query",
+            "name": "exp",
+            "schema": {
+              "description": "Share link expiry (Unix milliseconds), for expiring keys.",
+              "type": "string"
+            },
+            "description": "Share link expiry (Unix milliseconds), for expiring keys."
+          },
+          {
+            "in": "query",
+            "name": "d",
+            "schema": {
+              "description": "Deep share depth.",
+              "type": "string"
+            },
+            "description": "Deep share depth."
+          },
+          {
+            "in": "query",
+            "name": "dirs",
+            "schema": {
+              "description": "Deep share: 1 when directories below the shared path open.",
+              "type": "string"
+            },
+            "description": "Deep share: 1 when directories below the shared path open."
+          },
+          {
+            "in": "query",
+            "name": "s",
+            "schema": {
+              "description": "Deep share path stack.",
+              "type": "string"
+            },
+            "description": "Deep share path stack."
+          },
+          {
+            "in": "query",
+            "name": "key",
+            "schema": {
+              "description": "Legacy name of the k parameter.",
+              "type": "string"
+            },
+            "description": "Legacy name of the k parameter."
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "destination": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Browse path of the destination folder (e.g. \"<drive>/path/to\")."
+                  },
+                  "name": {
+                    "description": "Name in the destination folder; default: the source name.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "userConfirmed": {
+                    "description": "true only after the user agreed to this exact operation: ask the user first. Without it nothing changes and the call fails with 428 SERVER_CONFIRMATION_REQUIRED, whose message says what would happen.",
+                    "type": "boolean"
+                  },
+                  "dryRun": {
+                    "description": "true: change nothing and answer the preview (paths, entries, bytes, crossDrive). Wins over userConfirmed.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "destination"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "moved": {
+                          "type": "number"
+                        },
+                        "from": {
+                          "type": "string"
+                        },
+                        "to": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "moved",
+                        "from",
+                        "to"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "dryRun": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "entries": {
+                          "type": "number"
+                        },
+                        "bytes": {
+                          "type": "number"
+                        },
+                        "crossDrive": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "dryRun",
+                        "paths",
+                        "entries",
+                        "bytes",
+                        "crossDrive"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rename/{*}": {
+      "post": {
+        "operationId": "pathRename",
+        "description": "Rename a file or folder in its folder. Destructive (share links to the old path stop working): ask the user first, then call with userConfirmed: true; without it nothing is renamed and the call fails with 428. Never overwrites (409). dryRun: true answers the preview.",
+        "security": [
+          {
+            "query_k": []
+          },
+          {
+            "cookie_jeeves_session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "x-jeeves-insider-only": true,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "*",
+            "schema": {
+              "type": "string",
+              "description": "Browse path of the file or folder (e.g. \"<drive>/path/to/item\")."
+            },
+            "required": true,
+            "description": "Browse path of the file or folder (e.g. \"<drive>/path/to/item\")."
+          },
+          {
+            "in": "query",
+            "name": "exp",
+            "schema": {
+              "description": "Share link expiry (Unix milliseconds), for expiring keys.",
+              "type": "string"
+            },
+            "description": "Share link expiry (Unix milliseconds), for expiring keys."
+          },
+          {
+            "in": "query",
+            "name": "d",
+            "schema": {
+              "description": "Deep share depth.",
+              "type": "string"
+            },
+            "description": "Deep share depth."
+          },
+          {
+            "in": "query",
+            "name": "dirs",
+            "schema": {
+              "description": "Deep share: 1 when directories below the shared path open.",
+              "type": "string"
+            },
+            "description": "Deep share: 1 when directories below the shared path open."
+          },
+          {
+            "in": "query",
+            "name": "s",
+            "schema": {
+              "description": "Deep share path stack.",
+              "type": "string"
+            },
+            "description": "Deep share path stack."
+          },
+          {
+            "in": "query",
+            "name": "key",
+            "schema": {
+              "description": "Legacy name of the k parameter.",
+              "type": "string"
+            },
+            "description": "Legacy name of the k parameter."
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "New name, in the same folder."
+                  },
+                  "userConfirmed": {
+                    "description": "true only after the user agreed to this exact operation: ask the user first. Without it nothing changes and the call fails with 428 SERVER_CONFIRMATION_REQUIRED, whose message says what would happen.",
+                    "type": "boolean"
+                  },
+                  "dryRun": {
+                    "description": "true: change nothing and answer the preview (paths, entries, bytes, crossDrive). Wins over userConfirmed.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "renamed": {
+                          "type": "number"
+                        },
+                        "from": {
+                          "type": "string"
+                        },
+                        "to": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "renamed",
+                        "from",
+                        "to"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "dryRun": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "paths": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "entries": {
+                          "type": "number"
+                        },
+                        "bytes": {
+                          "type": "number"
+                        },
+                        "crossDrive": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "dryRun",
+                        "paths",
+                        "entries",
+                        "bytes",
+                        "crossDrive"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/share": {
       "post": {
         "operationId": "share",

@@ -2,6 +2,7 @@ import { FileText, FolderOpen } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 
 import { DownloadDropdown } from '@/components/DownloadDropdown';
+import { EntryActions, type OperationDone } from '@/components/EntryActions';
 import { LinkDropdown } from '@/components/LinkDropdown';
 import type { DirectoryEntry } from '@/lib/apiTypes';
 import type { ShareSettings } from '@/lib/shareLinks';
@@ -22,6 +23,8 @@ interface DirectoryRowProps {
   isInsider: boolean;
   shareSettings: ShareSettings;
   onShareSettingsChange: (settings: ShareSettings) => void;
+  /** An entry was deleted, copied, moved or renamed; given for insiders only, who get the entry's menu. */
+  onChanged?: (done: OperationDone) => void;
 }
 
 export function DirectoryRow({
@@ -30,6 +33,7 @@ export function DirectoryRow({
   isInsider,
   shareSettings,
   onShareSettingsChange,
+  onChanged,
 }: DirectoryRowProps) {
   const entryPath = basePath ? `${basePath}/${entry.name}` : entry.name;
   const isDir = entry.type === 'directory';
@@ -98,6 +102,13 @@ export function DirectoryRow({
                 file={isDir ? null : { fileName: entry.name, type: entry.ext }}
                 isDirectory={isDir}
                 compact
+              />
+            )}
+            {showDownloads && onChanged && (
+              <EntryActions
+                path={entryPath}
+                variant="menu"
+                onDone={onChanged}
               />
             )}
           </div>

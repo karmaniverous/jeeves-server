@@ -22,6 +22,8 @@ interface TabBarProps {
   loading: boolean;
   /** Undo/redo controls to render in the tab bar */
   undoRedoControls?: React.ReactNode;
+  /** Delete, Copy, Move and Rename for the file (insiders). */
+  entryActions?: React.ReactNode;
 }
 
 export function TabBar({
@@ -39,6 +41,7 @@ export function TabBar({
   setMobileTocOpen,
   loading,
   undoRedoControls,
+  entryActions,
 }: TabBarProps) {
   if (!file && !loading) return null;
 
@@ -109,6 +112,7 @@ export function TabBar({
         </div>
       )}
       {undoRedoControls}
+      {entryActions}
       {isInsider && file?.content != null && !editing && (
         <button
           onClick={() => {

@@ -139,11 +139,18 @@ describe('catalog response schemas against the wire baseline', () => {
       .map((e) => e.name);
     // No success recorded: watcher and runner are unreachable in the wire
     // app, and no scenario signs an outsider share by URL key alone;
-    // eventLink, systemStatus and revokeSessions are new in 3.17
-    // (Decisions 74, 76, 36), so 3.16.1 recorded none.
+    // eventLink, systemStatus, revokeSessions and the file and folder
+    // operations are new in 3.17 (Decisions 74, 76, 36, 39), so 3.16.1
+    // recorded none.
     expect(uncovered).toEqual([
       'search',
       'searchFacets',
+      'fileCreate',
+      'directoryCreate',
+      'pathDelete',
+      'pathCopy',
+      'pathMove',
+      'pathRename',
       'eventLink',
       'runnerListJobs',
       'runnerGetJob',

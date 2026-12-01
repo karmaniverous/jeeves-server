@@ -23,6 +23,8 @@ import {
   WIRE_CORPUS,
 } from '../wire/wireFixture.js';
 import { failure, SDK_BASE_URL, SDK_KEYS, sdkClient } from './sdkHarness.js';
+// Round-tripped in sdkFileOperations.test.ts.
+import { FILE_OPERATION_ENTRIES } from './sdkHarness.js';
 
 let wire: WireApp;
 let admin: ServerClient;
@@ -287,8 +289,8 @@ describe('SDK round trip: insider entries', () => {
     ).resolves.toMatchObject({ status: 401, code: 'SERVER_UNAUTHORIZED' });
   });
 
-  it('called every catalog entry', () => {
-    expect([...called].sort()).toEqual(
+  it('called every catalog entry (the file operations in their own file)', () => {
+    expect([...called, ...FILE_OPERATION_ENTRIES].sort()).toEqual(
       SERVER_CATALOG.entries.map((e) => e.name).sort(),
     );
   });

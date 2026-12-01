@@ -24,6 +24,13 @@ const pathFields = {
 /** Whether the caller asserted `userConfirmed: true` (Decision 44). */
 const userConfirmed = z.boolean();
 
+/**
+ * Browse paths an operation that stopped part-way left at the source
+ * (Decision 55): a folder delete, or a cross-drive move whose destination
+ * is complete.
+ */
+const left = z.array(z.string().min(1)).optional();
+
 /** Every operation and key event, by `kind`. */
 const operationEventSchema = z.discriminatedUnion('kind', [
   // 3.16: POST /api/rotate-key.
@@ -57,11 +64,13 @@ const operationEventSchema = z.discriminatedUnion('kind', [
     kind: z.literal('path_deleted'),
     ...pathFields,
     userConfirmed,
+    left,
   }),
   z.strictObject({
     kind: z.literal('path_moved'),
     ...pathFields,
     userConfirmed,
+    left,
   }),
   z.strictObject({
     kind: z.literal('path_renamed'),

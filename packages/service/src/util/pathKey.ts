@@ -22,6 +22,19 @@ export const pathKey = (fsPath: string): string => {
 };
 
 /**
+ * True when one key is another or lies beneath it.
+ *
+ * @param key - A key from {@link pathKey}.
+ * @param folderKey - The key of a folder (or of the same path).
+ * @returns Whether `key` is `folderKey` or beneath it.
+ */
+export function keyWithin(key: string, folderKey: string): boolean {
+  if (key === folderKey) return true;
+  const base = folderKey.endsWith(path.sep) ? folderKey : folderKey + path.sep;
+  return key.startsWith(base);
+}
+
+/**
  * The keys of every folder above a key, nearest last (the root first).
  *
  * @param key - A key from {@link pathKey}.

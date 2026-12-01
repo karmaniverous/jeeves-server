@@ -3,7 +3,7 @@
  *
  * @remarks
  * jeeves' three standard entries (`status` public; `config` and
- * `configApply` admin), then the content, sharing, utility, event, OAuth and
+ * `configApply` admin), then the content, file operation, sharing, utility, event, OAuth and
  * runner entries. Entry names are the SDK method, the plugin tool's base
  * name (`server_` + snake_case) and the OpenAPI `operationId`. Browser
  * routes (the SPA, sign-in, `/oauth/callback`, `/go/:slug`) are not in it.
@@ -21,6 +21,7 @@ import type { z } from 'zod';
 
 import { CONTENT_ENTRIES } from './contentEntries.js';
 import { EVENT_ENTRIES } from './eventEntries.js';
+import { FILE_OPERATION_ENTRIES } from './fileOperationEntries.js';
 import { OAUTH_ENTRIES } from './oauthEntries.js';
 import { INSIDER_ONLY } from './route.js';
 import { RUNNER_ENTRIES } from './runnerEntries.js';
@@ -38,6 +39,7 @@ export const SERVER_CATALOG = defineCatalog([
   }),
   ...UTILITY_ENTRIES,
   ...CONTENT_ENTRIES,
+  ...FILE_OPERATION_ENTRIES,
   ...SHARING_ENTRIES,
   ...EVENT_ENTRIES,
   ...OAUTH_ENTRIES,

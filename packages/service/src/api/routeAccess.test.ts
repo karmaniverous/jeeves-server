@@ -80,10 +80,16 @@ describe('ROUTE_ACCESS', () => {
   it('admits MCP keys only on the MCP tool entries and raw (Decision 48)', () => {
     expect(where((n) => routeAccess(n).mcpKey)).toEqual([
       'browse',
+      'directoryCreate',
       'drives',
       'fileContent',
+      'fileCreate',
       'fileWrite',
       'linkInfo',
+      'pathCopy',
+      'pathDelete',
+      'pathMove',
+      'pathRename',
       'raw',
       'renderDiagram',
       'resolvePath',
@@ -123,14 +129,20 @@ describe('ROUTE_ACCESS', () => {
     );
     expect(content.map((e) => e.name).sort()).toEqual([
       'browse',
+      'directoryCreate',
       'export',
       'exportCacheClear',
       'exportMermaid',
       'exportPlantUml',
       'fileContent',
+      'fileCreate',
       'fileMutate',
       'fileWrite',
       'linkInfo',
+      'pathCopy',
+      'pathDelete',
+      'pathMove',
+      'pathRename',
       'raw',
     ]);
   });

@@ -101,6 +101,12 @@ export const ROUTE_ACCESS: Readonly<Record<ServerEntryName, RouteAccessValue>> =
     exportMermaid: 'content',
     exportPlantUml: 'content',
     linkInfo: withMcpKey('navigation'),
+    fileCreate: withMcpKey('content+insider'),
+    directoryCreate: withMcpKey('content+insider'),
+    pathDelete: withMcpKey('content+insider'),
+    pathCopy: withMcpKey('content+insider'),
+    pathMove: withMcpKey('content+insider'),
+    pathRename: withMcpKey('content+insider'),
     diagram: 'public',
     // The handler checks a `path` against the caller's scopes.
     renderDiagram: withMcpKey('insider'),
