@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import type { DirectoryListing, DriveEntry, FileContent } from '@/lib/apiTypes';
+import { LISTING_BATCH, listingParamsOf } from '@/lib/listingParams';
 import { server } from '@/lib/server';
 import { errorMessage } from '@/lib/serverErrors';
 
@@ -66,7 +67,13 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
         }
       } else {
         try {
-          const data = await server.browse({ '*': path });
+          // A folder answers its first batch, sorted and filtered as the
+          // URL says (Decision 40); a file answers its metadata.
+          const data = await server.browse({
+            '*': path,
+            ...listingParamsOf(params),
+            limit: LISTING_BATCH,
+          });
           if ('entries' in data) {
             setDirectory(data);
             setLoading(false);

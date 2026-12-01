@@ -25,7 +25,10 @@ describe('useFileData', () => {
 
   it('reloads on a path change only, with the tab current at that moment', async () => {
     const hook = await renderHook(useProbe, { path: 'j/a', query: '' });
-    expect(server.browse).toHaveBeenCalledExactlyOnceWith({ '*': 'j/a' });
+    expect(server.browse).toHaveBeenCalledExactlyOnceWith({
+      '*': 'j/a',
+      limit: 100,
+    });
     expect(hook.result.current?.viewTab).toBe('rendered');
 
     // A tab param change alone doesn't reload (nor reset the view tab).
@@ -33,9 +36,15 @@ describe('useFileData', () => {
     expect(server.browse).toHaveBeenCalledOnce();
     expect(hook.result.current?.viewTab).toBe('rendered');
 
-    // The next path change loads with the latest params.
-    await hook.rerender({ path: 'j/b', query: 'tab=raw' });
-    expect(server.browse).toHaveBeenLastCalledWith({ '*': 'j/b' });
+    // The next path change loads with the latest params: the tab, and a
+    // folder's first batch sorted and filtered as the URL says.
+    await hook.rerender({ path: 'j/b', query: 'tab=raw&sort=size&name=x' });
+    expect(server.browse).toHaveBeenLastCalledWith({
+      '*': 'j/b',
+      sort: 'size',
+      name: 'x',
+      limit: 100,
+    });
     expect(server.browse).toHaveBeenCalledTimes(2);
     expect(hook.result.current?.viewTab).toBe('raw');
     expect(hook.result.current?.directory).toEqual({ entries: [] });

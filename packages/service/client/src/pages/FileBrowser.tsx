@@ -1,7 +1,7 @@
 /**
  * FileBrowser — thin composition root that wires hooks and components together.
  */
-import { DirectoryTable } from '@/components/DirectoryTable';
+import { DirectoryListingView } from '@/components/DirectoryListingView';
 import { DownloadDropdown } from '@/components/DownloadDropdown';
 import { DriveList } from '@/components/DriveList';
 import { FileContentView } from '@/components/FileContentView';
@@ -190,12 +190,13 @@ export function FileBrowser() {
 
         {/* Directory listing */}
         {!loading && !error && directory && (
-          <DirectoryTable
-            entries={directory.entries}
-            basePath={reqPath}
+          <DirectoryListingView
+            reqPath={reqPath}
+            initial={directory}
             isInsider={isInsider}
             shareSettings={shareSettings}
             onShareSettingsChange={setShareSettings}
+            scrollRef={mainRef}
           />
         )}
 
