@@ -80,6 +80,13 @@ export function addUploadHook(app: FastifyInstance): void {
     done();
   });
   app.addHook('preParsing', (request, _reply, payload, done) => {
-    done(null, isUpload(request) ? payload.pipe(sizeLimited()) : payload);
+    if (!isUpload(request)) {
+      done(null, payload);
+      return;
+    }
+    const limited = sizeLimited();
+    // pipe() passes no error on: an aborted upload must end the parse.
+    payload.on('error', (error) => limited.destroy(error));
+    done(null, payload.pipe(limited));
   });
 }
