@@ -42,6 +42,7 @@ describe('initInlineSvgPanzoom (Decision 62)', () => {
   it.each([
     'https://evil.example/a.svg',
     'https://evil.example/api/raw/r/a.svg',
+    'http://[x.svg',
     '//evil.example/a.svg',
     '/elsewhere/a.svg',
     'data:image/svg+xml,<svg></svg>#.svg',

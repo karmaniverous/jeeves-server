@@ -20,9 +20,11 @@ const RAW_PREFIX = '/api/raw/';
  *
  * @param src - The image's `src`.
  * @returns `/api/file/<path>?<query>` for a same-origin `/api/raw/` URL
- *   (without `raw` or `download`), else `null`.
+ *   (without `raw` or `download`), else `null` (a URL that doesn't
+ *   parse included).
  */
 function fileContentUrl(src: string): string | null {
+  if (!URL.canParse(src, window.location.href)) return null;
   const url = new URL(src, window.location.href);
   if (url.origin !== window.location.origin) return null;
   if (!url.pathname.startsWith(RAW_PREFIX)) return null;
