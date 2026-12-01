@@ -1,6 +1,7 @@
 /**
  * File content API route: returns a file's content and, where supported,
- * its rendered form (Markdown, Mermaid, PlantUML, CSV, watcher-rendered text).
+ * its rendered form (Markdown, Mermaid, PlantUML, SVG, CSV, watcher-rendered
+ * text), every rendered form sanitized (Decisions 54, 62).
  *
  * Handler: `fileContent` (GET /api/file/*; writes: fileWrite.ts, mutations: fileMutations.ts)
  *
@@ -23,6 +24,7 @@ import {
 } from '../../services/markdownDocument.js';
 import { renderMermaidSvg } from '../../services/mermaid.js';
 import { renderPlantUmlSvg } from '../../services/plantuml.js';
+import { sanitizeHtml, sanitizeSvg } from '../../services/sanitize.js';
 import { filterBreadcrumbsForOutsider } from '../../util/breadcrumbs.js';
 import { looksLikeText, PLANTUML_EXTS } from '../../util/fileDetection.js';
 import { breadcrumbParts, getRoots } from '../../util/platform.js';
@@ -86,25 +88,28 @@ export const fileContentHandlers: HandlersFor<'fileContent'> = {
       const content = fs.readFileSync(resolved, 'utf8');
       if (rawOnly) return ok({ type: diagramType, content, ...base });
       const key = diagramKey(diagramType, content, path.dirname(resolved));
-      const html = await getOrRenderDiagram(key, () =>
+      const svg = await getOrRenderDiagram(key, () =>
         diagramType === 'mermaid'
           ? renderMermaidSvg(resolved)
           : renderPlantUmlSvg(resolved),
       );
+      const html = svg === null ? null : sanitizeSvg(svg);
       return ok({ type: diagramType, content, html, ...base });
     }
 
-    // SVG
+    // SVG: the viewer shows `html`, the file through the sanitizer (D62).
     if (ext === '.svg') {
       const content = fs.readFileSync(resolved, 'utf8');
-      return ok({ type: 'svg' as const, content, ...base });
+      if (rawOnly) return ok({ type: 'svg' as const, content, ...base });
+      const html = sanitizeSvg(content);
+      return ok({ type: 'svg' as const, content, html, ...base });
     }
 
     // CSV
     if (ext === '.csv') {
       const content = fs.readFileSync(resolved, 'utf8');
       if (rawOnly) return ok({ type: 'text' as const, content, ...base });
-      const html = csvToHtmlTable(content);
+      const html = sanitizeHtml(csvToHtmlTable(content));
       return ok({ type: 'csv' as const, content, html, ...base });
     }
 

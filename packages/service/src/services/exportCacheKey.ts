@@ -1,7 +1,7 @@
 /**
  * The export cache key (#288): SHA-256 of the source path, format,
- * contentHash, print-style fingerprint, server version and image
- * fingerprint. Anything that changes what an export would contain changes
+ * contentHash, print-style fingerprint, server version, renderer version
+ * (Decision 54) and image fingerprint. Anything that changes what an export would contain changes
  * the key, so there is no mtime comparison and old entries are simply
  * never hit again. The source path is part of it because the file name is
  * (DOCX title, and the page title of a document without a front-matter
@@ -16,6 +16,7 @@ import { packageVersion } from '../util/packageVersion.js';
 import type { RootEntry } from '../util/platform.js';
 import { imageFingerprint } from './imageFingerprint.js';
 import { indexKey } from './pathIndex.js';
+import { RENDERER_VERSION } from './rendererVersion.js';
 
 /** The print style an export renders with, as the cache key sees it. */
 export interface PrintStyleKey {
@@ -43,6 +44,8 @@ export interface ExportKeyParts {
   styleFingerprint: string;
   /** Server package version. */
   version: string;
+  /** Renderer version: exports written before the sanitizer never hit. */
+  renderer: string;
   /** Fingerprint of the local images the document references. */
   images: string;
 }
@@ -62,6 +65,7 @@ export function exportCacheKey(parts: ExportKeyParts): string {
         parts.contentHash,
         parts.styleFingerprint,
         parts.version,
+        parts.renderer,
         parts.images,
       ].join('\0'),
     )
@@ -76,6 +80,8 @@ export interface DocumentExportKeyOptions {
   style?: PrintStyleKey;
   /** Server version; this package's by default. */
   version?: string;
+  /** Renderer version; {@link RENDERER_VERSION} by default. */
+  renderer?: string;
 }
 
 /**
@@ -99,6 +105,7 @@ export function documentExportKey(
     contentHash: doc.contentHash,
     styleFingerprint: (options.style ?? DEFAULT_PRINT_STYLE).fingerprint,
     version: options.version ?? packageVersion,
+    renderer: options.renderer ?? RENDERER_VERSION,
     images: imageFingerprint(doc.source, fsPath, options.roots),
   });
 }

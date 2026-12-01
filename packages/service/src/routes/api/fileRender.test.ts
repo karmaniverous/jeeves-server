@@ -1,6 +1,7 @@
 /**
  * Tests for the file content rendering helper: the Markdown pipeline
- * (diagram hashes, embedded diagrams, outsider link rewriting).
+ * (diagram hashes, embedded diagrams, outsider link rewriting, and the
+ * sanitizer last of all, Decision 54).
  *
  * @packageDocumentation
  */
@@ -64,9 +65,9 @@ const { isDirectoryUrlPath } = await import('../../services/contentPath.js');
 describe('renderMarkdownContent', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    renderEmbeddedDiagrams.mockResolvedValue('<rendered/>');
-    rewriteLinksForDeepShare.mockReturnValue('<deep/>');
-    rewriteLinksForPathShare.mockReturnValue('<simple/>');
+    renderEmbeddedDiagrams.mockResolvedValue('<p>rendered</p>');
+    rewriteLinksForDeepShare.mockReturnValue('<p>deep</p>');
+    rewriteLinksForPathShare.mockReturnValue('<p>simple</p>');
   });
 
   const request = (r: Partial<FastifyRequest> & { query?: object }) =>
@@ -117,7 +118,7 @@ describe('renderMarkdownContent', () => {
       'a.md',
       true,
     );
-    expect(out.html).toBe('<rendered/>');
+    expect(out.html).toBe('<p>rendered</p>');
   });
 
   it('rewrites links and images for a plain share with its own credential (#299)', async () => {
@@ -132,13 +133,32 @@ describe('renderMarkdownContent', () => {
       'j/a.md',
       false,
     );
-    expect(out.html).toBe('<simple/>');
+    expect(out.html).toBe('<p>simple</p>');
     expect(rewriteLinksForPathShare).toHaveBeenCalledWith(expect.any(String), {
       seed: 'seed',
       currentPath: '/j/a.md',
       sharedPath: '/j',
       credential: 'k=K&exp=9',
     });
+  });
+
+  it('sanitizes the result after diagrams and link rewriting (Decision 54)', async () => {
+    renderEmbeddedDiagrams.mockResolvedValue(
+      '<div data-type="mermaid"><svg onload="alert(1)"><script>alert(2)</script><path d="M0 0"></path></svg></div>',
+    );
+    rewriteLinksForPathShare.mockImplementation(
+      (html: string) => `${html}<a href="javascript:alert(3)" data-x="1">l</a>`,
+    );
+    const out = await renderMarkdownContent(
+      'hi',
+      request({ authSeed: 'seed', query: { render_diagrams: '1' } }),
+      '/fs/a.md',
+      'j/a.md',
+      false,
+    );
+    expect(out.html).toBe(
+      '<div data-type="mermaid"><svg><path d="M0 0"></path></svg></div><a>l</a>',
+    );
   });
 
   it('rewrites only images for an outsider without a URL key', async () => {
@@ -169,7 +189,7 @@ describe('renderMarkdownContent', () => {
       'j/a.md',
       false,
     );
-    expect(out.html).toBe('<deep/>');
+    expect(out.html).toBe('<p>deep</p>');
     // Non-numeric depth falls back to 0.
     expect(rewriteLinksForDeepShare).toHaveBeenCalledWith(
       expect.any(String),

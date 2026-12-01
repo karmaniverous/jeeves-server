@@ -86,6 +86,24 @@ describe('renderMermaidToBuffer (#281)', () => {
     },
   );
 
+  it('renders SVG labels as SVG text, which the sanitizer keeps (Decision 54)', async () => {
+    renderOk();
+    await renderMermaidToBuffer(state.mmdPath, 'svg');
+    await renderMermaidToBuffer(state.mmdPath, 'png');
+    const optionsOf = (call: number) =>
+      (
+        runMock.mock.calls[call] as [
+          string,
+          string,
+          { parseMMDOptions: object },
+        ]
+      )[2].parseMMDOptions;
+    expect(optionsOf(0)).toMatchObject({
+      mermaidConfig: { htmlLabels: false },
+    });
+    expect(optionsOf(1)).not.toHaveProperty('mermaidConfig');
+  });
+
   it('removes the temp dir and returns null when the render fails', async () => {
     runMock.mockImplementation((_in: string, out: string) => {
       fs.writeFileSync(out, 'partial');

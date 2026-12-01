@@ -1,5 +1,6 @@
 /**
- * Public content API route — serves rendered markdown for public pages.
+ * Public content API route — serves rendered, sanitized markdown for
+ * public pages (Decision 54).
  *
  * Handler: `publicContent` (GET /api/public-content/:slug), no authentication.
  *
@@ -15,6 +16,7 @@ import { packageDirectorySync } from 'package-directory';
 import { InvalidRequest, NotFound } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { parseMarkdown } from '../../services/markdown.js';
+import { sanitizeHtml } from '../../services/sanitize.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const serverRoot = packageDirectorySync({ cwd: __dirname }) ?? __dirname;
@@ -42,9 +44,11 @@ export const publicContentHandlers: HandlersFor<'publicContent'> = {
       throw new NotFound('Not found');
     }
 
-    const { html, headings } = parseMarkdown(markdown, {
+    const rendered = parseMarkdown(markdown, {
       contextDir: path.dirname(filePath),
     });
+    const { headings } = rendered;
+    const html = sanitizeHtml(rendered.html);
 
     // Return FileContent-shaped response so the SPA can reuse
     // FileContentView / MarkdownView directly.

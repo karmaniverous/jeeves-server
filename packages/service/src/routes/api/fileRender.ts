@@ -1,7 +1,7 @@
 /**
  * Markdown rendering for the file content API: parses Markdown to HTML,
- * registers diagram hashes, optionally renders embedded diagrams and
- * rewrites links for outsider shares.
+ * registers diagram hashes, optionally renders embedded diagrams,
+ * rewrites links for outsider shares and sanitizes the result (Decision 54).
  *
  * @packageDocumentation
  */
@@ -19,6 +19,7 @@ import { renderEmbeddedDiagrams } from '../../services/embeddedDiagrams.js';
 import { registerDiagramHashes } from '../../services/exportCache.js';
 import { parseMarkdown } from '../../services/markdown.js';
 import { rewriteLinksForPathShare } from '../../services/pathShareLinks.js';
+import { sanitizeHtml } from '../../services/sanitize.js';
 import { getRoots } from '../../util/platform.js';
 import { pathKeyQuery } from '../../util/shareQuery.js';
 
@@ -30,7 +31,7 @@ export interface RenderedMarkdown {
 
 /**
  * Shared markdown rendering pipeline: parse → diagram hashes → optional
- * diagram rendering → optional deep share link rewriting.
+ * diagram rendering → optional deep share link rewriting → sanitizer.
  */
 export async function renderMarkdownContent(
   markdownSource: string,
@@ -99,5 +100,6 @@ export async function renderMarkdownContent(
     }
   }
 
-  return { html, headings };
+  // Last: after diagrams and link rewriting, so all of it is sanitized (D54).
+  return { html: sanitizeHtml(html), headings };
 }

@@ -161,12 +161,10 @@ export function FileContentView({
           </div>
         )}
 
-      {/* SVG */}
+      {/* SVG: the sanitized `html`, never the raw `content` (Decision 62) */}
       {fileRendered?.type === 'svg' &&
-        fileRendered.content &&
-        activeTab === 'rendered' && (
-          <SvgViewer content={fileRendered.content} />
-        )}
+        fileRendered.html &&
+        activeTab === 'rendered' && <SvgViewer content={fileRendered.html} />}
 
       {/* Mermaid */}
       {fileRendered?.type === 'mermaid' && activeTab === 'rendered' && (

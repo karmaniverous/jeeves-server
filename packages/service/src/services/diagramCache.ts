@@ -3,7 +3,8 @@
  *
  * Every render is stored under its {@link diagramKey}: the SHA-256 of the
  * engine and source, plus, for PlantUML from a file, the folder the jar
- * runs in (#287). PlantUML can read files by relative path in many ways
+ * runs in (#287), and the renderer version (Decision 54: renders cached
+ * before the content-safety changes are never served). PlantUML can read files by relative path in many ways
  * (`!include`, `!import`, `%load_json`, `<img:…>`, `!theme … from`,
  * sprites), so the same source in two folders never shares a render.
  * Cached artifacts are files named `<key>.<format>` in a single directory.
@@ -17,6 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { diagramCacheDir } from '../config/cachePaths.js';
+import { RENDERER_VERSION } from './rendererVersion.js';
 
 let cacheDir: string | null = null;
 
@@ -70,7 +72,10 @@ export function diagramKey(
 ): string {
   const dir = includeDirOf(type, contextDir);
   const keyed = dir === undefined ? source : `${dir}\0${source}`;
-  return crypto.createHash('sha256').update(`${type}\0${keyed}`).digest('hex');
+  return crypto
+    .createHash('sha256')
+    .update(`${type}\0${RENDERER_VERSION}\0${keyed}`)
+    .digest('hex');
 }
 
 /** The cache file of a key and format, or `null` before initialisation. */

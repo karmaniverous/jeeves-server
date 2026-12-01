@@ -16,6 +16,13 @@ import { getConfig } from '../config/index.js';
 export type MermaidFormat = 'svg' | 'png' | 'pdf';
 
 /**
+ * Mermaid configuration of SVG renders: labels as SVG text, not HTML in
+ * `foreignObject`, which the sanitizer removes (Decision 54), so SVG
+ * labels survive it. PNG and PDF keep Mermaid's defaults.
+ */
+const SVG_CONFIG = { htmlLabels: false } as const;
+
+/**
  * Render `inFile` to `<temp dir>/diagram.<format>` and return the bytes, or
  * null when the render fails or produces no output. The temp directory is
  * removed on success and failure.
@@ -45,6 +52,7 @@ async function renderInTempDir(
       parseMMDOptions: {
         backgroundColor: 'white',
         viewport: { width: 1600, height: 1200, deviceScaleFactor: 2 },
+        ...(format === 'svg' && { mermaidConfig: SVG_CONFIG }),
       },
     });
 

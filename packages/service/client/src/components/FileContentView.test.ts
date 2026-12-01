@@ -33,6 +33,26 @@ const propsFor = (type: FileContent['type']) => {
   };
 };
 
+describe('FileContentView SVG files (Decision 62)', () => {
+  it('shows the sanitized html, never the raw content', async () => {
+    const svg = {
+      type: 'svg',
+      fileName: 'a.svg',
+      content: '<svg xmlns="http://www.w3.org/2000/svg"><rect id="raw"/></svg>',
+      html: '<svg xmlns="http://www.w3.org/2000/svg"><rect id="sanitized"/></svg>',
+    } as FileContent;
+    const view = await mountComponent(FileContentView, {
+      ...propsFor('svg'),
+      file: svg,
+      fileRendered: svg,
+      viewTab: 'rendered' as const,
+    });
+    expect(view.container.querySelector('#sanitized')).not.toBeNull();
+    expect(view.container.querySelector('#raw')).toBeNull();
+    await view.unmount();
+  });
+});
+
 describe('FileContentView raw links in a share-link view', () => {
   it.each([
     ['image', 'img', 'src'],

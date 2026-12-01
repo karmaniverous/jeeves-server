@@ -1,7 +1,8 @@
 // @vitest-environment node
 /**
  * The diagram render cache: PlantUML keys include the folder it renders in
- * (#287), and the key-addressed store.
+ * (#287), every key the renderer version (Decision 54), and the
+ * key-addressed store.
  */
 
 import crypto from 'node:crypto';
@@ -19,6 +20,7 @@ import {
   includeDirOf,
   initDiagramCache,
 } from './diagramCache.js';
+import { RENDERER_VERSION } from './rendererVersion.js';
 
 const sha = (text: string) =>
   crypto.createHash('sha256').update(text).digest('hex');
@@ -38,7 +40,7 @@ describe('includeDirOf and diagramKey (#287)', () => {
   ])('keys PlantUML using %s by its folder', (_name, source) => {
     expect(includeDirOf('plantuml', dirA)).toBe(dirA);
     expect(diagramKey('plantuml', source, dirA)).toBe(
-      sha(`plantuml\0${dirA}\0${source}`),
+      sha(`plantuml\0${RENDERER_VERSION}\0${dirA}\0${source}`),
     );
     expect(diagramKey('plantuml', source, dirA)).not.toBe(
       diagramKey('plantuml', source, dirB),
@@ -49,10 +51,10 @@ describe('includeDirOf and diagramKey (#287)', () => {
     expect(includeDirOf('mermaid', dirA)).toBeUndefined();
     expect(includeDirOf('plantuml')).toBeUndefined();
     expect(diagramKey('plantuml', INCLUDING)).toBe(
-      sha(`plantuml\0${INCLUDING}`),
+      sha(`plantuml\0${RENDERER_VERSION}\0${INCLUDING}`),
     );
     expect(diagramKey('mermaid', 'graph LR', dirA)).toBe(
-      sha('mermaid\0graph LR'),
+      sha(`mermaid\0${RENDERER_VERSION}\0graph LR`),
     );
   });
 
@@ -114,6 +116,20 @@ describe('the key-addressed store', () => {
     // An empty PDF an earlier version cached is not served again.
     fs.writeFileSync(path.join(dir, 'k7.pdf'), '');
     expect(getCachedDiagramBuffer('k7', 'pdf')).toBeNull();
+  });
+
+  it('never serves a render cached under a key without the renderer version', async () => {
+    // The key 3.16 used: a render from before the sanitizer and Mermaid's
+    // SVG labels (Decision 54).
+    fs.writeFileSync(
+      path.join(dir, `${sha('mermaid\0graph LR')}.svg`),
+      '<svg>old</svg>',
+    );
+    const render = vi.fn(() => '<svg>new</svg>');
+    expect(
+      await getOrRenderDiagram(diagramKey('mermaid', 'graph LR'), render),
+    ).toBe('<svg>new</svg>');
+    expect(render).toHaveBeenCalledOnce();
   });
 
   it('logs and carries on when the cache cannot be written', () => {
