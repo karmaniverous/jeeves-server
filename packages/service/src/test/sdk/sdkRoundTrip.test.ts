@@ -280,6 +280,18 @@ describe('SDK round trip: insider entries', () => {
       });
   });
 
+  it('revoke sessions, from a browser session only', async () => {
+    calls('revokeSessions');
+    const session = sdkClient(wire.app, { session: true });
+    await expect(
+      session.revokeSessions({ target: 'self' }),
+    ).resolves.toMatchObject({ target: 'self' });
+    // Session-only: a key client sends no credential at all.
+    await expect(
+      failure(admin.revokeSessions({ target: 'self' })),
+    ).resolves.toMatchObject({ status: 401, code: 'SERVER_UNAUTHORIZED' });
+  });
+
   it('called every catalog entry', () => {
     expect([...called].sort()).toEqual(
       SERVER_CATALOG.entries.map((e) => e.name).sort(),

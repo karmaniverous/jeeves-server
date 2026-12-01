@@ -9,7 +9,7 @@ flowchart TD
     W -- Yes --> W1["✅ MCP KEY access\n(cookie and URL keys ignored)"]
     W -- No --> W2["❌ DENIED (403)\n(no share fallback)"]
 
-    X -- No --> B{"Has session cookie?\n(Google OAuth)"}
+    X -- No --> B{"Valid session cookie?\n(Google or email sign-in; issued at\nor after both sessionsValidFrom cut-offs)"}
     B -- Yes --> C{"Email in\ninsiders map?"}
     C -- Yes --> D["✅ INSIDER access\n(within scopes)"]
     C -- No --> E["❌ DENIED"]

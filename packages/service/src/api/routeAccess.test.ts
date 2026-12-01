@@ -64,6 +64,19 @@ describe('ROUTE_ACCESS', () => {
     });
   });
 
+  it('admits only a browser session on revokeSessions (next-api.md)', () => {
+    expect(where((n) => routeAccess(n).sessionOnly)).toEqual([
+      'revokeSessions',
+    ]);
+    expect(routeAccess('revokeSessions')).toEqual({
+      class: 'insider',
+      loginSeedKey: false,
+      noScopedMachineKey: false,
+      mcpKey: false,
+      sessionOnly: true,
+    });
+  });
+
   it('admits MCP keys only on the MCP tool entries and raw (Decision 48)', () => {
     expect(where((n) => routeAccess(n).mcpKey)).toEqual([
       'browse',

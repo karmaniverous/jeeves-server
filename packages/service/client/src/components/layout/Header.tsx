@@ -5,7 +5,6 @@ import {
   Moon,
   Sun,
   BookOpen,
-  KeyRound,
   Search,
   Activity,
   HeartPulse,
@@ -15,6 +14,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 import { AccountMenu } from '@/components/AccountMenu';
+import { KeyMenu } from '@/components/KeyMenu';
 import { GITHUB_URL, GitHubLogo } from '@/components/layout/GitHubLogo';
 import { headerMenuItems } from '@/components/layout/headerMenuItems';
 import { SearchModal } from '@/components/SearchModal';
@@ -30,7 +30,8 @@ interface HeaderProps {
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
   keyAge?: string | null;
-  onRotateKey?: () => void;
+  /** Show the key submenu (insiders; Decision 36). */
+  showKeyMenu?: boolean;
   /** When true, render the brand emoji as inert text instead of a home link. */
   disableHomeLink?: boolean;
   /** Download dropdown for header bar (icon button variant) */
@@ -50,7 +51,7 @@ export function Header({
   theme,
   onToggleTheme,
   keyAge,
-  onRotateKey,
+  showKeyMenu = false,
   disableHomeLink,
   downloadDropdown,
   linkControls,
@@ -62,7 +63,7 @@ export function Header({
   // an outsider share still opens when refreshed or copied (#299).
   const { search } = useLocation();
   const { isAdmin } = useAuthStatus();
-  const hasKeyMgmt = isInsider && onRotateKey;
+  const hasKeyMgmt = isInsider && showKeyMenu;
 
   const [searchOpen, setSearchOpen] = useState(false);
 
@@ -88,7 +89,7 @@ export function Header({
     theme,
     onToggleTheme,
     keyAge,
-    onRotateKey: hasKeyMgmt ? onRotateKey : undefined,
+    keyMenu: hasKeyMgmt,
     downloadMenuItem,
     linkMenuItem,
   });
@@ -167,15 +168,7 @@ export function Header({
           {/* Key management: visible sm+ (640px) */}
           {hasKeyMgmt && (
             <div className="hidden sm:flex items-center gap-1">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-zinc-300 hover:text-white hover:bg-white/10 h-8 w-8"
-                title="Rotate key (invalidates all your shares)"
-                onClick={onRotateKey}
-              >
-                <KeyRound className="h-4 w-4" />
-              </Button>
+              <KeyMenu variant="header" keyAge={keyAge} />
               {keyAge && (
                 <span className="text-xs text-zinc-500">{keyAge}</span>
               )}

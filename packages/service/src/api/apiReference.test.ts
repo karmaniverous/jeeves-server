@@ -38,6 +38,21 @@ describe('guides/api-reference.md', () => {
     );
   });
 
+  it('names the session-only and MCP-key options on the Access line', () => {
+    const access = (name: string) =>
+      reference
+        .slice(reference.indexOf(`### ${name}\n`))
+        .split('\n')
+        .find((line) => line.startsWith('**Access:**'));
+    expect(access('revokeSessions')).toBe(
+      '**Access:** `insider`: a browser session only (the `jeeves_session` cookie); every other identity is refused.',
+    );
+    expect(access('browse')).toMatch(
+      /; also an insider's MCP key \(`Authorization: Bearer`\)\.$/,
+    );
+    expect(access('share')).not.toMatch(/MCP key|browser session only/);
+  });
+
   it('lists request fields, leaves share-link parameters to one note, and names binary responses', () => {
     const share = reference.slice(reference.indexOf('### share\n'));
     expect(share).toContain(

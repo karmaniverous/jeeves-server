@@ -1,5 +1,5 @@
 /**
- * `refuseIdentity`: what each access option refuses of each identity kind (Decisions 12, 28, 29, 38, 48), including `sessionOnly`, which no 3.17 T8 entry sets yet (the MCP-key and revocation routes will).
+ * `refuseIdentity`: what each access option refuses of each identity kind (Decisions 12, 28, 29, 38, 48), including `sessionOnly` (`revokeSessions`; the MCP-key routes in T18).
  */
 
 import { describe, expect, it } from 'vitest';

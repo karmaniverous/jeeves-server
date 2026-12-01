@@ -59,7 +59,7 @@ Every new key is optional; a config without them behaves as before. A size, time
 | `insiders.<email>.sessionsValidFrom` | none |  | ISO time: this insider's session cookies issued earlier are refused |
 | `insiders.<email>.mcpSeed`, `.mcpKeyCreatedAt` | none |  | The insider's MCP seed and its time, written by the server |
 
-The features that use these keys arrive with the rest of 3.17; the keys are read now.
+The sessions keys are used from 3.17's session revocation (below); the features that use the other keys arrive with the rest of 3.17.
 
 - **`config session`**, **`configApply unknown key`**, **`configApply valid patch (temp config)`**: the running config that `GET /config` and `POST /config/apply` report ends with `mcp`, `files`, `diagrams` and `browse`, each with its values or defaults, and no longer has `eventsLog` (see the event log below). Secrets stay `[REDACTED]`, an insider's `mcpSeed` included.
 
@@ -77,6 +77,12 @@ The server's own writes to its config file (a new insider key at first sign-in, 
 - New credential: an insider's **MCP key**, `Authorization: Bearer <key>`, derived from the insider's `mcpSeed` with its own label (the MCP page that creates it arrives later in 3.17). It is accepted only on `drives`, `browse`, `fileContent`, `fileWrite`, `linkInfo`, `resolvePath`, `search`, `searchFacets` and `raw`, whose catalog `auth` now declares the `bearer` scheme (so OpenAPI, the SDK and jeeves see it); every other identity route answers it `403 SERVER_FORBIDDEN`, and it is never an admin.
 - A request with `Authorization: Bearer` is decided by that token alone: the session cookie and URL credentials are ignored, an invalid token is `401 SERVER_UNAUTHORIZED` (anonymous on `/status` and `/api/auth/status`), and there is no share-key fallback. `GET /api/auth/status` reports a valid MCP key's insider. Requests without a bearer header are decided as in 3.16.1, with one tightening for scoped callers: a `deny` rule now also holds for the path a request resolves to, so a doubled separator or a symbolic link or junction inside a root no longer reaches a denied file (allow rules reach what they reached before, unless a deny written for the same file under another root or through a link was overridden only by an explicit allow under the spelling requested). A proxy's `Authorization: Basic` is ignored as before; a client that sent some other bearer token beside its `k` or cookie, which 3.16.1 ignored, now gets 401 and should drop the header (Decision 59).
 - **The MCP fence** keeps every MCP key away from the server's config file, export cache and diagram cache, and from `mcp.scopes` (see the config table above), on top of the insider's scopes. Set `mcp.scopes` before handing out MCP keys if other administrative files live inside your roots: other services' config, `oauth.credentialDir` (refresh tokens) and the server's log folder are the usual candidates. Fence them with `deny`: a `deny` holds under every spelling of a path, while `allow` rules match the path as requested. Sessions, insider keys and machine keys are not fenced.
+
+### Sessions and the key menu
+
+- Session cookies now carry their issue time (`iat`). A cookie issued before `auth.sessionsValidFrom` or the insider's own `sessionsValidFrom` is refused (compared at second precision); a cookie from 3.16.1, which has no `iat`, counts as issued 30 days before it expires. Existing cookies keep working until revoked or expired.
+- New entry `revokeSessions` (`POST /api/revoke-sessions`, a browser session only, `Cache-Control: no-store`): `target: 'self'` ends the calling insider's sessions and rotates their MCP key; `target: 'all'` (insiders with no scopes, `confirmHost` = the host name of `publicUrl`) ends every insider's sessions and rotates every existing MCP key. The calling browser gets a fresh session cookie. It logs `insider_sessions_revoked` and one `mcp_key_rotated` per key (`email` names the insider when another insider rotated it). Share links, insider keys and machine keys are untouched.
+- The web UI's key button opens a menu: **Rotate share key** (today's rotation, now confirmed everywhere, the Runner and System status pages included) and **Revoke all sessions**, with **Just for me** / **All insiders** for insiders with no scopes.
 
 ### Auth status and event links
 

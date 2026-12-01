@@ -85,6 +85,15 @@ export const INSIDER_OR_BEARER = {
   insiderOnly: true,
 } as const satisfies AuthSpec;
 
+/**
+ * `sessionOnly` entries (an `insider` class): a browser session only; the
+ * service refuses every other identity (next-api.md, Access model changes).
+ */
+export const SESSION_ONLY = {
+  schemes: [SESSION_COOKIE],
+  insiderOnly: true,
+} as const satisfies AuthSpec;
+
 /** `machineSeed` entries: the raw machine seed in `X-API-Key`. */
 export const MACHINE_SEED = {
   schemes: [{ in: 'header', name: 'X-API-Key' }],

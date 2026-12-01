@@ -10,7 +10,7 @@ describe('headerMenuItems', () => {
     const items = headerMenuItems({
       ...base,
       isInsider: true,
-      onRotateKey: vi.fn(),
+      keyMenu: true,
       downloadMenuItem: menu,
       linkMenuItem: menu,
     });
@@ -29,6 +29,15 @@ describe('headerMenuItems', () => {
         [menu, true],
       ],
     );
+    // The key submenu is a nested dropdown too (Decision 36).
+    const dismiss = vi.fn();
+    const keyMenu = items[2].node as (d: () => void) => { props: unknown };
+    expect(keyMenu(dismiss).props).toEqual({
+      variant: 'menuItem',
+      keyAge: undefined,
+      onSelect: dismiss,
+    });
+    expect(items[2].hasNestedDropdown).toBe(true);
   });
 
   it('adds System status after Runner for an admin only (Decision 76)', () => {

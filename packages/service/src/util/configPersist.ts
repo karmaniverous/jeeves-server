@@ -79,6 +79,41 @@ export async function updateConfigFile(change: ConfigChange): Promise<void> {
   });
 }
 
+/** A config file's insider entries, by email as written. */
+export type InsiderEntries = Record<string, Record<string, unknown>>;
+
+/**
+ * The insider entries of a parsed config file, made (empty) when absent.
+ *
+ * @param raw - The parsed file; changed in place when it has none.
+ * @returns The entries object inside `raw`.
+ */
+export function insiderEntriesOf(raw: Record<string, unknown>): InsiderEntries {
+  raw.insiders ??= {};
+  return raw.insiders as InsiderEntries;
+}
+
+/**
+ * The key of an insider's entry, matched case-insensitively.
+ *
+ * @param insiders - The entries.
+ * @param email - The insider.
+ * @returns The key as written in the file.
+ * @throws When the file has no such insider.
+ */
+export function insiderEntryKey(
+  insiders: InsiderEntries,
+  email: string,
+): string {
+  const normalizedEmail = email.toLowerCase();
+  const matchingKey = Object.keys(insiders).find(
+    (k) => k.toLowerCase() === normalizedEmail,
+  );
+  if (!matchingKey)
+    throw new Error('Config file has no entry for that insider');
+  return matchingKey;
+}
+
 /**
  * Set fields of one insider's entry (matched case-insensitively), keeping
  * everything else, through {@link updateConfigFile}.
@@ -91,17 +126,9 @@ export function updateInsiderEntry(
   email: string,
   fields: Record<string, unknown>,
 ): Promise<void> {
-  const normalizedEmail = email.toLowerCase();
   return updateConfigFile((raw) => {
-    const insiders = (raw.insiders ?? {}) as Record<
-      string,
-      Record<string, unknown>
-    >;
-    const matchingKey = Object.keys(insiders).find(
-      (k) => k.toLowerCase() === normalizedEmail,
-    );
-    if (!matchingKey)
-      throw new Error('Config file has no entry for that insider');
+    const insiders = insiderEntriesOf(raw);
+    const matchingKey = insiderEntryKey(insiders, email);
     // In place: `insiders` is the object inside `raw`.
     insiders[matchingKey] = { ...insiders[matchingKey], ...fields };
   });

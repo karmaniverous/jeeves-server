@@ -4,6 +4,7 @@
  * @packageDocumentation
  */
 
+import { revokeSessionsTargetSchema } from '@karmaniverous/jeeves-server-core';
 import { z } from 'zod';
 
 import { appendEvent } from './eventQueue.js';
@@ -32,11 +33,16 @@ const operationEventSchema = z.discriminatedUnion('kind', [
     at: z.string(),
   }),
   z.strictObject({ kind: z.literal('mcp_key_created'), actor }),
-  z.strictObject({ kind: z.literal('mcp_key_rotated'), actor }),
+  z.strictObject({
+    kind: z.literal('mcp_key_rotated'),
+    actor,
+    /** Whose key, when another insider rotated it (`revokeSessions` all). */
+    email: z.string().min(1).optional(),
+  }),
   z.strictObject({
     kind: z.literal('insider_sessions_revoked'),
     actor,
-    target: z.enum(['self', 'all']),
+    target: revokeSessionsTargetSchema,
   }),
   z.strictObject({
     kind: z.literal('download_link_issued'),

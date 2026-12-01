@@ -113,6 +113,8 @@ export const ROUTE_ACCESS: Readonly<Record<ServerEntryName, RouteAccessValue>> =
     listEvents: 'admin',
     eventLink: 'admin',
     systemStatus: 'admin',
+    // `target: 'all'` is also the admin rule, checked by the handler.
+    revokeSessions: { class: 'insider', sessionOnly: true },
     oauthStart: UNSCOPED_KEYS_ONLY,
     oauthStatus: UNSCOPED_KEYS_ONLY,
     oauthToken: UNSCOPED_KEYS_ONLY,

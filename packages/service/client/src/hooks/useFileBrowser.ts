@@ -117,20 +117,11 @@ export function useFileBrowser() {
     isInsider: authInsider,
     searchEnabled,
     keyCreatedAt,
-    rotateKey,
   } = useAuthStatus();
   const breadcrumbs: BreadcrumbItem[] =
     directory?.breadcrumbs ?? file?.breadcrumbs ?? [];
   const isInsider = directory?.isInsider ?? file?.isInsider ?? authInsider;
   const keyAge = keyCreatedAt ? formatRelativeTime(keyCreatedAt) : null;
-
-  // Key rotation dialog
-  const [rotateKeyDialogOpen, setRotateKeyDialogOpen] = useState(false);
-  const handleRotateKey = () => setRotateKeyDialogOpen(true);
-  const confirmRotateKey = async () => {
-    setRotateKeyDialogOpen(false);
-    await rotateKey();
-  };
 
   // Layout
   const { topBarRef, mainRef, topBarHeight } = useTopBar(
@@ -162,10 +153,6 @@ export function useFileBrowser() {
     isInsider,
     searchEnabled,
     keyAge,
-    rotateKeyDialogOpen,
-    setRotateKeyDialogOpen,
-    handleRotateKey,
-    confirmRotateKey,
     topBarRef,
     mainRef,
     topBarHeight,

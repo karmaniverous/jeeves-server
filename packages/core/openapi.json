@@ -4124,6 +4124,85 @@
           }
         }
       }
+    },
+    "/api/revoke-sessions": {
+      "post": {
+        "operationId": "revokeSessions",
+        "description": "End every browser session of the calling insider and rotate their MCP key, keeping the calling browser signed in with a fresh session cookie. Target all (insiders with no scopes configured, confirmed with the host name of the instance) ends every insider session and rotates every existing MCP key. Share links and machine keys are untouched. Browser sessions only.",
+        "security": [
+          {
+            "cookie_jeeves_session": []
+          }
+        ],
+        "x-jeeves-insider-only": true,
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "target": {
+                    "type": "string",
+                    "enum": [
+                      "self",
+                      "all"
+                    ],
+                    "description": "self: the calling insider's sessions and MCP key; all: every insider's sessions and every existing MCP key (unscoped insiders only)."
+                  },
+                  "confirmHost": {
+                    "description": "Required for target all: the host name of the public URL of this instance, typed by the user as confirmation.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "target"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "target": {
+                      "type": "string",
+                      "enum": [
+                        "self",
+                        "all"
+                      ],
+                      "description": "self: the calling insider's sessions and MCP key; all: every insider's sessions and every existing MCP key (unscoped insiders only)."
+                    },
+                    "revokedAt": {
+                      "type": "string",
+                      "description": "The cut-off written (ISO time): sessions issued before it are refused."
+                    }
+                  },
+                  "required": [
+                    "target",
+                    "revokedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

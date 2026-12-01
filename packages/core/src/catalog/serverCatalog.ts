@@ -24,6 +24,7 @@ import { EVENT_ENTRIES } from './eventEntries.js';
 import { OAUTH_ENTRIES } from './oauthEntries.js';
 import { INSIDER_ONLY } from './route.js';
 import { RUNNER_ENTRIES } from './runnerEntries.js';
+import { SESSION_ENTRIES } from './sessionEntries.js';
 import { SHARING_ENTRIES } from './sharingEntries.js';
 import { serverHealthSchema } from './statusSchemas.js';
 import { SYSTEM_ENTRIES } from './systemEntries.js';
@@ -42,6 +43,7 @@ export const SERVER_CATALOG = defineCatalog([
   ...OAUTH_ENTRIES,
   ...RUNNER_ENTRIES,
   ...SYSTEM_ENTRIES,
+  ...SESSION_ENTRIES,
 ]);
 
 /** The server endpoint catalog's type. */

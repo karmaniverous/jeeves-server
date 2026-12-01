@@ -61,6 +61,11 @@ export {
   type ServerResponse,
 } from './serverCatalog.js';
 export {
+  revokeSessionsBodySchema,
+  revokeSessionsResponseSchema,
+  revokeSessionsTargetSchema,
+} from './sessionEntries.js';
+export {
   linkResponseSchema,
   resolvePathResponseSchema,
   rotateKeyResponseSchema,

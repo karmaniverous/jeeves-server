@@ -37,7 +37,8 @@ Depends on which auth modes are active:
 - Export files as PDF, DOCX, ZIP, or tar
 - Copy insider links (for other insiders)
 - Generate outsider links (for external sharing)
-- Rotate their key (invalidating all their outsider links)
+- Rotate their share key (invalidating all their outsider links)
+- Revoke all their sessions (signing out every other browser and rotating their MCP key)
 
 ### Scoped insiders
 
@@ -194,15 +195,24 @@ Add `download=1` beside the share parameters (`/api/raw/<path>?download=1&k=…`
 - **Timed** links expire at the specified time — after that, the key is cryptographically invalid
 - Expiry is embedded in the key derivation itself, not stored server-side — there's nothing to clean up
 
-### Key rotation
+### Key rotation and session revocation
 
-The 🔑 button in the header rotates the insider's key seed. This:
+The 🔑 button in the header opens the key menu, with two items, each confirmed in a dialog.
 
-- **Invalidates all outsider links** that insider has ever generated
+**Rotate share key** rotates the insider's key seed (`POST /api/rotate-key`). This:
+
+- **Invalidates all outsider links** that insider has ever generated (MCP download links included)
 - **Generates a new insider key** for the insider
+- Leaves the insider's sessions and MCP key alone
 - Is **irreversible** — old links cannot be restored
 
 Use rotation when you need to revoke all shared links at once (e.g., a contractor's access ended, a link was shared too broadly).
+
+**Revoke all sessions** (`POST /api/revoke-sessions`) ends every browser session of the insider, on every device, and rotates their MCP key if they have one, so connected MCP clients stop working until they get the new key. The browser that clicked stays signed in with a fresh session. Share links and machine keys are untouched: if links may have leaked too (a stolen session can create them), rotate the share key as well. Use it when a device or session may be in someone else's hands.
+
+Insiders with no scopes also choose **Just for me** (the default) or **All insiders**: every insider's sessions end and every existing MCP key is rotated (none is created), so everyone signs in again and each insider collects a new MCP key; share links and machine keys (the plugin's included) still work. All insiders asks you to type the host name of the server's `publicUrl` to confirm. The server enforces both rules: only a browser session may revoke, and only an insider with no scopes may revoke for all.
+
+Sessions are stateless signed cookies, so revocation works by a cut-off time: from 3.17 each session cookie records when it was issued, and one issued before the insider's `sessionsValidFrom` or the server-wide `auth.sessionsValidFrom` is refused. A cookie from before 3.17 counts as issued 30 days before it expires. Revoking writes the cut-off (and the new MCP seeds) to the config file in one locked write and reloads the running config at once; if the write fails, the request answers 500 (409 while another config write holds the lock), sets no cookie and logs nothing; the file is unchanged, unless only the reload of the running config failed, in which case the revocation takes effect at the next restart. The events `insider_sessions_revoked` (with `target`) and `mcp_key_rotated` (one per key; `email` names the insider when another insider rotated it) go to the event log. The insider can't undo a revocation, but an operator can remove the cut-off from the config file. `auth.sessionSecret` is never changed by the UI.
 
 ---
 
@@ -268,6 +278,7 @@ The server renders different UI based on access mode:
 | PDF/DOCX export          | ✅           | ✅                 |
 | Share link generation    | ✅           | ❌                 |
 | Key rotation             | ✅           | ❌                 |
+| Session revocation       | ✅           | ❌                 |
 | Download dropdown        | Full options | File download only |
 
 ---

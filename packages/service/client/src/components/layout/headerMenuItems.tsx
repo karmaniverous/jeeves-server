@@ -1,17 +1,11 @@
 /**
  * The header controls the account menu shows once the header is too narrow for them, in left-to-right header order, each with the breakpoint below which it moves into the menu.
  */
-import {
-  Activity,
-  BookOpen,
-  HeartPulse,
-  KeyRound,
-  Moon,
-  Sun,
-} from 'lucide-react';
+import { Activity, BookOpen, HeartPulse, Moon, Sun } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import type { CollapsedItem } from '@/components/AccountMenu';
+import { KeyMenu } from '@/components/KeyMenu';
 import { GITHUB_URL, GitHubLogo } from '@/components/layout/GitHubLogo';
 
 const menuItemClass =
@@ -25,8 +19,8 @@ interface HeaderMenuOptions {
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
   keyAge?: string | null;
-  /** Set when key management is shown (an insider with a rotate handler). */
-  onRotateKey?: () => void;
+  /** Show the key submenu (an insider, not editing; Decision 36). */
+  keyMenu?: boolean;
   downloadMenuItem?: (onDismiss: () => void) => React.ReactNode;
   linkMenuItem?: (onDismiss: () => void) => React.ReactNode;
 }
@@ -43,7 +37,7 @@ export function headerMenuItems({
   theme,
   onToggleTheme,
   keyAge,
-  onRotateKey,
+  keyMenu = false,
   downloadMenuItem,
   linkMenuItem,
 }: HeaderMenuOptions): CollapsedItem[] {
@@ -68,15 +62,13 @@ export function headerMenuItems({
   }
 
   // Key management — hidden below sm (640px)
-  if (onRotateKey) {
+  if (keyMenu) {
     collapsedItems.push({
       breakpoint: 'sm',
-      node: (
-        <button onClick={onRotateKey} className={menuItemClass}>
-          <KeyRound className="h-4 w-4 shrink-0" />
-          Rotate key{keyAge ? ` (${keyAge})` : ''}
-        </button>
+      node: (onDismiss) => (
+        <KeyMenu variant="menuItem" keyAge={keyAge} onSelect={onDismiss} />
       ),
+      hasNestedDropdown: true,
     });
   }
 
