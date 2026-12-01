@@ -139,6 +139,17 @@ Insiders can edit Markdown and text files directly in the browser:
 
 Undo/redo buttons appear in the tab bar after edits are saved.
 
+### Managing Files and Folders
+
+Insiders can create, rename, copy, move and delete files and folders within their access scopes:
+
+- **New file** and **New folder** sit above a folder's listing. A name that is already taken is refused; nothing is ever overwritten.
+- Each row of a listing has a **⋮** menu, and a file's page has buttons, for **Rename**, **Copy**, **Move** and **Delete**.
+- **Copy** and **Move** open a folder picker that shows only the folders you may reach. If the name is taken in the destination, the dialog offers a free one, such as "report (copy).md".
+- Every operation first shows what it will do: how many items and how much data, that share links to the old path stop working, and that search re-indexes what moved. Nothing happens until you confirm.
+
+> ⚠️ A delete may not be recoverable: there is no way to restore deleted items from the server yet.
+
 ### Key Rotation
 
 Your access key is used to generate [share links](#sharing). If you need to invalidate all your existing share links (e.g., if a link was shared with the wrong person), you can **rotate your key** from the account menu.
