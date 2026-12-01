@@ -93,7 +93,7 @@ export async function listingBatch(
   ttlSeconds: number,
 ): Promise<ListingBatch> {
   const view = listingView(query, dir);
-  const order = view.order === 'desc' ? 'desc' : 'asc';
+  const { order } = view;
   const extensions = [
     ...new Set(
       visible

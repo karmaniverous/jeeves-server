@@ -1,5 +1,5 @@
 /**
- * Which entries of a folder a caller may see in a listing: a folder when its scopes let them navigate it, a file when they may read it. Listed entries are checked on every path they resolve to (`auth/resolvedScope.ts`, real paths); a subfolder's children are counted for `itemCount` by the same rule on their spelled paths only, so a count never costs a real-path lookup per child. Hidden entries (out of scope or behind the MCP fence, Decision 71) are never shown or counted; a link inside a subfolder that resolves to a denied path may still be counted (a count, never its name). Reads the file system only for listed entries, and only when scopes apply.
+ * Which entries of a folder a caller may see in a listing: a folder when its scopes let them navigate it, a file when they may read it. Listed entries are checked on every path they resolve to (`auth/resolvedScope.ts`, real paths); a subfolder's children are counted for `itemCount` by the same rule on their spelled paths, and a child that is a link (symbolic link or junction) also on the path it resolves to, so a count costs a real-path lookup per link, not per child. Hidden entries (out of scope or behind the MCP fence, Decision 71) are never shown or counted. Reads the file system only for listed entries and links, and only when scopes apply.
  *
  * @packageDocumentation
  */
@@ -42,8 +42,9 @@ export function entryVisibility(
 }
 
 /**
- * The counting rule of a caller's scopes: {@link entryVisibility} on the
- * spelled path only (no real-path lookups), for a subfolder's `itemCount`.
+ * The counting rule of a caller's scopes, for a subfolder's `itemCount`:
+ * {@link entryVisibility} for a link, the spelled-path rule (no real-path
+ * lookup) for anything else.
  *
  * @param scopes - The caller's scope list (empty: unrestricted).
  * @param roots - The roots.
@@ -53,8 +54,10 @@ export function countVisibility(
   scopes: ScopeList,
   roots: RootEntry[],
 ): EntryVisibility | null {
-  if (scopes.length === 0) return null;
+  const resolved = entryVisibility(scopes, roots);
+  if (resolved === null) return null;
   return (dir, entry) => {
+    if (entry.isSymbolicLink()) return resolved(dir, entry);
     const urlPath = fsPathToUrl(path.join(dir, entry.name), roots);
     return entry.isDirectory()
       ? canNavigatePath(urlPath, scopes)

@@ -126,6 +126,30 @@ describe('counting a subfolder costs no real-path lookup per child', () => {
   });
 });
 
+describe('a link to a fenced path is not counted', () => {
+  it("leaves a junction to the diagram cache out of its folder's itemCount", async () => {
+    const { parent } = split(mcp.diagramCacheUrl);
+    const host = path.join(mcp.wire.dir, 'link-host');
+    fs.mkdirSync(host, { recursive: true });
+    fs.writeFileSync(path.join(host, 'plain.md'), '# plain');
+    fs.symlinkSync(
+      path.join(mcp.wire.dir, 'diagram-cache'),
+      path.join(host, 'cache-link'),
+      'junction',
+    );
+    try {
+      const url = `/api/path${parent}?name=link-host`;
+      const viaKey = await list(url, ADMIN_MCP);
+      const viaSession = await list(url, session(WIRE_EMAILS.admin));
+      expect(countOf(viaSession, 'link-host')).toBe(2);
+      expect(countOf(viaKey, 'link-host')).toBe(1);
+    } finally {
+      fs.unlinkSync(path.join(host, 'cache-link'));
+      fs.rmSync(host, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('a scoped session counts only what its scopes show', () => {
   it('total counts only the entries in scope', async () => {
     const body = await list(
