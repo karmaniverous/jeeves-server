@@ -34,7 +34,7 @@ const folders = new Map<string, CachedFolder>();
  * The cache key of a folder: its resolved path, lower-cased on Windows
  * (where two spellings name one folder).
  */
-const folderKey = (dir: string): string => {
+export const folderKey = (dir: string): string => {
   const resolved = path.resolve(dir);
   return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
 };

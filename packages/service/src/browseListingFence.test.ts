@@ -2,9 +2,13 @@
  * Hidden entries are never listed or counted (T12, Decisions 40 and 71) through the real app: an unscoped insider's MCP key doesn't see the `mcp.scopes` folder or the config file in a listing, its `total`, or a subfolder's `itemCount`, with or without listing parameters, while the same insider's session still sees and counts them; a scoped session counts only what its scopes show.
  */
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { createSessionCookie } from './auth/session.js';
+import { getConfig } from './config/index.js';
 import { WIRE_EMAILS, WIRE_SESSION_SECRET } from './test/wire/wireFixture.js';
 import {
   jsonBody,
@@ -98,6 +102,28 @@ describe('an MCP key never sees or counts fenced entries', () => {
       expect(viaSession).toBeGreaterThan(viaKey ?? Infinity);
     },
   );
+});
+
+describe('counting a subfolder costs no real-path lookup per child', () => {
+  it('the same lookups however many children the subfolder holds', async () => {
+    const { parent } = split(mcp.configDirUrl);
+    const dir = path.dirname(getConfig().configPath);
+    const lookups = vi.spyOn(fs.realpathSync, 'native');
+    const added = Array.from({ length: 20 }, (_, i) =>
+      path.join(dir, `extra-${String(i)}.txt`),
+    );
+    try {
+      await list(`/api/path${parent}`, ADMIN_MCP);
+      const before = lookups.mock.calls.length;
+      for (const file of added) fs.writeFileSync(file, 'x');
+      lookups.mockClear();
+      await list(`/api/path${parent}`, ADMIN_MCP);
+      expect(lookups.mock.calls.length).toBe(before);
+    } finally {
+      for (const file of added) fs.rmSync(file, { force: true });
+      lookups.mockRestore();
+    }
+  });
 });
 
 describe('a scoped session counts only what its scopes show', () => {

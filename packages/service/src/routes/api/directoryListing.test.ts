@@ -288,6 +288,18 @@ describe('browse refuses bad listing parameters', () => {
     ]);
   });
 
+  it('400 for a cursor made for another folder', async () => {
+    const { body } = await list('limit=1');
+    const res = await app.inject({
+      method: 'GET',
+      url: `/api/path/r/b-dir?k=${key}&limit=1&cursor=${body.nextCursor ?? ''}`,
+    });
+    expect([res.statusCode, res.json<Listing>().code]).toEqual([
+      400,
+      'SERVER_INVALID_REQUEST',
+    ]);
+  });
+
   it('accepts a cursor under the same view however the type filter is spelt', async () => {
     const { body } = await list('type=md&limit=1');
     const res = await list(`type=.MD&limit=1&cursor=${body.nextCursor ?? ''}`);

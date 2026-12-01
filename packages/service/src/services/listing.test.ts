@@ -76,11 +76,11 @@ describe('listingView and the cursor', () => {
     ['FOLDERS', 'folders'],
     ['', ''],
   ])('type %j normalises to %j', (type, expected) => {
-    expect(listingView({ type }).type).toBe(expected);
+    expect(listingView({ type }, 'd').type).toBe(expected);
   });
 
   it('defaults to name, ascending, unfiltered', () => {
-    expect(listingView({})).toEqual({
+    expect(listingView({}, 'd')).toMatchObject({
       sort: 'name',
       order: 'asc',
       name: '',
@@ -89,7 +89,7 @@ describe('listingView and the cursor', () => {
   });
 
   it('round-trips a row under the same view', () => {
-    const view = listingView({ sort: 'size', order: 'desc' });
+    const view = listingView({ sort: 'size', order: 'desc' }, 'd');
     const cursor = encodeCursor(row('a.md', 12), view);
     expect(decodeCursor(cursor, view)).toEqual(row('a.md', 12));
   });

@@ -1,9 +1,10 @@
 /**
- * The opaque `browse` cursor (Decision 40): the last row of a batch (folder flag, sort key, name) plus the sort, order and filters it was made under, as base64url JSON. A cursor that doesn't parse, or was made under another sort or filter, is 400 `SERVER_INVALID_REQUEST`. Pure.
+ * The opaque `browse` cursor (Decision 40): the last row of a batch (folder flag, sort key, name) plus the folder, sort, order and filters it was made under, as base64url JSON. A cursor that doesn't parse, or was made for another folder or under another sort or filter, is 400 `SERVER_INVALID_REQUEST`. Pure.
  *
  * @packageDocumentation
  */
 
+import type { BrowseListingQuery } from '@karmaniverous/jeeves-server-core/catalog';
 import { z } from 'zod';
 
 import { InvalidRequest } from '../api/errors.js';
@@ -11,7 +12,7 @@ import type { ListingRow } from './listingOrder.js';
 
 /** A decoded cursor. */
 const cursorSchema = z.object({
-  /** The sort, order and filters it was made under ({@link listingFingerprint}). */
+  /** The folder, sort, order and filters it was made under ({@link listingFingerprint}). */
   q: z.string(),
   /** Whether the row is a folder. */
   d: z.boolean(),
@@ -21,22 +22,25 @@ const cursorSchema = z.object({
   n: z.string(),
 });
 
-/** What a cursor is bound to: the listing's sort, order and filters. */
-export interface ListingView {
-  sort: string;
-  order: string;
-  name: string;
-  type: string;
-}
+/**
+ * What a cursor is bound to: the listing's sort, order and filters
+ * (normalised, from `browse`'s query schema) and a token naming the folder.
+ */
+export type ListingView = Required<
+  Pick<BrowseListingQuery, 'sort' | 'order' | 'name' | 'type'>
+> & {
+  /** A digest of the folder's path (never the path itself). */
+  folder: string;
+};
 
 /**
- * One string naming a listing's sort, order and filters.
+ * One string naming a listing's folder, sort, order and filters.
  *
- * @param view - The sort, order and filters (normalised).
+ * @param view - The view (normalised).
  * @returns The fingerprint.
  */
 const listingFingerprint = (view: ListingView): string =>
-  JSON.stringify([view.sort, view.order, view.name, view.type]);
+  JSON.stringify([view.folder, view.sort, view.order, view.name, view.type]);
 
 /**
  * Encode the cursor after `row` in a listing.
@@ -74,7 +78,7 @@ export function decodeCursor(cursor: string, view: ListingView): ListingRow {
   }
   if (parsed.q !== listingFingerprint(view))
     throw new InvalidRequest(
-      'The cursor was made for a different sort, order or filter',
+      'The cursor was made for a different folder, sort, order or filter',
     );
   return { isDir: parsed.d, key: parsed.k, name: parsed.n };
 }

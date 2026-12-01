@@ -4,6 +4,7 @@
  * @packageDocumentation
  */
 
+import { createHash } from 'node:crypto';
 import type fs from 'node:fs';
 import path from 'node:path';
 
@@ -14,7 +15,7 @@ import {
   encodeCursor,
   type ListingView,
 } from './listingCursor.js';
-import { folderDetails } from './listingDetails.js';
+import { folderDetails, folderKey } from './listingDetails.js';
 import { compareRows, type ListingRow, startAfter } from './listingOrder.js';
 
 /** A batch of a listing. */
@@ -34,12 +35,24 @@ const extOf = (entry: fs.Dirent): string =>
   path.extname(entry.name).toLowerCase();
 
 /**
- * The listing's sort, order and filters, normalised (a type filter naming
- * an extension gains its dot and is lower-cased; an empty filter is none).
+ * The listing's folder, sort, order and filters, normalised (a type filter
+ * naming an extension gains its dot and is lower-cased; an empty filter is
+ * none; the folder is a digest of its path).
+ *
+ * @param query - The listing parameters.
+ * @param dir - The folder's file system path.
+ * @returns The view.
  */
-export function listingView(query: BrowseListingQuery): ListingView {
+export function listingView(
+  query: BrowseListingQuery,
+  dir: string,
+): ListingView {
   const type = (query.type ?? '').trim().toLowerCase();
   return {
+    folder: createHash('sha256')
+      .update(folderKey(dir))
+      .digest('base64url')
+      .slice(0, 16),
     sort: query.sort ?? 'name',
     order: query.order ?? 'asc',
     name: (query.name ?? '').toLowerCase(),
@@ -79,7 +92,7 @@ export async function listingBatch(
   query: BrowseListingQuery,
   ttlSeconds: number,
 ): Promise<ListingBatch> {
-  const view = listingView(query);
+  const view = listingView(query, dir);
   const order = view.order === 'desc' ? 'desc' : 'asc';
   const extensions = [
     ...new Set(

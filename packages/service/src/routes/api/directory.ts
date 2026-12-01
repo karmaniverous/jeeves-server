@@ -20,6 +20,7 @@ import {
 } from '../../services/deepShareStack.js';
 import { listingBatch } from '../../services/listingBatch.js';
 import {
+  countVisibility,
   type EntryVisibility,
   entryVisibility,
 } from '../../services/listingVisibility.js';
@@ -47,8 +48,8 @@ export interface DirectoryEntryInfo {
 
 /** How {@link mapDirectoryEntry} describes an entry. */
 export interface MapEntryOptions {
-  /** The caller's visibility rule: a folder counts only visible children. */
-  visible?: EntryVisibility | null;
+  /** The caller's counting rule: a folder counts only visible children. */
+  countable?: EntryVisibility | null;
   /** Add the full modification time (`modifiedAt`). */
   modifiedAt?: boolean;
 }
@@ -56,12 +57,12 @@ export interface MapEntryOptions {
 /** The number of children of a folder the caller may see, or null. */
 async function countChildren(
   dir: string,
-  visible: EntryVisibility | null | undefined,
+  countable: EntryVisibility | null | undefined,
 ): Promise<number | null> {
   try {
-    if (!visible) return (await fsp.readdir(dir)).length;
+    if (!countable) return (await fsp.readdir(dir)).length;
     const children = await fsp.readdir(dir, { withFileTypes: true });
-    return children.filter((child) => visible(dir, child)).length;
+    return children.filter((child) => countable(dir, child)).length;
   } catch {
     return null; /* permission denied, etc. */
   }
@@ -89,7 +90,7 @@ export async function mapDirectoryEntry(
     modifiedAt = entryStats.mtime.toISOString();
     mtime = modifiedAt.split('T')[0];
     if (entry.isDirectory())
-      itemCount = await countChildren(entryPath, options.visible);
+      itemCount = await countChildren(entryPath, options.countable);
     else size = entryStats.size;
   } catch {
     /* ignore */
@@ -155,7 +156,9 @@ export const directoryHandlers: HandlersFor<'browse'> = {
       throw new Unauthorized('Unauthorized');
     }
 
-    const visible = entryVisibility(request.scopes ?? [], roots);
+    const scopes = request.scopes ?? [];
+    const visible = entryVisibility(scopes, roots);
+    const countable = countVisibility(scopes, roots);
     const allEntries = await fsp.readdir(resolved, { withFileTypes: true });
     const entries = visible
       ? allEntries.filter((entry) => visible(resolved, entry))
@@ -181,7 +184,7 @@ export const directoryHandlers: HandlersFor<'browse'> = {
     const mapped = await Promise.all(
       shown.map((entry) =>
         mapDirectoryEntry(entry, resolved, {
-          visible,
+          countable,
           modifiedAt: batch !== null,
         }),
       ),
