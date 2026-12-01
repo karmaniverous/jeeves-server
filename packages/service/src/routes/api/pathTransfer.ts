@@ -1,0 +1,60 @@
+/**
+ * What a copy and a move share (next-file-operations.md): the target in the destination folder, never inside the source; then, under the one tree lock on both paths, the source tree, the destination folder, nothing at the target, every entry in scope at both paths and every link checked. Reads the file system.
+ *
+ * @packageDocumentation
+ */
+
+import path from 'node:path';
+
+import { refuseIntoItself } from '../../services/pathGuards.js';
+import type { Tree, TreeEntry } from '../../services/pathTree.js';
+import type { LinkTarget } from '../../services/treeCopy.js';
+import {
+  type OperationContext,
+  type OperationPath,
+  requireAbsent,
+  requireParentFolder,
+  sourceTree,
+  targetIn,
+} from './pathOperationContext.js';
+import { linkTargets, requireTreeInScope } from './pathTreeChecks.js';
+
+/**
+ * The target of a copy or move.
+ *
+ * @param ctx - The context.
+ * @param source - The source.
+ * @param body - The destination folder and the optional new name.
+ * @returns The target.
+ */
+export function transferTarget(
+  ctx: OperationContext,
+  source: OperationPath,
+  body: { destination: string; name?: string },
+): OperationPath {
+  const name = body.name ?? path.basename(source.fsPath);
+  const target = targetIn(ctx, body.destination, name);
+  refuseIntoItself(source.fsPath, target.fsPath);
+  return target;
+}
+
+/**
+ * Check a copy or move under its lock, before anything changes.
+ *
+ * @param ctx - The context.
+ * @param source - The source.
+ * @param target - The target.
+ * @returns The source tree and how to recreate its links.
+ */
+export async function checkTransfer(
+  ctx: OperationContext,
+  source: OperationPath,
+  target: OperationPath,
+): Promise<{ tree: Tree; links: (entry: TreeEntry) => LinkTarget }> {
+  const tree = await sourceTree(source);
+  await requireParentFolder(target);
+  await requireAbsent(target);
+  requireTreeInScope(ctx, tree, source, target);
+  const links = await linkTargets(ctx, tree, source, target);
+  return { tree, links };
+}

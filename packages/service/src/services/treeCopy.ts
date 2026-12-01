@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 
+import { NotConfigured } from '../api/errors.js';
 import type { Tree, TreeEntry } from './pathTree.js';
 import { scanTree } from './pathTree.js';
 import { deleteTree } from './treeDelete.js';
@@ -51,7 +52,14 @@ async function copyEntry(
   if (entry.kind === 'file')
     return fsp.copyFile(entry.fsPath, to, fs.constants.COPYFILE_EXCL);
   const { target, type } = linkTarget(entry);
-  return fsp.symlink(target, to, type);
+  return fsp.symlink(target, to, type).catch((error: unknown) => {
+    // Windows makes file links only with Developer Mode or the privilege.
+    if ((error as NodeJS.ErrnoException).code === 'EPERM')
+      throw new NotConfigured(
+        'This server cannot create file links (on Windows: Developer Mode or the symbolic link privilege), so a tree holding one cannot be copied',
+      );
+    throw error;
+  });
 }
 
 /**

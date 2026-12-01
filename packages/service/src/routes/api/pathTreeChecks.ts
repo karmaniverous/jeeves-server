@@ -8,7 +8,10 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 
 import { capArg, OutOfScope } from '../../api/errors.js';
-import { canAccessResolved } from '../../auth/resolvedScope.js';
+import {
+  canAccessResolved,
+  realPathOfNearest,
+} from '../../auth/resolvedScope.js';
 import { underARoot } from '../../services/pathGuards.js';
 import type { Tree, TreeEntry } from '../../services/pathTree.js';
 import type { LinkTarget } from '../../services/treeCopy.js';
@@ -124,4 +127,37 @@ export async function linkTargets(
     if (!found) throw new Error('Link not checked');
     return found;
   };
+}
+
+/**
+ * Check the relative links of a tree that moves or is renamed in one step:
+ * they keep their text, so each must still lead inside the moved tree, or
+ * inside the roots and the caller's scopes, from its new place.
+ *
+ * @param ctx - The context.
+ * @param tree - The source tree.
+ * @param source - The source.
+ * @param target - The new path.
+ * @throws `SERVER_OUT_OF_SCOPE` (403) naming the first link that would
+ *   lead elsewhere.
+ */
+export async function requireLinksFrom(
+  ctx: OperationContext,
+  tree: Tree,
+  source: OperationPath,
+  target: OperationPath,
+): Promise<void> {
+  for (const entry of tree.entries.filter((e) => e.kind === 'link')) {
+    const text = await fsp.readlink(entry.fsPath);
+    if (path.isAbsolute(text)) continue;
+    const moved = path.join(target.fsPath, entry.relative);
+    const leads = path.resolve(path.dirname(moved), text);
+    if (keyWithin(pathKey(leads), pathKey(target.fsPath))) continue;
+    const real = realPathOfNearest(leads);
+    if (
+      !underARoot(real, ctx.roots) ||
+      !inScope(ctx, fsPathToUrl(real, ctx.roots))
+    )
+      throw new OutOfScope(capArg(`(link ${entryUrl(source.url, entry)})`));
+  }
 }

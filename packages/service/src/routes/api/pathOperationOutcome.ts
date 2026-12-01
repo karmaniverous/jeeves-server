@@ -15,12 +15,16 @@ import { entryUrl } from './pathTreeChecks.js';
 const LISTED = 10;
 
 /**
- * Drop the listing caches of the folders an operation changed.
+ * Drop the listing caches of the folders an operation changed: each path
+ * and its folder, and every folder of a tree that moved or went.
  *
  * @param paths - Each path it created, removed or changed.
+ * @param tree - The source tree, when it moved or went.
  */
-export function changed(...paths: OperationPath[]): void {
+export function changed(paths: OperationPath[], tree?: Tree): void {
   for (const p of paths) invalidateListing(p.fsPath);
+  for (const entry of tree?.entries ?? [])
+    if (entry.kind === 'folder') invalidateListing(entry.fsPath);
 }
 
 /**
@@ -48,6 +52,19 @@ export const leftUrls = (top: OperationPath, left: TreeEntry[]): string[] =>
   left.map((entry) => entryUrl(top.url, entry));
 
 /**
+ * Up to ten browse paths, then how many more.
+ *
+ * @param urls - The paths.
+ * @returns E.g. `/j/a, /j/b and 3 more`.
+ */
+export function namedPaths(urls: string[]): string {
+  const named = urls.slice(0, LISTED).map(capArg).join(', ');
+  return urls.length > LISTED
+    ? `${named} and ${String(urls.length - LISTED)} more`
+    : named;
+}
+
+/**
  * The message of an operation that stopped part-way.
  *
  * @param done - What was done, as a sentence.
@@ -55,8 +72,5 @@ export const leftUrls = (top: OperationPath, left: TreeEntry[]): string[] =>
  * @returns The message, naming up to ten paths.
  */
 export function incompleteMessage(done: string, left: string[]): string {
-  const named = left.slice(0, LISTED).map(capArg).join(', ');
-  const more =
-    left.length > LISTED ? ` and ${String(left.length - LISTED)} more` : '';
-  return `${done} ${String(left.length)} ${left.length === 1 ? 'entry is' : 'entries are'} left: ${named}${more}.`;
+  return `${done} ${String(left.length)} ${left.length === 1 ? 'entry is' : 'entries are'} left: ${namedPaths(left)}.`;
 }

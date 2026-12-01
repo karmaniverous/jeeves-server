@@ -100,7 +100,12 @@ describe('pathDelete', () => {
         userConfirmed: true,
       },
     ]);
-    expect(h.harnessMocks.invalidated).toEqual([path.join(h.content, 'r')]);
+    // The folder, and every folder of the tree that went.
+    expect(h.harnessMocks.invalidated).toEqual([
+      path.join(h.content, 'r'),
+      path.join(h.content, 'r'),
+      path.join(h.content, 'r', 'sub'),
+    ]);
   });
 
   it('removes a file', async () => {
@@ -136,7 +141,7 @@ describe('pathDelete', () => {
     const left = [url('r'), url('r/a.md'), url('r/sub')];
     expect([res.status, res.body.code]).toEqual([500, 'SERVER_INCOMPLETE']);
     expect(res.body.message).toBe(
-      `Deleted 1 of 4 entries of ${url('r')}. 3 entries are left: ${left.join(', ')}.`,
+      `Deleted 1 of 4 entries of ${url('r')}: ${url('r/sub/b.md')}. 3 entries are left: ${left.join(', ')}.`,
     );
     expect(h.exists('r/a.md')).toBe(true);
     expect(h.exists('r/sub/b.md')).toBe(false);

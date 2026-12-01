@@ -104,7 +104,13 @@ Query server running configuration. Optional JSONPath filter.
 | --- | --- | --- | --- |
 | `path` | query | `string` (optional) | JSONPath expression (optional) |
 
-**Response:** `object` (JSON).
+**Response** (JSON), one of:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `result` | `unknown[]` |  |
+| `count` | `number` |  |
+
 
 ### configApply
 
@@ -292,7 +298,25 @@ Get file or directory metadata. For files: size, mtime, content type, rendered H
 
 Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see [Share credentials](#share-credentials).
 
-**Response:** `object` (JSON).
+**Response** (JSON), one of:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `type` | `"file"` |  |
+| `path` | `string` |  |
+| `ext` | `string` |  |
+| `size` | `number` |  |
+| `mtime` | `string` |  |
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `path` | `string` |  |
+| `entries` | `object[]` |  |
+| `breadcrumbs` | `object[]` |  |
+| `isInsider` | `boolean` |  |
+| `nextCursor` | `string` (optional) | Pass as cursor to get the next batch; absent at the end. |
+| `total` | `number` (optional) | Entries matching the filters, across every batch. |
+| `extensions` | `string[]` (optional) | Extensions present among the files of the folder (sorted). |
 
 ### fileContent
 
@@ -634,7 +658,20 @@ Delete a file, or a folder and everything in it. Destructive and may not be reco
 | `userConfirmed` | body | `boolean` (optional) | true only after the user agreed to this exact operation: ask the user first. Without it nothing changes and the call fails with 428 SERVER_CONFIRMATION_REQUIRED, whose message says what would happen. |
 | `dryRun` | body | `boolean` (optional) | true: change nothing and answer the preview (paths, entries, bytes, crossDrive). Wins over userConfirmed. |
 
-**Response:** `object` (JSON).
+**Response** (JSON), one of:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `deleted` | `number` |  |
+| `paths` | `string[]` |  |
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `dryRun` | `true` |  |
+| `paths` | `string[]` |  |
+| `entries` | `number` |  |
+| `bytes` | `number` |  |
+| `crossDrive` | `boolean` |  |
 
 ### pathCopy
 
@@ -653,7 +690,21 @@ Copy a file or folder into a destination folder, keeping its name or taking a ne
 | `name` | body | `string` (optional) | Name in the destination folder; default: the source name. |
 | `dryRun` | body | `boolean` (optional) | true: change nothing and answer the preview (paths, entries, bytes, crossDrive). Wins over userConfirmed. |
 
-**Response:** `object` (JSON).
+**Response** (JSON), one of:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `copied` | `number` |  |
+| `from` | `string` |  |
+| `to` | `string` |  |
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `dryRun` | `true` |  |
+| `paths` | `string[]` |  |
+| `entries` | `number` |  |
+| `bytes` | `number` |  |
+| `crossDrive` | `boolean` |  |
 
 ### pathMove
 
@@ -673,7 +724,21 @@ Move a file or folder into a destination folder, keeping its name or taking a ne
 | `userConfirmed` | body | `boolean` (optional) | true only after the user agreed to this exact operation: ask the user first. Without it nothing changes and the call fails with 428 SERVER_CONFIRMATION_REQUIRED, whose message says what would happen. |
 | `dryRun` | body | `boolean` (optional) | true: change nothing and answer the preview (paths, entries, bytes, crossDrive). Wins over userConfirmed. |
 
-**Response:** `object` (JSON).
+**Response** (JSON), one of:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `moved` | `number` |  |
+| `from` | `string` |  |
+| `to` | `string` |  |
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `dryRun` | `true` |  |
+| `paths` | `string[]` |  |
+| `entries` | `number` |  |
+| `bytes` | `number` |  |
+| `crossDrive` | `boolean` |  |
 
 ### pathRename
 
@@ -692,7 +757,21 @@ Rename a file or folder in its folder. Destructive (share links to the old path 
 | `userConfirmed` | body | `boolean` (optional) | true only after the user agreed to this exact operation: ask the user first. Without it nothing changes and the call fails with 428 SERVER_CONFIRMATION_REQUIRED, whose message says what would happen. |
 | `dryRun` | body | `boolean` (optional) | true: change nothing and answer the preview (paths, entries, bytes, crossDrive). Wins over userConfirmed. |
 
-**Response:** `object` (JSON).
+**Response** (JSON), one of:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `renamed` | `number` |  |
+| `from` | `string` |  |
+| `to` | `string` |  |
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `dryRun` | `true` |  |
+| `paths` | `string[]` |  |
+| `entries` | `number` |  |
+| `bytes` | `number` |  |
+| `crossDrive` | `boolean` |  |
 
 ### share
 

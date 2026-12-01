@@ -167,22 +167,37 @@ function responseLines(op: Operation): string[] {
   const [mediaType, media] = first;
   if (mediaType !== 'application/json')
     return [`**Response:** \`${mediaType}\` bytes.`, ''];
-  const rows = propertyRows(media.schema, '').map(
-    ([name, , type, description]): [string, string, string] => [
-      name,
-      type,
-      description,
-    ],
+  const alternatives = (media.schema.anyOf ?? media.schema.oneOf ?? []).filter(
+    (s) => s.properties,
   );
-  if (rows.length === 0)
+  if (alternatives.length > 1)
+    return [
+      '**Response** (JSON), one of:',
+      '',
+      ...alternatives.flatMap((schema) => [...responseTable(schema), '']),
+    ];
+  const table = responseTable(media.schema);
+  if (table.length === 0)
     return [`**Response:** \`${typeText(media.schema)}\` (JSON).`, ''];
+  return ['**Response** (JSON):', '', ...table, ''];
+}
+
+/**
+ * A JSON response's field table.
+ *
+ * @param schema - The response schema.
+ * @returns The table's lines; none when the schema has no fields.
+ */
+function responseTable(schema: Schema): string[] {
+  const rows = propertyRows(schema, '');
+  if (rows.length === 0) return [];
   return [
-    '**Response** (JSON):',
-    '',
     '| Field | Type | Description |',
     '| --- | --- | --- |',
-    ...rows.map((row) => `| ${row.map(cell).join(' | ')} |`),
-    '',
+    ...rows.map(
+      ([name, , type, description]) =>
+        `| ${[name, type, description].map(cell).join(' | ')} |`,
+    ),
   ];
 }
 

@@ -54,12 +54,27 @@ const isRoot = (key: string, roots: RootEntry[]): boolean =>
   roots.some((root) => spellings(root.fsPath).includes(key));
 
 /**
+ * True when a root's folder (configured or real) lies beneath a key.
+ *
+ * @param key - A path key.
+ * @param roots - The roots.
+ * @returns Whether one does.
+ */
+const holdsRoot = (key: string, roots: RootEntry[]): boolean =>
+  roots.some((root) =>
+    spellings(root.fsPath).some(
+      (rootKey) => rootKey !== key && keyWithin(rootKey, key),
+    ),
+  );
+
+/**
  * Refuse a path no operation may touch, or create.
  *
  * @param fsPath - The source, or the path to create or write.
  * @param guards - The guards.
  * @param tree - True when everything beneath the path changes too (delete,
- *   move, rename), so a protected path below it is refused as well.
+ *   copy, move, rename, at the source and the target), so a protected path
+ *   or a root below it is refused as well.
  * @throws `SERVER_FORBIDDEN` or `SERVER_OUT_OF_SCOPE` (403).
  */
 export function refusePath(
@@ -70,6 +85,8 @@ export function refusePath(
   const keys = spellings(fsPath);
   if (keys.some((key) => isRoot(key, guards.roots)))
     throw new Forbidden('A root cannot be changed');
+  if (tree && keys.some((key) => holdsRoot(key, guards.roots)))
+    throw new Forbidden('A folder holding a root cannot be changed');
   if (
     keys.some((key) =>
       key.split(path.sep).some((segment) => segment === '.git'),

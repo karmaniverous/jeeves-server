@@ -112,6 +112,31 @@ describe('refusePath', () => {
     ).toBe('SERVER_OUT_OF_SCOPE');
   });
 
+  it('refuses a tree holding another root, but not a path beside it', () => {
+    const nested = {
+      ...guards,
+      roots: [
+        ...guards.roots,
+        { id: 'k', label: 'k', fsPath: at('data', 'inner') },
+      ],
+    };
+    expect(
+      code(() => {
+        refusePath(at('data'), nested, true);
+      }),
+    ).toBe('SERVER_FORBIDDEN');
+    expect(
+      code(() => {
+        refusePath(at('data'), nested, false);
+      }),
+    ).toBeNull();
+    expect(
+      code(() => {
+        refusePath(at('data2'), nested, true);
+      }),
+    ).toBeNull();
+  });
+
   it('refuses a root reached by its real path behind a link', () => {
     const link = path.join(top, 'alias');
     fs.symlinkSync(

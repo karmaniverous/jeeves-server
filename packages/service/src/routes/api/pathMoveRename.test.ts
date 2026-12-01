@@ -95,6 +95,8 @@ describe('pathMove', () => {
     expect(h.harnessMocks.invalidated).toEqual([
       path.join(h.content, 'r'),
       path.join(h.content, 'dest', 'q'),
+      path.join(h.content, 'r'),
+      path.join(h.content, 'r', 'sub'),
     ]);
   });
 
@@ -104,6 +106,29 @@ describe('pathMove', () => {
     expect(fs.readFileSync(path.join(h.content, 'dest/x.md'), 'utf8')).toBe(
       'x',
     );
+  });
+
+  it('refuses a tree with a link outside the caller’s scopes, naming it', async () => {
+    h.writeFiles({ 'secret/s.md': 's' });
+    h.linkFolder(path.join(h.content, 'secret'), 'r/link');
+    const scoped = await h.operationsApp({
+      scopes: {
+        allow: [`${url('r')}/**`, `${url('dest')}/**`],
+        deny: [],
+        explicitAllow: [],
+        explicitDeny: [],
+      },
+    });
+    const res = await h.post(scoped, 'move', 'r', {
+      destination: url('dest'),
+      userConfirmed: true,
+    });
+    expect([res.status, res.body.message]).toEqual([
+      403,
+      `Path is outside your access scope (link ${url('r/link')})`,
+    ]);
+    expect(h.exists('r/a.md')).toBe(true);
+    await scoped.close();
   });
 
   it('refuses a move below itself (400)', async () => {
@@ -197,6 +222,59 @@ describe('pathRename', () => {
       expect([res.status, res.body.code]).toEqual([400, 'SERVER_INVALID_PATH']);
     },
   );
+
+  it('answers the preview for dryRun and renames nothing', async () => {
+    const res = await rename('r', { name: 'q', dryRun: true });
+    expect(res.body).toEqual({
+      dryRun: true,
+      paths: [url('r'), url('q')],
+      entries: 4,
+      bytes: 5,
+      crossDrive: false,
+    });
+    expect(h.exists('r')).toBe(true);
+  });
+
+  it('logs path_renamed and drops the listing caches', async () => {
+    await rename('r', { name: 'q', userConfirmed: true });
+    expect(h.harnessMocks.events).toEqual([
+      {
+        kind: 'path_renamed',
+        actor: 'ins@x.test',
+        paths: [url('r'), url('q')],
+        entries: 4,
+        userConfirmed: true,
+      },
+    ]);
+    expect(h.harnessMocks.invalidated).toEqual([
+      path.join(h.content, 'r'),
+      path.join(h.content, 'q'),
+      path.join(h.content, 'r'),
+      path.join(h.content, 'r', 'sub'),
+    ]);
+  });
+
+  it('refuses a name held by a hard link to the same file (409), changing nothing', async () => {
+    fs.linkSync(path.join(h.content, 'r/a.md'), path.join(h.content, 'r/b.md'));
+    const res = await rename('r/a.md', { name: 'b.md', userConfirmed: true });
+    expect([res.status, res.body.code]).toEqual([409, 'SERVER_CONFLICT']);
+    expect(fs.readdirSync(path.join(h.content, 'r'))).toEqual([
+      'a.md',
+      'b.md',
+      'sub',
+    ]);
+  });
+
+  it('renames back when the second step of a case change fails', async () => {
+    const real = fsp.rename.bind(fsp);
+    vi.spyOn(fsp, 'rename').mockImplementation(async (from, to) => {
+      if (path.basename(String(to)) === 'A.md') throw new Error('busy');
+      return real(from, to);
+    });
+    const res = await rename('r/a.md', { name: 'A.md', userConfirmed: true });
+    expect(res.status).toBe(500);
+    expect(fs.readdirSync(path.join(h.content, 'r'))).toEqual(['a.md', 'sub']);
+  });
 
   it('changes only the letter case', async () => {
     const res = await rename('r/a.md', { name: 'A.md', userConfirmed: true });

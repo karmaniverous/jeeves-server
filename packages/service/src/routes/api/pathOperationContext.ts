@@ -9,7 +9,13 @@ import path from 'node:path';
 
 import type { FastifyRequest } from 'fastify';
 
-import { capArg, Conflict, NotADirectory, NotFound } from '../../api/errors.js';
+import {
+  capArg,
+  Conflict,
+  InvalidPath,
+  NotADirectory,
+  NotFound,
+} from '../../api/errors.js';
 import { getConfig } from '../../config/index.js';
 import { requireEntryName } from '../../services/entryName.js';
 import {
@@ -72,6 +78,26 @@ export const browseUrl = (spelled: string): string =>
   '/' + spelled.replace(/^\/+/, '').replace(/\/+$/, '');
 
 /**
+ * Refuse a browse path that isn't spelt plainly: an empty or `.` segment,
+ * or (Windows) a backslash, any of which would name another folder than the
+ * spelling shows (`..` is refused already).
+ *
+ * @param spelled - The path as given.
+ * @param platform - The platform (default: this process's).
+ * @throws `SERVER_INVALID_PATH` (400).
+ */
+export function requirePlainPath(
+  spelled: string,
+  platform: NodeJS.Platform = process.platform,
+): void {
+  const inner = spelled.replace(/^\/+/, '').replace(/\/+$/, '');
+  const odd =
+    (platform === 'win32' && inner.includes('\\')) ||
+    inner.split('/').some((segment) => segment === '' || segment === '.');
+  if (odd) throw new InvalidPath('Invalid path');
+}
+
+/**
  * The path a route's `*` addresses, checked against the refused paths.
  *
  * @param ctx - The context.
@@ -84,6 +110,7 @@ export function routeTarget(
   reqPath: string,
   tree: boolean,
 ): OperationPath {
+  requirePlainPath(reqPath);
   const url = browseUrl(reqPath);
   // Defence in depth: the access hook also checks the route path.
   requireInScope(ctx.request, url);
@@ -107,13 +134,15 @@ export function targetIn(
   name: string,
 ): OperationPath {
   requireNoTraversal(folderUrl);
+  requirePlainPath(folderUrl);
   requireEntryName(name);
   const url = `${browseUrl(folderUrl)}/${name}`.replace(/^\/\//, '/');
   // Before anything is read, so a 404 or 409 never tells a caller what
   // exists outside its scopes.
   requireInScope(ctx.request, url);
   const fsPath = fsPathOf(url, ctx.roots);
-  refusePath(fsPath, ctx.guards, false);
+  // The new entry brings a tree along (copy, move, rename).
+  refusePath(fsPath, ctx.guards, true);
   return { fsPath, url };
 }
 
