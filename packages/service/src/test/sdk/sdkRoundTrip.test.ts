@@ -22,13 +22,9 @@ import {
   EMBEDDED_HASH,
   WIRE_CORPUS,
 } from '../wire/wireFixture.js';
-import {
-  failure,
-  FILE_OPERATION_ENTRIES,
-  SDK_BASE_URL,
-  SDK_KEYS,
-  sdkClient,
-} from './sdkHarness.js';
+import { failure, SDK_BASE_URL, SDK_KEYS, sdkClient } from './sdkHarness.js';
+// Round-tripped in sdkFileOperations.test.ts.
+import { FILE_OPERATION_ENTRIES } from './sdkHarness.js';
 
 let wire: WireApp;
 let admin: ServerClient;
