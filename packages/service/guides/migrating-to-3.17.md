@@ -46,6 +46,7 @@ New entry `POST /api/render-diagram` (`renderDiagram`, an MCP-key route): body `
 - **`fileContent after toggle-checkbox after fence`**: `toggle-checkbox`'s `index` counts the checkboxes the page shows, never task syntax inside code; 3.16.1 could tick a line in a code fence instead (#286).
 - **`fileMutate insert-block missing file`**: `insert-block` on a missing file is 404 `SERVER_NOT_FOUND` and creates nothing; 3.16.1 answered 500 (#286).
 - New, optional: `expected`, the text of the lines an `edit-block`, `delete-block`, `insert-block` (`atLine`) or `edit-cell` (`line`) addresses, as the caller last read them. When the file no longer reads so, the edit answers 409 `SERVER_CONFLICT` and writes nothing. The web UI sends it, so an edit made on a page that has gone stale asks for a reload instead of overwriting someone else's change. The web cell editor now opens with the cell's Markdown source, so saving keeps its formatting.
+- File locks. Writes (`PUT /api/file/*` and block edits) wait for each other on Windows however the path is cased: 3.16.1 keyed the lock by the resolved path, case and all, so `A.md` and `a.md` could write one file at once. `PUT /api/file/*` also checks that the file exists under the lock, so a file removed while the write waited answers 404 and is not made again. Each write also takes a shared lock on every folder above the file, so the folder operations that come later in 3.17 wait for writes beneath them, and writes that start meanwhile wait for the operation. Locks are in-process: changes made outside the server are not covered.
 
 ### System status (#325)
 
@@ -57,6 +58,7 @@ New entry `POST /api/render-diagram` (`renderDiagram`, an MCP-key route): body `
 - A provider in `oauth.providers` may set `defaultExpiresIn` (seconds): a token sent without `expires_in` (Salesforce) then expires that long after it was obtained and `GET /api/oauth/token` refreshes it. Without it such a token never expires, as before.
 - `GET /api/oauth/token?refresh=true` refreshes now, expired or not (the `oauth_token` tool's `refresh: true`); without a stored refresh token, or when the provider refuses, it answers the usual 401 `SERVER_OAUTH_REFRESH_FAILED`.
 - The provider's other token-response fields are stored in the credential file as `extra`, merged on each refresh, and returned as `extra`, never with an access, refresh or ID token in it, nested ones included (Slack's `authed_user.access_token`). `refresh=false` (or `0`) is the same as leaving `refresh` out. Credential files written before 3.17 have none; their replies are unchanged.
+- The OAuth callback writes a new credential under the credential file's lock, the one a token refresh holds, so a sign-in and a refresh of the same account no longer write the file at once.
 
 ### New config keys
 

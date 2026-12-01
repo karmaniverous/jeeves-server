@@ -10,12 +10,13 @@ import path from 'node:path';
 
 import type { BrowseListingQuery } from '@karmaniverous/jeeves-server-core/catalog';
 
+import { pathKey } from '../util/pathKey.js';
 import {
   decodeCursor,
   encodeCursor,
   type ListingView,
 } from './listingCursor.js';
-import { folderDetails, folderKey } from './listingDetails.js';
+import { folderDetails } from './listingDetails.js';
 import { compareRows, type ListingRow, startAfter } from './listingOrder.js';
 
 /** A batch of a listing. */
@@ -50,7 +51,7 @@ export function listingView(
   const type = (query.type ?? '').trim().toLowerCase();
   return {
     folder: createHash('sha256')
-      .update(folderKey(dir))
+      .update(pathKey(dir))
       .digest('base64url')
       .slice(0, 16),
     sort: query.sort ?? 'name',
