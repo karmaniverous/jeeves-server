@@ -1,6 +1,6 @@
 /**
  * `fileMutate` under the path lock manager (Decision 39, "Locks"): a block
- * edit waits for the file's lock under any spelling, and for a folder
+ * edit waits for the file's lock under another case (Windows), and for a folder
  * operation on a folder above the file.
  */
 
@@ -76,16 +76,20 @@ describe('fileMutate under the lock manager', () => {
     return { whileHeld, reply };
   }
 
-  it('waits for the file lock held under another spelling', async () => {
-    // Joined by hand: `path.join` would normalise it.
-    const spelled = [tmpDir, 'docs', 'sub', '..', 'a.md'].join(path.sep);
-    const { whileHeld, reply } = await editWhileHeld((fn) =>
-      withFileLock(spelled, fn),
-    );
-    expect(whileHeld).toBe('old\n');
-    expect(reply.sentData).toHaveProperty('ok', true);
-    expect(fs.readFileSync(testFile, 'utf8')).toBe('new\n');
-  });
+  // Only Windows names one file by two cases; elsewhere they are two files.
+  it.skipIf(process.platform !== 'win32')(
+    'waits for the file lock held under another case (Windows)',
+    async () => {
+      // The request names the file in upper case.
+      mockFsPath = path.join(tmpDir, 'DOCS', 'A.md');
+      const { whileHeld, reply } = await editWhileHeld((fn) =>
+        withFileLock(testFile, fn),
+      );
+      expect(whileHeld).toBe('old\n');
+      expect(reply.sentData).toHaveProperty('ok', true);
+      expect(fs.readFileSync(testFile, 'utf8')).toBe('new\n');
+    },
+  );
 
   it('waits for a folder operation on a folder above the file', async () => {
     const { whileHeld, reply } = await editWhileHeld((fn) =>

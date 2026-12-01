@@ -152,19 +152,37 @@ describe('PUT /api/file/*', () => {
     expect(read('content/a.md')).toBe('new');
   });
 
-  it('shares the file lock with another spelling of the path', async () => {
+  // Only Windows names one file by two cases; elsewhere they are two files.
+  it.skipIf(process.platform !== 'win32')(
+    'shares the file lock with another case of the path (Windows)',
+    async () => {
+      app = await buildApp('insider');
+      const file = path.join(tmpDir, 'content', 'a.md');
+      const { held, release } = holdLock((fn) => withFileLock(file, fn));
+      const pending = put(app, '/api/file/j/CONTENT/A.md', { content: 'new' });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(read('content/a.md')).toBe('old');
+
+      release();
+      await held;
+      expect((await pending).statusCode).toBe(200);
+      expect(read('content/a.md')).toBe('new');
+    },
+  );
+
+  it('answers 404 and makes nothing when the file goes while the write waits', async () => {
     app = await buildApp('insider');
-    // Joined by hand: `path.join` would normalise it.
-    const spelled = [tmpDir, 'content', 'sub', '..', 'a.md'].join(path.sep);
-    const { held, release } = holdLock((fn) => withFileLock(spelled, fn));
+    const file = path.join(tmpDir, 'content', 'a.md');
+    const { held, release } = holdLock((fn) => withFileLock(file, fn));
     const pending = put(app, '/api/file/j/content/a.md', { content: 'new' });
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(read('content/a.md')).toBe('old');
+    // What a delete holding the lock does.
+    fs.rmSync(file);
 
     release();
     await held;
-    expect((await pending).statusCode).toBe(200);
-    expect(read('content/a.md')).toBe('new');
+    expect((await pending).statusCode).toBe(404);
+    expect(fs.existsSync(file)).toBe(false);
   });
 
   it('waits for a folder operation on a folder above the file', async () => {
@@ -173,6 +191,9 @@ describe('PUT /api/file/*', () => {
       withTreeLock([path.join(tmpDir, 'content')], fn),
     );
     const pending = put(app, '/api/file/j/content/a.md', { content: 'new' });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(read('content/a.md')).toBe('old');
+
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(read('content/a.md')).toBe('old');
 

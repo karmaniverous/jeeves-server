@@ -31,17 +31,18 @@ export const fileWriteHandlers: HandlersFor<'fileWrite'> = {
 
     const resolved = fsPathOf(reqPath, getRoots(getConfig().roots));
 
-    const stat = await fs.promises.stat(resolved).catch(() => null);
-    if (!stat) throw new NotFound('File not found');
-    if (!stat.isFile()) throw new NotAFile('Can only write to files');
-
     const { content } = body;
-    // Under the per-file lock block mutations take (Decision 15), so a
-    // full-file write (undo/redo) can't interleave with a block edit. A
-    // write failure is a logged, masked 500 (the cause names the path).
-    await withFileLock(resolved, () =>
-      fs.promises.writeFile(resolved, content, 'utf8'),
-    );
+    // Checked and written under the per-file lock block mutations take
+    // (Decision 15), so a full-file write (undo/redo) can't interleave
+    // with a block edit, and a file removed while the write waited is not
+    // made again. A write failure is a logged, masked 500 (the cause names
+    // the path).
+    await withFileLock(resolved, async () => {
+      const stat = await fs.promises.stat(resolved).catch(() => null);
+      if (!stat) throw new NotFound('File not found');
+      if (!stat.isFile()) throw new NotAFile('Can only write to files');
+      await fs.promises.writeFile(resolved, content, 'utf8');
+    });
     invalidateListing(resolved);
     return ok({
       ok: true as const,
