@@ -50,6 +50,8 @@ For files that support rendering (Markdown, CSV, SVG, diagrams), you can toggle 
 - **Rendered** — Formatted output with full styling.
 - **Raw** — Source text with syntax highlighting.
 
+Rendered views are sanitized: raw HTML in a document, CSV and diagram or SVG files show without script, event handlers, forms, embedded frames or SVG `foreignObject`, whoever opens them. Formatting, tables, images, links, task checkboxes and diagrams are unaffected. A raw HTML, SVG or XML file opened on its own (`/api/raw/…`) displays but runs no script.
+
 ### Code Block Toolbar
 
 All code blocks (in both rendered and raw views) display a hover toolbar with two controls:

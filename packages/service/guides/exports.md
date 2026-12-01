@@ -45,7 +45,7 @@ jeeves:
 
 - The style's CSS is added **after** the default print CSS, which is unchanged, so PDFs without a style look exactly as before. Where the default sets typography with `!important`, the style overrides it with `!important` of its own.
 - The style's `page` options (`format`, or `width` and `height`, and `margin`) go to Chromium's PDF printer with `preferCSSPageSize`, so the stylesheet may also use `@page`. Unset, the page is A4 with 1 cm margins. A header or footer template turns on Chromium's header and footer (its `pageNumber`, `totalPages`, `date` and `title` classes work); the other one is left blank.
-- Raw HTML is allowed in Markdown, so a document can emit `<div class="story impact-high">` for the stylesheet to target.
+- Raw HTML is allowed in Markdown, so a document can emit `<div class="story impact-high">` for the stylesheet to target. It passes the same sanitizer as every rendered view: classes, `id`, `style` and the layout elements stay; script, event handlers and `data-` attributes other than the renderer's own are removed.
 - **PDF only.** DOCX ignores `jeeves.print` and uses the reader's Word styles.
 - Every PDF response names the style it was printed with in `X-Print-Style` (`default` without one), from the cache too.
 - Export never fails because of a style. An unregistered name, a value that isn't a string (or a path or URL: documents can only name a style, never point at a file) gives default styling, `X-Print-Style: default` and one warning per file and name in the server log. A style that can't be loaded (an unreadable file, or more than 5 MiB once its assets are inlined) gives default styling and an error in the log.

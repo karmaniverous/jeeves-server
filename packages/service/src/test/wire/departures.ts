@@ -6,6 +6,7 @@
 
 import type { WireDeparture } from './departuresCommon.js';
 import { DEPARTURES_CONTENT } from './departuresContent.js';
+import { DEPARTURES_CONTENT_SAFETY } from './departuresContentSafety.js';
 import { DEPARTURES_DOCUMENTS } from './departuresDocuments.js';
 import { DEPARTURES_EXPORT } from './departuresExport.js';
 import { DEPARTURES_INTEGRATIONS } from './departuresIntegrations.js';
@@ -29,4 +30,5 @@ export const WIRE_DEPARTURES: Readonly<Partial<Record<string, WireDeparture>>> =
     ...DEPARTURES_INTEGRATIONS,
     ...DEPARTURES_LEGACY,
     ...DEPARTURES_DOCUMENTS,
+    ...DEPARTURES_CONTENT_SAFETY,
   };
