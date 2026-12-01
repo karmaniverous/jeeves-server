@@ -1,5 +1,5 @@
 /**
- * Directory listing: the `browse` handler (`GET /api/path/*`).
+ * Directory listing: the `browse` handler (`GET /api/path/*`). Without listing parameters it answers as in 3.16 (every entry, folders first, by name); with any of `sort`, `order`, `name`, `type`, `limit` or `cursor` it answers one batch with `total`, `extensions` and `nextCursor`, and entries gain `modifiedAt` (Decision 40). Hidden entries are never listed or counted.
  *
  * @packageDocumentation
  */
@@ -8,20 +8,23 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 
+import type { BrowseListingQuery } from '@karmaniverous/jeeves-server-core/catalog';
+
 import { NotFound, Unauthorized } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
-import {
-  canAccessResolved,
-  canNavigateResolved,
-} from '../../auth/resolvedScope.js';
 import { getConfig } from '../../config/index.js';
 import { computeEntryLink } from '../../services/deepShareLinks.js';
 import {
   canListDirectory,
   toDeepShareContext,
 } from '../../services/deepShareStack.js';
+import { listingBatch } from '../../services/listingBatch.js';
+import {
+  type EntryVisibility,
+  entryVisibility,
+} from '../../services/listingVisibility.js';
 import { filterBreadcrumbsForOutsider } from '../../util/breadcrumbs.js';
-import { breadcrumbParts, fsPathToUrl, getRoots } from '../../util/platform.js';
+import { breadcrumbParts, getRoots } from '../../util/platform.js';
 import { fsPathOf, NOT_FOUND_MESSAGE } from './routePath.js';
 import { requireInScope } from './scopeGuard.js';
 
@@ -32,12 +35,36 @@ export interface DirectoryEntryInfo {
   ext: string;
   size: number | null;
   mtime: string | null;
+  /** Full modification time; listings with parameters only. */
+  modifiedAt?: string | null;
   itemCount: number | null;
   /**
    * Deep-share listings only: the entry's own share URL (opening it is a
    * step that consumes depth), or null when it may not be opened.
    */
   shareUrl?: string | null;
+}
+
+/** How {@link mapDirectoryEntry} describes an entry. */
+export interface MapEntryOptions {
+  /** The caller's visibility rule: a folder counts only visible children. */
+  visible?: EntryVisibility | null;
+  /** Add the full modification time (`modifiedAt`). */
+  modifiedAt?: boolean;
+}
+
+/** The number of children of a folder the caller may see, or null. */
+async function countChildren(
+  dir: string,
+  visible: EntryVisibility | null | undefined,
+): Promise<number | null> {
+  try {
+    if (!visible) return (await fsp.readdir(dir)).length;
+    const children = await fsp.readdir(dir, { withFileTypes: true });
+    return children.filter((child) => visible(dir, child)).length;
+  } catch {
+    return null; /* permission denied, etc. */
+  }
 }
 
 /**
@@ -49,25 +76,21 @@ export interface DirectoryEntryInfo {
 export async function mapDirectoryEntry(
   entry: fs.Dirent,
   parentDir: string,
+  options: MapEntryOptions = {},
 ): Promise<DirectoryEntryInfo> {
   const entryPath = path.join(parentDir, entry.name);
   let size: number | null = null;
   let mtime: string | null = null;
+  let modifiedAt: string | null = null;
   let itemCount: number | null = null;
   const ext = path.extname(entry.name).toLowerCase();
   try {
     const entryStats = await fsp.stat(entryPath);
-    mtime = entryStats.mtime.toISOString().split('T')[0];
-    if (entry.isDirectory()) {
-      try {
-        const children = await fsp.readdir(entryPath);
-        itemCount = children.length;
-      } catch {
-        /* permission denied, etc. */
-      }
-    } else {
-      size = entryStats.size;
-    }
+    modifiedAt = entryStats.mtime.toISOString();
+    mtime = modifiedAt.split('T')[0];
+    if (entry.isDirectory())
+      itemCount = await countChildren(entryPath, options.visible);
+    else size = entryStats.size;
   } catch {
     /* ignore */
   }
@@ -77,8 +100,16 @@ export async function mapDirectoryEntry(
     ext,
     size,
     mtime,
+    ...(options.modifiedAt ? { modifiedAt } : {}),
     itemCount,
   };
+}
+
+/** The listing parameters of a query, or null when it sends none. */
+function listingQuery(query: BrowseListingQuery): BrowseListingQuery | null {
+  const { sort, order, name, type, limit, cursor } = query;
+  const params = { sort, order, name, type, limit, cursor };
+  return Object.values(params).some((v) => v !== undefined) ? params : null;
 }
 
 /**
@@ -96,7 +127,6 @@ export const directoryHandlers: HandlersFor<'browse'> = {
     const resolved = fsPathOf(reqPath, roots);
     if (!fs.existsSync(resolved)) throw new NotFound(NOT_FOUND_MESSAGE);
 
-    const scopes = request.scopes ?? [];
     const stats = await fsp.stat(resolved);
     if (!stats.isDirectory()) {
       // Navigation access (ancestor of an allowed path) is not enough
@@ -125,29 +155,36 @@ export const directoryHandlers: HandlersFor<'browse'> = {
       throw new Unauthorized('Unauthorized');
     }
 
-    const allEntries = await fsp.readdir(resolved, {
-      withFileTypes: true,
-    });
+    const visible = entryVisibility(request.scopes ?? [], roots);
+    const allEntries = await fsp.readdir(resolved, { withFileTypes: true });
+    const entries = visible
+      ? allEntries.filter((entry) => visible(resolved, entry))
+      : allEntries;
 
-    const entries =
-      scopes.length > 0
-        ? allEntries.filter((entry) => {
-            const entryPath = path.join(resolved, entry.name);
-            const entryUrlPath = fsPathToUrl(entryPath, roots);
-            return entry.isDirectory()
-              ? canNavigateResolved(entryUrlPath, scopes, () => roots)
-              : canAccessResolved(entryUrlPath, scopes, () => roots);
-          })
-        : allEntries;
-
-    const sorted = entries.sort((a, b) => {
-      if (a.isDirectory() && !b.isDirectory()) return -1;
-      if (!a.isDirectory() && b.isDirectory()) return 1;
-      return a.name.localeCompare(b.name);
-    });
+    const listing = listingQuery(query);
+    const batch = listing
+      ? await listingBatch(
+          resolved,
+          entries,
+          listing,
+          getConfig().browse.sortCacheSeconds,
+        )
+      : null;
+    const shown =
+      batch?.entries ??
+      entries.sort((a, b) => {
+        if (a.isDirectory() && !b.isDirectory()) return -1;
+        if (!a.isDirectory() && b.isDirectory()) return 1;
+        return a.name.localeCompare(b.name);
+      });
 
     const mapped = await Promise.all(
-      sorted.map((entry) => mapDirectoryEntry(entry, resolved)),
+      shown.map((entry) =>
+        mapDirectoryEntry(entry, resolved, {
+          visible,
+          modifiedAt: batch !== null,
+        }),
+      ),
     );
     const result =
       deepContext && seed
@@ -177,6 +214,15 @@ export const directoryHandlers: HandlersFor<'browse'> = {
       entries: result,
       breadcrumbs: filteredBreadcrumbs,
       isInsider,
+      ...(batch
+        ? {
+            ...(batch.nextCursor === undefined
+              ? {}
+              : { nextCursor: batch.nextCursor }),
+            total: batch.total,
+            extensions: batch.extensions,
+          }
+        : {}),
     });
   },
 };
