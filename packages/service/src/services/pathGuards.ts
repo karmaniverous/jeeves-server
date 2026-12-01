@@ -62,9 +62,7 @@ const isRoot = (key: string, roots: RootEntry[]): boolean =>
  */
 const holdsRoot = (key: string, roots: RootEntry[]): boolean =>
   roots.some((root) =>
-    spellings(root.fsPath).some(
-      (rootKey) => rootKey !== key && keyWithin(rootKey, key),
-    ),
+    spellings(root.fsPath).some((rootKey) => keyWithin(rootKey, key)),
   );
 
 /**
