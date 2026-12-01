@@ -3,12 +3,31 @@
  *
  * Finds .embedded-diagram-lazy placeholders and fetches their rendered SVGs
  * via /api/diagram/:type/:hash.svg when they scroll into view.
- * After loading, initializes panzoom on the diagram.
+ * After loading, initializes panzoom on the diagram. The placeholder's
+ * attributes come from the document, so they are only ever shown as text.
  */
 import { client } from '@/lib/server';
 import { errorMessage } from '@/lib/serverErrors';
 import { normalizeSvg } from '@/lib/svg';
 import { createPanzoomWrapper } from './panzoom';
+
+/** An element with a class and, optionally, text (never markup). */
+function element(tag: string, className: string, text?: string): HTMLElement {
+  const el = document.createElement(tag);
+  el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+
+/** Show the loading state of a diagram of `type`. */
+function showLoading(placeholder: HTMLElement, type: string): void {
+  const loading = element('div', 'embedded-diagram-loading');
+  loading.append(
+    element('div', 'diagram-spinner'),
+    element('span', '', `Rendering ${type} diagram…`),
+  );
+  placeholder.replaceChildren(loading);
+}
 
 /**
  * Initialize lazy diagram loading for all placeholders in the given article.
@@ -23,8 +42,7 @@ export function initLazyDiagrams(article: HTMLElement): () => void {
   if (placeholders.length === 0) return () => {};
 
   for (const placeholder of placeholders) {
-    const type = placeholder.dataset.diagramType ?? 'diagram';
-    placeholder.innerHTML = `<div class="embedded-diagram-loading"><div class="diagram-spinner"></div><span>Rendering ${type} diagram…</span></div>`;
+    showLoading(placeholder, placeholder.dataset.diagramType ?? 'diagram');
     void loadDiagram(placeholder, cleanups);
   }
 
@@ -92,21 +110,31 @@ async function loadDiagram(
       ? type.charAt(0).toUpperCase() + type.slice(1)
       : 'Diagram';
     const retries = Number(placeholder.dataset.retryCount ?? '0');
-    const reloadHint =
-      retries > 0
-        ? '<div class="diagram-reload-hint">Still failing? Try reloading the page — the diagram source may have changed.</div>'
-        : '';
-    placeholder.innerHTML = `<div class="embedded-diagram-error" data-type="${type}"><div class="diagram-error-label">${label} render failed: ${escapeHtml(message)}</div>${reloadHint}<button class="diagram-retry-btn">Retry</button></div>`;
+    const error = element('div', 'embedded-diagram-error');
+    error.dataset.type = type;
+    error.append(
+      element(
+        'div',
+        'diagram-error-label',
+        `${label} render failed: ${message}`,
+      ),
+    );
+    if (retries > 0)
+      error.append(
+        element(
+          'div',
+          'diagram-reload-hint',
+          'Still failing? Try reloading the page — the diagram source may have changed.',
+        ),
+      );
+    const retryBtn = element('button', 'diagram-retry-btn', 'Retry');
+    error.append(retryBtn);
+    placeholder.replaceChildren(error);
 
-    const retryBtn = placeholder.querySelector('.diagram-retry-btn');
-    retryBtn?.addEventListener('click', () => {
+    retryBtn.addEventListener('click', () => {
       placeholder.dataset.retryCount = String(retries + 1);
-      placeholder.innerHTML = `<div class="embedded-diagram-loading"><div class="diagram-spinner"></div><span>Rendering ${type} diagram…</span></div>`;
+      showLoading(placeholder, type);
       void loadDiagram(placeholder, cleanups);
     });
   }
-}
-
-function escapeHtml(str: string): string {
-  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }

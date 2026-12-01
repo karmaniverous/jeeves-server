@@ -51,6 +51,23 @@ describe('FileContentView SVG files (Decision 62)', () => {
     expect(view.container.querySelector('#raw')).toBeNull();
     await view.unmount();
   });
+
+  it('says so when nothing of the file can be shown', async () => {
+    const svg = {
+      type: 'svg',
+      fileName: 'a.svg',
+      content: '<p>not an svg</p>',
+      html: '',
+    } as FileContent;
+    const view = await mountComponent(FileContentView, {
+      ...propsFor('svg'),
+      file: svg,
+      fileRendered: svg,
+      viewTab: 'rendered' as const,
+    });
+    expect(view.container.textContent).toContain('no SVG image to show');
+    await view.unmount();
+  });
 });
 
 describe('FileContentView raw links in a share-link view', () => {
