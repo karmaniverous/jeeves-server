@@ -91,6 +91,17 @@ describe('the folder listing in a browser', () => {
     });
   });
 
+  it('keeps a scroll made in the frame the user leaves the folder', async () => {
+    await page.scrollAndLeave(1200, '/browse/r/f005.md');
+    await vi.waitFor(() => {
+      expect(page.scroller.scrollTop).toBe(0);
+    });
+    await page.go(-1);
+    await vi.waitFor(() => {
+      expect(page.scroller.scrollTop).toBe(1200);
+    });
+  });
+
   it('opens a subfolder at the top, and each folder keeps its own place', async () => {
     await loadSecondBatch();
     await page.scrollTo(5000);

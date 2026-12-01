@@ -33,6 +33,8 @@ export interface ListingPage {
   scrollTo: (top: number) => Promise<void>;
   /** Navigate the router (a path, or a history step). */
   go: (to: string | number) => Promise<void>;
+  /** Scroll to `top` and navigate to `to` in the same frame. */
+  scrollAndLeave: (top: number, to: string) => Promise<void>;
   /** Unmount and remove the page. */
   unmount: () => void;
 }
@@ -97,6 +99,13 @@ export async function mountListing(): Promise<ListingPage> {
       act(async () => {
         if (typeof to === 'number') void seen.navigate?.(to);
         else void seen.navigate?.(to);
+        await Promise.resolve();
+      }),
+    scrollAndLeave: (top, to) =>
+      act(async () => {
+        scroller.scrollTop = top;
+        scroller.dispatchEvent(new Event('scroll'));
+        void seen.navigate?.(to);
         await Promise.resolve();
       }),
     unmount: () => {

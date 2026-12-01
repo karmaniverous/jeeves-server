@@ -85,11 +85,11 @@ interface Listing {
   code?: string;
 }
 
-/** GET the listing of `r` with a query string. */
-async function list(query = '') {
+/** GET the listing of a folder (default `r`) with a query string. */
+async function list(query = '', folder = 'r') {
   const res = await app.inject({
     method: 'GET',
-    url: `/api/path/r?k=${key}${query ? `&${query}` : ''}`,
+    url: `/api/path/${folder}?k=${key}${query ? `&${query}` : ''}`,
   });
   return { status: res.statusCode, body: res.json<Listing>() };
 }
@@ -275,26 +275,16 @@ describe('browse refuses bad listing parameters', () => {
   });
 
   it.each([
-    ['another sort', 'sort=size'],
-    ['another order', 'order=desc'],
-    ['another name filter', 'name=a'],
-    ['another type filter', 'type=md'],
-  ])('400 for a cursor made under %s', async (_label, query) => {
-    const { body } = await list('limit=2');
-    const res = await list(`${query}&limit=2&cursor=${body.nextCursor ?? ''}`);
-    expect([res.status, res.body.code]).toEqual([
-      400,
-      'SERVER_INVALID_REQUEST',
-    ]);
-  });
-
-  it('400 for a cursor made for another folder', async () => {
+    ['another sort', 'sort=size', 'r'],
+    ['another order', 'order=desc', 'r'],
+    ['another name filter', 'name=a', 'r'],
+    ['another type filter', 'type=md', 'r'],
+    ['another folder', '', 'r/b-dir'],
+  ])('400 for a cursor made for %s', async (_label, query, folder) => {
     const { body } = await list('limit=1');
-    const res = await app.inject({
-      method: 'GET',
-      url: `/api/path/r/b-dir?k=${key}&limit=1&cursor=${body.nextCursor ?? ''}`,
-    });
-    expect([res.statusCode, res.json<Listing>().code]).toEqual([
+    const cursor = `limit=1&cursor=${body.nextCursor ?? ''}`;
+    const res = await list(query ? `${query}&${cursor}` : cursor, folder);
+    expect([res.status, res.body.code]).toEqual([
       400,
       'SERVER_INVALID_REQUEST',
     ]);
