@@ -36,8 +36,20 @@ describe('compareRows', () => {
     const composed = row('é', null);
     const decomposed = row('é', null);
     expect(composed.name.localeCompare(decomposed.name)).toBe(0);
-    expect(compareRows(composed, decomposed, 'asc')).not.toBe(0);
+    expect(compareRows(composed, decomposed, 'asc')).toBeGreaterThan(0);
+    expect(compareRows(decomposed, composed, 'asc')).toBeLessThan(0);
     expect(compareRows(composed, composed, 'asc')).toBe(0);
+  });
+
+  it('puts a key after a null key, and a file after a folder', () => {
+    expect(compareRows(row('a', 5), row('z', null), 'asc')).toBeGreaterThan(0);
+    expect(compareRows(row('a', 1), row('z', 9, true), 'asc')).toBeGreaterThan(
+      0,
+    );
+  });
+
+  it('orders two null keys by name', () => {
+    expect(compareRows(row('a', null), row('b', null), 'asc')).toBeLessThan(0);
   });
 
   it('compares text keys as text and numbers as numbers', () => {

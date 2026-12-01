@@ -1,118 +1,27 @@
 /**
- * The folder listing view in real Chromium (Decision 40; T10b harness): the header stays pinned while the list scrolls, the next batch loads as the user nears the bottom and from Load more, a header click and the name filter put the sort and filter in the URL and restart from the top, and Back loads to the remembered depth and restores the scroll position. The server is a fake folder of 250 files.
+ * The folder listing view in real Chromium (Decision 40; T10b harness): the header stays pinned while the list scrolls, the next batch loads as the user nears the bottom and from Load more, a header click and the name filter put the sort and filter in the URL and restart from the top, and Back loads to the remembered depth and restores the scroll position. The server is a fake folder of 250 files (`test/listingHarness.ts`).
  */
 import '@/index.css';
 
-import { act, createElement, useEffect, useState } from 'react';
+import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import {
-  MemoryRouter,
-  type NavigateFunction,
-  Route,
-  Routes,
-  useLocation,
-  useNavigate,
-  useParams,
-  useSearchParams,
-} from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useLatestRef } from '@/hooks/useLatestRef';
-import type { DirectoryListing } from '@/lib/apiTypes';
-import { LISTING_BATCH, listingParamsOf } from '@/lib/listingParams';
+import {
+  fakeBrowse,
+  type FakeBrowseInput,
+  Folder,
+  Probe,
+  seen,
+} from '@/test/listingHarness';
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
-/** The fake folder: f000.md … f249.md. */
-const NAMES = Array.from(
-  { length: 250 },
-  (_, i) => `f${String(i).padStart(3, '0')}.md`,
-);
-
-/** The fake `browse`: name filter, name order, numeric cursors. */
-function fakeBrowse(input: {
-  '*': string;
-  order?: string;
-  name?: string;
-  limit?: number;
-  cursor?: string;
-}): Promise<DirectoryListing> {
-  let rows = NAMES.filter((n) => n.includes(input.name ?? ''));
-  if (input.order === 'desc') rows = [...rows].reverse();
-  const start = input.cursor ? Number(input.cursor) : 0;
-  const end = start + (input.limit ?? rows.length);
-  return Promise.resolve({
-    path: input['*'],
-    entries: rows.slice(start, end).map((name) => ({
-      name,
-      type: 'file' as const,
-      ext: '.md',
-      size: 1,
-      mtime: '2026-01-01',
-      itemCount: null,
-    })),
-    breadcrumbs: [],
-    isInsider: false,
-    ...(end < rows.length ? { nextCursor: String(end) } : {}),
-    total: rows.length,
-    extensions: ['.md'],
-  });
-}
-
 const server = vi.hoisted(() => ({ browse: vi.fn() }));
 vi.mock('@/lib/server', () => ({ server, client: server }));
-
-const { DirectoryListingView } = await import('./DirectoryListingView');
-
-/** What the probe saw last. */
-const seen: { navigate?: NavigateFunction; search: string; key: string } = {
-  search: '',
-  key: '',
-};
-
-/** Records the router's navigate function and the page query. */
-function Probe() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  useEffect(() => {
-    Object.assign(seen, {
-      navigate,
-      search: location.search,
-      key: location.key,
-    });
-  }, [location, navigate]);
-  return null;
-}
-
-/**
- * Loads a folder's first batch when the path changes, with the query the
- * URL has then, as `useFileData` does; then shows the view.
- */
-function Folder({ scroller }: { scroller: HTMLElement }) {
-  const path = useParams()['*'] ?? '';
-  const [search] = useSearchParams();
-  const searchRef = useLatestRef(search);
-  const [initial, setInitial] = useState<DirectoryListing | null>(null);
-  useEffect(() => {
-    void fakeBrowse({
-      '*': path,
-      ...listingParamsOf(searchRef.current),
-      limit: LISTING_BATCH,
-    }).then(setInitial);
-  }, [path, searchRef]);
-  if (initial?.path !== path) return null;
-  return createElement(DirectoryListingView, {
-    key: path,
-    reqPath: path,
-    initial,
-    isInsider: false,
-    shareSettings: { expiry: '', depth: 0, dirs: false },
-    onShareSettingsChange: () => undefined,
-    scrollRef: { current: scroller },
-  });
-}
 
 let scroller: HTMLDivElement;
 let root: Root;
@@ -164,6 +73,10 @@ const header = (label: string) =>
   [...scroller.querySelectorAll('th')].find((th) =>
     th.textContent.includes(label),
   ) as HTMLTableCellElement;
+const loadMoreButton = () =>
+  [...scroller.querySelectorAll('button')].find(
+    (b) => b.textContent === 'Load more',
+  );
 const scrollTo = (top: number) =>
   act(async () => {
     scroller.scrollTop = top;
@@ -221,15 +134,14 @@ describe('the folder listing in a browser', () => {
 
   it('drops a batch still loading when the sort changes', async () => {
     let release = () => undefined as unknown;
-    server.browse.mockImplementation(
-      (input: Parameters<typeof fakeBrowse>[0]) =>
-        input.cursor
-          ? new Promise((resolve) => {
-              release = () => {
-                resolve(fakeBrowse(input));
-              };
-            })
-          : fakeBrowse(input),
+    server.browse.mockImplementation((input: FakeBrowseInput) =>
+      input.cursor
+        ? new Promise((resolve) => {
+            release = () => {
+              resolve(fakeBrowse(input));
+            };
+          })
+        : fakeBrowse(input),
     );
     const loadMore = [...scroller.querySelectorAll('button')].find(
       (b) => b.textContent === 'Load more',
@@ -259,6 +171,61 @@ describe('the folder listing in a browser', () => {
       await new Promise((resolve) => setTimeout(resolve, 700));
     });
     expect(seen.key).toBe(key);
+  });
+
+  it('applies the type filter at once, in the URL', async () => {
+    const select = scroller.querySelector(
+      'select[aria-label="Filter by type"]',
+    ) as HTMLSelectElement;
+    expect([...select.options].map((o) => o.value)).toEqual([
+      '',
+      'folders',
+      'files',
+      '.md',
+    ]);
+    await act(async () => {
+      select.value = 'folders';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      await Promise.resolve();
+    });
+    expect(seen.search).toBe('?type=folders');
+    expect(server.browse).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: 'folders', limit: 100 }),
+    );
+  });
+
+  it('keeps a type filter the folder no longer holds selectable', async () => {
+    await act(async () => {
+      void seen.navigate?.('/browse/r?type=.pdf');
+      await Promise.resolve();
+    });
+    const select = scroller.querySelector(
+      'select[aria-label="Filter by type"]',
+    ) as HTMLSelectElement;
+    await vi.waitFor(() => {
+      expect(select.value).toBe('.pdf');
+    });
+    expect([...select.options].map((o) => o.value)).toContain('.md');
+  });
+
+  it('shows a failed batch and loads it again from Load more', async () => {
+    server.browse.mockRejectedValueOnce(new Error('offline'));
+    await act(async () => {
+      loadMoreButton()?.click();
+      await Promise.resolve();
+    });
+    await vi.waitFor(() => {
+      expect(scroller.textContent).toContain('Error: offline');
+    });
+    expect(rows()).toHaveLength(100);
+    await act(async () => {
+      loadMoreButton()?.click();
+      await Promise.resolve();
+    });
+    await vi.waitFor(() => {
+      expect(rows()).toHaveLength(200);
+    });
+    expect(scroller.textContent).not.toContain('Error:');
   });
 
   it('applies the name filter once typing pauses', async () => {
