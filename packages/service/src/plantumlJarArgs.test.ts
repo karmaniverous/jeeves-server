@@ -23,7 +23,7 @@ let included: string;
 
 /** A standard-library diagram. */
 const STDLIB =
-  '@startuml\n!include <C4/C4_Context>\nPerson(p, "STDMARK")\n@enduml\n';
+  '@startuml\n!pragma layout smetana\n!include <C4/C4_Context>\nPerson(p, "STDMARK")\n@enduml\n';
 
 /** A diagram including the secret file (a failed include fails it all). */
 const including = () => `@startuml\n!include ${included}\n@enduml\n`;
@@ -61,7 +61,10 @@ describe.skipIf(!realJarReady)('restricted jar arguments (real jar)', () => {
           );
           child.stdin?.end(input);
         });
-      expect(await render(STDLIB)).toContain('STDMARK');
+      const stdlib = await render(STDLIB);
+      expect(stdlib).toContain('STDMARK');
+      // A real diagram, not PlantUML's error image (which lists the source).
+      expect(stdlib).not.toContain('>@startuml<');
       const refused = await render(including());
       expect(refused).toContain('cannot include');
       expect(refused).not.toContain(SECRET);

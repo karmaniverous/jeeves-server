@@ -95,10 +95,15 @@ describe.skipIf(!realJarReady)('renderDiagram (real jar)', () => {
     expect(local.res.body).not.toContain(SECRET);
     const stdlib = await render({
       type: 'plantuml',
-      source: puml('!include <C4/C4_Context>\nPerson(p, "STDMARK")'),
+      // Smetana: PlantUML's own layout, so no Graphviz is needed (CI has none).
+      source: puml(
+        '!pragma layout smetana\n!include <C4/C4_Context>\nPerson(p, "STDMARK")',
+      ),
       format: 'svg',
     });
     expect(stdlib.res.body).toContain('STDMARK');
+    // A real diagram, not PlantUML's error image (which lists the source).
+    expect(stdlib.res.body).not.toContain('>@startuml<');
   }, 60_000);
 
   it('renders a file the caller may read, and refuses one it may not', async () => {
