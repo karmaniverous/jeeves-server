@@ -61,7 +61,7 @@ describe('sanitizeHtml removes', () => {
     [
       'use with an external reference, not a same-document one',
       '<svg><use href="https://x/s.svg#a"></use><use xlink:href="data:image/svg+xml,x#a"></use><use href=" #a"></use></svg>',
-      '<svg><use></use><use></use><use href=" #a"></use></svg>',
+      '<svg><use></use><use></use><use href="#a"></use></svg>',
     ],
     [
       'SMIL animation of href',

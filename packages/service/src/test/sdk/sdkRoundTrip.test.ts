@@ -139,7 +139,10 @@ describe('SDK round trip: content entries', () => {
       type: 'mermaid',
       hash: EMBEDDED_HASH,
     });
-    expect(Buffer.from(diagram).toString()).toBe(CACHED_SVG);
+    // The embedded diagram comes back sanitized (Decision 54).
+    expect(Buffer.from(diagram).toString()).toBe(
+      '<svg xmlns="http://www.w3.org/2000/svg"/>',
+    );
     // No PlantUML renderer is reachable: the error keeps its code.
     await expect(
       failure(admin.exportPlantUml({ '*': `${root}/seq.puml` })),
