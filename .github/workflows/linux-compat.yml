@@ -14,7 +14,8 @@ jobs:
     uses: karmaniverous/gha-workflows/.github/workflows/linux-compat.yml@main
     with:
       node-versions: '["24.22.2", "24"]'
-      install-command: npm ci
+      # npm test includes the web client's browser tests (Chromium).
+      install-command: npm ci && npx playwright install --with-deps chromium
 
   quality:
     runs-on: ubuntu-latest
