@@ -141,8 +141,21 @@ function requestLines(op: Operation, sharesPath: boolean): string[] {
       `\`${typeText(p.schema)}\`${p.required ? '' : ' (optional)'}`,
       p.description ?? p.schema.description ?? '',
     ]);
-  const body = op.requestBody?.content['application/json']?.schema;
-  if (body) rows.push(...propertyRows(body, 'body'));
+  for (const [mediaType, { schema }] of Object.entries(
+    op.requestBody?.content ?? {},
+  ))
+    rows.push(
+      ...(mediaType === 'application/json'
+        ? propertyRows(schema, 'body')
+        : [
+            [
+              '(raw bytes)',
+              'body',
+              `\`${mediaType}\``,
+              'The request body, as it is.',
+            ] satisfies Row,
+          ]),
+    );
   const lines =
     rows.length > 0
       ? [

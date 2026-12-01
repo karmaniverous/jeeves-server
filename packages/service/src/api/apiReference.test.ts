@@ -67,6 +67,13 @@ describe('guides/api-reference.md', () => {
     expect(raw).toContain('[Share credentials](#share-credentials)');
     expect(raw).toContain('**Response:** `application/octet-stream` bytes.');
   });
+
+  it('lists a raw request body as a row of its own', () => {
+    const upload = reference.slice(reference.indexOf('### fileUpload\n'));
+    expect(upload).toContain(
+      '| (raw bytes) | body | `application/octet-stream` | The request body, as it is. |',
+    );
+  });
 });
 
 describe('guides/api-integration.md errors table', () => {

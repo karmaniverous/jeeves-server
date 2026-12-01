@@ -637,6 +637,7 @@ Upload a new file: the request body is its bytes as they are (Content-Type appli
 | Field | In | Type | Description |
 | --- | --- | --- | --- |
 | `*` | path | `string` | Browse path of the new file or folder (e.g. "<drive>/path/to/new.md"); its folder must exist. |
+| (raw bytes) | body | `application/octet-stream` | The request body, as it is. |
 
 **Response** (JSON):
 
