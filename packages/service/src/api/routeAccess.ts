@@ -102,6 +102,7 @@ export const ROUTE_ACCESS: Readonly<Record<ServerEntryName, RouteAccessValue>> =
     exportPlantUml: 'content',
     linkInfo: withMcpKey('navigation'),
     fileCreate: withMcpKey('content+insider'),
+    fileUpload: withMcpKey('content+insider'),
     directoryCreate: withMcpKey('content+insider'),
     pathDelete: withMcpKey('content+insider'),
     pathCopy: withMcpKey('content+insider'),

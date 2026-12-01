@@ -1,5 +1,5 @@
 /**
- * The catalog routes: every `SERVER_CATALOG` entry, registered from the catalog in one child plugin whose `onRequest` is the access hook (Decision 8), with strict response validation; and `/openapi.json`, outside the child so it stays unauthenticated. Browser routes are registered elsewhere, outside the catalog.
+ * The catalog routes: every `SERVER_CATALOG` entry, registered from the catalog in one child plugin whose `onRequest` hooks are the access hook (Decision 8) and then `fileUpload`'s size and media type check (Decision 53), with strict response validation; and `/openapi.json`, outside the child so it stays unauthenticated. Browser routes are registered elsewhere, outside the catalog.
  *
  * @packageDocumentation
  */
@@ -18,6 +18,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { addAccessHook } from './accessHook.js';
 import { matchCatalogRequest } from './catalogMatch.js';
 import type { ServerHandlers } from './handlerTypes.js';
+import { addUploadHook } from './uploadRequest.js';
 
 /** Entries whose body may be missing (the webhook): validated as `{}`. */
 const EMPTY_BODY_ENTRIES: ReadonlySet<ServerEntryName> = new Set([
@@ -64,6 +65,8 @@ export async function registerApiRoutes(
   await app.register(async (child) => {
     // Access model (Decision 8): every catalog route, before it is parsed.
     addAccessHook(child);
+    // fileUpload's size and media type, before its body is read.
+    addUploadHook(child);
     child.addHook('preValidation', beforeValidation);
     await registerCatalogRoutes(child, SERVER_CATALOG, handlers, {
       responseValidation: 'strict',

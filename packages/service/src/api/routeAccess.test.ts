@@ -77,13 +77,14 @@ describe('ROUTE_ACCESS', () => {
     });
   });
 
-  it('admits MCP keys only on the MCP tool entries and raw (Decision 48)', () => {
+  it('admits MCP keys only on the MCP tool entries, raw and fileUpload (Decision 48)', () => {
     expect(where((n) => routeAccess(n).mcpKey)).toEqual([
       'browse',
       'directoryCreate',
       'drives',
       'fileContent',
       'fileCreate',
+      'fileUpload',
       'fileWrite',
       'linkInfo',
       'pathCopy',
@@ -137,6 +138,7 @@ describe('ROUTE_ACCESS', () => {
       'fileContent',
       'fileCreate',
       'fileMutate',
+      'fileUpload',
       'fileWrite',
       'linkInfo',
       'pathCopy',

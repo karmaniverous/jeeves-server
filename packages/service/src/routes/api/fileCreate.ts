@@ -1,5 +1,5 @@
 /**
- * Create routes (Decisions 39, 43): `fileCreate` (POST /api/create-file/*: a new file, empty, with text `content` or with `contentBase64` up to `files.createBase64MaxBytes`) and `directoryCreate` (POST /api/create-directory/*: a new folder). Neither overwrites (409), both need the parent folder, check the name, the scopes and the refused paths, run under the path's lock, drop the folder's listing cache and log `path_created`. Writes the file system.
+ * Create routes (Decisions 39, 43, 46): `fileCreate` (POST /api/create-file/*: a new file, empty, with text `content` or with `contentBase64` up to `files.createBase64MaxBytes`), `fileUpload` (PUT /api/upload/*: a new file of the raw body, up to `files.uploadMaxMb`) and `directoryCreate` (POST /api/create-directory/*: a new folder). None overwrites (409); each needs the parent folder, check the name, the scopes and the refused paths, run under the path's lock, drop the folder's listing cache and log `path_created`. Writes the file system.
  *
  * @packageDocumentation
  */
@@ -10,6 +10,7 @@ import path from 'node:path';
 
 import { capArg, Conflict, TooLarge } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
+import { requireUploadSize } from '../../api/uploadRequest.js';
 import { getConfig } from '../../config/index.js';
 import { requireEntryName } from '../../services/entryName.js';
 import { invalidateListing } from '../../services/listingDetails.js';
@@ -89,37 +90,60 @@ function created(ctx: OperationContext, target: OperationPath): void {
   });
 }
 
-/** `fileCreate` and `directoryCreate`. */
-export const fileCreateHandlers: HandlersFor<'fileCreate' | 'directoryCreate'> =
-  {
-    fileCreate: async ({ params, body }, request) => {
-      const ctx = operationContext(request);
-      const target = newEntry(ctx, params['*']);
-      const bytes = newFileBytes(body);
-      await withFileLock(target.fsPath, async () => {
-        await requireParentFolder(target);
-        // `wx`: never overwrite, even a file made since the checks.
-        await fsp
-          .writeFile(target.fsPath, bytes, { flag: 'wx' })
-          .catch((e: unknown) => rethrow(e, target));
-      });
-      created(ctx, target);
-      return ok({
-        created: target.url,
-        size: bytes.length,
-        sha256: crypto.createHash('sha256').update(bytes).digest('hex'),
-      });
-    },
-    directoryCreate: async ({ params }, request) => {
-      const ctx = operationContext(request);
-      const target = newEntry(ctx, params['*']);
-      await withTreeLock([target.fsPath], async () => {
-        await requireParentFolder(target);
-        await fsp
-          .mkdir(target.fsPath)
-          .catch((e: unknown) => rethrow(e, target));
-      });
-      created(ctx, target);
-      return ok({ created: target.url });
-    },
-  };
+/**
+ * Write a new file under its lock, never over an existing path, then drop
+ * the folder's listing cache and log it.
+ *
+ * @param ctx - The context.
+ * @param target - The checked new path.
+ * @param bytes - Its bytes.
+ */
+async function writeNewFile(
+  ctx: OperationContext,
+  target: OperationPath,
+  bytes: Buffer,
+): Promise<void> {
+  await withFileLock(target.fsPath, async () => {
+    await requireParentFolder(target);
+    // `wx`: never overwrite, even a file made since the checks.
+    await fsp
+      .writeFile(target.fsPath, bytes, { flag: 'wx' })
+      .catch((e: unknown) => rethrow(e, target));
+  });
+  created(ctx, target);
+}
+
+/** `fileCreate`, `fileUpload` and `directoryCreate`. */
+export const fileCreateHandlers: HandlersFor<
+  'fileCreate' | 'fileUpload' | 'directoryCreate'
+> = {
+  fileCreate: async ({ params, body }, request) => {
+    const ctx = operationContext(request);
+    const target = newEntry(ctx, params['*']);
+    const bytes = newFileBytes(body);
+    await writeNewFile(ctx, target, bytes);
+    return ok({
+      created: target.url,
+      size: bytes.length,
+      sha256: crypto.createHash('sha256').update(bytes).digest('hex'),
+    });
+  },
+  fileUpload: async ({ params, body }, request) => {
+    const ctx = operationContext(request);
+    const target = newEntry(ctx, params['*']);
+    // A chunked body declares no length for the hook to check.
+    requireUploadSize(body.length);
+    await writeNewFile(ctx, target, body);
+    return ok({ created: target.url, size: body.length });
+  },
+  directoryCreate: async ({ params }, request) => {
+    const ctx = operationContext(request);
+    const target = newEntry(ctx, params['*']);
+    await withTreeLock([target.fsPath], async () => {
+      await requireParentFolder(target);
+      await fsp.mkdir(target.fsPath).catch((e: unknown) => rethrow(e, target));
+    });
+    created(ctx, target);
+    return ok({ created: target.url });
+  },
+};

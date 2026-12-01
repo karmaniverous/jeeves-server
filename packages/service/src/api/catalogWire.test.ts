@@ -146,6 +146,7 @@ describe('catalog response schemas against the wire baseline', () => {
       'search',
       'searchFacets',
       'fileCreate',
+      'fileUpload',
       'directoryCreate',
       'pathDelete',
       'pathCopy',
