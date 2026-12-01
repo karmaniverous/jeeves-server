@@ -1,5 +1,5 @@
 /**
- * `fileUpload`'s handler (Decisions 43, 46): a new file of the raw body, empty or not; the same rules as `fileCreate` (never over an existing path, the folder must exist, refused names and `.git`, insiders within their scopes); a body over `files.uploadMaxMb` refused even without a declared length; the `path_created` event and the listing-cache drop.
+ * `fileUpload`'s handler (Decisions 43, 46): a new file of the raw body, empty or not; the same rules as `fileCreate` (never over an existing path, the folder must exist, refused names and `.git`, insiders within their scopes); a body over `files.uploadMaxMb` refused even without a declared length; the checks and the write in one hold of the file lock (T13a); the `path_created` event and the listing-cache drop (T12c).
  */
 
 import fs from 'node:fs';
@@ -24,6 +24,7 @@ vi.mock('../../services/listingDetails.js', async () => {
 });
 
 const h = await import('./pathOperations.testHelpers.js');
+const { withFileLock } = await import('../../util/lockManager.js');
 
 let app: FastifyInstance;
 
@@ -104,6 +105,36 @@ describe('fileUpload', () => {
     expect(h.harnessMocks.invalidated).toEqual([
       path.join(h.content, 'docs', 'new.bin'),
     ]);
+  });
+});
+
+describe('fileUpload under the file lock (T13a)', () => {
+  it('waits for the lock, then checks the folder inside it', async () => {
+    h.writeFiles({ 'fresh/keep.md': 'k' });
+    let release = () => {};
+    const held = withFileLock(
+      path.join(h.content, 'fresh', 'up.bin'),
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+    );
+    let done = false;
+    const uploading = h
+      .upload(app, 'fresh/up.bin', Buffer.from('x'))
+      .then((res) => {
+        done = true;
+        return res;
+      });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(done).toBe(false);
+    // The folder goes while the upload waits: a check made before the
+    // lock would let the write fail with a bare 500.
+    fs.rmSync(path.join(h.content, 'fresh'), { recursive: true });
+    release();
+    await held;
+    const res = await uploading;
+    expect([res.status, res.body.code]).toEqual([404, 'SERVER_NOT_FOUND']);
   });
 });
 
