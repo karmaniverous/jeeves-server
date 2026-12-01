@@ -60,13 +60,14 @@ interface Reply {
  *
  * @param url - The URL path.
  * @param headers - The headers.
- * @param bytes - The body, or none.
+ * @param bytes - The body (chunks are sent chunked, with no length), or
+ *   none.
  * @returns The reply.
  */
 function put(
   url: string,
   headers: Record<string, string>,
-  bytes?: Buffer,
+  bytes?: Buffer | Buffer[],
 ): Promise<Reply> {
   return new Promise((resolve, reject) => {
     const req = http.request(
@@ -88,7 +89,10 @@ function put(
       },
     );
     req.on('error', reject);
-    if (bytes) req.end(bytes);
+    if (Array.isArray(bytes)) {
+      for (const chunk of bytes) req.write(chunk);
+      req.end();
+    } else if (bytes) req.end(bytes);
     else req.flushHeaders();
   });
 }
@@ -160,7 +164,8 @@ describe('fileUpload over HTTP', () => {
 
   it('refuses an unauthenticated upload before its body is sent (401)', async () => {
     const res = await put(`/api/upload${root}/anon.bin`, {
-      'content-length': String(10 * MiB),
+      // Over the size limit too: the access hook answers first.
+      'content-length': String(60 * MiB),
     });
     expect([res.status, res.code]).toEqual([401, 'SERVER_UNAUTHORIZED']);
   });
@@ -184,6 +189,15 @@ describe('fileUpload over HTTP', () => {
         'content-length': String(50 * MiB),
       }),
     ).toBe(false);
+  });
+
+  it('takes a chunked body, which declares no length', async () => {
+    const res = await put(`/api/upload${root}/chunked.bin`, ADMIN_MCP, [
+      Buffer.from('ab'),
+      Buffer.from('cd'),
+    ]);
+    expect(res).toMatchObject({ status: 200, body: { size: 4 } });
+    expect(onDisk(`${root}/chunked.bin`).toString()).toBe('abcd');
   });
 
   it('refuses another media type (415)', async () => {
