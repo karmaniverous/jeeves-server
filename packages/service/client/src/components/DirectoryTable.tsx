@@ -4,6 +4,7 @@
 import { ArrowDown, ArrowUp } from 'lucide-react';
 
 import { DirectoryRow } from '@/components/DirectoryRow';
+import type { OperationDone } from '@/components/EntryActions';
 import type { DirectoryEntry } from '@/lib/apiTypes';
 import type { ListingOrder, ListingSort } from '@/lib/listingParams';
 import type { ShareSettings } from '@/lib/shareLinks';
@@ -28,6 +29,8 @@ interface DirectoryTableProps {
   order: ListingOrder;
   /** A column header was clicked. */
   onSort: (column: ListingSort) => void;
+  /** An entry was deleted, copied, moved or renamed (insiders). */
+  onChanged?: (done: OperationDone) => void;
 }
 
 export function DirectoryTable({
@@ -39,6 +42,7 @@ export function DirectoryTable({
   sort,
   order,
   onSort,
+  onChanged,
 }: DirectoryTableProps) {
   return (
     <div className="bg-muted/50 rounded-lg overflow-clip border border-border">
@@ -85,6 +89,7 @@ export function DirectoryTable({
               isInsider={isInsider}
               shareSettings={shareSettings}
               onShareSettingsChange={onShareSettingsChange}
+              onChanged={onChanged}
             />
           ))}
         </tbody>

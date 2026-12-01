@@ -1,11 +1,12 @@
 /**
- * A folder's listing view (Decision 40): the count, the filters, the sortable table with its pinned header, and infinite scroll (the next batch loads as the user nears the bottom, with a Load more button as the fallback). Sort and filters live in the URL, so they survive a reload and Back restores them; insider and shared folder views alike.
+ * A folder's listing view (Decision 40): the count, the filters, the sortable table with its pinned header, and infinite scroll (the next batch loads as the user nears the bottom, with a Load more button as the fallback). Sort and filters live in the URL, so they survive a reload and Back restores them; insider and shared folder views alike. Insiders also get New file and New folder and a menu per row (Decision 39); the listing reloads after each change.
  */
 import { type RefObject, useCallback, useEffect, useRef } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 
 import { DirectoryFilters } from '@/components/DirectoryFilters';
 import { DirectoryTable } from '@/components/DirectoryTable';
+import { NewEntryButtons } from '@/components/NewEntryButtons';
 import { Button } from '@/components/ui/button';
 import { useDirectoryListing } from '@/hooks/useDirectoryListing';
 import type { DirectoryListing } from '@/lib/apiTypes';
@@ -108,6 +109,11 @@ function FolderListing({
 
   return (
     <div>
+      {isInsider && (
+        <div className="flex justify-end mb-3">
+          <NewEntryButtons folder={reqPath} onCreated={() => void retry()} />
+        </div>
+      )}
       <DirectoryFilters
         name={params.name ?? ''}
         type={params.type ?? ''}
@@ -130,6 +136,7 @@ function FolderListing({
         sort={params.sort ?? 'name'}
         order={params.order ?? 'asc'}
         onSort={onSort}
+        onChanged={isInsider ? () => void retry() : undefined}
       />
       <div ref={sentinelRef} aria-hidden className="h-px" />
       {error && (

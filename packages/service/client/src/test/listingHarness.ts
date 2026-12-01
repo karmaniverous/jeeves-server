@@ -81,7 +81,13 @@ export function Probe() {
  * then, and keeps showing the previous folder's batch until the new one
  * arrives, as `useFileData` and `FileBrowser` do.
  */
-export function Folder({ scroller }: { scroller: HTMLElement }) {
+export function Folder({
+  scroller,
+  isInsider = false,
+}: {
+  scroller: HTMLElement;
+  isInsider?: boolean;
+}) {
   const path = useParams()['*'] ?? '';
   const [search] = useSearchParams();
   const searchRef = useLatestRef(search);
@@ -103,7 +109,7 @@ export function Folder({ scroller }: { scroller: HTMLElement }) {
     reqPath: path,
     initial: loaded.initial,
     initialPath: loaded.path,
-    isInsider: false,
+    isInsider,
     shareSettings: { expiry: '', depth: 0, dirs: false },
     onShareSettingsChange: () => undefined,
     scrollRef: { current: scroller },

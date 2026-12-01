@@ -4,6 +4,7 @@
 import { DirectoryListingView } from '@/components/DirectoryListingView';
 import { DownloadDropdown } from '@/components/DownloadDropdown';
 import { DriveList } from '@/components/DriveList';
+import { EntryActions } from '@/components/EntryActions';
 import { FileContentView } from '@/components/FileContentView';
 import { Header } from '@/components/layout/Header';
 import { LinkDropdown } from '@/components/LinkDropdown';
@@ -12,7 +13,10 @@ import { UndoRedoControls } from '@/components/UndoRedoControls';
 import { useFileBrowser } from '@/hooks/useFileBrowser';
 import { useUndoRedo } from '@/hooks/useUndoRedo';
 import { useAuthStatus } from '@/lib/AuthStatusContext';
+import { browseRoute } from '@/lib/pageAuth';
+import { pathAfter } from '@/lib/pathOperations';
 import { linkMenuFlags } from '@/lib/shareLinks';
+import { useNavigate } from 'react-router-dom';
 
 /** A menu item's `onStateChange`: dismiss the menu shortly after `done`. */
 const dismissWhenDone = (onDismiss: () => void) => (s: string) => {
@@ -53,6 +57,7 @@ export function FileBrowser() {
     refetch,
   } = useFileBrowser();
   const { isAdmin } = useAuthStatus();
+  const navigate = useNavigate();
 
   // Undo/redo controls for header
   const currentContent = (fileRaw ?? fileRendered)?.content ?? '';
@@ -145,6 +150,18 @@ export function FileBrowser() {
             mobileTocOpen={mobileTocOpen}
             setMobileTocOpen={setMobileTocOpen}
             loading={loading}
+            entryActions={
+              !editing && isInsider && file ? (
+                <EntryActions
+                  path={reqPath}
+                  variant="buttons"
+                  onDone={({ operation, source, target }) => {
+                    const next = pathAfter(operation, source, target);
+                    if (next !== null) void navigate(browseRoute(next, ''));
+                  }}
+                />
+              ) : undefined
+            }
             undoRedoControls={
               !editing && isInsider && (canUndo || canRedo) ? (
                 <UndoRedoControls

@@ -42,9 +42,10 @@ export interface ListingPage {
 /**
  * Mount the listing page at `/browse/r`.
  *
+ * @param isInsider - Whether the viewer is an insider (default: no).
  * @returns The page.
  */
-export async function mountListing(): Promise<ListingPage> {
+export async function mountListing(isInsider = false): Promise<ListingPage> {
   const scroller = document.createElement('div');
   scroller.style.height = '300px';
   scroller.style.overflowY = 'auto';
@@ -63,7 +64,7 @@ export async function mountListing(): Promise<ListingPage> {
           null,
           createElement(Route, {
             path: '/browse/*',
-            element: createElement(Folder, { scroller }),
+            element: createElement(Folder, { scroller, isInsider }),
           }),
         ),
       ),
