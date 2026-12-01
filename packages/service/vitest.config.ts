@@ -1,6 +1,15 @@
 import { fileURLToPath } from 'node:url';
 
+import tailwindcss from '@tailwindcss/vite';
+import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
+
+/**
+ * Web-client tests that need a real browser (layout, scrolling, sticky
+ * positioning, IntersectionObserver): `*.browser.test.ts`, run in headless
+ * Chromium (T10b decision, 3.17 T12). Every other test runs on happy-dom.
+ */
+const BROWSER_TESTS = 'client/src/**/*.browser.test.ts';
 
 export default defineConfig({
   resolve: {
@@ -23,11 +32,40 @@ export default defineConfig({
   },
   test: {
     globals: true,
-    environment: 'happy-dom',
-    exclude: ['dist/**', '.rollup.cache/**', '**/node_modules/**'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],
     },
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'node',
+          environment: 'happy-dom',
+          exclude: [
+            'dist/**',
+            '.rollup.cache/**',
+            '**/node_modules/**',
+            BROWSER_TESTS,
+          ],
+        },
+      },
+      {
+        extends: true,
+        // The web client's styles (client/vite.config.ts), so layout tests
+        // see the real CSS.
+        plugins: [tailwindcss()],
+        test: {
+          name: 'browser',
+          include: [BROWSER_TESTS],
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright(),
+            instances: [{ browser: 'chromium' }],
+          },
+        },
+      },
+    ],
   },
 });

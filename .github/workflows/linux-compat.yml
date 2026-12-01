@@ -40,6 +40,11 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # The web client's browser tests (*.browser.test.ts) run in headless
+      # Chromium through Playwright.
+      - name: Install Chromium for the browser tests
+        run: npx playwright install --with-deps chromium
+
       # Runs the Linux-only cases (configured and overlapping roots, roots
       # behind links) that the Windows development host skips.
       - name: Test
