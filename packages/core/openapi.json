@@ -3058,6 +3058,127 @@
         }
       }
     },
+    "/api/upload/{*}": {
+      "put": {
+        "operationId": "fileUpload",
+        "description": "Upload a new file: the request body is its bytes as they are (Content-Type application/octet-stream, or none), up to files.uploadMaxMb (default 50 MiB): for example curl -T <file> -H \"Authorization: Bearer <key>\" <server>/api/upload/<browse path>. Never overwrites: an existing path answers 409 SERVER_CONFLICT. Answers the new browse path and size.",
+        "security": [
+          {
+            "query_k": []
+          },
+          {
+            "cookie_jeeves_session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "x-jeeves-insider-only": true,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "*",
+            "schema": {
+              "type": "string",
+              "description": "Browse path of the new file or folder (e.g. \"<drive>/path/to/new.md\"); its folder must exist."
+            },
+            "required": true,
+            "description": "Browse path of the new file or folder (e.g. \"<drive>/path/to/new.md\"); its folder must exist."
+          },
+          {
+            "in": "query",
+            "name": "exp",
+            "schema": {
+              "description": "Share link expiry (Unix milliseconds), for expiring keys.",
+              "type": "string"
+            },
+            "description": "Share link expiry (Unix milliseconds), for expiring keys."
+          },
+          {
+            "in": "query",
+            "name": "d",
+            "schema": {
+              "description": "Deep share depth.",
+              "type": "string"
+            },
+            "description": "Deep share depth."
+          },
+          {
+            "in": "query",
+            "name": "dirs",
+            "schema": {
+              "description": "Deep share: 1 when directories below the shared path open.",
+              "type": "string"
+            },
+            "description": "Deep share: 1 when directories below the shared path open."
+          },
+          {
+            "in": "query",
+            "name": "s",
+            "schema": {
+              "description": "Deep share path stack.",
+              "type": "string"
+            },
+            "description": "Deep share path stack."
+          },
+          {
+            "in": "query",
+            "name": "key",
+            "schema": {
+              "description": "Legacy name of the k parameter.",
+              "type": "string"
+            },
+            "description": "Legacy name of the k parameter."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "created": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "created",
+                    "size"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/create-directory/{*}": {
       "post": {
         "operationId": "directoryCreate",

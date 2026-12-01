@@ -52,8 +52,11 @@ export {
 export {
   directoryCreateResponseSchema,
   FILE_CREATE_BODY_LIMIT,
+  FILE_UPLOAD_BODY_LIMIT,
+  FILE_UPLOAD_CONTENT_TYPE,
   fileCreateBodySchema,
   fileCreateResponseSchema,
+  fileUploadResponseSchema,
   pathCopyBodySchema,
   pathCopyResponseSchema,
   pathDeleteBodySchema,

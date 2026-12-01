@@ -1,5 +1,5 @@
 /**
- * The file and folder operation entries of the server catalog (Decision 39): `fileCreate`, `directoryCreate`, `pathDelete`, `pathCopy`, `pathMove`, `pathRename`. Each takes the source (or new) browse path as `*`, so the access hook scope-checks it before the body is read; identity credentials only, the MCP key included. Delete, move and rename are `destructive`, so MCP clients see `destructiveHint`. Pure.
+ * The file and folder operation entries of the server catalog (Decisions 39, 46): `fileCreate`, `fileUpload` (raw bytes), `directoryCreate`, `pathDelete`, `pathCopy`, `pathMove`, `pathRename`. Each takes the source (or new) browse path as `*`, so the access hook scope-checks it before the body is read; identity credentials only, the MCP key included. Delete, move and rename are `destructive`, so MCP clients see `destructiveHint`. Pure.
  *
  * @packageDocumentation
  */
@@ -7,8 +7,11 @@
 import {
   directoryCreateResponseSchema,
   FILE_CREATE_BODY_LIMIT,
+  FILE_UPLOAD_BODY_LIMIT,
+  FILE_UPLOAD_CONTENT_TYPE,
   fileCreateBodySchema,
   fileCreateResponseSchema,
+  fileUploadResponseSchema,
   pathCopyBodySchema,
   pathCopyResponseSchema,
   pathDeleteBodySchema,
@@ -46,6 +49,17 @@ export const FILE_OPERATION_ENTRIES = [
     auth: INSIDER_OR_BEARER,
     kind: 'write',
     bodyLimit: FILE_CREATE_BODY_LIMIT,
+  },
+  {
+    // Raw bytes (Decision 46): the access hook runs before the body is read.
+    ...route('fileUpload', 'PUT', '/api/upload/*'),
+    params: newPathParams,
+    query: shareQuerySchema,
+    requestContentType: FILE_UPLOAD_CONTENT_TYPE,
+    response: fileUploadResponseSchema,
+    auth: INSIDER_OR_BEARER,
+    kind: 'write',
+    bodyLimit: FILE_UPLOAD_BODY_LIMIT,
   },
   {
     ...route('directoryCreate', 'POST', '/api/create-directory/*'),

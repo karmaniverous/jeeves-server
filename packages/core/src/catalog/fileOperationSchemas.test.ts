@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   FILE_CREATE_BODY_LIMIT,
+  FILE_UPLOAD_BODY_LIMIT,
   fileCreateBodySchema,
   pathCopyBodySchema,
   pathDeleteBodySchema,
@@ -33,6 +34,17 @@ describe('fileCreate body', () => {
       'bodyLimit',
       FILE_CREATE_BODY_LIMIT,
     );
+  });
+});
+
+describe('fileUpload', () => {
+  it('takes raw bytes up to the 100 MiB ceiling (Decisions 46, 53)', () => {
+    expect(FILE_UPLOAD_BODY_LIMIT).toBe(100 * 1024 * 1024);
+    expect(SERVER_CATALOG.byName('fileUpload')).toMatchObject({
+      requestContentType: 'application/octet-stream',
+      bodyLimit: FILE_UPLOAD_BODY_LIMIT,
+    });
+    expect(SERVER_CATALOG.byName('fileUpload')).not.toHaveProperty('body');
   });
 });
 
