@@ -1,5 +1,5 @@
 /**
- * Create routes (Decisions 39, 43, 46): `fileCreate` (POST /api/create-file/*: a new file, empty, with text `content` or with `contentBase64` up to `files.createBase64MaxBytes`), `fileUpload` (PUT /api/upload/*: a new file of the raw body, up to `files.uploadMaxMb`) and `directoryCreate` (POST /api/create-directory/*: a new folder). None overwrites (409); each needs the parent folder, check the name, the scopes and the refused paths, run under the path's lock, drop the folder's listing cache and log `path_created`. Writes the file system.
+ * Create routes (Decisions 39, 43, 46): `fileCreate` (POST /api/create-file/*: a new file, empty, with text `content` or with `contentBase64` up to `files.createBase64MaxBytes`), `fileUpload` (PUT /api/upload/*: a new file of the raw body, which `api/uploadRequest.ts` limits to `files.uploadMaxMb`) and `directoryCreate` (POST /api/create-directory/*: a new folder). None overwrites (409); each needs the parent folder, check the name, the scopes and the refused paths, run under the path's lock, drop the folder's listing cache and log `path_created`. Writes the file system.
  *
  * @packageDocumentation
  */
@@ -10,7 +10,6 @@ import path from 'node:path';
 
 import { capArg, Conflict, TooLarge } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
-import { requireUploadSize } from '../../api/uploadRequest.js';
 import { getConfig } from '../../config/index.js';
 import { requireEntryName } from '../../services/entryName.js';
 import { invalidateListing } from '../../services/listingDetails.js';
@@ -131,8 +130,6 @@ export const fileCreateHandlers: HandlersFor<
   fileUpload: async ({ params, body }, request) => {
     const ctx = operationContext(request);
     const target = newEntry(ctx, params['*']);
-    // A chunked body declares no length for the hook to check.
-    requireUploadSize(body.length);
     await writeNewFile(ctx, target, body);
     return ok({ created: target.url, size: body.length });
   },

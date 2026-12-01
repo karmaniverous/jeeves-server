@@ -1,20 +1,21 @@
 /**
- * A `fileUpload` request before its body is read (Decisions 46, 53): an `onRequest` hook, added after the access hook, refuses a declared `Content-Length` over `files.uploadMaxMb` (413 `SERVER_TOO_LARGE`) and reads a body sent without a `Content-Type` (as `curl -T` sends it) as `application/octet-stream`; `requireUploadSize` checks the bytes of a body sent without a length. Reads config.
+ * `fileUpload`'s size limit and media type (Decisions 46, 53): hooks on the catalog scope, added after the access hook, refuse a declared `Content-Length` over `files.uploadMaxMb` before the body is read (`onRequest`) and count the bytes of any body as they arrive, so a chunked one stops at the limit (`preParsing`), both with 413 `SERVER_TOO_LARGE`; a body sent without a `Content-Type` (as `curl -T` sends it) is read as `application/octet-stream`. Reads config.
  *
  * @remarks
  * The catalog's `bodyLimit` is the fixed 100 MiB ceiling; config can only
- * lower it, so the configured limit is checked here, from the header, before
- * a byte of the body is read, and again by the handler for a chunked body,
- * which declares no length.
+ * lower it, so the configured limit is enforced here. Both hooks act only
+ * on the entry the access hook recorded, so they run after it: an
+ * unauthenticated or share-credential upload is refused as such first.
  *
  * @packageDocumentation
  */
+
+import { Transform } from 'node:stream';
 
 import { FILE_UPLOAD_CONTENT_TYPE } from '@karmaniverous/jeeves-server-core';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
 import { getConfig } from '../config/index.js';
-import { matchCatalogRequest } from './catalogMatch.js';
 import { TooLarge } from './errors.js';
 
 /** One mebibyte. */
@@ -23,39 +24,62 @@ const MiB = 1024 * 1024;
 /**
  * Refuse an upload larger than `files.uploadMaxMb`.
  *
- * @param bytes - The upload's size in bytes.
+ * @param bytes - The upload's size, or the bytes received so far.
  * @throws `SERVER_TOO_LARGE` (413) when it is over the limit.
  */
-export function requireUploadSize(bytes: number): void {
+function requireUploadSize(bytes: number): void {
   const maxMb = getConfig().files.uploadMaxMb;
   if (bytes > maxMb * MiB)
     throw new TooLarge(
-      `The upload is ${String(bytes)} bytes, over the ${String(maxMb)} MiB limit (files.uploadMaxMb)`,
+      `The upload is over the ${String(maxMb)} MiB limit (files.uploadMaxMb)`,
     );
 }
 
 /**
- * Check a `fileUpload` request before its body is read; other requests
- * pass untouched.
+ * True for a `fileUpload` request the access hook admitted.
  *
- * @param request - The request (routed).
+ * @param request - The request.
+ * @returns Whether it is one.
  */
-function checkUploadRequest(request: FastifyRequest): void {
-  if (matchCatalogRequest(request).name !== 'fileUpload') return;
-  const length = request.headers['content-length'];
-  if (length !== undefined) requireUploadSize(Number(length));
-  request.headers['content-type'] ??= FILE_UPLOAD_CONTENT_TYPE;
+const isUpload = (request: FastifyRequest): boolean =>
+  request.access?.entry === 'fileUpload';
+
+/**
+ * A pass-through stream that fails once more than `files.uploadMaxMb`
+ * has passed.
+ *
+ * @returns The stream.
+ */
+function sizeLimited(): Transform {
+  let received = 0;
+  return new Transform({
+    transform(chunk: Buffer, _encoding, callback) {
+      received += chunk.length;
+      try {
+        requireUploadSize(received);
+        callback(null, chunk);
+      } catch (error) {
+        callback(error as Error);
+      }
+    },
+  });
 }
 
 /**
- * Add the upload hook to the catalog scope, after the access hook, so an
- * unauthenticated upload is refused as such before its size is looked at.
+ * Add the upload hooks to the catalog scope, after the access hook.
  *
  * @param app - The catalog scope.
  */
 export function addUploadHook(app: FastifyInstance): void {
   app.addHook('onRequest', (request, _reply, done) => {
-    checkUploadRequest(request);
+    if (isUpload(request)) {
+      const length = request.headers['content-length'];
+      if (length !== undefined) requireUploadSize(Number(length));
+      request.headers['content-type'] ??= FILE_UPLOAD_CONTENT_TYPE;
+    }
     done();
+  });
+  app.addHook('preParsing', (request, _reply, payload, done) => {
+    done(null, isUpload(request) ? payload.pipe(sizeLimited()) : payload);
   });
 }

@@ -12,7 +12,7 @@ import { computePathKey } from '@karmaniverous/jeeves-server-core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { createSessionCookie } from './auth/session.js';
-import { getConfig } from './config/index.js';
+import { getConfig, initConfig } from './config/index.js';
 import { fsPathOf } from './routes/api/routePath.js';
 import {
   WIRE_EMAILS,
@@ -98,29 +98,33 @@ function put(
 }
 
 /**
- * Whether the server answers a request whose body is never sent, within
- * 300 ms; the request is then cut off.
+ * The status the server answers within 300 ms to a request whose body is
+ * never finished: only the headers go, or with `start` the start of a
+ * chunked body. The request is then cut off.
  *
  * @param url - The URL path.
- * @param headers - The headers (declaring a body).
- * @returns Whether it answered.
+ * @param headers - The headers.
+ * @param start - The start of the body, or none.
+ * @returns The status, or null when the server waited for the rest.
  */
-function answeredWithoutBody(
+function answerBeforeBodyEnds(
   url: string,
   headers: Record<string, string>,
-): Promise<boolean> {
+  start?: Buffer,
+): Promise<number | null> {
   return new Promise((resolve) => {
     const req = http.request(
       { host: '127.0.0.1', port, method: 'PUT', path: url, headers },
-      () => {
-        resolve(true);
+      (res) => {
+        resolve(res.statusCode ?? 0);
         req.destroy();
       },
     );
     req.on('error', () => undefined);
-    req.flushHeaders();
+    if (start) req.write(start);
+    else req.flushHeaders();
     setTimeout(() => {
-      resolve(false);
+      resolve(null);
       req.destroy();
     }, 300);
   });
@@ -184,11 +188,11 @@ describe('fileUpload over HTTP', () => {
   it('lets a Content-Length of exactly files.uploadMaxMb through to its body', async () => {
     // Headers only: past the hook the server waits for the body.
     expect(
-      await answeredWithoutBody(`/api/upload${root}/edge.bin`, {
+      await answerBeforeBodyEnds(`/api/upload${root}/edge.bin`, {
         ...ADMIN_MCP,
         'content-length': String(50 * MiB),
       }),
-    ).toBe(false);
+    ).toBeNull();
   });
 
   it('takes a chunked body, which declares no length', async () => {
@@ -199,6 +203,47 @@ describe('fileUpload over HTTP', () => {
     expect(res).toMatchObject({ status: 200, body: { size: 4 } });
     expect(onDisk(`${root}/chunked.bin`).toString()).toBe('abcd');
   });
+
+  it('stops a chunked body at files.uploadMaxMb (413), writing nothing', async () => {
+    const configPath = getConfig().configPath;
+    const config = JSON.parse(fs.readFileSync(configPath, 'utf8')) as {
+      files?: object;
+    };
+    fs.writeFileSync(
+      configPath,
+      JSON.stringify({ ...config, files: { ...config.files, uploadMaxMb: 1 } }),
+    );
+    initConfig(configPath);
+    const half = Buffer.alloc(MiB / 2);
+    expect(
+      (await put(`/api/upload${root}/max.bin`, ADMIN_MCP, [half, half])).status,
+    ).toBe(200);
+    // Refused as soon as the limit is passed, before the body ends.
+    expect(
+      await answerBeforeBodyEnds(
+        `/api/upload${root}/over.bin`,
+        ADMIN_MCP,
+        Buffer.alloc(MiB + 1),
+      ),
+    ).toBe(413);
+    expect(fs.existsSync(path.join(mcp.wire.dir, 'over.bin'))).toBe(false);
+  });
+
+  it.each([
+    ['without a credential', {}, 401],
+    ['over files.uploadMaxMb', ADMIN_MCP, 413],
+  ])(
+    'answers an upload %s that expects 100-continue without its body',
+    async (_what, headers, status) => {
+      expect(
+        await answerBeforeBodyEnds(`/api/upload${root}/expect.bin`, {
+          ...headers,
+          expect: '100-continue',
+          'content-length': String(60 * MiB),
+        }),
+      ).toBe(status);
+    },
+  );
 
   it('refuses another media type (415)', async () => {
     const res = await put(
