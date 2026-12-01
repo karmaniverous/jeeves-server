@@ -25,32 +25,14 @@ export class TreeDeleteError extends Error {
 }
 
 /**
- * Remove one link. On Windows a junction or a folder link is a folder to
- * `unlink`, which refuses it, so it is removed as an (empty) folder.
- *
- * @param fsPath - The link.
- */
-async function removeLink(fsPath: string): Promise<void> {
-  try {
-    await fsp.unlink(fsPath);
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    if (code !== 'EPERM' && code !== 'EISDIR') throw error;
-    await fsp.rmdir(fsPath);
-  }
-}
-
-/**
- * Remove one entry (a folder's children are already gone).
+ * Remove one entry (a folder's children are already gone). A link is
+ * unlinked, never followed: `unlink` also removes a Windows junction or
+ * folder link, leaving its target.
  *
  * @param entry - The entry.
  */
 const removeEntry = (entry: TreeEntry): Promise<void> =>
-  entry.kind === 'folder'
-    ? fsp.rmdir(entry.fsPath)
-    : entry.kind === 'link'
-      ? removeLink(entry.fsPath)
-      : fsp.unlink(entry.fsPath);
+  entry.kind === 'folder' ? fsp.rmdir(entry.fsPath) : fsp.unlink(entry.fsPath);
 
 /**
  * True when an entry is still there.

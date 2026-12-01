@@ -4,6 +4,7 @@
 
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 
 import type { FastifyInstance } from 'fastify';
@@ -185,6 +186,18 @@ describe('pathCopy scopes and links', () => {
     await scoped.close();
   });
 
+  it('refuses a destination outside the scopes before saying whether it exists', async () => {
+    h.writeFiles({ 'secret/a.md': 's' });
+    const scoped = await h.operationsApp({
+      scopes: scopes([`${url('r')}/**`]),
+    });
+    const res = await h.post(scoped, 'copy', 'r/a.md', {
+      destination: url('secret'),
+    });
+    expect([res.status, res.body.code]).toEqual([403, 'SERVER_OUT_OF_SCOPE']);
+    await scoped.close();
+  });
+
   it('carries a link to a sibling over as a link into the copy', async () => {
     h.linkFolder(path.join(h.content, 'r', 'sub'), 'r/link');
     expect((await copy('r', {})).status).toBe(200);
@@ -217,4 +230,37 @@ describe('pathCopy scopes and links', () => {
     const res = await copy('r', {});
     expect([res.status, res.body.code]).toEqual([403, 'SERVER_OUT_OF_SCOPE']);
   });
+
+  it('refuses a copy whose entry would land on a denied path, naming it', async () => {
+    const scoped = await h.operationsApp({
+      scopes: {
+        allow: [`${url('r')}/**`, `${url('dest')}/**`],
+        deny: [`${url('dest/r/sub')}/**`],
+        explicitAllow: [],
+        explicitDeny: [],
+      },
+    });
+    const res = await copy('r', {}, scoped);
+    expect(res.body.message).toBe(
+      `Path is outside your access scope (${url('dest/r/sub')})`,
+    );
+    expect(h.exists('dest/r')).toBe(false);
+    await scoped.close();
+  });
+
+  // Only where roots are configured folders: on Windows every drive is a
+  // root, so a link elsewhere on the disk still leads inside the roots.
+  it.skipIf(process.platform === 'win32')(
+    'refuses a tree with a link that leads outside the roots',
+    async () => {
+      const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'jeeves-out-'));
+      h.linkFolder(outside, 'r/link');
+      const res = await copy('r', {});
+      expect([res.status, res.body.message]).toEqual([
+        403,
+        `Path is outside your access scope (link ${url('r/link')})`,
+      ]);
+      fs.rmSync(outside, { recursive: true, force: true });
+    },
+  );
 });

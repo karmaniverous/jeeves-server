@@ -64,7 +64,7 @@ describe('refusePath', () => {
   it.each([
     ['a root', () => root],
     ['a .git folder', () => at('repo', '.git')],
-    ['inside a .git folder', () => at('repo', '.GIT', 'HEAD')],
+    ['inside a .git folder', () => at('repo', '.git', 'HEAD')],
     ['the config file', () => at('srv', 'config.json')],
     ['the cache folder', () => at('srv', 'cache')],
     ['inside the cache folder', () => at('srv', 'cache', 'x.svg')],
@@ -74,6 +74,14 @@ describe('refusePath', () => {
         refusePath(p(), guards, false);
       }),
     ).toBe('SERVER_FORBIDDEN');
+  });
+
+  it('reads .GIT as .git only where names ignore case (Windows)', () => {
+    expect(
+      code(() => {
+        refusePath(at('repo', '.GIT', 'HEAD'), guards, false);
+      }),
+    ).toBe(process.platform === 'win32' ? 'SERVER_FORBIDDEN' : null);
   });
 
   it('refuses a folder holding a protected path only for a tree operation', () => {

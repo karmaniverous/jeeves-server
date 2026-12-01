@@ -20,8 +20,7 @@ import {
 import { scanTree, type Tree } from '../../services/pathTree.js';
 import { getRoots, type RootEntry } from '../../util/platform.js';
 import { requireNoTraversal } from './contentRoute.js';
-import { NOT_FOUND_MESSAGE } from './routePath.js';
-import { fsPathOf } from './routePath.js';
+import { fsPathOf, NOT_FOUND_MESSAGE } from './routePath.js';
 import { requireInScope, requireInsider } from './scopeGuard.js';
 
 /** A path an operation addresses: on disk and as a browse path. */
@@ -110,6 +109,8 @@ export function targetIn(
   requireNoTraversal(folderUrl);
   requireEntryName(name);
   const url = `${browseUrl(folderUrl)}/${name}`.replace(/^\/\//, '/');
+  // Before anything is read, so a 404 or 409 never tells a caller what
+  // exists outside its scopes.
   requireInScope(ctx.request, url);
   const fsPath = fsPathOf(url, ctx.roots);
   refusePath(fsPath, ctx.guards, false);

@@ -23,7 +23,7 @@ interface DirectoryRowProps {
   isInsider: boolean;
   shareSettings: ShareSettings;
   onShareSettingsChange: (settings: ShareSettings) => void;
-  /** An entry was deleted, copied, moved or renamed (insiders). */
+  /** An entry was deleted, copied, moved or renamed; given for insiders only, who get the entry's menu. */
   onChanged?: (done: OperationDone) => void;
 }
 
@@ -104,7 +104,7 @@ export function DirectoryRow({
                 compact
               />
             )}
-            {isInsider && showDownloads && onChanged && (
+            {showDownloads && onChanged && (
               <EntryActions
                 path={entryPath}
                 variant="menu"

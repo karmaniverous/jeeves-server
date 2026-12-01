@@ -72,7 +72,7 @@ export function refusePath(
     throw new Forbidden('A root cannot be changed');
   if (
     keys.some((key) =>
-      key.split(path.sep).some((segment) => segment.toLowerCase() === '.git'),
+      key.split(path.sep).some((segment) => segment === '.git'),
     )
   )
     throw new Forbidden('.git folders cannot be changed');

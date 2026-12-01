@@ -131,6 +131,20 @@ describe('Rename on the file page', () => {
     });
   });
 
+  it('drops the preview when the name changes, so the new name is reviewed', async () => {
+    server.pathRename.mockResolvedValue(preview(['/r/a.md', '/r/b.md']));
+    await mountControls('buttons', 'r/a.md');
+    await click('Rename');
+    await typeName('b.md');
+    await click('Review');
+    await vi.waitFor(() => {
+      expect(consequences()).not.toEqual([]);
+    });
+    await userEvent.type(nameInput() as HTMLInputElement, 'x');
+    expect(consequences()).toEqual([]);
+    expect(control('Review')).toBeDefined();
+  });
+
   it('offers a free name when the name is taken (409)', async () => {
     server.pathCopy.mockRejectedValue(
       serverError(409, 'SERVER_CONFLICT', '/r/a.md already exists'),
