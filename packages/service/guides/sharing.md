@@ -243,7 +243,7 @@ Reserved for server-side operations. Puppeteer uses this key when rendering PDFs
 
 ### MCP keys and the MCP fence
 
-An insider can also hold an **MCP key**, derived from a separate MCP seed (`mcpSeed` in the insider entry) and sent by MCP clients as `Authorization: Bearer <key>`. It identifies that insider, with the insider's scopes, and signs anything it creates (download links) with the insider's login seed, so rotating or revoking it never breaks the insider's share links. It is accepted only on the MCP tool routes and `/api/raw`, and it is never an admin.
+An insider can also hold an **MCP key**, derived from a separate MCP seed (`mcpSeed` in the insider entry) and sent by MCP clients as `Authorization: Bearer <key>`. It identifies that insider, with the insider's scopes, and signs anything it creates (download links) with the insider's login seed, so rotating or revoking it never breaks the insider's share links. It is accepted only on the MCP tool routes, `/api/raw` and the upload route (`PUT /api/upload/*`), and it is never an admin.
 
 Every MCP key is also held inside the **MCP fence**, whatever the insider's scopes:
 
