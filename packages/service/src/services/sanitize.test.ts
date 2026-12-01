@@ -27,6 +27,11 @@ describe('sanitizeHtml removes', () => {
     ],
     ['a text input', '<input type="text" value="v">e', 'e'],
     ['a checkbox outside a task list', '<input type="checkbox" checked>f', 'f'],
+    [
+      'a task-list input that is not a checkbox',
+      '<input class="task-list-item-checkbox" type="text">g',
+      'g',
+    ],
     ['event handlers', '<img src="x" onerror="alert(1)">', '<img src="x">'],
     ['javascript: links', '<a href="javascript:alert(1)">j</a>', '<a>j</a>'],
     [
@@ -54,9 +59,9 @@ describe('sanitizeHtml removes', () => {
       '<svg></svg>',
     ],
     [
-      'use with an external reference',
-      '<svg><use href="https://x/s.svg#a"></use><use xlink:href="data:image/svg+xml,x#a"></use></svg>',
-      '<svg><use></use><use></use></svg>',
+      'use with an external reference, not a same-document one',
+      '<svg><use href="https://x/s.svg#a"></use><use xlink:href="data:image/svg+xml,x#a"></use><use href=" #a"></use></svg>',
+      '<svg><use></use><use></use><use href=" #a"></use></svg>',
     ],
     [
       'SMIL animation of href',
@@ -92,6 +97,7 @@ describe('sanitizeHtml keeps', () => {
       '<a href="http://a">1</a><a href="https://a">2</a><a href="mailto:a@b">3</a><a href="../x?y#z">4</a><a href="#h">5</a>',
     ],
     ['image data: URLs', '<img src="data:image/png;base64,AA" alt="a">'],
+    ['image data: URLs in any case', '<img src="data:IMAGE/png;base64,AA">'],
     [
       'a leading style element',
       '<style>p{color:red}</style><p class="c">x</p>',

@@ -37,20 +37,6 @@ const CONFIG: Config = {
 };
 
 /**
- * A URL as a browser reads it: without the control characters and spaces
- * URL parsing ignores (`java\tscript:`), lower-cased.
- *
- * @param value - Attribute value.
- * @returns The compacted URL.
- */
-function compactUrl(value: string): string {
-  let url = '';
-  for (let i = 0; i < value.length; i++)
-    if (value.charCodeAt(i) > 0x20) url += value.charAt(i);
-  return url.toLowerCase();
-}
-
-/**
  * Whether an `input` is a task-list checkbox, the only input kept.
  *
  * @param node - The element.
@@ -65,14 +51,17 @@ function isTaskCheckbox(node: Element): boolean {
 
 /**
  * Drop URL attributes the allow-list's URL rule can't decide: `use`
- * references outside the document, and `data:` URLs other than images.
+ * references outside the document, and `data:` URLs other than images
+ * (DOMPurify keeps any `data:` URL on an image element). Scheme and
+ * media type compare without case, and a URL without its surrounding
+ * spaces, as a browser reads them.
  *
  * @param node - The element.
  * @param data - The attribute being sanitized.
  */
 function checkUrl(node: Element, data: UponSanitizeAttributeHookEvent): void {
   if (!URL_ATTRIBUTES.has(data.attrName)) return;
-  const url = compactUrl(data.attrValue);
+  const url = data.attrValue.trim().toLowerCase();
   if (node.nodeName.toLowerCase() === 'use')
     data.keepAttr = url.startsWith('#');
   else if (url.startsWith('data:'))

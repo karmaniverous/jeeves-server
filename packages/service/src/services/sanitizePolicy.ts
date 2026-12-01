@@ -8,159 +8,47 @@
  * @packageDocumentation
  */
 
+/** The names in a whitespace-separated list. */
+const names = (list: string): string[] => list.trim().split(/\s+/);
+
 /**
  * The `data-` attributes the server's renderer adds and the web client
  * reads: block editing, task checkboxes, diagrams. Any other `data-`
  * attribute is removed.
  */
-export const KEPT_DATA_ATTRIBUTES: readonly string[] = [
-  'data-source-start',
-  'data-source-end',
-  'data-checkbox-index',
-  'data-diagram-hash',
-  'data-diagram-type',
-  'data-render-state',
-  'data-cm',
-  'data-type',
-];
+export const KEPT_DATA_ATTRIBUTES: readonly string[] = names(`
+  data-source-start data-source-end data-checkbox-index data-diagram-hash
+  data-diagram-type data-render-state data-cm data-type
+`);
 
-/** HTML elements: what Markdown renders, tables, `details`, images, links. */
-const HTML_ELEMENTS = [
-  'a',
-  'abbr',
-  'article',
-  'aside',
-  'b',
-  'bdi',
-  'bdo',
-  'big',
-  'blockquote',
-  'br',
-  'caption',
-  'center',
-  'cite',
-  'code',
-  'col',
-  'colgroup',
-  'dd',
-  'del',
-  'details',
-  'dfn',
-  'div',
-  'dl',
-  'dt',
-  'em',
-  'figcaption',
-  'figure',
-  'footer',
-  'h1',
-  'h2',
-  'h3',
-  'h4',
-  'h5',
-  'h6',
-  'header',
-  'hr',
-  'i',
-  'img',
-  // Only the task-list checkbox survives (see `isTaskCheckbox`).
-  'input',
-  'ins',
-  'kbd',
-  'li',
-  'mark',
-  'ol',
-  'p',
-  'pre',
-  'q',
-  'rp',
-  'rt',
-  'ruby',
-  's',
-  'samp',
-  'section',
-  'small',
-  'span',
-  'strike',
-  'strong',
-  'style',
-  'sub',
-  'summary',
-  'sup',
-  'table',
-  'tbody',
-  'td',
-  'tfoot',
-  'th',
-  'thead',
-  'time',
-  'tr',
-  'tt',
-  'u',
-  'ul',
-  'var',
-  'wbr',
-];
+/**
+ * HTML elements: what Markdown renders, tables, `details`, images, links
+ * and common inline and layout elements. `input` survives only as the
+ * task-list checkbox (checked by the sanitizer).
+ */
+const HTML_ELEMENTS = names(`
+  a abbr article aside b bdi bdo big blockquote br caption center cite code
+  col colgroup dd del details dfn div dl dt em figcaption figure footer
+  h1 h2 h3 h4 h5 h6 header hr i img input ins kbd li mark ol p pre q rp rt
+  ruby s samp section small span strike strong style sub summary sup table
+  tbody td tfoot th thead time tr tt u ul var wbr
+`);
 
 /**
  * SVG drawing elements (inline SVG, rendered diagrams, SVG files). No
  * `foreignObject`, no `script`, no animation (`animate`, `set`, …), no
- * `feImage`; `use` only with a same-document reference.
+ * `feImage`; `use` only with a same-document reference (checked by the
+ * sanitizer).
  */
-const SVG_ELEMENTS = [
-  'svg',
-  'g',
-  'defs',
-  'symbol',
-  'use',
-  'title',
-  'desc',
-  'metadata',
-  'switch',
-  'path',
-  'rect',
-  'circle',
-  'ellipse',
-  'line',
-  'polyline',
-  'polygon',
-  'text',
-  'tspan',
-  'textpath',
-  'marker',
-  'clippath',
-  'mask',
-  'pattern',
-  'lineargradient',
-  'radialgradient',
-  'stop',
-  'image',
-  'filter',
-  'feblend',
-  'fecolormatrix',
-  'fecomponenttransfer',
-  'fecomposite',
-  'feconvolvematrix',
-  'fediffuselighting',
-  'fedisplacementmap',
-  'fedistantlight',
-  'fedropshadow',
-  'feflood',
-  'fefunca',
-  'fefuncb',
-  'fefuncg',
-  'fefuncr',
-  'fegaussianblur',
-  'femerge',
-  'femergenode',
-  'femorphology',
-  'feoffset',
-  'fepointlight',
-  'fespecularlighting',
-  'fespotlight',
-  'fetile',
-  'feturbulence',
-];
+const SVG_ELEMENTS = names(`
+  svg g defs symbol use title desc metadata switch path rect circle ellipse
+  line polyline polygon text tspan textpath marker clippath mask pattern
+  lineargradient radialgradient stop image filter feblend fecolormatrix
+  fecomponenttransfer fecomposite feconvolvematrix fediffuselighting
+  fedisplacementmap fedistantlight fedropshadow feflood fefunca fefuncb
+  fefuncg fefuncr fegaussianblur femerge femergenode femorphology feoffset
+  fepointlight fespecularlighting fespotlight fetile feturbulence
+`);
 
 /** Every element the sanitizer keeps. */
 export const ALLOWED_ELEMENTS: readonly string[] = [
@@ -168,159 +56,32 @@ export const ALLOWED_ELEMENTS: readonly string[] = [
 ];
 
 /** HTML attributes. No event handlers (`on*`), no `name`, no `target`. */
-const HTML_ATTRIBUTES = [
-  'align',
-  'alt',
-  'border',
-  'cellpadding',
-  'cellspacing',
-  'checked',
-  'cite',
-  'class',
-  'colspan',
-  'datetime',
-  'dir',
-  'disabled',
-  'headers',
-  'height',
-  'href',
-  'id',
-  'lang',
-  'open',
-  'reversed',
-  'role',
-  'rowspan',
-  'scope',
-  'span',
-  'src',
-  'start',
-  'style',
-  'tabindex',
-  'title',
-  'type',
-  'valign',
-  'value',
-  'width',
-];
+const HTML_ATTRIBUTES = names(`
+  align alt border cellpadding cellspacing checked cite class colspan
+  datetime dir disabled headers height href id lang open reversed role
+  rowspan scope span src start style tabindex title type valign value width
+`);
 
 /** SVG presentation and geometry attributes. */
-const SVG_ATTRIBUTES = [
-  'alignment-baseline',
-  'baseline-shift',
-  'clip-path',
-  'clip-rule',
-  'clippathunits',
-  'color',
-  'color-interpolation',
-  'color-interpolation-filters',
-  'cx',
-  'cy',
-  'd',
-  'display',
-  'dominant-baseline',
-  'dx',
-  'dy',
-  'fill',
-  'fill-opacity',
-  'fill-rule',
-  'filter',
-  'filterunits',
-  'flood-color',
-  'flood-opacity',
-  'font-family',
-  'font-size',
-  'font-size-adjust',
-  'font-stretch',
-  'font-style',
-  'font-variant',
-  'font-weight',
-  'fr',
-  'fx',
-  'fy',
-  'gradienttransform',
-  'gradientunits',
-  'in',
-  'in2',
-  'k1',
-  'k2',
-  'k3',
-  'k4',
-  'lengthadjust',
-  'letter-spacing',
-  'marker-end',
-  'marker-mid',
-  'marker-start',
-  'markerheight',
-  'markerunits',
-  'markerwidth',
-  'mask',
-  'maskcontentunits',
-  'maskunits',
-  'method',
-  'mode',
-  'offset',
-  'opacity',
-  'operator',
-  'orient',
-  'overflow',
-  'paint-order',
-  'path',
-  'pathlength',
-  'patterncontentunits',
-  'patterntransform',
-  'patternunits',
-  'points',
-  'pointer-events',
-  'preserveaspectratio',
-  'primitiveunits',
-  'r',
-  'radius',
-  'refx',
-  'refy',
-  'result',
-  'rotate',
-  'rx',
-  'ry',
-  'scale',
-  'shape-rendering',
-  'side',
-  'spacing',
-  'startoffset',
-  'stddeviation',
-  'stop-color',
-  'stop-opacity',
-  'stroke',
-  'stroke-dasharray',
-  'stroke-dashoffset',
-  'stroke-linecap',
-  'stroke-linejoin',
-  'stroke-miterlimit',
-  'stroke-opacity',
-  'stroke-width',
-  'text-anchor',
-  'text-decoration',
-  'text-rendering',
-  'textlength',
-  'transform',
-  'transform-origin',
-  'values',
-  'vector-effect',
-  'version',
-  'viewbox',
-  'visibility',
-  'word-spacing',
-  'writing-mode',
-  'x',
-  'x1',
-  'x2',
-  'xlink:href',
-  'xml:space',
-  'xmlns',
-  'xmlns:xlink',
-  'y',
-  'y1',
-  'y2',
-];
+const SVG_ATTRIBUTES = names(`
+  alignment-baseline baseline-shift clip-path clip-rule clippathunits color
+  color-interpolation color-interpolation-filters cx cy d display
+  dominant-baseline dx dy fill fill-opacity fill-rule filter filterunits
+  flood-color flood-opacity font-family font-size font-size-adjust
+  font-stretch font-style font-variant font-weight fr fx fy
+  gradienttransform gradientunits in in2 k1 k2 k3 k4 lengthadjust
+  letter-spacing marker-end marker-mid marker-start markerheight markerunits
+  markerwidth mask maskcontentunits maskunits method mode offset opacity
+  operator orient overflow paint-order path pathlength patterncontentunits
+  patterntransform patternunits points pointer-events preserveaspectratio
+  primitiveunits r radius refx refy result rotate rx ry scale
+  shape-rendering side spacing startoffset stddeviation stop-color
+  stop-opacity stroke stroke-dasharray stroke-dashoffset stroke-linecap
+  stroke-linejoin stroke-miterlimit stroke-opacity stroke-width text-anchor
+  text-decoration text-rendering textlength transform transform-origin
+  values vector-effect version viewbox visibility word-spacing writing-mode
+  x x1 x2 xlink:href xml:space xmlns xmlns:xlink y y1 y2
+`);
 
 /** Every attribute the sanitizer keeps (with `aria-*`). */
 export const ALLOWED_ATTRIBUTES: readonly string[] = [
@@ -329,8 +90,8 @@ export const ALLOWED_ATTRIBUTES: readonly string[] = [
 
 /**
  * URL values kept in any attribute: `http:`, `https:`, `mailto:` and
- * relative URLs (no scheme). `data:` is decided separately
- * (`isImageDataUrl`).
+ * relative URLs (no scheme). `data:` URLs are decided by the sanitizer
+ * (images only).
  */
 export const ALLOWED_URL =
   /^(?:(?:https?|mailto):|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i;

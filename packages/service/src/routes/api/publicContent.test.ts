@@ -15,7 +15,7 @@ const PAGE =
 vi.mock('node:fs/promises', () => ({
   default: {
     readFile: (file: string) =>
-      file.endsWith('terms.md')
+      file.endsWith('terms.md') || file.endsWith('user-guide.md')
         ? Promise.resolve(PAGE)
         : Promise.reject(new Error('ENOENT')),
   },
@@ -38,6 +38,12 @@ describe('publicContent', () => {
     expect(body.html).toContain('<img src="x">');
     expect(body.html).not.toMatch(/onerror|<script/);
     expect(body.headings).toEqual([{ level: 1, text: 'Terms', slug: 'terms' }]);
+  });
+
+  it('serves readme from the user guide', async () => {
+    await expect(get('readme')).resolves.toMatchObject({
+      body: { fileName: 'readme.md', content: PAGE },
+    });
   });
 
   it('refuses a bad slug and does not find a missing page', async () => {

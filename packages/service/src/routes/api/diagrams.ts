@@ -11,8 +11,9 @@ import { recallDiagramSource } from '../../services/diagramRegistry.js';
 import { renderDiagramToSvg } from '../../services/embeddedDiagrams.js';
 import { sanitizeSvg } from '../../services/sanitize.js';
 import { sandboxHeaders } from '../../util/activeContent.js';
+import { DIAGRAM_CONTENT_TYPES } from '../../util/fileDetection.js';
 
-const SVG_TYPE = 'image/svg+xml';
+const SVG_TYPE = DIAGRAM_CONTENT_TYPES.svg;
 
 /** The diagram handler. */
 export const diagramsHandlers: HandlersFor<'diagram'> = {
