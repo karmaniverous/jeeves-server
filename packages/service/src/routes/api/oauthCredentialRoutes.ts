@@ -27,7 +27,7 @@ import {
   writeCredential,
 } from '../../services/oauthCredentialStore.js';
 import { credentialPath } from '../../services/oauthState.js';
-import { withFileLock } from '../../util/fileMutex.js';
+import { withFileLock } from '../../util/lockManager.js';
 import {
   requireOAuthInsider,
   requireValidCredentialNames,

@@ -6,9 +6,9 @@
 
 import { getConfig } from '../config/index.js';
 import type { QueueEntry } from '../config/types.js';
-import { withFileLock } from '../util/fileMutex.js';
 import { nowIso } from '../util/formatters.js';
 import { appendJsonlLine } from '../util/jsonl.js';
+import { withFileLock } from '../util/lockManager.js';
 import { appendLogEntry } from './eventLog.js';
 
 /** An entry `appendEvent` writes: a `kind` and that kind's fields. */

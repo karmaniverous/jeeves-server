@@ -12,7 +12,7 @@ import { NotAFile, NotFound } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { getConfig } from '../../config/index.js';
 import { invalidateListing } from '../../services/listingDetails.js';
-import { withFileLock } from '../../util/fileMutex.js';
+import { withFileLock } from '../../util/lockManager.js';
 import { getRoots } from '../../util/platform.js';
 import { fsPathOf } from './routePath.js';
 import { requireInScope, requireInsider } from './scopeGuard.js';

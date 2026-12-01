@@ -18,6 +18,7 @@ import {
   writeCredential,
 } from '../services/oauthCredentialStore.js';
 import { consumePending, credentialPath } from '../services/oauthState.js';
+import { withFileLock } from '../util/lockManager.js';
 
 /**
  * The callback page, every part escaped: the title carries the configured
@@ -141,10 +142,14 @@ export const oauthRoute: FastifyPluginAsync = (fastify) => {
 
       const credDir = config.oauth.credentialDir;
       await fsp.mkdir(credDir, { recursive: true });
-      await writeCredential(
-        credentialPath(credDir, pending.provider, pending.account),
-        credential,
+      // Under the credential's file lock, which a token refresh holds
+      // while it reads, refreshes and writes the same file.
+      const filePath = credentialPath(
+        credDir,
+        pending.provider,
+        pending.account,
       );
+      await withFileLock(filePath, () => writeCredential(filePath, credential));
 
       void reply.type('text/html');
       return renderPage(
