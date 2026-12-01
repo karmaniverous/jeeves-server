@@ -10,10 +10,11 @@
  * Cached artifacts are files named `<key>.<format>` in a single directory.
  * No timestamp comparison: if the source changes, the key changes. Files
  * the source reads are not part of the key, so editing one does not
- * refresh a cached render. A PlantUML render under the restricted
- * {@link RenderPolicy} is cached under a key of its own
- * ({@link policyKey}), so a render made under a wider policy is never
- * served to a narrower caller.
+ * refresh a cached render. A PlantUML key also names the
+ * {@link RenderPolicy} it renders under, so a render made under a wider
+ * policy is never served to a narrower caller, and is keyed with the
+ * server's diagram hash key (`diagramHashKey.ts`), so it can't be computed
+ * from the source.
  */
 
 import crypto from 'node:crypto';
@@ -21,6 +22,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { diagramCacheDir } from '../config/cachePaths.js';
+import { diagramHashKey, loadDiagramHashKey } from './diagramHashKey.js';
 import { RENDERER_VERSION } from './rendererVersion.js';
 import type { RenderPolicy } from './renderPolicy.js';
 
@@ -33,6 +35,7 @@ let cacheDir: string | null = null;
 export function initDiagramCache(dir?: string): void {
   cacheDir = diagramCacheDir(dir);
   fs.mkdirSync(cacheDir, { recursive: true });
+  loadDiagramHashKey(cacheDir);
 }
 
 /**
@@ -62,55 +65,55 @@ export function includeDirOf(
 
 /**
  * The cache key of a diagram render, which is also the hash an embedded
- * diagram is registered and served under. Pure.
+ * diagram is registered and served under. Mermaid, which reads no files:
+ * the SHA-256 of engine, renderer version and source, as before 3.17.
+ * PlantUML: an HMAC under the server's diagram hash key of those, the
+ * folder it renders in and the render policy.
  *
  * @param type - The engine (`mermaid` or `plantuml`).
  * @param source - The diagram source.
  * @param contextDir - The folder of the file the source came from.
- * @returns The hex SHA-256 key.
+ * @param policy - The render policy (PlantUML only).
+ * @returns The hex key.
  */
 export function diagramKey(
   type: string,
   source: string,
-  contextDir?: string,
+  contextDir: string | undefined,
+  policy: RenderPolicy,
 ): string {
-  const dir = includeDirOf(type, contextDir);
-  const keyed = dir === undefined ? source : `${dir}\0${source}`;
+  if (type !== 'plantuml')
+    return crypto
+      .createHash('sha256')
+      .update(`${type}\0${RENDERER_VERSION}\0${source}`)
+      .digest('hex');
+  const dir = includeDirOf(type, contextDir) ?? '';
   return crypto
-    .createHash('sha256')
-    .update(`${type}\0${RENDERER_VERSION}\0${keyed}`)
+    .createHmac('sha256', diagramHashKey())
+    .update(`${type}\0${RENDERER_VERSION}\0${policy}\0${dir}\0${source}`)
     .digest('hex');
 }
 
-/** The key of a render of diagram `key` under the restricted policy. */
-const restrictedKey = (key: string): string =>
-  crypto.createHash('sha256').update(`${key}\0restricted`).digest('hex');
-
 /**
- * The cache key of a render of diagram `key` under `policy`: the key itself
- * for Mermaid, which reads no files, and for unrestricted PlantUML (as
- * before 3.17); a key of its own for restricted PlantUML. Pure.
+ * Every key a diagram's renders may be cached under, whatever the policy:
+ * what clearing a diagram file removes.
  *
- * @param key - The {@link diagramKey}.
  * @param type - The engine.
- * @param policy - The render policy.
- * @returns The key the render is cached under.
+ * @param source - The diagram source.
+ * @param contextDir - The folder of the file the source came from.
+ * @returns The keys, without duplicates.
  */
-export const policyKey = (
-  key: string,
+export const diagramKeys = (
   type: string,
-  policy: RenderPolicy,
-): string =>
-  type === 'plantuml' && policy === 'restricted' ? restrictedKey(key) : key;
-
-/**
- * Every key a render of diagram `key` may be cached under, whatever the
- * engine and policy: what clearing the diagram removes. Pure.
- *
- * @param key - The {@link diagramKey}.
- * @returns The keys.
- */
-export const policyKeys = (key: string): string[] => [key, restrictedKey(key)];
+  source: string,
+  contextDir: string | undefined,
+): string[] => [
+  ...new Set(
+    (['unrestricted', 'restricted'] as const).map((policy) =>
+      diagramKey(type, source, contextDir, policy),
+    ),
+  ),
+];
 
 /** The cache file of a key and format, or `null` before initialisation. */
 function cacheFile(key: string, format: string): string | null {

@@ -103,7 +103,13 @@ async function serveDiagramExport(
   const source = fs.readFileSync(resolved, 'utf8');
   const baseName = path.basename(resolved, ext);
   const downloadName = `${baseName}.${format}`;
-  const key = diagramKey(engine, source, path.dirname(resolved));
+  // MCP keys can't call the export routes: always unrestricted.
+  const key = diagramKey(
+    engine,
+    source,
+    path.dirname(resolved),
+    'unrestricted',
+  );
 
   const cached = getCachedDiagramBuffer(key, format);
   if (cached) return diagramResult(cached, format, downloadName);

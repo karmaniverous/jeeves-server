@@ -48,19 +48,29 @@ afterEach(() => {
 
 describe('embedded PlantUML includes (#287)', () => {
   it("registers an including diagram with its document's folder", () => {
-    const placeholder = registerDiagram('plantuml', INCLUDING, docA);
+    const placeholder = registerDiagram(
+      'plantuml',
+      INCLUDING,
+      docA,
+      'unrestricted',
+    );
     const hash = hashOf(placeholder);
-    expect(hash).toBe(diagramKey('plantuml', INCLUDING, docA));
+    expect(hash).toBe(diagramKey('plantuml', INCLUDING, docA, 'unrestricted'));
     expect(placeholder).toContain(`<!--DIAGRAM:plantuml:${hash}-->`);
     expect(recallDiagramSource(hash)).toEqual({
       source: INCLUDING,
       contextDir: path.resolve(docA),
+      policy: 'unrestricted',
     });
   });
 
   it('renders it in that folder, once per folder', async () => {
-    const hashA = hashOf(registerDiagram('plantuml', INCLUDING, docA));
-    const hashB = hashOf(registerDiagram('plantuml', INCLUDING, docB));
+    const hashA = hashOf(
+      registerDiagram('plantuml', INCLUDING, docA, 'unrestricted'),
+    );
+    const hashB = hashOf(
+      registerDiagram('plantuml', INCLUDING, docB, 'unrestricted'),
+    );
     expect(hashA).not.toBe(hashB);
 
     const entryA = recallDiagramSource(hashA);
@@ -80,8 +90,10 @@ describe('embedded PlantUML includes (#287)', () => {
 
   it('renders PlantUML that names no include in its folder too, for images and themes', async () => {
     const image = '@startuml\nA : <img:logo.png>\n@enduml\n';
-    const hash = hashOf(registerDiagram('plantuml', image, docA));
-    expect(hash).toBe(diagramKey('plantuml', image, docA));
+    const hash = hashOf(
+      registerDiagram('plantuml', image, docA, 'unrestricted'),
+    );
+    expect(hash).toBe(diagramKey('plantuml', image, docA, 'unrestricted'));
     expect(
       await renderDiagramToSvg(
         'plantuml',
@@ -92,17 +104,27 @@ describe('embedded PlantUML includes (#287)', () => {
   });
 
   it('keeps folder-free hashes for Mermaid, which reads no files', () => {
-    expect(hashOf(registerDiagram('mermaid', 'graph LR', docA))).toBe(
-      diagramKey('mermaid', 'graph LR'),
-    );
-    expect(recallDiagramSource(diagramKey('mermaid', 'graph LR'))).toEqual({
+    expect(
+      hashOf(registerDiagram('mermaid', 'graph LR', docA, 'unrestricted')),
+    ).toBe(diagramKey('mermaid', 'graph LR', undefined, 'unrestricted'));
+    expect(
+      recallDiagramSource(
+        diagramKey('mermaid', 'graph LR', undefined, 'unrestricted'),
+      ),
+    ).toEqual({
       source: 'graph LR',
+      policy: 'unrestricted',
     });
   });
 
   it('inlines the render in that folder for exports, or the source when it fails', async () => {
-    const ok = registerDiagram('plantuml', INCLUDING, docA);
-    const failing = registerDiagram('mermaid', 'graph <bad>', docA);
+    const ok = registerDiagram('plantuml', INCLUDING, docA, 'unrestricted');
+    const failing = registerDiagram(
+      'mermaid',
+      'graph <bad>',
+      docA,
+      'unrestricted',
+    );
     renderMermaidFromSource.mockResolvedValue(null);
     const html = await renderEmbeddedDiagrams(
       `${ok}${failing}<!--DIAGRAM:plantuml:${'f'.repeat(64)}-->`,
@@ -142,8 +164,18 @@ describe('embedded PlantUML includes (#287)', () => {
   });
 
   it("inlines `$'`, `$&` and `$$` in a render or a failed source literally", async () => {
-    const ok = registerDiagram('plantuml', '@startuml\nA -> B\n@enduml', docA);
-    const failing = registerDiagram('mermaid', "graph $' $& $$", docA);
+    const ok = registerDiagram(
+      'plantuml',
+      '@startuml\nA -> B\n@enduml',
+      docA,
+      'unrestricted',
+    );
+    const failing = registerDiagram(
+      'mermaid',
+      "graph $' $& $$",
+      docA,
+      'unrestricted',
+    );
     renderPlantUmlFromSource.mockResolvedValue("<svg>$' $& $$ $`</svg>");
     renderMermaidFromSource.mockResolvedValue(null);
     const html = await renderEmbeddedDiagrams(
@@ -157,7 +189,7 @@ describe('embedded PlantUML includes (#287)', () => {
 
   it("renders PlantUML under the requester's policy, each cached under its own key", async () => {
     const entry = recallDiagramSource(
-      hashOf(registerDiagram('plantuml', INCLUDING, docA)),
+      hashOf(registerDiagram('plantuml', INCLUDING, docA, 'unrestricted')),
     )!;
     renderPlantUmlFromSource.mockImplementation(
       (_s: string, _dir: string, policy: string) =>
@@ -179,10 +211,48 @@ describe('embedded PlantUML includes (#287)', () => {
     );
     expect(renderPlantUmlFromSource).toHaveBeenCalledTimes(2);
     const html = await renderEmbeddedDiagrams(
-      registerDiagram('plantuml', INCLUDING, docA),
+      registerDiagram('plantuml', INCLUDING, docA, 'unrestricted'),
       'restricted',
     );
     expect(html).toContain('<svg>restricted</svg>');
+  });
+
+  it('registers each policy under its own hash, and renders at the narrower of registered and asking', async () => {
+    renderPlantUmlFromSource.mockImplementation(
+      (_s: string, _dir: string, policy: string) =>
+        Promise.resolve(`<svg>${policy}</svg>`),
+    );
+    const open = hashOf(
+      registerDiagram('plantuml', INCLUDING, docA, 'unrestricted'),
+    );
+    const closed = hashOf(
+      registerDiagram('plantuml', INCLUDING, docA, 'restricted'),
+    );
+    expect(closed).not.toBe(open);
+    expect(recallDiagramSource(closed)).toMatchObject({ policy: 'restricted' });
+    // Registered restricted (by an MCP key): restricted for everyone.
+    expect(
+      await renderDiagramToSvg(
+        'plantuml',
+        recallDiagramSource(closed)!,
+        'unrestricted',
+      ),
+    ).toBe('<svg>restricted</svg>');
+    // Registered unrestricted, asked for by an MCP key: restricted.
+    expect(
+      await renderDiagramToSvg(
+        'plantuml',
+        recallDiagramSource(open)!,
+        'restricted',
+      ),
+    ).toBe('<svg>restricted</svg>');
+    expect(
+      await renderDiagramToSvg(
+        'plantuml',
+        recallDiagramSource(open)!,
+        'unrestricted',
+      ),
+    ).toBe('<svg>unrestricted</svg>');
   });
 
   it('shares one Mermaid render between policies (Mermaid reads no files)', async () => {

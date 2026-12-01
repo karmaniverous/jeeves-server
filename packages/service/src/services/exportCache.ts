@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { exportCacheDir } from '../config/cachePaths.js';
-import { diagramKey, policyKeys } from './diagramCache.js';
+import { diagramKeys } from './diagramCache.js';
 import { ALL_DIAGRAM_FORMATS } from './exportFormats.js';
 import { addToPathIndex, takeFromPathIndex } from './pathIndex.js';
 
@@ -169,10 +169,8 @@ export function clearStandaloneDiagramCache(
     return 0;
   }
 
-  const hash = diagramKey(diagramType, source, path.dirname(fsPath));
-
   let count = 0;
-  for (const key of policyKeys(hash))
+  for (const key of diagramKeys(diagramType, source, path.dirname(fsPath)))
     for (const fmt of ALL_DIAGRAM_FORMATS) {
       try {
         fs.unlinkSync(path.join(diagramCacheDir, `${key}.${fmt}`));
@@ -210,8 +208,8 @@ export function clearDiagramCacheForFile(
 
   let count = 0;
   const hashes = takeFromPathIndex(diagramIndexFile(cacheDir), fsPath, false);
-  // Each render policy's entry, in each format a diagram is cached in.
-  for (const key of hashes.flatMap(policyKeys)) {
+  // The hashes are the render keys (each names its policy).
+  for (const key of hashes) {
     for (const ext of ['svg', 'png', 'pdf']) {
       try {
         fs.unlinkSync(path.join(diagramCacheDir, `${key}.${ext}`));

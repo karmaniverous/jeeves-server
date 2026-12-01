@@ -15,11 +15,7 @@ import { NotAFile, NotFound } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { getConfig } from '../../config/index.js';
 import { csvToHtmlTable } from '../../services/csv.js';
-import {
-  diagramKey,
-  getOrRenderDiagram,
-  policyKey,
-} from '../../services/diagramCache.js';
+import { diagramKey, getOrRenderDiagram } from '../../services/diagramCache.js';
 import { parseFrontMatter } from '../../services/frontMatter.js';
 import {
   documentTitle,
@@ -93,13 +89,16 @@ export const fileContentHandlers: HandlersFor<'fileContent'> = {
       const content = fs.readFileSync(resolved, 'utf8');
       if (rawOnly) return ok({ type: diagramType, content, ...base });
       const policy = renderPolicyOf(request);
-      const key = diagramKey(diagramType, content, path.dirname(resolved));
-      const svg = await getOrRenderDiagram(
-        policyKey(key, diagramType, policy),
-        () =>
-          diagramType === 'mermaid'
-            ? renderMermaidSvg(resolved)
-            : renderPlantUmlSvg(resolved, policy),
+      const key = diagramKey(
+        diagramType,
+        content,
+        path.dirname(resolved),
+        policy,
+      );
+      const svg = await getOrRenderDiagram(key, () =>
+        diagramType === 'mermaid'
+          ? renderMermaidSvg(resolved)
+          : renderPlantUmlSvg(resolved, policy),
       );
       const html = svg === null ? null : sanitizeSvg(svg);
       return ok({ type: diagramType, content, html, ...base });

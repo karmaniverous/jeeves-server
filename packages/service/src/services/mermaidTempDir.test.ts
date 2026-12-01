@@ -24,7 +24,6 @@ vi.mock('../config/index.js', () => ({
 }));
 vi.mock('./diagramCache.js', () => ({
   diagramKey: () => 'key',
-  policyKey: (key: string) => key,
   getCachedDiagramBuffer: () => null,
   cacheDiagramBuffer: vi.fn(),
 }));

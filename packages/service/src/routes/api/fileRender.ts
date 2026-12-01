@@ -51,6 +51,7 @@ export async function renderMarkdownContent(
       process.platform === 'win32' ? [] : getRoots(getConfig().roots),
     basePath: urlDir,
     contextDir: path.dirname(resolved),
+    renderPolicy: renderPolicyOf(request),
   });
   let html = parsedHtml;
 

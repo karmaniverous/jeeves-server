@@ -76,8 +76,16 @@ export function seedCaches(dirs: SeedDirs): void {
 
   const svg = Buffer.from(CACHED_SVG);
   const flow = String(WIRE_CORPUS['flow.mmd']);
-  cacheDiagramBuffer(diagramKey('mermaid', flow), svg, 'svg');
-  cacheDiagramBuffer(diagramKey('mermaid', EMBEDDED_MERMAID), svg, 'svg');
+  cacheDiagramBuffer(
+    diagramKey('mermaid', flow, undefined, 'unrestricted'),
+    svg,
+    'svg',
+  );
+  cacheDiagramBuffer(
+    diagramKey('mermaid', EMBEDDED_MERMAID, undefined, 'unrestricted'),
+    svg,
+    'svg',
+  );
 
   for (const cred of [WIRE_CREDENTIAL, WIRE_EXPIRED_CREDENTIAL]) {
     fs.writeFileSync(

@@ -12,7 +12,7 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { diagramKey, policyKey } from './diagramCache.js';
+import { diagramKey } from './diagramCache.js';
 import {
   cacheExport,
   clearDiagramCacheForFile,
@@ -131,16 +131,6 @@ describe('export entries', () => {
 });
 
 describe('clearDiagramCacheForFile', () => {
-  it("deletes a diagram's restricted render too", () => {
-    registerDiagramHashes('/docs/a.md', ['h1']);
-    const restricted = policyKey('h1', 'plantuml', 'restricted');
-    for (const name of ['h1.svg', `${restricted}.svg`, `${restricted}.png`])
-      fs.writeFileSync(path.join(diagramDir, name), 'x');
-
-    expect(clearDiagramCacheForFile('/docs/a.md', diagramDir)).toBe(3);
-    expect(fs.readdirSync(diagramDir)).toEqual([]);
-  });
-
   it('deletes the file’s cached diagrams and drops only its index entry', () => {
     registerDiagramHashes('D:\\Docs\\A.md', ['h1', 'h2']);
     registerDiagramHashes('/docs/b.md', ['h3']);
@@ -176,8 +166,8 @@ describe('clearStandaloneDiagramCache', () => {
     const file = path.join(root, 'flow.puml');
     const source = '@startuml\nA -> B\n@enduml\n';
     fs.writeFileSync(file, source);
-    const key = diagramKey('plantuml', source, root);
-    const restricted = policyKey(key, 'plantuml', 'restricted');
+    const key = diagramKey('plantuml', source, root, 'unrestricted');
+    const restricted = diagramKey('plantuml', source, root, 'restricted');
     for (const name of [
       `${key}.svg`,
       `${key}.pdf`,

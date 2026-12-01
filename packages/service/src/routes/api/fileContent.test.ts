@@ -47,7 +47,6 @@ vi.mock('../../services/diagramCache.js', () => ({
   diagramKey: (type: string, ...rest: unknown[]): unknown =>
     diagramKey(type, ...(rest as [])),
   getOrRenderDiagram: (...a: unknown[]): unknown => getOrRenderDiagram(...a),
-  policyKey: (key: string) => key,
 }));
 vi.mock('../../services/mermaid.js', () => ({
   renderMermaidSvg: () => '<svg>mermaid</svg>',
@@ -157,7 +156,13 @@ describe('GET /api/file/*', () => {
     expect(body).toMatchObject({ type, content: 'graph', html });
     // Cached under the file's folder too, for PlantUML includes (#287).
     expect(getOrRenderDiagram.mock.calls[0][0]).toBe(`key:${type}`);
-    expect(diagramKey.mock.calls[0]).toEqual([type, 'graph', tmpDir]);
+    // A session renders unrestricted, as before 3.17.
+    expect(diagramKey.mock.calls[0]).toEqual([
+      type,
+      'graph',
+      tmpDir,
+      'unrestricted',
+    ]);
   });
 
   it('returns raw diagrams without rendering', async () => {

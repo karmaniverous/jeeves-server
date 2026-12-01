@@ -102,6 +102,20 @@ describe.skipIf(!realJarReady)('PlantUML render policy (real jar)', () => {
     );
   }, 60_000);
 
+  it('never renders a diagram an MCP key registered with the include, whoever fetches its hash', async () => {
+    // The MCP key reads the document back unrendered: its diagram is
+    // registered under the MCP key's (restricted) policy.
+    const page = await html('embedded.md', ADMIN_MCP);
+    const hash = /data-diagram-hash="([a-f0-9]{64})"/.exec(page)?.[1];
+    const url = `/api/diagram/plantuml/${String(hash)}.svg`;
+    // Fetched with no credential (the public route), or by a session.
+    expect(await body(url)).not.toContain(SECRET);
+    expect(await body(url, ADMIN)).not.toContain(SECRET);
+    // A session's view registers its own hash, which the MCP key never sees.
+    const sessionPage = await html('embedded.md', ADMIN);
+    expect(sessionPage).not.toContain(String(hash));
+  }, 60_000);
+
   it('exports PlantUML for a scoped session with its include, as before 3.17', async () => {
     const url = `/api/plantuml-export${mcp.wire.rootUrl}/public/rel.puml`;
     expect(await body(url, SCOPED)).toContain(SECRET);

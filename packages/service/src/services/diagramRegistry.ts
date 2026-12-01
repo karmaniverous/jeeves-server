@@ -14,25 +14,26 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { z } from 'zod';
+
 import { getDiagramCacheDir } from './diagramCache.js';
+import { renderPolicySchema } from './renderPolicy.js';
 
-/** A registered diagram: its source and the folder its includes resolve in. */
-export interface DiagramSource {
+/**
+ * A registered diagram: its source, the folder its includes resolve in,
+ * and the render policy of whoever registered it (absent: unrestricted).
+ */
+const diagramSourceSchema = z.object({
   /** The diagram source. */
-  source: string;
+  source: z.string(),
   /** Folder relative paths resolve against (PlantUML that reads files). */
-  contextDir?: string;
-}
+  contextDir: z.string().optional(),
+  /** The registering request's render policy. */
+  policy: renderPolicySchema.optional(),
+});
 
-/** True when a parsed stored entry has the {@link DiagramSource} shape. */
-function isDiagramSource(value: unknown): value is DiagramSource {
-  if (typeof value !== 'object' || value === null) return false;
-  const { source, contextDir } = value as Record<string, unknown>;
-  return (
-    typeof source === 'string' &&
-    (contextDir === undefined || typeof contextDir === 'string')
-  );
-}
+/** A registered diagram. */
+export type DiagramSource = z.infer<typeof diagramSourceSchema>;
 
 /** How long an entry stays in memory after it was stored or loaded. */
 export const MEMORY_TTL_MS = 10 * 60 * 1000;
@@ -97,13 +98,10 @@ function loadStored(
   try {
     const storedAt = fs.statSync(file).mtimeMs;
     if (now - storedAt > SOURCE_TTL_MS) return null;
-    const parsed: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
-    return isDiagramSource(parsed)
-      ? {
-          entry: { source: parsed.source, contextDir: parsed.contextDir },
-          storedAt,
-        }
-      : null;
+    const parsed = diagramSourceSchema.safeParse(
+      JSON.parse(fs.readFileSync(file, 'utf8')),
+    );
+    return parsed.success ? { entry: parsed.data, storedAt } : null;
   } catch {
     return null;
   }

@@ -8,9 +8,11 @@
  *
  * PlantUML that reads other files resolves relative paths against the
  * folder of the document it is embedded in (#287); that folder is part of
- * its hash, so the same source in two folders never shares a render. Each
- * render runs under the {@link RenderPolicy} of the request that asks for
- * it, and is cached under that policy's key.
+ * its hash, so the same source in two folders never shares a render. The
+ * hash also names the {@link RenderPolicy} of the request that registered
+ * it (a PlantUML hash is keyed, so it can't be computed from the source),
+ * and a render runs at the narrower of that policy and the asking
+ * request's.
  *
  * For PDF/DOCX export (server-side rendering), renderEmbeddedDiagrams()
  * replaces placeholders with inline SVGs.
@@ -21,7 +23,6 @@ import {
   diagramKey,
   getOrRenderDiagram,
   includeDirOf,
-  policyKey,
 } from './diagramCache.js';
 import {
   type DiagramSource,
@@ -30,7 +31,7 @@ import {
 } from './diagramRegistry.js';
 import { renderMermaidFromSource } from './mermaid.js';
 import { renderPlantUmlFromSource } from './plantuml.js';
-import type { RenderPolicy } from './renderPolicy.js';
+import { narrowerPolicy, type RenderPolicy } from './renderPolicy.js';
 
 /** Placeholder format used by the markdown renderer */
 const PLACEHOLDER_RE = /<!--DIAGRAM:(mermaid|plantuml):([a-f0-9]{64})-->/g;
@@ -42,16 +43,18 @@ const PLACEHOLDER_RE = /<!--DIAGRAM:(mermaid|plantuml):([a-f0-9]{64})-->/g;
  * @param type - The engine.
  * @param source - The diagram source.
  * @param contextDir - The folder of the document it is embedded in.
+ * @param policy - The registering request's render policy.
  * @returns The placeholder.
  */
 export function registerDiagram(
   type: 'mermaid' | 'plantuml',
   source: string,
-  contextDir?: string,
+  contextDir: string | undefined,
+  policy: RenderPolicy,
 ): string {
   const includeDir = includeDirOf(type, contextDir);
-  const hash = diagramKey(type, source, includeDir);
-  rememberDiagramSource(hash, { source, contextDir: includeDir });
+  const hash = diagramKey(type, source, includeDir, policy);
+  rememberDiagramSource(hash, { source, contextDir: includeDir, policy });
 
   // Emit a client-side placeholder that the LazyDiagram component will hydrate
   return `<div class="embedded-diagram-lazy" data-diagram-type="${type}" data-diagram-hash="${hash}"><!--DIAGRAM:${type}:${hash}--></div>\n`;
@@ -61,18 +64,20 @@ export function registerDiagram(
  * Render a diagram to SVG (with cache). Used by the /api/diagram endpoint.
  *
  * @param type - The engine.
- * @param entry - The registered source and include folder.
- * @param policy - The requester's render policy.
+ * @param entry - The registered source, include folder and policy.
+ * @param asker - The asking request's render policy: the render runs at the
+ *   narrower of it and the registered one.
  * @returns The SVG, or null when the render failed.
  */
 export async function renderDiagramToSvg(
   type: string,
-  { source, contextDir }: DiagramSource,
-  policy: RenderPolicy,
+  { source, contextDir, policy: registered = 'unrestricted' }: DiagramSource,
+  asker: RenderPolicy,
 ): Promise<string | null> {
+  const policy = narrowerPolicy(registered, asker);
   try {
     return await getOrRenderDiagram(
-      policyKey(diagramKey(type, source, contextDir), type, policy),
+      diagramKey(type, source, contextDir, policy),
       () => {
         if (type === 'mermaid') return renderMermaidFromSource(source);
         if (type === 'plantuml')

@@ -15,17 +15,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   cacheDiagramBuffer,
   diagramKey,
+  diagramKeys,
   getCachedDiagramBuffer,
   getOrRenderDiagram,
   includeDirOf,
   initDiagramCache,
-  policyKey,
-  policyKeys,
 } from './diagramCache.js';
+import { diagramHashKey } from './diagramHashKey.js';
 import { RENDERER_VERSION } from './rendererVersion.js';
 
 const sha = (text: string) =>
   crypto.createHash('sha256').update(text).digest('hex');
+const hmac = (text: string) =>
+  crypto.createHmac('sha256', diagramHashKey()).update(text).digest('hex');
 
 const INCLUDING = '@startuml\n!include styles.iuml\nA -> B\n@enduml';
 const PLAIN = '@startuml\nA -> B\n@enduml';
@@ -41,21 +43,21 @@ describe('includeDirOf and diagramKey (#287)', () => {
     ['nothing at all', PLAIN],
   ])('keys PlantUML using %s by its folder', (_name, source) => {
     expect(includeDirOf('plantuml', dirA)).toBe(dirA);
-    expect(diagramKey('plantuml', source, dirA)).toBe(
-      sha(`plantuml\0${RENDERER_VERSION}\0${dirA}\0${source}`),
+    expect(diagramKey('plantuml', source, dirA, 'unrestricted')).toBe(
+      hmac(`plantuml\0${RENDERER_VERSION}\0unrestricted\0${dirA}\0${source}`),
     );
-    expect(diagramKey('plantuml', source, dirA)).not.toBe(
-      diagramKey('plantuml', source, dirB),
+    expect(diagramKey('plantuml', source, dirA, 'unrestricted')).not.toBe(
+      diagramKey('plantuml', source, dirB, 'unrestricted'),
     );
   });
 
   it('keeps the plain key for Mermaid, or without a folder', () => {
     expect(includeDirOf('mermaid', dirA)).toBeUndefined();
     expect(includeDirOf('plantuml')).toBeUndefined();
-    expect(diagramKey('plantuml', INCLUDING)).toBe(
-      sha(`plantuml\0${RENDERER_VERSION}\0${INCLUDING}`),
+    expect(diagramKey('plantuml', INCLUDING, undefined, 'unrestricted')).toBe(
+      hmac(`plantuml\0${RENDERER_VERSION}\0unrestricted\0\0${INCLUDING}`),
     );
-    expect(diagramKey('mermaid', 'graph LR', dirA)).toBe(
+    expect(diagramKey('mermaid', 'graph LR', dirA, 'unrestricted')).toBe(
       sha(`mermaid\0${RENDERER_VERSION}\0graph LR`),
     );
   });
@@ -63,8 +65,8 @@ describe('includeDirOf and diagramKey (#287)', () => {
   it('resolves the folder, so two spellings share a key', () => {
     const spelled = `${dirA}${path.sep}..${path.sep}${path.basename(dirA)}`;
     expect(includeDirOf('plantuml', spelled)).toBe(dirA);
-    expect(diagramKey('plantuml', INCLUDING, spelled)).toBe(
-      diagramKey('plantuml', INCLUDING, dirA),
+    expect(diagramKey('plantuml', INCLUDING, spelled, 'unrestricted')).toBe(
+      diagramKey('plantuml', INCLUDING, dirA, 'unrestricted'),
     );
   });
 });
@@ -129,7 +131,10 @@ describe('the key-addressed store', () => {
     );
     const render = vi.fn(() => '<svg>new</svg>');
     expect(
-      await getOrRenderDiagram(diagramKey('mermaid', 'graph LR'), render),
+      await getOrRenderDiagram(
+        diagramKey('mermaid', 'graph LR', undefined, 'unrestricted'),
+        render,
+      ),
     ).toBe('<svg>new</svg>');
     expect(render).toHaveBeenCalledOnce();
   });
@@ -148,19 +153,39 @@ describe('the key-addressed store', () => {
   });
 });
 
-describe('policyKey', () => {
-  const key = diagramKey('plantuml', INCLUDING, '/docs');
-
-  it('keeps the key of Mermaid and of unrestricted PlantUML', () => {
-    expect(policyKey(key, 'plantuml', 'unrestricted')).toBe(key);
-    expect(policyKey(key, 'mermaid', 'restricted')).toBe(key);
-    expect(policyKey(key, 'mermaid', 'unrestricted')).toBe(key);
+describe('diagram keys and render policies', () => {
+  it("names the policy in a PlantUML key, not in Mermaid's", () => {
+    expect(diagramKey('plantuml', INCLUDING, '/docs', 'restricted')).not.toBe(
+      diagramKey('plantuml', INCLUDING, '/docs', 'unrestricted'),
+    );
+    expect(diagramKey('mermaid', 'graph LR', undefined, 'restricted')).toBe(
+      diagramKey('mermaid', 'graph LR', undefined, 'unrestricted'),
+    );
+    expect(diagramKeys('plantuml', INCLUDING, '/docs')).toEqual([
+      diagramKey('plantuml', INCLUDING, '/docs', 'unrestricted'),
+      diagramKey('plantuml', INCLUDING, '/docs', 'restricted'),
+    ]);
+    expect(diagramKeys('mermaid', 'graph LR', undefined)).toEqual([
+      diagramKey('mermaid', 'graph LR', undefined, 'unrestricted'),
+    ]);
   });
 
-  it('gives restricted PlantUML a key of its own, which clearing covers', () => {
-    const restricted = policyKey(key, 'plantuml', 'restricted');
-    expect(restricted).toMatch(/^[a-f0-9]{64}$/);
-    expect(restricted).not.toBe(key);
-    expect(policyKeys(key)).toEqual([key, restricted]);
+  it("keys PlantUML with the cache folder's hash key, kept across restarts", () => {
+    const one = fs.mkdtempSync(path.join(os.tmpdir(), 'diagram-key-'));
+    const other = fs.mkdtempSync(path.join(os.tmpdir(), 'diagram-key-'));
+    try {
+      const key = () => diagramKey('plantuml', PLAIN, '/docs', 'unrestricted');
+      initDiagramCache(one);
+      const here = key();
+      expect(here).not.toBe(sha(`plantuml\0${RENDERER_VERSION}\0${PLAIN}`));
+      initDiagramCache(other);
+      expect(key()).not.toBe(here);
+      // The same folder again (a restart): the same key.
+      initDiagramCache(one);
+      expect(key()).toBe(here);
+    } finally {
+      for (const d of [one, other])
+        fs.rmSync(d, { recursive: true, force: true });
+    }
   });
 });
