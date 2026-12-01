@@ -11,15 +11,32 @@
 /** The names in a whitespace-separated list. */
 const names = (list: string): string[] => list.trim().split(/\s+/);
 
+/** A diagram engine name. */
+const ENGINE = /^(?:mermaid|plantuml)$/;
+
+/** A source line or checkbox number. */
+const NUMBER = /^\d+$/;
+
 /**
  * The `data-` attributes the server's renderer adds and the web client
- * reads: block editing, task checkboxes, diagrams. Any other `data-`
- * attribute is removed.
+ * reads (block editing, task checkboxes, diagrams), each with the values
+ * the renderer writes: the client puts some of them into markup, so any
+ * other value is removed, as is any other `data-` attribute.
  */
-export const KEPT_DATA_ATTRIBUTES: readonly string[] = names(`
-  data-source-start data-source-end data-checkbox-index data-diagram-hash
-  data-diagram-type data-render-state data-cm data-type
-`);
+export const KEPT_DATA_VALUES: Readonly<Record<string, RegExp>> = {
+  'data-source-start': NUMBER,
+  'data-source-end': NUMBER,
+  'data-checkbox-index': NUMBER,
+  'data-diagram-hash': /^[a-f0-9]{64}$/,
+  'data-diagram-type': ENGINE,
+  'data-render-state': /^(?:ready|auth-required|error)$/,
+  'data-cm': /^[\w-]+$/,
+  'data-type': ENGINE,
+};
+
+/** The kept `data-` attributes. */
+export const KEPT_DATA_ATTRIBUTES: readonly string[] =
+  Object.keys(KEPT_DATA_VALUES);
 
 /**
  * HTML elements: what Markdown renders, tables, `details`, images, links
@@ -90,11 +107,12 @@ export const ALLOWED_ATTRIBUTES: readonly string[] = [
 
 /**
  * URL values kept in any attribute: `http:`, `https:`, `mailto:` and
- * relative URLs (no scheme). `data:` URLs are decided by the sanitizer
- * (images only).
+ * relative URLs (no scheme: a scheme is a letter, then letters, digits,
+ * `+`, `.` or `-`, then `:`). `data:` URLs are decided by the
+ * sanitizer (images only).
  */
 export const ALLOWED_URL =
-  /^(?:(?:https?|mailto):|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i;
+  /^(?:(?:https?|mailto):|[^a-z]|[a-z][a-z\d+.-]*(?:[^a-z\d+.\-:]|$))/i;
 
 /** Attributes that carry a URL. */
 export const URL_ATTRIBUTES: ReadonlySet<string> = new Set([

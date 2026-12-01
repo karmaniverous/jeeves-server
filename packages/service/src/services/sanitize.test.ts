@@ -85,7 +85,7 @@ describe('sanitizeHtml keeps', () => {
     ],
     [
       'diagram placeholders',
-      '<div class="embedded-diagram-lazy" data-diagram-type="mermaid" data-diagram-hash="ab"></div>',
+      `<div class="embedded-diagram-lazy" data-diagram-type="mermaid" data-diagram-hash="${'a'.repeat(64)}"></div>`,
     ],
     [
       'tables with alignment',
@@ -110,8 +110,23 @@ describe('sanitizeHtml keeps', () => {
     expect(sanitizeHtml(html)).toBe(html);
   });
 
-  it('exactly the renderer data- attributes', () => {
-    const attrs = KEPT_DATA_ATTRIBUTES.map((a) => `${a}="1"`).join(' ');
+  it('exactly the renderer data- attributes, with the values it writes', () => {
+    const values: Record<string, string> = {
+      'data-source-start': '3',
+      'data-source-end': '12',
+      'data-checkbox-index': '0',
+      'data-diagram-hash': 'f'.repeat(64),
+      'data-diagram-type': 'plantuml',
+      'data-render-state': 'auth-required',
+      'data-cm': 'cell-1',
+      'data-type': 'mermaid',
+    };
+    expect(Object.keys(values).sort()).toEqual(
+      [...KEPT_DATA_ATTRIBUTES].sort(),
+    );
+    const attrs = Object.entries(values)
+      .map(([name, value]) => `${name}="${value}"`)
+      .join(' ');
     expect(sanitizeHtml(`<div ${attrs}></div>`)).toBe(`<div ${attrs}></div>`);
   });
 });

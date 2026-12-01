@@ -14,10 +14,12 @@ import createDOMPurify, {
 } from 'dompurify';
 import { JSDOM } from 'jsdom';
 
+import { isSafeCss } from './sanitizeCss.js';
 import {
   ALLOWED_ATTRIBUTES,
   ALLOWED_ELEMENTS,
   ALLOWED_URL,
+  KEPT_DATA_VALUES,
   URL_ATTRIBUTES,
 } from './sanitizePolicy.js';
 import { TASK_CHECKBOX_CLASS } from './taskList.js';
@@ -81,8 +83,16 @@ function createSanitizer(): Sanitizer {
   purify.addHook('uponSanitizeElement', (node, data) => {
     if (data.tagName === 'input' && !isTaskCheckbox(node as Element))
       (node as Element).remove();
+    if (data.tagName === 'style' && !isSafeCss(node.textContent ?? ''))
+      (node as Element).remove();
   });
-  purify.addHook('uponSanitizeAttribute', checkUrl);
+  purify.addHook('uponSanitizeAttribute', (node, data) => {
+    // Values the renderer could not have written are dropped: the client
+    // puts some of them into markup.
+    const pattern = KEPT_DATA_VALUES[data.attrName] as RegExp | undefined;
+    if (pattern && !pattern.test(data.attrValue)) data.keepAttr = false;
+    else checkUrl(node, data);
+  });
   const serializer = new window.XMLSerializer();
   return {
     purify,
