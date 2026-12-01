@@ -8,6 +8,8 @@ import type fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 
+import { pathKey } from '../util/pathKey.js';
+
 /** An entry's details: size (files only) and modification time. */
 export interface EntryDetails {
   /** Size in bytes; null for folders and unreadable entries. */
@@ -29,15 +31,6 @@ const MAX_FOLDERS = 64;
 
 /** Cached details by folder key. */
 const folders = new Map<string, CachedFolder>();
-
-/**
- * The cache key of a folder: its resolved path, lower-cased on Windows
- * (where two spellings name one folder).
- */
-export const folderKey = (dir: string): string => {
-  const resolved = path.resolve(dir);
-  return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
-};
 
 /** Look up one entry's details. */
 async function lookUp(dir: string, entry: fs.Dirent): Promise<EntryDetails> {
@@ -67,7 +60,7 @@ export async function folderDetails(
   ttlSeconds: number,
   now = Date.now(),
 ): Promise<Map<string, EntryDetails>> {
-  const key = folderKey(dir);
+  const key = pathKey(dir);
   let cached = folders.get(key);
   if (!cached || cached.expires <= now) {
     cached = { expires: now + ttlSeconds * 1000, details: new Map() };
@@ -94,6 +87,6 @@ export async function folderDetails(
  * @param fsPath - The file system path a file operation changed.
  */
 export function invalidateListing(fsPath: string): void {
-  folders.delete(folderKey(path.dirname(fsPath)));
-  folders.delete(folderKey(fsPath));
+  folders.delete(pathKey(path.dirname(fsPath)));
+  folders.delete(pathKey(fsPath));
 }

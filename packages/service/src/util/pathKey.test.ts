@@ -1,0 +1,51 @@
+/**
+ * Tests of path keys: one key for every spelling of a path, and the keys
+ * of the folders above it.
+ */
+
+import path from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+import { ancestorKeys, pathKey } from './pathKey.js';
+
+const root = path.resolve('/keys-test');
+
+describe('pathKey', () => {
+  it('gives every spelling of a path one key', () => {
+    const key = pathKey(path.join(root, 'docs', 'a.md'));
+    // Joined by hand: `path.join` would normalise it.
+    const spelled = [root, 'docs', 'sub', '..', '.', 'a.md'].join(path.sep);
+    expect(pathKey(spelled)).toBe(key);
+    expect(pathKey(path.join(root, 'docs') + path.sep)).toBe(
+      pathKey(path.join(root, 'docs')),
+    );
+    expect(path.isAbsolute(pathKey('relative.md'))).toBe(true);
+  });
+
+  it('lower-cases on Windows only, where two cases name one file', () => {
+    const upper = pathKey(path.join(root, 'Docs', 'A.md'));
+    const lower = pathKey(path.join(root, 'docs', 'a.md'));
+    expect(upper === lower).toBe(process.platform === 'win32');
+  });
+});
+
+describe('ancestorKeys', () => {
+  it('lists every folder above, the root first', () => {
+    const key = pathKey(path.join(root, 'docs', 'sub', 'a.md'));
+    const base = pathKey(root);
+    const top = pathKey(path.parse(root).root);
+    const ancestors = ancestorKeys(key);
+    expect(ancestors[0]).toBe(top);
+    expect(ancestors.slice(-3)).toEqual([
+      base,
+      pathKey(path.join(root, 'docs')),
+      pathKey(path.join(root, 'docs', 'sub')),
+    ]);
+    expect(new Set(ancestors).size).toBe(ancestors.length);
+  });
+
+  it('lists nothing above a root', () => {
+    expect(ancestorKeys(pathKey(path.parse(root).root))).toEqual([]);
+  });
+});
