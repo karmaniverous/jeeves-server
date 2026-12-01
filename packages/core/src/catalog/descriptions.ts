@@ -26,6 +26,18 @@ export const ENTRY_DESCRIPTIONS = {
     'Overwrite the content of an existing file. Insider-only; the file must already exist.',
   fileMutate:
     'Apply a structured mutation to a .md file. Insider-only. Supports: edit-block, delete-block, insert-block, edit-cell, toggle-checkbox.',
+  fileCreate:
+    'Create a new file, empty or with text (content) or small base64 bytes (contentBase64). Never overwrites: an existing path answers 409 SERVER_CONFLICT. Answers the new browse path, size and sha256.',
+  directoryCreate:
+    'Create a new folder; its parent folder must exist. Never overwrites: an existing path answers 409 SERVER_CONFLICT.',
+  pathDelete:
+    'Delete a file, or a folder and everything in it. Destructive and may not be recoverable: ask the user first, then call with userConfirmed: true; without it nothing is deleted and the call fails with 428, saying what would go. dryRun: true answers the preview.',
+  pathCopy:
+    'Copy a file or folder into a destination folder, keeping its name or taking a new one. Never overwrites (409 SERVER_CONFLICT); the copy appears complete or not at all. dryRun: true answers the preview.',
+  pathMove:
+    'Move a file or folder into a destination folder, keeping its name or taking a new one. Destructive (share links to the old path stop working): ask the user first, then call with userConfirmed: true; without it nothing moves and the call fails with 428. Never overwrites (409). dryRun: true answers the preview.',
+  pathRename:
+    'Rename a file or folder in its folder. Destructive (share links to the old path stop working): ask the user first, then call with userConfirmed: true; without it nothing is renamed and the call fails with 428. Never overwrites (409). dryRun: true answers the preview.',
   raw: 'Download a file as is, with its own content type. `download=1` always sends it as an attachment.',
   export:
     'Export a Markdown document as PDF or DOCX, or a directory as a ZIP or Tar archive (archives for insiders only).',
