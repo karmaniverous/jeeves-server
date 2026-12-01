@@ -17,7 +17,17 @@ describe('listingParamsOf', () => {
       listingParamsOf(
         new URLSearchParams('sort=size&order=desc&name=a&type=md&k=x'),
       ),
-    ).toEqual({ sort: 'size', order: 'desc', name: 'a', type: 'md' });
+    ).toEqual({ sort: 'size', order: 'desc', name: 'a', type: '.md' });
+  });
+
+  it.each([
+    ['md', '.md'],
+    ['MD', '.md'],
+    ['.Md', '.md'],
+    ['Files', 'files'],
+    ['FOLDERS', 'folders'],
+  ])('reads type %j as %j, as the server does', (type, expected) => {
+    expect(listingParamsOf(new URLSearchParams({ type })).type).toBe(expected);
   });
 
   it('leaves out unknown and empty values', () => {

@@ -27,19 +27,34 @@ export const LISTING_BATCH = 100;
 const KEYS = ['sort', 'order', 'name', 'type'] as const;
 
 const SORTS: readonly string[] = ['name', 'size', 'modified', 'type'];
+
+/**
+ * A type filter as the server reads it: lower case, an extension with its
+ * dot (`md`, `MD` and `.md` are one filter), `files` and `folders` as is.
+ */
+function normalType(raw: string): string {
+  const type = raw.trim().toLowerCase();
+  return type === '' ||
+    type === 'files' ||
+    type === 'folders' ||
+    type.startsWith('.')
+    ? type
+    : `.${type}`;
+}
 const ORDERS: readonly string[] = ['asc', 'desc'];
 
 /**
  * The listing parameters a page URL carries.
  *
  * @param search - The page's query.
- * @returns Its sort and filters; unknown or empty values left out.
+ * @returns Its sort and filters (the type filter normalised); unknown or
+ *   empty values left out.
  */
 export function listingParamsOf(search: URLSearchParams): ListingParams {
   const sort = search.get('sort') ?? '';
   const order = search.get('order') ?? '';
   const name = search.get('name') ?? '';
-  const type = search.get('type') ?? '';
+  const type = normalType(search.get('type') ?? '');
   return {
     ...(SORTS.includes(sort) ? { sort: sort as ListingSort } : {}),
     ...(ORDERS.includes(order) ? { order: order as ListingOrder } : {}),

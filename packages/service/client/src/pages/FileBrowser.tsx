@@ -32,6 +32,7 @@ export function FileBrowser() {
     toggleProseWidth,
     drives,
     directory,
+    directoryPath,
     fileRaw,
     fileRendered,
     file,
@@ -193,6 +194,7 @@ export function FileBrowser() {
           <DirectoryListingView
             reqPath={reqPath}
             initial={directory}
+            initialPath={directoryPath}
             isInsider={isInsider}
             shareSettings={shareSettings}
             onShareSettingsChange={setShareSettings}

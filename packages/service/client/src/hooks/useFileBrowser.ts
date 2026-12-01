@@ -43,6 +43,7 @@ export function useFileBrowser() {
   const {
     drives,
     directory,
+    directoryPath,
     fileRaw,
     fileRendered,
     file,
@@ -140,6 +141,7 @@ export function useFileBrowser() {
     toggleProseWidth,
     drives,
     directory,
+    directoryPath,
     fileRaw,
     fileRendered,
     file,

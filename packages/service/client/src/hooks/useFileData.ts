@@ -29,6 +29,8 @@ function getFileRaw(path: string): Promise<FileContent> {
 export function useFileData(reqPath: string, searchParams: URLSearchParams) {
   const [drives, setDrives] = useState<DriveEntry[] | null>(null);
   const [directory, setDirectory] = useState<DirectoryListing | null>(null);
+  /** The path `directory` was loaded for. */
+  const [directoryPath, setDirectoryPath] = useState<string | null>(null);
   const [fileRaw, setFileRaw] = useState<FileContent | null>(null);
   const [fileRendered, setFileRendered] = useState<FileContent | null>(null);
   const [loading, setLoading] = useState(true);
@@ -76,6 +78,7 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
           });
           if ('entries' in data) {
             setDirectory(data);
+            setDirectoryPath(path);
             setLoading(false);
           } else {
             getFileRaw(path)
@@ -154,6 +157,7 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
   return {
     drives,
     directory,
+    directoryPath,
     fileRaw,
     fileRendered,
     file,

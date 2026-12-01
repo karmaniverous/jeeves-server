@@ -1,10 +1,11 @@
 /**
- * A folder listing loaded in server-side batches (Decision 40): starts from the first batch the page loaded, appends the next batch on `loadMore` (by cursor), restarts from the top when the sort or a filter changes, and on Back loads to the remembered depth and restores the scroll position. Remembers depth and scroll per history entry as the user scrolls.
+ * A folder listing loaded in server-side batches (Decision 40): starts from the first batch the page loaded, appends the next batch on `loadMore` (by cursor), restarts from the top when the sort or a filter changes (a failed restart clears the rows, so no old cursor is sent with the new view; `retry` runs it again), and on Back loads to the remembered depth and restores the scroll position. Remembers depth and scroll per history entry, at most once a frame while the user scrolls.
  */
 import {
   type RefObject,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -72,7 +73,7 @@ const loadedOf = (data: DirectoryListing): Loaded => ({
  * Load a folder listing batch by batch.
  *
  * @returns The rows loaded, the matching total, the folder's extensions,
- *   whether more remain, and `loadMore`.
+ *   whether more remain, `loadMore` and `retry` (restart the view).
  */
 export function useDirectoryListing({
   reqPath,
@@ -116,7 +117,16 @@ export function useDirectoryListing({
         );
         return true;
       } catch (e: unknown) {
-        if (seq === seqRef.current) setError(errorMessage(e));
+        if (seq !== seqRef.current) return false;
+        setError(errorMessage(e));
+        // A failed restart leaves no rows of the old view (nor its cursor).
+        if (!append)
+          setLoaded((prev) => ({
+            ...prev,
+            entries: [],
+            nextCursor: undefined,
+            total: 0,
+          }));
         return false;
       } finally {
         if (seq === seqRef.current) {
@@ -137,14 +147,27 @@ export function useDirectoryListing({
     [loaded.nextCursor, params, reqPath, run],
   );
 
+  /** Load the current view's first batch, replacing the rows. */
+  const retry = useCallback(
+    () => run(() => fetchListingBatch(reqPath, params, LISTING_BATCH), false),
+    [params, reqPath, run],
+  );
+
   // A new sort or filter restarts from the top.
   useEffect(() => {
     if (keyRef.current === key) return;
     keyRef.current = key;
     restoreRef.current = null;
-    void run(() => fetchListingBatch(reqPath, params, LISTING_BATCH), false);
+    void retry();
     scrollRef.current?.scrollTo({ top: 0 });
-  }, [key, params, reqPath, run, scrollRef]);
+  }, [key, retry, scrollRef]);
+
+  // A folder's view opens at the top, before paint: the scroll container
+  // still holds the last page's offset, which on a shorter list would sit at
+  // the bottom and load the next batch at once. Back restores its own below.
+  useLayoutEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [scrollRef]);
 
   // Back: load to the remembered depth, then restore the scroll position.
   useEffect(() => {
@@ -162,21 +185,34 @@ export function useDirectoryListing({
     scrollRef.current?.scrollTo({ top: target.scrollTop });
   }, [error, loadMore, loaded, scrollRef]);
 
-  // Remember depth and scroll for this history entry.
+  // Remember depth and scroll for this history entry: the offset is read
+  // on every scroll event, written at most once a frame (and once more if a
+  // write is still pending when the view goes).
   useEffect(() => {
     const scroller = scrollRef.current;
     if (!scroller) return;
+    let scrollTop = scroller.scrollTop;
+    let frame = 0;
     const save = () => {
+      frame = 0;
       if (restoreRef.current) return;
       saveListingDepth(locationKey, {
         count: loaded.entries.length,
-        scrollTop: scroller.scrollTop,
+        scrollTop,
       });
     };
+    const onScroll = () => {
+      scrollTop = scroller.scrollTop;
+      if (frame === 0) frame = requestAnimationFrame(save);
+    };
     save();
-    scroller.addEventListener('scroll', save, { passive: true });
+    scroller.addEventListener('scroll', onScroll, { passive: true });
     return () => {
-      scroller.removeEventListener('scroll', save);
+      scroller.removeEventListener('scroll', onScroll);
+      if (frame !== 0) {
+        cancelAnimationFrame(frame);
+        save();
+      }
     };
   }, [loaded.entries.length, locationKey, scrollRef]);
 
@@ -188,5 +224,6 @@ export function useDirectoryListing({
     busy,
     error,
     loadMore,
+    retry,
   };
 }

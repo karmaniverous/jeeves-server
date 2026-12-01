@@ -25,6 +25,8 @@ interface DirectoryListingViewProps {
   reqPath: string;
   /** The first batch, as the page loaded it. */
   initial: DirectoryListing;
+  /** The path `initial` was loaded for (the page may still hold the last folder's). */
+  initialPath: string | null;
   isInsider: boolean;
   shareSettings: ShareSettings;
   onShareSettingsChange: (settings: ShareSettings) => void;
@@ -32,7 +34,19 @@ interface DirectoryListingViewProps {
   scrollRef: RefObject<HTMLElement | null>;
 }
 
-export function DirectoryListingView({
+/**
+ * The listing of `reqPath`, once the page holds that folder's first batch:
+ * nothing while it still holds the previous folder's (one render after a
+ * navigation), so the view mounts afresh per folder and no folder's rows,
+ * depth or scroll carry over to another's history entry.
+ */
+export function DirectoryListingView(props: DirectoryListingViewProps) {
+  if (props.initialPath !== props.reqPath) return null;
+  return <FolderListing {...props} />;
+}
+
+/** One folder's listing view. */
+function FolderListing({
   reqPath,
   initial,
   isInsider,
@@ -43,7 +57,7 @@ export function DirectoryListingView({
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const params = listingParamsOf(searchParams);
-  const { entries, total, extensions, hasMore, busy, error, loadMore } =
+  const { entries, total, extensions, hasMore, busy, error, loadMore, retry } =
     useDirectoryListing({
       reqPath,
       initial,
@@ -100,7 +114,7 @@ export function DirectoryListingView({
         extensions={extensions}
         onChange={onFilters}
       />
-      <p className="text-muted-foreground text-sm mb-4">
+      <p role="status" className="text-muted-foreground text-sm mb-4">
         {hasMore
           ? `Showing ${String(entries.length)} of ${String(total)} items`
           : `${String(total)} items`}
@@ -118,6 +132,20 @@ export function DirectoryListingView({
       <div ref={sentinelRef} aria-hidden className="h-px" />
       {error && (
         <div className="text-destructive text-sm mt-3">Error: {error}</div>
+      )}
+      {error && !hasMore && (
+        <div className="flex justify-center mt-3">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={() => {
+              void retry();
+            }}
+          >
+            Retry
+          </Button>
+        </div>
       )}
       {hasMore && (
         <div className="flex justify-center mt-3">

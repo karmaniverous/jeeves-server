@@ -76,26 +76,33 @@ export function Probe() {
 }
 
 /**
- * Loads a folder's first batch when the path changes, with the query the
- * URL has then, as `useFileData` does; then shows the view.
+ * The file browser's folder page as far as the view sees it: loads a
+ * folder's first batch when the path changes, with the query the URL has
+ * then, and keeps showing the previous folder's batch until the new one
+ * arrives, as `useFileData` and `FileBrowser` do.
  */
 export function Folder({ scroller }: { scroller: HTMLElement }) {
   const path = useParams()['*'] ?? '';
   const [search] = useSearchParams();
   const searchRef = useLatestRef(search);
-  const [initial, setInitial] = useState<DirectoryListing | null>(null);
+  const [loaded, setLoaded] = useState<{
+    path: string;
+    initial: DirectoryListing;
+  } | null>(null);
   useEffect(() => {
     void fakeBrowse({
       '*': path,
       ...listingParamsOf(searchRef.current),
       limit: LISTING_BATCH,
-    }).then(setInitial);
+    }).then((initial) => {
+      setLoaded({ path, initial });
+    });
   }, [path, searchRef]);
-  if (initial?.path !== path) return null;
+  if (!loaded) return null;
   return createElement(DirectoryListingView, {
-    key: path,
     reqPath: path,
-    initial,
+    initial: loaded.initial,
+    initialPath: loaded.path,
     isInsider: false,
     shareSettings: { expiry: '', depth: 0, dirs: false },
     onShareSettingsChange: () => undefined,
