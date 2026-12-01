@@ -140,8 +140,16 @@ describe('GET /api/file/*', () => {
   });
 
   it.each([
-    ['d.mmd', 'mermaid', '<svg>mermaid</svg>'],
-    ['d.puml', 'plantuml', '<svg>plantuml</svg>'],
+    [
+      'd.mmd',
+      'mermaid',
+      '<svg xmlns="http://www.w3.org/2000/svg">mermaid</svg>',
+    ],
+    [
+      'd.puml',
+      'plantuml',
+      '<svg xmlns="http://www.w3.org/2000/svg">plantuml</svg>',
+    ],
   ])('renders %s as %s', async (name, type, html) => {
     write(name, 'graph');
     const { body } = await get(`/api/file/j/${name}`);

@@ -112,7 +112,11 @@ export const fileContentResponseSchema = z.object({
   ]),
   /** File text (Markdown, diagram, SVG, CSV and text files). */
   content: z.string().optional(),
-  /** Rendered HTML; null when a diagram could not be rendered. */
+  /**
+   * Rendered HTML, sanitized (Decision 54): Markdown, CSV, a diagram's SVG
+   * (null when it could not be rendered) and an SVG file's SVG (Decision
+   * 62). Not sent with `raw`.
+   */
   html: z.string().nullable().optional(),
   /** Heading outline of rendered Markdown. */
   headings: z.array(headingSchema).optional(),

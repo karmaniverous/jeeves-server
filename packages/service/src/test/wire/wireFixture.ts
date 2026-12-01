@@ -4,10 +4,10 @@
  * @packageDocumentation
  */
 
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { diagramKey } from '../../services/diagramCache.js';
 import { WIRE_CORPUS_3_17 } from './wireCorpus317.js';
 
 /** Linux root id of the content root (Windows uses the drive letter). */
@@ -44,11 +44,12 @@ export const WIRE_SESSION_SECRET = 'wire-session-secret';
 /** Mermaid source of the diagram embedded in `embedded.md`. */
 export const EMBEDDED_MERMAID = 'graph LR\n  X-->Y\n';
 
-/** Hash under which a render of `embedded.md` registers its diagram. */
-export const EMBEDDED_HASH = crypto
-  .createHash('sha256')
-  .update(`mermaid\0${EMBEDDED_MERMAID}`)
-  .digest('hex');
+/**
+ * Hash under which a render of `embedded.md` registers its diagram: the
+ * server's own diagram key, which gained the renderer version in 3.17
+ * (Decision 54).
+ */
+export const EMBEDDED_HASH = diagramKey('mermaid', EMBEDDED_MERMAID);
 
 /** A 1x1 transparent PNG. */
 const PNG = Buffer.from(

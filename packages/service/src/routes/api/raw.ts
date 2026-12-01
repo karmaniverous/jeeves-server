@@ -10,6 +10,7 @@ import path from 'node:path';
 import { NotAFile, NotFound } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { getConfig } from '../../config/index.js';
+import { NOSNIFF, sandboxHeaders } from '../../util/activeContent.js';
 import { attachmentDisposition } from '../../util/contentDisposition.js';
 import { getContentType, isInlineType } from '../../util/fileDetection.js';
 import { getRoots } from '../../util/platform.js';
@@ -20,7 +21,9 @@ const DOWNLOAD_VALUES = new Set(['1', 'true']);
 
 /**
  * `raw`: a file's bytes, typed by extension. Non-inline types, and any type
- * with `?download=1` (or `true`), download as an attachment (#316).
+ * with `?download=1` (or `true`), download as an attachment (#316). Every
+ * reply carries `nosniff`; HTML, SVG and XML are also sandboxed by a
+ * content security policy (Decision 51).
  */
 export const rawHandlers: HandlersFor<'raw'> = {
   raw: ({ params, query }) => {
@@ -40,6 +43,9 @@ export const rawHandlers: HandlersFor<'raw'> = {
     return Promise.resolve(
       ok(fs.readFileSync(resolved), {
         'content-type': contentType,
+        // Every raw reply: no sniffing; active types also sandboxed (D51).
+        ...NOSNIFF,
+        ...sandboxHeaders(contentType),
         ...(attachment
           ? {
               'content-disposition': attachmentDisposition(

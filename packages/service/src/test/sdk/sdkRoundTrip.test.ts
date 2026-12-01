@@ -14,6 +14,7 @@ import {
 } from '@karmaniverous/jeeves-server-sdk';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { sanitizeSvg } from '../../services/sanitize.js';
 import { startWireApp, type WireApp } from '../wire/wireApp.js';
 import {
   CACHED_EXPORT,
@@ -135,11 +136,10 @@ describe('SDK round trip: content entries', () => {
     expect(Buffer.from(svg).toString()).toBe(CACHED_SVG);
     // Rendering embedded.md registers its diagram.
     await admin.fileContent({ '*': `${root}/embedded.md` });
-    const diagram = await admin.diagram({
-      type: 'mermaid',
-      hash: EMBEDDED_HASH,
-    });
-    expect(Buffer.from(diagram).toString()).toBe(CACHED_SVG);
+    const diagram = Buffer.from(
+      await admin.diagram({ type: 'mermaid', hash: EMBEDDED_HASH }),
+    );
+    expect(diagram.toString()).toBe(sanitizeSvg(CACHED_SVG)); // Decision 54
     // No PlantUML renderer is reachable: the error keeps its code.
     await expect(
       failure(admin.exportPlantUml({ '*': `${root}/seq.puml` })),

@@ -34,6 +34,7 @@ import {
 } from '../../services/mermaid.js';
 import { renderPlantUmlToBuffer } from '../../services/plantuml.js';
 import { requireChrome } from '../../services/puppeteer.js';
+import { sandboxHeaders } from '../../util/activeContent.js';
 import { attachmentDisposition } from '../../util/contentDisposition.js';
 import {
   DIAGRAM_CONTENT_TYPES,
@@ -67,15 +68,21 @@ function exportFormat(engine: DiagramEngine, asked: string | undefined) {
   );
 }
 
-/** A diagram buffer with its content-type and download disposition. */
+/**
+ * A diagram buffer with its content-type and download disposition; SVG
+ * sandboxed (Decision 51).
+ */
 function diagramResult(
   buffer: Buffer | Uint8Array,
   format: string,
   downloadName: string,
 ) {
+  const contentType =
+    DIAGRAM_CONTENT_TYPES[format] ?? 'application/octet-stream';
   return ok(buffer, {
-    'content-type': DIAGRAM_CONTENT_TYPES[format] ?? 'application/octet-stream',
+    'content-type': contentType,
     'content-disposition': attachmentDisposition(downloadName),
+    ...sandboxHeaders(contentType),
   });
 }
 

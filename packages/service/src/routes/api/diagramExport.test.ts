@@ -203,6 +203,12 @@ describe('diagramExportRoutes', () => {
     });
     expect(svg.statusCode).toBe(200);
     expect(vi.mocked(renderPlantUmlToBuffer).mock.calls[1][1]).toBe('svg');
+
+    // Only the SVG is sandboxed (Decision 51).
+    expect(svg.headers['content-security-policy']).toBe('sandbox');
+    expect(svg.headers['x-content-type-options']).toBe('nosniff');
+    expect(pdf.headers).not.toHaveProperty('content-security-policy');
+    expect(pdf.headers).not.toHaveProperty('x-content-type-options');
   });
 
   it('serves PlantUML without Chrome (it renders on a PlantUML server)', async () => {

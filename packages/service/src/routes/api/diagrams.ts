@@ -1,5 +1,5 @@
 /**
- * `diagram` (`GET /api/diagram/:type/:hash`): an embedded diagram rendered to SVG from its registered source (kept across restarts, #294). The type is validated by the catalog; the hash (with an optional `.svg`) here, and it must be the source's key under that type.
+ * `diagram` (`GET /api/diagram/:type/:hash`): an embedded diagram rendered to SVG from its registered source (kept across restarts, #294), sanitized and sandboxed (Decisions 51, 54). The type is validated by the catalog; the hash (with an optional `.svg`) here, and it must be the source's key under that type.
  *
  * @packageDocumentation
  */
@@ -9,6 +9,11 @@ import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { diagramKey } from '../../services/diagramCache.js';
 import { recallDiagramSource } from '../../services/diagramRegistry.js';
 import { renderDiagramToSvg } from '../../services/embeddedDiagrams.js';
+import { sanitizeSvg } from '../../services/sanitize.js';
+import { sandboxHeaders } from '../../util/activeContent.js';
+import { DIAGRAM_CONTENT_TYPES } from '../../util/fileDetection.js';
+
+const SVG_TYPE = DIAGRAM_CONTENT_TYPES.svg;
 
 /** The diagram handler. */
 export const diagramsHandlers: HandlersFor<'diagram'> = {
@@ -29,9 +34,12 @@ export const diagramsHandlers: HandlersFor<'diagram'> = {
     const svg = await renderDiagramToSvg(params.type, entry);
     if (!svg) throw new ExportFailed('Renderer returned empty result');
 
-    return ok(svg, {
-      'content-type': 'image/svg+xml',
+    // The web client inserts it into the page: sanitized (Decision 54),
+    // and sandboxed when opened on its own (Decision 51).
+    return ok(sanitizeSvg(svg), {
+      'content-type': SVG_TYPE,
       'cache-control': 'public, max-age=86400, immutable',
+      ...sandboxHeaders(SVG_TYPE),
     });
   },
 };

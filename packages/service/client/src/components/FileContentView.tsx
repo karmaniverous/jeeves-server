@@ -161,12 +161,18 @@ export function FileContentView({
           </div>
         )}
 
-      {/* SVG */}
+      {/* SVG: the sanitized `html`, never the raw `content` (Decision 62) */}
       {fileRendered?.type === 'svg' &&
-        fileRendered.content &&
-        activeTab === 'rendered' && (
-          <SvgViewer content={fileRendered.content} />
-        )}
+        activeTab === 'rendered' &&
+        (fileRendered.html ? (
+          <SvgViewer content={fileRendered.html} />
+        ) : (
+          fileRendered.html === '' && (
+            <p className="text-sm text-muted-foreground py-8 text-center">
+              This file has no SVG image to show. Its source is on the Raw tab.
+            </p>
+          )
+        ))}
 
       {/* Mermaid */}
       {fileRendered?.type === 'mermaid' && activeTab === 'rendered' && (

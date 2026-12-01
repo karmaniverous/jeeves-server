@@ -1,8 +1,8 @@
 // @vitest-environment node
 /**
  * Tests for the export cache key (#288): the same document, format, style,
- * version and images give the same key (a hit); changing any one of them,
- * or the document's path, gives a new key (a miss).
+ * version, renderer version and images give the same key (a hit); changing
+ * any one of them, or the document's path, gives a new key (a miss).
  */
 
 import fs from 'node:fs';
@@ -18,6 +18,7 @@ import {
   type DocumentExportKeyOptions,
 } from './exportCacheKey.js';
 import { contentHashOf } from './markdownDocument.js';
+import { RENDERER_VERSION } from './rendererVersion.js';
 
 let dir: string;
 let docPath: string;
@@ -55,9 +56,13 @@ describe('documentExportKey', () => {
     const key = keyOf();
     expect(key).toMatch(/^[0-9a-f]{64}$/);
     expect(keyOf()).toBe(key);
-    expect(keyOf({ version: packageVersion, style: DEFAULT_PRINT_STYLE })).toBe(
-      key,
-    );
+    expect(
+      keyOf({
+        version: packageVersion,
+        style: DEFAULT_PRINT_STYLE,
+        renderer: RENDERER_VERSION,
+      }),
+    ).toBe(key);
   });
 
   it('changes when the content changes', () => {
@@ -91,6 +96,10 @@ describe('documentExportKey', () => {
 
   it('changes when the server version changes', () => {
     expect(keyOf({ version: '0.0.0-other' })).not.toBe(keyOf());
+  });
+
+  it('changes when the renderer version changes (Decision 54)', () => {
+    expect(keyOf({ renderer: 'unsanitized' })).not.toBe(keyOf());
   });
 
   it('changes when the format changes', () => {
