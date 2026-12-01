@@ -1,5 +1,5 @@
 /**
- * The PlantUML {@link RenderPolicy} of a request (T11 owner decision 2026-12-01): restricted when an MCP key is calling (Decision 71: no MCP caller, a prompt-injected model included, can include the server's config or any local file through a diagram), unrestricted for every other caller, as before 3.17. Reads the request only.
+ * The PlantUML {@link RenderPolicy} of a request (T11 owner decision 2026-12-01): restricted when an MCP key is calling (Decision 71: no diagram rendered for an MCP caller, a prompt-injected model included, includes the server's config or any local file), unrestricted for every other caller, as before 3.17. A document an MCP key writes still renders unrestricted for a person who opens it: the GHSA-hchf limitation the owner accepted. Reads the request only.
  *
  * @packageDocumentation
  */
