@@ -11,8 +11,14 @@
 /** A URL with a scheme, or protocol-relative. */
 const OTHER_ORIGIN = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i;
 
-/** The start of an unquoted `url()` argument. */
-const UNQUOTED_URL = /^url\(\s*[^\s"']/i;
+/**
+ * The start of an unquoted `url()` argument at the scan position (sticky:
+ * any amount of whitespace, then a character that opens no string).
+ */
+const UNQUOTED_URL = /url\(\s*(?=[^\s"'])/iy;
+
+/** Characters that end a CSS string: CSS newlines (LF, CR, FF). */
+const NEWLINE = /[\n\r\f]/;
 
 /**
  * Whether a URL in CSS stays in the document or on the server's origin.
@@ -26,10 +32,22 @@ function isLocalUrl(url: string): boolean {
 }
 
 /**
+ * Where an unquoted `url()` argument starts, when one opens at `at`.
+ *
+ * @param css - The sheet's text.
+ * @param at - The scan position.
+ * @returns The argument's first index, or -1.
+ */
+function unquotedUrlAt(css: string, at: number): number {
+  UNQUOTED_URL.lastIndex = at;
+  return UNQUOTED_URL.test(css) ? UNQUOTED_URL.lastIndex : -1;
+}
+
+/**
  * Every value in a sheet a browser could load as a URL: each string, and
  * each unquoted `url()` argument, read as CSS tokenizes them (comments
- * skipped, a string ends at its own quote, a line break or the end of the
- * sheet).
+ * skipped, a string ends at its own quote, a newline (LF, CR or form feed)
+ * or the end of the sheet).
  *
  * @param css - The sheet's text (without escapes).
  * @returns The values.
@@ -39,18 +57,19 @@ function urlCandidates(css: string): string[] {
   let i = 0;
   while (i < css.length) {
     const char = css[i];
+    const urlStart = unquotedUrlAt(css, i);
     if (css.startsWith('/*', i)) {
       const end = css.indexOf('*/', i + 2);
       i = end < 0 ? css.length : end + 2;
     } else if (char === '"' || char === "'") {
       let end = i + 1;
-      while (end < css.length && css[end] !== char && css[end] !== '\n') end++;
+      while (end < css.length && css[end] !== char && !NEWLINE.test(css[end]))
+        end++;
       found.push(css.slice(i + 1, end));
       i = end + 1;
-    } else if (UNQUOTED_URL.test(css.slice(i, i + 32))) {
-      const start = css.indexOf('(', i) + 1;
-      const end = css.indexOf(')', start);
-      found.push(css.slice(start, end < 0 ? css.length : end));
+    } else if (urlStart >= 0) {
+      const end = css.indexOf(')', urlStart);
+      found.push(css.slice(urlStart, end < 0 ? css.length : end));
       i = end < 0 ? css.length : end + 1;
     } else i++;
   }

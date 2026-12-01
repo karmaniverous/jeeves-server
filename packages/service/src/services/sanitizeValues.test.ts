@@ -79,6 +79,18 @@ describe('style elements', () => {
       '<style>p{content:"a\n}p{background:url(https://evil.example/a)}</style>',
     ],
     [
+      'a string a form feed ends',
+      '<style>p{content:"x\f}a{background:url(https://evil.example/a)}</style>',
+    ],
+    [
+      'a string a carriage return ends',
+      '<style>p{content:"x\r}a{background:url(https://evil.example/a)}</style>',
+    ],
+    [
+      'long whitespace before an unquoted URL',
+      `<style>p{background:url(${' '.repeat(40)}https://evil.example/a)}</style>`,
+    ],
+    [
       'an unquoted URL left open to the end',
       '<style>p{background:url(https://evil.example/a</style>',
     ],
