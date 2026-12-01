@@ -101,7 +101,9 @@ describe('render policy', () => {
         'PLANTUML_LIMIT_SIZE',
         'PLANTUML_SECURITY_PROFILE',
       ])
-        if (!(name in saved)) Reflect.deleteProperty(process.env, name);
+        // Put back what was there before, remove what wasn't.
+        if (name in saved) process.env[name] = saved[name];
+        else Reflect.deleteProperty(process.env, name);
     }
   });
 

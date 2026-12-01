@@ -88,7 +88,9 @@ describe.skipIf(!realJarReady)('restricted jar arguments (real jar)', () => {
       expect(svg.toString()).not.toContain(SECRET);
     } finally {
       for (const name of Object.keys(widening))
-        if (!(name in saved)) Reflect.deleteProperty(process.env, name);
+        // Put back what was there before, remove what wasn't.
+        if (name in saved) process.env[name] = saved[name];
+        else Reflect.deleteProperty(process.env, name);
     }
   }, 60_000);
 });
