@@ -9,6 +9,7 @@ import {
   type FetchLike,
   type ServerAuth,
   type ServerClient,
+  type ServerEntryName,
 } from '@karmaniverous/jeeves-server-sdk';
 import type { FastifyInstance } from 'fastify';
 
@@ -19,6 +20,19 @@ import {
   WIRE_SEEDS,
   WIRE_SESSION_SECRET,
 } from '../wire/wireFixture.js';
+
+/**
+ * The file and folder operation entries, round-tripped in
+ * `sdkFileOperations.test.ts`; `sdkRoundTrip.test.ts` covers the rest.
+ */
+export const FILE_OPERATION_ENTRIES: ServerEntryName[] = [
+  'fileCreate',
+  'directoryCreate',
+  'pathCopy',
+  'pathRename',
+  'pathMove',
+  'pathDelete',
+];
 
 /** Base URL the clients address (never contacted: requests are injected). */
 export const SDK_BASE_URL = 'http://jeeves.test';

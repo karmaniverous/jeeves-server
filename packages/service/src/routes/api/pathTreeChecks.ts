@@ -1,0 +1,127 @@
+/**
+ * Checks on every entry of a tree an operation changes, run under its lock before anything changes: each entry (and, for a copy or move, its new path) must be in the caller's scopes, and each link must lead somewhere inside the roots and the caller's scopes, else the operation is refused naming it (403 `SERVER_OUT_OF_SCOPE`, next-file-operations.md, Links inside trees). Links are recreated pointing at the same target, or at its copy when the target lies inside the copied folder. Reads the file system.
+ *
+ * @packageDocumentation
+ */
+
+import fsp from 'node:fs/promises';
+import path from 'node:path';
+
+import { capArg, OutOfScope } from '../../api/errors.js';
+import { canAccessResolved } from '../../auth/resolvedScope.js';
+import { underARoot } from '../../services/pathGuards.js';
+import type { Tree, TreeEntry } from '../../services/pathTree.js';
+import type { LinkTarget } from '../../services/treeCopy.js';
+import { keyWithin, pathKey } from '../../util/pathKey.js';
+import { fsPathToUrl } from '../../util/platform.js';
+import type {
+  OperationContext,
+  OperationPath,
+} from './pathOperationContext.js';
+
+/**
+ * The browse path of a tree entry under a top browse path.
+ *
+ * @param top - The top's browse path.
+ * @param entry - The entry.
+ * @returns Its browse path.
+ */
+export const entryUrl = (top: string, entry: TreeEntry): string =>
+  entry.relative ? `${top}/${entry.relative.split(path.sep).join('/')}` : top;
+
+/**
+ * True when the caller's scopes reach a browse path.
+ *
+ * @param ctx - The context.
+ * @param url - The browse path.
+ * @returns Whether they do.
+ */
+const inScope = (ctx: OperationContext, url: string): boolean =>
+  canAccessResolved(url, ctx.request.scopes ?? [], () => ctx.roots);
+
+/**
+ * Refuse a tree with an entry outside the caller's scopes, at its path or
+ * (copy, move) at its new one.
+ *
+ * @param ctx - The context.
+ * @param tree - The source tree.
+ * @param source - The source.
+ * @param target - The new path, for a copy or move.
+ * @throws `SERVER_OUT_OF_SCOPE` (403) naming the entry.
+ */
+export function requireTreeInScope(
+  ctx: OperationContext,
+  tree: Tree,
+  source: OperationPath,
+  target?: OperationPath,
+): void {
+  if ((ctx.request.scopes ?? []).length === 0) return;
+  for (const entry of tree.entries) {
+    const urls = [entryUrl(source.url, entry)];
+    if (target) urls.push(entryUrl(target.url, entry));
+    const outside = urls.find((url) => !inScope(ctx, url));
+    if (outside !== undefined) throw new OutOfScope(capArg(`(${outside})`));
+  }
+}
+
+/**
+ * Where a link leads, if anywhere allowed.
+ *
+ * @param ctx - The context.
+ * @param entry - The link.
+ * @returns Its real target, or null when it is broken or leads outside the
+ *   roots or the caller's scopes.
+ */
+async function allowedTarget(
+  ctx: OperationContext,
+  entry: TreeEntry,
+): Promise<string | null> {
+  const real = await fsp.realpath(entry.fsPath).catch(() => null);
+  if (real === null || !underARoot(real, ctx.roots)) return null;
+  return inScope(ctx, fsPathToUrl(real, ctx.roots)) ? real : null;
+}
+
+/**
+ * Check every link of a tree to be copied or moved, and say how to recreate
+ * each one.
+ *
+ * @param ctx - The context.
+ * @param tree - The source tree.
+ * @param source - The source.
+ * @param target - The new path.
+ * @returns How to recreate each link, by its source path.
+ * @throws `SERVER_OUT_OF_SCOPE` (403) naming the first link that is broken
+ *   or leads outside the roots or the caller's scopes.
+ */
+export async function linkTargets(
+  ctx: OperationContext,
+  tree: Tree,
+  source: OperationPath,
+  target: OperationPath,
+): Promise<(entry: TreeEntry) => LinkTarget> {
+  // Inside a copied folder, a link to a sibling follows the copy.
+  const topReal = tree.stats.isDirectory()
+    ? await fsp.realpath(source.fsPath)
+    : null;
+  const targets = new Map<string, LinkTarget>();
+  for (const entry of tree.entries.filter((e) => e.kind === 'link')) {
+    const real = await allowedTarget(ctx, entry);
+    if (real === null)
+      throw new OutOfScope(capArg(`(link ${entryUrl(source.url, entry)})`));
+    const inside =
+      topReal !== null && keyWithin(pathKey(real), pathKey(topReal));
+    const to = inside
+      ? path.join(target.fsPath, path.relative(topReal, real))
+      : real;
+    const isFolder = (await fsp.stat(real)).isDirectory();
+    targets.set(entry.fsPath, {
+      target: to,
+      type: isFolder && process.platform === 'win32' ? 'junction' : 'file',
+    });
+  }
+  return (entry) => {
+    const found = targets.get(entry.fsPath);
+    if (!found) throw new Error('Link not checked');
+    return found;
+  };
+}

@@ -44,6 +44,12 @@ Navigation and content entries also accept a share link's query parameters: `k` 
 | [`diagram`](#diagram) | `GET` | `/api/diagram/:type/:hash` | public |
 | [`renderDiagram`](#renderdiagram) | `POST` | `/api/render-diagram` | insider |
 | [`publicContent`](#publiccontent) | `GET` | `/api/public-content/:slug` | public |
+| [`fileCreate`](#filecreate) | `POST` | `/api/create-file/*` | content+insider |
+| [`directoryCreate`](#directorycreate) | `POST` | `/api/create-directory/*` | content+insider |
+| [`pathDelete`](#pathdelete) | `POST` | `/api/delete/*` | content+insider |
+| [`pathCopy`](#pathcopy) | `POST` | `/api/copy/*` | content+insider |
+| [`pathMove`](#pathmove) | `POST` | `/api/move/*` | content+insider |
+| [`pathRename`](#pathrename) | `POST` | `/api/rename/*` | content+insider |
 | [`share`](#share) | `POST` | `/api/share` | insider |
 | [`shareFor`](#sharefor) | `POST` | `/api/util/share-for` | insider |
 | [`contentLink`](#contentlink) | `GET` | `/api/content-link/:file` | public |
@@ -567,6 +573,126 @@ Get one of the public pages of the server (readme, privacy, terms) rendered as M
 | `renderAs` | `string` (optional) |  |
 | `matchedRules` | `string[]` (optional) |  |
 | `title` | `string` (optional) |  |
+
+### fileCreate
+
+`POST /api/create-file/*`
+
+Create a new file, empty or with text (content) or small base64 bytes (contentBase64). Never overwrites: an existing path answers 409 SERVER_CONFLICT. Answers the new browse path, size and sha256.
+
+**Access:** `content+insider`: an identity (session or insider/machine key) whose scopes cover the path; share credentials are refused; also an insider's MCP key (`Authorization: Bearer`).
+
+**Request:**
+
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `*` | path | `string` | Browse path of the new file or folder (e.g. "<drive>/path/to/new.md"); its folder must exist. |
+| `content` | body | `string` (optional) | Text of the new file (UTF-8). Send at most one of content and contentBase64; without either the file is empty. |
+| `contentBase64` | body | `string` (optional) | Bytes of the new file, base64-encoded, up to files.createBase64MaxBytes decoded (default 1 MiB). Send at most one of content and contentBase64. |
+
+**Response** (JSON):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `created` | `string` |  |
+| `size` | `number` |  |
+| `sha256` | `string` |  |
+
+### directoryCreate
+
+`POST /api/create-directory/*`
+
+Create a new folder; its parent folder must exist. Never overwrites: an existing path answers 409 SERVER_CONFLICT.
+
+**Access:** `content+insider`: an identity (session or insider/machine key) whose scopes cover the path; share credentials are refused; also an insider's MCP key (`Authorization: Bearer`).
+
+**Request:**
+
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `*` | path | `string` | Browse path of the new file or folder (e.g. "<drive>/path/to/new.md"); its folder must exist. |
+
+**Response** (JSON):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `created` | `string` |  |
+
+### pathDelete
+
+`POST /api/delete/*`
+
+Delete a file, or a folder and everything in it. Destructive and may not be recoverable: ask the user first, then call with userConfirmed: true; without it nothing is deleted and the call fails with 428, saying what would go. dryRun: true answers the preview.
+
+**Access:** `content+insider`: an identity (session or insider/machine key) whose scopes cover the path; share credentials are refused; also an insider's MCP key (`Authorization: Bearer`).
+
+**Request:**
+
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `*` | path | `string` | Browse path of the file or folder (e.g. "<drive>/path/to/item"). |
+| `userConfirmed` | body | `boolean` (optional) | true only after the user agreed to this exact operation: ask the user first. Without it nothing changes and the call fails with 428 SERVER_CONFIRMATION_REQUIRED, whose message says what would happen. |
+| `dryRun` | body | `boolean` (optional) | true: change nothing and answer the preview (paths, entries, bytes, crossDrive). Wins over userConfirmed. |
+
+**Response:** `object` (JSON).
+
+### pathCopy
+
+`POST /api/copy/*`
+
+Copy a file or folder into a destination folder, keeping its name or taking a new one. Never overwrites (409 SERVER_CONFLICT); the copy appears complete or not at all. dryRun: true answers the preview.
+
+**Access:** `content+insider`: an identity (session or insider/machine key) whose scopes cover the path; share credentials are refused; also an insider's MCP key (`Authorization: Bearer`).
+
+**Request:**
+
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `*` | path | `string` | Browse path of the file or folder (e.g. "<drive>/path/to/item"). |
+| `destination` | body | `string` | Browse path of the destination folder (e.g. "<drive>/path/to"). |
+| `name` | body | `string` (optional) | Name in the destination folder; default: the source name. |
+| `dryRun` | body | `boolean` (optional) | true: change nothing and answer the preview (paths, entries, bytes, crossDrive). Wins over userConfirmed. |
+
+**Response:** `object` (JSON).
+
+### pathMove
+
+`POST /api/move/*`
+
+Move a file or folder into a destination folder, keeping its name or taking a new one. Destructive (share links to the old path stop working): ask the user first, then call with userConfirmed: true; without it nothing moves and the call fails with 428. Never overwrites (409). dryRun: true answers the preview.
+
+**Access:** `content+insider`: an identity (session or insider/machine key) whose scopes cover the path; share credentials are refused; also an insider's MCP key (`Authorization: Bearer`).
+
+**Request:**
+
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `*` | path | `string` | Browse path of the file or folder (e.g. "<drive>/path/to/item"). |
+| `destination` | body | `string` | Browse path of the destination folder (e.g. "<drive>/path/to"). |
+| `name` | body | `string` (optional) | Name in the destination folder; default: the source name. |
+| `userConfirmed` | body | `boolean` (optional) | true only after the user agreed to this exact operation: ask the user first. Without it nothing changes and the call fails with 428 SERVER_CONFIRMATION_REQUIRED, whose message says what would happen. |
+| `dryRun` | body | `boolean` (optional) | true: change nothing and answer the preview (paths, entries, bytes, crossDrive). Wins over userConfirmed. |
+
+**Response:** `object` (JSON).
+
+### pathRename
+
+`POST /api/rename/*`
+
+Rename a file or folder in its folder. Destructive (share links to the old path stop working): ask the user first, then call with userConfirmed: true; without it nothing is renamed and the call fails with 428. Never overwrites (409). dryRun: true answers the preview.
+
+**Access:** `content+insider`: an identity (session or insider/machine key) whose scopes cover the path; share credentials are refused; also an insider's MCP key (`Authorization: Bearer`).
+
+**Request:**
+
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `*` | path | `string` | Browse path of the file or folder (e.g. "<drive>/path/to/item"). |
+| `name` | body | `string` | New name, in the same folder. |
+| `userConfirmed` | body | `boolean` (optional) | true only after the user agreed to this exact operation: ask the user first. Without it nothing changes and the call fails with 428 SERVER_CONFIRMATION_REQUIRED, whose message says what would happen. |
+| `dryRun` | body | `boolean` (optional) | true: change nothing and answer the preview (paths, entries, bytes, crossDrive). Wins over userConfirmed. |
+
+**Response:** `object` (JSON).
 
 ### share
 

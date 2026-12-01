@@ -17,11 +17,14 @@ import { drivesHandlers } from './drives.js';
 import { eventsHandlers } from './events.js';
 import { exportHandlers } from './export.js';
 import { fileContentHandlers } from './fileContent.js';
+import { fileCreateHandlers } from './fileCreate.js';
 import { fileMutationHandlers } from './fileMutations.js';
 import { fileWriteHandlers } from './fileWrite.js';
 import { linkInfoHandlers } from './linkInfo.js';
 import { magicLinkHandlers } from './magicLink.js';
 import { oauthApiHandlers } from './oauth.js';
+import { pathMoveRenameHandlers } from './pathMoveRename.js';
+import { pathOperationHandlers } from './pathOperations.js';
 import { publicContentHandlers } from './publicContent.js';
 import { rawHandlers } from './raw.js';
 import { renderDiagramHandlers } from './renderDiagram.js';
@@ -57,6 +60,9 @@ export function createServerHandlers(): ServerHandlers {
     ...fileContentHandlers,
     ...fileMutationHandlers,
     ...fileWriteHandlers,
+    ...fileCreateHandlers,
+    ...pathOperationHandlers,
+    ...pathMoveRenameHandlers,
     ...linkInfoHandlers,
     ...magicLinkHandlers,
     ...oauthApiHandlers,
