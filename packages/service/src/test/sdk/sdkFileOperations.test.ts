@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * The SDK against the real app for the file and folder operations (Decision 39): create a file and a folder, copy, rename, move and delete through the access hook and the real event log, a destructive call refused without `userConfirmed` as a `ServerError` (428), and the `path_*` events in `listEvents`.
+ * The SDK against the real app for the file and folder operations (Decision 39): create a file and a folder, upload a file's raw bytes, copy, rename, move and delete through the access hook and the real event log, a destructive call refused without `userConfirmed` as a `ServerError` (428), and the `path_*` events in `listEvents`.
  */
 
 import { type ServerClient } from '@karmaniverous/jeeves-server-sdk';
@@ -65,6 +65,19 @@ describe('SDK round trip: file and folder operations', () => {
     ).resolves.toEqual({ deleted: 2, paths: [`/${root}/ops`] });
   });
 
+  it('uploads a file as raw bytes', async () => {
+    const bytes = new Uint8Array([0, 1, 254, 255]);
+    await expect(
+      admin.fileUpload({ '*': `${root}/up.bin`, body: bytes }),
+    ).resolves.toEqual({ created: `/${root}/up.bin`, size: 4 });
+    await expect(
+      failure(admin.fileUpload({ '*': `${root}/up.bin`, body: bytes })),
+    ).resolves.toMatchObject({ status: 409, code: 'SERVER_CONFLICT' });
+    await expect(
+      admin.pathDelete({ '*': `${root}/up.bin`, userConfirmed: true }),
+    ).resolves.toMatchObject({ deleted: 1 });
+  });
+
   it('refuses a destructive call without userConfirmed (428)', async () => {
     await expect(
       failure(admin.pathDelete({ '*': `${root}/c.md` })),
@@ -83,6 +96,8 @@ describe('SDK round trip: file and folder operations', () => {
       'path_copied',
       'path_created',
       'path_created',
+      'path_created',
+      'path_deleted',
       'path_deleted',
       'path_moved',
       'path_renamed',

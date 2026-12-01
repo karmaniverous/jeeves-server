@@ -41,7 +41,11 @@ export function freshContent(): string {
   fs.writeFileSync(path.join(server, 'config.json'), '{}');
   Object.assign(harnessMocks.config, {
     roots: { j: content },
-    files: { createBase64MaxBytes: 1024 * 1024, copyMaxMb: 100 },
+    files: {
+      createBase64MaxBytes: 1024 * 1024,
+      uploadMaxMb: 50,
+      copyMaxMb: 100,
+    },
     configPath: path.join(server, 'config.json'),
     exportCachePath: path.join(server, 'export-cache'),
     diagramCachePath: path.join(server, 'diagram-cache'),
@@ -156,6 +160,27 @@ export async function operationsApp(
   );
   await app.ready();
   return app;
+}
+
+/**
+ * PUT raw bytes to `fileUpload`.
+ *
+ * @param app - The app.
+ * @param rel - The new path, relative to the content folder.
+ * @param bytes - The body.
+ * @returns Status and parsed body.
+ */
+export async function upload(app: FastifyInstance, rel: string, bytes: Buffer) {
+  const res = await app.inject({
+    method: 'PUT',
+    url: `/api/upload/${browse(rel)}`,
+    headers: { 'content-type': 'application/octet-stream' },
+    payload: bytes,
+  });
+  return {
+    status: res.statusCode,
+    body: res.json<Record<string, unknown>>(),
+  };
 }
 
 /**

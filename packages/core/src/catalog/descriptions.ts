@@ -28,6 +28,8 @@ export const ENTRY_DESCRIPTIONS = {
     'Apply a structured mutation to a .md file. Insider-only. Supports: edit-block, delete-block, insert-block, edit-cell, toggle-checkbox.',
   fileCreate:
     'Create a new file, empty or with text (content) or small base64 bytes (contentBase64). Never overwrites: an existing path answers 409 SERVER_CONFLICT. Answers the new browse path, size and sha256.',
+  fileUpload:
+    'Upload a new file: the request body is its bytes as they are (Content-Type application/octet-stream, or none), up to files.uploadMaxMb (default 50 MiB): for example curl -T <file> -H "Authorization: Bearer <key>" <server>/api/upload/<browse path>. Never overwrites: an existing path answers 409 SERVER_CONFLICT. Answers the new browse path and size.',
   directoryCreate:
     'Create a new folder; its parent folder must exist. Never overwrites: an existing path answers 409 SERVER_CONFLICT.',
   pathDelete:

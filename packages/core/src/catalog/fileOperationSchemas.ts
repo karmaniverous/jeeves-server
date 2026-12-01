@@ -1,10 +1,12 @@
 /**
- * Schemas of the file and folder operation entries (Decisions 39, 43, 44, 55; next-api.md): `fileCreate`, `directoryCreate`, `pathDelete`, `pathCopy`, `pathMove` and `pathRename`, their `dryRun` preview and their completed results, a shape no preview can be mistaken for. Pure.
+ * Schemas of the file and folder operation entries (Decisions 39, 43, 44, 46, 55; next-api.md): `fileCreate`, `fileUpload` (its body ceiling and media type), `directoryCreate`, `pathDelete`, `pathCopy`, `pathMove` and `pathRename`, their `dryRun` preview and their completed results, a shape no preview can be mistaken for. Pure.
  *
  * @packageDocumentation
  */
 
 import { z } from 'zod';
+
+import { CONFIG_LIMIT_CEILINGS } from './limits.js';
 
 /** Largest `fileCreate` body (bytes): the fixed catalog ceiling (Decision 53). */
 export const FILE_CREATE_BODY_LIMIT = 2 * 1024 * 1024;
@@ -40,6 +42,24 @@ export const fileCreateResponseSchema = z.object({
   size: z.number(),
   /** Hex SHA-256 of its bytes. */
   sha256: z.string(),
+});
+
+/**
+ * Largest `fileUpload` body (bytes): the fixed catalog ceiling, the
+ * `files.uploadMaxMb` ceiling in bytes (Decision 53).
+ */
+export const FILE_UPLOAD_BODY_LIMIT =
+  CONFIG_LIMIT_CEILINGS.filesUploadMaxMb * 1024 * 1024;
+
+/** Media type of a `fileUpload` body: the file's bytes as they are. */
+export const FILE_UPLOAD_CONTENT_TYPE = 'application/octet-stream';
+
+/** `fileUpload` response. */
+export const fileUploadResponseSchema = z.object({
+  /** Browse path of the new file. */
+  created: z.string(),
+  /** Its size in bytes. */
+  size: z.number(),
 });
 
 /** `directoryCreate` response. */

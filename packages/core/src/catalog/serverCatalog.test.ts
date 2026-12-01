@@ -47,6 +47,7 @@ const INVENTORY = [
   ['renderDiagram', 'POST', '/api/render-diagram', 'read', 'insiderOrBearer'],
   ['publicContent', 'GET', '/api/public-content/:slug', 'read', 'public'],
   ['fileCreate', 'POST', '/api/create-file/*', 'write', 'insiderOrBearer'],
+  ['fileUpload', 'PUT', '/api/upload/*', 'write', 'insiderOrBearer'],
   [
     'directoryCreate',
     'POST',

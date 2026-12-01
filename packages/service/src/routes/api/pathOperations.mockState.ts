@@ -9,7 +9,11 @@ export const harnessMocks = {
   /** The config `getConfig` returns. */
   config: {
     roots: {} as Record<string, string>,
-    files: { createBase64MaxBytes: 1024 * 1024, copyMaxMb: 100 },
+    files: {
+      createBase64MaxBytes: 1024 * 1024,
+      uploadMaxMb: 50,
+      copyMaxMb: 100,
+    },
     configPath: '',
     exportCachePath: '',
     diagramCachePath: '',

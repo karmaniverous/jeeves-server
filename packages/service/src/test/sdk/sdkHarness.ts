@@ -27,6 +27,7 @@ import {
  */
 export const FILE_OPERATION_ENTRIES: ServerEntryName[] = [
   'fileCreate',
+  'fileUpload',
   'directoryCreate',
   'pathCopy',
   'pathRename',
@@ -45,7 +46,20 @@ const sessionCookie = (): string =>
   `jeeves_session=${createSessionCookie(WIRE_EMAILS.admin, WIRE_SESSION_SECRET)}`;
 
 /**
- * A `fetch` that injects each request into the app.
+ * The injected payload of a request body: JSON text, or the raw bytes of a
+ * binary body (`fileUpload`).
+ *
+ * @param body - The body `fetch` received.
+ * @returns The `payload` option, or none.
+ */
+function payloadOf(body: RequestInit['body']): { payload?: string | Buffer } {
+  if (typeof body === 'string') return { payload: body };
+  if (body instanceof Uint8Array) return { payload: Buffer.from(body) };
+  return {};
+}
+
+/**
+ * A `fetch` that injects each request (JSON or raw bytes) into the app.
  *
  * @param app - The app.
  * @returns The fetch.
@@ -60,7 +74,7 @@ export function injectFetch(app: FastifyInstance): FetchLike {
       method: (init.method ?? 'GET') as 'GET',
       url: url.pathname + url.search,
       headers: Object.fromEntries(headers),
-      ...(typeof init.body === 'string' ? { payload: init.body } : {}),
+      ...payloadOf(init.body),
     });
     const replyHeaders = new Headers();
     for (const [name, value] of Object.entries(res.headers))

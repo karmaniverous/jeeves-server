@@ -45,6 +45,7 @@ Navigation and content entries also accept a share link's query parameters: `k` 
 | [`renderDiagram`](#renderdiagram) | `POST` | `/api/render-diagram` | insider |
 | [`publicContent`](#publiccontent) | `GET` | `/api/public-content/:slug` | public |
 | [`fileCreate`](#filecreate) | `POST` | `/api/create-file/*` | content+insider |
+| [`fileUpload`](#fileupload) | `PUT` | `/api/upload/*` | content+insider |
 | [`directoryCreate`](#directorycreate) | `POST` | `/api/create-directory/*` | content+insider |
 | [`pathDelete`](#pathdelete) | `POST` | `/api/delete/*` | content+insider |
 | [`pathCopy`](#pathcopy) | `POST` | `/api/copy/*` | content+insider |
@@ -622,6 +623,28 @@ Create a new file, empty or with text (content) or small base64 bytes (contentBa
 | `created` | `string` |  |
 | `size` | `number` |  |
 | `sha256` | `string` |  |
+
+### fileUpload
+
+`PUT /api/upload/*`
+
+Upload a new file: the request body is its bytes as they are (Content-Type application/octet-stream, or none), up to files.uploadMaxMb (default 50 MiB): for example curl -T <file> -H "Authorization: Bearer <key>" <server>/api/upload/<browse path>. Never overwrites: an existing path answers 409 SERVER_CONFLICT. Answers the new browse path and size.
+
+**Access:** `content+insider`: an identity (session or insider/machine key) whose scopes cover the path; share credentials are refused; also an insider's MCP key (`Authorization: Bearer`).
+
+**Request:**
+
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `*` | path | `string` | Browse path of the new file or folder (e.g. "<drive>/path/to/new.md"); its folder must exist. |
+| (raw bytes) | body | `application/octet-stream` | The request body, as it is. |
+
+**Response** (JSON):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `created` | `string` |  |
+| `size` | `number` |  |
 
 ### directoryCreate
 
