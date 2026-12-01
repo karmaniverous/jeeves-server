@@ -47,6 +47,7 @@ vi.mock('../../services/diagramCache.js', () => ({
   diagramKey: (type: string, ...rest: unknown[]): unknown =>
     diagramKey(type, ...(rest as [])),
   getOrRenderDiagram: (...a: unknown[]): unknown => getOrRenderDiagram(...a),
+  policyKey: (key: string) => key,
 }));
 vi.mock('../../services/mermaid.js', () => ({
   renderMermaidSvg: () => '<svg>mermaid</svg>',

@@ -36,6 +36,7 @@ const CLEAN = '<svg xmlns="http://www.w3.org/2000/svg"><text>t</text></svg>';
 const renderMermaidSvg = vi.hoisted(() => vi.fn());
 vi.mock('../../services/diagramCache.js', () => ({
   diagramKey: () => 'key',
+  policyKey: (key: string) => key,
   getOrRenderDiagram: (_key: string, render: () => unknown) => render(),
 }));
 vi.mock('../../services/mermaid.js', () => ({ renderMermaidSvg }));

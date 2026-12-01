@@ -19,6 +19,8 @@ import {
   getOrRenderDiagram,
   includeDirOf,
   initDiagramCache,
+  policyKey,
+  policyKeys,
 } from './diagramCache.js';
 import { RENDERER_VERSION } from './rendererVersion.js';
 
@@ -143,5 +145,22 @@ describe('the key-addressed store', () => {
       expect.any(String),
     );
     error.mockRestore();
+  });
+});
+
+describe('policyKey', () => {
+  const key = diagramKey('plantuml', INCLUDING, '/docs');
+
+  it('keeps the key of Mermaid and of unrestricted PlantUML', () => {
+    expect(policyKey(key, 'plantuml', 'unrestricted')).toBe(key);
+    expect(policyKey(key, 'mermaid', 'restricted')).toBe(key);
+    expect(policyKey(key, 'mermaid', 'unrestricted')).toBe(key);
+  });
+
+  it('gives restricted PlantUML a key of its own, which clearing covers', () => {
+    const restricted = policyKey(key, 'plantuml', 'restricted');
+    expect(restricted).toMatch(/^[a-f0-9]{64}$/);
+    expect(restricted).not.toBe(key);
+    expect(policyKeys(key)).toEqual([key, restricted]);
   });
 });

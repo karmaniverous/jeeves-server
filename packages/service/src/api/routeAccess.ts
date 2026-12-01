@@ -102,6 +102,8 @@ export const ROUTE_ACCESS: Readonly<Record<ServerEntryName, RouteAccessValue>> =
     exportPlantUml: 'content',
     linkInfo: withMcpKey('navigation'),
     diagram: 'public',
+    // The handler checks a `path` against the caller's scopes.
+    renderDiagram: withMcpKey('insider'),
     publicContent: 'public',
     share: 'insider',
     shareFor: { class: 'insider', loginSeedKey: true },

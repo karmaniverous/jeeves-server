@@ -67,7 +67,10 @@ export function seedCaches(dirs: SeedDirs): void {
   for (const format of ['pdf', 'docx']) {
     cacheExport({
       fsPath: doc,
-      key: documentExportKey(doc, loaded, format, { roots }),
+      key: documentExportKey(doc, loaded, format, {
+        roots,
+        policy: 'unrestricted',
+      }),
       format,
       buffer: CACHED_EXPORT,
       printStyle: DEFAULT_PRINT_STYLE.name,

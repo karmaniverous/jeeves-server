@@ -85,6 +85,7 @@ describe('ROUTE_ACCESS', () => {
       'fileWrite',
       'linkInfo',
       'raw',
+      'renderDiagram',
       'resolvePath',
       'search',
       'searchFacets',

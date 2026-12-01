@@ -1,0 +1,220 @@
+/**
+ * `renderDiagram` through the real app and the real jar (Decisions 41, 52, 61, 71): PlantUML from source or a scope-checked path, restricted for every caller (no local include, even for an unscoped insider; the standard library works), with the source, time and output limits, 501 without Java, and the MCP fence on paths. Needs Java and the bundled jar.
+ */
+
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { createSessionCookie } from './auth/session.js';
+import { getConfig, initConfig } from './config/index.js';
+import { WIRE_EMAILS, WIRE_SESSION_SECRET } from './test/wire/wireFixture.js';
+import { MCP_KEYS, type McpWire, startMcpWire } from './testing/mcpWire.js';
+
+const JAR = path.resolve(import.meta.dirname, '..', 'vendor', 'plantuml.jar');
+const jarReady =
+  fs.existsSync(JAR) && spawnSync('java', ['-version']).status === 0;
+
+const SECRET = 'SECRETMARK';
+const cookie = (email: string) => ({
+  cookie: `jeeves_session=${createSessionCookie(email, WIRE_SESSION_SECRET)}`,
+});
+const ADMIN = cookie(WIRE_EMAILS.admin);
+const SCOPED = cookie(WIRE_EMAILS.scoped);
+const ADMIN_MCP = { authorization: `Bearer ${MCP_KEYS.admin}` };
+
+let mcp: McpWire;
+let baseConfig: Record<string, unknown>;
+let secretFile: string;
+
+/** Rewrite the running config: the jar, no servers, plus `extra`. */
+function configure(extra: Record<string, unknown> = {}): void {
+  const { configPath } = getConfig();
+  fs.writeFileSync(
+    configPath,
+    JSON.stringify({
+      ...baseConfig,
+      plantuml: { jarPath: JAR, servers: [] },
+      ...extra,
+    }),
+  );
+  initConfig(configPath);
+}
+
+/** POST a body to renderDiagram. */
+async function render(body: object, headers: Record<string, string> = ADMIN) {
+  const res = await mcp.wire.app.inject({
+    method: 'POST',
+    url: '/api/render-diagram',
+    headers: { ...headers, 'content-type': 'application/json' },
+    payload: JSON.stringify(body),
+  });
+  const json: { code?: string; message?: string } = String(
+    res.headers['content-type'],
+  ).includes('json')
+    ? res.json()
+    : {};
+  return { res, code: json.code, message: json.message };
+}
+
+const puml = (line: string) => `@startuml\n${line}\nA -> B : OKMARK\n@enduml\n`;
+
+describe.skipIf(!jarReady)('renderDiagram (real jar)', () => {
+  beforeAll(async () => {
+    mcp = await startMcpWire();
+    const { configPath } = getConfig();
+    baseConfig = JSON.parse(fs.readFileSync(configPath, 'utf8')) as Record<
+      string,
+      unknown
+    >;
+    const at = (rel: string) =>
+      path.join(mcp.wire.contentDir, ...rel.split('/'));
+    secretFile = at('private/secret.iuml');
+    fs.writeFileSync(secretFile, `Alice -> Bob : ${SECRET}\n`);
+    fs.writeFileSync(at('public/flow.puml'), puml(''));
+  }, 60_000);
+
+  beforeEach(() => {
+    configure();
+  });
+
+  afterAll(async () => {
+    await mcp.wire.close();
+  });
+
+  it('renders source to SVG, sandboxed, and to PNG by default', async () => {
+    const svg = await render({
+      type: 'plantuml',
+      source: puml(''),
+      format: 'svg',
+    });
+    expect(svg.res.statusCode).toBe(200);
+    expect(svg.res.headers['content-type']).toBe('image/svg+xml');
+    expect(svg.res.headers['content-security-policy']).toBe('sandbox');
+    expect(svg.res.body).toContain('OKMARK');
+    const png = await render({ type: 'plantuml', source: puml('') });
+    expect(png.res.headers['content-type']).toBe('image/png');
+    expect(png.res.rawPayload.subarray(1, 4).toString()).toBe('PNG');
+  }, 60_000);
+
+  it('never includes a local file, even for an unscoped insider; the standard library works', async () => {
+    const local = await render({
+      type: 'plantuml',
+      source: puml(`!include ${secretFile}`),
+      format: 'svg',
+    });
+    expect(local.res.body).not.toContain(SECRET);
+    const stdlib = await render({
+      type: 'plantuml',
+      source: puml('!include <C4/C4_Context>\nPerson(p, "STDMARK")'),
+      format: 'svg',
+    });
+    expect(stdlib.res.body).toContain('STDMARK');
+  }, 60_000);
+
+  it('renders a file the caller may read, and refuses one it may not', async () => {
+    const flow = `${mcp.wire.rootUrl}/public/flow.puml`;
+    const ok = await render(
+      { type: 'plantuml', path: flow, format: 'svg' },
+      SCOPED,
+    );
+    expect(ok.res.statusCode).toBe(200);
+    expect(ok.res.body).toContain('OKMARK');
+    const out = await render(
+      { type: 'plantuml', path: `${mcp.wire.rootUrl}/private/secret.iuml` },
+      SCOPED,
+    );
+    expect([out.res.statusCode, out.code]).toEqual([
+      403,
+      'SERVER_OUT_OF_SCOPE',
+    ]);
+    expect(
+      (
+        await render({
+          type: 'plantuml',
+          path: `${mcp.wire.rootUrl}/nope.puml`,
+        })
+      ).code,
+    ).toBe('SERVER_NOT_FOUND');
+    expect(
+      (await render({ type: 'plantuml', path: `${mcp.wire.rootUrl}/public` }))
+        .code,
+    ).toBe('SERVER_NOT_A_FILE');
+    expect(
+      (
+        await render({
+          type: 'plantuml',
+          path: `${mcp.wire.rootUrl}/public/../private/secret.iuml`,
+        })
+      ).code,
+    ).toBe('SERVER_INVALID_PATH');
+  }, 60_000);
+
+  it("keeps an unscoped insider's MCP key off the server's config (the fence)", async () => {
+    const res = await render(
+      { type: 'plantuml', path: mcp.configUrl },
+      ADMIN_MCP,
+    );
+    expect([res.res.statusCode, res.code]).toEqual([
+      403,
+      'SERVER_OUT_OF_SCOPE',
+    ]);
+    const ok = await render(
+      { type: 'plantuml', source: puml(''), format: 'svg' },
+      ADMIN_MCP,
+    );
+    expect(ok.res.statusCode).toBe(200);
+  }, 60_000);
+
+  it('takes exactly one of path and source', async () => {
+    for (const body of [
+      { type: 'plantuml' },
+      { type: 'plantuml', source: puml(''), path: '/x/y.puml' },
+    ])
+      expect((await render(body)).res.statusCode).toBe(400);
+  });
+
+  it('answers 413 for a source or an output over its limit', async () => {
+    configure({ diagrams: { render: { maxSourceBytes: 10 } } });
+    const big = await render({ type: 'plantuml', source: puml('') });
+    expect([big.res.statusCode, big.code]).toEqual([413, 'SERVER_TOO_LARGE']);
+    configure({ mcp: { ...(baseConfig.mcp as object), maxImageBytes: 50 } });
+    const large = await render({ type: 'plantuml', source: puml('') });
+    expect([large.res.statusCode, large.code]).toEqual([
+      413,
+      'SERVER_TOO_LARGE',
+    ]);
+  }, 60_000);
+
+  it('answers 501 without Java, and 502 when the time limit ends the render', async () => {
+    configure({
+      plantuml: {
+        jarPath: JAR,
+        javaPath: path.join(mcp.wire.dir, 'no-java', 'java'),
+        servers: [],
+      },
+    });
+    const noJava = await render({ type: 'plantuml', source: puml('') });
+    expect([noJava.res.statusCode, noJava.code]).toEqual([
+      501,
+      'SERVER_NOT_CONFIGURED',
+    ]);
+    configure({ diagrams: { render: { timeoutMs: 1 } } });
+    const slow = await render({ type: 'plantuml', source: puml('') });
+    expect([slow.res.statusCode, slow.code]).toEqual([
+      502,
+      'SERVER_EXPORT_FAILED',
+    ]);
+    expect(slow.message).toContain('longer than 1 ms');
+  }, 60_000);
+
+  it('answers 503 for Mermaid without Chrome', async () => {
+    const res = await render({ type: 'mermaid', source: 'graph LR\nA-->B' });
+    expect([res.res.statusCode, res.code]).toEqual([
+      503,
+      'SERVER_CHROME_UNAVAILABLE',
+    ]);
+  });
+});

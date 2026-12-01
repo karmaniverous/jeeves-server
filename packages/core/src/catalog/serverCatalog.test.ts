@@ -44,6 +44,7 @@ const INVENTORY = [
   ['exportPlantUml', 'GET', '/api/plantuml-export/*', 'read', 'keyOrSession'],
   ['linkInfo', 'GET', '/api/link-info/*', 'read', 'keyOrSessionOrBearer'],
   ['diagram', 'GET', '/api/diagram/:type/:hash', 'read', 'public'],
+  ['renderDiagram', 'POST', '/api/render-diagram', 'read', 'insiderOrBearer'],
   ['publicContent', 'GET', '/api/public-content/:slug', 'read', 'public'],
   ['share', 'POST', '/api/share', 'read', 'insider'],
   ['shareFor', 'POST', '/api/util/share-for', 'read', 'insider'],
@@ -217,6 +218,7 @@ describe('SERVER_CATALOG', () => {
       ['exportMermaid', 'application/octet-stream'],
       ['exportPlantUml', 'application/octet-stream'],
       ['diagram', 'image/svg+xml'],
+      ['renderDiagram', 'image/*'],
     ]);
     for (const [name] of binary)
       expect(

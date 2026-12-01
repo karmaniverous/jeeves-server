@@ -65,14 +65,14 @@ describe('embedded PlantUML includes (#287)', () => {
 
     const entryA = recallDiagramSource(hashA);
     const entryB = recallDiagramSource(hashB);
-    expect(await renderDiagramToSvg('plantuml', entryA!)).toBe(
+    expect(await renderDiagramToSvg('plantuml', entryA!, 'unrestricted')).toBe(
       `<svg>${path.resolve(docA)}</svg>`,
     );
-    expect(await renderDiagramToSvg('plantuml', entryB!)).toBe(
+    expect(await renderDiagramToSvg('plantuml', entryB!, 'unrestricted')).toBe(
       `<svg>${path.resolve(docB)}</svg>`,
     );
     // Cached per folder: no second render, and neither serves the other.
-    expect(await renderDiagramToSvg('plantuml', entryA!)).toBe(
+    expect(await renderDiagramToSvg('plantuml', entryA!, 'unrestricted')).toBe(
       `<svg>${path.resolve(docA)}</svg>`,
     );
     expect(renderPlantUmlFromSource).toHaveBeenCalledTimes(2);
@@ -83,7 +83,11 @@ describe('embedded PlantUML includes (#287)', () => {
     const hash = hashOf(registerDiagram('plantuml', image, docA));
     expect(hash).toBe(diagramKey('plantuml', image, docA));
     expect(
-      await renderDiagramToSvg('plantuml', recallDiagramSource(hash)!),
+      await renderDiagramToSvg(
+        'plantuml',
+        recallDiagramSource(hash)!,
+        'unrestricted',
+      ),
     ).toBe(`<svg>${path.resolve(docA)}</svg>`);
   });
 
@@ -102,6 +106,7 @@ describe('embedded PlantUML includes (#287)', () => {
     renderMermaidFromSource.mockResolvedValue(null);
     const html = await renderEmbeddedDiagrams(
       `${ok}${failing}<!--DIAGRAM:plantuml:${'f'.repeat(64)}-->`,
+      'unrestricted',
     );
     expect(html).toContain(
       `<div class="embedded-diagram-rendered" data-type="plantuml"><svg>${path.resolve(docA)}</svg></div>`,
@@ -113,6 +118,7 @@ describe('embedded PlantUML includes (#287)', () => {
     expect(renderPlantUmlFromSource).toHaveBeenCalledWith(
       INCLUDING,
       path.resolve(docA),
+      'unrestricted',
     );
   });
 
@@ -122,9 +128,15 @@ describe('embedded PlantUML includes (#287)', () => {
       .mockImplementation(() => undefined);
     renderMermaidFromSource.mockRejectedValue(new Error('boom'));
     expect(
-      await renderDiagramToSvg('mermaid', { source: 'graph X' }),
+      await renderDiagramToSvg(
+        'mermaid',
+        { source: 'graph X' },
+        'unrestricted',
+      ),
     ).toBeNull();
-    expect(await renderDiagramToSvg('graphviz', { source: 'x' })).toBeNull();
+    expect(
+      await renderDiagramToSvg('graphviz', { source: 'x' }, 'unrestricted'),
+    ).toBeNull();
     expect(error).toHaveBeenCalled();
     error.mockRestore();
   });
@@ -136,13 +148,53 @@ describe('embedded PlantUML includes (#287)', () => {
     renderMermaidFromSource.mockResolvedValue(null);
     const html = await renderEmbeddedDiagrams(
       `<p>a</p>${ok}${failing}<p>z</p>`,
+      'unrestricted',
     );
     expect(html).toContain("<svg>$' $& $$ $`</svg>");
     expect(html).toContain('graph $&#39; $&amp; $$');
     expect(html.endsWith('</div>\n<p>z</p>')).toBe(true);
   });
 
+  it("renders PlantUML under the requester's policy, each cached under its own key", async () => {
+    const entry = recallDiagramSource(
+      hashOf(registerDiagram('plantuml', INCLUDING, docA)),
+    )!;
+    renderPlantUmlFromSource.mockImplementation(
+      (_s: string, _dir: string, policy: string) =>
+        Promise.resolve(`<svg>${policy}</svg>`),
+    );
+    // An unrestricted render is never served to a restricted caller, nor
+    // the other way round; each is rendered once.
+    expect(await renderDiagramToSvg('plantuml', entry, 'unrestricted')).toBe(
+      '<svg>unrestricted</svg>',
+    );
+    expect(await renderDiagramToSvg('plantuml', entry, 'restricted')).toBe(
+      '<svg>restricted</svg>',
+    );
+    expect(await renderDiagramToSvg('plantuml', entry, 'unrestricted')).toBe(
+      '<svg>unrestricted</svg>',
+    );
+    expect(await renderDiagramToSvg('plantuml', entry, 'restricted')).toBe(
+      '<svg>restricted</svg>',
+    );
+    expect(renderPlantUmlFromSource).toHaveBeenCalledTimes(2);
+    const html = await renderEmbeddedDiagrams(
+      registerDiagram('plantuml', INCLUDING, docA),
+      'restricted',
+    );
+    expect(html).toContain('<svg>restricted</svg>');
+  });
+
+  it('shares one Mermaid render between policies (Mermaid reads no files)', async () => {
+    renderMermaidFromSource.mockResolvedValue('<svg>m</svg>');
+    await renderDiagramToSvg('mermaid', { source: 'graph M' }, 'unrestricted');
+    await renderDiagramToSvg('mermaid', { source: 'graph M' }, 'restricted');
+    expect(renderMermaidFromSource).toHaveBeenCalledTimes(1);
+  });
+
   it('leaves HTML without placeholders untouched', async () => {
-    expect(await renderEmbeddedDiagrams('<p>x</p>')).toBe('<p>x</p>');
+    expect(await renderEmbeddedDiagrams('<p>x</p>', 'unrestricted')).toBe(
+      '<p>x</p>',
+    );
   });
 });

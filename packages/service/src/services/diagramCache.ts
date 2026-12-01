@@ -10,7 +10,10 @@
  * Cached artifacts are files named `<key>.<format>` in a single directory.
  * No timestamp comparison: if the source changes, the key changes. Files
  * the source reads are not part of the key, so editing one does not
- * refresh a cached render.
+ * refresh a cached render. A PlantUML render under the restricted
+ * {@link RenderPolicy} is cached under a key of its own
+ * ({@link policyKey}), so a render made under a wider policy is never
+ * served to a narrower caller.
  */
 
 import crypto from 'node:crypto';
@@ -19,6 +22,7 @@ import path from 'node:path';
 
 import { diagramCacheDir } from '../config/cachePaths.js';
 import { RENDERER_VERSION } from './rendererVersion.js';
+import type { RenderPolicy } from './renderPolicy.js';
 
 let cacheDir: string | null = null;
 
@@ -77,6 +81,36 @@ export function diagramKey(
     .update(`${type}\0${RENDERER_VERSION}\0${keyed}`)
     .digest('hex');
 }
+
+/** The key of a render of diagram `key` under the restricted policy. */
+const restrictedKey = (key: string): string =>
+  crypto.createHash('sha256').update(`${key}\0restricted`).digest('hex');
+
+/**
+ * The cache key of a render of diagram `key` under `policy`: the key itself
+ * for Mermaid, which reads no files, and for unrestricted PlantUML (as
+ * before 3.17); a key of its own for restricted PlantUML. Pure.
+ *
+ * @param key - The {@link diagramKey}.
+ * @param type - The engine.
+ * @param policy - The render policy.
+ * @returns The key the render is cached under.
+ */
+export const policyKey = (
+  key: string,
+  type: string,
+  policy: RenderPolicy,
+): string =>
+  type === 'plantuml' && policy === 'restricted' ? restrictedKey(key) : key;
+
+/**
+ * Every key a render of diagram `key` may be cached under, whatever the
+ * engine and policy: what clearing the diagram removes. Pure.
+ *
+ * @param key - The {@link diagramKey}.
+ * @returns The keys.
+ */
+export const policyKeys = (key: string): string[] => [key, restrictedKey(key)];
 
 /** The cache file of a key and format, or `null` before initialisation. */
 function cacheFile(key: string, format: string): string | null {

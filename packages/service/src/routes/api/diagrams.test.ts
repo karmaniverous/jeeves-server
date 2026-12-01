@@ -22,10 +22,14 @@ const { diagramsHandlers } = await import('./diagrams.js');
 const SOURCE = 'graph LR\n  A --> B';
 const HASH = diagramKey('mermaid', SOURCE);
 
-const get = (type: 'mermaid' | 'plantuml', hash: string) =>
+const get = (
+  type: 'mermaid' | 'plantuml',
+  hash: string,
+  request: Partial<FastifyRequest> = {},
+) =>
   diagramsHandlers.diagram(
     { params: { type, hash } } as never,
-    {} as FastifyRequest,
+    request as FastifyRequest,
   );
 
 beforeEach(() => {
@@ -39,9 +43,33 @@ describe('diagram', () => {
     await expect(get('mermaid', `${HASH}.svg`)).resolves.toMatchObject({
       body: '<svg xmlns="http://www.w3.org/2000/svg"/>',
     });
-    expect(renderDiagramToSvg).toHaveBeenCalledWith('mermaid', {
-      source: SOURCE,
+    // A caller with no credential (a share-link viewer): narrowest policy.
+    expect(renderDiagramToSvg).toHaveBeenCalledWith(
+      'mermaid',
+      { source: SOURCE },
+      'restricted',
+    );
+  });
+
+  it("renders under an unscoped insider's policy, and keeps PlantUML out of shared caches", async () => {
+    const PUML = '@startuml\nA -> B\n@enduml';
+    const hash = diagramKey('plantuml', PUML);
+    sources.set(hash, { source: PUML });
+    const res = await get('plantuml', hash, {
+      accessMode: 'insider',
+      scopes: [],
     });
+    expect(renderDiagramToSvg).toHaveBeenCalledWith(
+      'plantuml',
+      { source: PUML },
+      'unrestricted',
+    );
+    expect(res.headers?.['cache-control']).toBe('private, no-store');
+    // Mermaid renders the same for everyone: still cached publicly.
+    const mermaid = await get('mermaid', HASH);
+    expect(mermaid.headers?.['cache-control']).toBe(
+      'public, max-age=86400, immutable',
+    );
   });
 
   it('sends the SVG sanitized and sandboxed', async () => {

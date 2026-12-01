@@ -8,7 +8,9 @@
  *
  * PlantUML that reads other files resolves relative paths against the
  * folder of the document it is embedded in (#287); that folder is part of
- * its hash, so the same source in two folders never shares a render.
+ * its hash, so the same source in two folders never shares a render. Each
+ * render runs under the {@link RenderPolicy} of the request that asks for
+ * it, and is cached under that policy's key.
  *
  * For PDF/DOCX export (server-side rendering), renderEmbeddedDiagrams()
  * replaces placeholders with inline SVGs.
@@ -19,6 +21,7 @@ import {
   diagramKey,
   getOrRenderDiagram,
   includeDirOf,
+  policyKey,
 } from './diagramCache.js';
 import {
   type DiagramSource,
@@ -27,6 +30,7 @@ import {
 } from './diagramRegistry.js';
 import { renderMermaidFromSource } from './mermaid.js';
 import { renderPlantUmlFromSource } from './plantuml.js';
+import type { RenderPolicy } from './renderPolicy.js';
 
 /** Placeholder format used by the markdown renderer */
 const PLACEHOLDER_RE = /<!--DIAGRAM:(mermaid|plantuml):([a-f0-9]{64})-->/g;
@@ -58,19 +62,21 @@ export function registerDiagram(
  *
  * @param type - The engine.
  * @param entry - The registered source and include folder.
+ * @param policy - The requester's render policy.
  * @returns The SVG, or null when the render failed.
  */
 export async function renderDiagramToSvg(
   type: string,
   { source, contextDir }: DiagramSource,
+  policy: RenderPolicy,
 ): Promise<string | null> {
   try {
     return await getOrRenderDiagram(
-      diagramKey(type, source, contextDir),
+      policyKey(diagramKey(type, source, contextDir), type, policy),
       () => {
         if (type === 'mermaid') return renderMermaidFromSource(source);
         if (type === 'plantuml')
-          return renderPlantUmlFromSource(source, contextDir);
+          return renderPlantUmlFromSource(source, contextDir, policy);
         return null;
       },
     );
@@ -86,8 +92,15 @@ export async function renderDiagramToSvg(
 /**
  * Replace all diagram placeholders in rendered HTML with inline SVGs.
  * Used for PDF/DOCX export where client-side lazy loading isn't available.
+ *
+ * @param html - The rendered Markdown.
+ * @param policy - The requester's render policy.
+ * @returns The HTML with each diagram rendered (or its error block).
  */
-export async function renderEmbeddedDiagrams(html: string): Promise<string> {
+export async function renderEmbeddedDiagrams(
+  html: string,
+  policy: RenderPolicy,
+): Promise<string> {
   const matches = [...html.matchAll(PLACEHOLDER_RE)];
   if (matches.length === 0) return html;
 
@@ -97,7 +110,7 @@ export async function renderEmbeddedDiagrams(html: string): Promise<string> {
     const entry = recallDiagramSource(hash);
     if (!entry?.source) continue;
 
-    const svg = await renderDiagramToSvg(type, entry);
+    const svg = await renderDiagramToSvg(type, entry, policy);
 
     if (svg) {
       const wrapped = `<div class="embedded-diagram-rendered" data-type="${type}">${svg}</div>`;

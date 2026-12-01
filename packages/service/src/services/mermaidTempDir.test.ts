@@ -24,6 +24,7 @@ vi.mock('../config/index.js', () => ({
 }));
 vi.mock('./diagramCache.js', () => ({
   diagramKey: () => 'key',
+  policyKey: (key: string) => key,
   getCachedDiagramBuffer: () => null,
   cacheDiagramBuffer: vi.fn(),
 }));
@@ -86,7 +87,7 @@ describe('renderMermaidToBuffer (#281)', () => {
     },
   );
 
-  it('renders SVG labels as SVG text, which the sanitizer keeps (Decision 54)', async () => {
+  it("renders SVG labels as SVG text (Decision 54), and every format with securityLevel 'strict'", async () => {
     renderOk();
     await renderMermaidToBuffer(state.mmdPath, 'svg');
     await renderMermaidToBuffer(state.mmdPath, 'png');
@@ -99,9 +100,12 @@ describe('renderMermaidToBuffer (#281)', () => {
         ]
       )[2].parseMMDOptions;
     expect(optionsOf(0)).toMatchObject({
-      mermaidConfig: { htmlLabels: false },
+      mermaidConfig: { securityLevel: 'strict', htmlLabels: false },
     });
-    expect(optionsOf(1)).not.toHaveProperty('mermaidConfig');
+    expect(optionsOf(1)).toMatchObject({
+      mermaidConfig: { securityLevel: 'strict' },
+    });
+    expect(optionsOf(1)).not.toHaveProperty('mermaidConfig.htmlLabels');
   });
 
   it('removes the temp dir and returns null when the render fails', async () => {

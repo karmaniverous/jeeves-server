@@ -36,7 +36,12 @@ const keyOf = (
   format = 'pdf',
   source = SOURCE,
   fsPath = docPath,
-) => documentExportKey(fsPath, doc(source), format, { roots: [], ...options });
+) =>
+  documentExportKey(fsPath, doc(source), format, {
+    roots: [],
+    policy: 'unrestricted',
+    ...options,
+  });
 
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'export-key-'));
@@ -96,6 +101,13 @@ describe('documentExportKey', () => {
 
   it('changes when the server version changes', () => {
     expect(keyOf({ version: '0.0.0-other' })).not.toBe(keyOf());
+  });
+
+  it('changes for a restricted requester, and only then (PlantUML policy)', () => {
+    expect(keyOf({ policy: 'restricted' })).not.toBe(keyOf());
+    expect(keyOf({ policy: 'restricted' })).toBe(
+      keyOf({ policy: 'restricted' }),
+    );
   });
 
   it('changes when the renderer version changes (Decision 54)', () => {

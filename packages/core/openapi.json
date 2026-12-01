@@ -1442,6 +1442,15 @@
               "type": "string"
             },
             "description": "1: render embedded diagrams into the HTML."
+          },
+          {
+            "in": "query",
+            "name": "renderPolicy",
+            "schema": {
+              "description": "Internal: the PlantUML render-policy token of a PDF or DOCX export page, honoured only from the server's own key.",
+              "type": "string"
+            },
+            "description": "Internal: the PlantUML render-policy token of a PDF or DOCX export page, honoured only from the server's own key."
           }
         ],
         "responses": {
@@ -2598,6 +2607,85 @@
             "description": "Success",
             "content": {
               "image/svg+xml": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/render-diagram": {
+      "post": {
+        "operationId": "renderDiagram",
+        "description": "Render a Mermaid or PlantUML diagram from a file (path) or from source text, as PNG (default) or SVG. PlantUML renders on the local jar only: URL and standard-library includes work, local file includes do not. Source size and render time are limited, and an output over the image cap is refused.",
+        "security": [
+          {
+            "query_k": []
+          },
+          {
+            "cookie_jeeves_session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "x-jeeves-insider-only": true,
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "mermaid",
+                      "plantuml"
+                    ],
+                    "description": "Diagram language."
+                  },
+                  "path": {
+                    "description": "Browse path of a file holding the diagram source (e.g. /j/docs/flow.puml). Send exactly one of path and source.",
+                    "type": "string"
+                  },
+                  "source": {
+                    "description": "Diagram source text. Send exactly one of path and source.",
+                    "type": "string"
+                  },
+                  "format": {
+                    "description": "png (default): an image; svg: the SVG document.",
+                    "type": "string",
+                    "enum": [
+                      "svg",
+                      "png"
+                    ]
+                  }
+                },
+                "required": [
+                  "type"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "image/*": {
                 "schema": {
                   "type": "string",
                   "format": "binary"

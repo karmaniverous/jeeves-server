@@ -9,14 +9,18 @@ import { errorMessage } from '@/lib/serverErrors';
 
 import { useLatestRef } from './useLatestRef';
 
-/** A file's rendered view; forwards `render_diagrams` from the page URL (PDF/DOCX export via Puppeteer). */
+/**
+ * A file's rendered view; forwards `render_diagrams` and the render-policy
+ * token from the page URL (PDF/DOCX export via Puppeteer).
+ */
 function getFile(path: string): Promise<FileContent> {
-  const renderDiagrams = new URLSearchParams(window.location.search).get(
-    'render_diagrams',
-  );
+  const params = new URLSearchParams(window.location.search);
+  const renderDiagrams = params.get('render_diagrams');
+  const renderPolicy = params.get('renderPolicy');
   return server.fileContent({
     '*': path,
     ...(renderDiagrams ? { render_diagrams: renderDiagrams } : {}),
+    ...(renderPolicy ? { renderPolicy } : {}),
   });
 }
 

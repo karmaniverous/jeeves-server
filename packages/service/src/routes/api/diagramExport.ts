@@ -3,7 +3,8 @@
  *
  * Extracted from export.ts to maintain single responsibility and stay within
  * the 300 LOC limit. Both handlers share a common cache-then-render pattern
- * via `serveDiagramExport()`.
+ * via `serveDiagramExport()`. PlantUML renders under the requester's
+ * render policy, and its cache key follows that policy.
  *
  * @packageDocumentation
  */
@@ -23,6 +24,7 @@ import {
   cacheDiagramBuffer,
   diagramKey,
   getCachedDiagramBuffer,
+  policyKey,
 } from '../../services/diagramCache.js';
 import {
   type DiagramEngine,
@@ -34,6 +36,7 @@ import {
 } from '../../services/mermaid.js';
 import { renderPlantUmlToBuffer } from '../../services/plantuml.js';
 import { requireChrome } from '../../services/puppeteer.js';
+import type { RenderPolicy } from '../../services/renderPolicy.js';
 import { sandboxHeaders } from '../../util/activeContent.js';
 import { attachmentDisposition } from '../../util/contentDisposition.js';
 import {
@@ -41,6 +44,7 @@ import {
   PLANTUML_EXTS,
 } from '../../util/fileDetection.js';
 import { getRoots } from '../../util/platform.js';
+import { renderPolicyOf } from './requestRenderPolicy.js';
 import { fsPathOf, requirePath } from './routePath.js';
 
 /**
@@ -98,12 +102,17 @@ async function serveDiagramExport(
   resolved: string,
   ext: string,
   format: string,
+  policy: RenderPolicy,
   render: (resolved: string, format: string) => Promise<Buffer | null>,
 ): Promise<ReturnType<typeof diagramResult>> {
   const source = fs.readFileSync(resolved, 'utf8');
   const baseName = path.basename(resolved, ext);
   const downloadName = `${baseName}.${format}`;
-  const key = diagramKey(engine, source, path.dirname(resolved));
+  const key = policyKey(
+    diagramKey(engine, source, path.dirname(resolved)),
+    engine,
+    policy,
+  );
 
   const cached = getCachedDiagramBuffer(key, format);
   if (cached) return diagramResult(cached, format, downloadName);
@@ -136,10 +145,12 @@ export const diagramExportHandlers: HandlersFor<
       resolved,
       '.mmd',
       format,
+      // Mermaid reads no files: its key and render ignore the policy.
+      'unrestricted',
       (filePath, fmt) => renderMermaidToBuffer(filePath, fmt as MermaidFormat),
     );
   },
-  exportPlantUml: ({ params, query }) => {
+  exportPlantUml: ({ params, query }, request) => {
     const resolved = fsPathOf(
       requirePath(params['*']),
       getRoots(getConfig().roots),
@@ -149,13 +160,15 @@ export const diagramExportHandlers: HandlersFor<
       throw new NotFound('PlantUML file not found');
 
     const format = exportFormat('plantuml', query.format);
+    const policy = renderPolicyOf(request);
 
     return serveDiagramExport(
       'plantuml',
       resolved,
       ext,
       format,
-      renderPlantUmlToBuffer,
+      policy,
+      (filePath, fmt) => renderPlantUmlToBuffer(filePath, fmt, policy),
     );
   },
 };

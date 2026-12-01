@@ -72,6 +72,29 @@ describe('useFileData', () => {
     await hook.unmount();
   });
 
+  it("forwards an export page's render_diagrams and render-policy token to the rendered view", async () => {
+    window.history.replaceState(
+      null,
+      '',
+      `/browse/j/a.md?render_diagrams=1&renderPolicy=${'a'.repeat(64)}`,
+    );
+    server.browse.mockResolvedValue({ fileName: 'a.md' });
+    server.fileContent.mockResolvedValue({ fileName: 'a.md', type: 'html' });
+    const hook = await renderHook(useProbe, { path: 'j/a.md', query: '' });
+    expect(server.fileContent).toHaveBeenCalledWith({
+      '*': 'j/a.md',
+      render_diagrams: '1',
+      renderPolicy: 'a'.repeat(64),
+    });
+    // The source view never renders, so it carries neither.
+    expect(server.fileContent).toHaveBeenCalledWith({
+      '*': 'j/a.md',
+      raw: '1',
+    });
+    await hook.unmount();
+    window.history.replaceState(null, '', '/');
+  });
+
   it('shows a failed load by its code: Unauthorized, else the server message', async () => {
     server.browse.mockRejectedValue(
       new ServerError({ code: 'SERVER_NOT_FOUND', status: 404, message: 'x' }),
