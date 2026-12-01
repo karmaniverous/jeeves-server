@@ -21,10 +21,13 @@ const PIPE_MAX_BYTES = 64 * 1024 * 1024;
 /**
  * Environment variables a restricted render runs without: `_JAVA_OPTIONS`
  * overrides the command line's `-D` arguments (verified on Java 21); the
- * others can't, but name no setting a restricted render needs.
+ * Java tool options and PlantUML's own file-list and security settings
+ * (`plantuml.include.path`, `plantuml.allowlist.*`,
+ * `plantuml.security.*`, in either spelling) can't, but have no place in a
+ * restricted render. Output settings such as `PLANTUML_LIMIT_SIZE` stay.
  */
 const WIDENING_ENV =
-  /^(?:_JAVA_OPTIONS|JAVA_TOOL_OPTIONS|JDK_JAVA_OPTIONS|plantuml[._].*)$/i;
+  /^(?:_JAVA_OPTIONS|JAVA_TOOL_OPTIONS|JDK_JAVA_OPTIONS|plantuml[._](?:include[._]path|allowlist[._].*|security[._].*))$/i;
 
 /**
  * The environment of a jar run: the server's, less what could widen a

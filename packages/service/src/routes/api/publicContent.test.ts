@@ -9,6 +9,8 @@
 import type { FastifyRequest } from 'fastify';
 import { describe, expect, it, vi } from 'vitest';
 
+import type * as Markdown from '../../services/markdown.js';
+
 const PAGE =
   '# Terms\n\n<img src="x" onerror="alert(1)"><script>alert(2)</script>\n';
 
@@ -21,12 +23,27 @@ vi.mock('node:fs/promises', () => ({
   },
 }));
 
+/** The render policy each parseMarkdown call was given. */
+const policies = vi.hoisted(() => [] as unknown[]);
+vi.mock('../../services/markdown.js', async (importOriginal) => {
+  const real = await importOriginal<typeof Markdown>();
+  return {
+    ...real,
+    parseMarkdown: (
+      ...args: Parameters<typeof real.parseMarkdown>
+    ): ReturnType<typeof real.parseMarkdown> => {
+      policies.push(args[1]?.renderPolicy);
+      return real.parseMarkdown(...args);
+    },
+  };
+});
+
 const { publicContentHandlers } = await import('./publicContent.js');
 
-const get = (slug: string) =>
+const get = (slug: string, request: Partial<FastifyRequest> = {}) =>
   publicContentHandlers.publicContent(
     { params: { slug } } as never,
-    {} as FastifyRequest,
+    request as FastifyRequest,
   );
 
 describe('publicContent', () => {
@@ -38,6 +55,19 @@ describe('publicContent', () => {
     expect(body.html).toContain('<img src="x">');
     expect(body.html).not.toMatch(/onerror|<script/);
     expect(body.headings).toEqual([{ level: 1, text: 'Terms', slug: 'terms' }]);
+  });
+
+  it("registers the page's diagrams under the caller's render policy", async () => {
+    policies.length = 0;
+    await get('terms');
+    await get('terms', {
+      access: {
+        entry: 'publicContent',
+        class: 'public',
+        identity: { kind: 'mcpKey', name: 'n', seed: 's', scopes: [] },
+      },
+    });
+    expect(policies).toEqual(['unrestricted', 'restricted']);
   });
 
   it('serves readme from the user guide', async () => {

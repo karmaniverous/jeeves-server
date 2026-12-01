@@ -73,7 +73,11 @@ describe('render policy', () => {
       'plantuml.include.path': '/',
     };
     const saved = { ...process.env };
-    Object.assign(process.env, widening, { KEEP_ME: 'yes' });
+    Object.assign(process.env, widening, {
+      KEEP_ME: 'yes',
+      PLANTUML_LIMIT_SIZE: '8192',
+      PLANTUML_SECURITY_PROFILE: 'UNSECURE',
+    });
     const envOf = (call: number) =>
       (
         jar.mock.calls[call] as [string, string[], { env: NodeJS.ProcessEnv }]
@@ -86,9 +90,17 @@ describe('render policy', () => {
       for (const name of Object.keys(widening))
         expect(envOf(0)).not.toHaveProperty([name]);
       expect(envOf(0)).toHaveProperty('KEEP_ME', 'yes');
+      // Output settings stay; security settings go.
+      expect(envOf(0)).toHaveProperty('PLANTUML_LIMIT_SIZE', '8192');
+      expect(envOf(0)).not.toHaveProperty('PLANTUML_SECURITY_PROFILE');
       expect(envOf(1)).toMatchObject({ ...widening, KEEP_ME: 'yes' });
     } finally {
-      for (const name of [...Object.keys(widening), 'KEEP_ME'])
+      for (const name of [
+        ...Object.keys(widening),
+        'KEEP_ME',
+        'PLANTUML_LIMIT_SIZE',
+        'PLANTUML_SECURITY_PROFILE',
+      ])
         if (!(name in saved)) Reflect.deleteProperty(process.env, name);
     }
   });

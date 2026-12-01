@@ -19,32 +19,50 @@ import path from 'node:path';
 /** Key length in bytes. */
 const KEY_BYTES = 32;
 
-let key = crypto.randomBytes(KEY_BYTES);
+let key: Buffer = crypto.randomBytes(KEY_BYTES);
+
+/** The stored key, or null when it is missing or not a key. */
+function readKey(file: string): Buffer | null {
+  try {
+    const stored = fs.readFileSync(file);
+    return stored.length === KEY_BYTES ? stored : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
- * Use the key stored in `dir`, creating it when it is missing or invalid.
+ * Use the key stored in `dir`, creating it when it is missing and
+ * replacing it when it is not a key. Two processes starting together on one
+ * folder end with the same key: a new key is written only if no file is
+ * there (`wx`), and the one that finds a file reads it.
  *
  * @param dir - The diagram cache folder.
  */
 export function loadDiagramHashKey(dir: string): void {
   const file = path.join(dir, 'hash-key');
-  try {
-    const stored = fs.readFileSync(file);
-    if (stored.length === KEY_BYTES) {
-      key = stored;
-      return;
-    }
-  } catch {
-    // Missing: created below.
+  const stored = readKey(file);
+  if (stored) {
+    key = stored;
+    return;
   }
   const fresh = crypto.randomBytes(KEY_BYTES);
+  // A file that is there but not a key is replaced; otherwise only created.
+  const flag = fs.existsSync(file) ? 'w' : 'wx';
   try {
-    fs.writeFileSync(file, fresh, { mode: 0o600 });
+    fs.writeFileSync(file, fresh, { mode: 0o600, flag });
+    key = fresh;
   } catch (err) {
+    const winner =
+      (err as NodeJS.ErrnoException).code === 'EEXIST' && readKey(file);
+    if (winner) {
+      key = winner;
+      return;
+    }
     // Kept in memory: hashes then change at the next restart.
     console.error('[diagramHashKey] write failed:', (err as Error).message);
+    key = fresh;
   }
-  key = fresh;
 }
 
 /**
