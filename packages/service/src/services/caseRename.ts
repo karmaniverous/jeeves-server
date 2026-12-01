@@ -1,5 +1,5 @@
 /**
- * Renames that change only the letter case of a name (next-file-operations.md, No overwrite): on a case-insensitive filesystem the new spelling already "exists" as the entry itself, so such a rename is told apart from a real conflict (same folder, names equal but for case, the same file, and the folder not already listing the new spelling, which a hard link or a case-sensitive sibling would) and goes through a temporary name, renamed back if the second step fails. Writes the file system.
+ * Renames that change only the letter case of a name (next-file-operations.md, No overwrite): on a case-insensitive filesystem the new spelling already "exists" as the entry itself, so such a rename is told apart from a real conflict: the same folder, the same file found at the new path, and the folder not listing the new spelling (a hard link or a case-sensitive sibling would be listed; the same spelling is listed too) and goes through a temporary name, renamed back if the second step fails. Writes the file system.
  *
  * @packageDocumentation
  */
@@ -35,9 +35,7 @@ export function isCaseOnlyRename(
 ): boolean {
   const name = path.basename(target);
   return (
-    target !== source &&
     path.dirname(target) === path.dirname(source) &&
-    name.toLowerCase() === path.basename(source).toLowerCase() &&
     targetId !== null &&
     targetId.dev === sourceId.dev &&
     targetId.ino === sourceId.ino &&
