@@ -194,9 +194,6 @@ describe('PUT /api/file/*', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(read('content/a.md')).toBe('old');
 
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(read('content/a.md')).toBe('old');
-
     release();
     await held;
     expect((await pending).statusCode).toBe(200);

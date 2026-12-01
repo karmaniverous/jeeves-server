@@ -46,7 +46,8 @@ async function withPathLocks<T>(
 
 /**
  * Run `fn` holding the lock of one file (Decision 15): no other file lock
- * on the same file, however spelled, and no tree lock on a folder above
+ * on the same file under any spelling with the same `pathKey` (any case on
+ * Windows, `.` and `..` anywhere), and no tree lock on a folder above
  * it runs meanwhile. File locks on different files of one folder run side
  * by side. Not re-entrant: `fn` must not take another path lock.
  *
