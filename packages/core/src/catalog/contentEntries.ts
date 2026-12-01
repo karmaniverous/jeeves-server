@@ -6,6 +6,7 @@
 
 import { z } from 'zod';
 
+import { browseListingQuerySchema } from './browseSchemas.js';
 import {
   browseResponseSchema,
   drivesResponseSchema,
@@ -53,7 +54,7 @@ export const CONTENT_ENTRIES = [
   {
     ...route('browse', 'GET', '/api/path/*'),
     params: wildcardParams('Browse path (e.g. "<drive>/path/to/dir")'),
-    query: shareQuerySchema,
+    query: shareQuerySchema.extend(browseListingQuerySchema.shape),
     response: browseResponseSchema,
     auth: KEY_SESSION_OR_BEARER,
     kind: 'read',

@@ -7,6 +7,7 @@
 import type { ToolDescriptor } from '@karmaniverous/jeeves';
 import { catalogToolDefinition } from '@karmaniverous/jeeves/catalog';
 import {
+  browseListingQuerySchema,
   SERVER_CATALOG,
   type ServerEntryName,
   shareQuerySchema,
@@ -41,7 +42,10 @@ interface CatalogToolConfig {
 /** The catalog tools, in their 0.15.0 registration order. */
 export const CATALOG_TOOLS: readonly CatalogToolConfig[] = [
   { entry: 'linkInfo' },
-  { entry: 'browse' },
+  // The listing parameters (Decision 40) are for the web UI and MCP; the
+  // plugin's server_browse keeps its 0.15.0 parameters (T19: registration
+  // unchanged).
+  { entry: 'browse', omit: Object.keys(browseListingQuerySchema.shape) },
   { entry: 'fileWrite' },
   { entry: 'fileMutate' },
   { entry: 'exportCacheClear' },

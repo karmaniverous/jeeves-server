@@ -12,6 +12,8 @@
 
 import { z } from 'zod';
 
+import { browseBatchFieldsSchema } from './browseSchemas.js';
+
 /** One breadcrumb of a file or directory view. */
 export const breadcrumbSchema = z.object({
   /** Display label (a root's label or a path segment). */
@@ -43,6 +45,11 @@ export const directoryEntrySchema = z.object({
   size: z.number().nullable(),
   /** Modification date (`YYYY-MM-DD`), or null when unreadable. */
   mtime: z.string().nullable(),
+  /**
+   * Full modification time (ISO 8601), or null when unreadable; sent only
+   * when listing parameters are (Decision 40).
+   */
+  modifiedAt: z.string().nullable().optional(),
   /** Number of children of a directory; null for files. */
   itemCount: z.number().nullable(),
   /**
@@ -76,6 +83,7 @@ export const directoryListingSchema = z.object({
   breadcrumbs: z.array(breadcrumbSchema),
   /** Whether the caller is an insider. */
   isInsider: z.boolean(),
+  ...browseBatchFieldsSchema.shape,
 });
 
 /** `browse` response: file metadata or a directory listing. */

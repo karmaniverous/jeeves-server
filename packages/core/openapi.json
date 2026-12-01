@@ -1207,6 +1207,72 @@
               "type": "string"
             },
             "description": "Legacy name of the k parameter."
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "description": "Sort by name, size, modified or type (default name). Folders always come before files.",
+              "type": "string",
+              "enum": [
+                "name",
+                "size",
+                "modified",
+                "type"
+              ]
+            },
+            "description": "Sort by name, size, modified or type (default name). Folders always come before files."
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "schema": {
+              "description": "Sort order: asc or desc (default asc).",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            },
+            "description": "Sort order: asc or desc (default asc)."
+          },
+          {
+            "in": "query",
+            "name": "name",
+            "schema": {
+              "description": "Keep entries whose name contains this text (case-insensitive).",
+              "type": "string"
+            },
+            "description": "Keep entries whose name contains this text (case-insensitive)."
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "schema": {
+              "description": "Keep only folders (\"folders\"), only files (\"files\"), or files with this extension (e.g. \"md\" or \".md\").",
+              "type": "string"
+            },
+            "description": "Keep only folders (\"folders\"), only files (\"files\"), or files with this extension (e.g. \"md\" or \".md\")."
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "description": "Entries per batch (1-500); absent returns every entry.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            },
+            "description": "Entries per batch (1-500); absent returns every entry."
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "The nextCursor of the previous batch, to continue after it. Only valid with the same sort, order and filters.",
+              "type": "string"
+            },
+            "description": "The nextCursor of the previous batch, to continue after it. Only valid with the same sort, order and filters."
           }
         ],
         "responses": {
@@ -1281,6 +1347,12 @@
                                   "null"
                                 ]
                               },
+                              "modifiedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "itemCount": {
                                 "type": [
                                   "number",
@@ -1326,6 +1398,21 @@
                         },
                         "isInsider": {
                           "type": "boolean"
+                        },
+                        "nextCursor": {
+                          "description": "Pass as cursor to get the next batch; absent at the end.",
+                          "type": "string"
+                        },
+                        "total": {
+                          "description": "Entries matching the filters, across every batch.",
+                          "type": "number"
+                        },
+                        "extensions": {
+                          "description": "Extensions present among the files of the folder (sorted).",
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         }
                       },
                       "required": [
