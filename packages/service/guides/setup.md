@@ -15,7 +15,7 @@ title: 'Setup & Configuration'
 npm install -g @karmaniverous/jeeves-server
 ```
 
-The `postinstall` script automatically downloads PlantUML's PDF-enabled jar (`plantuml-pdf-<version>.jar`) for local diagram rendering.
+The `postinstall` script automatically downloads the PlantUML jar of the latest release it pins (1.2026.10, which also writes PDF) for local diagram rendering.
 
 ## Configuration
 

@@ -16,7 +16,7 @@ How to run Jeeves Server in production.
 ### Bundled Dependencies
 
 - **Mermaid CLI** — bundled as a direct dependency (`@mermaid-js/mermaid-cli`). No separate install needed.
-- **PlantUML jar** — PlantUML's PDF-enabled jar, downloaded automatically during `npm install` (via the `postinstall` script). Requires Java (JDK 11+) at runtime for local rendering.
+- **PlantUML jar** — PlantUML's jar (1.2026.10, which also writes PDF), downloaded automatically during `npm install` (via the `postinstall` script). Requires Java (JDK 11+) at runtime for local rendering.
 
 ## Installation
 

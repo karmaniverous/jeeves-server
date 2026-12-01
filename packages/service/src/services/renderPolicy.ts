@@ -9,8 +9,8 @@
  * 1.2026.10). A restricted render therefore lists no local folder at all.
  * Both lists PlantUML reads (`plantuml.include.path` and
  * `plantuml.allowlist.path`) are set on the command line to a value that
- * names no folder, the path delimiter twice (a lone `:` crashes the jar:
- * PlantUML strips a value that starts and ends with `:`), which wins over
+ * names no folder, the path delimiter twice (a lone `:` crashed jars before
+ * 1.2026.10: PlantUML stripped a value that starts and ends with `:`), which wins over
  * `JAVA_TOOL_OPTIONS` and `PLANTUML_*` variables; `_JAVA_OPTIONS`, which
  * wins over the command line, is removed from a restricted render's
  * environment (`plantumlJar.ts`). An unrestricted render can read any file the server can:

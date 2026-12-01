@@ -1,5 +1,5 @@
 /**
- * Downloads the pinned PDF-enabled PlantUML jar to vendor/plantuml.jar (#328).
+ * Downloads the pinned PlantUML jar (one that writes PDF, #328) to vendor/plantuml.jar.
  * Run automatically via postinstall, or manually: node scripts/download-plantuml.js
  *
  * The jar is gitignored and server-side only (never touches the client build).
@@ -23,8 +23,8 @@ const vendorDir = path.resolve(__dirname, '..', 'vendor');
 const jarPath = path.join(vendorDir, 'plantuml.jar');
 const versionFile = path.join(vendorDir, '.plantuml-version');
 
-// Skip if this jar (version and variant) is already downloaded; a stock
-// jar recorded under the bare version is replaced.
+// Skip if this jar (version and variant) is already downloaded; any other
+// installed jar is replaced.
 const installed = fs.existsSync(versionFile)
   ? fs.readFileSync(versionFile, 'utf8')
   : undefined;
