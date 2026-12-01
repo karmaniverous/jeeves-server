@@ -21,8 +21,8 @@ function lockPlan(paths: readonly string[]): [string, LockMode][] {
       if (!modes.has(ancestor)) modes.set(ancestor, 'shared');
   }
   // One order for every caller, so two callers never wait on each other
-  // in a cycle. A folder sorts before the paths beneath it.
-  return [...modes].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  // in a cycle. Keys are distinct, so no two compare equal.
+  return [...modes].sort(([a], [b]) => (a < b ? -1 : 1));
 }
 
 /** Run `fn` holding exclusive locks on `paths` (and their ancestors shared). */
@@ -35,7 +35,7 @@ async function withPathLocks<T>(
   try {
     return await fn();
   } finally {
-    for (const [key, mode] of plan.reverse()) release(key, mode);
+    for (const [key, mode] of plan) release(key, mode);
   }
 }
 

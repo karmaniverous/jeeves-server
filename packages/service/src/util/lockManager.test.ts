@@ -175,6 +175,31 @@ describe('withTreeLock', () => {
     expect(log).toEqual(['move']);
   });
 
+  it.each([
+    ['after', [['docs', 'sub'], ['docs']]],
+    ['before', [['docs'], ['docs', 'sub']]],
+  ])(
+    'keeps a folder exclusive when named %s a path beneath it',
+    async (_order, parts) => {
+      const log: string[] = [];
+      const tree = hold((fn) =>
+        withTreeLock(
+          parts.map((p) => at(...p)),
+          fn,
+        ),
+      );
+      const edit = withFileLock(at('docs', 'a.md'), () => {
+        log.push('edit');
+        return Promise.resolve();
+      });
+      await settle();
+      expect(log).toEqual([]);
+      tree.open();
+      await Promise.all([tree.done, edit]);
+      expect(log).toEqual(['edit']);
+    },
+  );
+
   it('leaves a folder whose name only starts the same alone', async () => {
     const log: string[] = [];
     const tree = hold((fn) => withTreeLock([at('docs')], fn));

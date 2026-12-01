@@ -23,10 +23,20 @@ describe('pathKey', () => {
     expect(path.isAbsolute(pathKey('relative.md'))).toBe(true);
   });
 
-  it('lower-cases on Windows only, where two cases name one file', () => {
-    const upper = pathKey(path.join(root, 'Docs', 'A.md'));
-    const lower = pathKey(path.join(root, 'docs', 'a.md'));
-    expect(upper === lower).toBe(process.platform === 'win32');
+  it.each([
+    ['win32', true],
+    ['linux', false],
+    ['darwin', false],
+  ])('on %s, two cases share a key: %s', (platform, shared) => {
+    const actual = process.platform;
+    Object.defineProperty(process, 'platform', { value: platform });
+    try {
+      const upper = pathKey(path.join(root, 'Docs', 'A.md'));
+      const lower = pathKey(path.join(root, 'docs', 'a.md'));
+      expect(upper === lower).toBe(shared);
+    } finally {
+      Object.defineProperty(process, 'platform', { value: actual });
+    }
   });
 });
 

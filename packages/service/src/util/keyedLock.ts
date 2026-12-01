@@ -75,8 +75,8 @@ export function release(key: string, mode: LockMode): void {
     take(state, next.mode);
     next.grant();
   }
-  if (!state.exclusive && state.shared === 0 && state.queue.length === 0)
-    table.delete(key);
+  // Nobody holds it, so nobody waits: the first waiter would have fit.
+  if (!state.exclusive && state.shared === 0) table.delete(key);
 }
 
 /** How many keys are held or waited for (idle keys are dropped). */
