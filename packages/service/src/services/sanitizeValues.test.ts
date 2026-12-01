@@ -101,6 +101,7 @@ describe('style elements', () => {
       '<svg><style>.a{filter:url(#f)} @font-face{src:url("data:font/woff2;base64,AA")}</style></svg>',
     ],
     ['relative URLs', "<style>p{background:url('img/a.png')}</style>"],
+    ['a comment left open to the end', '<style>p{color:red} /* note</style>'],
     [
       'comments and quotes in strings',
       `<style>/* it's */ p::before{content:"a) 'b'"}</style>`,
