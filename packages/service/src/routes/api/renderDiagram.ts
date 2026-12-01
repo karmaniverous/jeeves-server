@@ -40,22 +40,31 @@ const timedOut = (ms: number) =>
  *
  * @param request - The request (its scopes).
  * @param browsePath - The file's browse path.
+ * @param maxBytes - The source size limit, checked before the file is read.
  * @returns Its text.
- * @throws `SERVER_INVALID_PATH`, `SERVER_OUT_OF_SCOPE`, `SERVER_NOT_FOUND` or
- *   `SERVER_NOT_A_FILE`.
+ * @throws `SERVER_INVALID_PATH`, `SERVER_OUT_OF_SCOPE`, `SERVER_NOT_FOUND`,
+ *   `SERVER_NOT_A_FILE` or `SERVER_TOO_LARGE`.
  */
 function scopedSource(
   request: Parameters<HandlersFor<'renderDiagram'>['renderDiagram']>[1],
   browsePath: string,
+  maxBytes: number,
 ): string {
   requireNoTraversal(browsePath);
   requireInScope(request, browsePath);
   const fsPath = fsPathOf(browsePath, getRoots(getConfig().roots));
   if (!fs.existsSync(fsPath)) throw new NotFound(NOT_FOUND_MESSAGE);
-  if (!fs.statSync(fsPath).isFile())
+  const stats = fs.statSync(fsPath);
+  if (!stats.isFile())
     throw new NotAFile('renderDiagram renders a file, not a directory');
+  if (stats.size > maxBytes)
+    throw new TooLarge(sourceTooLarge(stats.size, maxBytes));
   return fs.readFileSync(fsPath, 'utf8');
 }
+
+/** Message of 413 for a source over the limit. */
+const sourceTooLarge = (bytes: number, max: number) =>
+  `Diagram source is ${String(bytes)} bytes; renderDiagram renders at most ${String(max)}`;
 
 /**
  * Settle with `promise`, or reject with `SERVER_EXPORT_FAILED` after `ms`.
@@ -82,7 +91,8 @@ async function renderPlantUml(
   timeoutMs: number,
 ): Promise<Buffer | null> {
   const { jarPath } = getConfig().plantuml;
-  if (!jarPath) throw new NotConfigured(NO_JAVA_MESSAGE);
+  if (!jarPath || !fs.existsSync(jarPath))
+    throw new NotConfigured(NO_JAVA_MESSAGE);
   try {
     return await renderPlantUmlLocally(jarPath, source, format, {
       policy: NARROWEST_RENDER_POLICY,
@@ -93,6 +103,8 @@ async function renderPlantUml(
       throw new NotConfigured(NO_JAVA_MESSAGE);
     if (err instanceof JarRunError && err.timedOut)
       throw new ExportFailed(timedOut(timeoutMs));
+    if (err instanceof JarRunError && err.tooLarge)
+      throw new TooLarge('The rendered diagram is over the output limit');
     throw new ExportFailed('Plantuml render failed');
   }
 }
@@ -106,12 +118,10 @@ export const renderDiagramHandlers: HandlersFor<'renderDiagram'> = {
     const source =
       body.path === undefined
         ? String(body.source)
-        : scopedSource(request, body.path);
+        : scopedSource(request, body.path, maxSourceBytes);
     const sourceBytes = Buffer.byteLength(source, 'utf8');
     if (sourceBytes > maxSourceBytes)
-      throw new TooLarge(
-        `Diagram source is ${String(sourceBytes)} bytes; renderDiagram renders at most ${String(maxSourceBytes)}`,
-      );
+      throw new TooLarge(sourceTooLarge(sourceBytes, maxSourceBytes));
 
     const format = body.format ?? 'png';
     let buffer: Buffer | null;

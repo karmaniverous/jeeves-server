@@ -56,10 +56,40 @@ describe('render policy', () => {
       const args = call[1] as string[];
       expect(args.slice(0, 3)).toEqual([
         '-DPLANTUML_SECURITY_PROFILE=INTERNET',
-        `-Dplantuml.include.path=${path.delimiter}`,
-        `-Dplantuml.allowlist.path=${path.delimiter}`,
+        `-Dplantuml.include.path=${path.delimiter}${path.delimiter}`,
+        `-Dplantuml.allowlist.path=${path.delimiter}${path.delimiter}`,
       ]);
       expect(args[3]).toBe('-jar');
+    }
+  });
+
+  it('runs a restricted render without the variables that could widen it, an unrestricted one with all', async () => {
+    jar.mockReturnValue(Buffer.from('<svg/>'));
+    const widening = {
+      _JAVA_OPTIONS: '-DPLANTUML_SECURITY_PROFILE=UNSECURE',
+      JAVA_TOOL_OPTIONS: '-Dx=1',
+      JDK_JAVA_OPTIONS: '-Dx=2',
+      PLANTUML_ALLOWLIST_PATH: '/',
+      'plantuml.include.path': '/',
+    };
+    const saved = { ...process.env };
+    Object.assign(process.env, widening, { KEEP_ME: 'yes' });
+    const envOf = (call: number) =>
+      (
+        jar.mock.calls[call] as [string, string[], { env: NodeJS.ProcessEnv }]
+      )[2].env;
+    // Checked before the environment is restored: the unrestricted run
+    // shares it.
+    try {
+      await renderPlantUmlFromSource(SOURCE, docDir, 'restricted');
+      await renderPlantUmlFromSource(SOURCE, docDir, 'unrestricted');
+      for (const name of Object.keys(widening))
+        expect(envOf(0)).not.toHaveProperty([name]);
+      expect(envOf(0)).toHaveProperty('KEEP_ME', 'yes');
+      expect(envOf(1)).toMatchObject({ ...widening, KEEP_ME: 'yes' });
+    } finally {
+      for (const name of [...Object.keys(widening), 'KEEP_ME'])
+        if (!(name in saved)) Reflect.deleteProperty(process.env, name);
     }
   });
 
@@ -119,9 +149,18 @@ describe('renderPlantUmlLocally (renderDiagram)', () => {
       { javaMissing: true, timedOut: false },
     ],
     [
-      'the time limit ends it',
-      { killed: true, signal: 'SIGTERM' },
-      { javaMissing: false, timedOut: true },
+      'the time limit ends it, even with partial output',
+      { killed: true, signal: 'SIGTERM', stdout: Buffer.from('<svg>part') },
+      { javaMissing: false, timedOut: true, tooLarge: false },
+    ],
+    [
+      'its output passes the output limit',
+      {
+        killed: true,
+        code: 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER',
+        stdout: Buffer.from('<svg>part'),
+      },
+      { javaMissing: false, timedOut: false, tooLarge: true },
     ],
     ['it crashes', { code: 1 }, { javaMissing: false, timedOut: false }],
   ])('throws a JarRunError when %s', async (_when, fields, expected) => {

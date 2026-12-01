@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { getConfig, initConfig } from '../config/index.js';
+import { DEFAULT_JAVA } from '../services/plantumlJar.js';
 
 /** The jar the postinstall script fetches. */
 export const REAL_JAR = path.resolve(
@@ -21,7 +22,7 @@ export const REAL_JAR = path.resolve(
 
 /** Java runs and the jar is there. */
 export const realJarReady =
-  fs.existsSync(REAL_JAR) && spawnSync('java', ['-version']).status === 0;
+  fs.existsSync(REAL_JAR) && spawnSync(DEFAULT_JAVA, ['-version']).status === 0;
 
 /** The running config file's contents. */
 export const readConfigFile = (): Record<string, unknown> =>

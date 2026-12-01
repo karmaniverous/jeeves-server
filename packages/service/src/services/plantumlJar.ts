@@ -1,5 +1,5 @@
 /**
- * Running the local PlantUML jar: one child process per render, under a {@link RenderPolicy}'s security arguments, as an argument list (never a shell string), asynchronously and within a time limit. A failed run carries what the jar wrote and whether Java was missing or the limit hit. Spawns `java`.
+ * Running the local PlantUML jar: one child process per render, under a {@link RenderPolicy}'s security arguments, as an argument list (never a shell string), asynchronously and within a time and output limit. A restricted render runs without the environment variables that could widen it. A failed run carries what the jar wrote and whether Java was missing or a limit hit. Spawns `java`.
  *
  * @packageDocumentation
  */
@@ -9,11 +9,40 @@ import { execFile } from 'node:child_process';
 import { getConfig } from '../config/index.js';
 import { jarSecurityArgs, type RenderPolicy } from './renderPolicy.js';
 
+/** The Java command when `plantuml.javaPath` is not set. */
+export const DEFAULT_JAVA = 'java';
+
 /** How long one jar render may take unless the caller sets a limit. */
 export const JAR_TIMEOUT_MS = 60_000;
 
 /** Largest render the jar may write to stdout (`-pipe`). */
 const PIPE_MAX_BYTES = 64 * 1024 * 1024;
+
+/**
+ * Environment variables a restricted render runs without: `_JAVA_OPTIONS`
+ * overrides the command line's `-D` arguments (verified on Java 21); the
+ * others can't, but name no setting a restricted render needs.
+ */
+const WIDENING_ENV =
+  /^(?:_JAVA_OPTIONS|JAVA_TOOL_OPTIONS|JDK_JAVA_OPTIONS|plantuml[._].*)$/i;
+
+/**
+ * The environment of a jar run: the server's, less what could widen a
+ * restricted render.
+ *
+ * @param policy - The render policy.
+ * @param env - The server's environment.
+ * @returns The jar's environment.
+ */
+export function jarEnv(
+  policy: RenderPolicy,
+  env: NodeJS.ProcessEnv = process.env,
+): NodeJS.ProcessEnv {
+  if (policy === 'unrestricted') return env;
+  return Object.fromEntries(
+    Object.entries(env).filter(([name]) => !WIDENING_ENV.test(name)),
+  );
+}
 
 /** Options of one jar run. */
 export interface JarRunOptions {
@@ -35,6 +64,7 @@ export class JarRunError extends Error {
    * @param stderr - What it wrote to stderr.
    * @param javaMissing - Java could not be started (not installed, wrong `javaPath`).
    * @param timedOut - The time limit stopped it.
+   * @param tooLarge - Its output passed the output limit.
    */
   constructor(
     message: string,
@@ -42,6 +72,7 @@ export class JarRunError extends Error {
     readonly stderr: string,
     readonly javaMissing: boolean,
     readonly timedOut: boolean,
+    readonly tooLarge = false,
   ) {
     super(message);
     this.name = 'JarRunError';
@@ -64,7 +95,7 @@ export function runJar(
 ): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const child = execFile(
-      getConfig().plantuml.javaPath ?? 'java',
+      getConfig().plantuml.javaPath ?? DEFAULT_JAVA,
       [...jarSecurityArgs(policy), '-jar', jarPath, ...args],
       {
         cwd,
@@ -72,20 +103,23 @@ export function runJar(
         maxBuffer: PIPE_MAX_BYTES,
         encoding: 'buffer',
         windowsHide: true,
+        env: jarEnv(policy),
       },
       (err, stdout, stderr) => {
         if (!err) {
           resolve(stdout);
           return;
         }
+        const tooLarge = err.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER';
         reject(
           new JarRunError(
             err.message,
             stdout,
             stderr.toString(),
             err.code === 'ENOENT',
-            // Killed by Node: the time limit (or the output limit).
-            err.killed === true,
+            // Killed by Node, and not for its output: the time limit.
+            err.killed === true && !tooLarge,
+            tooLarge,
           ),
         );
       },

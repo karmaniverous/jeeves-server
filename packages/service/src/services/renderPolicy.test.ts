@@ -16,12 +16,12 @@ describe('jarSecurityArgs', () => {
   });
 
   it.each([';', ':'])(
-    'runs restricted renders INTERNET with both lists set to "%s" alone',
+    'runs restricted renders INTERNET with both lists set to "%s" twice',
     (delimiter) => {
       expect(jarSecurityArgs('restricted', delimiter)).toEqual([
         '-DPLANTUML_SECURITY_PROFILE=INTERNET',
-        `-Dplantuml.include.path=${delimiter}`,
-        `-Dplantuml.allowlist.path=${delimiter}`,
+        `-Dplantuml.include.path=${delimiter}${delimiter}`,
+        `-Dplantuml.allowlist.path=${delimiter}${delimiter}`,
       ]);
     },
   );

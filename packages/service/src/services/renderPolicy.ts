@@ -9,8 +9,11 @@
  * 1.2026.10). A restricted render therefore lists no local folder at all.
  * Both lists PlantUML reads (`plantuml.include.path` and
  * `plantuml.allowlist.path`) are set on the command line to a value that
- * names no folder, so an environment variable or `JAVA_TOOL_OPTIONS` can't
- * widen them. An unrestricted render can read any file the server can:
+ * names no folder, the path delimiter twice (a lone `:` crashes the jar:
+ * PlantUML strips a value that starts and ends with `:`), which wins over
+ * `JAVA_TOOL_OPTIONS` and `PLANTUML_*` variables; `_JAVA_OPTIONS`, which
+ * wins over the command line, is removed from a restricted render's
+ * environment (`plantumlJar.ts`). An unrestricted render can read any file the server can:
  * tracked as GHSA-hchf.
  *
  * @packageDocumentation
@@ -30,6 +33,19 @@ export type RenderPolicy = z.infer<typeof renderPolicySchema>;
 export const NARROWEST_RENDER_POLICY: RenderPolicy = 'restricted';
 
 /**
+ * The narrower of two policies: restricted when either is.
+ *
+ * @param a - A policy.
+ * @param b - Another.
+ * @returns The narrower.
+ */
+export const narrowerPolicy = (
+  a: RenderPolicy,
+  b: RenderPolicy,
+): RenderPolicy =>
+  a === 'restricted' || b === 'restricted' ? 'restricted' : 'unrestricted';
+
+/**
  * The jar's security arguments under a policy, before `-jar`.
  *
  * @param policy - The policy.
@@ -42,10 +58,11 @@ export function jarSecurityArgs(
 ): string[] {
   if (policy === 'unrestricted')
     return ['-DPLANTUML_SECURITY_PROFILE=UNSECURE'];
+  // Non-empty, naming no folder, and never a lone ':' (see above).
+  const none = delimiter.repeat(2);
   return [
     '-DPLANTUML_SECURITY_PROFILE=INTERNET',
-    // Non-empty and naming no folder: overrides the environment.
-    `-Dplantuml.include.path=${delimiter}`,
-    `-Dplantuml.allowlist.path=${delimiter}`,
+    `-Dplantuml.include.path=${none}`,
+    `-Dplantuml.allowlist.path=${none}`,
   ];
 }

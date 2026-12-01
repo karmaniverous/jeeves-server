@@ -97,7 +97,13 @@ async function pipeViaJar(
     });
     return out.length > 0 ? out : null;
   } catch (err) {
-    if (err instanceof JarRunError && err.stdout.length > 0) {
+    // An error image, never output a limit cut short.
+    if (
+      err instanceof JarRunError &&
+      err.stdout.length > 0 &&
+      !err.timedOut &&
+      !err.tooLarge
+    ) {
       logJarError('warn', 'render completed with warnings', err);
       return err.stdout;
     }
