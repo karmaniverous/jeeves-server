@@ -101,7 +101,7 @@ Scopes apply to every authenticated identity: Google-session insiders, insider k
 - **Admin routes** — `/config`, `/config/apply` and `/api/events` need an identity with no scopes at all (any scopes, even `/**`, get 403). `/status` is public, but only admins see event commands and the Chrome path.
 - **Identity vs share key** — an identity requesting an out-of-scope path still gets access if the URL carries a valid share key for it (the key's access then applies, as an outsider); otherwise 403. An MCP key never falls back this way.
 - **Deny rules follow links** — a `deny` (or explicit deny) also applies to the path a request resolves to, so a doubled separator or a symbolic link or junction inside a root can't reach a denied file; `allow` rules are matched on the path as requested, so a link inside an allowed folder works as before.
-- **PlantUML** — a scoped caller's PlantUML renders (viewer, embedded diagrams, export, `renderDiagram`) can't include local files at all, so a diagram can't carry an out-of-scope file to them; URL and standard-library includes work. See [Exports → PlantUML includes and scopes](exports.md#plantuml-includes-and-scopes).
+- **PlantUML** — scopes don't reach PlantUML includes: a diagram a scoped insider renders can include any file the server can read (a known limitation, GHSA-hchf). An MCP key's renders, and `renderDiagram`, include no local file at all. See [Exports → PlantUML includes and MCP keys](exports.md#plantuml-includes-and-mcp-keys).
 - **MCP keys** — an MCP key carries the insider's scopes plus the [MCP fence](#mcp-keys-and-the-mcp-fence); every rule above applies to both, and the fence also hides fenced entries from listings and search results.
 
 ---

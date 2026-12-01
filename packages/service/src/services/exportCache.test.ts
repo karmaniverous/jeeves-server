@@ -2,7 +2,8 @@
 /**
  * Tests for the export cache: storing and reading entries (with the print
  * style beside a PDF), clearing a file's or a directory's entries through
- * the per-file index, and the diagram reverse index.
+ * the per-file index, the diagram reverse index, and clearing a diagram
+ * file's renders under every render policy.
  */
 
 import fs from 'node:fs';
@@ -11,10 +12,12 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { diagramKey, policyKey } from './diagramCache.js';
 import {
   cacheExport,
   clearDiagramCacheForFile,
   clearExportCache,
+  clearStandaloneDiagramCache,
   getCachedExport,
   initExportCache,
   registerDiagramHashes,
@@ -128,6 +131,16 @@ describe('export entries', () => {
 });
 
 describe('clearDiagramCacheForFile', () => {
+  it("deletes a diagram's restricted render too", () => {
+    registerDiagramHashes('/docs/a.md', ['h1']);
+    const restricted = policyKey('h1', 'plantuml', 'restricted');
+    for (const name of ['h1.svg', `${restricted}.svg`, `${restricted}.png`])
+      fs.writeFileSync(path.join(diagramDir, name), 'x');
+
+    expect(clearDiagramCacheForFile('/docs/a.md', diagramDir)).toBe(3);
+    expect(fs.readdirSync(diagramDir)).toEqual([]);
+  });
+
   it('deletes the file’s cached diagrams and drops only its index entry', () => {
     registerDiagramHashes('D:\\Docs\\A.md', ['h1', 'h2']);
     registerDiagramHashes('/docs/b.md', ['h3']);
@@ -155,5 +168,36 @@ describe('clearDiagramCacheForFile', () => {
     expect(clearDiagramCacheForFile('/docs/a.md', null)).toBe(0);
 
     expect(indexFile()).toEqual({ '/docs/a.md': ['h1'] });
+  });
+});
+
+describe('clearStandaloneDiagramCache', () => {
+  it("deletes a diagram file's renders under every policy and format", () => {
+    const file = path.join(root, 'flow.puml');
+    const source = '@startuml\nA -> B\n@enduml\n';
+    fs.writeFileSync(file, source);
+    const key = diagramKey('plantuml', source, root);
+    const restricted = policyKey(key, 'plantuml', 'restricted');
+    for (const name of [
+      `${key}.svg`,
+      `${key}.pdf`,
+      `${restricted}.svg`,
+      `${restricted}.eps`,
+      'other.svg',
+    ])
+      fs.writeFileSync(path.join(diagramDir, name), 'x');
+
+    expect(clearStandaloneDiagramCache(file, diagramDir)).toBe(4);
+    expect(fs.readdirSync(diagramDir)).toEqual(['other.svg']);
+  });
+
+  it('deletes nothing for a non-diagram, a missing file or no cache directory', () => {
+    const doc = path.join(root, 'a.md');
+    fs.writeFileSync(doc, '# A\n');
+    expect(clearStandaloneDiagramCache(doc, diagramDir)).toBe(0);
+    expect(
+      clearStandaloneDiagramCache(path.join(root, 'gone.puml'), diagramDir),
+    ).toBe(0);
+    expect(clearStandaloneDiagramCache(path.join(root, 'x.mmd'), null)).toBe(0);
   });
 });

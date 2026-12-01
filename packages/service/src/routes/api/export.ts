@@ -35,43 +35,25 @@ import {
 } from '../../services/exportCacheKey.js';
 import { loadMarkdownDocument } from '../../services/markdownDocument.js';
 import { resolvePrintStyle } from '../../services/printStyles.js';
-import {
-  RENDER_TIMEOUT_MS,
-  RenderFailedError,
-} from '../../services/puppeteer.js';
-import {
-  issueRenderPolicyToken,
-  revokeRenderPolicyToken,
-} from '../../services/renderPolicyTokens.js';
+import { RenderFailedError } from '../../services/puppeteer.js';
 import { attachmentDisposition } from '../../util/contentDisposition.js';
 import { getRoots } from '../../util/platform.js';
 import { pathKeyQuery } from '../../util/shareQuery.js';
 import { directoryArchive, isArchiveFormat } from './archiveExport.js';
-import { RENDER_POLICY_PARAM, renderPolicyOf } from './requestRenderPolicy.js';
 import { fsPathOf, NOT_FOUND_MESSAGE, requirePath } from './routePath.js';
 import { requireInsider } from './scopeGuard.js';
 
 /**
- * How long an export's render-policy token lives: Puppeteer's four render
- * stages (load, page, render state, code blocks), each within
- * {@link RENDER_TIMEOUT_MS}. The handler ends it sooner, when the export
- * is done.
- */
-export const RENDER_POLICY_TOKEN_TTL_MS = 4 * RENDER_TIMEOUT_MS;
-
-/**
  * Build the loopback URL Puppeteer renders for a document export. The key
- * travels as `k` (#279); the requester's render-policy token as
- * `renderPolicy`, which the page passes on to `fileContent`.
+ * travels as `k` (#279).
  */
 export function buildRenderUrl(
   host: string,
   port: number,
   reqPath: string,
   key: string,
-  policyToken: string,
 ): string {
-  return `http://${host}:${String(port)}/browse/${reqPath}?${pathKeyQuery(key)}&render_diagrams=1&plain_code=1&${RENDER_POLICY_PARAM}=${policyToken}`;
+  return `http://${host}:${String(port)}/browse/${reqPath}?${pathKeyQuery(key)}&render_diagrams=1&plain_code=1`;
 }
 
 /**
@@ -143,6 +125,7 @@ export const exportHandlers: HandlersFor<'export' | 'exportCacheClear'> = {
     const bindAddr = getBindAddress('server');
     // Use loopback if bound to all interfaces (0.0.0.0 is not a valid request target)
     const renderHost = bindAddr === '0.0.0.0' ? '127.0.0.1' : bindAddr;
+    const exportUrl = buildRenderUrl(renderHost, port, reqPath, exportKey);
     const fileName = path.basename(resolved);
     const baseName = path.parse(fileName).name;
 
@@ -158,36 +141,23 @@ export const exportHandlers: HandlersFor<'export' | 'exportCacheClear'> = {
         ? resolvePrintStyle(doc.directives, resolved)
         : undefined;
 
-    // The page renders with `_internal`; its PlantUML renders under the
-    // requester's policy, carried by a token (next-content-safety.md).
-    const policy = renderPolicyOf(request);
-
     // Served from the export cache when there; rendered and cached if not.
     const key = documentExportKey(resolved, doc, format, {
       roots: getRoots(config.roots),
       style,
-      policy,
     });
     const cached = getCachedExport(key, format);
     const buffer =
       cached?.buffer ??
-      (await renderExport(format, async () => {
-        const token = issueRenderPolicyToken(
-          policy,
-          RENDER_POLICY_TOKEN_TTL_MS,
-        );
-        try {
-          return await exportPage({
-            url: buildRenderUrl(renderHost, port, reqPath, exportKey, token),
-            fileName,
-            format: format,
-            authKey: exportKey,
-            printStyle: style,
-          });
-        } finally {
-          revokeRenderPolicyToken(token);
-        }
-      }));
+      (await renderExport(format, () =>
+        exportPage({
+          url: exportUrl,
+          fileName,
+          format: format,
+          authKey: exportKey,
+          printStyle: style,
+        }),
+      ));
     const printStyle = cached?.printStyle ?? style?.name;
     if (!cached)
       cacheExport({

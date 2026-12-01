@@ -1,28 +1,12 @@
 /**
- * Render policies: who gets which, and the jar's security arguments under
- * each (the restricted policy names no local folder, on either platform's
- * list separator).
+ * The jar's security arguments under each render policy (the restricted
+ * policy names no local folder, on either platform's list separator).
+ * Who gets which policy is in `requestRenderPolicy.test.ts`.
  */
 
 import { describe, expect, it } from 'vitest';
 
-import type { NormalizedScopes } from '../config/types.js';
-import { jarSecurityArgs, renderPolicyOfScopes } from './renderPolicy.js';
-
-const scopes: NormalizedScopes = {
-  allow: ['/j/**'],
-  deny: [],
-  explicitAllow: [],
-  explicitDeny: [],
-};
-
-describe('renderPolicyOfScopes', () => {
-  it('leaves unscoped callers unrestricted and restricts any scope', () => {
-    expect(renderPolicyOfScopes([])).toBe('unrestricted');
-    expect(renderPolicyOfScopes([scopes])).toBe('restricted');
-    expect(renderPolicyOfScopes([scopes, scopes])).toBe('restricted');
-  });
-});
+import { jarSecurityArgs } from './renderPolicy.js';
 
 describe('jarSecurityArgs', () => {
   it('runs unrestricted renders UNSECURE, as before 3.17', () => {

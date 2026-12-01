@@ -169,9 +169,7 @@ describe('generated URLs use k and no OpenClaw-sensitive names', () => {
 
   it('export render URL', () => {
     expect(
-      agentProblems(
-        buildRenderUrl('127.0.0.1', 1934, 'r/a.md', 'abc', 'f'.repeat(64)),
-      ),
+      agentProblems(buildRenderUrl('127.0.0.1', 1934, 'r/a.md', 'abc')),
     ).toEqual([]);
   });
 

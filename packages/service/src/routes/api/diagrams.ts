@@ -1,5 +1,5 @@
 /**
- * `diagram` (`GET /api/diagram/:type/:hash`): an embedded diagram rendered to SVG from its registered source (kept across restarts, #294) under the caller's PlantUML render policy (a public entry: a caller with no identity gets the narrowest), sanitized and sandboxed (Decisions 51, 54). The type is validated by the catalog; the hash (with an optional `.svg`) here, and it must be the source's key under that type. A PlantUML render depends on who asks, so it is never stored by a shared cache.
+ * `diagram` (`GET /api/diagram/:type/:hash`): an embedded diagram rendered to SVG from its registered source (kept across restarts, #294) under the caller's PlantUML render policy (restricted for an MCP key), sanitized and sandboxed (Decisions 51, 54). The type is validated by the catalog; the hash (with an optional `.svg`) here, and it must be the source's key under that type. A PlantUML render depends on who asks, so only the browser that asked caches it.
  *
  * @packageDocumentation
  */
@@ -45,7 +45,7 @@ export const diagramsHandlers: HandlersFor<'diagram'> = {
       'content-type': SVG_TYPE,
       'cache-control':
         params.type === 'plantuml'
-          ? 'private, no-store'
+          ? 'private, max-age=86400, immutable'
           : 'public, max-age=86400, immutable',
       ...sandboxHeaders(SVG_TYPE),
     });

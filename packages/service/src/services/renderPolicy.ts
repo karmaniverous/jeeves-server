@@ -1,5 +1,5 @@
 /**
- * PlantUML render policies (Decisions 52, 60, 61, 71): `unrestricted` runs the jar with today's `UNSECURE` profile; `restricted` runs it with `INTERNET` and no local file allowed, so URL includes and the bundled library work and no file on the host can be included. Which policy a caller gets, and the jar arguments of each. Pure.
+ * PlantUML render policies (Decisions 52, 60, 61, 71; T11 owner decision 2026-12-01): `unrestricted` runs the jar with the `UNSECURE` profile, as every render did before 3.17; `restricted` runs it with `INTERNET` and no local file, so URL includes and the bundled library work and no file on the host can be included. Renders an MCP key triggers, and every `renderDiagram`, are restricted; all others are unrestricted. Pure.
  *
  * @remarks
  * PlantUML's `plantuml.allowlist.path` can't fence local includes: it
@@ -10,7 +10,8 @@
  * Both lists PlantUML reads (`plantuml.include.path` and
  * `plantuml.allowlist.path`) are set on the command line to a value that
  * names no folder, so an environment variable or `JAVA_TOOL_OPTIONS` can't
- * widen them.
+ * widen them. An unrestricted render can read any file the server can:
+ * tracked as GHSA-hchf.
  *
  * @packageDocumentation
  */
@@ -19,26 +20,14 @@ import path from 'node:path';
 
 import { z } from 'zod';
 
-import type { ScopeList } from '../auth/scopeAccess.js';
-
 /** A render policy. */
 export const renderPolicySchema = z.enum(['unrestricted', 'restricted']);
 
 /** A render policy: `unrestricted` (`UNSECURE`) or `restricted` (`INTERNET`, no local files). */
 export type RenderPolicy = z.infer<typeof renderPolicySchema>;
 
-/** The policy that reads no local file: unknown callers and `renderDiagram`. */
+/** The policy that reads no local file: MCP keys and `renderDiagram`. */
 export const NARROWEST_RENDER_POLICY: RenderPolicy = 'restricted';
-
-/**
- * The policy of a caller with these scopes: unscoped callers keep today's
- * behaviour, any scope (an MCP key always has the fence) restricts.
- *
- * @param scopes - The caller's scope list (empty: unrestricted).
- * @returns The policy.
- */
-export const renderPolicyOfScopes = (scopes: ScopeList): RenderPolicy =>
-  scopes.length === 0 ? 'unrestricted' : 'restricted';
 
 /**
  * The jar's security arguments under a policy, before `-jar`.

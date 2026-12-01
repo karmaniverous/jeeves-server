@@ -153,16 +153,6 @@ export const fileContentQuerySchema = z.object({
     .string()
     .optional()
     .describe('1: render embedded diagrams into the HTML.'),
-  /**
-   * Export render-policy token: set by the server on the page a PDF or DOCX
-   * export renders, honoured only from the server's own key.
-   */
-  renderPolicy: z
-    .string()
-    .optional()
-    .describe(
-      "Internal: the PlantUML render-policy token of a PDF or DOCX export page, honoured only from the server's own key.",
-    ),
 });
 
 /** `fileWrite` body. */

@@ -1442,15 +1442,6 @@
               "type": "string"
             },
             "description": "1: render embedded diagrams into the HTML."
-          },
-          {
-            "in": "query",
-            "name": "renderPolicy",
-            "schema": {
-              "description": "Internal: the PlantUML render-policy token of a PDF or DOCX export page, honoured only from the server's own key.",
-              "type": "string"
-            },
-            "description": "Internal: the PlantUML render-policy token of a PDF or DOCX export page, honoured only from the server's own key."
           }
         ],
         "responses": {

@@ -2,20 +2,20 @@
  * `renderDiagram` through the real app and the real jar (Decisions 41, 52, 61, 71): PlantUML from source or a scope-checked path, restricted for every caller (no local include, even for an unscoped insider; the standard library works), with the source, time and output limits, 501 without Java, and the MCP fence on paths. Needs Java and the bundled jar.
  */
 
-import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { createSessionCookie } from './auth/session.js';
-import { getConfig, initConfig } from './config/index.js';
 import { WIRE_EMAILS, WIRE_SESSION_SECRET } from './test/wire/wireFixture.js';
 import { MCP_KEYS, type McpWire, startMcpWire } from './testing/mcpWire.js';
-
-const JAR = path.resolve(import.meta.dirname, '..', 'vendor', 'plantuml.jar');
-const jarReady =
-  fs.existsSync(JAR) && spawnSync('java', ['-version']).status === 0;
+import {
+  readConfigFile,
+  REAL_JAR,
+  realJarReady,
+  useRealJar,
+} from './testing/realJar.js';
 
 const SECRET = 'SECRETMARK';
 const cookie = (email: string) => ({
@@ -29,19 +29,10 @@ let mcp: McpWire;
 let baseConfig: Record<string, unknown>;
 let secretFile: string;
 
-/** Rewrite the running config: the jar, no servers, plus `extra`. */
-function configure(extra: Record<string, unknown> = {}): void {
-  const { configPath } = getConfig();
-  fs.writeFileSync(
-    configPath,
-    JSON.stringify({
-      ...baseConfig,
-      plantuml: { jarPath: JAR, servers: [] },
-      ...extra,
-    }),
-  );
-  initConfig(configPath);
-}
+/** Render with the real jar and no servers, plus `extra`. */
+const configure = (extra: Record<string, unknown> = {}) => {
+  useRealJar(baseConfig, extra);
+};
 
 /** POST a body to renderDiagram. */
 async function render(body: object, headers: Record<string, string> = ADMIN) {
@@ -61,14 +52,10 @@ async function render(body: object, headers: Record<string, string> = ADMIN) {
 
 const puml = (line: string) => `@startuml\n${line}\nA -> B : OKMARK\n@enduml\n`;
 
-describe.skipIf(!jarReady)('renderDiagram (real jar)', () => {
+describe.skipIf(!realJarReady)('renderDiagram (real jar)', () => {
   beforeAll(async () => {
     mcp = await startMcpWire();
-    const { configPath } = getConfig();
-    baseConfig = JSON.parse(fs.readFileSync(configPath, 'utf8')) as Record<
-      string,
-      unknown
-    >;
+    baseConfig = readConfigFile();
     const at = (rel: string) =>
       path.join(mcp.wire.contentDir, ...rel.split('/'));
     secretFile = at('private/secret.iuml');
@@ -191,7 +178,7 @@ describe.skipIf(!jarReady)('renderDiagram (real jar)', () => {
   it('answers 501 without Java, and 502 when the time limit ends the render', async () => {
     configure({
       plantuml: {
-        jarPath: JAR,
+        jarPath: REAL_JAR,
         javaPath: path.join(mcp.wire.dir, 'no-java', 'java'),
         servers: [],
       },

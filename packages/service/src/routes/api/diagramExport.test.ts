@@ -33,8 +33,6 @@ vi.mock('../../services/diagramCache.js', () => {
   const cache: Record<string, Buffer> = {};
   return {
     diagramKey: (engine: string, source: string) => `${engine}:${source}`,
-    policyKey: (key: string, _engine: string, policy: string) =>
-      `${key}:${policy}`,
     getCachedDiagramBuffer: (key: string, format: string) =>
       cache[`${key}:${format}`] ?? null,
     cacheDiagramBuffer: (key: string, buffer: Buffer, format: string) => {

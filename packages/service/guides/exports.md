@@ -222,13 +222,13 @@ Without `format` the export is SVG. A format this host can't produce (`pdf` or `
 
 Only the **local jar** method resolves local `!include` directives. If your diagrams reference shared PlantUML libraries (e.g., AWS icons, company style files), you must configure `jarPath`. The jar runs with `cwd` set to the diagram's parent directory, so relative includes resolve naturally. The same holds for PlantUML embedded in a Markdown document: relative includes, images and themes resolve against the document's folder. A cached render does not notice edits to the files it includes; see [How it works](#how-it-works).
 
-### PlantUML includes and scopes
+### PlantUML includes and MCP keys
 
-Unscoped insiders and unscoped machine keys render PlantUML as before: the jar may read any file the server can. A render a **scoped** caller triggers (a scoped insider or machine key, an MCP key, or a share link signed by a scoped insider) runs with PlantUML's `INTERNET` profile and no local file: URL includes (such as libraries on GitHub) and the bundled standard library (`!include <C4/…>`, `<aws/…>`) work, while every local include fails, relative ones included, and the diagram shows PlantUML's error. That covers `.puml` files in the viewer, embedded diagrams, PlantUML export, and the diagrams of a PDF or DOCX export: the export page renders with the server's own key, carrying the requester's policy as a short-lived token. Embedded diagrams fetched without a credential (a share-link viewer's browser) render the same way. A render for one policy is never served to the other.
+A render an **MCP key** triggers (the file view of a `.puml` file or of Markdown with its diagrams, and embedded diagrams fetched with the key) runs with PlantUML's `INTERNET` profile and no local file: URL includes (such as libraries on GitHub) and the bundled standard library (`!include <C4/…>`, `<aws/…>`) work, while every local include fails, relative ones included, and the diagram shows PlantUML's error. So no MCP client, a prompt-injected model included, can read the server's config or any other file through a diagram. A render made for an MCP key is never served to anyone else, nor the other way round. `renderDiagram` (`POST /api/render-diagram`, for MCP clients) renders diagram source or a file the caller may read, always on the local jar, never a server, and always under these rules, whoever calls it.
 
-PlantUML's own folder allow-list (`plantuml.allowlist.path`) is not used for scoped callers: the jar compares include paths as written, so `..` (even one computed in a preprocessor variable) or a sibling folder whose name starts with a listed one gets past it.
+Every other render (browser sessions, insider and machine keys, scoped or not, and share links) runs as before: the jar may read any file the server can, so a scoped insider's diagram can include a file outside their scopes. This is a known limitation, tracked as GHSA-hchf.
 
-`renderDiagram` (`POST /api/render-diagram`, for MCP clients) renders diagram source or a file the caller may read, always on the local jar, never a server, and always under these rules, for unscoped callers too.
+PlantUML's own folder allow-list (`plantuml.allowlist.path`) can't narrow this: the jar compares include paths as written, so `..` (even one computed in a preprocessor variable) or a sibling folder whose name starts with a listed one gets past it.
 
 `INTERNET` lets a diagram fetch any URL on ports 80 and 443, including a cloud instance's metadata service: on EC2, require IMDSv2 (token-based metadata), which a PlantUML include can't satisfy.
 
@@ -257,7 +257,7 @@ Bob --> Alice: Hi!
 Diagram blocks are detected during markdown parsing, replaced with placeholders, and rendered server-side after HTML generation:
 
 - **Mermaid** — rendered via Mermaid CLI (`mmdc`) to SVG
-- **PlantUML** — rendered via the same fallback pipeline as `.puml` files (jar → servers → community), with the jar running in the document's folder so relative paths (`!include`, `!import`, `%load_json`, `<img:…>`, `!theme … from`, sprites) resolve there, for the callers allowed local includes (see [PlantUML includes and scopes](#plantuml-includes-and-scopes))
+- **PlantUML** — rendered via the same fallback pipeline as `.puml` files (jar → servers → community), with the jar running in the document's folder so relative paths (`!include`, `!import`, `%load_json`, `<img:…>`, `!theme … from`, sprites) resolve there, except for MCP keys (see [PlantUML includes and MCP keys](#plantuml-includes-and-mcp-keys))
 
 Each rendered diagram is cached by its source, plus the document's folder for PlantUML, so the same source in two folders never shares a render. Files a diagram reads are not part of the cache key: editing an included file does not refresh a diagram already rendered (it is also served to browsers as unchanging). Edit the diagram's own source, or clear the diagram cache, to see the change. The server keeps each diagram's source with the diagram cache for 30 days after the document was last rendered, so a page left open keeps loading its diagrams across a server restart.
 

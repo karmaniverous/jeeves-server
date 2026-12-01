@@ -94,7 +94,6 @@ async function seedDataPdf(): Promise<void> {
     key: documentExportKey(fsPath, doc, 'pdf', {
       roots: getRoots(getConfig().roots),
       style: resolvePrintStyle(doc.directives, fsPath),
-      policy: 'unrestricted',
     }),
     format: 'pdf',
     buffer: CACHED_EXPORT,

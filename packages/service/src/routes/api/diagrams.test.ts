@@ -43,28 +43,33 @@ describe('diagram', () => {
     await expect(get('mermaid', `${HASH}.svg`)).resolves.toMatchObject({
       body: '<svg xmlns="http://www.w3.org/2000/svg"/>',
     });
-    // A caller with no credential (a share-link viewer): narrowest policy.
+    // A caller with no credential (a share-link viewer), as before 3.17.
     expect(renderDiagramToSvg).toHaveBeenCalledWith(
       'mermaid',
       { source: SOURCE },
-      'restricted',
+      'unrestricted',
     );
   });
 
-  it("renders under an unscoped insider's policy, and keeps PlantUML out of shared caches", async () => {
+  it("renders under an MCP key's restricted policy, and keeps PlantUML out of shared caches", async () => {
     const PUML = '@startuml\nA -> B\n@enduml';
     const hash = diagramKey('plantuml', PUML);
     sources.set(hash, { source: PUML });
     const res = await get('plantuml', hash, {
-      accessMode: 'insider',
-      scopes: [],
+      access: {
+        entry: 'diagram',
+        class: 'public',
+        identity: { kind: 'mcpKey', name: 'n', seed: 's', scopes: [] },
+      },
     });
     expect(renderDiagramToSvg).toHaveBeenCalledWith(
       'plantuml',
       { source: PUML },
-      'unrestricted',
+      'restricted',
     );
-    expect(res.headers?.['cache-control']).toBe('private, no-store');
+    expect(res.headers?.['cache-control']).toBe(
+      'private, max-age=86400, immutable',
+    );
     // Mermaid renders the same for everyone: still cached publicly.
     const mermaid = await get('mermaid', HASH);
     expect(mermaid.headers?.['cache-control']).toBe(

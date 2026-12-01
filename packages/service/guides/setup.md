@@ -443,7 +443,7 @@ To override the default URL, configure it in `{configRoot}/jeeves-core/config.js
 
 Mermaid is bundled as a direct dependency — no configuration needed. PlantUML uses a fallback pipeline:
 
-1. **Local Java jar** (downloaded automatically via `postinstall`) — fastest, supports `!include` (local includes only for unscoped callers: see [Exports → PlantUML includes and scopes](exports.md#plantuml-includes-and-scopes))
+1. **Local Java jar** (downloaded automatically via `postinstall`) — fastest, supports `!include` (local includes for every caller but MCP keys: see [Exports → PlantUML includes and MCP keys](exports.md#plantuml-includes-and-mcp-keys))
 2. **Configured PlantUML servers** — private instances, tried in order
 3. **Public community server** (`plantuml.com`) — always appended as last resort
 

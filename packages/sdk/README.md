@@ -56,7 +56,7 @@ The methods and their inputs are listed in the server's [API Reference](../servi
 
 Every method also takes per-call options as its second argument: `{ timeoutMs }`.
 
-**Binary entries** (`raw`, `export`, `exportMermaid`, `exportPlantUml`, `diagram`) resolve to a `Uint8Array`. Response headers are not exposed: name a downloaded file from the request (`<base name>.<format>`). For large exports in a browser, prefer a download link built with `toExportUrl`.
+**Binary entries** (`raw`, `export`, `exportMermaid`, `exportPlantUml`, `diagram`, `renderDiagram`) resolve to a `Uint8Array`. Response headers are not exposed: name a downloaded file from the request (`<base name>.<format>`). For large exports in a browser, prefer a download link built with `toExportUrl`.
 
 ## Credentials
 

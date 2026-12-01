@@ -34,7 +34,11 @@ vi.mock('../util/platform.js', async (importOriginal) => ({
   urlPathToFs: () => state.mmdPath,
 }));
 
-const { renderMermaidToBuffer } = await import('./mermaid.js');
+const {
+  renderMermaidFromSource,
+  renderMermaidSourceToBuffer,
+  renderMermaidToBuffer,
+} = await import('./mermaid.js');
 const { diagramExportHandlers } =
   await import('../routes/api/diagramExport.js');
 
@@ -64,6 +68,29 @@ afterEach(() => {
 
 /** Output path mermaid-cli was asked to write. */
 const outputPath = () => (runMock.mock.calls[0] as [string, string])[1];
+
+describe('rendering Mermaid source (renderDiagram, embedded diagrams)', () => {
+  it('renders source from a file in a temp dir that is then removed', async () => {
+    let written: string | undefined;
+    runMock.mockImplementation((input: string, out: string) => {
+      written = fs.readFileSync(input, 'utf8');
+      fs.writeFileSync(out, `rendered-${path.extname(out)}`);
+      return Promise.resolve();
+    });
+    const png = await renderMermaidSourceToBuffer('graph LR; P-->Q', 'png');
+    expect(png?.toString()).toBe('rendered-.png');
+    expect(written).toBe('graph LR; P-->Q');
+    expect(fs.existsSync(path.dirname(outputPath()))).toBe(false);
+    expect(await renderMermaidFromSource('graph LR; P-->Q')).toBe(
+      'rendered-.svg',
+    );
+  });
+
+  it('answers null when the render fails', async () => {
+    runMock.mockRejectedValue(new Error('bad diagram'));
+    expect(await renderMermaidFromSource('graph <bad>')).toBeNull();
+  });
+});
 
 describe('renderMermaidToBuffer (#281)', () => {
   it.each(['svg', 'png', 'pdf'] as const)(

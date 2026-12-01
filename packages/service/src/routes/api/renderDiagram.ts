@@ -102,9 +102,10 @@ export const renderDiagramHandlers: HandlersFor<'renderDiagram'> = {
   renderDiagram: async ({ body }, request) => {
     const config = getConfig();
     const { timeoutMs, maxSourceBytes } = config.diagrams.render;
+    // The body schema admits exactly one of path and source.
     const source =
       body.path === undefined
-        ? (body.source ?? '')
+        ? String(body.source)
         : scopedSource(request, body.path);
     const sourceBytes = Buffer.byteLength(source, 'utf8');
     if (sourceBytes > maxSourceBytes)

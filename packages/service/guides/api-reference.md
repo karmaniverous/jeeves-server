@@ -297,7 +297,6 @@ Get a file with type-specific handling: Markdown, CSV and diagrams rendered to H
 | `*` | path | `string` | Browse path (e.g. "<drive>/path/to/file.md") |
 | `raw` | query | `string` (optional) | 1: return the source without rendering it. |
 | `render_diagrams` | query | `string` (optional) | 1: render embedded diagrams into the HTML. |
-| `renderPolicy` | query | `string` (optional) | Internal: the PlantUML render-policy token of a PDF or DOCX export page, honoured only from the server's own key. |
 
 Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see [Share credentials](#share-credentials).
 
