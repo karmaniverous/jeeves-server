@@ -28,6 +28,7 @@ import { sanitizeHtml, sanitizeSvg } from '../../services/sanitize.js';
 import { filterBreadcrumbsForOutsider } from '../../util/breadcrumbs.js';
 import { looksLikeText, PLANTUML_EXTS } from '../../util/fileDetection.js';
 import { breadcrumbParts, getRoots } from '../../util/platform.js';
+import { readableLinks, requireReturnable } from './fileContentReading.js';
 import { renderMarkdownContent } from './fileRender.js';
 import { renderPolicyOf } from './requestRenderPolicy.js';
 import { fsPathOf, NOT_FOUND_MESSAGE, requirePath } from './routePath.js';
@@ -47,6 +48,7 @@ export const fileContentHandlers: HandlersFor<'fileContent'> = {
     const stats = fs.statSync(resolved);
     if (stats.isDirectory())
       throw new NotAFile('Use /api/path/ for directories');
+    requireReturnable(resolved, stats.size, query);
 
     const ext = path.extname(resolved).toLowerCase();
     const isInsider = request.accessMode === 'insider';
@@ -67,6 +69,11 @@ export const fileContentHandlers: HandlersFor<'fileContent'> = {
 
     // Native Markdown, raw: no rendering (rendered below with the loader).
     const native = isNativeMarkdown(resolved);
+    // Where its links lead, when asked (Decision 75; never in `content`).
+    const linksOf = (content: string) =>
+      native && query.links === '1'
+        ? { links: readableLinks(content, reqPath, request) }
+        : {};
     if (native && rawOnly) {
       const content = fs.readFileSync(resolved, 'utf8');
       const { data } = parseFrontMatter(content).frontMatter;
@@ -75,6 +82,7 @@ export const fileContentHandlers: HandlersFor<'fileContent'> = {
         content,
         ...base,
         title: documentTitle(data, fileName),
+        ...linksOf(content),
       });
     }
 
@@ -143,6 +151,7 @@ export const fileContentHandlers: HandlersFor<'fileContent'> = {
           // Watcher documents only (undefined fields are not sent).
           renderAs: doc.renderAs,
           matchedRules: doc.matchedRules,
+          ...linksOf(content),
         });
       }
       return ok({ type: 'text' as const, content, ...base });

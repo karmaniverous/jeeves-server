@@ -76,6 +76,8 @@ function linkText(
     pushText(content.slice(last, match.index));
     const open = makeToken('link_open', 'a', 1);
     open.attrSet('href', href);
+    // The path as written, for readers that list links (Decision 75).
+    open.meta = { written: match[0] };
     out.push(open);
     pushText(match[0]);
     out.push(makeToken('link_close', 'a', -1));
