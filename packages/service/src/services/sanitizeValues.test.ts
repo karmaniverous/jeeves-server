@@ -54,6 +54,42 @@ describe('style elements', () => {
       '<style>p{background:image-set("https://x/a.png" 1x)}</style>',
     ],
     ['CSS escapes', '<style>p{b\\61 ckground:u\\72 l(https://x)}</style>'],
+    [
+      'a quoted URL holding a parenthesis',
+      '<style>a[href*="k=a"]{background:url("https://evil.example/a)")}</style>',
+    ],
+    [
+      'a quoted URL holding the other quote',
+      `<style>p{background:url("https://evil.example/it's")}</style>`,
+    ],
+    [
+      'a string left open to the end',
+      "<style>p{background:url('https://evil.example/a</style>",
+    ],
+    [
+      'a URL hidden from a naive scan by a quote in a comment',
+      `<style>/* ' */ p{background:url(https://evil.example/a)}</style>`,
+    ],
+    [
+      'a URL between comment markers inside strings',
+      '<style>p{content:"/*"} p{background:url(https://evil.example/a)} p{content:"*/"}</style>',
+    ],
+    [
+      'a string a line break ends',
+      '<style>p{content:"a\n}p{background:url(https://evil.example/a)}</style>',
+    ],
+    [
+      'an unquoted URL left open to the end',
+      '<style>p{background:url(https://evil.example/a</style>',
+    ],
+    [
+      'a scheme without slashes',
+      '<style>p{background:url(http:evil.example/a)}</style>',
+    ],
+    [
+      'an absolute URL in any string',
+      '<style>p{background:src("https://evil.example/a")}</style>',
+    ],
   ])('drop one with %s', (_name, html) => {
     expect(sanitizeHtml(`${html}<p>x</p>`)).toBe('<p>x</p>');
   });
@@ -65,7 +101,20 @@ describe('style elements', () => {
       '<svg><style>.a{filter:url(#f)} @font-face{src:url("data:font/woff2;base64,AA")}</style></svg>',
     ],
     ['relative URLs', "<style>p{background:url('img/a.png')}</style>"],
+    [
+      'comments and quotes in strings',
+      `<style>/* it's */ p::before{content:"a) 'b'"}</style>`,
+    ],
   ])('keep one with %s', (_name, html) => {
     expect(sanitizeHtml(html)).toBe(html);
   });
+});
+
+describe('attribute names that are Object members', () => {
+  it.each(['constructor', '__proto__', 'tostring', 'hasownproperty'])(
+    'drop %s without failing',
+    (name) => {
+      expect(sanitizeHtml(`<p ${name}="x">a</p>`)).toBe('<p>a</p>');
+    },
+  );
 });

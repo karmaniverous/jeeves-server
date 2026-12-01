@@ -23,20 +23,21 @@ const NUMBER = /^\d+$/;
  * the renderer writes: the client puts some of them into markup, so any
  * other value is removed, as is any other `data-` attribute.
  */
-export const KEPT_DATA_VALUES: Readonly<Record<string, RegExp>> = {
-  'data-source-start': NUMBER,
-  'data-source-end': NUMBER,
-  'data-checkbox-index': NUMBER,
-  'data-diagram-hash': /^[a-f0-9]{64}$/,
-  'data-diagram-type': ENGINE,
-  'data-render-state': /^(?:ready|auth-required|error)$/,
-  'data-cm': /^[\w-]+$/,
-  'data-type': ENGINE,
-};
+export const KEPT_DATA_VALUES: ReadonlyMap<string, RegExp> = new Map([
+  ['data-source-start', NUMBER],
+  ['data-source-end', NUMBER],
+  ['data-checkbox-index', NUMBER],
+  ['data-diagram-hash', /^[a-f0-9]{64}$/],
+  ['data-diagram-type', ENGINE],
+  ['data-render-state', /^(?:ready|auth-required|error)$/],
+  ['data-cm', /^[\w-]+$/],
+  ['data-type', ENGINE],
+]);
 
 /** The kept `data-` attributes. */
-export const KEPT_DATA_ATTRIBUTES: readonly string[] =
-  Object.keys(KEPT_DATA_VALUES);
+export const KEPT_DATA_ATTRIBUTES: readonly string[] = [
+  ...KEPT_DATA_VALUES.keys(),
+];
 
 /**
  * HTML elements: what Markdown renders, tables, `details`, images, links

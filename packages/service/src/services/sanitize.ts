@@ -89,7 +89,8 @@ function createSanitizer(): Sanitizer {
   purify.addHook('uponSanitizeAttribute', (node, data) => {
     // Values the renderer could not have written are dropped: the client
     // puts some of them into markup.
-    const pattern = KEPT_DATA_VALUES[data.attrName] as RegExp | undefined;
+    // A Map: an attribute named `constructor` finds nothing.
+    const pattern = KEPT_DATA_VALUES.get(data.attrName);
     if (pattern && !pattern.test(data.attrValue)) data.keepAttr = false;
     else checkUrl(node, data);
   });
