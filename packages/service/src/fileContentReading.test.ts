@@ -14,7 +14,12 @@ import {
   WIRE_SEEDS,
   WIRE_SESSION_SECRET,
 } from './test/wire/wireFixture.js';
-import { MCP_KEYS, type McpWire, startMcpWire } from './testing/mcpWire.js';
+import {
+  dropPublicOrigin,
+  MCP_KEYS,
+  type McpWire,
+  startMcpWire,
+} from './testing/mcpWire.js';
 
 let mcp: McpWire;
 let root: string;
@@ -84,6 +89,13 @@ describe('binary=refuse', () => {
     const { status, body } = await read(rel, 'raw=1&binary=refuse');
     expect([status, body.code]).toEqual([415, 'SERVER_UNSUPPORTED_MEDIA']);
     expect(body.message).toContain(tool);
+  });
+
+  it('takes a file of a text type as text, whatever its bytes', async () => {
+    put('nul.md', '# A\u0000B\n');
+    expect((await read('nul.md', 'raw=1&binary=refuse')).body.type).toBe(
+      'markdown',
+    );
   });
 
   it('returns text as before, and binaries as before without it', async () => {
@@ -175,6 +187,15 @@ describe('links=1', () => {
     expect(body.links?.map((l) => l.path)).toEqual([
       `${root}/public/deeper/leaf.md`,
     ]);
+  });
+
+  it('leaves out page URLs when no public origin is known', async () => {
+    dropPublicOrigin();
+    const { body } = await read('doc.md', 'raw=1&links=1');
+    expect(body.links?.[0]).toEqual({
+      href: 'sub%20dir/inner.md',
+      path: `${root}/sub dir/inner.md`,
+    });
   });
 
   it('lists nothing for a share credential', async () => {

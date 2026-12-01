@@ -14,13 +14,17 @@ import {
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { createSessionCookie } from './auth/session.js';
-import { getConfig, initConfig } from './config/index.js';
 import {
   WIRE_EMAILS,
   WIRE_SEEDS,
   WIRE_SESSION_SECRET,
 } from './test/wire/wireFixture.js';
-import { MCP_KEYS, type McpWire, startMcpWire } from './testing/mcpWire.js';
+import {
+  dropPublicOrigin,
+  MCP_KEYS,
+  type McpWire,
+  startMcpWire,
+} from './testing/mcpWire.js';
 
 let mcp: McpWire;
 let root: string;
@@ -228,20 +232,7 @@ describe('downloadLink', () => {
   });
 
   it('answers 501 when no public origin is known', async () => {
-    const configPath = getConfig().configPath;
-    const config = JSON.parse(fs.readFileSync(configPath, 'utf8')) as Record<
-      string,
-      unknown
-    >;
-    // Key sign-in only: the sign-in modes need a public origin.
-    delete config['publicUrl'];
-    delete config['oauth'];
-    config['auth'] = {
-      modes: ['keys'],
-      sessionSecret: WIRE_SESSION_SECRET,
-    };
-    fs.writeFileSync(configPath, JSON.stringify(config));
-    initConfig(configPath);
+    dropPublicOrigin();
     const r = await get(`/api/download-link${root}/report.pdf`, ADMIN_MCP);
     expect([r.status, r.code]).toEqual([501, 'SERVER_NOT_CONFIGURED']);
   });

@@ -69,10 +69,11 @@ export const fileContentHandlers: HandlersFor<'fileContent'> = {
 
     // Native Markdown, raw: no rendering (rendered below with the loader).
     const native = isNativeMarkdown(resolved);
-    // Where its links lead, when asked (Decision 75; never in `content`).
-    const linksOf = (content: string) =>
-      native && query.links === '1'
-        ? { links: readableLinks(content, reqPath, request) }
+    // Where the links of the Markdown the web view shows lead, when asked
+    // (Decision 75; `content` is never changed).
+    const linksOf = (markdown: string) =>
+      query.links === '1'
+        ? { links: readableLinks(markdown, reqPath, request) }
         : {};
     if (native && rawOnly) {
       const content = fs.readFileSync(resolved, 'utf8');
@@ -151,7 +152,7 @@ export const fileContentHandlers: HandlersFor<'fileContent'> = {
           // Watcher documents only (undefined fields are not sent).
           renderAs: doc.renderAs,
           matchedRules: doc.matchedRules,
-          ...linksOf(content),
+          ...linksOf(doc.source),
         });
       }
       return ok({ type: 'text' as const, content, ...base });

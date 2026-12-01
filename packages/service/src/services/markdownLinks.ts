@@ -116,5 +116,5 @@ export function linkTarget(
   }
   target = target.replace(/\/+$/, '');
   if (target.split('/').includes('..')) return null;
-  return target.length > 1 ? target : null;
+  return target === '' ? null : target;
 }

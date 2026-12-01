@@ -48,7 +48,7 @@ type ReadingQuery = z.infer<typeof fileContentReadingQuerySchema>;
 /**
  * Refuse a file `fileContent` was asked not to return: one that isn't text
  * under `binary: 'refuse'`, or a text file over `maxBytes`. Without either
- * field nothing is read and nothing is refused (Decisions 49, 63).
+ * field nothing is refused (Decisions 49, 63).
  *
  * @param resolved - The file.
  * @param size - Its size in bytes.
@@ -60,7 +60,6 @@ export function requireReturnable(
   size: number,
   { binary, maxBytes }: Pick<ReadingQuery, 'binary' | 'maxBytes'>,
 ): void {
-  if (binary !== 'refuse' && maxBytes === undefined) return;
   const name = path.basename(resolved);
   const head = TEXT_EXTS.includes(path.extname(resolved).toLowerCase())
     ? null
