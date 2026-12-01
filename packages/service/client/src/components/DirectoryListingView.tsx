@@ -115,9 +115,11 @@ function FolderListing({
         onChange={onFilters}
       />
       <p role="status" className="text-muted-foreground text-sm mb-4">
-        {hasMore
-          ? `Showing ${String(entries.length)} of ${String(total)} items`
-          : `${String(total)} items`}
+        {error && entries.length === 0
+          ? 'The list could not be loaded'
+          : hasMore
+            ? `Showing ${String(entries.length)} of ${String(total)} items`
+            : `${String(total)} items`}
       </p>
       <DirectoryTable
         entries={entries}
@@ -131,7 +133,9 @@ function FolderListing({
       />
       <div ref={sentinelRef} aria-hidden className="h-px" />
       {error && (
-        <div className="text-destructive text-sm mt-3">Error: {error}</div>
+        <div role="alert" className="text-destructive text-sm mt-3">
+          Error: {error}
+        </div>
       )}
       {error && !hasMore && (
         <div className="flex justify-center mt-3">

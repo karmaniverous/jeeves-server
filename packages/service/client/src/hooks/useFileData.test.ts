@@ -1,7 +1,7 @@
 import { ServerError } from '@karmaniverous/jeeves-server-sdk';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { renderHook } from '@/test/reactHarness';
+import { renderHook, settle } from '@/test/reactHarness';
 
 const server = vi.hoisted(() => ({
   drives: vi.fn(),
@@ -48,6 +48,31 @@ describe('useFileData', () => {
     expect(server.browse).toHaveBeenCalledTimes(2);
     expect(hook.result.current?.viewTab).toBe('raw');
     expect(hook.result.current?.directory).toEqual({ entries: [] });
+    await hook.unmount();
+  });
+
+  it("drops a folder's answer that arrives after the next folder's", async () => {
+    const answers: ((listing: { entries: never[]; path: string }) => void)[] =
+      [];
+    server.browse.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answers.push(resolve);
+        }),
+    );
+    const hook = await renderHook(useProbe, { path: 'j/b', query: '' });
+    await hook.rerender({ path: 'j/c', query: '' });
+    await settle(() => {
+      answers[1]?.({ entries: [], path: 'j/c' });
+    });
+    await settle(() => {
+      answers[0]?.({ entries: [], path: 'j/b' });
+    });
+    expect(hook.result.current?.directoryPath).toBe('j/c');
+    expect(hook.result.current?.directory).toEqual({
+      entries: [],
+      path: 'j/c',
+    });
     await hook.unmount();
   });
 

@@ -95,6 +95,12 @@ describe('sorting and filtering the folder listing', () => {
     });
     expect(page.rows()).toHaveLength(0);
     expect(page.button('Load more')).toBeUndefined();
+    expect(page.scroller.querySelector('[role="status"]')?.textContent).toBe(
+      'The list could not be loaded',
+    );
+    expect(page.scroller.querySelector('[role="alert"]')?.textContent).toBe(
+      'Error: offline',
+    );
     await page.click(page.button('Retry'));
     await vi.waitFor(() => {
       expect(page.firstRow()).toContain('f249.md');

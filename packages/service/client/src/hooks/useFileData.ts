@@ -1,7 +1,7 @@
 /**
  * Data fetching for file browser — drives, directories, and file content.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { DirectoryListing, DriveEntry, FileContent } from '@/lib/apiTypes';
 import { LISTING_BATCH, listingParamsOf } from '@/lib/listingParams';
@@ -46,8 +46,12 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
 
   const file = fileRendered ?? fileRaw;
 
+  /** The path asked for last: an older load's late answer is dropped. */
+  const latestPath = useRef<string | null>(null);
+
   const loadData = useCallback(
     async (path: string, params: URLSearchParams) => {
+      latestPath.current = path;
       setLoading(true);
       setError(null);
       setRenderError(null);
@@ -76,6 +80,7 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
             ...listingParamsOf(params),
             limit: LISTING_BATCH,
           });
+          if (latestPath.current !== path) return;
           if ('entries' in data) {
             setDirectory(data);
             setDirectoryPath(path);
