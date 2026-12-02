@@ -1,0 +1,24 @@
+## Tools
+
+| Tool | Purpose |
+| --- | --- |
+| `server_status` | Version, uptime and health of the server |
+| `server_auth_status` | Who the server thinks you are (the insider behind your MCP key) |
+| `server_guide` | This guide |
+| `server_drives` | The roots you can browse |
+| `server_browse` | A folder's listing (sort, filter, `limit` and `cursor` for batches) or a file's metadata |
+| `server_link_info` | Page, raw and download URLs and export formats of a path |
+| `server_resolve_path` | Absolute filesystem path → browse path and page URL |
+| `server_file_content` | A file's source text (never rendered), its `links` when it is Markdown |
+| `server_file_image` | An image (PNG, JPEG, GIF, WebP) as an image you can see |
+| `server_download_link` | An expiring download link for one file of any type |
+| `server_render_diagram` | Render Mermaid or PlantUML from a file or from source, as PNG (default) or SVG |
+| `server_search` | Semantic search over the indexed files you may read |
+| `server_search_facets` | The facets search can filter on |
+| `server_file_write` | Replace the whole text of an existing file, over the version you read (`expectedSha256`) |
+| `server_file_create` | Create a new file, empty, with text (`content`) or with small base64 bytes (`contentBase64`, up to 1 MiB) |
+| `server_directory_create` | Create a new folder |
+| `server_path_copy` | Copy a file or folder into a folder |
+| `server_path_move` | Move a file or folder into a folder (needs `userConfirmed`) |
+| `server_path_rename` | Rename a file or folder (needs `userConfirmed`) |
+| `server_path_delete` | Delete a file or folder (needs `userConfirmed`) |

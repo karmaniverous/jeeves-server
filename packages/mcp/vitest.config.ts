@@ -2,7 +2,10 @@ import { fileURLToPath } from 'node:url';
 
 import { defineConfig } from 'vitest/config';
 
+import { markdownPlugin } from './markdownPlugin.js';
+
 export default defineConfig({
+  plugins: [markdownPlugin()],
   resolve: {
     // Test against workspace source, never build output (dist/).
     alias: {

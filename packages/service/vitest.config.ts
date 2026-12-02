@@ -2,7 +2,11 @@ import { fileURLToPath } from 'node:url';
 
 import { defineConfig } from 'vitest/config';
 
+import { markdownPlugin } from '../mcp/markdownPlugin.js';
+
 export default defineConfig({
+  // The mcp package, resolved to its source, imports its Markdown content.
+  plugins: [markdownPlugin()],
   resolve: {
     // Test against workspace source, never build output (dist/).
     // More specific keys first: an alias also matches its sub-paths.

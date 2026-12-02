@@ -28,5 +28,11 @@
     "server.js",
     "jeeves.config.template.ts"
   ],
-  "include": ["src/**/*", "scripts/**/*.ts", "*.config.ts", "rollup.config.ts"]
+  "include": [
+    "src/**/*",
+    "scripts/**/*.ts",
+    "*.config.ts",
+    "rollup.config.ts",
+    "../mcp/src/md.d.ts"
+  ]
 }

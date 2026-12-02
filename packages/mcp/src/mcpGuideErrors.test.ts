@@ -8,7 +8,9 @@ import {
 } from '@karmaniverous/jeeves-server-core/catalog';
 import { expect, it } from 'vitest';
 
-import { MCP_ERRORS_SECTION } from './mcpGuideSections.js';
+import { MCP_GUIDE_SECTIONS } from './mcpGuide.js';
+
+const MCP_ERRORS_SECTION = MCP_GUIDE_SECTIONS.errors;
 
 /** The codes no MCP tool answers, and why. */
 const NOT_FOR_AN_MCP_KEY: Readonly<Record<string, string>> = {

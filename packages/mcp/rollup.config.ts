@@ -1,5 +1,5 @@
 /**
- * Rollup configuration for the jeeves-server-mcp package: one entry point (`src/index.ts`), ESM output with declarations; dependencies (and their sub-paths) stay external.
+ * Rollup configuration for the jeeves-server-mcp package: one entry point (`src/index.ts`), ESM output with declarations, the `content/` Markdown inlined; dependencies (and their sub-paths) stay external.
  *
  * @packageDocumentation
  */
@@ -8,6 +8,8 @@ import { readFileSync } from 'node:fs';
 
 import typescriptPlugin from '@rollup/plugin-typescript';
 import type { RollupOptions } from 'rollup';
+
+import { markdownPlugin } from './markdownPlugin.js';
 
 const pkg = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
@@ -24,6 +26,7 @@ const config: RollupOptions = {
     format: 'esm',
   },
   plugins: [
+    markdownPlugin(),
     typescriptPlugin({
       // Sources only, typed against the built core: tests are type-checked
       // by tsconfig.json.

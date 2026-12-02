@@ -8,6 +8,11 @@
       ]
     }
   },
-  "include": ["src/**/*", "rollup.config.ts", "vitest.config.ts"],
+  "include": [
+    "src/**/*",
+    "markdownPlugin.ts",
+    "rollup.config.ts",
+    "vitest.config.ts"
+  ],
   "exclude": ["dist", "node_modules"]
 }
