@@ -1,5 +1,5 @@
 /**
- * Core is client-neutral: no source module names a client's tools (`server_*`) or carries a client's skill text, so a new client (another plugin, another agent host) never needs a core change unless it adds generic functionality. Text written for one client lives in that client's package, or in the service for its MCP endpoint.
+ * Core is client-neutral: no source module names a client's tools (`server_*`) or carries a client's skill text, so a new client (another plugin, another agent host) never needs a core change unless it adds generic functionality. Text written for one client lives in that client's package; what the MCP endpoint gives MCP clients lives in `@karmaniverous/jeeves-server-mcp`.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';

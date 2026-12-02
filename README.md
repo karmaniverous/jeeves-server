@@ -164,9 +164,9 @@ Each package is released separately with release-it (`npm run release` in its di
 
 1. **Core** (`packages/core`) first, whenever it has changed.
 2. **MCP** (`packages/mcp`) and **SDK** (`packages/sdk`), after core is published. If core's version changed, raise its `@karmaniverous/jeeves-server-core` range to the new version (e.g. `^0.4.0`) in the release commit.
-3. **Server** (`packages/service`) and **plugin** (`packages/openclaw`) together, after core and the SDK are published. Raise their `@karmaniverous/jeeves-server-core`, `@karmaniverous/jeeves-server-mcp` (the server) and `@karmaniverous/jeeves-server-sdk` ranges to the versions just released in the release commit.
+3. **Server** (`packages/service`) and **plugin** (`packages/openclaw`) together, after core, the MCP package and the SDK are published. Raise their `@karmaniverous/jeeves-server-core`, `@karmaniverous/jeeves-server-mcp` (the server) and `@karmaniverous/jeeves-server-sdk` ranges to the versions just released in the release commit.
 
-The SDK, server and plugin bundles import core (and the server and plugin the SDK) at runtime, so a range that excludes the new version would install an older one without the exports they need. `before:init` hooks (`scripts/check-core-range.mjs`) stop a release when its declared core range, or its SDK or MCP range (`--sibling ../sdk/package.json`, `--sibling ../mcp/package.json`), doesn't admit the version in the workspace.
+The SDK, server and plugin bundles import core (the server and plugin also the SDK, and the server the MCP package) at runtime, so a range that excludes the new version would install an older one without the exports they need. `before:init` hooks (`scripts/check-core-range.mjs`) stop a release when its declared core range, or its SDK or MCP range (`--sibling ../sdk/package.json`, `--sibling ../mcp/package.json`), doesn't admit the version in the workspace.
 
 ## License
 
