@@ -33,6 +33,13 @@ const rows = [...MCP_ERRORS_SECTION.matchAll(/^\| (.+?) \| (\d{3}) \|/gm)].map(
 );
 const listed = rows.flatMap((r) => r.codes);
 
+it('reads every row of the table', () => {
+  const lines = MCP_ERRORS_SECTION.split('\n').filter((l) =>
+    l.startsWith('| `'),
+  );
+  expect(rows).toHaveLength(lines.length);
+});
+
 it('gives each code the status the server sends it with', () => {
   for (const { codes, status } of rows)
     for (const code of codes)

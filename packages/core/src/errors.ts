@@ -32,7 +32,8 @@
  *   path.
  * - `SERVER_EXPORT_FAILED` (502): the document did not render.
  * - `SERVER_ARCHIVE_TOO_LARGE` (413): the directory exceeds `maxZipSizeMb`.
- * - `SERVER_CHROME_UNAVAILABLE` (503): no usable Chrome for the export.
+ * - `SERVER_CHROME_UNAVAILABLE` (503): no usable Chrome for the export or
+ *   a Mermaid `renderDiagram`.
  * - `SERVER_WATCHER_UNAVAILABLE` (502): jeeves-watcher failed or can't be
  *   reached.
  * - `SERVER_RUNNER_UNAVAILABLE` (503): jeeves-runner can't be reached.
@@ -48,7 +49,8 @@
  *   OAuth origin).
  * - `SERVER_NOT_CONFIGURED` (501): the feature the route serves is not
  *   configured on this server (OAuth; a download link with no known public
- *   origin; a PlantUML `renderDiagram` without Java).
+ *   origin; a PlantUML `renderDiagram` without a jar or Java; copying or
+ *   moving a tree that holds a file link where the system cannot create one).
  * - `SERVER_OAUTH_REFRESH_FAILED` (401): a stored OAuth credential expired
  *   and could not be refreshed; the account must be authorized again.
  * - `SERVER_CONFIRMATION_REQUIRED` (428): a destructive operation (delete,
