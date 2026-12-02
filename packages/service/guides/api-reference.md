@@ -655,7 +655,7 @@ Get an expiring download link for one file (not a folder), signed with your own 
 
 `GET /api/guide`
 
-The jeeves-server guide for MCP clients (Markdown): the tools, how to read, edit, create, organise and download files, paths, access and errors. Read it before your first file operation.
+The server's guide for agents (Markdown): how to find, read, edit, create, organise and download files, paths, access and errors. Read it before your first file operation.
 
 **Access:** `insider`: an identity (session or insider/machine key); every path the request addresses must be in its scopes; also an insider's MCP key (`Authorization: Bearer`).
 

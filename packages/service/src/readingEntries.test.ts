@@ -9,8 +9,8 @@ import {
   computeInsiderKey,
   computeOutsiderKeyWithExpiry,
   computePathKey,
-  SERVER_MCP_GUIDE,
 } from '@karmaniverous/jeeves-server-core';
+import { SERVER_MCP_GUIDE } from '@karmaniverous/jeeves-server-mcp';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { createSessionCookie } from './auth/session.js';

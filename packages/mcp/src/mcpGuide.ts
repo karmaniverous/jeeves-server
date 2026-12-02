@@ -1,43 +1,14 @@
 /**
- * The jeeves-server guide for MCP clients (Decision 72): the text of the `guide` entry, the `server_guide` tool and the skill resource, one source with the plugin's skill. Lists the MCP tool set (`MCP_TOOL_ENTRIES`, Decisions 34, 39, 41, 43, 47, 72, 73), how to read, edit, create, organise and download files, then the shared paths, access and error sections. Pure data.
+ * The jeeves-server guide for MCP clients (Decision 72): the text of the `guide` entry, the `server_guide` tool and the MCP skill resource. Lists the MCP tools, how to read, edit, create, organise and download files, then paths, access and errors as an MCP key sees them. Pure data.
  *
  * @packageDocumentation
  */
 
-import type { ServerEntryName } from '../catalog/serverCatalog.js';
 import {
-  ACCESS_SECTION,
-  ERRORS_SECTION,
-  PATHS_SECTION,
-} from './skillSections.js';
-
-/**
- * The catalog entries an MCP client gets as tools (next-mcp.md, Tool set),
- * in the guide's order. Tool names are `server_` plus the entry name in
- * snake case (`fileContent` is `server_file_content`).
- */
-export const MCP_TOOL_ENTRIES = [
-  'status',
-  'authStatus',
-  'guide',
-  'drives',
-  'browse',
-  'linkInfo',
-  'resolvePath',
-  'fileContent',
-  'fileImage',
-  'downloadLink',
-  'renderDiagram',
-  'search',
-  'searchFacets',
-  'fileWrite',
-  'fileCreate',
-  'directoryCreate',
-  'pathCopy',
-  'pathMove',
-  'pathRename',
-  'pathDelete',
-] as const satisfies readonly ServerEntryName[];
+  MCP_ACCESS_SECTION,
+  MCP_ERRORS_SECTION,
+  MCP_PATHS_SECTION,
+} from './mcpGuideSections.js';
 
 /** Title and introduction. */
 const MCP_GUIDE_HEAD = `# jeeves-server for MCP clients
@@ -91,7 +62,7 @@ export const SERVER_MCP_GUIDE = [
   MCP_GUIDE_HEAD,
   MCP_TOOLS_SECTION,
   MCP_FILES_SECTION,
-  PATHS_SECTION,
-  ACCESS_SECTION,
-  ERRORS_SECTION,
+  MCP_PATHS_SECTION,
+  MCP_ACCESS_SECTION,
+  MCP_ERRORS_SECTION,
 ].join('\n');

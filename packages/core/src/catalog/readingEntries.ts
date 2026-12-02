@@ -1,5 +1,5 @@
 /**
- * The reading entries an MCP client needs beside `fileContent` (Decisions 42, 47, 50, 72): `fileImage` (an image's bytes with its real type), `downloadLink` (an expiring single-file share link for any other file) and `guide` (the jeeves-server skill for MCP clients, as Markdown). Pure.
+ * The reading entries beside `fileContent` (Decisions 42, 47, 50, 72): `fileImage` (an image's bytes with its real type), `downloadLink` (an expiring single-file share link for any other file) and `guide` (the server's guide for agents, as Markdown; the service supplies its text). Pure.
  *
  * @packageDocumentation
  */

@@ -1,21 +1,14 @@
 /**
- * The jeeves-server rules and skill text in core (next-mcp.md, Instructions and skill; Decision 72): the plugin's skill keeps valid front matter, the MCP guide lists exactly the MCP tool set and shares its paths, access and error sections with the plugin's skill, and the instructions name only real tools and give the upload route as the catalog declares it.
+ * The texts jeeves-server's MCP endpoint gives MCP clients (next-mcp.md, Instructions and skill; Decision 72): the guide lists exactly the MCP tool set and names no other tool, its paths, access and errors are written for an MCP key (no admin routes, no plugin key), and the instructions name only real tools and give the upload route as the catalog declares it.
  */
 
-import { validateSkillFrontmatter } from '@karmaniverous/jeeves';
 import { toToolName } from '@karmaniverous/jeeves/catalog';
+import { SERVER_CATALOG } from '@karmaniverous/jeeves-server-core/catalog';
 import { describe, expect, it } from 'vitest';
 
-import { SERVER_CATALOG } from '../catalog/serverCatalog.js';
-import * as root from '../index.js';
-import { MCP_TOOL_ENTRIES, SERVER_MCP_GUIDE } from './mcpGuide.js';
+import { SERVER_MCP_GUIDE } from './mcpGuide.js';
 import { SERVER_MCP_INSTRUCTIONS } from './mcpInstructions.js';
-import { SERVER_PLUGIN_SKILL } from './pluginSkill.js';
-import {
-  ACCESS_SECTION,
-  ERRORS_SECTION,
-  PATHS_SECTION,
-} from './skillSections.js';
+import { MCP_TOOL_ENTRIES } from './mcpTools.js';
 
 /** The MCP tool names, from the catalog's tool naming. */
 const MCP_TOOL_NAMES = MCP_TOOL_ENTRIES.map((name) =>
@@ -30,19 +23,6 @@ const toolNamesIn = (text: string): string[] => [
 /** The tool names in the first column of a Markdown table. */
 const tableTools = (text: string): string[] =>
   [...text.matchAll(/^\| `(server_[a-z_]+)` \|/gm)].map((m) => m[1]);
-
-describe('the plugin skill', () => {
-  it('has name and description front matter', () => {
-    expect(validateSkillFrontmatter(SERVER_PLUGIN_SKILL)).toMatchObject({
-      name: 'jeeves-server',
-    });
-  });
-
-  it('carries the shared sections', () => {
-    for (const section of [PATHS_SECTION, ACCESS_SECTION, ERRORS_SECTION])
-      expect(SERVER_PLUGIN_SKILL).toContain(section);
-  });
-});
 
 describe('the MCP guide', () => {
   it('is twenty tools, each a catalog entry', () => {
@@ -60,11 +40,17 @@ describe('the MCP guide', () => {
     ).toEqual([]);
   });
 
-  it('carries the shared sections, not the plugin-only ones', () => {
-    for (const section of [PATHS_SECTION, ACCESS_SECTION, ERRORS_SECTION])
-      expect(SERVER_MCP_GUIDE).toContain(section);
-    expect(SERVER_MCP_GUIDE).not.toContain('## Event gateway');
-    expect(SERVER_MCP_GUIDE).not.toContain('## Setup');
+  it('has its own paths, access and errors, with nothing an MCP key cannot use', () => {
+    for (const heading of ['## Paths and links', '## Access', '## Errors'])
+      expect(SERVER_MCP_GUIDE).toContain(heading);
+    for (const other of [
+      '_plugin',
+      '/config/apply',
+      '/api/runner',
+      '## Event gateway',
+      '## Setup',
+    ])
+      expect(SERVER_MCP_GUIDE).not.toContain(other);
   });
 });
 
@@ -100,11 +86,4 @@ describe('the MCP instructions', () => {
     expect(SERVER_MCP_INSTRUCTIONS).toContain(`<server>${prefix}<browse path>`);
     expect(SERVER_MCP_GUIDE).toContain(`<server>${prefix}<browse path>`);
   });
-});
-
-it('exports the texts from the main entry', () => {
-  expect(root.SERVER_MCP_GUIDE).toBe(SERVER_MCP_GUIDE);
-  expect(root.SERVER_MCP_INSTRUCTIONS).toBe(SERVER_MCP_INSTRUCTIONS);
-  expect(root.SERVER_PLUGIN_SKILL).toBe(SERVER_PLUGIN_SKILL);
-  expect(root.MCP_TOOL_ENTRIES).toBe(MCP_TOOL_ENTRIES);
 });

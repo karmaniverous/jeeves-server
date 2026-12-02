@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { SERVER_MCP_GUIDE } from '@karmaniverous/jeeves-server-core';
+import { SERVER_MCP_GUIDE } from '@karmaniverous/jeeves-server-mcp';
 
 import {
   NotAFile,

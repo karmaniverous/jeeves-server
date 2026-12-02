@@ -109,7 +109,7 @@ describe('release-it wiring', () => {
       ),
     )['release-it'].hooks['before:init'];
 
-  for (const dir of ['sdk', 'service', 'openclaw']) {
+  for (const dir of ['mcp', 'sdk', 'service', 'openclaw']) {
     it(`runs the core guard first in ${dir}'s before:init hook`, () => {
       assert.equal(
         beforeInit(dir)[0],
@@ -126,6 +126,13 @@ describe('release-it wiring', () => {
       );
     });
   }
+
+  it("runs the MCP guard third in service's before:init hook", () => {
+    assert.equal(
+      beforeInit('service')[2],
+      'node ../../scripts/check-core-range.mjs --sibling ../mcp/package.json',
+    );
+  });
 });
 
 describe('the SDK guard', () => {

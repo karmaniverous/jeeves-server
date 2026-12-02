@@ -3222,7 +3222,7 @@
     "/api/guide": {
       "get": {
         "operationId": "guide",
-        "description": "The jeeves-server guide for MCP clients (Markdown): the tools, how to read, edit, create, organise and download files, paths, access and errors. Read it before your first file operation.",
+        "description": "The server's guide for agents (Markdown): how to find, read, edit, create, organise and download files, paths, access and errors. Read it before your first file operation.",
         "security": [
           {
             "query_k": []

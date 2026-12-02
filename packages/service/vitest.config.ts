@@ -10,6 +10,9 @@ export default defineConfig({
       '@karmaniverous/jeeves-server-core/catalog': fileURLToPath(
         new URL('../core/src/catalog/index.ts', import.meta.url),
       ),
+      '@karmaniverous/jeeves-server-mcp': fileURLToPath(
+        new URL('../mcp/src/index.ts', import.meta.url),
+      ),
       '@karmaniverous/jeeves-server-sdk': fileURLToPath(
         new URL('../sdk/src/index.ts', import.meta.url),
       ),

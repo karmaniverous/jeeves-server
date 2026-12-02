@@ -109,7 +109,7 @@ The plugin needs jeeves-server 3.16 or later. 0.16.0 removed `server_rotate_key`
 
 ## Skill and Live State
 
-The plugin writes nothing to TOOLS.md or any other workspace file. Guidance ships in the `jeeves-server` skill (declared in `openclaw.plugin.json`, with `name`/`description` frontmatter checked by a test). Its text lives in `@karmaniverous/jeeves-server-core` (`SERVER_PLUGIN_SKILL`), beside the guide the server gives MCP clients, and the plugin's build writes it to `dist/skills/jeeves-server/SKILL.md`. For live capabilities (export formats, diagram support, event schemas, insider count), call `server_status`.
+The plugin writes nothing to TOOLS.md or any other workspace file. Guidance ships in the `jeeves-server` skill (declared in `openclaw.plugin.json`, with `name`/`description` frontmatter checked by a test). For live capabilities (export formats, diagram support, event schemas, insider count), call `server_status`.
 
 The plugin registers no conversation hooks, so it needs no `hooks.allowConversationAccess` grant.
 

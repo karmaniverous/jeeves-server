@@ -45,7 +45,7 @@ export const ENTRY_DESCRIPTIONS = {
   downloadLink:
     'Get an expiring download link for one file (not a folder), signed with your own key and limited to your scopes: an absolute URL on the raw route that anyone holding it can fetch until it expires (files.downloadLinkTtlMinutes, default 60 minutes). Fetch it, or give it to the user. Rotate share key ends every such link.',
   guide:
-    'The jeeves-server guide for MCP clients (Markdown): the tools, how to read, edit, create, organise and download files, paths, access and errors. Read it before your first file operation.',
+    "The server's guide for agents (Markdown): how to find, read, edit, create, organise and download files, paths, access and errors. Read it before your first file operation.",
   raw: 'Download a file as is, with its own content type. `download=1` always sends it as an attachment.',
   export:
     'Export a Markdown document as PDF or DOCX, or a directory as a ZIP or Tar archive (archives for insiders only).',

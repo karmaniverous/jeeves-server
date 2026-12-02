@@ -1,0 +1,107 @@
+{
+  "author": "Jeeves",
+  "bugs": {
+    "url": "https://github.com/karmaniverous/jeeves-server/issues"
+  },
+  "dependencies": {
+    "@karmaniverous/jeeves-server-core": "^0.5.0"
+  },
+  "description": "What jeeves-server's MCP endpoint gives MCP clients: the tool set, the server instructions and the guide (the skill). Pure data, browser-safe; for the server and for client plugins that ship the guide as a skill.",
+  "devDependencies": {
+    "@dotenvx/dotenvx": "^2.38.2",
+    "@karmaniverous/jeeves": "^0.12.0",
+    "@rollup/plugin-typescript": "^12.3.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "cross-env": "^10.1.0",
+    "release-it": "^21.1.3",
+    "rollup": "^4.69.2",
+    "tslib": "^2.9.1",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=24.22.2"
+  },
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "homepage": "https://github.com/karmaniverous/jeeves-server/tree/main/packages/mcp#readme",
+  "keywords": [
+    "jeeves-server",
+    "mcp",
+    "model-context-protocol",
+    "skill",
+    "agent"
+  ],
+  "license": "MIT",
+  "name": "@karmaniverous/jeeves-server-mcp",
+  "publishConfig": {
+    "access": "public"
+  },
+  "release-it": {
+    "git": {
+      "changelog": "npx git-cliff --unreleased --strip header",
+      "commitMessage": "chore: release @karmaniverous/jeeves-server-mcp v${version}",
+      "requireBranch": "main",
+      "tagName": "mcp/${version}"
+    },
+    "github": {
+      "release": true,
+      "releaseName": "${name.split('/').pop()}@${version}",
+      "releaseNotes": "npx git-cliff --tag mcp/${version} --unreleased --strip header"
+    },
+    "hooks": {
+      "before:init": [
+        "node ../../scripts/check-core-range.mjs"
+      ],
+      "after:bump": [
+        "npx git-cliff --tag mcp/${version} -o CHANGELOG.md",
+        "npm install --package-lock-only --ignore-scripts",
+        "git add ../../package-lock.json"
+      ],
+      "after:init": [
+        "npm run lint",
+        "npm run typecheck",
+        "npm run test",
+        "npm run build"
+      ],
+      "after:release": [
+        "git switch -c release/mcp/${version}",
+        "git push -u origin release/mcp/${version}",
+        "git switch ${branchName}"
+      ],
+      "before:npm:release": [
+        "git add -A"
+      ]
+    },
+    "npm": {
+      "publish": true
+    }
+  },
+  "repository": {
+    "directory": "packages/mcp",
+    "type": "git",
+    "url": "git+https://github.com/karmaniverous/jeeves-server.git"
+  },
+  "scripts": {
+    "build": "cross-env NO_COLOR=1 rollup --config rollup.config.ts --configPlugin @rollup/plugin-typescript",
+    "changelog": "git-cliff -o CHANGELOG.md",
+    "lint": "eslint .",
+    "lint:fix": "eslint --fix .",
+    "prebuild": "npx rimraf dist",
+    "release": "dotenvx run -f .env.local -- release-it",
+    "release:pre": "dotenvx run -f .env.local -- release-it --no-git.requireBranch --github.preRelease --preRelease",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "type": "module",
+  "types": "dist/index.d.ts",
+  "version": "0.1.0"
+}

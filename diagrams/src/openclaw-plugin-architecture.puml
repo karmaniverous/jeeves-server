@@ -18,7 +18,7 @@ package "jeeves-server-openclaw" {
   [createPluginToolset()\nserver_status / _config /\n_config_apply / _service] as toolset
   [registerServerTools()\nserver_* / oauth_*] as tools
   [ConfigRootResolver\nplugin config → JEEVES_CONFIG_ROOT] as resolver
-  file "dist/skills/jeeves-server\nSKILL.md\n(built from server-core)" as skill
+  file "skills/jeeves-server\nSKILL.md" as skill
 }
 
 package "@karmaniverous/jeeves (core)" {
