@@ -13,6 +13,10 @@
 import { z } from 'zod';
 
 import { browseBatchFieldsSchema } from './browseSchemas.js';
+import {
+  fileContentLinkSchema,
+  fileContentReadingQuerySchema,
+} from './readingSchemas.js';
 
 /** One breadcrumb of a file or directory view. */
 export const breadcrumbSchema = z.object({
@@ -147,6 +151,17 @@ export const fileContentResponseSchema = z.object({
    * the file name. `fileContent` always sends it; `publicContent` doesn't.
    */
   title: z.string().optional(),
+  /**
+   * With `links=1`, Markdown only: the document's links that lead to a
+   * path the caller may read (Decision 75).
+   */
+  links: z.array(fileContentLinkSchema).optional(),
+  /**
+   * Hex SHA-256 of the file's bytes on disk, with every reply that carries
+   * `content` (Decision 78): send it back as `fileWrite`'s
+   * `expectedSha256`.
+   */
+  sha256: z.string().optional(),
 });
 
 /** `fileContent` query, beside the share parameters. */
@@ -161,12 +176,26 @@ export const fileContentQuerySchema = z.object({
     .string()
     .optional()
     .describe('1: render embedded diagrams into the HTML.'),
+  ...fileContentReadingQuerySchema.shape,
 });
+
+/** A hex SHA-256 digest. */
+const sha256Hex = z.string().regex(/^[0-9a-fA-F]{64}$/, 'a hex SHA-256 digest');
 
 /** `fileWrite` body. */
 export const fileWriteBodySchema = z.object({
   /** New file content. */
   content: z.string().describe('New file content'),
+  /**
+   * The `sha256` of the file as last read (`fileContent`): the write is
+   * refused with 409 when the file changed since (Decision 78). Required
+   * for an MCP key.
+   */
+  expectedSha256: sha256Hex
+    .optional()
+    .describe(
+      'sha256 of the file as you read it (fileContent): if the file changed since, nothing is written and the answer is 409 SERVER_CONFLICT (read it again, reapply your change, write with the new hash). Required with an MCP key.',
+    ),
 });
 
 /** `fileWrite` response. */
@@ -177,6 +206,8 @@ export const fileWriteResponseSchema = z.object({
   path: z.string(),
   /** Bytes written (UTF-8). */
   size: z.number(),
+  /** Hex SHA-256 of the bytes written: the next write's `expectedSha256`. */
+  sha256: z.string().optional(),
 });
 
 /** `{ ok: true }`. */

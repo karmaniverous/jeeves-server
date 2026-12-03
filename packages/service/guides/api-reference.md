@@ -44,6 +44,9 @@ Navigation and content entries also accept a share link's query parameters: `k` 
 | [`diagram`](#diagram) | `GET` | `/api/diagram/:type/:hash` | public |
 | [`renderDiagram`](#renderdiagram) | `POST` | `/api/render-diagram` | insider |
 | [`publicContent`](#publiccontent) | `GET` | `/api/public-content/:slug` | public |
+| [`fileImage`](#fileimage) | `GET` | `/api/image/*` | content |
+| [`downloadLink`](#downloadlink) | `GET` | `/api/download-link/*` | content+insider |
+| [`guide`](#guide) | `GET` | `/api/guide` | insider |
 | [`fileCreate`](#filecreate) | `POST` | `/api/create-file/*` | content+insider |
 | [`fileUpload`](#fileupload) | `PUT` | `/api/upload/*` | content+insider |
 | [`directoryCreate`](#directorycreate) | `POST` | `/api/create-directory/*` | content+insider |
@@ -324,7 +327,7 @@ Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see
 
 `GET /api/file/*`
 
-Get a file with type-specific handling: Markdown, CSV and diagrams rendered to HTML, other text as is, images and binaries by name. `raw=1` skips rendering.
+Get a file with type-specific handling: Markdown, CSV and diagrams rendered to HTML, other text as is, images and binaries by name. `raw=1` skips rendering. `binary=refuse` answers 415 for a file that is not text, `maxBytes` 413 for a larger file (use downloadLink for either), and `links=1` lists where a Markdown document's links lead.
 
 **Access:** `content`: an identity, or a share credential for the path; the path itself must be in scope; also an insider's MCP key (`Authorization: Bearer`).
 
@@ -335,6 +338,9 @@ Get a file with type-specific handling: Markdown, CSV and diagrams rendered to H
 | `*` | path | `string` | Browse path (e.g. "<drive>/path/to/file.md") |
 | `raw` | query | `string` (optional) | 1: return the source without rendering it. |
 | `render_diagrams` | query | `string` (optional) | 1: render embedded diagrams into the HTML. |
+| `binary` | query | `"refuse"` (optional) | refuse: a file that can't be returned as text answers 415 SERVER_UNSUPPORTED_MEDIA (naming fileImage or downloadLink) instead of type image or binary. |
+| `maxBytes` | query | `integer` (optional) | Largest file returned, in bytes; a larger one answers 413 SERVER_TOO_LARGE naming downloadLink. |
+| `links` | query | `string` (optional) | 1: a Markdown reply adds links, each link in the document that leads to a path the caller may read, with that path's browse path and page URL. |
 
 Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see [Share credentials](#share-credentials).
 
@@ -354,12 +360,14 @@ Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see
 | `renderAs` | `string` (optional) |  |
 | `matchedRules` | `string[]` (optional) |  |
 | `title` | `string` (optional) |  |
+| `links` | `object[]` (optional) |  |
+| `sha256` | `string` (optional) |  |
 
 ### fileWrite
 
 `PUT /api/file/*`
 
-Overwrite the content of an existing file. Insider-only; the file must already exist.
+Overwrite the content of an existing file. Insider-only; the file must already exist. Send expectedSha256 (the sha256 fileContent returned) to write only over the version you read: a file changed since answers 409 SERVER_CONFLICT and nothing is written. Answers the new sha256.
 
 **Access:** `content+insider`: an identity (session or insider/machine key) whose scopes cover the path; share credentials are refused; also an insider's MCP key (`Authorization: Bearer`).
 
@@ -369,6 +377,7 @@ Overwrite the content of an existing file. Insider-only; the file must already e
 | --- | --- | --- | --- |
 | `*` | path | `string` | Browse path (e.g. "<drive>/path/to/file.md") |
 | `content` | body | `string` | New file content |
+| `expectedSha256` | body | `string` (optional) | sha256 of the file as you read it (fileContent): if the file changed since, nothing is written and the answer is 409 SERVER_CONFLICT (read it again, reapply your change, write with the new hash). Required with an MCP key. |
 
 **Response** (JSON):
 
@@ -377,6 +386,7 @@ Overwrite the content of an existing file. Insider-only; the file must already e
 | `ok` | `true` |  |
 | `path` | `string` |  |
 | `size` | `number` |  |
+| `sha256` | `string` (optional) |  |
 
 ### fileMutate
 
@@ -599,6 +609,57 @@ Get one of the public pages of the server (readme, privacy, terms) rendered as M
 | `renderAs` | `string` (optional) |  |
 | `matchedRules` | `string[]` (optional) |  |
 | `title` | `string` (optional) |  |
+| `links` | `object[]` (optional) |  |
+| `sha256` | `string` (optional) |  |
+
+### fileImage
+
+`GET /api/image/*`
+
+Get an image (PNG, JPEG, GIF or WebP) as an image, with its real type, up to mcp.maxImageBytes (default 5 MiB; larger answers 413 SERVER_TOO_LARGE). Any other file answers 415 SERVER_UNSUPPORTED_MEDIA: use downloadLink.
+
+**Access:** `content`: an identity, or a share credential for the path; the path itself must be in scope; also an insider's MCP key (`Authorization: Bearer`).
+
+**Request:**
+
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `*` | path | `string` | Browse path (e.g. "<drive>/path/to/file.md") |
+
+Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see [Share credentials](#share-credentials).
+
+**Response:** `image/*` bytes.
+
+### downloadLink
+
+`GET /api/download-link/*`
+
+Get an expiring download link for one file (not a folder), signed with your own key and limited to your scopes: an absolute URL on the raw route that anyone holding it can fetch until it expires (files.downloadLinkTtlMinutes, default 60 minutes). Fetch it, or give it to the user. Rotate share key ends every such link.
+
+**Access:** `content+insider`: an identity (session or insider/machine key) whose scopes cover the path; share credentials are refused; also an insider's MCP key (`Authorization: Bearer`).
+
+**Request:**
+
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `*` | path | `string` | Browse path (e.g. "<drive>/path/to/file.md") |
+
+**Response** (JSON):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `url` | `string` |  |
+| `exp` | `string` |  |
+
+### guide
+
+`GET /api/guide`
+
+The server's guide for agents (Markdown): how to find, read, edit, create, organise and download files, paths, access and errors. Read it before your first file operation.
+
+**Access:** `insider`: an identity (session or insider/machine key); every path the request addresses must be in its scopes; also an insider's MCP key (`Authorization: Bearer`).
+
+**Response:** `text/markdown` bytes.
 
 ### fileCreate
 

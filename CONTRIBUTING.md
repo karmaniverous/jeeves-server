@@ -8,11 +8,12 @@
 
 ## Repository Structure
 
-This is a monorepo with four packages:
+This is a monorepo with five packages:
 
 ```
 packages/
   core/             # Endpoint catalog, schemas, error codes, OpenAPI document, config schema, key utilities
+  mcp/              # The MCP endpoint's contract: tool set, instructions, guide (skill)
   sdk/              # Typed, browser-safe API client built from the catalog
   service/          # The Fastify server + React SPA client
     client/         # Vite + React client source
@@ -44,7 +45,7 @@ Set these before running the dev server if your paths differ from the defaults.
 From the repo root:
 
 ```bash
-npm run build        # Builds core + SDK + server + client (Vite) + OpenClaw plugin
+npm run build        # Builds core + MCP + SDK + server + client (Vite) + OpenClaw plugin
 npm run typecheck    # Type-check all packages
 npm run lint         # ESLint (root and client), then prettier --check (also: npm run format:check)
 ```

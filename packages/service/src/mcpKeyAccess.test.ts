@@ -2,6 +2,8 @@
  * The access matrix for bearer credentials (3.17 T8; Decisions 33, 38, 48, 59) through the real app (the wire harness's `registerServerApp`): every access class against an unscoped insider's MCP key, a scoped insider's, an invalid bearer token, a non-bearer `Authorization` scheme, an MCP key of an insider without a login seed, and an insider or machine key sent as a bearer token. The MCP fence and credential precedence are in `mcpFenceAccess.test.ts`.
  */
 
+import { createHash } from 'node:crypto';
+
 import { computeInsiderKey } from '@karmaniverous/jeeves-server-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -47,7 +49,11 @@ const PROBES: Record<string, Probe> = {
   'content+insider (fileWrite)': {
     method: 'PUT',
     url: '/api/file{root}/public/shared.md',
-    payload: { content: '# Shared\n' },
+    // The file's own text, written over the version read (Decision 78).
+    payload: {
+      content: '# Shared\n',
+      expectedSha256: createHash('sha256').update('# Shared\n').digest('hex'),
+    },
   },
   'insider (resolvePath)': {
     method: 'GET',

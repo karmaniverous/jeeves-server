@@ -5,6 +5,7 @@
  */
 
 import {
+  D78_SHA256,
   D294_TAR,
   D299_SHARE_LINKS,
   type WireDeparture,
@@ -23,9 +24,9 @@ export const DEPARTURES_CONTENT: Readonly<Record<string, WireDeparture>> = {
   'fileContent tree share of root': {
     before:
       'links in the rendered document were left as written (sub%20dir/inner.md, image.png), so an outsider following one got 401 although the tree share covers it; now each reads /browse/<root>/<path>?k=<the page key>',
-    allowedBy: D299_SHARE_LINKS,
+    allowedBy: `${D299_SHARE_LINKS}; ${D78_SHA256}`,
     status: 200,
     recordSha256:
-      '90dfd5b18dcbba1bc097b31474266fbf9bb42d9a55eef69bb7a219bce22b7405',
+      '787369ecf71ae7677179bf3deb6827235a00be0da8348127d2614a1c2688cc13',
   },
 };

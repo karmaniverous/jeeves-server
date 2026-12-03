@@ -10,12 +10,13 @@
     "skipLibCheck": true,
     "strict": true,
     "target": "ES2022",
-    "types": ["node", "vitest/globals"],
+    "types": ["node", "vitest/globals", "@karmaniverous/jeeves/markdown"],
     "paths": {
       "@karmaniverous/jeeves-server-core": ["../core/src/index.ts"],
       "@karmaniverous/jeeves-server-core/catalog": [
         "../core/src/catalog/index.ts"
       ],
+      "@karmaniverous/jeeves-server-mcp": ["../mcp/src/index.ts"],
       "@karmaniverous/jeeves-server-sdk": ["../sdk/src/index.ts"]
     }
   },

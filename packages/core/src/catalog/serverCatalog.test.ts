@@ -46,6 +46,9 @@ const INVENTORY = [
   ['diagram', 'GET', '/api/diagram/:type/:hash', 'read', 'public'],
   ['renderDiagram', 'POST', '/api/render-diagram', 'read', 'insiderOrBearer'],
   ['publicContent', 'GET', '/api/public-content/:slug', 'read', 'public'],
+  ['fileImage', 'GET', '/api/image/*', 'read', 'keyOrSessionOrBearer'],
+  ['downloadLink', 'GET', '/api/download-link/*', 'read', 'insiderOrBearer'],
+  ['guide', 'GET', '/api/guide', 'read', 'insiderOrBearer'],
   ['fileCreate', 'POST', '/api/create-file/*', 'write', 'insiderOrBearer'],
   ['fileUpload', 'PUT', '/api/upload/*', 'write', 'insiderOrBearer'],
   [
@@ -221,7 +224,7 @@ describe('SERVER_CATALOG', () => {
     ).toEqual([]);
   });
 
-  it('declares the content type of every binary entry and JSON elsewhere', () => {
+  it('declares the content type of every binary or text entry and JSON elsewhere', () => {
     const binary = entries
       .filter((e) => 'contentType' in e)
       .map((e) => [e.name, (e as { contentType: string }).contentType]);
@@ -232,8 +235,13 @@ describe('SERVER_CATALOG', () => {
       ['exportPlantUml', 'application/octet-stream'],
       ['diagram', 'image/svg+xml'],
       ['renderDiagram', 'image/*'],
+      ['fileImage', 'image/*'],
+      ['guide', 'text/markdown'],
     ]);
-    for (const [name] of binary)
+    expect(SERVER_CATALOG.byName('guide').response.parse('# Guide')).toBe(
+      '# Guide',
+    );
+    for (const [name] of binary.filter(([, type]) => !type.startsWith('text/')))
       expect(
         SERVER_CATALOG.byName(name as 'raw').response.safeParse(
           new Uint8Array(1),

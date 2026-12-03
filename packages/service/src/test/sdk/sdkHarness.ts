@@ -35,6 +35,13 @@ export const FILE_OPERATION_ENTRIES: ServerEntryName[] = [
   'pathDelete',
 ];
 
+/** The reading entries for MCP clients, round-tripped in `sdkReading.test.ts`. */
+export const READING_ENTRIES: ServerEntryName[] = [
+  'fileImage',
+  'downloadLink',
+  'guide',
+];
+
 /** Base URL the clients address (never contacted: requests are injected). */
 export const SDK_BASE_URL = 'http://jeeves.test';
 

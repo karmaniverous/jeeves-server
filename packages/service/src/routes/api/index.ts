@@ -27,6 +27,7 @@ import { pathMoveRenameHandlers } from './pathMoveRename.js';
 import { pathOperationHandlers } from './pathOperations.js';
 import { publicContentHandlers } from './publicContent.js';
 import { rawHandlers } from './raw.js';
+import { readingEntryHandlers } from './readingEntries.js';
 import { renderDiagramHandlers } from './renderDiagram.js';
 import { resolvePathHandlers } from './resolvePath.js';
 import { revokeSessionsHandlers } from './revokeSessions.js';
@@ -68,6 +69,7 @@ export function createServerHandlers(): ServerHandlers {
     ...oauthApiHandlers,
     ...publicContentHandlers,
     ...rawHandlers,
+    ...readingEntryHandlers,
     ...resolvePathHandlers,
     ...revokeSessionsHandlers,
     ...runnerHandlers,

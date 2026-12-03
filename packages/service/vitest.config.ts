@@ -1,14 +1,20 @@
 import { fileURLToPath } from 'node:url';
 
+import { markdownPlugin } from '@karmaniverous/jeeves/build';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  // The mcp package, resolved to its source, imports its Markdown content.
+  plugins: [markdownPlugin()],
   resolve: {
     // Test against workspace source, never build output (dist/).
     // More specific keys first: an alias also matches its sub-paths.
     alias: {
       '@karmaniverous/jeeves-server-core/catalog': fileURLToPath(
         new URL('../core/src/catalog/index.ts', import.meta.url),
+      ),
+      '@karmaniverous/jeeves-server-mcp': fileURLToPath(
+        new URL('../mcp/src/index.ts', import.meta.url),
       ),
       '@karmaniverous/jeeves-server-sdk': fileURLToPath(
         new URL('../sdk/src/index.ts', import.meta.url),
@@ -24,6 +30,14 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'happy-dom',
+    env: {
+      // Runtime content reads this global root, never the machine's global
+      // installs: its stand-in jeeves shows the guide's platform part is read
+      // at runtime.
+      JEEVES_GLOBAL_ROOT: fileURLToPath(
+        new URL('./src/test/fixtures/global-root', import.meta.url),
+      ),
+    },
     exclude: [
       'dist/**',
       '.rollup.cache/**',

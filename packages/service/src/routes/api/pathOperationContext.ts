@@ -64,9 +64,19 @@ export function operationContext(request: FastifyRequest): OperationContext {
     request,
     roots,
     guards: pathGuardsOf(config, roots),
-    actor: request.access?.identity?.name ?? request.insiderEmail ?? 'unknown',
+    actor: actorOf(request),
   };
 }
+
+/**
+ * Who acts, as the event log names them: the identity's name (an insider's
+ * email or a key name).
+ *
+ * @param request - The request.
+ * @returns The name.
+ */
+export const actorOf = (request: FastifyRequest): string =>
+  request.access?.identity?.name ?? request.insiderEmail ?? 'unknown';
 
 /**
  * A browse path with one leading slash and no trailing one.

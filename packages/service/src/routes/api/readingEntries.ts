@@ -1,0 +1,110 @@
+/**
+ * The reading entries for MCP clients beside `fileContent`: `fileImage` (an image's bytes with its real type, up to `mcp.maxImageBytes`; Decision 42), `downloadLink` (an expiring single-file share link on the raw route, signed with the caller's seed, logged; Decisions 43, 47, 50) and `guide` (the jeeves-server guide for MCP clients, its recipe evaluated per call; Decision 72). Reads the file system; `downloadLink` appends to the event log.
+ *
+ * @packageDocumentation
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+
+import {
+  NotAFile,
+  NotConfigured,
+  NotFound,
+  TooLarge,
+  Unauthorized,
+  UnsupportedMedia,
+} from '../../api/errors.js';
+import { type HandlersFor, ok } from '../../api/handlerTypes.js';
+import { getConfig } from '../../config/index.js';
+import { serverGuide } from '../../services/mcpContent.js';
+import { logOperationEvent } from '../../services/operationEvents.js';
+import { createPathShare } from '../../services/shareLinks.js';
+import { NOSNIFF } from '../../util/activeContent.js';
+import { readHead } from '../../util/fileHead.js';
+import { IMAGE_SIGNATURE_BYTES, imageTypeOf } from '../../util/imageType.js';
+import { getRoots } from '../../util/platform.js';
+import { getPublicOrigin } from '../../util/publicOrigin.js';
+import { actorOf } from './pathOperationContext.js';
+import { fsPathOf, NOT_FOUND_MESSAGE, requirePath } from './routePath.js';
+
+/** One minute, in milliseconds. */
+const MINUTE_MS = 60_000;
+
+/**
+ * The file a reading entry addresses: its browse path (leading `/`) and
+ * where it is on disk.
+ *
+ * @param spelled - The route's `*`.
+ * @param folderMessage - The message for a folder.
+ * @returns The browse path, the file's path and its size.
+ * @throws `SERVER_NOT_FOUND` (404) or `SERVER_NOT_A_FILE` (400).
+ */
+function requireFile(spelled: string | undefined, folderMessage: string) {
+  const reqPath = requirePath(spelled);
+  const resolved = fsPathOf(reqPath, getRoots(getConfig().roots));
+  if (!fs.existsSync(resolved)) throw new NotFound(NOT_FOUND_MESSAGE);
+  const stats = fs.statSync(resolved);
+  if (stats.isDirectory()) throw new NotAFile(folderMessage);
+  return { urlPath: '/' + reqPath, resolved, size: stats.size };
+}
+
+/** The reading entries' handlers. */
+export const readingEntryHandlers: HandlersFor<
+  'fileImage' | 'downloadLink' | 'guide'
+> = {
+  fileImage: ({ params }) => {
+    const { resolved, size } = requireFile(
+      params['*'],
+      'fileImage returns one image file, not a folder',
+    );
+    const name = path.basename(resolved);
+    const type = imageTypeOf(readHead(resolved, IMAGE_SIGNATURE_BYTES));
+    if (!type)
+      throw new UnsupportedMedia(
+        `${name} is not a PNG, JPEG, GIF or WebP image: use downloadLink to get it`,
+      );
+    const max = getConfig().mcp.maxImageBytes;
+    if (size > max)
+      throw new TooLarge(
+        `${name} is ${String(size)} bytes, over the ${String(max)}-byte image limit (mcp.maxImageBytes): use downloadLink to get it`,
+      );
+    return Promise.resolve(
+      ok(fs.readFileSync(resolved), { 'content-type': type, ...NOSNIFF }),
+    );
+  },
+  downloadLink: ({ params }, request) => {
+    const { urlPath } = requireFile(
+      params['*'],
+      'downloadLink links one file, not a folder',
+    );
+    const config = getConfig();
+    const origin = getPublicOrigin(config, request);
+    if (!origin)
+      throw new NotConfigured(
+        'No public origin is known (set publicUrl), so a download link would not work outside the server',
+      );
+    // An MCP key signs with the insider's login seed, a machine key with
+    // its own (Decision 50): the access hook resolved it.
+    const seed = request.authSeed;
+    // The access hook admits no identity without one (as for `share`).
+    if (!seed) throw new Unauthorized('An identity is required');
+
+    const exp = String(
+      Date.now() + config.files.downloadLinkTtlMinutes * MINUTE_MS,
+    );
+    const share = createPathShare(seed, urlPath, exp);
+    const url = `${origin}${share.url.replace(/^\/browse/, '/api/raw')}&download=1`;
+    logOperationEvent({
+      kind: 'download_link_issued',
+      actor: actorOf(request),
+      path: urlPath,
+      exp,
+    });
+    return Promise.resolve(ok({ url, exp }));
+  },
+  guide: async (_input, request) =>
+    ok(await serverGuide(request.log), {
+      'content-type': 'text/markdown; charset=utf-8',
+    }),
+};

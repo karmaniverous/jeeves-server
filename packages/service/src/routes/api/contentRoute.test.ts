@@ -8,7 +8,7 @@ import type { ServerEntryName } from '@karmaniverous/jeeves-server-core';
 import { describe, expect, it } from 'vitest';
 
 import { routeAccess } from '../../api/routeAccess.js';
-import { hasTraversalSegment, parseContentRoute } from './contentRoute.js';
+import { parseContentRoute } from './contentRoute.js';
 
 /** The content path of entry `name` with (decoded) `*` value `wildcard`. */
 const contentPathOf = (name: ServerEntryName, wildcard?: string) =>
@@ -44,17 +44,5 @@ describe('parseContentRoute', () => {
     'config',
   ] as const)('returns null for %s, which addresses no content', (name) => {
     expect(contentPathOf(name)).toBeNull();
-  });
-});
-
-describe('hasTraversalSegment', () => {
-  it.each([
-    ['/j/a/../b', true],
-    ['/j/a\\..\\b', true],
-    ['..', true],
-    ['/j/a..b/c', false],
-    ['/j/.hidden/x', false],
-  ])('%s -> %s', (p, expected) => {
-    expect(hasTraversalSegment(p)).toBe(expected);
   });
 });

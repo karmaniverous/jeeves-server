@@ -6,8 +6,9 @@
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
     "@fastify/static": "^11.0.0",
-    "@karmaniverous/jeeves": "^0.12.0",
+    "@karmaniverous/jeeves": "^0.13.0",
     "@karmaniverous/jeeves-server-core": "^0.5.0",
+    "@karmaniverous/jeeves-server-mcp": "^0.1.0",
     "@karmaniverous/jeeves-server-sdk": "^0.2.0",
     "@karmaniverous/jeeves-watcher-sdk": "^0.4.2",
     "@karmaniverous/jsonmap": "^2.1.1",
@@ -105,7 +106,8 @@
     "hooks": {
       "before:init": [
         "node ../../scripts/check-core-range.mjs",
-        "node ../../scripts/check-core-range.mjs --sibling ../sdk/package.json"
+        "node ../../scripts/check-core-range.mjs --sibling ../sdk/package.json",
+        "node ../../scripts/check-core-range.mjs --sibling ../mcp/package.json"
       ],
       "after:bump": [
         "npx git-cliff --tag service/${version} -o CHANGELOG.md",

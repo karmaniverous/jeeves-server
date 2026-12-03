@@ -11,7 +11,7 @@ import { computeMcpKey } from '@karmaniverous/jeeves-server-core';
 
 import { getConfig, initConfig } from '../config/index.js';
 import { startWireApp, type WireApp } from '../test/wire/wireApp.js';
-import { WIRE_EMAILS } from '../test/wire/wireFixture.js';
+import { WIRE_EMAILS, WIRE_SESSION_SECRET } from '../test/wire/wireFixture.js';
 import { getRoots, rootUrlOf } from '../util/platform.js';
 
 /** MCP seeds by insider role. */
@@ -41,6 +41,24 @@ export const jsonBody = <T extends object>(res: {
   String(res.headers['content-type']).includes('json')
     ? (res.json() as Partial<T>)
     : {};
+
+/**
+ * Reload the loaded config without a public origin: no `publicUrl`, and
+ * key sign-in only (the other sign-in modes and OAuth need one). Undone by
+ * the next `apply()`.
+ */
+export function dropPublicOrigin(): void {
+  const configPath = getConfig().configPath;
+  const config = JSON.parse(fs.readFileSync(configPath, 'utf8')) as Record<
+    string,
+    unknown
+  >;
+  delete config['publicUrl'];
+  delete config['oauth'];
+  config['auth'] = { modes: ['keys'], sessionSecret: WIRE_SESSION_SECRET };
+  fs.writeFileSync(configPath, JSON.stringify(config));
+  initConfig(configPath);
+}
 
 /** The wire app with MCP keys, and the browse paths the fence protects. */
 export interface McpWire {

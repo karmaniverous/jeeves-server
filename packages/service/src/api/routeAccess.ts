@@ -101,6 +101,10 @@ export const ROUTE_ACCESS: Readonly<Record<ServerEntryName, RouteAccessValue>> =
     exportMermaid: 'content',
     exportPlantUml: 'content',
     linkInfo: withMcpKey('navigation'),
+    fileImage: withMcpKey('content'),
+    // Identity only: no share credential mints a share link (Decision 50).
+    downloadLink: withMcpKey('content+insider'),
+    guide: withMcpKey('insider'),
     fileCreate: withMcpKey('content+insider'),
     fileUpload: withMcpKey('content+insider'),
     directoryCreate: withMcpKey('content+insider'),

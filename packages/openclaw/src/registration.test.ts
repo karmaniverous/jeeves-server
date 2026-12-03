@@ -35,7 +35,9 @@ const REMOVED = ['server_rotate_key'];
  * Property changes since 0.15.0, by tool: `server_export` lists every export
  * format and takes `share` (Decisions 19 and 21); `server_file_mutate`
  * takes an optional `expected` (409 on a concurrent change, T5);
- * `oauth_token` an optional `refresh` (#275).
+ * `server_file_write` an optional `expectedSha256` (409 when the file
+ * changed since it was read, T16a, Decision 78); `oauth_token` an optional
+ * `refresh` (#275).
  */
 const CHANGED: Record<string, Record<string, Property>> = {
   server_export: {
@@ -49,6 +51,7 @@ const CHANGED: Record<string, Record<string, Property>> = {
     },
   },
   server_file_mutate: { expected: { type: 'string' } },
+  server_file_write: { expectedSha256: { type: 'string' } },
   oauth_token: { refresh: { type: 'boolean' } },
 };
 

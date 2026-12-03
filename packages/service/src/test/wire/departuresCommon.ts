@@ -32,6 +32,10 @@ export const D286_MUTATIONS =
 export const T7_CONFIG_KEYS =
   'next-api.md Config keys and Decision 53: the 3.17 config keys are optional with defaults, and the running config that GET /config and a config apply report carries them (mcp, files, diagrams, browse) after every 3.16.1 field; the owner (2026-11-30) merged the webhook events log into the event log, so eventsLog is gone';
 
+/** Decision 78 (T16a): text replies of fileContent and fileWrite replies carry sha256. */
+export const D78_SHA256 =
+  "next-version.md Decision 78 (next-api.md Changed entries): fileContent's text replies gain sha256, the hex SHA-256 of the file's bytes on disk, and fileWrite's reply gains the sha256 of the bytes written, so a client writes only over the version it read";
+
 /** One approved departure. */
 export interface WireDeparture {
   /** What the branch base sent, and why it changes. */

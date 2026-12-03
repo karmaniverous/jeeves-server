@@ -60,6 +60,20 @@ describe('openclaw.plugin.json', () => {
       validateSkillFrontmatter(skill).description.length,
     ).toBeLessThanOrEqual(MAX_DESCRIPTION_CHARS);
   });
+
+  // Decision 78: the skill's own text, in the plugin, says to write over the version read.
+  it('tells server_file_write callers to send expectedSha256', () => {
+    const skill = readFileSync(
+      new URL('../skills/jeeves-server/SKILL.md', import.meta.url),
+      'utf-8',
+    );
+    const row = skill
+      .split('\n')
+      .find((l) => l.startsWith('| `server_file_write` |'));
+
+    expect(row).toContain('expectedSha256');
+    expect(row).toContain('409 `SERVER_CONFLICT`');
+  });
 });
 
 describe('package.json', () => {

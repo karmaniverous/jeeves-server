@@ -1,0 +1,35 @@
+/**
+ * The catalog entries jeeves-server's MCP endpoint offers as tools (next-mcp.md, Tool set; Decisions 34, 39, 41, 43, 47, 72, 73), in the guide's order. Pure data.
+ *
+ * @packageDocumentation
+ */
+
+import type { ServerEntryName } from '@karmaniverous/jeeves-server-core/catalog';
+
+/**
+ * The catalog entries an MCP client gets as tools (next-mcp.md, Tool set),
+ * in the guide's order. Tool names are `server_` plus the entry name in
+ * snake case (`fileContent` is `server_file_content`).
+ */
+export const MCP_TOOL_ENTRIES = [
+  'status',
+  'authStatus',
+  'guide',
+  'drives',
+  'browse',
+  'linkInfo',
+  'resolvePath',
+  'fileContent',
+  'fileImage',
+  'downloadLink',
+  'renderDiagram',
+  'search',
+  'searchFacets',
+  'fileWrite',
+  'fileCreate',
+  'directoryCreate',
+  'pathCopy',
+  'pathMove',
+  'pathRename',
+  'pathDelete',
+] as const satisfies readonly ServerEntryName[];

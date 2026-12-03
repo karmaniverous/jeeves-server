@@ -23,11 +23,15 @@ export const MARKDOWN_EXTS: readonly string[] = ['.md', '.markdown'];
 /** PlantUML source extensions. */
 export const PLANTUML_EXTS: readonly string[] = ['.puml', '.plantuml', '.pu'];
 
+/** Bytes looked at to tell text: a NUL byte among them means binary. */
+export const TEXT_SNIFF_BYTES = 8192;
+
 /**
- * Detect if a buffer looks like text (no null bytes in first 8KB)
+ * Detect if a buffer looks like text (no null bytes in its first
+ * {@link TEXT_SNIFF_BYTES})
  */
 export function looksLikeText(buffer: Buffer): boolean {
-  const checkSize = Math.min(buffer.length, 8192);
+  const checkSize = Math.min(buffer.length, TEXT_SNIFF_BYTES);
   for (let i = 0; i < checkSize; i++) {
     if (buffer[i] === 0) return false;
   }
