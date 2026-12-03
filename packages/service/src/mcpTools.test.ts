@@ -5,7 +5,10 @@
 
 import { toToolName } from '@karmaniverous/jeeves/catalog';
 import { textOf } from '@karmaniverous/jeeves/mcp/testing';
-import { MCP_TOOL_ENTRIES } from '@karmaniverous/jeeves-server-mcp';
+import {
+  MCP_TOOL_ENTRIES,
+  MCP_TOOL_PREFIX,
+} from '@karmaniverous/jeeves-server-mcp';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { WIRE_CORPUS, WIRE_EMAILS } from './test/wire/wireFixture.js';
@@ -41,7 +44,10 @@ afterAll(async () => {
 
 /** Call a tool by entry name. */
 const call = (entry: string, args: Record<string, unknown> = {}) =>
-  client.callTool({ name: toToolName('server', entry), arguments: args });
+  client.callTool({
+    name: toToolName(MCP_TOOL_PREFIX, entry),
+    arguments: args,
+  });
 
 /** A successful call's JSON reply. */
 function jsonOf(result: ToolResult): Record<string, unknown> {
@@ -57,7 +63,7 @@ describe('tool list', () => {
   it('offers exactly MCP_TOOL_ENTRIES, never fileMutate', async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(
-      MCP_TOOL_ENTRIES.map((e) => toToolName('server', e)).sort(),
+      MCP_TOOL_ENTRIES.map((e) => toToolName(MCP_TOOL_PREFIX, e)).sort(),
     );
     expect(tools).toHaveLength(20);
   });

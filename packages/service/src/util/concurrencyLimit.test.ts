@@ -38,12 +38,10 @@ describe('createConcurrencyLimit', () => {
     );
     await tick();
     expect(started).toEqual(['a', 'b']);
-    expect([limit.running, limit.waiting]).toEqual([2, 2]);
 
     b.settle().resolve();
     await tick();
     expect(started).toEqual(['a', 'b', 'c']);
-    expect([limit.running, limit.waiting]).toEqual([2, 1]);
 
     // A failed task frees its slot too.
     a.settle().reject(new Error('boom'));
@@ -58,7 +56,12 @@ describe('createConcurrencyLimit', () => {
       { status: 'fulfilled', value: 'c' },
       { status: 'fulfilled', value: 'd' },
     ]);
-    expect([limit.running, limit.waiting]).toEqual([0, 0]);
+    // Every slot is free again: two new tasks start at once.
+    const [e, f] = ['e', 'f'].map((n) => gate(started, n));
+    void limit.run(e.task);
+    void limit.run(f.task);
+    await tick();
+    expect(started.slice(-2)).toEqual(['e', 'f']);
   });
 
   it('holds a slot while its task runs, even after the caller stopped waiting', async () => {
@@ -89,7 +92,6 @@ describe('createConcurrencyLimit', () => {
     await tick();
     controller.abort(new Error('gave up'));
     await expect(skipped).rejects.toThrow('gave up');
-    expect(limit.waiting).toBe(1);
 
     first.settle().resolve();
     await tick();
@@ -105,7 +107,10 @@ describe('createConcurrencyLimit', () => {
       limit.run(gate(started, 'x').task, AbortSignal.abort(new Error('no'))),
     ).rejects.toThrow('no');
     expect(started).toEqual([]);
-    expect(limit.running).toBe(0);
+    // It took no slot: the next task starts at once.
+    void limit.run(gate(started, 'y').task);
+    await tick();
+    expect(started).toEqual(['y']);
     expect(() => createConcurrencyLimit(0)).toThrow(RangeError);
     expect(() => createConcurrencyLimit(1.5)).toThrow(RangeError);
   });

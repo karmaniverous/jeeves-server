@@ -24,21 +24,17 @@ export const MCP_COOKIE_ERROR =
 export const MCP_API_KEY_ERROR =
   '/mcp refuses X-API-Key; send only an MCP key, as Authorization: Bearer <key>';
 
-/** Whether a `Cookie` header carries the server's session cookie. */
-const hasSessionCookie = (header: string | undefined): boolean =>
-  header !== undefined &&
-  header.split(';').some((pair) => pair.split('=')[0].trim() === COOKIE_NAME);
-
 /**
  * Admit a `/mcp` request, or refuse it.
  *
- * @param request - The request.
+ * @param request - The request (its cookies parsed by `@fastify/cookie`).
  * @throws `SERVER_UNAUTHORIZED` (401) for the session cookie, `X-API-Key`,
  *   no bearer header, or a bearer token that is no insider's MCP key.
  */
 export function authenticateMcp(request: FastifyRequest): void {
   const { headers } = request;
-  if (hasSessionCookie(headers.cookie))
+  const cookies = request.cookies as Record<string, string> | undefined;
+  if (cookies?.[COOKIE_NAME] !== undefined)
     throw new Unauthorized(MCP_COOKIE_ERROR);
   if (headers['x-api-key'] !== undefined)
     throw new Unauthorized(MCP_API_KEY_ERROR);

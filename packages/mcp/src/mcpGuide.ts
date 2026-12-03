@@ -41,6 +41,12 @@ export const DESTRUCTIVE_CONFIRMATION_PART = packageSource(
   },
 );
 
+/** The skill resource `/mcp` serves the guide as, and the skill name a client plugin installs it under. */
+export const MCP_SKILL = {
+  uri: 'skill://jeeves-server/SKILL.md',
+  name: 'jeeves-server',
+} as const;
+
 /** The jeeves-server guide for MCP clients: the `guide` entry, the `server_guide` tool and `/mcp`'s skill resource. */
 export const SERVER_GUIDE: ContentRecipe = [
   intro,

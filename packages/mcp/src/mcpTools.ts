@@ -6,6 +6,9 @@
 
 import type { ServerEntryName } from '@karmaniverous/jeeves-server-core/catalog';
 
+/** Tool name prefix: a tool is `server_` plus its entry name in snake case. */
+export const MCP_TOOL_PREFIX = 'server';
+
 /**
  * The catalog entries an MCP client gets as tools (next-mcp.md, Tool set),
  * in the guide's order. Tool names are `server_` plus the entry name in

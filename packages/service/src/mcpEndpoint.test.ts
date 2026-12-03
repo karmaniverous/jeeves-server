@@ -15,7 +15,10 @@ import {
   textOf,
 } from '@karmaniverous/jeeves/mcp/testing';
 import { computeInsiderKey } from '@karmaniverous/jeeves-server-core';
-import { SERVER_RULES } from '@karmaniverous/jeeves-server-mcp';
+import {
+  MCP_TOOL_PREFIX,
+  SERVER_RULES,
+} from '@karmaniverous/jeeves-server-mcp';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -129,7 +132,7 @@ describe('forwarded headers', () => {
     const inject = vi.spyOn(mcp.wire.app, 'inject');
     try {
       await client.callTool({
-        name: toToolName('server', 'authStatus'),
+        name: toToolName(MCP_TOOL_PREFIX, 'authStatus'),
         arguments: {},
       });
       const calls = (inject.mock.calls as unknown as [unknown][]).map(
@@ -189,7 +192,7 @@ describe('settings read at startup', () => {
     const client = await connectMcp(app, MCP_KEYS.admin);
     try {
       return await client.callTool({
-        name: toToolName('server', entry),
+        name: toToolName(MCP_TOOL_PREFIX, entry),
         arguments: args,
       });
     } finally {
@@ -231,7 +234,7 @@ describe('settings read at startup', () => {
       app,
       'tools/call',
       {
-        name: toToolName('server', 'fileCreate'),
+        name: toToolName(MCP_TOOL_PREFIX, 'fileCreate'),
         arguments: { path: at('over.md'), content: 'x'.repeat(limit) },
       },
       { headers: ADMIN },

@@ -16,10 +16,6 @@ export interface ConcurrencyLimit {
    * @returns What the task returns.
    */
   run: <T>(task: () => Promise<T>, signal?: AbortSignal) => Promise<T>;
-  /** Tasks running now. */
-  readonly running: number;
-  /** Tasks waiting for a slot. */
-  readonly waiting: number;
 }
 
 /**
@@ -71,12 +67,6 @@ export function createConcurrencyLimit(max: number): ConcurrencyLimit {
       } finally {
         release();
       }
-    },
-    get running() {
-      return running;
-    },
-    get waiting() {
-      return queue.length;
     },
   };
 }

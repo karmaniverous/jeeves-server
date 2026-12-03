@@ -21,7 +21,7 @@ import {
   SERVER_GUIDE,
 } from './mcpGuide.js';
 import { SERVER_RULES } from './mcpInstructions.js';
-import { MCP_TOOL_ENTRIES } from './mcpTools.js';
+import { MCP_TOOL_ENTRIES, MCP_TOOL_PREFIX } from './mcpTools.js';
 
 /** A recipe evaluated at build, from this package's own dependencies (a missing part throws). */
 const evaluate = (recipe: ContentRecipe) =>
@@ -32,7 +32,7 @@ const rulesText = await evaluate(SERVER_RULES);
 
 /** The MCP tool names, from the catalog's tool naming. */
 const MCP_TOOL_NAMES = MCP_TOOL_ENTRIES.map((name) =>
-  toToolName('server', SERVER_CATALOG.byName(name).name),
+  toToolName(MCP_TOOL_PREFIX, SERVER_CATALOG.byName(name).name),
 );
 
 /** Every `server_*` name a text mentions, once each. */

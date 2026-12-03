@@ -6,7 +6,11 @@
 
 import { registerMcpEndpoint } from '@karmaniverous/jeeves/mcp';
 import { SERVER_CATALOG } from '@karmaniverous/jeeves-server-core';
-import { mcpToolSettings } from '@karmaniverous/jeeves-server-mcp';
+import {
+  MCP_SKILL,
+  MCP_TOOL_PREFIX,
+  mcpToolSettings,
+} from '@karmaniverous/jeeves-server-mcp';
 import type { FastifyInstance } from 'fastify';
 
 import { getConfig } from '../config/index.js';
@@ -15,17 +19,8 @@ import { packageVersion } from '../util/packageVersion.js';
 import { authenticateMcp } from './mcpAuthenticate.js';
 import { mcpBodyLimit } from './mcpBodyLimit.js';
 
-/** Tool name prefix: tools are `server_<entry in snake case>`. */
-export const MCP_TOOL_PREFIX = 'server';
-
 /** The caller headers a tool call carries: the MCP key, nothing else. */
 export const MCP_FORWARDED_HEADERS = ['authorization'] as const;
-
-/** The skill resource: the guide (`SERVER_GUIDE`). */
-export const MCP_SKILL = {
-  uri: 'skill://jeeves-server/SKILL.md',
-  name: 'jeeves-server',
-} as const;
 
 /**
  * Register `/mcp` on the app.

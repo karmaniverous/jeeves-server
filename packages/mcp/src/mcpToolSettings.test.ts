@@ -19,14 +19,26 @@ describe('mcpToolSettings', () => {
     expect(Object.keys(settings)).toEqual([...MCP_TOOL_ENTRIES]);
   });
 
-  it('names the * path parameter path on every entry that has one, and only there', () => {
-    for (const name of MCP_TOOL_ENTRIES) {
-      const wildcard = SERVER_CATALOG.byName(name).path.includes('*');
-      expect({ name, aliases: settings[name].inputAliases }).toEqual({
-        name,
-        aliases: wildcard ? { '*': 'path' } : undefined,
-      });
-    }
+  it('names the * path parameter path on the tools that address a path, and only there', () => {
+    const aliased = MCP_TOOL_ENTRIES.filter(
+      (name) => settings[name].inputAliases !== undefined,
+    );
+    expect(aliased).toEqual([
+      'browse',
+      'linkInfo',
+      'fileContent',
+      'fileImage',
+      'downloadLink',
+      'fileWrite',
+      'fileCreate',
+      'directoryCreate',
+      'pathCopy',
+      'pathMove',
+      'pathRename',
+      'pathDelete',
+    ]);
+    for (const name of aliased)
+      expect(settings[name].inputAliases).toEqual({ '*': 'path' });
   });
 
   it('fixes fileContent to raw text, refused binaries, listed links and the config text cap', () => {

@@ -15,9 +15,9 @@ import {
   textOf,
 } from '@karmaniverous/jeeves/mcp/testing';
 import type * as McpContract from '@karmaniverous/jeeves-server-mcp';
+import { MCP_SKILL } from '@karmaniverous/jeeves-server-mcp';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { MCP_SKILL } from './mcp/mcpEndpoint.js';
 import { serverGuide } from './services/mcpContent.js';
 import { bearer, connectMcp } from './testing/mcpClient.js';
 import { MCP_KEYS, type McpWire, startMcpWire } from './testing/mcpWire.js';

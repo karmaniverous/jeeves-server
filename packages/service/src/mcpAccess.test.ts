@@ -9,6 +9,7 @@ import {
   computeInsiderKey,
   computePathKey,
 } from '@karmaniverous/jeeves-server-core';
+import { MCP_TOOL_PREFIX } from '@karmaniverous/jeeves-server-mcp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { WIRE_EMAILS, WIRE_SEEDS } from './test/wire/wireFixture.js';
@@ -45,7 +46,7 @@ async function outcome(
   args: Record<string, unknown>,
 ): Promise<string> {
   const result = await client.callTool({
-    name: toToolName('server', entry),
+    name: toToolName(MCP_TOOL_PREFIX, entry),
     arguments: args,
   });
   const error = routeErrorOf(result);
