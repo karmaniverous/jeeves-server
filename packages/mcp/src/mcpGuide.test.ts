@@ -87,11 +87,18 @@ describe("the guide's platform part", () => {
     const nowhere = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-guide-'));
     try {
       // At build a missing part without a fallback throws.
+      const logged: string[] = [];
+      const record = (message: string) => {
+        logged.push(message);
+      };
       const text = await composeContent(SERVER_GUIDE, {
         context: 'build',
         from: nowhere,
+        logger: { info: record, warn: record },
       });
       expect(text).toContain(platformContent.destructiveConfirmation.trim());
+      // The fallback was used, not a jeeves found above the temporary folder.
+      expect(logged.some((m) => m.includes('using its fallback'))).toBe(true);
     } finally {
       fs.rmSync(nowhere, { recursive: true, force: true });
     }

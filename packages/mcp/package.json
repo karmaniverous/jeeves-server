@@ -7,7 +7,7 @@
     "@karmaniverous/jeeves": "^0.13.0",
     "@karmaniverous/jeeves-server-core": "^0.5.0"
   },
-  "description": "What jeeves-server's MCP endpoint gives MCP clients: the tool set, and the server instructions and the guide (the skill) as content recipes. Browser-safe; the server evaluates them at runtime, client plugins at build.",
+  "description": "What jeeves-server's MCP endpoint gives MCP clients: the tool set, and the server instructions and the guide (the skill) as content recipes. Browser-safe; the server evaluates the guide at runtime, client plugins at build.",
   "devDependencies": {
     "@dotenvx/dotenvx": "^2.38.2",
     "@rollup/plugin-typescript": "^12.3.1",
