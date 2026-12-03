@@ -9,6 +9,7 @@ import { registerErrorHandlers } from '@karmaniverous/jeeves/fastify';
 import type { FastifyInstance } from 'fastify';
 
 import { registerApiRoutes } from './api/routes.js';
+import { getConfig } from './config/index.js';
 import { registerServerMcp } from './mcp/mcpEndpoint.js';
 import { createServerHandlers } from './routes/api/index.js';
 import { goRoute } from './routes/go.js';
@@ -20,6 +21,7 @@ import { pathRoute } from './routes/path/index.js';
 import { registerSpa } from './routes/spa.js';
 import { staticRoutes } from './routes/static.js';
 import { serviceProbe } from './routes/status.js';
+import { configureRenderPool } from './services/renderPool.js';
 import { denyFramingOfPages } from './util/frameDeny.js';
 
 /** Options for {@link registerServerApp}. */
@@ -58,6 +60,9 @@ export async function registerServerApp(
   });
 
   registerErrorHandlers(fastify, { logger: fastify.log });
+
+  // One pool of local diagram renders, sized once at startup (T27c).
+  configureRenderPool(getConfig().diagrams.render.maxConcurrent);
 
   await registerApiRoutes(fastify, { handlers: createServerHandlers() });
   // On the root app, outside the catalog scope (its access hook fails

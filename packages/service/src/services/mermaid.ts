@@ -4,6 +4,7 @@
  * Uses the \@mermaid-js/mermaid-cli programmatic API with the server's
  * configured Chrome. Every render writes into a private temp directory that
  * is removed afterwards; nothing is ever written next to the source file.
+ * Every render runs in a slot of the shared render pool (`renderPool.ts`).
  */
 
 import fs from 'node:fs';
@@ -11,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { getConfig } from '../config/index.js';
+import { inRenderSlot } from './renderPool.js';
 
 /** Output formats mermaid-cli can produce. */
 export type MermaidFormat = 'svg' | 'png' | 'pdf';
@@ -31,13 +33,15 @@ const BASE_CONFIG = { securityLevel: 'strict' } as const;
 const SVG_CONFIG = { ...BASE_CONFIG, htmlLabels: false } as const;
 
 /**
- * Render `inFile` to `<temp dir>/diagram.<format>` and return the bytes, or
- * null when the render fails or produces no output. The temp directory is
- * removed on success and failure.
+ * Render `inFile` to `<temp dir>/diagram.<format>` in a render slot and
+ * return the bytes, or null when the render fails, produces no output or
+ * gets no slot in time. The temp directory is removed on success and
+ * failure. `signal` gives up waiting for a slot.
  */
 async function renderInTempDir(
   format: MermaidFormat,
   inFileFor: (tmpDir: string) => string,
+  signal?: AbortSignal,
 ): Promise<Buffer | null> {
   const config = getConfig();
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mmd-'));
@@ -49,20 +53,25 @@ async function renderInTempDir(
     // Dynamic import to avoid loading puppeteer at module parse time
     const { run } = await import('@mermaid-js/mermaid-cli');
 
-    await run(inFile, outFile as `${string}.${MermaidFormat}`, {
-      quiet: true,
-      outputFormat: format,
-      puppeteerConfig: {
-        executablePath: config.chromePath,
-        headless: 'shell',
-        args: ['--no-sandbox', '--disable-setuid-sandbox'],
-      },
-      parseMMDOptions: {
-        backgroundColor: 'white',
-        viewport: { width: 1600, height: 1200, deviceScaleFactor: 2 },
-        mermaidConfig: format === 'svg' ? SVG_CONFIG : BASE_CONFIG,
-      },
-    });
+    // mermaid-cli launches Chrome and closes it before `run` settles.
+    await inRenderSlot(
+      () =>
+        run(inFile, outFile as `${string}.${MermaidFormat}`, {
+          quiet: true,
+          outputFormat: format,
+          puppeteerConfig: {
+            executablePath: config.chromePath,
+            headless: 'shell',
+            args: ['--no-sandbox', '--disable-setuid-sandbox'],
+          },
+          parseMMDOptions: {
+            backgroundColor: 'white',
+            viewport: { width: 1600, height: 1200, deviceScaleFactor: 2 },
+            mermaidConfig: format === 'svg' ? SVG_CONFIG : BASE_CONFIG,
+          },
+        }),
+      signal,
+    );
 
     return fs.existsSync(outFile) ? fs.readFileSync(outFile) : null;
   } catch (err) {
@@ -98,17 +107,23 @@ export async function renderMermaidFromSource(
  *
  * @param source - The diagram source.
  * @param format - Output format.
+ * @param signal - Gives up waiting for a render slot.
  * @returns The bytes, or null on failure.
  */
 export function renderMermaidSourceToBuffer(
   source: string,
   format: MermaidFormat,
+  signal?: AbortSignal,
 ): Promise<Buffer | null> {
-  return renderInTempDir(format, (tmpDir) => {
-    const inFile = path.join(tmpDir, 'diagram.mmd');
-    fs.writeFileSync(inFile, source, 'utf8');
-    return inFile;
-  });
+  return renderInTempDir(
+    format,
+    (tmpDir) => {
+      const inFile = path.join(tmpDir, 'diagram.mmd');
+      fs.writeFileSync(inFile, source, 'utf8');
+      return inFile;
+    },
+    signal,
+  );
 }
 
 /**

@@ -25,7 +25,12 @@ const plantuml = vi.hoisted(() => {
   };
   return config;
 });
-vi.mock('../config/index.js', () => ({ getConfig: () => ({ plantuml }) }));
+vi.mock('../config/index.js', () => ({
+  getConfig: () => ({
+    plantuml,
+    diagrams: { render: { timeoutMs: 30_000, maxConcurrent: 4 } },
+  }),
+}));
 
 const fetchMock = vi.fn();
 vi.stubGlobal('fetch', fetchMock);

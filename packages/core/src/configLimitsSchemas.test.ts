@@ -37,7 +37,13 @@ describe('3.17 config blocks', () => {
         uploadMaxMb: 50,
         downloadLinkTtlMinutes: 60,
       },
-      diagrams: { render: { timeoutMs: 30_000, maxSourceBytes: 256 * 1024 } },
+      diagrams: {
+        render: {
+          timeoutMs: 30_000,
+          maxSourceBytes: 256 * 1024,
+          maxConcurrent: 4,
+        },
+      },
       browse: { sortCacheSeconds: 30 },
     });
   });
@@ -57,6 +63,7 @@ describe('3.17 config blocks', () => {
     expect(config.diagrams.render).toEqual({
       timeoutMs: 5000,
       maxSourceBytes: 256 * 1024,
+      maxConcurrent: 4,
     });
   });
 
@@ -97,6 +104,11 @@ describe('3.17 config blocks', () => {
         (v) => ({ diagrams: { render: { maxSourceBytes: v } } }),
         CONFIG_LIMIT_CEILINGS.diagramsRenderMaxSourceBytes,
       ],
+      [
+        'diagrams.render.maxConcurrent',
+        (v) => ({ diagrams: { render: { maxConcurrent: v } } }),
+        CONFIG_LIMIT_CEILINGS.diagramsRenderMaxConcurrent,
+      ],
     ];
 
   it.each(limits)(
@@ -123,6 +135,7 @@ describe('3.17 config blocks', () => {
       filesDownloadLinkTtlMinutes: 1440,
       diagramsRenderTimeoutMs: 60_000,
       diagramsRenderMaxSourceBytes: MiB,
+      diagramsRenderMaxConcurrent: 16,
     });
   });
 

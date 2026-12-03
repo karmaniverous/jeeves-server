@@ -1,5 +1,5 @@
 /**
- * Running the local PlantUML jar: one child process per render, under a {@link RenderPolicy}'s security arguments, as an argument list (never a shell string), asynchronously and within a time and output limit. A restricted render runs without the environment variables that could widen it. A failed run carries what the jar wrote and whether Java was missing or a limit hit. Spawns `java`.
+ * Running the local PlantUML jar: one child process per render, in a slot of the shared render pool, under a {@link RenderPolicy}'s security arguments, as an argument list (never a shell string), asynchronously and within a time and output limit. A restricted render runs without the environment variables that could widen it. A failed run carries what the jar wrote and whether Java was missing or a limit hit. Spawns `java`.
  *
  * @packageDocumentation
  */
@@ -8,6 +8,7 @@ import { execFile } from 'node:child_process';
 
 import { getConfig } from '../config/index.js';
 import { jarSecurityArgs, type RenderPolicy } from './renderPolicy.js';
+import { inRenderSlot } from './renderPool.js';
 
 /** The Java command when `plantuml.javaPath` is not set. */
 export const DEFAULT_JAVA = 'java';
@@ -55,8 +56,10 @@ export interface JarRunOptions {
   policy: RenderPolicy;
   /** Text written to its stdin (`-pipe`). */
   input?: string;
-  /** Time limit (ms); {@link JAR_TIMEOUT_MS} by default. */
+  /** Time limit (ms) of the run itself; {@link JAR_TIMEOUT_MS} by default. */
   timeoutMs?: number;
+  /** Gives up waiting for a render slot. */
+  signal?: AbortSignal;
 }
 
 /** A jar run that exited non-zero, timed out or could not start. */
@@ -83,18 +86,46 @@ export class JarRunError extends Error {
 }
 
 /**
- * Run the jar with `args` after its security arguments and `-jar`.
+ * Run the jar with `args` after its security arguments and `-jar`, in a
+ * render slot.
  *
  * @param jarPath - The jar.
  * @param args - Its arguments after `-jar <jarPath>`.
- * @param options - Working folder, policy, stdin, time limit.
+ * @param options - Working folder, policy, stdin, time limit, signal.
  * @returns Its stdout.
- * @throws {@link JarRunError} when it exits non-zero, times out or can't start.
+ * @throws {@link JarRunError} when it exits non-zero, times out, can't start
+ *   or gets no render slot in time (`timedOut`, nothing written).
  */
-export function runJar(
+export async function runJar(
   jarPath: string,
   args: string[],
-  { cwd, policy, input, timeoutMs = JAR_TIMEOUT_MS }: JarRunOptions,
+  { signal, ...options }: JarRunOptions,
+): Promise<Buffer> {
+  try {
+    return await inRenderSlot(() => spawnJar(jarPath, args, options), signal);
+  } catch (err) {
+    if (err instanceof JarRunError) throw err;
+    // No slot in time: as a run the time limit stopped, before it started.
+    throw new JarRunError(
+      (err as Error).message,
+      Buffer.alloc(0),
+      '',
+      false,
+      true,
+    );
+  }
+}
+
+/** One jar process; settles when it has exited. */
+function spawnJar(
+  jarPath: string,
+  args: string[],
+  {
+    cwd,
+    policy,
+    input,
+    timeoutMs = JAR_TIMEOUT_MS,
+  }: Omit<JarRunOptions, 'signal'>,
 ): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const child = execFile(

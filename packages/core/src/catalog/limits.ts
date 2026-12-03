@@ -26,6 +26,8 @@ export const CONFIG_LIMIT_CEILINGS = {
   diagramsRenderTimeoutMs: 60_000,
   /** `diagrams.render.maxSourceBytes`: a `renderDiagram` source. */
   diagramsRenderMaxSourceBytes: MiB,
+  /** `diagrams.render.maxConcurrent`: local diagram renders at once. */
+  diagramsRenderMaxConcurrent: 16,
 } as const;
 
 /** What a server uses for each limit config leaves out. */
@@ -37,6 +39,7 @@ export const CONFIG_LIMIT_DEFAULTS = {
   filesDownloadLinkTtlMinutes: 60,
   diagramsRenderTimeoutMs: 30_000,
   diagramsRenderMaxSourceBytes: 256 * KiB,
+  diagramsRenderMaxConcurrent: 4,
   /** `browse.sortCacheSeconds`: the sorted-listing cache (no ceiling). */
   browseSortCacheSeconds: 30,
 } as const;

@@ -20,7 +20,11 @@ const state = vi.hoisted(() => ({ mmdPath: '' }));
 vi.mock('@mermaid-js/mermaid-cli', () => ({ run: runMock }));
 vi.mock('../config/index.js', () => ({
   // Any existing file passes the Chrome check; the renderer is mocked.
-  getConfig: () => ({ chromePath: process.execPath, roots: {} }),
+  getConfig: () => ({
+    chromePath: process.execPath,
+    roots: {},
+    diagrams: { render: { timeoutMs: 30_000, maxConcurrent: 4 } },
+  }),
 }));
 vi.mock('./diagramCache.js', () => ({
   diagramKey: () => 'key',
