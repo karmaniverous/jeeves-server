@@ -8,6 +8,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { consumerKeys } from '@karmaniverous/jeeves-server-core';
+
 import { computeInsiderKey } from '../util/crypto.js';
 import { resolveLimits } from './resolveLimits.js';
 import { resolveNamedScopes } from './resolveScopes.js';
@@ -163,7 +165,16 @@ export function buildRuntimeConfig(
   rootDir: string,
   configPath: string,
 ): RuntimeConfig {
-  const resolvedKeys = resolveKeys(config.keys, config.scopes);
+  const resolvedKeys = [
+    ...resolveKeys(config.keys, config.scopes),
+    // A consumer slice's key: an unscoped machine key named by the
+    // consumer id, as keys._plugin is (Decision 85).
+    ...consumerKeys(config.consumers).map(({ name, seed }) => ({
+      name,
+      seed,
+      scopes: null,
+    })),
+  ];
   const resolvedInsiders = resolveInsiders(config.insiders, config.scopes);
 
   return {
@@ -235,5 +246,7 @@ export function buildRuntimeConfig(
       ? { sessionsValidFrom: config.auth.sessionsValidFrom }
       : {}),
     ...resolveLimits(config),
+    // Present only when set, so a 3.16.1 config's GET /config is unchanged.
+    ...(config.consumers ? { consumers: config.consumers } : {}),
   };
 }

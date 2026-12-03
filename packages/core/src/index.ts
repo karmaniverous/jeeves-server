@@ -6,6 +6,12 @@
 
 export * from './catalog/index.js';
 export {
+  type ConsumerConfigs,
+  type ConsumerKey,
+  consumerKeys,
+  consumersSchema,
+} from './configConsumers.js';
+export {
   DEPRECATED_CONFIG_PROPS,
   DEPRECATED_CONFIG_REASONS,
 } from './configDeprecated.js';

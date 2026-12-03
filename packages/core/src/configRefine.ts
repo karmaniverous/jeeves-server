@@ -1,5 +1,5 @@
 /**
- * The cross-field checks of the config (`jeevesConfigSchema`'s refinement): each sign-in mode's settings, a public origin for login flows, keys for keys mode, reserved keys without scopes, and every named scope reference (insiders, keys, `outsiderPolicy`, `mcp.scopes`) defined.
+ * The cross-field checks of the config (`jeevesConfigSchema`'s refinement): each sign-in mode's settings, a public origin for login flows, keys for keys mode, reserved keys without scopes, consumer slice keys (a string seed, never a `keys` name), and every named scope reference (insiders, keys, `outsiderPolicy`, `mcp.scopes`) defined.
  *
  * @packageDocumentation
  */
@@ -96,6 +96,8 @@ export function refineJeevesConfig(
     }
   }
 
+  refineConsumerKeys(config, ctx);
+
   // Validate all scope name references resolve to the top-level scopes map
   const scopeNames = new Set(Object.keys(config.scopes));
   const validateRefs = (refs: string[], refPath: (string | number)[]): void => {
@@ -127,4 +129,33 @@ export function refineJeevesConfig(
 
   const mcpRefs = getScopeRefs(config.mcp.scopes);
   if (mcpRefs.length > 0) validateRefs(mcpRefs, ['mcp', 'scopes']);
+}
+
+/**
+ * A consumer slice's `key` is a key seed (Decision 85): when present it is a
+ * non-empty string, and its consumer id is no name under `keys`, so one name
+ * never stands for two machine keys.
+ *
+ * @param config - The parsed config.
+ * @param ctx - The refinement context.
+ */
+function refineConsumerKeys(
+  config: JeevesConfigObject,
+  ctx: z.RefinementCtx,
+): void {
+  for (const [id, slice] of Object.entries(config.consumers ?? {})) {
+    if (!('key' in slice)) continue;
+    if (typeof slice.key !== 'string' || slice.key.length === 0)
+      ctx.addIssue({
+        code: 'custom',
+        message: `consumers.${id}.key must be a non-empty string (a key seed)`,
+        path: ['consumers', id, 'key'],
+      });
+    if (Object.hasOwn(config.keys, id))
+      ctx.addIssue({
+        code: 'custom',
+        message: `consumers.${id} has a key, and keys.${id} is also defined: a consumer id can't also be a key name`,
+        path: ['consumers', id],
+      });
+  }
 }

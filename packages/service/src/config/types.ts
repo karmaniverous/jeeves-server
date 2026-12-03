@@ -133,6 +133,11 @@ export interface RuntimeConfig {
   diagrams: JeevesConfig['diagrams'];
   /** Folder listing settings. */
   browse: JeevesConfig['browse'];
+  /**
+   * Consumer slices as written (Decision 83); each slice's `key` is also in
+   * {@link RuntimeConfig.resolvedKeys}. Present only when set.
+   */
+  consumers?: JeevesConfig['consumers'];
 }
 
 /**

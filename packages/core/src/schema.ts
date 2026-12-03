@@ -10,6 +10,7 @@ import {
   scopesObjectSchema,
   scopesSchema,
 } from './configAuthSchema.js';
+import { consumersSchema } from './configConsumers.js';
 import {
   brandingSchema,
   loggingConfigSchema,
@@ -164,6 +165,13 @@ const jeevesConfigObjectSchema = z.object({
   diagrams: diagramsConfigSchema.prefault({}),
   /** Folder listing settings. */
   browse: browseConfigSchema.prefault({}),
+  /**
+   * Consumer plugins' slices, written by `jeeves install` (Decision 83). A
+   * slice's string `key` is an unscoped machine key named by the consumer
+   * id (Decision 85); every other field is stored as written, and the
+   * fields its `$secrets` names are redacted by `GET /config`.
+   */
+  consumers: consumersSchema.optional(),
 });
 
 /** Top-level Jeeves Server configuration, cross-field checks included. */

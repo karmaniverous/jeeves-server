@@ -1,5 +1,5 @@
 /**
- * Shared API request/response types between service and plugin.
+ * API request/response types shared by the service and its clients.
  *
  * @packageDocumentation
  */
