@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { AuthStatusContext } from './AuthStatusContext';
+import { AuthStatusContext, isInsiderSession } from './AuthStatusContext';
 import { client, server } from './server';
 
 export function AuthStatusProvider({ children }: { children: ReactNode }) {
@@ -16,6 +16,7 @@ export function AuthStatusProvider({ children }: { children: ReactNode }) {
   const [picture, setPicture] = useState<string | undefined>();
   const [isInsider, setIsInsider] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [hasSession, setHasSession] = useState(false);
   const [keyCreatedAt, setKeyCreatedAt] = useState<string | null | undefined>();
   const [searchEnabled, setSearchEnabled] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -30,6 +31,7 @@ export function AuthStatusProvider({ children }: { children: ReactNode }) {
         setPicture(status.picture);
         setIsInsider(status.isInsider);
         setIsAdmin(!!status.isAdmin);
+        setHasSession(isInsiderSession(status));
         setSearchEnabled(!!status.searchEnabled);
         setKeyCreatedAt(status.keyCreatedAt);
       })
@@ -51,6 +53,7 @@ export function AuthStatusProvider({ children }: { children: ReactNode }) {
         picture,
         isInsider,
         isAdmin,
+        hasSession,
         loaded,
         searchEnabled,
         keyCreatedAt,

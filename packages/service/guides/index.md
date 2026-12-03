@@ -9,6 +9,7 @@ children:
   - ./deployment.md
   - ./api-integration.md
   - ./api-reference.md
+  - ./mcp-for-users.md
   - ./migrating-to-3.16.md
   - ./migrating-to-3.17.md
   - ../CHANGELOG.md
@@ -24,6 +25,7 @@ children:
 - [Deployment](./deployment.md) — Running as a service (NSSM/systemd), reverse proxy setup, HTTPS, and updates.
 - [API & Integration](./api-integration.md) — SDK usage, route behaviour, error codes, Windows path conversion, share link generation, and AI assistant usage.
 - [API Reference](./api-reference.md) — Every route of the endpoint catalog: method, path, access class, parameters and response (generated).
+- [Using Jeeves from your AI client (MCP)](./mcp-for-users.md) — The MCP key: what it can do, how to get the most out of it, and keeping it safe (shown on the web UI's MCP page).
 - [Migrating to 3.16](./migrating-to-3.16.md) — Breaking changes in 3.16.0: error bodies and codes, removed routes, admin-only `/config`, Node 24.22.2, plugin 0.16.0.
 - [Migrating to 3.17](./migrating-to-3.17.md) — What changes for existing callers in 3.17.0 (additive: MCP endpoint, file operations, content safety).
 - [Changelog](../CHANGELOG.md) — Release history for `@karmaniverous/jeeves-server`.

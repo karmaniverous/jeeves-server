@@ -2860,10 +2860,10 @@
             "name": "slug",
             "schema": {
               "type": "string",
-              "description": "Page: readme, privacy or terms."
+              "description": "Page: readme, privacy, terms or mcp-for-users."
             },
             "required": true,
-            "description": "Page: readme, privacy or terms."
+            "description": "Page: readme, privacy, terms or mcp-for-users."
           }
         ],
         "responses": {

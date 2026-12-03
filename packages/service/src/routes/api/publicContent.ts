@@ -22,6 +22,15 @@ import { renderPolicyOf } from './requestRenderPolicy.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const serverRoot = packageDirectorySync({ cwd: __dirname }) ?? __dirname;
 
+/**
+ * Slugs served from a guide (`guides/`) rather than `content/`: the README
+ * and the MCP page's guide for users (next-mcp.md, MCP page).
+ */
+const GUIDE_SLUGS: Readonly<Record<string, string>> = {
+  readme: 'user-guide.md',
+  'mcp-for-users': 'mcp-for-users.md',
+};
+
 /** Allowed slug pattern — alphanumeric, hyphens, underscores only. */
 const SLUG_RE = /^[\w-]+$/;
 
@@ -32,11 +41,11 @@ export const publicContentHandlers: HandlersFor<'publicContent'> = {
 
     if (!SLUG_RE.test(slug)) throw new InvalidRequest('Invalid slug');
 
-    // readme → guides/user-guide.md; everything else → content/{slug}.md
-    const filePath =
-      slug === 'readme'
-        ? path.join(serverRoot, 'guides', 'user-guide.md')
-        : path.join(serverRoot, 'content', `${slug}.md`);
+    // A guide slug → guides/<file>; everything else → content/{slug}.md
+    const guide = Object.hasOwn(GUIDE_SLUGS, slug) ? GUIDE_SLUGS[slug] : null;
+    const filePath = guide
+      ? path.join(serverRoot, 'guides', guide)
+      : path.join(serverRoot, 'content', `${slug}.md`);
 
     let markdown: string;
     try {

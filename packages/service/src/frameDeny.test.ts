@@ -14,6 +14,7 @@ import {
 
 import { WIRE_SCENARIOS } from './test/wire/scenarios.js';
 import { startWireApp, type WireApp } from './test/wire/wireApp.js';
+import { credentialFor } from './test/wire/wireCredentials.js';
 import { sendScenario } from './test/wire/wireRun.js';
 import type { WireScenario } from './test/wire/wireTypes.js';
 
@@ -67,6 +68,22 @@ describe('web UI pages refuse framing', () => {
     const { type, picked } = await framingOf(scenario(name));
     expect(type).toMatch(/^text\/html/);
     expect(picked).toEqual(FRAMING);
+  });
+});
+
+describe('the MCP page (Decision 35)', () => {
+  it('serves the shell at /mcp-key, refusing framing', async () => {
+    const cred = credentialFor({ session: 'admin' }, wire);
+    const res = await wire.app.inject({
+      url: '/mcp-key',
+      headers: cred.headers,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toContain('wire spa');
+    expect(res.headers['x-frame-options']).toBe('DENY');
+    expect(res.headers['content-security-policy']).toBe(
+      "frame-ancestors 'none'",
+    );
   });
 });
 

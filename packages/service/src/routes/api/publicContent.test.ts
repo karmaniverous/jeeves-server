@@ -14,12 +14,18 @@ import type * as Markdown from '../../services/markdown.js';
 const PAGE =
   '# Terms\n\n<img src="x" onerror="alert(1)"><script>alert(2)</script>\n';
 
+/** The files read, by path. */
+const reads = vi.hoisted(() => [] as string[]);
 vi.mock('node:fs/promises', () => ({
   default: {
-    readFile: (file: string) =>
-      file.endsWith('terms.md') || file.endsWith('user-guide.md')
+    readFile: (file: string) => {
+      reads.push(file.replaceAll('\\', '/'));
+      return file.endsWith('terms.md') ||
+        file.endsWith('user-guide.md') ||
+        file.endsWith('mcp-for-users.md')
         ? Promise.resolve(PAGE)
-        : Promise.reject(new Error('ENOENT')),
+        : Promise.reject(new Error('ENOENT'));
+    },
   },
 }));
 
@@ -74,6 +80,24 @@ describe('publicContent', () => {
     await expect(get('readme')).resolves.toMatchObject({
       body: { fileName: 'readme.md', content: PAGE },
     });
+  });
+
+  it("serves the MCP page's guide from guides/ (next-mcp.md, MCP page)", async () => {
+    reads.length = 0;
+    await expect(get('mcp-for-users')).resolves.toMatchObject({
+      body: { fileName: 'mcp-for-users.md', content: PAGE },
+    });
+    expect(reads).toEqual([
+      expect.stringMatching(/\/guides\/mcp-for-users\.md$/),
+    ]);
+  });
+
+  it('reads any other slug from content/, an inherited property name too', async () => {
+    reads.length = 0;
+    await expect(get('toString')).rejects.toMatchObject({
+      code: 'SERVER_NOT_FOUND',
+    });
+    expect(reads).toEqual([expect.stringMatching(/\/content\/toString\.md$/)]);
   });
 
   it('refuses a bad slug and does not find a missing page', async () => {

@@ -1,5 +1,5 @@
 /**
- * The key submenu (Decision 36; next-sessions.md): Rotate share key and Revoke all sessions open their dialogs; Rotate share key is confirmed before it rotates; Revoke all sessions sends `self` by default, offers All insiders to unscoped insiders only, and sends `all` only once the host name is typed; a failure stays in the dialog.
+ * The key submenu (Decision 36; next-sessions.md): Rotate share key and Revoke all sessions open their dialogs; Rotate share key is confirmed before it rotates; Revoke all sessions sends `self` by default, offers All insiders to unscoped insiders only, and sends `all` only once the host name is typed; once done it says so and points to the MCP page for the new key (T9a); a failure stays in the dialog.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -135,6 +135,15 @@ describe('Revoke all sessions dialog', () => {
       button('Revoke sessions').click();
     });
     expect(server.revokeSessions).toHaveBeenCalledWith({ target: 'self' });
+    // T9a: the dialog says it is done and points to the new MCP key.
+    expect(dialog()?.textContent).toContain('Sessions revoked');
+    expect(dialog()?.textContent).toContain(
+      'your MCP key was rotated. This browser is still signed in. If you use an MCP client, give it your new key from the MCP page.',
+    );
+    expect(button('Open the MCP page')).toBeDefined();
+    await settle(() => {
+      button('Close').click();
+    });
     expect(dialog()).toBeNull();
     // The menu and the dialog both block outside pointer events while
     // open; once both are gone the page must be clickable again.
@@ -177,6 +186,10 @@ describe('Revoke all sessions dialog', () => {
         target: 'all',
         confirmHost: ` ${HOST.toUpperCase()} `,
       });
+      expect(dialog()?.textContent).toContain(
+        "Every insider's sessions have ended, and every existing MCP key was rotated.",
+      );
+      expect(button('Open the MCP page')).toBeDefined();
     } finally {
       vi.unstubAllGlobals();
     }

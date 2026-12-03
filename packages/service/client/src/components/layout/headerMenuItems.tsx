@@ -1,11 +1,12 @@
 /**
  * The header controls the account menu shows once the header is too narrow for them, in left-to-right header order, each with the breakpoint below which it moves into the menu.
  */
-import { Activity, BookOpen, HeartPulse, Moon, Sun } from 'lucide-react';
+import { Activity, BookOpen, HeartPulse, Moon, Plug, Sun } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import type { CollapsedItem } from '@/components/AccountMenu';
 import { KeyMenu } from '@/components/KeyMenu';
+import { MCP_PAGE_PATH } from '@/lib/mcpPagePath';
 import { GITHUB_URL, GitHubLogo } from '@/components/layout/GitHubLogo';
 
 const menuItemClass =
@@ -16,6 +17,8 @@ interface HeaderMenuOptions {
   isInsider: boolean;
   /** An insider with no scopes: shows System status (Decision 76). */
   isAdmin?: boolean;
+  /** An insider's browser session: shows the MCP page (Decision 35). */
+  hasSession?: boolean;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
   keyAge?: string | null;
@@ -34,6 +37,7 @@ interface HeaderMenuOptions {
 export function headerMenuItems({
   isInsider,
   isAdmin = false,
+  hasSession = false,
   theme,
   onToggleTheme,
   keyAge,
@@ -80,6 +84,19 @@ export function headerMenuItems({
         <Link to="/runner" className={menuItemClass}>
           <Activity className="h-4 w-4 shrink-0" />
           Runner
+        </Link>
+      ),
+    });
+  }
+
+  // MCP page (insider sessions) - hidden below md (768px), Decision 35
+  if (hasSession) {
+    collapsedItems.push({
+      breakpoint: 'md',
+      node: (
+        <Link to={`/${MCP_PAGE_PATH}`} className={menuItemClass}>
+          <Plug className="h-4 w-4 shrink-0" />
+          MCP
         </Link>
       ),
     });
