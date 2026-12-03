@@ -1,11 +1,12 @@
 // @vitest-environment node
 /**
- * The re-wired `status`, `config` and `config apply` commands against a real server (the wire app listening on loopback): output unchanged, the key from `--key`, `JEEVES_SERVER_KEY` or `-c` (`keys._plugin`), and `<code>: <message>` with a key hint on 401/403.
+ * `status`, `config` and `config apply` on jeeves' service CLI with `SERVER_CATALOG` (Decision 86) against a real server (the wire app listening on loopback): successful output and exit codes as in 3.16.1, the key from `--key`, `JEEVES_SERVER_KEY` or `-c` (the plugin's consumer slice, else `keys._plugin`), and jeeves' failure line (`HTTP <status> <code>: <message>`) with the server's key hint on 401/403.
  */
 
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { Readable } from 'node:stream';
 
 import {
   afterAll,
@@ -21,8 +22,7 @@ import {
 import { startWireApp, type WireApp } from '../test/wire/wireApp.js';
 import { WIRE_SEEDS } from '../test/wire/wireFixture.js';
 import { computeInsiderKey } from '../util/crypto.js';
-import { KEY_ENV_VAR } from './cliKey.js';
-import { createServerCli } from './program.js';
+import { createServerCli, KEY_ENV_VAR, PLUGIN_CONSUMER_ID } from './program.js';
 
 const ADMIN_KEY = computeInsiderKey(WIRE_SEEDS.primary);
 const SCOPED_KEY = computeInsiderKey(WIRE_SEEDS.scopedKey);
@@ -104,9 +104,8 @@ describe('status', () => {
       from: 'user',
     });
     expect(process.exitCode).toBe(1);
-    expect(log.mock.calls[0]?.[0]).toMatch(
-      /^Service unreachable: network_error: status request failed/,
-    );
+    expect(log.mock.calls[0]?.[0]).toMatch(/^Service unreachable: /);
+    expect(log.mock.calls[0]?.[0]).not.toMatch(/HTTP \d/);
   });
 });
 
@@ -141,6 +140,21 @@ describe('config', () => {
     }
   });
 
+  it("prefers the plugin's consumer slice in -c to keys._plugin", async () => {
+    const file = writeJson('slice.json', {
+      consumers: { [PLUGIN_CONSUMER_ID]: { key: WIRE_SEEDS.primary } },
+      keys: { _plugin: 'wrong' },
+    });
+    for (const args of [
+      ['config', '$.port', '-c', file],
+      ['config', '--config', file, '$.port'],
+    ]) {
+      const { stdout, exitCode } = await cli(...args);
+      expect(exitCode).toBeUndefined();
+      expect(JSON.parse(stdout)).toMatchObject({ count: 1 });
+    }
+  });
+
   it('prefers --key over the env var and the config file', async () => {
     vi.stubEnv(KEY_ENV_VAR, 'wrong');
     const file = writeJson('wrong.json', { keys: { _plugin: 'wrong' } });
@@ -153,7 +167,9 @@ describe('config', () => {
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
     const [first, hint] = stderr.split('\n');
-    expect(first).toMatch(/^Config query failed: SERVER_UNAUTHORIZED: /);
+    expect(first).toMatch(
+      /^Config query failed: HTTP 401 SERVER_UNAUTHORIZED: /,
+    );
     expect(hint).toMatch(/requires an admin key/);
     expect(hint).toContain('--key <key>');
     expect(hint).toContain(KEY_ENV_VAR);
@@ -162,7 +178,7 @@ describe('config', () => {
   it('with a scoped key: 403 and a hint that the key was refused', async () => {
     const { stderr, exitCode } = await cli('config', '--key', SCOPED_KEY);
     expect(exitCode).toBe(1);
-    expect(stderr).toMatch(/^Config query failed: SERVER_FORBIDDEN: /);
+    expect(stderr).toMatch(/^Config query failed: HTTP 403 SERVER_FORBIDDEN: /);
     expect(stderr).toContain('The server refused the key');
     expect(stderr).not.toContain(SCOPED_KEY);
   });
@@ -175,7 +191,7 @@ describe('config', () => {
     );
     expect(exitCode).toBe(1);
     expect(stderr).toMatch(
-      /^Config query failed: cannot read keys\._plugin from /,
+      /^Config query failed: cannot read the plugin's key from /,
     );
   });
 });
@@ -199,13 +215,37 @@ describe('config apply', () => {
     const patch = writeJson('patch.json', { eventTimeoutMs: 1000 });
     const { stderr, exitCode } = await cli('config', 'apply', '-f', patch);
     expect(exitCode).toBe(1);
-    expect(stderr).toMatch(/^Config apply failed: SERVER_UNAUTHORIZED: /);
+    expect(stderr).toMatch(
+      /^Config apply failed: HTTP 401 SERVER_UNAUTHORIZED: /,
+    );
     expect(stderr).toContain(KEY_ENV_VAR);
   });
 
-  it('refuses a patch that is not a JSON object', async () => {
+  it('reads a patch from stdin without --file, and applies it', async () => {
+    const stdin = vi
+      .spyOn(process, 'stdin', 'get')
+      .mockReturnValue(
+        Readable.from([
+          Buffer.from(JSON.stringify({ eventTimeoutMs: 2000 })),
+        ]) as unknown as typeof process.stdin,
+      );
+    try {
+      const { stdout, exitCode } = await cli(
+        'config',
+        'apply',
+        '--key',
+        ADMIN_KEY,
+      );
+      expect(exitCode).toBeUndefined();
+      expect(JSON.parse(stdout)).toMatchObject({ applied: true });
+    } finally {
+      stdin.mockRestore();
+    }
+  });
+
+  it('refuses a patch that is not a JSON object, sending nothing', async () => {
     const patch = writeJson('array.json', [1]);
-    const { stderr } = await cli(
+    const { stderr, exitCode } = await cli(
       'config',
       'apply',
       '-f',
@@ -213,6 +253,10 @@ describe('config apply', () => {
       '--key',
       ADMIN_KEY,
     );
-    expect(stderr).toBe('Config apply failed: patch must be a JSON object');
+    // The catalog client checks the input before anything is sent.
+    expect(exitCode).toBe(1);
+    expect(stderr).toBe(
+      'Config apply failed: Invalid input for "configApply": patch: Invalid input: expected record, received array',
+    );
   });
 });

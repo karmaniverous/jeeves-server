@@ -2,8 +2,9 @@
 /**
  * jeeves-server CLI entrypoint.
  *
- * Uses `createServiceCli(descriptor)` from core for all standard commands,
- * with `status`, `config` and `config apply` re-wired through the SDK (see
+ * Uses jeeves' `createServiceCli(descriptor, { catalog, apiKey })` for all
+ * standard commands, `status`, `config` and `config apply` calling the
+ * server through `SERVER_CATALOG` with the CLI's own key sources (see
  * `program.ts`). The `start` command uses `descriptor.startCommand` which
  * points to `start-server.ts` for direct in-process server launch.
  *
