@@ -37,6 +37,13 @@ export {
   type ServerErrorCode,
 } from '@karmaniverous/jeeves-server-core/catalog';
 
+// The folder listing's batch limit, sorts and orders (T12b).
+export {
+  BROWSE_LIMIT_MAX,
+  BROWSE_ORDERS,
+  BROWSE_SORTS,
+} from '@karmaniverous/jeeves-server-core/catalog';
+
 // Request and response types, inferred from the catalog.
 export type {
   ServerEntryName,

@@ -15,6 +15,12 @@ export const browseSortSchema = z.enum(['name', 'size', 'modified', 'type']);
 /** A listing's sort order. */
 export const browseOrderSchema = z.enum(['asc', 'desc']);
 
+/** What a listing can sort by, as plain values (for clients). */
+export const BROWSE_SORTS = browseSortSchema.options;
+
+/** A listing's sort orders, as plain values (for clients). */
+export const BROWSE_ORDERS = browseOrderSchema.options;
+
 /** The listing parameters of `browse`'s query (all optional). */
 export const browseListingQuerySchema = z.object({
   /** Sort key (default `name`). */

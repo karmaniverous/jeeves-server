@@ -190,10 +190,11 @@ describe('options', () => {
     [{ timeoutMs: -1 }, 'timeoutMs must be a positive number'],
     [{ timeoutMs: Infinity }, 'timeoutMs must be a positive number'],
     [{ auth: { key: '' } }, 'auth.key must be a non-empty string'],
+    [{ auth: { bearer: '' } }, 'auth.bearer must be a non-empty string'],
     [{ auth: { share: { k: '' } } }, 'auth.share.k must be a non-empty string'],
     [
       { auth: { session: false } },
-      'auth must be { key }, { share } or { session: true }',
+      'auth must be { key }, { bearer }, { share } or { session: true }',
     ],
   ])('refuses %j', (options, message) => {
     expect(optionsError(options)).toMatchObject({
