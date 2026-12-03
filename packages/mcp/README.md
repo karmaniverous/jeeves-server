@@ -5,6 +5,8 @@ What [jeeves-server](https://github.com/karmaniverous/jeeves-server)'s MCP endpo
 | Export | What it is |
 | --- | --- |
 | `MCP_TOOL_ENTRIES` | The catalog entries (`SERVER_CATALOG` in `@karmaniverous/jeeves-server-core`) the endpoint offers as tools, in order. A tool's name is `server_` plus the entry name in snake case (`fileContent` is `server_file_content`). |
+| `MCP_TOOL_PREFIX` | `server`: a tool's name is `server_` plus its entry name in snake case. |
+| `MCP_SKILL` | The skill resource's identity, `{ uri: 'skill://jeeves-server/SKILL.md', name: 'jeeves-server' }`: the endpoint serves the guide under it, and a client plugin installs its skill under the same name. |
 | `mcpToolSettings(limits)` | Each tool's settings, from the config limits (`{ maxTextBytes }`, the server's `mcp.maxTextBytes`), in the shape jeeves' `registerMcpEndpoint` takes as `tools`: every `*` path parameter named `path` (`MCP_PATH_PARAMETER`); `server_file_content` fixed to source text, refused binaries and listed links (`MCP_FILE_CONTENT_FIXED`) with `maxBytes` set to the limit; `server_browse` defaulting to `limit: 100` (`MCP_BROWSE_LIMIT`). A fixed value is left out of the tool's schema and can't be overridden; a default can. |
 | `SERVER_RULES` | The recipe for the server `instructions` a client is given on connecting: short rules, always in the model's context. |
 | `SERVER_GUIDE` | The recipe for the guide (Markdown): the tools, how to read, edit, create, organise and download files, jeeves' platform part on destructive calls, then paths, access and errors as an MCP key sees them. The server serves it as the `guide` entry (`GET /api/guide`, the `server_guide` tool); the MCP endpoint (`/mcp`) also serves it as its skill resource. |
@@ -17,14 +19,14 @@ A recipe is a `ContentRecipe` from `@karmaniverous/jeeves/content`: an ordered l
 ```ts
 import { composeContent } from '@karmaniverous/jeeves';
 import { renderSkill } from '@karmaniverous/jeeves/content';
-import { SERVER_GUIDE } from '@karmaniverous/jeeves-server-mcp';
+import { MCP_SKILL, SERVER_GUIDE } from '@karmaniverous/jeeves-server-mcp';
 
 const body = await composeContent(SERVER_GUIDE, {
   context: 'build',
   from: import.meta.url,
 });
 const skill = renderSkill({
-  name: 'jeeves-server',
+  name: MCP_SKILL.name,
   description: 'Find, read, edit and organise files on a Jeeves server.',
   body,
 });

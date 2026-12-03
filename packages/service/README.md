@@ -57,7 +57,7 @@ A document's title is its front-matter `title` (a non-empty string), else the fi
 
 ## API
 
-Every machine-API route is an entry of the endpoint catalog (`SERVER_CATALOG` in `@karmaniverous/jeeves-server-core`), which also yields `GET /openapi.json` (no auth) and the typed client `@karmaniverous/jeeves-server-sdk`. `GET /health` and `GET /status` need no credentials. The [API Reference](guides/api-reference.md) is generated from the catalog; [API & Integration](guides/api-integration.md) covers credentials, route behaviour and error codes.
+Every machine-API route is an entry of the endpoint catalog (`SERVER_CATALOG` in `@karmaniverous/jeeves-server-core`), which also yields `GET /openapi.json` (no auth) and the typed client `@karmaniverous/jeeves-server-sdk`. `GET /health` and `GET /status` need no credentials. The [API Reference](guides/api-reference.md) is generated from the catalog; [API & Integration](guides/api-integration.md) covers credentials, route behaviour and error codes. MCP clients connect to `/mcp` with an insider's MCP key (`Authorization: Bearer`); see [API & Integration → The MCP endpoint](guides/api-integration.md#the-mcp-endpoint-mcp).
 
 ## Docs
 
