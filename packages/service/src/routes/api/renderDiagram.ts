@@ -21,6 +21,7 @@ import { JarRunError } from '../../services/plantumlJar.js';
 import { requireChrome } from '../../services/puppeteer.js';
 import { NARROWEST_RENDER_POLICY } from '../../services/renderPolicy.js';
 import { sandboxHeaders } from '../../util/activeContent.js';
+import { createConcurrencyLimit } from '../../util/concurrencyLimit.js';
 import { DIAGRAM_CONTENT_TYPES } from '../../util/fileDetection.js';
 import { getRoots } from '../../util/platform.js';
 import { requireNoTraversal } from './contentRoute.js';
@@ -30,6 +31,17 @@ import { requireInScope } from './scopeGuard.js';
 /** Message of 501 for PlantUML on a host that can't run the jar. */
 export const NO_JAVA_MESSAGE =
   'renderDiagram renders PlantUML only with Java and the local PlantUML jar, which this server lacks';
+
+/**
+ * How many diagram renders run at once (T11a): a render past its time limit
+ * answers 502 but can't be cancelled (mermaid-cli finishes in the
+ * background), so the slots bound what abandoned renders can pile up. A
+ * call waits for a slot within its time limit.
+ */
+export const RENDER_CONCURRENCY = 2;
+
+/** The render slots every `renderDiagram` call shares. */
+const RENDER_SLOTS = createConcurrencyLimit(RENDER_CONCURRENCY);
 
 /** Message of a render the time limit stopped. */
 const timedOut = (ms: number) =>
@@ -67,32 +79,55 @@ const sourceTooLarge = (bytes: number, max: number) =>
   `Diagram source is ${String(bytes)} bytes; renderDiagram renders at most ${String(max)}`;
 
 /**
- * Settle with `promise`, or reject with `SERVER_EXPORT_FAILED` after `ms`.
- * (mermaid-cli takes no time limit; its render ends on its own.)
+ * Run `render` in a render slot ({@link RENDER_SLOTS}) and settle with it,
+ * or reject with `SERVER_EXPORT_FAILED` once `ms` have passed since the
+ * call, waiting for a slot included. A render still waiting then never
+ * starts; one that started keeps its slot until it ends (mermaid-cli takes
+ * no time limit and finishes in the background).
  */
-async function within<T>(promise: Promise<T>, ms: number): Promise<T> {
+async function renderWithin<T>(
+  render: () => Promise<T>,
+  ms: number,
+): Promise<T> {
+  const controller = new AbortController();
   let timer: NodeJS.Timeout | undefined;
   const limit = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
-      reject(new ExportFailed(timedOut(ms)));
+      const error = new ExportFailed(timedOut(ms));
+      controller.abort(error);
+      reject(error);
     }, ms);
   });
   try {
-    return await Promise.race([promise, limit]);
+    return await Promise.race([
+      RENDER_SLOTS.run(render, controller.signal),
+      limit,
+    ]);
   } finally {
     clearTimeout(timer);
   }
 }
 
+/**
+ * The configured PlantUML jar.
+ *
+ * @returns Its path.
+ * @throws `SERVER_NOT_CONFIGURED` when none is configured or it is missing.
+ */
+function requireJar(): string {
+  const { jarPath } = getConfig().plantuml;
+  if (!jarPath || !fs.existsSync(jarPath))
+    throw new NotConfigured(NO_JAVA_MESSAGE);
+  return jarPath;
+}
+
 /** Render PlantUML on the local jar, restricted, mapping jar failures to route errors. */
 async function renderPlantUml(
+  jarPath: string,
   source: string,
   format: 'svg' | 'png',
   timeoutMs: number,
 ): Promise<Buffer | null> {
-  const { jarPath } = getConfig().plantuml;
-  if (!jarPath || !fs.existsSync(jarPath))
-    throw new NotConfigured(NO_JAVA_MESSAGE);
   try {
     return await renderPlantUmlLocally(jarPath, source, format, {
       policy: NARROWEST_RENDER_POLICY,
@@ -124,16 +159,16 @@ export const renderDiagramHandlers: HandlersFor<'renderDiagram'> = {
       throw new TooLarge(sourceTooLarge(sourceBytes, maxSourceBytes));
 
     const format = body.format ?? 'png';
-    let buffer: Buffer | null;
+    // What the host lacks is refused at once, before waiting for a slot.
+    let render: () => Promise<Buffer | null>;
     if (body.type === 'plantuml') {
-      buffer = await renderPlantUml(source, format, timeoutMs);
+      const jarPath = requireJar();
+      render = () => renderPlantUml(jarPath, source, format, timeoutMs);
     } else {
       requireChrome();
-      buffer = await within(
-        renderMermaidSourceToBuffer(source, format),
-        timeoutMs,
-      );
+      render = () => renderMermaidSourceToBuffer(source, format);
     }
+    const buffer = await renderWithin(render, timeoutMs);
     if (!buffer || buffer.length === 0)
       throw new ExportFailed(
         `${body.type === 'plantuml' ? 'Plantuml' : 'Mermaid'} render failed`,

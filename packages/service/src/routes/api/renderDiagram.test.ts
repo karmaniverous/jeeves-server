@@ -171,3 +171,76 @@ describe('renderDiagram: PlantUML jar failures', () => {
     ).toMatchObject({ status: 200 });
   });
 });
+
+describe('renderDiagram: concurrent renders (T11a)', () => {
+  /** The handler with fresh render slots. */
+  const freshHandler = async () => {
+    vi.resetModules();
+    const mod = await import('./renderDiagram.js');
+    return {
+      handler: mod.renderDiagramHandlers.renderDiagram,
+      max: mod.RENDER_CONCURRENCY,
+    };
+  };
+
+  /** Renders the test ends by hand: each call's `finish` settles it. */
+  const heldRenders = () => {
+    const finish: (() => void)[] = [];
+    renderMermaidSourceToBuffer.mockImplementation(
+      () =>
+        new Promise<Buffer>((resolve) => {
+          finish.push(() => {
+            resolve(Buffer.from('<svg/>'));
+          });
+        }),
+    );
+    return finish;
+  };
+
+  const request = { scopes: [] } as unknown as FastifyRequest;
+  const body = { type: 'mermaid', source: 'graph LR', format: 'svg' } as never;
+
+  it('runs two renders at once; a third starts when one ends', async () => {
+    const { handler, max } = await freshHandler();
+    expect(max).toBe(2);
+    config.diagrams.render.timeoutMs = 5000;
+    try {
+      const finish = heldRenders();
+      const replies = [1, 2, 3].map(() => handler({ body } as never, request));
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(renderMermaidSourceToBuffer).toHaveBeenCalledTimes(2);
+      finish[0]();
+      await expect(replies[0]).resolves.toMatchObject({ status: 200 });
+      expect(renderMermaidSourceToBuffer).toHaveBeenCalledTimes(3);
+      finish[1]();
+      finish[2]();
+      await expect(Promise.all(replies)).resolves.toHaveLength(3);
+    } finally {
+      config.diagrams.render.timeoutMs = 50;
+    }
+  });
+
+  it('answers 502 for a call that waited past the time limit, and never runs it', async () => {
+    const { handler } = await freshHandler();
+    const finish = heldRenders();
+    // Two renders past their limit: 502, but they still hold their slots.
+    for (const reply of [1, 2].map(() => handler({ body } as never, request)))
+      await expect(reply).rejects.toMatchObject({
+        code: 'SERVER_EXPORT_FAILED',
+      });
+    await expect(handler({ body } as never, request)).rejects.toMatchObject({
+      code: 'SERVER_EXPORT_FAILED',
+      message: 'Diagram render took longer than 50 ms',
+    });
+    expect(renderMermaidSourceToBuffer).toHaveBeenCalledTimes(2);
+    // When the abandoned renders end, the slots are free again.
+    finish.forEach((done) => {
+      done();
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    renderMermaidSourceToBuffer.mockResolvedValue(Buffer.from('<svg/>'));
+    await expect(handler({ body } as never, request)).resolves.toMatchObject({
+      status: 200,
+    });
+  });
+});
