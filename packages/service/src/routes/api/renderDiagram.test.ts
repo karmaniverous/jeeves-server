@@ -171,3 +171,120 @@ describe('renderDiagram: PlantUML jar failures', () => {
     ).toMatchObject({ status: 200 });
   });
 });
+
+describe('renderDiagram: concurrent renders of MCP calls (T11a)', () => {
+  /** The handler with fresh render slots. */
+  const freshHandler = async () => {
+    vi.resetModules();
+    const mod = await import('./renderDiagram.js');
+    return {
+      handler: mod.renderDiagramHandlers.renderDiagram,
+      max: mod.RENDER_CONCURRENCY,
+    };
+  };
+
+  /** Renders the test ends by hand: each call's `finish` settles it. */
+  const heldRenders = () => {
+    const finish: (() => void)[] = [];
+    renderMermaidSourceToBuffer.mockImplementation(
+      () =>
+        new Promise<Buffer>((resolve) => {
+          finish.push(() => {
+            resolve(Buffer.from('<svg/>'));
+          });
+        }),
+    );
+    return finish;
+  };
+
+  /** A request as the access hook leaves it for a caller of this kind. */
+  const callerOf = (kind: 'mcpKey' | 'session') =>
+    ({
+      scopes: [],
+      access: { identity: { kind } },
+    }) as unknown as FastifyRequest;
+  const request = callerOf('mcpKey');
+  const body = { type: 'mermaid', source: 'graph LR', format: 'svg' } as never;
+
+  it('leaves calls with any other credential uncapped', async () => {
+    const { handler } = await freshHandler();
+    config.diagrams.render.timeoutMs = 5000;
+    try {
+      const finish = heldRenders();
+      const session = callerOf('session');
+      const replies = [1, 2, 3].map(() => handler({ body } as never, session));
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(renderMermaidSourceToBuffer).toHaveBeenCalledTimes(3);
+      finish.forEach((done) => {
+        done();
+      });
+      await expect(Promise.all(replies)).resolves.toHaveLength(3);
+    } finally {
+      config.diagrams.render.timeoutMs = 50;
+    }
+  });
+
+  it('runs two MCP renders at once; a third starts when one ends', async () => {
+    const { handler, max } = await freshHandler();
+    expect(max).toBe(2);
+    config.diagrams.render.timeoutMs = 5000;
+    try {
+      const finish = heldRenders();
+      const replies = [1, 2, 3].map(() => handler({ body } as never, request));
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(renderMermaidSourceToBuffer).toHaveBeenCalledTimes(2);
+      finish[0]();
+      await expect(replies[0]).resolves.toMatchObject({ status: 200 });
+      expect(renderMermaidSourceToBuffer).toHaveBeenCalledTimes(3);
+      finish[1]();
+      finish[2]();
+      await expect(Promise.all(replies)).resolves.toHaveLength(3);
+    } finally {
+      config.diagrams.render.timeoutMs = 50;
+    }
+  });
+
+  it('answers 502 for a call that waited past the time limit, and never runs it', async () => {
+    const { handler } = await freshHandler();
+    const finish = heldRenders();
+    // Two renders past their limit: 502, but they still hold their slots.
+    for (const reply of [1, 2].map(() => handler({ body } as never, request)))
+      await expect(reply).rejects.toMatchObject({
+        code: 'SERVER_EXPORT_FAILED',
+      });
+    await expect(handler({ body } as never, request)).rejects.toMatchObject({
+      code: 'SERVER_EXPORT_FAILED',
+      message: 'Diagram render took longer than 50 ms',
+    });
+    expect(renderMermaidSourceToBuffer).toHaveBeenCalledTimes(2);
+    // When the abandoned renders end, the slots are free again.
+    finish.forEach((done) => {
+      done();
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    renderMermaidSourceToBuffer.mockResolvedValue(Buffer.from('<svg/>'));
+    await expect(handler({ body } as never, request)).resolves.toMatchObject({
+      status: 200,
+    });
+    // The call that gave up never ran: two abandoned renders and this one.
+    expect(renderMermaidSourceToBuffer).toHaveBeenCalledTimes(3);
+  });
+
+  it('refuses a render the host lacks at once, without waiting for a slot', async () => {
+    const { handler } = await freshHandler();
+    heldRenders();
+    config.diagrams.render.timeoutMs = 5000;
+    config.plantuml.jarPath = undefined;
+    try {
+      const held = [1, 2].map(() => handler({ body } as never, request));
+      const started = Date.now();
+      await expect(
+        handler({ body: { type: 'plantuml', source: 'x' } } as never, request),
+      ).rejects.toMatchObject({ code: 'SERVER_NOT_CONFIGURED' });
+      expect(Date.now() - started).toBeLessThan(1000);
+      void Promise.allSettled(held);
+    } finally {
+      config.diagrams.render.timeoutMs = 50;
+    }
+  });
+});

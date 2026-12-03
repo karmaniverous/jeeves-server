@@ -4,7 +4,10 @@
 
 import { toToolName } from '@karmaniverous/jeeves/catalog';
 import { SERVER_CATALOG } from '@karmaniverous/jeeves-server-core';
-import { MCP_TOOL_ENTRIES } from '@karmaniverous/jeeves-server-mcp';
+import {
+  MCP_TOOL_ENTRIES,
+  MCP_TOOL_PREFIX,
+} from '@karmaniverous/jeeves-server-mcp';
 import { expect, it } from 'vitest';
 
 import { serverGuide } from '../services/mcpContent.js';
@@ -34,7 +37,7 @@ it('names in the guide every other route an MCP key may call', () => {
 it('says which tools need no key', () => {
   const publicTools = MCP_TOOL_ENTRIES.filter(
     (name) => routeAccess(name).class === 'public',
-  ).map((name) => `\`${toToolName('server', name)}\``);
+  ).map((name) => `\`${toToolName(MCP_TOOL_PREFIX, name)}\``);
   expect(publicTools.length).toBeGreaterThan(0);
   const access = guideText.slice(guideText.indexOf('## Access'));
   expect(access).toContain(`${publicTools.join(' and ')} need none`);

@@ -13,7 +13,7 @@ This is a monorepo with five packages:
 ```
 packages/
   core/             # Endpoint catalog, schemas, error codes, OpenAPI document, config schema, key utilities
-  mcp/              # The MCP endpoint's contract: tool set, instructions, guide (skill)
+  mcp/              # The MCP endpoint's contract: tool set and settings, instructions, guide (skill)
   sdk/              # Typed, browser-safe API client built from the catalog
   service/          # The Fastify server + React SPA client
     client/         # Vite + React client source

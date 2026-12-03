@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Standing rules for every agent (human or AI) working in this repository. They apply to every task of the jeeves-server 3.17.0 release (Version A: service 3.17.0, plugin 0.17.0, core 0.6.0, SDK 0.3.0) and stay until replaced. T1–T6 shipped on `feature/3-17-0` as one PR (#327, merged). From T7 on, each dev-plan task gets its own branch from an up-to-date `main` (`feature/3-17-0-t<N>`; the naming hook refuses dots) and its own PR into `main`, opened as a draft when the task starts; the task's step gate and an independent review of its diff are completed in that PR before it is marked ready, and the owner merges it before the next task branches (Dev Plan row T6c). [CONTRIBUTING.md](CONTRIBUTING.md) covers setup and conventions; these rules sit on top of it.
+Standing rules for every agent (human or AI) working in this repository. They apply to every task of the jeeves-server 3.17.0 release (Version A: service 3.17.0, plugin 0.17.0, core 0.6.0, SDK 0.3.0, and `@karmaniverous/jeeves-server-mcp` 0.1.0, released after core and before the service: core → mcp and SDK → service → plugin; Dev Plan row T16d) and stay until replaced. T1–T6 shipped on `feature/3-17-0` as one PR (#327, merged). From T7 on, each dev-plan task gets its own branch from an up-to-date `main` (`feature/3-17-0-t<N>`; the naming hook refuses dots) and its own PR into `main`, opened as a draft when the task starts; the task's step gate and an independent review of its diff are completed in that PR before it is marked ready, and the owner merges it before the next task branches (Dev Plan row T6c). The remaining code ships in three PRs, **T27** (`/mcp`), **T28** (MCP key routes and page) and **T29** (SDK, plugin, consumer config, redaction, CLI and docs), plus **T30** only if T21 or T22 find something (Decision 84): each on its own branch from an up-to-date `main` (`feature/3-17-0-t27`, `feature/3-17-0-t28`, `feature/3-17-0-t29`, `feature/3-17-0-t30`) under the same rules, strictly in that order, each merged by the owner before the next branches; a PR that outgrows one context window is split at a commit boundary. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup and conventions; these rules sit on top of it.
 
 ## Source of truth
 
@@ -10,7 +10,7 @@ Standing rules for every agent (human or AI) working in this repository. They ap
 
 ## Gates (before every push)
 
-Every gate must pass with **zero errors and zero warnings**, at the repo root **and** from each package you touched (`packages/core`, `packages/service`, `packages/openclaw`, `packages/service/client`):
+Every gate must pass with **zero errors and zero warnings**, at the repo root **and** from each package you touched (`packages/core`, `packages/mcp`, `packages/sdk`, `packages/service`, `packages/openclaw`, `packages/service/client`):
 
 ```bash
 npm run build

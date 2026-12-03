@@ -5,18 +5,35 @@
  */
 
 import { composeContent, type ContentLogger } from '@karmaniverous/jeeves';
-import { SERVER_GUIDE } from '@karmaniverous/jeeves-server-mcp';
+import type { ContentRecipe } from '@karmaniverous/jeeves/content';
+import { SERVER_GUIDE, SERVER_RULES } from '@karmaniverous/jeeves-server-mcp';
+
+/** A recipe as of now, in the runtime context. */
+const evaluate = (recipe: ContentRecipe, logger: ContentLogger) =>
+  composeContent(recipe, {
+    context: 'runtime',
+    from: import.meta.url,
+    logger,
+  });
 
 /**
- * The jeeves-server guide for MCP clients, as of now.
+ * The jeeves-server guide for MCP clients, as of now: the `guide` entry
+ * (`server_guide`) and `/mcp`'s skill resource.
  *
  * @param logger - Where content warnings go (a request's or the app's log).
  * @returns The guide (Markdown).
  */
 export function serverGuide(logger: ContentLogger): Promise<string> {
-  return composeContent(SERVER_GUIDE, {
-    context: 'runtime',
-    from: import.meta.url,
-    logger,
-  });
+  return evaluate(SERVER_GUIDE, logger);
+}
+
+/**
+ * The jeeves-server rules for MCP clients, as of now: `/mcp`'s server
+ * `instructions`.
+ *
+ * @param logger - Where content warnings go (the app's log).
+ * @returns The rules (Markdown).
+ */
+export function serverRules(logger: ContentLogger): Promise<string> {
+  return evaluate(SERVER_RULES, logger);
 }
