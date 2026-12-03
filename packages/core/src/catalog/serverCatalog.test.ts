@@ -95,6 +95,9 @@ const INVENTORY = [
   ['runnerStatus', 'GET', '/api/runner/status', 'read', 'insider'],
   ['systemStatus', 'GET', '/api/system-status', 'read', 'insider'],
   ['revokeSessions', 'POST', '/api/revoke-sessions', 'destructive', 'session'],
+  ['mcpKey', 'GET', '/api/mcp-key', 'read', 'session'],
+  ['mcpKeyCreate', 'POST', '/api/mcp-key', 'write', 'session'],
+  ['mcpKeyRotate', 'POST', '/api/mcp-key/rotate', 'destructive', 'session'],
 ] as const satisfies readonly (readonly [
   string,
   string,

@@ -4,8 +4,6 @@
  * @packageDocumentation
  */
 
-import crypto from 'node:crypto';
-
 import type { revokeSessionsTargetSchema } from '@karmaniverous/jeeves-server-core';
 import type { z } from 'zod';
 
@@ -15,13 +13,11 @@ import {
   insiderEntryKey,
   updateConfigFile,
 } from '../util/configPersist.js';
+import { newMcpSeed } from './mcpKeys.js';
 import { logOperationEvent } from './operationEvents.js';
 
 /** Whose sessions end. */
 export type RevokeTarget = z.infer<typeof revokeSessionsTargetSchema>;
-
-/** A new MCP seed (as the login seed: 32 random bytes, hex). */
-const newMcpSeed = (): string => crypto.randomBytes(32).toString('hex');
 
 /**
  * The config change of a revocation: the cut-off, and a new MCP seed in

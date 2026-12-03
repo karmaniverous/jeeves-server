@@ -64,17 +64,22 @@ describe('ROUTE_ACCESS', () => {
     });
   });
 
-  it('admits only a browser session on revokeSessions (next-api.md)', () => {
-    expect(where((n) => routeAccess(n).sessionOnly)).toEqual([
+  it('admits only a browser session on revokeSessions and the MCP-key routes (next-api.md)', () => {
+    const sessionOnly = [
+      'mcpKey',
+      'mcpKeyCreate',
+      'mcpKeyRotate',
       'revokeSessions',
-    ]);
-    expect(routeAccess('revokeSessions')).toEqual({
-      class: 'insider',
-      loginSeedKey: false,
-      noScopedMachineKey: false,
-      mcpKey: false,
-      sessionOnly: true,
-    });
+    ] as const;
+    expect(where((n) => routeAccess(n).sessionOnly)).toEqual(sessionOnly);
+    for (const name of sessionOnly)
+      expect(routeAccess(name)).toEqual({
+        class: 'insider',
+        loginSeedKey: false,
+        noScopedMachineKey: false,
+        mcpKey: false,
+        sessionOnly: true,
+      });
   });
 
   it('admits MCP keys only on the MCP tool entries, raw and fileUpload (Decision 48)', () => {

@@ -128,6 +128,9 @@ export const ROUTE_ACCESS: Readonly<Record<ServerEntryName, RouteAccessValue>> =
     systemStatus: 'admin',
     // `target: 'all'` is also the admin rule, checked by the handler.
     revokeSessions: { class: 'insider', sessionOnly: true },
+    mcpKey: { class: 'insider', sessionOnly: true },
+    mcpKeyCreate: { class: 'insider', sessionOnly: true },
+    mcpKeyRotate: { class: 'insider', sessionOnly: true },
     oauthStart: UNSCOPED_KEYS_ONLY,
     oauthStatus: UNSCOPED_KEYS_ONLY,
     oauthToken: UNSCOPED_KEYS_ONLY,

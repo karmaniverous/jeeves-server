@@ -289,6 +289,21 @@ describe('SDK round trip: insider entries', () => {
     ).resolves.toMatchObject({ status: 401, code: 'SERVER_UNAUTHORIZED' });
   });
 
+  it('MCP key: read, create and rotate, from a browser session only', async () => {
+    calls('mcpKey', 'mcpKeyCreate', 'mcpKeyRotate');
+    const session = sdkClient(wire.app, { session: true });
+    const created = await session.mcpKeyCreate();
+    expect(created.key).toMatch(/^[0-9a-f]{64}$/);
+    await expect(session.mcpKey()).resolves.toEqual(created);
+    const rotated = await session.mcpKeyRotate();
+    expect(rotated.key).not.toBe(created.key);
+    // Session-only: a key client sends no credential at all.
+    await expect(failure(admin.mcpKey())).resolves.toMatchObject({
+      status: 401,
+      code: 'SERVER_UNAUTHORIZED',
+    });
+  });
+
   it('called every catalog entry (file operations and reading entries in their own files)', () => {
     expect(
       [...called, ...FILE_OPERATION_ENTRIES, ...READING_ENTRIES].sort(),

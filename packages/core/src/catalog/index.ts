@@ -70,6 +70,10 @@ export {
 } from './fileOperationSchemas.js';
 export { CONFIG_LIMIT_CEILINGS, CONFIG_LIMIT_DEFAULTS } from './limits.js';
 export {
+  mcpKeyIssuedResponseSchema,
+  mcpKeyResponseSchema,
+} from './mcpKeyEntries.js';
+export {
   oauthCredentialQuerySchema,
   oauthStartBodySchema,
   oauthStartResponseSchema,
