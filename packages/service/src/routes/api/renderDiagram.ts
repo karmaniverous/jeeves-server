@@ -136,8 +136,6 @@ async function renderPlantUml(
   } catch (err) {
     if (err instanceof JarRunError && err.javaMissing)
       throw new NotConfigured(NO_JAVA_MESSAGE);
-    if (err instanceof JarRunError && err.timedOut)
-      throw new ExportFailed(timedOut(timeoutMs));
     if (err instanceof JarRunError && err.tooLarge)
       throw new TooLarge('The rendered diagram is over the output limit');
     throw new ExportFailed('Plantuml render failed');

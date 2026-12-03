@@ -242,5 +242,25 @@ describe('renderDiagram: concurrent renders (T11a)', () => {
     await expect(handler({ body } as never, request)).resolves.toMatchObject({
       status: 200,
     });
+    // The call that gave up never ran: two abandoned renders and this one.
+    expect(renderMermaidSourceToBuffer).toHaveBeenCalledTimes(3);
+  });
+
+  it('refuses a render the host lacks at once, without waiting for a slot', async () => {
+    const { handler } = await freshHandler();
+    heldRenders();
+    config.diagrams.render.timeoutMs = 5000;
+    config.plantuml.jarPath = undefined;
+    try {
+      const held = [1, 2].map(() => handler({ body } as never, request));
+      const started = Date.now();
+      await expect(
+        handler({ body: { type: 'plantuml', source: 'x' } } as never, request),
+      ).rejects.toMatchObject({ code: 'SERVER_NOT_CONFIGURED' });
+      expect(Date.now() - started).toBeLessThan(1000);
+      void Promise.allSettled(held);
+    } finally {
+      config.diagrams.render.timeoutMs = 50;
+    }
   });
 });

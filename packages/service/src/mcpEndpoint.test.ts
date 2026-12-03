@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { composeContent } from '@karmaniverous/jeeves';
 import { toToolName } from '@karmaniverous/jeeves/catalog';
 import {
   INITIALIZE,
@@ -14,6 +15,7 @@ import {
   textOf,
 } from '@karmaniverous/jeeves/mcp/testing';
 import { computeInsiderKey } from '@karmaniverous/jeeves-server-core';
+import { SERVER_RULES } from '@karmaniverous/jeeves-server-mcp';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -60,7 +62,14 @@ describe('front door', () => {
   it('admits a valid MCP key, with the server instructions', async () => {
     const res = await initialize(ADMIN);
     expect(res.statusCode).toBe(200);
-    expect(resultOf(res)['instructions']).toContain('server_guide');
+    // The rules recipe, evaluated here on its own: not the guide.
+    expect(resultOf(res)['instructions']).toBe(
+      await composeContent(SERVER_RULES, {
+        context: 'runtime',
+        from: import.meta.url,
+        logger: { info() {}, warn() {} },
+      }),
+    );
   });
 
   it.each([
