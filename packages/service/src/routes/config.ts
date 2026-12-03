@@ -1,43 +1,70 @@
 /**
- * The redaction of `GET /config` and of the `POST /config/apply` response (Decision 11): secrets replaced with `[REDACTED]`. The routes themselves are jeeves' standard handlers (`standard.ts`); config apply is bound to the file the service loaded (`getConfig().configPath`, from `--config`).
+ * The redaction of `GET /config` and of the `POST /config/apply` response (Decision 11), through jeeves' `redact` option and `redactConfig` (next-jeeves-0.13.md, Config redaction): every secret, and every field a consumer slice's `$secrets` names, is `[REDACTED]`, and a patch that writes the marker back is refused. The routes themselves are jeeves' standard handlers (`standard.ts`); config apply is bound to the file the service loaded (`getConfig().configPath`, from `--config`). Pure, but for reading the running config.
  *
  * @packageDocumentation
  */
 
+import { redactConfig, type RedactConfigOptions } from '@karmaniverous/jeeves';
+
 import { getConfig } from '../config/index.js';
 import type { RuntimeConfig } from '../config/types.js';
 
-/** Return a sanitized copy of the config (redact sensitive fields). */
+/**
+ * The secrets of the running config, as `GET /config` and an apply reply
+ * send it (the runtime shape, not the file's).
+ */
+export const CONFIG_REPLY_REDACTION: RedactConfigOptions = {
+  paths: [
+    'sessionSecret',
+    'internalInsiderKey',
+    'watcherApiKey',
+    'googleAuth.clientSecret',
+    'emailAuth.smtpUrl',
+    'resolvedKeys.*.seed',
+    'resolvedInsiders.*.seed',
+    'resolvedInsiders.*.mcpSeed',
+  ],
+};
+
+/**
+ * The same secrets in the config file's shape, where a patch to
+ * `POST /config/apply` would write them: a patch carrying the marker at one
+ * of them is refused (400 `JEEVES_CONFIG_REDACTED_WRITE`, nothing written).
+ * A plain-string key entry is its seed (`keys.*`).
+ */
+export const CONFIG_FILE_REDACTION: RedactConfigOptions = {
+  paths: [
+    'auth.sessionSecret',
+    'auth.google.clientSecret',
+    'auth.email.smtpUrl',
+    'watcherApiKey',
+    'keys.*',
+    'keys.*.key',
+    'insiders.*.seed',
+    'insiders.*.mcpSeed',
+  ],
+};
+
+/**
+ * The running config in the shape `GET /config` sends it, before
+ * redaction: as 3.16.1 sent it, `emailAuth` is `null` when email sign-in
+ * is off.
+ *
+ * @param config - The running config.
+ * @returns The config to redact and send.
+ */
+export function configReply(config: RuntimeConfig): RuntimeConfig {
+  return { ...config, emailAuth: config.emailAuth ?? null };
+}
+
+/**
+ * Return a redacted copy of the running config: the reply of `GET /config`.
+ *
+ * @param config - The running config.
+ * @returns The copy, as JSON sees it.
+ */
 export function sanitizeConfig(config: RuntimeConfig): unknown {
-  return {
-    ...config,
-    sessionSecret: config.sessionSecret ? '[REDACTED]' : null,
-    internalInsiderKey: config.internalInsiderKey ? '[REDACTED]' : null,
-    // Present only when set, so the reply is unchanged without it.
-    ...(config.watcherApiKey ? { watcherApiKey: '[REDACTED]' } : {}),
-    googleAuth: config.googleAuth
-      ? {
-          clientId: config.googleAuth.clientId,
-          clientSecret: '[REDACTED]',
-        }
-      : null,
-    resolvedKeys: config.resolvedKeys.map((k) => ({
-      ...k,
-      seed: '[REDACTED]',
-    })),
-    resolvedInsiders: config.resolvedInsiders.map((i) => ({
-      ...i,
-      seed: '[REDACTED]',
-      // Present only when set, as in the runtime config.
-      ...(i.mcpSeed ? { mcpSeed: '[REDACTED]' } : {}),
-    })),
-    emailAuth: config.emailAuth
-      ? {
-          smtpUrl: '[REDACTED]',
-          fromAddress: config.emailAuth.fromAddress,
-        }
-      : null,
-  };
+  return redactConfig(configReply(config), CONFIG_REPLY_REDACTION);
 }
 
 /**

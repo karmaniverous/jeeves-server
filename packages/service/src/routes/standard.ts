@@ -1,5 +1,5 @@
 /**
- * Handlers of jeeves' three standard entries (`status`, `config`, `configApply`), from core's handler factories through `standardHandlers`: `status` adds the sign-in redirect URIs and hides the admin-only details from callers that aren't admin (Decision 22); `config` and its apply response are redacted (Decision 11).
+ * Handlers of jeeves' three standard entries (`status`, `config`, `configApply`), from core's handler factories through `standardHandlers`: `status` adds the sign-in redirect URIs and hides the admin-only details from callers that aren't admin (Decision 22); `config` and its apply response are redacted through jeeves' `redact` option (Decision 11), and an apply that writes the marker back is refused.
  *
  * @packageDocumentation
  */
@@ -15,7 +15,12 @@ import { type HandlersFor, ok } from '../api/handlerTypes.js';
 import { getConfig } from '../config/index.js';
 import { serverDescriptor } from '../descriptor.js';
 import { withConfigLock } from '../util/configPersist.js';
-import { redactApplyResult, sanitizeConfig } from './config.js';
+import {
+  CONFIG_FILE_REDACTION,
+  CONFIG_REPLY_REDACTION,
+  configReply,
+  redactApplyResult,
+} from './config.js';
 import { handleStatus, statusBodyFor } from './status.js';
 
 /** The body the `status` entry sends. */
@@ -31,7 +36,10 @@ export function standardServerHandlers(): HandlersFor<
 > {
   const standard = standardHandlers({
     status: handleStatus,
-    config: createConfigQueryHandler(() => sanitizeConfig(getConfig())),
+    // Redacted before any JSONPath, so `?path=` can't reach a secret.
+    config: createConfigQueryHandler(() => configReply(getConfig()), {
+      redact: CONFIG_REPLY_REDACTION,
+    }),
     // Bound per request to the file the service loaded (--config), under
     // its lock, so an apply never overwrites a key rotation or revocation
     // written meanwhile (409 while one holds the lock).
@@ -41,6 +49,9 @@ export function standardServerHandlers(): HandlersFor<
           await createConfigApplyHandler(
             serverDescriptor,
             getConfig().configPath,
+            // Refuses a patch carrying the marker at a secret's place in
+            // the file; the reply's config is the running one, redacted.
+            { redact: CONFIG_FILE_REDACTION },
           )(request, logger),
         ),
       ),
