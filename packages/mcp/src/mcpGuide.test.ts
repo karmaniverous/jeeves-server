@@ -2,11 +2,14 @@
  * The texts jeeves-server's MCP endpoint gives MCP clients (next-mcp.md, Instructions and skill; Decision 72), evaluated as a client plugin's build would: the guide lists exactly the MCP tool set and names no other tool, its paths, access and errors are written for an MCP key (no admin routes, no plugin key), it carries jeeves' platform part on destructive calls, and the instructions name only real tools and give the upload route as the catalog declares it.
  */
 
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
 import { composeContent } from '@karmaniverous/jeeves';
 import { toToolName } from '@karmaniverous/jeeves/catalog';
 import {
   type ContentRecipe,
-  packageSource,
   platformContent,
 } from '@karmaniverous/jeeves/content';
 import { SERVER_CATALOG } from '@karmaniverous/jeeves-server-core/catalog';
@@ -72,14 +75,26 @@ describe('the MCP guide', () => {
 });
 
 describe("the guide's platform part", () => {
-  it("is jeeves' destructiveConfirmation, from the installed jeeves with the bundled text as fallback", () => {
-    expect(DESTRUCTIVE_CONFIRMATION_PART).toEqual(
-      packageSource('@karmaniverous/jeeves', 'destructiveConfirmation', {
-        onMissing: 'fallback',
-        fallback: platformContent.destructiveConfirmation,
-      }),
-    );
+  it("is jeeves' destructiveConfirmation, read from the installed jeeves", () => {
+    expect(DESTRUCTIVE_CONFIRMATION_PART).toMatchObject({
+      package: '@karmaniverous/jeeves',
+      ref: 'destructiveConfirmation',
+    });
     expect(guideText).toContain(platformContent.destructiveConfirmation.trim());
+  });
+
+  it('falls back to the text of the jeeves this package depends on where none is installed', async () => {
+    const nowhere = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-guide-'));
+    try {
+      // At build a missing part without a fallback throws.
+      const text = await composeContent(SERVER_GUIDE, {
+        context: 'build',
+        from: nowhere,
+      });
+      expect(text).toContain(platformContent.destructiveConfirmation.trim());
+    } finally {
+      fs.rmSync(nowhere, { recursive: true, force: true });
+    }
   });
 
   it("follows the file work, which names the server's confirmation and refusal", () => {

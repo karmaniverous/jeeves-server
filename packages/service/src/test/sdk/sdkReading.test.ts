@@ -6,9 +6,12 @@
 import { type ServerClient } from '@karmaniverous/jeeves-server-sdk';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { mcpGuideText } from '../mcpGuideText.js';
+import { serverGuide } from '../../services/mcpContent.js';
 import { startWireApp, type WireApp } from '../wire/wireApp.js';
 import { failure, SDK_KEYS, sdkClient } from './sdkHarness.js';
+
+/** The guide as the route serves it, its content warnings dropped. */
+const mcpGuideText = () => serverGuide({ info() {}, warn() {} });
 
 let wire: WireApp;
 let admin: ServerClient;

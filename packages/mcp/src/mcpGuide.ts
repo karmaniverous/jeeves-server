@@ -29,8 +29,8 @@ export const MCP_GUIDE_SECTIONS = {
 
 /**
  * jeeves' platform part on destructive calls: read from the installed jeeves
- * (a global update reaches the next call at runtime), the text bundled with
- * this package's jeeves when it is missing.
+ * (a global update reaches the next call at runtime), the text of the jeeves
+ * this package depends on when it is missing.
  */
 export const DESTRUCTIVE_CONFIRMATION_PART = packageSource(
   '@karmaniverous/jeeves',
@@ -41,7 +41,7 @@ export const DESTRUCTIVE_CONFIRMATION_PART = packageSource(
   },
 );
 
-/** The jeeves-server guide for MCP clients: the `guide` entry, the `server_guide` tool and the skill. */
+/** The jeeves-server guide for MCP clients: the `guide` entry and the `server_guide` tool (the skill resource once the endpoint serves one). */
 export const SERVER_GUIDE: ContentRecipe = [
   intro,
   tools,

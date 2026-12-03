@@ -7,10 +7,10 @@ import { SERVER_CATALOG } from '@karmaniverous/jeeves-server-core';
 import { MCP_TOOL_ENTRIES } from '@karmaniverous/jeeves-server-mcp';
 import { expect, it } from 'vitest';
 
-import { mcpGuideText } from '../test/mcpGuideText.js';
+import { serverGuide } from '../services/mcpContent.js';
 import { ROUTE_ACCESS, routeAccess } from './routeAccess.js';
 
-const guideText = await mcpGuideText();
+const guideText = await serverGuide({ info() {}, warn() {} });
 
 const tools: readonly string[] = MCP_TOOL_ENTRIES;
 const names = Object.keys(ROUTE_ACCESS) as (keyof typeof ROUTE_ACCESS)[];

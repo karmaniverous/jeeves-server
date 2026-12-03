@@ -6,12 +6,12 @@ What [jeeves-server](https://github.com/karmaniverous/jeeves-server)'s MCP endpo
 | --- | --- |
 | `MCP_TOOL_ENTRIES` | The catalog entries (`SERVER_CATALOG` in `@karmaniverous/jeeves-server-core`) the endpoint offers as tools, in order. A tool's name is `server_` plus the entry name in snake case (`fileContent` is `server_file_content`). |
 | `SERVER_RULES` | The recipe for the server `instructions` a client is given on connecting: short rules, always in the model's context. |
-| `SERVER_GUIDE` | The recipe for the guide (Markdown): the tools, how to read, edit, create, organise and download files, jeeves' platform part on destructive calls, then paths, access and errors as an MCP key sees them. The server serves it as the `guide` entry (`GET /api/guide`, the `server_guide` tool); the MCP endpoint also offers it as its skill resource. |
+| `SERVER_GUIDE` | The recipe for the guide (Markdown): the tools, how to read, edit, create, organise and download files, jeeves' platform part on destructive calls, then paths, access and errors as an MCP key sees them. The server serves it as the `guide` entry (`GET /api/guide`, the `server_guide` tool); the MCP endpoint (T17) will also offer it as its skill resource. |
 
-A recipe is a `ContentRecipe` from `@karmaniverous/jeeves/content`: an ordered list of parts, defined once and evaluated where it is delivered (see jeeves' [Markdown Content](https://github.com/karmaniverous/jeeves/blob/main/guides/content.md) guide). The guide's own sections are `.md` files in this package's `content/`, bundled at build; its platform part is read from the installed `@karmaniverous/jeeves`, with the text bundled here as the fallback.
+A recipe is a `ContentRecipe` from `@karmaniverous/jeeves/content`: an ordered list of parts, defined once and evaluated where it is delivered (see jeeves' [Markdown Content](https://github.com/karmaniverous/jeeves/blob/main/guides/content.md) guide). The guide's own sections are `.md` files in this package's `content/`, bundled at build; its platform part is read from the installed `@karmaniverous/jeeves`, falling back to the text of the jeeves this package depends on.
 
-- **The server** evaluates the recipes at runtime, on each call, so an updated jeeves reaches the next call with no server release.
-- **A client plugin** that wants the guide installed as a skill (rather than fetched over MCP) evaluates `SERVER_GUIDE` at build, from its own pinned dependencies, and writes it with `renderSkill`, so the text it ships is the text the server serves:
+- **The server** evaluates `SERVER_GUIDE` at runtime, on each call of the `guide` entry, so an updated jeeves reaches the next call with no server release.
+- **A client plugin** that wants the guide installed as a skill (rather than fetched over MCP) evaluates `SERVER_GUIDE` at build, from its own pinned dependencies, and writes it with `renderSkill`, so its skill and the server's guide come from one definition:
 
 ```ts
 import { composeContent } from '@karmaniverous/jeeves';

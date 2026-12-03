@@ -14,7 +14,7 @@ import {
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { createSessionCookie } from './auth/session.js';
-import { mcpGuideText } from './test/mcpGuideText.js';
+import { serverGuide } from './services/mcpContent.js';
 import {
   WIRE_EMAILS,
   WIRE_SEEDS,
@@ -51,6 +51,9 @@ const adminSession = () => ({
 });
 const PNG_HEAD = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const MiB = 1024 * 1024;
+
+/** The guide as the route serves it, its content warnings dropped. */
+const mcpGuideText = () => serverGuide({ info() {}, warn() {} });
 
 /** Write a file under the content root. */
 const put = (rel: string, bytes: Buffer | string) => {
