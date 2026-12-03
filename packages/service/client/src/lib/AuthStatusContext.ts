@@ -12,6 +12,11 @@ export interface AuthStatusState {
   email?: string;
   picture?: string;
   isInsider: boolean;
+  /**
+   * An insider signed in with a browser session (not a key in the URL): the
+   * MCP page is for them (Decision 35).
+   */
+  hasSession?: boolean;
   /** An insider with no scopes: may copy Event links (#298). */
   isAdmin: boolean;
   /** The status has been fetched (or failed): until then nothing is known. */
@@ -28,6 +33,19 @@ export const AuthStatusContext = createContext<AuthStatusState>({
   searchEnabled: false,
   rotateKey: async () => {},
 });
+
+/**
+ * Whether an auth status is an insider's browser session: `authStatus`
+ * names a key caller `key:<name>`, a session by its email.
+ *
+ * @param status - The status's `isInsider` and `email`.
+ * @returns `true` for an insider session.
+ */
+export const isInsiderSession = (status: {
+  isInsider: boolean;
+  email?: string;
+}): boolean =>
+  status.isInsider && !!status.email && !status.email.startsWith('key:');
 
 /** Returns auth display state for the current user. */
 export function useAuthStatus(): AuthStatusState {

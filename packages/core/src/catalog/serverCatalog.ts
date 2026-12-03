@@ -22,6 +22,7 @@ import type { z } from 'zod';
 import { CONTENT_ENTRIES } from './contentEntries.js';
 import { EVENT_ENTRIES } from './eventEntries.js';
 import { FILE_OPERATION_ENTRIES } from './fileOperationEntries.js';
+import { MCP_KEY_ENTRIES } from './mcpKeyEntries.js';
 import { OAUTH_ENTRIES } from './oauthEntries.js';
 import { READING_ENTRIES } from './readingEntries.js';
 import { INSIDER_ONLY } from './route.js';
@@ -48,6 +49,7 @@ export const SERVER_CATALOG = defineCatalog([
   ...RUNNER_ENTRIES,
   ...SYSTEM_ENTRIES,
   ...SESSION_ENTRIES,
+  ...MCP_KEY_ENTRIES,
 ]);
 
 /** The server endpoint catalog's type. */

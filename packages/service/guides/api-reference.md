@@ -75,6 +75,9 @@ Navigation and content entries also accept a share link's query parameters: `k` 
 | [`runnerStatus`](#runnerstatus) | `GET` | `/api/runner/status` | insider |
 | [`systemStatus`](#systemstatus) | `GET` | `/api/system-status` | admin |
 | [`revokeSessions`](#revokesessions) | `POST` | `/api/revoke-sessions` | insider |
+| [`mcpKey`](#mcpkey) | `GET` | `/api/mcp-key` | insider |
+| [`mcpKeyCreate`](#mcpkeycreate) | `POST` | `/api/mcp-key` | insider |
+| [`mcpKeyRotate`](#mcpkeyrotate) | `POST` | `/api/mcp-key/rotate` | insider |
 
 ### status
 
@@ -583,7 +586,7 @@ Render a Mermaid or PlantUML diagram from a file (path) or from source text, as 
 
 `GET /api/public-content/:slug`
 
-Get one of the public pages of the server (readme, privacy, terms) rendered as Markdown.
+Get one of the public pages of the server (readme, privacy, terms, and mcp-for-users: the guide of the MCP page) rendered as Markdown.
 
 **Access:** `public`: anyone (a credential, when sent, is resolved but never refused).
 
@@ -591,7 +594,7 @@ Get one of the public pages of the server (readme, privacy, terms) rendered as M
 
 | Field | In | Type | Description |
 | --- | --- | --- | --- |
-| `slug` | path | `string` | Page: readme, privacy or terms. |
+| `slug` | path | `string` | Page: readme, privacy, terms or mcp-for-users. |
 
 **Response** (JSON):
 
@@ -1252,3 +1255,51 @@ End every browser session of the calling insider and rotate their MCP key, keepi
 | --- | --- | --- |
 | `target` | `"self" \| "all"` | self: the calling insider's sessions and MCP key; all: every insider's sessions and every existing MCP key (unscoped insiders only). |
 | `revokedAt` | `string` | The cut-off written (ISO time): sessions issued before it are refused. |
+
+### mcpKey
+
+`GET /api/mcp-key`
+
+The MCP key of the calling insider (or null before it is created), when it was created, and the public URL of the MCP endpoint. Browser sessions only; never cached.
+
+**Access:** `insider`: a browser session only (the `jeeves_session` cookie); every other identity is refused.
+
+**Response** (JSON):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `key` | `string \| null` | The MCP key of the calling insider (send as Authorization: Bearer), or null when none has been created. |
+| `createdAt` | `string \| null` | When the key was created or last rotated (ISO time), or null. |
+| `url` | `string \| null` | The public URL of the MCP endpoint (public origin + /mcp), or null when this instance knows no public origin. |
+
+### mcpKeyCreate
+
+`POST /api/mcp-key`
+
+Create the MCP key of the calling insider on first use, or return the existing one. Browser sessions only; never cached.
+
+**Access:** `insider`: a browser session only (the `jeeves_session` cookie); every other identity is refused.
+
+**Response** (JSON):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `key` | `string` | The MCP key of the calling insider (send as Authorization: Bearer). |
+| `createdAt` | `string` | When the key was created or last rotated (ISO time). |
+| `url` | `string \| null` | The public URL of the MCP endpoint (public origin + /mcp), or null when this instance knows no public origin. |
+
+### mcpKeyRotate
+
+`POST /api/mcp-key/rotate`
+
+Rotate the MCP key of the calling insider: every MCP client using the old key stops working until it is given the new one. Sessions, the share key and share links are untouched. Browser sessions only; never cached.
+
+**Access:** `insider`: a browser session only (the `jeeves_session` cookie); every other identity is refused.
+
+**Response** (JSON):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `key` | `string` | The MCP key of the calling insider (send as Authorization: Bearer). |
+| `createdAt` | `string` | When the key was created or last rotated (ISO time). |
+| `url` | `string \| null` | The public URL of the MCP endpoint (public origin + /mcp), or null when this instance knows no public origin. |

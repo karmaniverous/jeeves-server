@@ -184,7 +184,9 @@ export const CONTENT_ENTRIES = [
   {
     ...route('publicContent', 'GET', '/api/public-content/:slug'),
     params: z.object({
-      slug: z.string().describe('Page: readme, privacy or terms.'),
+      slug: z
+        .string()
+        .describe('Page: readme, privacy, terms or mcp-for-users.'),
     }),
     response: fileContentResponseSchema,
     auth: PUBLIC,

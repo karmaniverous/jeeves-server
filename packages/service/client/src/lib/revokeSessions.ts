@@ -50,6 +50,19 @@ export function revokeConsequences(target: RevokeTarget): string[] {
       ];
 }
 
+/**
+ * What the dialog says once the revocation is done (T9a): which sessions
+ * ended, and that the new MCP key is on the MCP page.
+ *
+ * @param target - What was revoked.
+ * @returns The message.
+ */
+export function revokeSuccessMessage(target: RevokeTarget): string {
+  return target === 'self'
+    ? 'Every other session of yours has ended, and your MCP key, if you had one, was rotated. This browser is still signed in. If you use an MCP client, give it your new key from the MCP page.'
+    : "Every insider's sessions have ended, and every existing MCP key was rotated. This browser is still signed in. If you use an MCP client, give it your new key from the MCP page.";
+}
+
 /** Rotate share key's confirmation text. */
 export const ROTATE_SHARE_KEY_DESCRIPTION =
   'Every link you have shared (MCP download links included) and your insider key stop working. Your sessions and MCP key are not affected. This cannot be undone.';

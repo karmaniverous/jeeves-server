@@ -2852,7 +2852,7 @@
     "/api/public-content/{slug}": {
       "get": {
         "operationId": "publicContent",
-        "description": "Get one of the public pages of the server (readme, privacy, terms) rendered as Markdown.",
+        "description": "Get one of the public pages of the server (readme, privacy, terms, and mcp-for-users: the guide of the MCP page) rendered as Markdown.",
         "security": [],
         "parameters": [
           {
@@ -2860,10 +2860,10 @@
             "name": "slug",
             "schema": {
               "type": "string",
-              "description": "Page: readme, privacy or terms."
+              "description": "Page: readme, privacy, terms or mcp-for-users."
             },
             "required": true,
-            "description": "Page: readme, privacy or terms."
+            "description": "Page: readme, privacy, terms or mcp-for-users."
           }
         ],
         "responses": {
@@ -5756,6 +5756,181 @@
                   "required": [
                     "target",
                     "revokedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mcp-key": {
+      "get": {
+        "operationId": "mcpKey",
+        "description": "The MCP key of the calling insider (or null before it is created), when it was created, and the public URL of the MCP endpoint. Browser sessions only; never cached.",
+        "security": [
+          {
+            "cookie_jeeves_session": []
+          }
+        ],
+        "x-jeeves-insider-only": true,
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "description": "The MCP key of the calling insider (send as Authorization: Bearer), or null when none has been created.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "description": "When the key was created or last rotated (ISO time), or null.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "description": "The public URL of the MCP endpoint (public origin + /mcp), or null when this instance knows no public origin.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "createdAt",
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "mcpKeyCreate",
+        "description": "Create the MCP key of the calling insider on first use, or return the existing one. Browser sessions only; never cached.",
+        "security": [
+          {
+            "cookie_jeeves_session": []
+          }
+        ],
+        "x-jeeves-insider-only": true,
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "description": "The MCP key of the calling insider (send as Authorization: Bearer)."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "description": "When the key was created or last rotated (ISO time)."
+                    },
+                    "url": {
+                      "description": "The public URL of the MCP endpoint (public origin + /mcp), or null when this instance knows no public origin.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "createdAt",
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mcp-key/rotate": {
+      "post": {
+        "operationId": "mcpKeyRotate",
+        "description": "Rotate the MCP key of the calling insider: every MCP client using the old key stops working until it is given the new one. Sessions, the share key and share links are untouched. Browser sessions only; never cached.",
+        "security": [
+          {
+            "cookie_jeeves_session": []
+          }
+        ],
+        "x-jeeves-insider-only": true,
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "description": "The MCP key of the calling insider (send as Authorization: Bearer)."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "description": "When the key was created or last rotated (ISO time)."
+                    },
+                    "url": {
+                      "description": "The public URL of the MCP endpoint (public origin + /mcp), or null when this instance knows no public origin.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "createdAt",
+                    "url"
                   ],
                   "additionalProperties": false
                 }

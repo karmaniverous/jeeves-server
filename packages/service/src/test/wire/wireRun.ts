@@ -108,6 +108,22 @@ function send(
 }
 
 /**
+ * Send one scenario from a reset state (its `before` steps first).
+ *
+ * @param wire - The wire app.
+ * @param scenario - The scenario.
+ * @returns The Fastify inject response.
+ */
+export async function sendScenario(
+  wire: WireApp,
+  scenario: WireScenario,
+): Promise<LightMyRequestResponse> {
+  wire.reset();
+  for (const step of scenario.before ?? []) await send(wire, step);
+  return send(wire, scenario);
+}
+
+/**
  * Run one scenario from a reset state and record the reply.
  *
  * @param wire - The wire app.
@@ -118,9 +134,7 @@ export async function runScenario(
   wire: WireApp,
   scenario: WireScenario,
 ): Promise<WireRecord> {
-  wire.reset();
-  for (const step of scenario.before ?? []) await send(wire, step);
-  const res = await send(wire, scenario);
+  const res = await sendScenario(wire, scenario);
   const ctx = normaliseContext(wire);
 
   const headers: Record<string, string> = {};

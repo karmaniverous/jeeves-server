@@ -8,8 +8,10 @@ import {
   Search,
   Activity,
   HeartPulse,
+  Plug,
 } from 'lucide-react';
 import { useAuthStatus } from '@/lib/AuthStatusContext';
+import { MCP_PAGE_PATH } from '@/lib/mcpPagePath';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
@@ -62,7 +64,7 @@ export function Header({
   // Breadcrumbs keep a share link's auth query, so a crumb followed under
   // an outsider share still opens when refreshed or copied (#299).
   const { search } = useLocation();
-  const { isAdmin } = useAuthStatus();
+  const { isAdmin, hasSession = false } = useAuthStatus();
   const hasKeyMgmt = isInsider && showKeyMenu;
 
   const [searchOpen, setSearchOpen] = useState(false);
@@ -86,6 +88,7 @@ export function Header({
   const collapsedItems = headerMenuItems({
     isInsider,
     isAdmin,
+    hasSession,
     theme,
     onToggleTheme,
     keyAge,
@@ -188,6 +191,24 @@ export function Header({
                 className="text-zinc-300 hover:text-white hover:bg-white/10 h-8 w-8"
               >
                 <Activity className="h-4 w-4" />
+              </Button>
+            </Link>
+          )}
+
+          {/* MCP page (insider sessions): visible md+ (768px), Decision 35 */}
+          {hasSession && (
+            <Link
+              to={`/${MCP_PAGE_PATH}`}
+              title="MCP"
+              aria-label="MCP"
+              className="hidden md:inline-flex"
+            >
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-zinc-300 hover:text-white hover:bg-white/10 h-8 w-8"
+              >
+                <Plug className="h-4 w-4" />
               </Button>
             </Link>
           )}

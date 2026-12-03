@@ -1,0 +1,155 @@
+/**
+ * The MCP page in real Chromium (Decision 35; next-mcp.md, MCP page; T12a): the key is created on first use from the page (never when one exists, and read again after another create's 409), shown masked with reveal and copy (copy always the full key); the connection settings and the guide follow the reveal; the tool list is the code's selection; a missing public origin and a failed load are said plainly. Rotation is in `McpPageRotate.browser.test.ts`. The server is a set of mocks.
+ */
+import { describe, expect, it, vi } from 'vitest';
+
+import {
+  byTestId,
+  click,
+  control,
+  KEY,
+  keyShown,
+  keyText,
+  mountPage,
+  pageAlert,
+  reply,
+  serverError,
+  URL,
+  setUpMcpPageTests,
+} from '@/test/mcpPageHarness';
+
+const server = vi.hoisted(() => ({
+  mcpKey: vi.fn(),
+  mcpKeyCreate: vi.fn(),
+  mcpKeyRotate: vi.fn(),
+  publicContent: vi.fn(),
+  authStatus: vi.fn(),
+}));
+vi.mock('@/lib/server', () => ({ server, client: server }));
+
+setUpMcpPageTests(server);
+
+describe('key on first use', () => {
+  it('creates the key from the page when there is none', async () => {
+    server.mcpKey.mockResolvedValue(reply(null));
+    server.mcpKeyCreate.mockResolvedValue(reply(KEY));
+    await mountPage();
+    await keyShown();
+    expect(server.mcpKeyCreate).toHaveBeenCalledTimes(1);
+    expect(keyText()).toBe(`a1b2${'•'.repeat(60)}`);
+  });
+
+  it('reads the key again when another create held the config file (409)', async () => {
+    server.mcpKey
+      .mockResolvedValueOnce(reply(null))
+      .mockResolvedValueOnce(reply(KEY));
+    server.mcpKeyCreate.mockRejectedValueOnce(
+      serverError(409, 'SERVER_CONFLICT', 'Config file is being changed'),
+    );
+    await mountPage();
+    await keyShown();
+    expect(server.mcpKeyCreate).toHaveBeenCalledTimes(1);
+    expect(server.mcpKey).toHaveBeenCalledTimes(2);
+    expect(pageAlert()).toBeNull();
+  });
+
+  it('creates nothing when a key exists', async () => {
+    server.mcpKey.mockResolvedValue(reply(KEY));
+    await mountPage();
+    await keyShown();
+    expect(server.mcpKeyCreate).not.toHaveBeenCalled();
+    expect(byTestId('mcp-url')?.textContent).toBe(URL);
+  });
+});
+
+describe('reveal and copy', () => {
+  it('masks the key everywhere until revealed', async () => {
+    server.mcpKey.mockResolvedValue(reply(KEY));
+    await mountPage();
+    await keyShown();
+    await vi.waitFor(() => {
+      expect(byTestId('mcp-guide')).not.toBeNull();
+    });
+    expect(document.body.textContent).not.toContain(KEY);
+    await click('Reveal');
+    expect(keyText()).toBe(KEY);
+    expect(byTestId('mcp-snippet')?.textContent).toContain(KEY);
+    expect(byTestId('mcp-guide')?.textContent).toContain(
+      `Bearer ${KEY}" https://jeeves.test/api/upload/x`,
+    );
+    await click('Hide');
+    expect(document.body.textContent).not.toContain(KEY);
+  });
+
+  it('copies the full key and the full settings while they are masked', async () => {
+    server.mcpKey.mockResolvedValue(reply(KEY));
+    const writeText = vi
+      .spyOn(navigator.clipboard, 'writeText')
+      .mockResolvedValue(undefined);
+    await mountPage();
+    await keyShown();
+    await click('Copy MCP key');
+    await click('Claude Code');
+    await click('Copy the Claude Code settings');
+    expect(writeText.mock.calls).toEqual([
+      [KEY],
+      [
+        `claude mcp add --transport http --scope user jeeves ${URL} --header "Authorization: Bearer ${KEY}"`,
+      ],
+    ]);
+    await vi.waitFor(() => {
+      expect(control('Copy MCP key')?.textContent).toContain('Copied');
+    });
+  });
+});
+
+describe('what the page says', () => {
+  it('lists the tools from the code’s selection', async () => {
+    server.mcpKey.mockResolvedValue(reply(KEY));
+    await mountPage();
+    await keyShown();
+    const tools = [
+      ...(byTestId('mcp-tools')?.querySelectorAll('code') ?? []),
+    ].map((c) => c.textContent);
+    expect(tools).toHaveLength(20);
+    expect(tools).toContain('server_guide');
+    expect(tools).toContain('server_path_delete');
+  });
+
+  it('says when the server knows no public URL, and uses a placeholder', async () => {
+    server.mcpKey.mockResolvedValue(reply(KEY, null));
+    await mountPage();
+    await keyShown();
+    expect(
+      document.body.querySelector('[role="status"]')?.textContent,
+    ).toContain('no public URL configured');
+    expect(byTestId('mcp-snippet')?.textContent).toContain(
+      'https://<this server>/mcp',
+    );
+  });
+
+  it.each([
+    [
+      'another failure, without the session hint',
+      serverError(
+        500,
+        'SERVER_INTERNAL',
+        'The server could not complete the request.',
+      ),
+      'The server could not complete the request.',
+    ],
+    [
+      'no browser session, with the hint',
+      serverError(403, 'SERVER_FORBIDDEN', 'Browser session required'),
+      'Browser session required. Your MCP key is shown only to an insider signed in in the browser.',
+    ],
+  ])('says why loading failed: %s', async (_name, error, text) => {
+    server.mcpKey.mockRejectedValue(error);
+    await mountPage();
+    await vi.waitFor(() => {
+      expect(pageAlert()).toBe(text);
+    });
+    expect(server.mcpKeyCreate).not.toHaveBeenCalled();
+    expect(byTestId('mcp-key')).toBeNull();
+  });
+});

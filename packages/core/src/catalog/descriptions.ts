@@ -60,7 +60,7 @@ export const ENTRY_DESCRIPTIONS = {
   renderDiagram:
     'Render a Mermaid or PlantUML diagram from a file (path) or from source text, as PNG (default) or SVG. PlantUML renders on the local jar only: URL and standard-library includes work, local file includes do not. Source size and render time are limited, and an output over the image cap is refused.',
   publicContent:
-    'Get one of the public pages of the server (readme, privacy, terms) rendered as Markdown.',
+    'Get one of the public pages of the server (readme, privacy, terms, and mcp-for-users: the guide of the MCP page) rendered as Markdown.',
   share:
     'Sign a share link for a path: a path key, optionally expiring, or a deep share (`depth`, `dirs`). The response reports whether the path is a directory.',
   shareFor:
@@ -74,6 +74,12 @@ export const ENTRY_DESCRIPTIONS = {
     'Rotate the key of the calling insider. The old insider key and every outsider link the insider signed stop working.',
   revokeSessions:
     'End every browser session of the calling insider and rotate their MCP key, keeping the calling browser signed in with a fresh session cookie. Target all (insiders with no scopes configured, confirmed with the host name of the instance) ends every insider session and rotates every existing MCP key. Share links and machine keys are untouched. Browser sessions only.',
+  mcpKey:
+    'The MCP key of the calling insider (or null before it is created), when it was created, and the public URL of the MCP endpoint. Browser sessions only; never cached.',
+  mcpKeyCreate:
+    'Create the MCP key of the calling insider on first use, or return the existing one. Browser sessions only; never cached.',
+  mcpKeyRotate:
+    'Rotate the MCP key of the calling insider: every MCP client using the old key stops working until it is given the new one. Sessions, the share key and share links are untouched. Browser sessions only; never cached.',
   pathKey:
     'Compute the outsider path key for a path from the machine seed sent in X-API-Key.',
   insiderKey: 'Compute the insider key for the machine seed sent in X-API-Key.',

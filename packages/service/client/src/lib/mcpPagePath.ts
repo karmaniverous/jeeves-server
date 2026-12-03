@@ -1,0 +1,6 @@
+/**
+ * The MCP page's route (Decision 35), apart from the page's own modules so the header can link to it without loading them: `/mcp` itself is the MCP endpoint.
+ */
+
+/** The MCP page's route, without `/`. */
+export const MCP_PAGE_PATH = 'mcp-key';
