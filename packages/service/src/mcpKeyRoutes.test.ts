@@ -229,7 +229,9 @@ describe('MCP-key routes: browser sessions only', () => {
         [{}, computeInsiderKey(WIRE_SEEDS.primary), 403],
         // Not an identity on this entry (no `loginSeedKey`): no credential.
         [{}, computeInsiderKey(WIRE_SEEDS.admin), 401],
-        // A share credential is no identity here either.
+        // A share credential (an outsider share key, here of another path)
+        // is no identity on these routes: it pins "no share credential",
+        // not the session-only rule.
         [{}, shareKey(), 401],
         [{}, undefined, 401],
       ];

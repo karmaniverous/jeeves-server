@@ -48,8 +48,17 @@ export function McpKeyCard({
   busy,
 }: McpKeyCardProps) {
   const [confirming, setConfirming] = useState(false);
+  // A rotation was tried in this opening of the dialog: only then does its
+  // error belong here (a reopened dialog starts clean).
+  const [tried, setTried] = useState(false);
+
+  const openConfirm = (open: boolean) => {
+    setConfirming(open);
+    setTried(false);
+  };
 
   const rotate = async () => {
+    setTried(true);
     if (await onRotate()) setConfirming(false);
   };
 
@@ -95,7 +104,7 @@ export function McpKeyCard({
             size="sm"
             disabled={busy}
             onClick={() => {
-              setConfirming(true);
+              openConfirm(true);
             }}
           >
             <RefreshCw className="h-4 w-4" />
@@ -103,13 +112,13 @@ export function McpKeyCard({
           </Button>
         </div>
       </div>
-      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+      <AlertDialog open={confirming} onOpenChange={openConfirm}>
         <AlertDialogContent>
           <AlertDialogTitle>Rotate your MCP key?</AlertDialogTitle>
           <AlertDialogDescription>
             {ROTATE_MCP_KEY_DESCRIPTION}
           </AlertDialogDescription>
-          {rotateError && (
+          {tried && rotateError && (
             <p role="alert" className="text-sm text-red-500">
               {rotateError}
             </p>

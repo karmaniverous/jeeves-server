@@ -21,6 +21,7 @@ const server = vi.hoisted(() => ({
 vi.mock('@/lib/server', () => ({ server, client: server }));
 
 const { McpPage } = await import('./McpPage');
+const { loadOrCreateMcpKey } = await import('@/hooks/useMcpKey');
 
 const KEY = 'a1b2'.padEnd(64, 'c');
 const NEW_KEY = 'f9e8'.padEnd(64, 'd');
@@ -212,6 +213,10 @@ describe('rotate', () => {
       );
     });
     expect(keyText().startsWith('a1b2')).toBe(true);
+    // Cancelled and reopened, the dialog starts without the old reason.
+    await click('Cancel');
+    await click('Rotate MCP key');
+    expect(dialog()?.querySelector('[role="alert"]')).toBeNull();
   });
 });
 
@@ -238,6 +243,38 @@ describe('what the page says', () => {
     expect(byTestId('mcp-snippet')?.textContent).toContain(
       'https://<this server>/mcp',
     );
+  });
+
+  it('says why loading failed, without the session hint for another failure', async () => {
+    server.mcpKey.mockRejectedValue(
+      new ServerError({
+        status: 500,
+        code: 'SERVER_INTERNAL',
+        message: 'The server could not complete the request.',
+      }),
+    );
+    await mountPage();
+    await vi.waitFor(() => {
+      expect(document.body.querySelector('[role="alert"]')?.textContent).toBe(
+        'The server could not complete the request.',
+      );
+    });
+  });
+
+  it('gives up creating after three conflicts, and says so', async () => {
+    server.mcpKey.mockResolvedValue(reply(null));
+    server.mcpKeyCreate.mockRejectedValue(
+      new ServerError({
+        status: 409,
+        code: 'SERVER_CONFLICT',
+        message: 'Config file is being changed by another write',
+      }),
+    );
+    await expect(loadOrCreateMcpKey(0)).rejects.toMatchObject({
+      code: 'SERVER_CONFLICT',
+    });
+    expect(server.mcpKeyCreate).toHaveBeenCalledTimes(3);
+    expect(server.mcpKey).toHaveBeenCalledTimes(3);
   });
 
   it('says why when the key is refused (no browser session)', async () => {
