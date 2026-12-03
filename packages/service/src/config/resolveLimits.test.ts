@@ -41,7 +41,13 @@ describe('runtime config: 3.17 blocks', () => {
         copyMaxMb: 100,
         downloadLinkTtlMinutes: 60,
       },
-      diagrams: { render: { timeoutMs: 30_000, maxSourceBytes: 256 * 1024 } },
+      diagrams: {
+        render: {
+          timeoutMs: 30_000,
+          maxSourceBytes: 256 * 1024,
+          maxConcurrent: 4,
+        },
+      },
       browse: { sortCacheSeconds: 30 },
     });
     expect(config).not.toHaveProperty('sessionsValidFrom');
@@ -58,7 +64,7 @@ describe('runtime config: 3.17 blocks', () => {
     const config = runtime({
       mcp: { maxImageBytes: 1000, maxTextBytes: 2000 },
       files: { uploadMaxMb: 5, downloadLinkTtlMinutes: 10 },
-      diagrams: { render: { maxSourceBytes: 4096 } },
+      diagrams: { render: { maxSourceBytes: 4096, maxConcurrent: 8 } },
       browse: { sortCacheSeconds: 5 },
     });
     expect(config.mcp).toMatchObject({
@@ -72,6 +78,7 @@ describe('runtime config: 3.17 blocks', () => {
     expect(config.diagrams.render).toEqual({
       timeoutMs: 30_000,
       maxSourceBytes: 4096,
+      maxConcurrent: 8,
     });
     expect(config.browse).toEqual({ sortCacheSeconds: 5 });
   });
