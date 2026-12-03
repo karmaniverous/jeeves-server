@@ -594,7 +594,7 @@ Get one of the public pages of the server (readme, privacy, terms) rendered as M
 
 | Field | In | Type | Description |
 | --- | --- | --- | --- |
-| `slug` | path | `string` | Page: readme, privacy or terms. |
+| `slug` | path | `string` | Page: readme, privacy, terms or mcp-for-users. |
 
 **Response** (JSON):
 
