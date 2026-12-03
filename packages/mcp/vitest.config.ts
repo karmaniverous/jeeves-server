@@ -1,8 +1,7 @@
 import { fileURLToPath } from 'node:url';
 
+import { markdownPlugin } from '@karmaniverous/jeeves/build';
 import { defineConfig } from 'vitest/config';
-
-import { markdownPlugin } from './markdownPlugin.js';
 
 export default defineConfig({
   plugins: [markdownPlugin()],

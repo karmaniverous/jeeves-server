@@ -1,14 +1,31 @@
 /**
- * The texts jeeves-server's MCP endpoint gives MCP clients (next-mcp.md, Instructions and skill; Decision 72): the guide lists exactly the MCP tool set and names no other tool, its paths, access and errors are written for an MCP key (no admin routes, no plugin key), and the instructions name only real tools and give the upload route as the catalog declares it.
+ * The texts jeeves-server's MCP endpoint gives MCP clients (next-mcp.md, Instructions and skill; Decision 72), evaluated as a client plugin's build would: the guide lists exactly the MCP tool set and names no other tool, its paths, access and errors are written for an MCP key (no admin routes, no plugin key), it carries jeeves' platform part on destructive calls, and the instructions name only real tools and give the upload route as the catalog declares it.
  */
 
+import { composeContent } from '@karmaniverous/jeeves';
 import { toToolName } from '@karmaniverous/jeeves/catalog';
+import {
+  type ContentRecipe,
+  packageSource,
+  platformContent,
+} from '@karmaniverous/jeeves/content';
 import { SERVER_CATALOG } from '@karmaniverous/jeeves-server-core/catalog';
 import { describe, expect, it } from 'vitest';
 
-import { SERVER_MCP_GUIDE } from './mcpGuide.js';
-import { SERVER_MCP_INSTRUCTIONS } from './mcpInstructions.js';
+import {
+  DESTRUCTIVE_CONFIRMATION_PART,
+  MCP_GUIDE_SECTIONS,
+  SERVER_GUIDE,
+} from './mcpGuide.js';
+import { SERVER_RULES } from './mcpInstructions.js';
 import { MCP_TOOL_ENTRIES } from './mcpTools.js';
+
+/** A recipe evaluated at build, from this package's own dependencies (a missing part throws). */
+const evaluate = (recipe: ContentRecipe) =>
+  composeContent(recipe, { context: 'build', from: import.meta.url });
+
+const guideText = await evaluate(SERVER_GUIDE);
+const rulesText = await evaluate(SERVER_RULES);
 
 /** The MCP tool names, from the catalog's tool naming. */
 const MCP_TOOL_NAMES = MCP_TOOL_ENTRIES.map((name) =>
@@ -31,18 +48,18 @@ describe('the MCP guide', () => {
   });
 
   it('lists exactly the MCP tools in its tool table, in order', () => {
-    expect(tableTools(SERVER_MCP_GUIDE)).toEqual(MCP_TOOL_NAMES);
+    expect(tableTools(guideText)).toEqual(MCP_TOOL_NAMES);
   });
 
   it('names no tool an MCP client lacks', () => {
     expect(
-      toolNamesIn(SERVER_MCP_GUIDE).filter((t) => !MCP_TOOL_NAMES.includes(t)),
+      toolNamesIn(guideText).filter((t) => !MCP_TOOL_NAMES.includes(t)),
     ).toEqual([]);
   });
 
   it('has its own paths, access and errors, with nothing an MCP key cannot use', () => {
     for (const heading of ['## Paths and links', '## Access', '## Errors'])
-      expect(SERVER_MCP_GUIDE).toContain(heading);
+      expect(guideText).toContain(heading);
     for (const other of [
       '_plugin',
       '/config/apply',
@@ -50,13 +67,34 @@ describe('the MCP guide', () => {
       '## Event gateway',
       '## Setup',
     ])
-      expect(SERVER_MCP_GUIDE).not.toContain(other);
+      expect(guideText).not.toContain(other);
+  });
+});
+
+describe("the guide's platform part", () => {
+  it("is jeeves' destructiveConfirmation, from the installed jeeves with the bundled text as fallback", () => {
+    expect(DESTRUCTIVE_CONFIRMATION_PART).toEqual(
+      packageSource('@karmaniverous/jeeves', 'destructiveConfirmation', {
+        onMissing: 'fallback',
+        fallback: platformContent.destructiveConfirmation,
+      }),
+    );
+    expect(guideText).toContain(platformContent.destructiveConfirmation.trim());
+  });
+
+  it("follows the file work, which names the server's confirmation and refusal", () => {
+    expect(SERVER_GUIDE.indexOf(DESTRUCTIVE_CONFIRMATION_PART)).toBe(
+      SERVER_GUIDE.indexOf(MCP_GUIDE_SECTIONS.workingWithFiles) + 1,
+    );
+    expect(MCP_GUIDE_SECTIONS.workingWithFiles).toMatch(
+      /`userConfirmed: true`.*428 `SERVER_CONFIRMATION_REQUIRED`/,
+    );
   });
 });
 
 describe('the MCP instructions', () => {
   it('name only MCP tools, server_guide first among them', () => {
-    const named = toolNamesIn(SERVER_MCP_INSTRUCTIONS);
+    const named = toolNamesIn(rulesText);
     expect(named.filter((t) => !MCP_TOOL_NAMES.includes(t))).toEqual([]);
     expect(named[0]).toBe('server_guide');
   });
@@ -69,11 +107,11 @@ describe('the MCP instructions', () => {
       'userConfirmed: true',
       'curl -T',
     ])
-      expect(SERVER_MCP_INSTRUCTIONS).toContain(rule);
+      expect(rulesText).toContain(rule);
   });
 
   it('and the guide say to write with the hash read, and re-read on 409 (Decision 78)', () => {
-    for (const text of [SERVER_MCP_INSTRUCTIONS, SERVER_MCP_GUIDE]) {
+    for (const text of [rulesText, guideText]) {
       expect(text).toContain('expectedSha256');
       expect(text).toMatch(/409[^.]*read it again/);
     }
@@ -83,7 +121,7 @@ describe('the MCP instructions', () => {
     const upload = SERVER_CATALOG.byName('fileUpload');
     const prefix = upload.path.replace('*', '');
     expect(`${upload.method} ${prefix}`).toBe('PUT /api/upload/');
-    expect(SERVER_MCP_INSTRUCTIONS).toContain(`<server>${prefix}<browse path>`);
-    expect(SERVER_MCP_GUIDE).toContain(`<server>${prefix}<browse path>`);
+    expect(rulesText).toContain(`<server>${prefix}<browse path>`);
+    expect(guideText).toContain(`<server>${prefix}<browse path>`);
   });
 });

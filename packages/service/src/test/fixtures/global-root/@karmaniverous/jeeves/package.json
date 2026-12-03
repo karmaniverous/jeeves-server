@@ -1,0 +1,10 @@
+{
+  "name": "@karmaniverous/jeeves",
+  "version": "0.0.0-fixture",
+  "private": true,
+  "jeeves": {
+    "content": {
+      "destructiveConfirmation": "content/platform/destructive-confirmation.md"
+    }
+  }
+}

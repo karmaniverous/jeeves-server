@@ -3,10 +3,10 @@
  * The SDK against the real app for the reading entries (Decisions 42, 47, 49, 63, 72, 75): an image as bytes, a download link as `{ url, exp }`, the guide as Markdown text, and `fileContent`'s opt-in fields (a refused binary as a `ServerError` 415, a too-large file as 413, a Markdown document's `links`).
  */
 
-import { SERVER_MCP_GUIDE } from '@karmaniverous/jeeves-server-mcp';
 import { type ServerClient } from '@karmaniverous/jeeves-server-sdk';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { mcpGuideText } from '../mcpGuideText.js';
 import { startWireApp, type WireApp } from '../wire/wireApp.js';
 import { failure, SDK_KEYS, sdkClient } from './sdkHarness.js';
 
@@ -43,7 +43,7 @@ describe('SDK round trip: reading entries', () => {
   });
 
   it('gets the guide as Markdown text', async () => {
-    await expect(admin.guide({})).resolves.toBe(SERVER_MCP_GUIDE);
+    await expect(admin.guide({})).resolves.toBe(await mcpGuideText());
   });
 
   it("takes fileContent's reading fields", async () => {

@@ -1,27 +1,38 @@
 # @karmaniverous/jeeves-server-mcp
 
-What [jeeves-server](https://github.com/karmaniverous/jeeves-server)'s MCP endpoint gives MCP clients, as data:
+What [jeeves-server](https://github.com/karmaniverous/jeeves-server)'s MCP endpoint gives MCP clients: the tool set, and the texts as content recipes.
 
 | Export | What it is |
 | --- | --- |
 | `MCP_TOOL_ENTRIES` | The catalog entries (`SERVER_CATALOG` in `@karmaniverous/jeeves-server-core`) the endpoint offers as tools, in order. A tool's name is `server_` plus the entry name in snake case (`fileContent` is `server_file_content`). |
-| `SERVER_MCP_INSTRUCTIONS` | The server `instructions` a client is given on connecting: short rules, always in the model's context. |
-| `SERVER_MCP_GUIDE` | The guide (Markdown): the tools, how to read, edit, create, organise and download files, then paths, access and errors as an MCP key sees them. The server serves it as the `guide` entry (`GET /api/guide`, the `server_guide` tool); the MCP endpoint (T17) also offers it as its skill resource. |
+| `SERVER_RULES` | The recipe for the server `instructions` a client is given on connecting: short rules, always in the model's context. |
+| `SERVER_GUIDE` | The recipe for the guide (Markdown): the tools, how to read, edit, create, organise and download files, jeeves' platform part on destructive calls, then paths, access and errors as an MCP key sees them. The server serves it as the `guide` entry (`GET /api/guide`, the `server_guide` tool); the MCP endpoint also offers it as its skill resource. |
 
-The server uses this package for its MCP endpoint. A client plugin that connects to that endpoint and wants the guide installed as a skill (rather than fetched over MCP) writes `SERVER_MCP_GUIDE` into its own skill file at build time, so the text it ships is the text the server serves.
+A recipe is a `ContentRecipe` from `@karmaniverous/jeeves/content`: an ordered list of parts, defined once and evaluated where it is delivered (see jeeves' [Markdown Content](https://github.com/karmaniverous/jeeves/blob/main/guides/content.md) guide). The guide's own sections are `.md` files in this package's `content/`, bundled at build; its platform part is read from the installed `@karmaniverous/jeeves`, with the text bundled here as the fallback.
 
-The package is pure data and browser-safe: it imports only types from `@karmaniverous/jeeves-server-core/catalog`. It names no client: anything written for one client lives in that client's package.
+- **The server** evaluates the recipes at runtime, on each call, so an updated jeeves reaches the next call with no server release.
+- **A client plugin** that wants the guide installed as a skill (rather than fetched over MCP) evaluates `SERVER_GUIDE` at build, from its own pinned dependencies, and writes it with `renderSkill`, so the text it ships is the text the server serves:
+
+```ts
+import { composeContent } from '@karmaniverous/jeeves';
+import { renderSkill } from '@karmaniverous/jeeves/content';
+import { SERVER_GUIDE } from '@karmaniverous/jeeves-server-mcp';
+
+const body = await composeContent(SERVER_GUIDE, {
+  context: 'build',
+  from: import.meta.url,
+});
+const skill = renderSkill({
+  name: 'jeeves-server',
+  description: 'Find, read, edit and organise files on a Jeeves server.',
+  body,
+});
+```
+
+The package is browser-safe: it imports only `@karmaniverous/jeeves/content` and types from `@karmaniverous/jeeves-server-core/catalog`, and a recipe is a description that does no I/O. It names no client: anything written for one client lives in that client's package.
 
 ```bash
 npm install @karmaniverous/jeeves-server-mcp
-```
-
-```ts
-import {
-  MCP_TOOL_ENTRIES,
-  SERVER_MCP_GUIDE,
-  SERVER_MCP_INSTRUCTIONS,
-} from '@karmaniverous/jeeves-server-mcp';
 ```
 
 Requires Node.js 24.22.2 or later.

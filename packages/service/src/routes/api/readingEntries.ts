@@ -1,13 +1,11 @@
 /**
- * The reading entries for MCP clients beside `fileContent`: `fileImage` (an image's bytes with its real type, up to `mcp.maxImageBytes`; Decision 42), `downloadLink` (an expiring single-file share link on the raw route, signed with the caller's seed, logged; Decisions 43, 47, 50) and `guide` (the jeeves-server guide for MCP clients; Decision 72). Reads the file system; `downloadLink` appends to the event log.
+ * The reading entries for MCP clients beside `fileContent`: `fileImage` (an image's bytes with its real type, up to `mcp.maxImageBytes`; Decision 42), `downloadLink` (an expiring single-file share link on the raw route, signed with the caller's seed, logged; Decisions 43, 47, 50) and `guide` (the jeeves-server guide for MCP clients, its recipe evaluated per call; Decision 72). Reads the file system; `downloadLink` appends to the event log.
  *
  * @packageDocumentation
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
-
-import { SERVER_MCP_GUIDE } from '@karmaniverous/jeeves-server-mcp';
 
 import {
   NotAFile,
@@ -19,6 +17,7 @@ import {
 } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { getConfig } from '../../config/index.js';
+import { serverGuide } from '../../services/mcpContent.js';
 import { logOperationEvent } from '../../services/operationEvents.js';
 import { createPathShare } from '../../services/shareLinks.js';
 import { NOSNIFF } from '../../util/activeContent.js';
@@ -104,8 +103,8 @@ export const readingEntryHandlers: HandlersFor<
     });
     return Promise.resolve(ok({ url, exp }));
   },
-  guide: () =>
-    Promise.resolve(
-      ok(SERVER_MCP_GUIDE, { 'content-type': 'text/markdown; charset=utf-8' }),
-    ),
+  guide: async (_input, request) =>
+    ok(await serverGuide(request.log), {
+      'content-type': 'text/markdown; charset=utf-8',
+    }),
 };

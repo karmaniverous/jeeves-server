@@ -10,7 +10,7 @@
     "skipLibCheck": true,
     "strict": true,
     "target": "ES2022",
-    "types": ["node", "vitest/globals"],
+    "types": ["node", "vitest/globals", "@karmaniverous/jeeves/markdown"],
     "paths": {
       "@karmaniverous/jeeves-server-core": ["../core/src/index.ts"],
       "@karmaniverous/jeeves-server-core/catalog": [
@@ -28,11 +28,5 @@
     "server.js",
     "jeeves.config.template.ts"
   ],
-  "include": [
-    "src/**/*",
-    "scripts/**/*.ts",
-    "*.config.ts",
-    "rollup.config.ts",
-    "../mcp/src/md.d.ts"
-  ]
+  "include": ["src/**/*", "scripts/**/*.ts", "*.config.ts", "rollup.config.ts"]
 }

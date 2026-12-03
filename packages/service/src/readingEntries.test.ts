@@ -5,15 +5,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { platformContent } from '@karmaniverous/jeeves/content';
 import {
   computeInsiderKey,
   computeOutsiderKeyWithExpiry,
   computePathKey,
 } from '@karmaniverous/jeeves-server-core';
-import { SERVER_MCP_GUIDE } from '@karmaniverous/jeeves-server-mcp';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { createSessionCookie } from './auth/session.js';
+import { mcpGuideText } from './test/mcpGuideText.js';
 import {
   WIRE_EMAILS,
   WIRE_SEEDS,
@@ -240,12 +241,21 @@ describe('downloadLink', () => {
 
 describe('guide', () => {
   it('serves the MCP guide as Markdown to an MCP key, a scoped one and a session', async () => {
+    const guide = await mcpGuideText();
     for (const headers of [ADMIN_MCP, SCOPED_MCP, adminSession()]) {
       const { status, res } = await get('/api/guide', headers);
       expect(status).toBe(200);
       expect(res.headers['content-type']).toMatch(/^text\/markdown/);
-      expect(res.body).toBe(SERVER_MCP_GUIDE);
+      expect(res.body).toBe(guide);
     }
+  });
+
+  it("reads the installed packages' parts at runtime: the global jeeves' platform part wins", async () => {
+    const { res } = await get('/api/guide', ADMIN_MCP);
+    expect(res.body).toContain('## Destructive calls (test global jeeves)');
+    expect(res.body).not.toContain(
+      platformContent.destructiveConfirmation.trim(),
+    );
   });
 
   it('needs an identity', async () => {

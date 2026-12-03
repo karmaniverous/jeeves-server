@@ -6,10 +6,9 @@
 
 import { readFileSync } from 'node:fs';
 
+import { markdownPlugin } from '@karmaniverous/jeeves/build';
 import typescriptPlugin from '@rollup/plugin-typescript';
 import type { RollupOptions } from 'rollup';
-
-import { markdownPlugin } from './markdownPlugin.js';
 
 const pkg = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
