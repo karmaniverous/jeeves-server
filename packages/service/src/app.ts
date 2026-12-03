@@ -9,6 +9,7 @@ import { registerErrorHandlers } from '@karmaniverous/jeeves/fastify';
 import type { FastifyInstance } from 'fastify';
 
 import { registerApiRoutes } from './api/routes.js';
+import { registerServerMcp } from './mcp/mcpEndpoint.js';
 import { createServerHandlers } from './routes/api/index.js';
 import { goRoute } from './routes/go.js';
 import { googleSignInRoute } from './routes/googleSignIn.js';
@@ -58,6 +59,9 @@ export async function registerServerApp(
   registerErrorHandlers(fastify, { logger: fastify.log });
 
   await registerApiRoutes(fastify, { handlers: createServerHandlers() });
+  // On the root app, outside the catalog scope (its access hook fails
+  // closed on routes that are no catalog entry).
+  registerServerMcp(fastify);
   await fastify.register(serviceProbe);
   await fastify.register(staticRoutes);
   await fastify.register(googleSignInRoute);
