@@ -1,5 +1,5 @@
 /**
- * `renderDiagram` (`POST /api/render-diagram`, Decisions 41, 52, 60, 61, 71): a Mermaid or PlantUML diagram from a browse path (scope-checked) or from source text, as PNG or SVG. PlantUML runs on the local jar alone, always restricted (URL and standard-library includes, no local file); Mermaid with `securityLevel: 'strict'`. `diagrams.render.maxSourceBytes` and `diagrams.render.timeoutMs` apply; output over `mcp.maxImageBytes` is 413; PlantUML without the jar or Java is 501. SVG is sandboxed when opened (Decision 51). Reads files, spawns Java or Chrome.
+ * `renderDiagram` (`POST /api/render-diagram`, Decisions 41, 52, 60, 61, 71): a Mermaid or PlantUML diagram from a browse path (scope-checked) or from source text, as PNG or SVG. PlantUML runs on the local jar alone, always restricted (URL and standard-library includes, no local file); Mermaid with `securityLevel: 'strict'`. `diagrams.render.maxSourceBytes` and `diagrams.render.timeoutMs` apply; output over `mcp.maxImageBytes` is 413; PlantUML without the jar or Java is 501. SVG is sandboxed when opened (Decision 51). MCP-key calls share two render slots (T11a). Reads files, spawns Java or Chrome.
  *
  * @packageDocumentation
  */
@@ -21,7 +21,10 @@ import { JarRunError } from '../../services/plantumlJar.js';
 import { requireChrome } from '../../services/puppeteer.js';
 import { NARROWEST_RENDER_POLICY } from '../../services/renderPolicy.js';
 import { sandboxHeaders } from '../../util/activeContent.js';
-import { createConcurrencyLimit } from '../../util/concurrencyLimit.js';
+import {
+  type ConcurrencyLimit,
+  createConcurrencyLimit,
+} from '../../util/concurrencyLimit.js';
 import { DIAGRAM_CONTENT_TYPES } from '../../util/fileDetection.js';
 import { getRoots } from '../../util/platform.js';
 import { requireNoTraversal } from './contentRoute.js';
@@ -33,14 +36,15 @@ export const NO_JAVA_MESSAGE =
   'renderDiagram renders PlantUML only with Java and the local PlantUML jar, which this server lacks';
 
 /**
- * How many diagram renders run at once (T11a): a render past its time limit
- * answers 502 but can't be cancelled (mermaid-cli finishes in the
- * background), so the slots bound what abandoned renders can pile up. A
- * call waits for a slot within its time limit.
+ * How many `renderDiagram` renders MCP calls run at once (T11a: the tool
+ * caps concurrent renders): a render past its time limit answers 502 but
+ * can't be cancelled (mermaid-cli finishes in the background), so the slots
+ * bound what abandoned renders a model's retries can pile up. A call waits
+ * for a slot within its time limit. Other callers render as before.
  */
 export const RENDER_CONCURRENCY = 2;
 
-/** The render slots every `renderDiagram` call shares. */
+/** The render slots every MCP-key `renderDiagram` call shares. */
 const RENDER_SLOTS = createConcurrencyLimit(RENDER_CONCURRENCY);
 
 /** Message of a render the time limit stopped. */
@@ -79,15 +83,16 @@ const sourceTooLarge = (bytes: number, max: number) =>
   `Diagram source is ${String(bytes)} bytes; renderDiagram renders at most ${String(max)}`;
 
 /**
- * Run `render` in a render slot ({@link RENDER_SLOTS}) and settle with it,
- * or reject with `SERVER_EXPORT_FAILED` once `ms` have passed since the
- * call, waiting for a slot included. A render still waiting then never
- * starts; one that started keeps its slot until it ends (mermaid-cli takes
- * no time limit and finishes in the background).
+ * Run `render` (in a slot of `slots`, when given) and settle with it, or
+ * reject with `SERVER_EXPORT_FAILED` once `ms` have passed since the call,
+ * waiting for a slot included. A render still waiting then never starts; one
+ * that started keeps its slot until it ends (mermaid-cli takes no time limit
+ * and finishes in the background).
  */
 async function renderWithin<T>(
   render: () => Promise<T>,
   ms: number,
+  slots?: ConcurrencyLimit,
 ): Promise<T> {
   const controller = new AbortController();
   let timer: NodeJS.Timeout | undefined;
@@ -100,7 +105,7 @@ async function renderWithin<T>(
   });
   try {
     return await Promise.race([
-      RENDER_SLOTS.run(render, controller.signal),
+      slots ? slots.run(render, controller.signal) : render(),
       limit,
     ]);
   } finally {
@@ -166,7 +171,13 @@ export const renderDiagramHandlers: HandlersFor<'renderDiagram'> = {
       requireChrome();
       render = () => renderMermaidSourceToBuffer(source, format);
     }
-    const buffer = await renderWithin(render, timeoutMs);
+    // Only MCP calls take a slot (T11a); an MCP tool call always carries an
+    // MCP key.
+    const buffer = await renderWithin(
+      render,
+      timeoutMs,
+      request.access?.identity?.kind === 'mcpKey' ? RENDER_SLOTS : undefined,
+    );
     if (!buffer || buffer.length === 0)
       throw new ExportFailed(
         `${body.type === 'plantuml' ? 'Plantuml' : 'Mermaid'} render failed`,

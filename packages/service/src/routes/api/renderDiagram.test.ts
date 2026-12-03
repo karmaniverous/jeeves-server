@@ -172,7 +172,7 @@ describe('renderDiagram: PlantUML jar failures', () => {
   });
 });
 
-describe('renderDiagram: concurrent renders (T11a)', () => {
+describe('renderDiagram: concurrent renders of MCP calls (T11a)', () => {
   /** The handler with fresh render slots. */
   const freshHandler = async () => {
     vi.resetModules();
@@ -197,10 +197,34 @@ describe('renderDiagram: concurrent renders (T11a)', () => {
     return finish;
   };
 
-  const request = { scopes: [] } as unknown as FastifyRequest;
+  /** A request as the access hook leaves it for a caller of this kind. */
+  const callerOf = (kind: 'mcpKey' | 'session') =>
+    ({
+      scopes: [],
+      access: { identity: { kind } },
+    }) as unknown as FastifyRequest;
+  const request = callerOf('mcpKey');
   const body = { type: 'mermaid', source: 'graph LR', format: 'svg' } as never;
 
-  it('runs two renders at once; a third starts when one ends', async () => {
+  it('leaves other callers uncapped, as before', async () => {
+    const { handler } = await freshHandler();
+    config.diagrams.render.timeoutMs = 5000;
+    try {
+      const finish = heldRenders();
+      const session = callerOf('session');
+      const replies = [1, 2, 3].map(() => handler({ body } as never, session));
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(renderMermaidSourceToBuffer).toHaveBeenCalledTimes(3);
+      finish.forEach((done) => {
+        done();
+      });
+      await expect(Promise.all(replies)).resolves.toHaveLength(3);
+    } finally {
+      config.diagrams.render.timeoutMs = 50;
+    }
+  });
+
+  it('runs two MCP renders at once; a third starts when one ends', async () => {
     const { handler, max } = await freshHandler();
     expect(max).toBe(2);
     config.diagrams.render.timeoutMs = 5000;
