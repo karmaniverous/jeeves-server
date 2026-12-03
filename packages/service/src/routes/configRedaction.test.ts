@@ -24,6 +24,7 @@ const SECRETS = {
   watcher: 'watcher-key-value',
   google: 'google-client-secret',
   smtp: 'smtps://user:pass@smtp.example.com:465',
+  handmade: 'h'.repeat(64),
 };
 
 const CONFIG = {
@@ -42,6 +43,8 @@ const CONFIG = {
   watcherApiKey: SECRETS.watcher,
   consumers: {
     'jeeves-server-openclaw': { key: SECRETS.slice, $secrets: ['key'] },
+    // Written by hand, without $secrets: its key is a machine key all the same.
+    handmade: { key: SECRETS.handmade },
   },
 };
 
@@ -81,6 +84,7 @@ describe('GET /config', () => {
     expect(res.json()).toMatchObject({
       consumers: {
         'jeeves-server-openclaw': { key: '[REDACTED]', $secrets: ['key'] },
+        handmade: { key: '[REDACTED]' },
       },
     });
   });
@@ -127,6 +131,10 @@ describe('POST /config/apply', () => {
     [
       'a consumer slice secret',
       { consumers: { 'jeeves-server-openclaw': { key: '[REDACTED]' } } },
+    ],
+    [
+      'the key of a slice without $secrets',
+      { consumers: { handmade: { key: '[REDACTED]' } } },
     ],
   ])(
     'refuses the marker written back at %s, writing nothing',

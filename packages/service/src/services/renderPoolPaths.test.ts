@@ -48,10 +48,11 @@ vi.mock('@mermaid-js/mermaid-cli', () => ({
 vi.mock('node:child_process', () => ({
   execFile: (
     _cmd: string,
-    _args: string[],
+    args: string[],
     _options: object,
     done: (err: null, stdout: Buffer, stderr: Buffer) => void,
   ) => {
+    if (args.includes('--crash')) throw new Error('spawn failed');
     started.push({
       what: 'jar',
       end: () => {
@@ -188,6 +189,21 @@ describe('one render pool for every path and caller', () => {
     expect(started).toHaveLength(1);
     started[0].end();
     await holder;
+  });
+
+  it('reports only a missed slot as a timed-out jar run; other errors pass', async () => {
+    const caller = new AbortController();
+    caller.abort(new Error('caller gave up'));
+    await expect(
+      runJar(JAR, ['-pipe'], {
+        cwd: dir,
+        policy: 'unrestricted',
+        signal: caller.signal,
+      }),
+    ).rejects.toMatchObject({ name: 'JarRunError', timedOut: true });
+    await expect(
+      runJar(JAR, ['--crash'], { cwd: dir, policy: 'unrestricted' }),
+    ).rejects.toMatchObject({ name: 'Error', message: 'spawn failed' });
   });
 
   it('takes no slot for a render on a remote PlantUML server', async () => {

@@ -18,7 +18,7 @@ export interface ConsumerKey {
 
 /**
  * The machine keys the consumer slices declare: each slice whose `key` is
- * a non-empty string, named by its consumer id.
+ * a string with something besides spaces, named by its consumer id.
  *
  * @param consumers - The config's `consumers` (absent: none).
  * @returns One entry per such slice, in the slices' order.
@@ -27,7 +27,7 @@ export function consumerKeys(
   consumers: ConsumerConfigs | undefined,
 ): ConsumerKey[] {
   return Object.entries(consumers ?? {}).flatMap(([name, slice]) =>
-    typeof slice.key === 'string' && slice.key.length > 0
+    typeof slice.key === 'string' && slice.key.trim() !== ''
       ? [{ name, seed: slice.key }]
       : [],
   );

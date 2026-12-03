@@ -8,7 +8,7 @@ import { execFile } from 'node:child_process';
 
 import { getConfig } from '../config/index.js';
 import { jarSecurityArgs, type RenderPolicy } from './renderPolicy.js';
-import { inRenderSlot } from './renderPool.js';
+import { inRenderSlot, RenderWaitTimeout } from './renderPool.js';
 
 /** The Java command when `plantuml.javaPath` is not set. */
 export const DEFAULT_JAVA = 'java';
@@ -104,8 +104,12 @@ export async function runJar(
   try {
     return await inRenderSlot(() => spawnJar(jarPath, args, options), signal);
   } catch (err) {
-    if (err instanceof JarRunError) throw err;
-    // No slot in time: as a run the time limit stopped, before it started.
+    // No slot in time (the pool's limit, or the caller gave up): as a run
+    // the time limit stopped, before it started. Anything else is thrown.
+    const gaveUp =
+      err instanceof RenderWaitTimeout ||
+      (signal?.aborted === true && err === signal.reason);
+    if (!gaveUp) throw err;
     throw new JarRunError(
       (err as Error).message,
       Buffer.alloc(0),

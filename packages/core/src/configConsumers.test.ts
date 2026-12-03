@@ -38,7 +38,7 @@ describe('consumers', () => {
   });
 
   it('refuses a key that is not a non-empty string', () => {
-    for (const key of ['', 42, null, ['x']])
+    for (const key of ['', '   ', 42, null, ['x']])
       expect(issues({ consumers: { plug: { key } } })).toEqual([
         [
           'consumers.plug.key',
@@ -68,6 +68,16 @@ describe('consumers', () => {
     ).toEqual([]);
   });
 
+  it('refuses a reserved key name as a consumer id with a key', () => {
+    for (const id of ['_internal', '_plugin'])
+      expect(issues({ consumers: { [id]: { key: 'seed' } } })).toEqual([
+        [
+          `consumers.${id}`,
+          `consumers.${id} has a key, but ${id} is a reserved key name`,
+        ],
+      ]);
+  });
+
   it('accepts a slice beside keys._plugin (both are accepted keys in A)', () => {
     expect(
       issues({
@@ -94,6 +104,8 @@ describe('consumerKeys', () => {
 
   it('lists none without consumers, or for a key that is no seed', () => {
     expect(consumerKeys(undefined)).toEqual([]);
-    expect(consumerKeys({ a: { key: '' }, b: { key: 7 } })).toEqual([]);
+    expect(
+      consumerKeys({ a: { key: '' }, b: { key: 7 }, c: { key: '  ' } }),
+    ).toEqual([]);
   });
 });
