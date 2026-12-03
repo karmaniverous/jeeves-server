@@ -8,6 +8,7 @@ import path from 'node:path';
 import { textOf } from '@karmaniverous/jeeves/mcp/testing';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 
+import { toWatcherPath } from './services/watcher.js';
 import { CLOSED_PORT_URL } from './test/wire/wireFetchGuard.js';
 import {
   connectMcp,
@@ -31,13 +32,22 @@ beforeAll(async () => {
   globalThis.fetch = vi.fn(
     (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
       const url = new URL(input instanceof Request ? input.url : String(input));
-      if (url.host !== watcher || !url.pathname.endsWith('/search'))
+      const method =
+        init?.method ?? (input instanceof Request ? input.method : 'GET');
+      if (
+        url.host !== watcher ||
+        method !== 'POST' ||
+        !url.pathname.endsWith('/search')
+      )
         return guarded(input, init);
       const results = HITS.map((rel, i) => ({
         id: String(i),
         score: 1 - i / 10,
         payload: {
-          file_path: path.join(mcp.wire.contentDir, ...rel.split('/')),
+          // As the watcher reports paths: forward slashes, lower-case drive.
+          file_path: toWatcherPath(
+            path.join(mcp.wire.contentDir, ...rel.split('/')),
+          ),
           chunk_text: `text of ${rel}`,
         },
       }));

@@ -206,7 +206,7 @@ describe('renderDiagram: concurrent renders of MCP calls (T11a)', () => {
   const request = callerOf('mcpKey');
   const body = { type: 'mermaid', source: 'graph LR', format: 'svg' } as never;
 
-  it('leaves other callers uncapped, as before', async () => {
+  it('leaves calls with any other credential uncapped', async () => {
     const { handler } = await freshHandler();
     config.diagrams.render.timeoutMs = 5000;
     try {

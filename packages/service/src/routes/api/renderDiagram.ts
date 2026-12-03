@@ -40,7 +40,8 @@ export const NO_JAVA_MESSAGE =
  * caps concurrent renders): a render past its time limit answers 502 but
  * can't be cancelled (mermaid-cli finishes in the background), so the slots
  * bound what abandoned renders a model's retries can pile up. A call waits
- * for a slot within its time limit. Other callers render as before.
+ * for a slot within its time limit. Calls with any other credential are
+ * not capped (next-mcp.md: the cap is the tool's).
  */
 export const RENDER_CONCURRENCY = 2;
 
@@ -171,8 +172,8 @@ export const renderDiagramHandlers: HandlersFor<'renderDiagram'> = {
       requireChrome();
       render = () => renderMermaidSourceToBuffer(source, format);
     }
-    // Only MCP calls take a slot (T11a); an MCP tool call always carries an
-    // MCP key.
+    // Only MCP-key calls take a slot (T11a): every /mcp tool call carries an
+    // MCP key (a direct call with one counts too).
     const buffer = await renderWithin(
       render,
       timeoutMs,
