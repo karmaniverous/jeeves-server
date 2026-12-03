@@ -10,7 +10,10 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./config/index.js', () => ({
-  getConfig: () => ({ plantuml: { servers: [] } }),
+  getConfig: () => ({
+    plantuml: { servers: [] },
+    diagrams: { render: { timeoutMs: 60_000, maxConcurrent: 4 } },
+  }),
 }));
 
 const { jarSecurityArgs } = await import('./services/renderPolicy.js');
