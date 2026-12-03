@@ -586,7 +586,7 @@ Render a Mermaid or PlantUML diagram from a file (path) or from source text, as 
 
 `GET /api/public-content/:slug`
 
-Get one of the public pages of the server (readme, privacy, terms) rendered as Markdown.
+Get one of the public pages of the server (readme, privacy, terms, and mcp-for-users: the guide of the MCP page) rendered as Markdown.
 
 **Access:** `public`: anyone (a credential, when sent, is resolved but never refused).
 

@@ -53,6 +53,9 @@ export function McpKeyCard({
   const [tried, setTried] = useState(false);
 
   const openConfirm = (open: boolean) => {
+    // Not closed mid-rotation: its outcome (or reason) belongs in this
+    // opening of the dialog.
+    if (!open && busy) return;
     setConfirming(open);
     setTried(false);
   };
@@ -124,7 +127,7 @@ export function McpKeyCard({
             </p>
           )}
           <div className="flex justify-end gap-2 mt-2">
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
             <Button disabled={busy} onClick={() => void rotate()}>
               Rotate MCP key
             </Button>

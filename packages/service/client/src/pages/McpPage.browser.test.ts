@@ -220,6 +220,42 @@ describe('rotate', () => {
   });
 });
 
+describe('rotate: the dialog stays while it runs', () => {
+  it('cannot be cancelled mid-rotation, and shows the outcome', async () => {
+    server.mcpKey.mockResolvedValue(reply(KEY));
+    let fail: (e: unknown) => void = () => undefined;
+    server.mcpKeyRotate.mockReturnValue(
+      new Promise((_resolve, reject) => {
+        fail = reject;
+      }),
+    );
+    await mountPage();
+    await keyShown();
+    await click('Rotate MCP key');
+    const confirm = [
+      ...(dialog()?.querySelectorAll<HTMLElement>('button') ?? []),
+    ].find((b) => b.textContent.trim() === 'Rotate MCP key');
+    await userEvent.click(confirm as HTMLElement);
+    await vi.waitFor(() => {
+      expect(control('Cancel')?.hasAttribute('disabled')).toBe(true);
+    });
+    await userEvent.keyboard('{Escape}');
+    expect(dialog()).not.toBeNull();
+    fail(
+      new ServerError({
+        status: 409,
+        code: 'SERVER_CONFLICT',
+        message: 'Config file is busy',
+      }),
+    );
+    await vi.waitFor(() => {
+      expect(dialog()?.querySelector('[role="alert"]')?.textContent).toBe(
+        'Config file is busy',
+      );
+    });
+  });
+});
+
 describe('what the page says', () => {
   it('lists the tools from the code’s selection', async () => {
     server.mcpKey.mockResolvedValue(reply(KEY));
@@ -261,7 +297,7 @@ describe('what the page says', () => {
     });
   });
 
-  it('gives up creating after three conflicts, and says so', async () => {
+  it('loadOrCreateMcpKey gives up after three conflicts and rethrows the 409', async () => {
     server.mcpKey.mockResolvedValue(reply(null));
     server.mcpKeyCreate.mockRejectedValue(
       new ServerError({

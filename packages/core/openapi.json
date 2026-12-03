@@ -2852,7 +2852,7 @@
     "/api/public-content/{slug}": {
       "get": {
         "operationId": "publicContent",
-        "description": "Get one of the public pages of the server (readme, privacy, terms) rendered as Markdown.",
+        "description": "Get one of the public pages of the server (readme, privacy, terms, and mcp-for-users: the guide of the MCP page) rendered as Markdown.",
         "security": [],
         "parameters": [
           {
