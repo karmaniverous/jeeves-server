@@ -14,6 +14,7 @@ import { NotFound } from '../api/errors.js';
 import { resolveSpaAccess } from '../auth/resolve.js';
 import { renderSignInPage } from '../auth/signInPage.js';
 import { getConfig } from '../config/index.js';
+import { FRAME_DENY_HEADERS } from '../util/frameDeny.js';
 import { injectPageTitle, spaPageTitle } from './spaTitle.js';
 
 /** Browser routes that serve the SPA shell. */
@@ -55,12 +56,22 @@ export async function registerSpa(
   fastify: FastifyInstance,
   clientDir: string,
 ): Promise<void> {
-  await fastify.register(fastifyStatic, { root: clientDir, prefix: '/app/' });
+  await fastify.register(fastifyStatic, {
+    root: clientDir,
+    prefix: '/app/',
+    // The built shell served as a file is a page too (Decision 79).
+    setHeaders: (reply, filePath) => {
+      if (filePath.toLowerCase().endsWith('.html'))
+        void reply.headers(FRAME_DENY_HEADERS);
+    },
+  });
 
   // Serve index.html for authenticated requests (with the page's title on
   // /browse/<path>, #262); render the server-side sign-in page for
   // unauthenticated ones.
   const spaFallback = async (request: FastifyRequest, reply: FastifyReply) => {
+    // Every reply here is a page of the UI: no framing (Decision 79).
+    void reply.headers(FRAME_DENY_HEADERS);
     const cfg = getConfig();
     const access = resolveSpaAccess(cfg, request);
     if (access.type === 'none') {

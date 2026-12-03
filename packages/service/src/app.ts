@@ -20,6 +20,7 @@ import { pathRoute } from './routes/path/index.js';
 import { registerSpa } from './routes/spa.js';
 import { staticRoutes } from './routes/static.js';
 import { serviceProbe } from './routes/status.js';
+import { denyFramingOfPages } from './util/frameDeny.js';
 
 /** Options for {@link registerServerApp}. */
 export interface ServerAppOptions {
@@ -64,10 +65,15 @@ export async function registerServerApp(
   registerServerMcp(fastify);
   await fastify.register(serviceProbe);
   await fastify.register(staticRoutes);
-  await fastify.register(googleSignInRoute);
-  await fastify.register(magicCallbackRoute);
-  await fastify.register(magicVerifyRoute);
-  await fastify.register(oauthRoute);
+  // The server-rendered pages (sign-in, magic link, OAuth callback) refuse
+  // framing (Decision 79); the hook is scoped to them.
+  await fastify.register(async (pages) => {
+    pages.addHook('onSend', denyFramingOfPages);
+    await pages.register(googleSignInRoute);
+    await pages.register(magicCallbackRoute);
+    await pages.register(magicVerifyRoute);
+    await pages.register(oauthRoute);
+  });
   await fastify.register(goRoute);
   await fastify.register(pathRoute);
 
