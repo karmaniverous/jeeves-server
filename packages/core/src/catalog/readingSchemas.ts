@@ -4,7 +4,7 @@
  * @remarks
  * Every field is optional and changes nothing when left out, so HTTP
  * callers of `fileContent` get today's reply (Decision 49). The MCP tool
- * fixes them (T17).
+ * fixes them (`mcpToolSettings` in `@karmaniverous/jeeves-server-mcp`).
  *
  * @packageDocumentation
  */

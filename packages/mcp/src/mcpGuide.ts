@@ -41,7 +41,7 @@ export const DESTRUCTIVE_CONFIRMATION_PART = packageSource(
   },
 );
 
-/** The jeeves-server guide for MCP clients: the `guide` entry and the `server_guide` tool (the skill resource once the endpoint serves one). */
+/** The jeeves-server guide for MCP clients: the `guide` entry, the `server_guide` tool and `/mcp`'s skill resource. */
 export const SERVER_GUIDE: ContentRecipe = [
   intro,
   tools,

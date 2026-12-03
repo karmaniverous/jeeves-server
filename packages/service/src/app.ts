@@ -1,5 +1,5 @@
 /**
- * Everything jeeves-server registers on its Fastify app, in order: plugins, the response-header hook, the error handler, every route and (when the client is built) the SPA. `server.ts` and the wire harness both build the app here.
+ * Everything jeeves-server registers on its Fastify app, in order: plugins, the response-header hook, the error handler, every route, `/mcp` and (when the client is built) the SPA. `server.ts` and the wire harness both build the app here.
  *
  * @packageDocumentation
  */

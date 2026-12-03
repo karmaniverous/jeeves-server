@@ -12,7 +12,7 @@ This is a monorepo with five packages:
 | --- | --- |
 | [`@karmaniverous/jeeves-server`](packages/service/) | The server — file browser, document renderer, export engine, event gateway |
 | [`@karmaniverous/jeeves-server-openclaw`](packages/openclaw/) | OpenClaw plugin — gives AI agents tools for browsing, sharing, and exporting |
-| [`@karmaniverous/jeeves-server-mcp`](packages/mcp/) | What the server's MCP endpoint gives MCP clients: the tool set, the server instructions and the guide (skill), as data for the server and for client plugins |
+| [`@karmaniverous/jeeves-server-mcp`](packages/mcp/) | What the server's MCP endpoint gives MCP clients: the tool set and its settings, the server instructions and the guide (skill), as data for the server and for client plugins |
 | [`@karmaniverous/jeeves-server-sdk`](packages/sdk/) | Typed, browser-safe client for the server's HTTP API, built from the endpoint catalog |
 | [`@karmaniverous/jeeves-server-core`](packages/core/) | Endpoint catalog and schemas, error codes, OpenAPI document, config schema and key utilities, shared by the other packages |
 

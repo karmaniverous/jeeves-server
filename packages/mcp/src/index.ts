@@ -1,5 +1,5 @@
 /**
- * What jeeves-server's MCP endpoint gives MCP clients: the catalog entries it offers as tools (`MCP_TOOL_ENTRIES`), its tool settings (`mcpToolSettings`), and two content recipes, the server `instructions` (`SERVER_RULES`) and the guide (`SERVER_GUIDE`: the `guide` entry and the `server_guide` tool; the skill resource once the endpoint serves one). Browser-safe descriptions, evaluated with `composeContent`: the service evaluates the guide at runtime, a client plugin at build.
+ * What jeeves-server's MCP endpoint gives MCP clients: the catalog entries it offers as tools (`MCP_TOOL_ENTRIES`), its tool settings (`mcpToolSettings`), and two content recipes, the server `instructions` (`SERVER_RULES`) and the guide (`SERVER_GUIDE`: the `guide` entry and the `server_guide` tool; and `/mcp`'s skill resource). Browser-safe descriptions, evaluated with `composeContent`: the service evaluates the guide at runtime, a client plugin at build.
  *
  * @packageDocumentation
  */
