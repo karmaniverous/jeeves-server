@@ -150,8 +150,10 @@ By default the event queue is stored inside the npm install directory, which is 
 | `files.uploadMaxMb` | number | `50` | Largest upload (MiB); at most 100 |
 | `files.copyMaxMb` | number | `maxZipSizeMb` | Largest total size of a copy or cross-drive move (MiB) |
 | `files.downloadLinkTtlMinutes` | number | `60` | Expiry of a download link (minutes); at most 1440 |
-| `diagrams.render.timeoutMs` | number | `30000` | Time limit of one diagram render; at most 60000 |
+| `diagrams.render.timeoutMs` | number | `30000` | Time limit of one `renderDiagram` render, and the longest any diagram render waits for a render slot; at most 60000 |
 | `diagrams.render.maxSourceBytes` | number | `262144` (256 KiB) | Largest diagram source to render; at most 1 MiB |
+| `diagrams.render.maxConcurrent` | number | `4` | Local diagram renders (mermaid-cli, PlantUML jar) running at once, shared by every caller and path (`renderDiagram`, page views, exports); at most 16; read at startup |
+| `consumers.<consumerId>` | object | — | A consumer plugin's slice, written by `jeeves install` (jeeves 0.13). A slice's string `key` is an unscoped machine key named by the consumer id (`jeeves-server-openclaw` for the OpenClaw plugin); the fields its `$secrets` lists are redacted by `GET /config`. A consumer id with a `key` can't also be a name under `keys` |
 | `browse.sortCacheSeconds` | number | `30` | How long a folder's list sorted by size or date is cached |
 | `eventQueue` | string | `{installDir}/logs/event-queue.jsonl` | Absolute path to the durable event queue file. The cursor file is created alongside as `eventQueue + '.cursor'`. |
 | `eventQueueConcurrency` | number | `3` | Maximum concurrent event queue entries per batch. |
@@ -403,7 +405,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 | Key | Purpose | Scopes |
 | --- | --- | --- |
 | `_internal` | Puppeteer uses this to authenticate when rendering PDFs/DOCX. **Required for export.** Never an admin (refused by `/config`). | Must be unscoped |
-| `_plugin` | OpenClaw plugin authentication. See [OpenClaw Integration](../../openclaw/guides/openclaw-integration.md). | Must be unscoped |
+| `_plugin` | OpenClaw plugin authentication, as configured by 3.16. 3.17's `jeeves install` writes the plugin's key as the consumer slice `consumers.jeeves-server-openclaw.key` instead (an unscoped machine key named `jeeves-server-openclaw`); `_plugin` keeps working beside it or alone until 4.0.0. See [OpenClaw Integration](../../openclaw/guides/openclaw-integration.md). | Must be unscoped |
 
 Both reserved keys are enforced unscoped by the Zod schema.
 

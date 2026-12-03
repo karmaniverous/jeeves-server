@@ -31,7 +31,7 @@ jeeves-server service install|uninstall  # Register/remove system service
 jeeves-server service start|stop|restart|status  # Manage system service
 ```
 
-`status`, `config` and `config apply` call `http://127.0.0.1:<port>` (`--port`, default 1934) through `@karmaniverous/jeeves-server-sdk`. `config` and `config apply` send an admin key: `--key <key>`, else the `JEEVES_SERVER_KEY` environment variable, else the insider key derived from `keys._plugin` in the config file given by `-c, --config`. Failures print `<code>: <message>`, with a hint on where to supply the key after a 401 or 403.
+`status`, `config` and `config apply` are jeeves' standard service commands (`createServiceCli` with `SERVER_CATALOG`), calling `http://127.0.0.1:<port>` (`--port`, default 1934). `config` and `config apply` send an admin key: `--key <key>`, else the `JEEVES_SERVER_KEY` environment variable, else the insider key derived from the plugin's key in the config file given by `-c, --config` (`consumers.jeeves-server-openclaw.key`, else `keys._plugin`). Failures print `HTTP <status> <code>: <message>`, with a hint on where to supply the key after a 401 or 403.
 
 ## Markdown documents
 

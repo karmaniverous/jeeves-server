@@ -113,7 +113,7 @@ jeeves-server service uninstall [--name <service-name>]
 jeeves-server service start|stop|restart|status [--name <service-name>]
 ```
 
-`status`, `config` and `config apply` call the server at `http://127.0.0.1:<port>` (default 1934) through the [SDK](packages/sdk/). `/config` and `/config/apply` are admin routes, so `config` and `config apply` send a key: `--key <key>` (an unscoped insider or machine key), else the `JEEVES_SERVER_KEY` environment variable, else the insider key derived from `keys._plugin` in the server config file given by `--config`. A failure prints `<code>: <message>` (e.g. `SERVER_UNAUTHORIZED: …`), with a hint on where to supply the key after a 401 or 403.
+`status`, `config` and `config apply` are jeeves' standard service commands (`createServiceCli`), calling the server at `http://127.0.0.1:<port>` (default 1934) through its endpoint catalog. `/config` and `/config/apply` are admin routes, so `config` and `config apply` send a key: `--key <key>` (an unscoped insider or machine key), else the `JEEVES_SERVER_KEY` environment variable, else the insider key derived from the OpenClaw plugin's key in the server config file given by `--config` (`consumers.jeeves-server-openclaw.key`, else `keys._plugin`). A failure prints `HTTP <status> <code>: <message>` (e.g. `Config query failed: HTTP 401 SERVER_UNAUTHORIZED: …`), with a hint on where to supply the key after a 401 or 403; see [Migrating to 3.17 → The service CLI](packages/service/guides/migrating-to-3.17.md#the-service-cli).
 
 ## Guides
 
