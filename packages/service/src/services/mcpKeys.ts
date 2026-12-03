@@ -50,20 +50,22 @@ export function readMcpKey(email: string): McpKeyState {
  *
  * @param email - The insider.
  * @param keepExisting - Leave an existing seed alone (create on first use).
- * @returns Whether a seed was written.
+ * @returns Whether the entry had a seed, and whether one was written, both
+ *   as found under the config lock.
  * @throws As {@link updateConfigFile}; nothing is written then.
  */
 async function writeMcpSeed(
   email: string,
   keepExisting: boolean,
-): Promise<boolean> {
+): Promise<{ had: boolean; written: boolean }> {
+  let had = false;
   let written = false;
   await updateConfigFile((raw) => {
     const insiders = insiderEntriesOf(raw);
     const key = insiderEntryKey(insiders, email);
     const entry = insiders[key];
-    if (keepExisting && typeof entry.mcpSeed === 'string' && entry.mcpSeed)
-      return;
+    had = typeof entry.mcpSeed === 'string' && entry.mcpSeed !== '';
+    if (keepExisting && had) return;
     insiders[key] = {
       ...entry,
       mcpSeed: newMcpSeed(),
@@ -71,7 +73,7 @@ async function writeMcpSeed(
     };
     written = true;
   });
-  return written;
+  return { had, written };
 }
 
 /**
@@ -86,7 +88,7 @@ async function writeMcpSeed(
 export async function createMcpKey(email: string): Promise<McpKeyState> {
   const existing = readMcpKey(email);
   if (existing.key) return existing;
-  if (await writeMcpSeed(email, true))
+  if ((await writeMcpSeed(email, true)).written)
     logOperationEvent({ kind: 'mcp_key_created', actor: email });
   return readMcpKey(email);
 }
@@ -101,8 +103,7 @@ export async function createMcpKey(email: string): Promise<McpKeyState> {
  * @throws As {@link updateConfigFile}; nothing is logged then.
  */
 export async function rotateMcpKey(email: string): Promise<McpKeyState> {
-  const had = readMcpKey(email).key !== null;
-  await writeMcpSeed(email, false);
+  const { had } = await writeMcpSeed(email, false);
   logOperationEvent({
     kind: had ? 'mcp_key_rotated' : 'mcp_key_created',
     actor: email,

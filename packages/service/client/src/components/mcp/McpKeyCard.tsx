@@ -27,6 +27,8 @@ interface McpKeyCardProps {
   onToggleReveal: () => void;
   /** Rotate the key; resolves `true` when it was rotated. */
   onRotate: () => Promise<boolean>;
+  /** Why the last rotation failed (shown in the confirmation). */
+  rotateError: string | null;
   /** A request is running. */
   busy: boolean;
 }
@@ -42,6 +44,7 @@ export function McpKeyCard({
   revealed,
   onToggleReveal,
   onRotate,
+  rotateError,
   busy,
 }: McpKeyCardProps) {
   const [confirming, setConfirming] = useState(false);
@@ -78,12 +81,7 @@ export function McpKeyCard({
           <code className="text-sm break-all" data-testid="mcp-key">
             {revealed ? mcpKey : maskKey(mcpKey)}
           </code>
-          <Button
-            variant="outline"
-            size="sm"
-            aria-pressed={revealed}
-            onClick={onToggleReveal}
-          >
+          <Button variant="outline" size="sm" onClick={onToggleReveal}>
             {revealed ? (
               <EyeOff className="h-4 w-4" />
             ) : (
@@ -111,6 +109,11 @@ export function McpKeyCard({
           <AlertDialogDescription>
             {ROTATE_MCP_KEY_DESCRIPTION}
           </AlertDialogDescription>
+          {rotateError && (
+            <p role="alert" className="text-sm text-red-500">
+              {rotateError}
+            </p>
+          )}
           <div className="flex justify-end gap-2 mt-2">
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <Button disabled={busy} onClick={() => void rotate()}>

@@ -44,7 +44,7 @@ export function CopyButton({ text, label }: CopyButtonProps) {
       ) : (
         <Copy className="h-4 w-4" />
       )}
-      <span className="ml-1">
+      <span className="ml-1" aria-live="polite">
         {state === 'copied'
           ? 'Copied'
           : state === 'failed'

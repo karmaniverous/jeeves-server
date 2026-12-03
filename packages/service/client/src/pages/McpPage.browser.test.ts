@@ -93,6 +93,24 @@ describe('key on first use', () => {
     expect(keyText()).toBe(`a1b2${'•'.repeat(60)}`);
   });
 
+  it('reads the key again when another create held the config file (409)', async () => {
+    server.mcpKey
+      .mockResolvedValueOnce(reply(null))
+      .mockResolvedValueOnce(reply(KEY));
+    server.mcpKeyCreate.mockRejectedValueOnce(
+      new ServerError({
+        status: 409,
+        code: 'SERVER_CONFLICT',
+        message: 'Config file is being changed by another write',
+      }),
+    );
+    await mountPage();
+    await keyShown();
+    expect(server.mcpKeyCreate).toHaveBeenCalledTimes(1);
+    expect(server.mcpKey).toHaveBeenCalledTimes(2);
+    expect(document.body.querySelector('[role="alert"]')).toBeNull();
+  });
+
   it('creates nothing when a key exists', async () => {
     server.mcpKey.mockResolvedValue(reply(KEY));
     await mountPage();
@@ -187,10 +205,12 @@ describe('rotate', () => {
       ...(dialog()?.querySelectorAll<HTMLElement>('button') ?? []),
     ].find((b) => b.textContent.trim() === 'Rotate MCP key');
     await userEvent.click(confirm as HTMLElement);
+    // The reason shows in the dialog itself, which covers the page.
     await vi.waitFor(() => {
-      expect(document.body.textContent).toContain('Config file is busy');
+      expect(dialog()?.querySelector('[role="alert"]')?.textContent).toBe(
+        'Config file is busy',
+      );
     });
-    expect(dialog()).not.toBeNull();
     expect(keyText().startsWith('a1b2')).toBe(true);
   });
 });
@@ -230,9 +250,9 @@ describe('what the page says', () => {
     );
     await mountPage();
     await vi.waitFor(() => {
-      expect(
-        document.body.querySelector('[role="alert"]')?.textContent,
-      ).toContain('Browser session required');
+      expect(document.body.querySelector('[role="alert"]')?.textContent).toBe(
+        'Browser session required. Your MCP key is shown only to an insider signed in in the browser.',
+      );
     });
     expect(server.mcpKeyCreate).not.toHaveBeenCalled();
     expect(byTestId('mcp-key')).toBeNull();

@@ -200,6 +200,7 @@ export function Header({
             <Link
               to={`/${MCP_PAGE_PATH}`}
               title="MCP"
+              aria-label="MCP"
               className="hidden md:inline-flex"
             >
               <Button

@@ -36,12 +36,18 @@ export function McpConnections({ url, mcpKey, revealed }: McpConnectionsProps) {
         and ChatGPT web connectors are not supported: they need OAuth and
         connect from the vendor&apos;s cloud.
       </p>
-      <div role="tablist" className="flex flex-wrap gap-1">
+      <div
+        role="tablist"
+        aria-label="AI clients"
+        className="flex flex-wrap gap-1"
+      >
         {MCP_SNIPPETS.map((s) => (
           <button
             key={s.id}
+            id={`mcp-tab-${s.id}`}
             type="button"
             role="tab"
+            aria-controls="mcp-tabpanel"
             aria-selected={s.id === snippet.id}
             className={`px-2 py-1 rounded text-sm border ${
               s.id === snippet.id
@@ -56,7 +62,12 @@ export function McpConnections({ url, mcpKey, revealed }: McpConnectionsProps) {
           </button>
         ))}
       </div>
-      <div role="tabpanel" className="space-y-2">
+      <div
+        role="tabpanel"
+        id="mcp-tabpanel"
+        aria-labelledby={`mcp-tab-${snippet.id}`}
+        className="space-y-2"
+      >
         <p className="text-sm">{snippet.where}</p>
         <div className="relative">
           <pre

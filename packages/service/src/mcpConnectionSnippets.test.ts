@@ -70,12 +70,12 @@ describe('curl connection test', () => {
 
 describe('snippets', () => {
   it.each(MCP_SNIPPETS.map((s) => [s.id, s] as const))(
-    '%s carries the URL and the key',
+    '%s carries the URL, and the key where the file holds it',
     (id, snippet) => {
       const text = snippet.text({ url: URL, key: KEY });
       expect(text).toContain(URL);
-      // VS Code prompts for the key and keeps it out of the file.
-      expect(text.includes(KEY)).toBe(id !== 'vscode');
+      // VS Code prompts for the key; Codex reads it from the environment.
+      expect(text.includes(KEY)).toBe(!['vscode', 'codex'].includes(id));
     },
   );
 
@@ -91,10 +91,12 @@ describe('snippets', () => {
 
   it('Codex reads the key from the environment, never from the file', () => {
     const codex = MCP_SNIPPETS.find((s) => s.id === 'codex');
-    const lines = codex?.text({ url: URL, key: KEY }).split('\n') ?? [];
-    const toml = lines.filter((l) => !l.startsWith('#'));
-    expect(toml.join('\n')).not.toContain(KEY);
-    expect(toml).toContain(`bearer_token_env_var = "${MCP_KEY_ENV}"`);
+    const toml = codex?.text({ url: URL, key: KEY }) ?? '';
+    expect(toml).not.toContain(KEY);
+    expect(toml.split('\n')).toContain(
+      `bearer_token_env_var = "${MCP_KEY_ENV}"`,
+    );
+    expect(codex?.note).toContain(MCP_KEY_ENV);
   });
 
   it('has a unique id and a vendor doc link each', () => {

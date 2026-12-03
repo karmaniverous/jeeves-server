@@ -175,12 +175,13 @@ export const MCP_SNIPPETS: readonly McpSnippet[] = [
   {
     id: 'codex',
     client: 'OpenAI Codex CLI',
-    where: `~/.codex/config.toml, with the key in the environment variable ${MCP_KEY_ENV} (set it in your shell profile).`,
+    where:
+      '~/.codex/config.toml. Codex reads the key from an environment variable, so it stays out of the file.',
     language: 'toml',
     docs: 'https://developers.openai.com/codex/mcp',
-    text: ({ url, key }) =>
+    note: `Set ${MCP_KEY_ENV} to your key (Copy MCP key above) in your shell profile, e.g. export ${MCP_KEY_ENV}="<your key>", then start Codex from a new shell.`,
+    text: ({ url }) =>
       [
-        `# In your shell profile: export ${MCP_KEY_ENV}="${key}"`,
         `[mcp_servers.${MCP_SERVER_NAME}]`,
         `url = "${url}"`,
         `bearer_token_env_var = "${MCP_KEY_ENV}"`,

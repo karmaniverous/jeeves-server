@@ -138,7 +138,7 @@ describe('Revoke all sessions dialog', () => {
     // T9a: the dialog says it is done and points to the new MCP key.
     expect(dialog()?.textContent).toContain('Sessions revoked');
     expect(dialog()?.textContent).toContain(
-      'your MCP key was rotated. This browser is still signed in. If you use an MCP client, give it your new key from the MCP page.',
+      'your MCP key, if you had one, was rotated. This browser is still signed in. If you use an MCP client, give it your new key from the MCP page.',
     );
     expect(button('Open the MCP page')).toBeDefined();
     await settle(() => {

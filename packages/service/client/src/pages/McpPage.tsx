@@ -16,7 +16,7 @@ const breadcrumbs = [{ label: 'MCP', path: MCP_PAGE_PATH }];
 
 export function McpPage() {
   useDocumentTitle(null);
-  const { reply, error, busy, rotate } = useMcpKey();
+  const { reply, loadError, rotateError, busy, rotate } = useMcpKey();
   const [revealed, setRevealed] = useState(false);
 
   const key = reply?.key ?? null;
@@ -26,10 +26,9 @@ export function McpPage() {
     <StandalonePage breadcrumbs={breadcrumbs}>
       <main className="flex-1 overflow-auto p-4 md:p-6 space-y-4 max-w-4xl w-full mx-auto">
         <h1 className="text-lg font-semibold">MCP</h1>
-        {error && (
+        {loadError && (
           <p role="alert" className="text-sm text-red-500">
-            {error} Your MCP key is shown only to an insider signed in in the
-            browser.
+            {loadError}
           </p>
         )}
         {busy && !reply && (
@@ -46,6 +45,7 @@ export function McpPage() {
                 setRevealed((r) => !r);
               }}
               onRotate={rotate}
+              rotateError={rotateError}
               busy={busy}
             />
             <McpConnections url={url} mcpKey={key} revealed={revealed} />

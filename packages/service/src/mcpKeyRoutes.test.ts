@@ -24,6 +24,7 @@ import {
 import { createSessionCookie } from './auth/session.js';
 import { getConfig } from './config/index.js';
 import { startWireApp, type WireApp } from './test/wire/wireApp.js';
+import { credentialFor } from './test/wire/wireCredentials.js';
 import {
   WIRE_EMAILS,
   WIRE_SEEDS,
@@ -87,6 +88,12 @@ const configText = () => fs.readFileSync(getConfig().configPath, 'utf8');
 /** The insider's MCP seed in the config file. */
 const seedOf = (role: Role) =>
   configFile().insiders[WIRE_EMAILS[role]].mcpSeed as string | undefined;
+
+/** A path share key (outsider), as a share link carries it. */
+const shareKey = () =>
+  new URLSearchParams(
+    credentialFor({ share: 'path', path: '{root}/docs' }, wire).query,
+  ).get('k') ?? '';
 
 /** The status of `drives` with these headers (200 while they hold). */
 const drivesStatus = async (headers: Headers, k?: string) =>
@@ -213,7 +220,7 @@ describe('MCP-key routes: browser sessions only', () => {
   ] as const;
 
   it.each(routes)(
-    '%s refuses an MCP key, machine and login-seed keys, and no credential',
+    '%s refuses an MCP key, machine, login-seed and share keys, and no credential',
     async (_name, method, url) => {
       const mcpKey = (await createKey(session('admin'))).json<KeyReply>().key;
       const before = configText();
@@ -222,6 +229,8 @@ describe('MCP-key routes: browser sessions only', () => {
         [{}, computeInsiderKey(WIRE_SEEDS.primary), 403],
         // Not an identity on this entry (no `loginSeedKey`): no credential.
         [{}, computeInsiderKey(WIRE_SEEDS.admin), 401],
+        // A share credential is no identity here either.
+        [{}, shareKey(), 401],
         [{}, undefined, 401],
       ];
       for (const [headers, k, status] of cases) {

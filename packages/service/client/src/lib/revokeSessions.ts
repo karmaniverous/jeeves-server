@@ -59,7 +59,7 @@ export function revokeConsequences(target: RevokeTarget): string[] {
  */
 export function revokeSuccessMessage(target: RevokeTarget): string {
   return target === 'self'
-    ? 'Every other session of yours has ended, and your MCP key was rotated. This browser is still signed in. If you use an MCP client, give it your new key from the MCP page.'
+    ? 'Every other session of yours has ended, and your MCP key, if you had one, was rotated. This browser is still signed in. If you use an MCP client, give it your new key from the MCP page.'
     : "Every insider's sessions have ended, and every existing MCP key was rotated. This browser is still signed in. If you use an MCP client, give it your new key from the MCP page.";
 }
 
