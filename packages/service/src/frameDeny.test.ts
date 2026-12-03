@@ -28,9 +28,10 @@ afterAll(async () => {
   await wire.close();
 });
 
+// Each scenario resets the app before it is sent (sendScenario), and the
+// other tests here only read, so no reset after each test.
 afterEach(() => {
   vi.restoreAllMocks();
-  wire.reset();
 });
 
 const FRAMING = {
@@ -96,9 +97,9 @@ describe('JSON and file routes are unchanged', () => {
 
   // One test per scenario: each is quick, so a loaded machine never hits a
   // single long test's time limit.
-  it.each(WIRE_SCENARIOS.map((s) => [s.name, s] as const))(
-    '%s: framed only if it is a web UI page',
-    async (_name, s) => {
+  it.for(WIRE_SCENARIOS)(
+    '$name: framed only if it is a web UI page',
+    async (s) => {
       const { type, picked } = await framingOf(s);
       const page = type.startsWith('text/html') && !s.url.startsWith('/api/');
       const framed =
