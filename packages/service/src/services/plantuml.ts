@@ -226,7 +226,8 @@ export async function renderPlantUmlFromSource(
  *   for a render slot.
  * @returns The render, or null when the jar wrote nothing.
  * @throws {@link JarRunError} when it wrote nothing and failed (Java
- *   missing, time limit, no render slot in time, crash).
+ *   missing, time limit, no render slot in time, crash); any other error
+ *   (e.g. a spawn that throws) as it is.
  */
 export function renderPlantUmlLocally(
   jarPath: string,

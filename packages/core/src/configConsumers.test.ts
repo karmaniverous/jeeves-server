@@ -42,7 +42,7 @@ describe('consumers', () => {
       expect(issues({ consumers: { plug: { key } } })).toEqual([
         [
           'consumers.plug.key',
-          'consumers.plug.key must be a non-empty string (a key seed)',
+          "consumers.plug.key must be a string that isn't blank (a key seed)",
         ],
       ]);
   });

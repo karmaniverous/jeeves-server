@@ -206,6 +206,27 @@ describe('one render pool for every path and caller', () => {
     ).rejects.toMatchObject({ name: 'Error', message: 'spawn failed' });
   });
 
+  it('reports a jar run whose caller gave up while it was queued as timed out', async () => {
+    configureRenderPool(1);
+    const holder = renderMermaidFromSource('graph LR');
+    await tick();
+    const caller = new AbortController();
+    const queued = runJar(JAR, ['-pipe'], {
+      cwd: dir,
+      policy: 'unrestricted',
+      signal: caller.signal,
+    });
+    await tick();
+    caller.abort(new Error('caller gave up'));
+    await expect(queued).rejects.toMatchObject({
+      name: 'JarRunError',
+      timedOut: true,
+    });
+    expect(started).toHaveLength(1);
+    started[0].end();
+    await holder;
+  });
+
   it('takes no slot for a render on a remote PlantUML server', async () => {
     configureRenderPool(1);
     const holder = renderMermaidFromSource('graph LR');

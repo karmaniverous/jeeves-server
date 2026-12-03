@@ -69,7 +69,7 @@ Shared workspace package consumed by the jeeves-server packages (the service, th
 | `mcpConfigSchema`, `filesConfigSchema`, `diagramsConfigSchema`, `browseConfigSchema` | The 3.17 blocks: MCP limits and `mcp.scopes` (the MCP fence), file operation limits, `diagrams.render` limits, `browse.sortCacheSeconds`; every key optional with its default, and a limit with a ceiling refuses a higher value (Decision 53) |
 | `CONFIG_LIMIT_CEILINGS`, `CONFIG_LIMIT_DEFAULTS` | Each limit's fixed ceiling and default (also on `./catalog`, so catalog entries set their `bodyLimit` from a ceiling) |
 | `jeevesConfigFileSchema` | `jeevesConfigSchema` for a config file as written (validates `prepareConfigFile`'s result), so `config validate` and config apply accept exactly what startup accepts |
-| `consumersSchema`, `consumerKeys` | Consumer config (jeeves 0.13; Decisions 83, 85): the `consumers` area, one slice per consumer plugin, and the machine keys the slices declare (a slice's string `key`, named by its consumer id). A slice `key` that is not a non-empty string, or a consumer id with a `key` that is also a `keys` name or `_internal`/`_plugin`, fails `jeevesConfigSchema` |
+| `consumersSchema`, `consumerKeys` | Consumer config (jeeves 0.13; Decisions 83, 85): the `consumers` area, one slice per consumer plugin, and the machine keys the slices declare (a slice's string `key`, named by its consumer id). A slice `key` that is blank or not a string, or a consumer id with a `key` that is also a `keys` name or `_internal`/`_plugin`, fails `jeevesConfigSchema` |
 
 ### API Types
 

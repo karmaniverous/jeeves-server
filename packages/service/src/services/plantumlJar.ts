@@ -94,7 +94,8 @@ export class JarRunError extends Error {
  * @param options - Working folder, policy, stdin, time limit, signal.
  * @returns Its stdout.
  * @throws {@link JarRunError} when it exits non-zero, times out, can't start
- *   or gets no render slot in time (`timedOut`, nothing written).
+ *   or gets no render slot in time (`timedOut`, nothing written); any other
+ *   error (e.g. a spawn that throws) as it is.
  */
 export async function runJar(
   jarPath: string,

@@ -153,7 +153,7 @@ function refineConsumerKeys(
     if (typeof slice.key !== 'string' || slice.key.trim() === '')
       ctx.addIssue({
         code: 'custom',
-        message: `consumers.${id}.key must be a non-empty string (a key seed)`,
+        message: `consumers.${id}.key must be a string that isn't blank (a key seed)`,
         path: ['consumers', id, 'key'],
       });
     if (RESERVED_KEY_NAMES.includes(id))

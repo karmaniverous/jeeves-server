@@ -204,7 +204,11 @@ Decision 86. `status`, `config` and `config apply` are now jeeves' standard serv
 - The unreachable service: `Service unreachable: status request failed: fetch failed` (3.16.1: `Service unreachable: network_error: status request failed: …`), and likewise for `config` and `config apply`.
 - The key option's help: `--key <key>  API key (default: $JEEVES_SERVER_KEY)`.
 
-Because `-c` now reads the plugin's slice before `keys._plugin`, three of the server's own texts name the key as "the plugin's key" instead of `keys._plugin`: the 401/403 hint (`… or the plugin's key in the server config file given by -c, --config`), the error for an unreadable `-c` file (`cannot read the plugin's key from <file> (…)`, 3.16.1: `cannot read keys._plugin from <file> (…)`) and the help of `-c, --config` (`Server config file: send the insider key of its consumers.jeeves-server-openclaw.key, else keys._plugin`).
+Because `-c` now reads the plugin's slice before `keys._plugin`, three of the server's own texts no longer name only `keys._plugin`:
+
+- The 401/403 hint: `… or the plugin's key in the server config file given by -c, --config` (3.16.1: `… or keys._plugin in the config file given by -c, --config`).
+- The error for an unreadable `-c` file: `cannot read the plugin's key from <file> (…)` (3.16.1: `cannot read keys._plugin from <file> (…)`).
+- The help of `-c, --config`: `Server config file: send the insider key of its consumers.jeeves-server-openclaw.key, else keys._plugin` (3.16.1: `Server config file: send the insider key of its keys._plugin`).
 
 `config apply` reads its patch as jeeves does: a patch that is not a JSON object is refused before anything is sent (`Config apply failed: Invalid input for "configApply": patch: …`), and a patch file that can't be read or isn't JSON ends with Node's error and exit code 1 instead of a one-line `Config apply failed:` message.
 
