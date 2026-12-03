@@ -146,6 +146,7 @@
     "knip": "knip",
     "lint": "eslint .",
     "lint:fix": "eslint --fix .",
+    "measure-renders": "tsx scripts/measure-renders.ts",
     "postbuild": "cd client && npm run build",
     "postinstall": "node scripts/download-plantuml.js",
     "prebuild": "npx rimraf dist .tsbuildinfo",
