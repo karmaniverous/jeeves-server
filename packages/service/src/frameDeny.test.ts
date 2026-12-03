@@ -94,16 +94,18 @@ describe('JSON and file routes are unchanged', () => {
     expect(res.headers).not.toHaveProperty('x-frame-options');
   });
 
-  it('no reply but a web UI page carries the framing headers', async () => {
-    const wrong: string[] = [];
-    for (const s of WIRE_SCENARIOS) {
+  // One test per scenario: each is quick, so a loaded machine never hits a
+  // single long test's time limit.
+  it.each(WIRE_SCENARIOS.map((s) => [s.name, s] as const))(
+    '%s: framed only if it is a web UI page',
+    async (_name, s) => {
       const { type, picked } = await framingOf(s);
       const page = type.startsWith('text/html') && !s.url.startsWith('/api/');
       const framed =
         'x-frame-options' in picked ||
         String(picked['content-security-policy']).includes('frame-ancestors');
-      if (framed !== page) wrong.push(`${s.name}: ${JSON.stringify(picked)}`);
-    }
-    expect(wrong).toEqual([]);
-  }, 120_000);
+      // The exact headers of each page kind are pinned above.
+      expect({ framed, picked }).toMatchObject({ framed: page });
+    },
+  );
 });
