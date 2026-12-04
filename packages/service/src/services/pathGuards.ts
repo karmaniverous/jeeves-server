@@ -7,7 +7,7 @@
 import path from 'node:path';
 
 import { Forbidden, InvalidPath, OutOfScope } from '../api/errors.js';
-import { builtInProtectedPaths } from '../auth/mcpFence.js';
+import { serverOwnPaths } from '../auth/mcpFence.js';
 import { realPathOfNearest } from '../auth/resolvedScope.js';
 import type { RuntimeConfig } from '../config/types.js';
 import { keyWithin, pathKey } from '../util/pathKey.js';
@@ -31,7 +31,13 @@ export interface PathGuards {
 export const pathGuardsOf = (
   config: RuntimeConfig,
   roots: RootEntry[],
-): PathGuards => ({ roots, protectedPaths: builtInProtectedPaths(config) });
+): PathGuards => ({
+  roots,
+  protectedPaths: serverOwnPaths(config).map(({ fsPath, kind }) => ({
+    fsPath,
+    folder: kind === 'folder',
+  })),
+});
 
 /**
  * A path as given (resolved) and as it resolves on disk.

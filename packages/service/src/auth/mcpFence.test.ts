@@ -22,8 +22,8 @@ describe('protectedPatterns', () => {
     expect(
       protectedPatterns(
         [
-          { fsPath: '/etc/jeeves/config.json', folder: false },
-          { fsPath: '/srv/data/.export-cache/', folder: true },
+          { fsPath: '/etc/jeeves/config.json', kind: 'file' },
+          { fsPath: '/srv/data/.export-cache/', kind: 'folder' },
         ],
         LINUX_ROOTS,
         'linux',
@@ -31,10 +31,26 @@ describe('protectedPatterns', () => {
     ).toEqual(['/etc/jeeves/config.json', '/srv/.export-cache/**']);
   });
 
+  it("fences a file's atomic-write temporary files beside it, and nothing else there", () => {
+    const [pattern] = protectedPatterns(
+      [{ fsPath: '/etc/jeeves/config.json', kind: 'temps' }],
+      LINUX_ROOTS,
+      'linux',
+    );
+    expect(pattern).toBe('/etc/jeeves/.config.json.*.tmp');
+    const fence = [scopes(['/**'], [pattern])];
+    expect(
+      canAccessPath('/etc/jeeves/.config.json.0a1b2c3d4e5f.tmp', fence),
+    ).toBe(false);
+    expect(canAccessPath('/etc/jeeves/config.json', fence)).toBe(true);
+    expect(canAccessPath('/etc/jeeves/.other.json.0a1b.tmp', fence)).toBe(true);
+    expect(canAccessPath('/etc/.config.json.0a1b.tmp', fence)).toBe(true);
+  });
+
   it('keeps a path under no root in its file system spelling, as canonical request paths spell it', () => {
     expect(
       protectedPatterns(
-        [{ fsPath: '/opt/jeeves/config.json', folder: false }],
+        [{ fsPath: '/opt/jeeves/config.json', kind: 'file' }],
         LINUX_ROOTS,
         'linux',
       ),
@@ -44,7 +60,7 @@ describe('protectedPatterns', () => {
   it('maps Windows paths to their drive', () => {
     expect(
       protectedPatterns(
-        [{ fsPath: 'D:\\Jeeves\\config.json', folder: false }],
+        [{ fsPath: 'D:\\Jeeves\\config.json', kind: 'file' }],
         [],
         'win32',
       ),
@@ -53,7 +69,7 @@ describe('protectedPatterns', () => {
 
   it('escapes glob syntax, so the pattern matches only the literal path', () => {
     const [pattern] = protectedPatterns(
-      [{ fsPath: '/srv/data/a (b)/[c]*/{d,e}!', folder: true }],
+      [{ fsPath: '/srv/data/a (b)/[c]*/{d,e}!', kind: 'folder' }],
       LINUX_ROOTS,
       'linux',
     );
@@ -94,6 +110,14 @@ describe('mcpFence', () => {
     const fence = mcpFence(configFor({}));
     expect(fence).toHaveLength(1);
     expect(canAccessPath(urlOf(configPath), fence)).toBe(false);
+    for (const companion of ['.lock', '.lock/x', '.lock.takeover'])
+      expect(canAccessPath(urlOf(configPath) + companion, fence)).toBe(false);
+    expect(
+      canAccessPath(
+        `${urlOf(path.join(dir, 'real'))}/.config.json.ab12.tmp`,
+        fence,
+      ),
+    ).toBe(false);
     expect(
       canAccessPath(`${urlOf(path.join(dir, 'exports'))}/a.pdf`, fence),
     ).toBe(false);
