@@ -38,6 +38,24 @@
     "openclaw.plugin.json"
   ],
   "homepage": "https://github.com/karmaniverous/jeeves-server#readme",
+  "jeeves": {
+    "consumerConfig": {
+      "parent": "server",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The plugin's key seed: an unscoped machine key named jeeves-server-openclaw in the server's config."
+          }
+        }
+      },
+      "secrets": {
+        "key": "pluginKey"
+      }
+    }
+  },
   "keywords": [
     "openclaw",
     "plugin",

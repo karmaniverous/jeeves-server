@@ -19,24 +19,26 @@ npm install -g @karmaniverous/jeeves
 jeeves install server --config-root /path/to/config
 ```
 
-`jeeves install` runs `openclaw plugins install npm:@karmaniverous/jeeves-server-openclaw@<version> --pin --accept-capabilities --force`, writes `plugins.entries.jeeves-server-openclaw.config` (`configRoot`, `apiUrl`, and a `pluginKey` kept equal to the server's `keys._plugin`) and removes any legacy `extensions/jeeves-server-openclaw` copy. Restart the OpenClaw gateway afterwards. `jeeves update server` upgrades the plugin.
+`jeeves install` runs `openclaw plugins install npm:@karmaniverous/jeeves-server-openclaw@<version> --pin --accept-capabilities --force`, writes `plugins.entries.jeeves-server-openclaw.config` (`configRoot`, `apiUrl`, and, after the install, a `pluginKey` kept equal to the server config's `consumers.jeeves-server-openclaw.key`) and removes any legacy `extensions/jeeves-server-openclaw` copy. Restart the OpenClaw gateway afterwards. `jeeves update server` upgrades the plugin.
 
 ## Configuration
 
 ### Server Config
 
-Add a `_plugin` key to the server's `keys` config:
+The plugin's key is consumer config (jeeves 0.13; Decisions 83, 85). The plugin declares it in its `package.json` as `jeeves.consumerConfig` (parent `server`, a slice `{ key }`, `key` synced with `pluginKey`), and `jeeves install` writes the slice into the server's config, copying the plugin's `pluginKey` into it or generating a seed for both:
 
 ```json
 {
-  "keys": {
-    "_internal": "your-internal-seed",
-    "_plugin": "hex-seed-for-openclaw-plugin"
+  "keys": { "_internal": "your-internal-seed" },
+  "consumers": {
+    "jeeves-server-openclaw": { "key": "hex-seed", "$secrets": ["key"] }
   }
 }
 ```
 
-The `_plugin` key must be unscoped (no scope restrictions) — this is enforced by the Zod schema.
+The server accepts a slice's `key` as an unscoped machine key named by the consumer id (`jeeves-server-openclaw`); a consumer id that is also a name under `keys` is a config error, and `GET /config` shows the slice's `$secrets` fields as `[REDACTED]`. A 3.16 config's `_plugin` key keeps working in 3.17, beside the slice or alone (it must be unscoped, enforced by the Zod schema); it is removed in 4.0.0. Restart the server after `jeeves install` writes the slice.
+
+While the gateway runs, `jeeves install` installs the plugin before it writes `pluginKey`, so the plugin registers without a key and its calls go without one until the gateway reloads it with the key.
 
 ### OpenClaw Config
 
@@ -50,7 +52,7 @@ In `openclaw.json`, configure the plugin entry:
         "enabled": true,
         "config": {
           "apiUrl": "http://127.0.0.1:1934",
-          "pluginKey": "same-hex-seed-as-server-_plugin-key",
+          "pluginKey": "same-hex-seed-as-the-server-slice-key",
           "configRoot": "/path/to/config"
         }
       }
@@ -62,7 +64,7 @@ In `openclaw.json`, configure the plugin entry:
 | Config field | Required | Default | Description |
 | --- | --- | --- | --- |
 | `apiUrl` | No | `http://127.0.0.1:1934` | jeeves-server API base URL |
-| `pluginKey` | No | — | Server `_plugin` key seed (for authenticated API calls) |
+| `pluginKey` | No | — | The plugin's key seed (for authenticated API calls): the server config's `consumers.jeeves-server-openclaw.key`, or `keys._plugin`. Written by `jeeves install` |
 | `configRoot` | For `server_service install` | — | Platform config root directory. Core derives component config dirs from this path. Set via plugin config or `JEEVES_CONFIG_ROOT` env var. While unset, `server_service install` is unavailable, other tools work, and links are not rewritten to `publicUrl`. |
 
 ### Lazy `configRoot`

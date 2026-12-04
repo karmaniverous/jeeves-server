@@ -10,6 +10,8 @@ import {
   useState,
 } from 'react';
 
+import { BROWSE_LIMIT_MAX } from '@karmaniverous/jeeves-server-sdk';
+
 import type { DirectoryEntry, DirectoryListing } from '@/lib/apiTypes';
 import { loadListingDepth, saveListingDepth } from '@/lib/listingDepth';
 import {
@@ -19,9 +21,6 @@ import {
 } from '@/lib/listingParams';
 import { server } from '@/lib/server';
 import { errorMessage } from '@/lib/serverErrors';
-
-/** The largest batch the server answers. */
-const MAX_BATCH = 500;
 
 /** Fetch one batch of a folder listing. */
 async function fetchListingBatch(
@@ -33,7 +32,7 @@ async function fetchListingBatch(
   const data = await server.browse({
     '*': path,
     ...params,
-    limit: Math.min(limit, MAX_BATCH),
+    limit: Math.min(limit, BROWSE_LIMIT_MAX),
     ...(cursor ? { cursor } : {}),
   });
   if (!('entries' in data)) throw new Error('Not a folder');

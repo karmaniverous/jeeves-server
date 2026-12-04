@@ -2,7 +2,11 @@
  * A folder listing's sort and filters as the page URL carries them (Decision 40): `sort`, `order`, `name` and `type` query parameters, read leniently (an unknown value is no value), written back beside the page's other parameters, and the sort a column header click asks for. Pure.
  */
 
-import type { ServerInput } from '@karmaniverous/jeeves-server-sdk';
+import {
+  BROWSE_ORDERS,
+  BROWSE_SORTS,
+  type ServerInput,
+} from '@karmaniverous/jeeves-server-sdk';
 
 type BrowseInput = ServerInput<'browse'>;
 
@@ -26,7 +30,8 @@ export const LISTING_BATCH = 100;
 /** The URL parameters a listing owns. */
 const KEYS = ['sort', 'order', 'name', 'type'] as const;
 
-const SORTS: readonly string[] = ['name', 'size', 'modified', 'type'];
+/** The sorts the server takes, as strings to test URL values against. */
+const SORTS: readonly string[] = BROWSE_SORTS;
 
 /**
  * A type filter as the server reads it: lower case, an extension with its
@@ -41,7 +46,8 @@ function normalType(raw: string): string {
     ? type
     : `.${type}`;
 }
-const ORDERS: readonly string[] = ['asc', 'desc'];
+/** The orders the server takes, as strings to test URL values against. */
+const ORDERS: readonly string[] = BROWSE_ORDERS;
 
 /**
  * The listing parameters a page URL carries.

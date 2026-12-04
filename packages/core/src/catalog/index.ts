@@ -11,6 +11,8 @@ export {
 } from '../errors.js';
 export {
   BROWSE_LIMIT_MAX,
+  BROWSE_ORDERS,
+  BROWSE_SORTS,
   type BrowseListingQuery,
   browseListingQuerySchema,
   browseOrderSchema,

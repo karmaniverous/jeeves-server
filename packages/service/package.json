@@ -4,6 +4,7 @@
     "jeeves-server": "./dist/src/cli/index.js"
   },
   "dependencies": {
+    "@commander-js/extra-typings": "^15.1.0",
     "@fastify/cookie": "^11.1.5",
     "@fastify/static": "^11.0.0",
     "@karmaniverous/jeeves": "^0.13.0",
@@ -146,6 +147,7 @@
     "knip": "knip",
     "lint": "eslint .",
     "lint:fix": "eslint --fix .",
+    "measure-renders": "tsx scripts/measure-renders.ts",
     "postbuild": "cd client && npm run build",
     "postinstall": "node scripts/download-plantuml.js",
     "prebuild": "npx rimraf dist .tsbuildinfo",

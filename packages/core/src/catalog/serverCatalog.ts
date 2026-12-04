@@ -1,11 +1,12 @@
 /**
- * The jeeves-server endpoint catalog (`SERVER_CATALOG`): one Zod-described entry per machine-API route, from which the service's routes and validation, the OpenAPI document, the SDK client and the plugin's tools are derived; plus the types inferred from it. Pure.
+ * The jeeves-server endpoint catalog (`SERVER_CATALOG`): one Zod-described entry per machine-API route, from which the service's routes and validation, the OpenAPI document, the SDK client and any client's catalog-built tools are derived; plus the types inferred from it. Pure.
  *
  * @remarks
  * jeeves' three standard entries (`status` public; `config` and
  * `configApply` admin), then the content, file operation, sharing, utility, event, OAuth and
- * runner entries. Entry names are the SDK method, the plugin tool's base
- * name (`server_` + snake_case) and the OpenAPI `operationId`. Browser
+ * runner entries. Entry names are the SDK method, the OpenAPI
+ * `operationId` and the base of a catalog-built tool's name (a client's
+ * prefix plus the name in snake_case). Browser
  * routes (the SPA, sign-in, `/oauth/callback`, `/go/:slug`) are not in it.
  *
  * @packageDocumentation

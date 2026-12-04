@@ -6,7 +6,7 @@ description: >
 
 # Jeeves Server Skill
 
-Operate and interact with a jeeves-server 3.16 deployment through the plugin's tools: browse, share, export links, edits, events, OAuth tokens, config and diagnostics.
+Operate and interact with a jeeves-server 3.17 deployment through the plugin's tools: browse, share, export links, edits, events, OAuth tokens, config and diagnostics.
 
 ## Tools
 
@@ -51,7 +51,7 @@ Browse paths are `{root}/{path}`: `J:\domains\readme.md` → `j/domains/readme.m
 - **Insiders** sign in (Google, email magic link) or use an insider/machine key; **outsiders** need a share link. Identities carry scopes (picomatch globs: `/**` for a tree, `/*` for direct children).
 - **Navigation** routes (listings, link info, drives) admit an in-scope path or an ancestor of one; **content** routes (file, raw, export, diagram exports) need the path itself in scope; both accept share credentials for that path.
 - **Insider** routes (share, share-for, resolve-path, search, OAuth, runner proxy, writes, mutations, cache clear, archives) need an identity; share keys get `403 SERVER_INSIDER_REQUIRED`. Paths they address must be in the caller's scopes. Scoped machine keys get no OAuth tokens (`403 SERVER_FORBIDDEN`). The runner proxy forwards only list/read jobs and runs, run, `PATCH` enable/disable and status; any other `/api/runner/*` path (the runner's `/config` included) is `404 SERVER_NOT_FOUND` for everyone.
-- **Admin** routes (`/config`, `/config/apply`, `/api/events`) need an identity with **no scopes configured**: an unscoped insider or machine key such as the plugin's `_plugin`. Any scope, even `allow: ['/**']`, gets `403 SERVER_FORBIDDEN`.
+- **Admin** routes (`/config`, `/config/apply`, `/api/events`) need an identity with **no scopes configured**: an unscoped insider or machine key such as the plugin's own key. MCP keys are never admins. Any scope, even `allow: ['/**']`, gets `403 SERVER_FORBIDDEN`.
 - `/status` is public but hides `health.events[].cmd` and `health.chrome.path` from non-admin callers.
 - Share links: plain links never expire unless `expiryDays` is given. A plain directory share covers the whole tree; `depth`/`dirs` make a deep share (each followed link or opened directory costs one level). An `outsiderPolicy` can restrict what may be shared outside.
 
@@ -87,10 +87,11 @@ Other codes (`SERVER_MACHINE_KEY_NOT_ROTATABLE`, `SERVER_SIGN_IN_REJECTED`, `SER
 ## Configuration notes
 
 - Config is `{configRoot}/jeeves-server/config.json` (JSON, `${VAR}` substitution). Insider seeds live there too (no `state.json`). Back up `config.json` and the event queue (`logs/event-queue.jsonl` and its `.cursor`); neither is in the package.
-- `keys._internal` is required for PDF/DOCX (never an admin); `keys._plugin` (unscoped) for the plugin. Admin insiders have no `scopes`.
+- `keys._internal` is required for PDF/DOCX (never an admin). The plugin's key is the consumer slice `consumers.jeeves-server-openclaw.key`, written by `jeeves install` (a 3.16 `keys._plugin`, unscoped, still works). Admin insiders have no `scopes`. `GET /config` redacts every secret, and `config apply` refuses `[REDACTED]` written back (`400 JEEVES_CONFIG_REDACTED_WRITE`).
 - `roots` (Linux) maps root ids to paths; `events` maps names to schema + command; `oauth` (`credentialDir`, `providers`) backs the `oauth_*` tools; `go` maps `/go/<slug>` shortlinks; `printStyles` names PDF styles; `exportCachePath` moves the export cache.
 - `publicUrl` (or `trustProxyHeaders: true`) is required when email, Google or OAuth login is configured. Mermaid is bundled; PlantUML's jar downloads on install (Java optional). PlantUML rendered for an MCP key can't include local files (URL and standard-library includes work); every other caller's can.
-- CLI: `jeeves-server config` and `config apply` need an admin key: `--key`, `JEEVES_SERVER_KEY`, or `--config` (derives it from `keys._plugin`).
+- CLI: `jeeves-server config` and `config apply` need an admin key: `--key`, `JEEVES_SERVER_KEY`, or `--config` (derives it from the plugin's slice key, else `keys._plugin`). Failures print `HTTP <status> <code>: <message>`.
+- `diagrams.render.maxConcurrent` (default 4) caps local diagram renders at once, for every caller and path; a render waiting longer than `diagrams.render.timeoutMs` fails.
 
 ## Setup
 
@@ -103,14 +104,14 @@ jeeves-server config validate --config <path>
 jeeves-server service install --config <path>
 jeeves-server service start
 npm install -g @karmaniverous/jeeves
-jeeves install server --config-root <config-root>   # plugin + its config (apiUrl, pluginKey = keys._plugin)
+jeeves install server --config-root <config-root>   # plugin + its config (apiUrl, pluginKey = consumers.jeeves-server-openclaw.key)
 ```
 
-Restart the gateway after installing the plugin. Server and plugin versions go together: server 3.16 with plugin 0.16.
+Restart the gateway after installing the plugin, and the server after `jeeves install` writes the plugin's slice. Server and plugin versions go together: server 3.17 with plugin 0.17 and the global jeeves CLI 0.13.
 
 ## Troubleshooting
 
 - `configRoot not configured` (only `server_service install` needs it): set `plugins.entries.jeeves-server-openclaw.config.configRoot` or `JEEVES_CONFIG_ROOT`, then restart the gateway.
-- `server_config` gets 401/403: the server's `keys._plugin` is missing, differs from the plugin's `pluginKey`, or has scopes.
+- `server_config` gets 401/403: the server config's `consumers.jeeves-server-openclaw.key` (or `keys._plugin`) is missing, differs from the plugin's `pluginKey`, or (`_plugin`) has scopes; or the server wasn't restarted after `jeeves install` wrote the slice.
 - Export `502 SERVER_EXPORT_FAILED`: the render page didn't finish (check `keys._internal` and the server log); nothing was cached. `503 SERVER_CHROME_UNAVAILABLE`: fix `chromePath`.
 - Server unreachable: `jeeves-server service status`; `apiUrl` (default `http://127.0.0.1:1934`); the proxy's upstream port.

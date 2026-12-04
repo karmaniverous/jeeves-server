@@ -15,7 +15,7 @@
       },
       "pluginKey": {
         "type": "string",
-        "description": "Server _plugin key seed (for authenticated API calls). Written by `jeeves install`."
+        "description": "The plugin's key seed (for authenticated API calls): the server config's consumers.jeeves-server-openclaw.key, or keys._plugin. Written by `jeeves install`."
       },
       "configRoot": {
         "type": "string",
@@ -52,7 +52,7 @@
     },
     "pluginKey": {
       "label": "Plugin Key Seed",
-      "placeholder": "hex string from server config keys._plugin"
+      "placeholder": "hex string from server config consumers.jeeves-server-openclaw.key"
     },
     "configRoot": {
       "label": "Config Root",

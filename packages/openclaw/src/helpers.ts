@@ -1,5 +1,5 @@
 /**
- * Plugin settings the tools read on every call: the server API URL and the plugin's key (derived from the `_plugin` seed in plugin config).
+ * Plugin settings the tools read on every call: the server API URL and the plugin's key (derived from the `pluginKey` seed in plugin config, which `jeeves install` keeps equal to the server config's `consumers.jeeves-server-openclaw.key`).
  *
  * @packageDocumentation
  */

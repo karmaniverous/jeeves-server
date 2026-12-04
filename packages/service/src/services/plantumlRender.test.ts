@@ -22,7 +22,12 @@ const plantuml = vi.hoisted(() => ({
   javaPath: '/jdk/java',
   servers: ['https://puml.test/plantuml'],
 }));
-vi.mock('../config/index.js', () => ({ getConfig: () => ({ plantuml }) }));
+vi.mock('../config/index.js', () => ({
+  getConfig: () => ({
+    plantuml,
+    diagrams: { render: { timeoutMs: 30_000, maxConcurrent: 4 } },
+  }),
+}));
 
 const fetchMock = vi.fn();
 vi.stubGlobal('fetch', fetchMock);

@@ -1,6 +1,6 @@
 # @karmaniverous/jeeves-server-core
 
-Shared workspace package consumed by `@karmaniverous/jeeves-server` (service) and `@karmaniverous/jeeves-server-openclaw` (plugin): the endpoint catalog with its schemas and error codes, the OpenAPI document, the config schema and the key utilities.
+Shared workspace package consumed by the jeeves-server packages (the service, the SDK, the MCP package and the OpenClaw plugin); it names no client (Decision 81): the endpoint catalog with its schemas and error codes, the OpenAPI document, the config schema and the key utilities.
 
 ## Entry points
 
@@ -22,7 +22,7 @@ Shared workspace package consumed by `@karmaniverous/jeeves-server` (service) an
 | `ServerEntryName`, `ServerEntry<N>`, `ServerInput<N>`, `ServerResponse<N>` | Entry names, an entry, its request input and its success response |
 | `ServerHealth` / `serverHealthSchema` | The `health` block of `GET /status` (`cmd` and `chrome.path` optional: callers that aren't admin don't get them) |
 | `shareQuerySchema` | The share-link parameters (`exp`, `d`, `dirs`, `s`, legacy `key`), in the query of every content and navigation entry |
-| `browseListingQuerySchema`, `BROWSE_LIMIT_MAX` | `browse`'s listing parameters (`sort`, `order`, `name`, `type`, `limit` up to `BROWSE_LIMIT_MAX` = 500, `cursor`; Decision 40); with any of them a listing answers one batch with `nextCursor`, `total` and `extensions` |
+| `browseListingQuerySchema`, `BROWSE_LIMIT_MAX`, `BROWSE_SORTS`, `BROWSE_ORDERS` | `browse`'s listing parameters (`sort` one of `BROWSE_SORTS`, `order` one of `BROWSE_ORDERS`, `name`, `type`, `limit` up to `BROWSE_LIMIT_MAX` = 500, `cursor`; Decision 40); with any of them a listing answers one batch with `nextCursor`, `total` and `extensions`. The SDK re-exports the three values |
 | `*Schema` | Every request and response schema, e.g. `fileContentResponseSchema`, `fileMutateBodySchema`, `shareResponseSchema` |
 
 `auth` is descriptive; the service enforces access itself. Content and navigation entries list the `k` query parameter and the `jeeves_session` cookie; insider and admin entries add `insiderOnly`; public entries are `'none'`; `pathKey` and `insiderKey` take the raw machine seed in `X-API-Key`; `receiveEvent` takes an event key as `k`.
@@ -64,11 +64,12 @@ Shared workspace package consumed by `@karmaniverous/jeeves-server` (service) an
 | --- | --- |
 | `loggingConfigSchema` | Zod schema for `logging` config block (`level`, `file`, both optional) |
 | `LoggingConfig` | Inferred TypeScript type from `loggingConfigSchema` |
-| `jeevesConfigSchema` | Full server config Zod schema (includes `logging`, `oauth`, `publicUrl`, `trustProxyHeaders`, the 3.17 `mcp`, `files`, `diagrams` and `browse` blocks and all other fields; requires `publicUrl` or `trustProxyHeaders: true` when email, Google or OAuth login is configured) |
+| `jeevesConfigSchema` | Full server config Zod schema (includes `logging`, `oauth`, `publicUrl`, `trustProxyHeaders`, the 3.17 `mcp`, `files`, `diagrams` and `browse` blocks, `consumers` and all other fields; requires `publicUrl` or `trustProxyHeaders: true` when email, Google or OAuth login is configured) |
 | `prepareConfigFile` | A config file as written, made ready to validate: deprecated properties stripped (each reported to an optional callback) and `${VAR}` references substituted; the raw object is not changed |
 | `mcpConfigSchema`, `filesConfigSchema`, `diagramsConfigSchema`, `browseConfigSchema` | The 3.17 blocks: MCP limits and `mcp.scopes` (the MCP fence), file operation limits, `diagrams.render` limits, `browse.sortCacheSeconds`; every key optional with its default, and a limit with a ceiling refuses a higher value (Decision 53) |
 | `CONFIG_LIMIT_CEILINGS`, `CONFIG_LIMIT_DEFAULTS` | Each limit's fixed ceiling and default (also on `./catalog`, so catalog entries set their `bodyLimit` from a ceiling) |
 | `jeevesConfigFileSchema` | `jeevesConfigSchema` for a config file as written (validates `prepareConfigFile`'s result), so `config validate` and config apply accept exactly what startup accepts |
+| `consumersSchema`, `consumerKeys` | Consumer config (jeeves 0.13; Decisions 83, 85): the `consumers` area, one slice per consumer plugin, and the machine keys the slices declare (a slice's string `key`, named by its consumer id). A slice `key` that is blank or not a string, or a consumer id with a `key` that is also a `keys` name or `_internal`/`_plugin`, fails `jeevesConfigSchema` |
 
 ### API Types
 

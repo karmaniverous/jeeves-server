@@ -88,7 +88,12 @@ async function pipeViaJar(
   jarPath: string,
   source: string,
   format: string,
-  options: { cwd: string; policy: RenderPolicy; timeoutMs?: number },
+  options: {
+    cwd: string;
+    policy: RenderPolicy;
+    timeoutMs?: number;
+    signal?: AbortSignal;
+  },
 ): Promise<Buffer | null> {
   try {
     const out = await runJar(jarPath, ['-pipe', `-t${format}`], {
@@ -217,16 +222,18 @@ export async function renderPlantUmlFromSource(
  * @param jarPath - The jar.
  * @param source - The diagram source.
  * @param format - `svg` or `png`.
- * @param options - Policy and time limit.
+ * @param options - Policy, time limit, and the signal that gives up waiting
+ *   for a render slot.
  * @returns The render, or null when the jar wrote nothing.
  * @throws {@link JarRunError} when it wrote nothing and failed (Java
- *   missing, time limit, crash).
+ *   missing, time limit, no render slot in time, crash); any other error
+ *   (e.g. a spawn that throws) as it is.
  */
 export function renderPlantUmlLocally(
   jarPath: string,
   source: string,
   format: string,
-  options: { policy: RenderPolicy; timeoutMs: number },
+  options: { policy: RenderPolicy; timeoutMs: number; signal?: AbortSignal },
 ): Promise<Buffer | null> {
   return pipeViaJar(jarPath, source, format, { cwd: os.tmpdir(), ...options });
 }

@@ -75,19 +75,28 @@ export const filesConfigSchema = z.object({
   ),
 });
 
-/** Diagram render limits for `renderDiagram` (Decision 52). */
+/**
+ * Diagram render limits: `renderDiagram`'s time and source limits (Decision
+ * 52), and the size of the one render pool every local diagram render
+ * shares (rows T27b, T27c).
+ */
 export const diagramsConfigSchema = z.object({
   render: z
     .object({
       timeoutMs: limit(
         CEILING.diagramsRenderTimeoutMs,
         DEFAULT.diagramsRenderTimeoutMs,
-        'Time limit of one renderDiagram render (ms).',
+        'Time limit of one renderDiagram render (ms), and the longest any diagram render waits for a render slot.',
       ),
       maxSourceBytes: limit(
         CEILING.diagramsRenderMaxSourceBytes,
         DEFAULT.diagramsRenderMaxSourceBytes,
         'Largest renderDiagram source (bytes).',
+      ),
+      maxConcurrent: limit(
+        CEILING.diagramsRenderMaxConcurrent,
+        DEFAULT.diagramsRenderMaxConcurrent,
+        'Local diagram renders (mermaid-cli, PlantUML jar) running at once, shared by every caller and path; read at startup.',
       ),
     })
     .prefault({}),

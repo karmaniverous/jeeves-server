@@ -1,5 +1,5 @@
 /**
- * The cross-field checks of the config (`jeevesConfigSchema`'s refinement): each sign-in mode's settings, a public origin for login flows, keys for keys mode, reserved keys without scopes, and every named scope reference (insiders, keys, `outsiderPolicy`, `mcp.scopes`) defined.
+ * The cross-field checks of the config (`jeevesConfigSchema`'s refinement): each sign-in mode's settings, a public origin for login flows, keys for keys mode, reserved keys without scopes, consumer slice keys (a string seed, never a `keys` name), and every named scope reference (insiders, keys, `outsiderPolicy`, `mcp.scopes`) defined.
  *
  * @packageDocumentation
  */
@@ -8,6 +8,9 @@ import type { z } from 'zod';
 
 import { getScopeRefs } from './configAuthSchema.js';
 import type { JeevesConfigObject } from './schema.js';
+
+/** Key names the server reserves: its rendering key and the plugin's. */
+const RESERVED_KEY_NAMES: readonly string[] = ['_internal', '_plugin'];
 
 /**
  * Add an issue to `ctx` for each cross-field rule `config` breaks.
@@ -85,7 +88,7 @@ export function refineJeevesConfig(
   }
 
   // _internal and _plugin keys must not have scopes
-  for (const reserved of ['_internal', '_plugin'] as const) {
+  for (const reserved of RESERVED_KEY_NAMES) {
     const key = config.keys[reserved];
     if (key && typeof key === 'object' && 'scopes' in key && key.scopes) {
       ctx.addIssue({
@@ -95,6 +98,8 @@ export function refineJeevesConfig(
       });
     }
   }
+
+  refineConsumerKeys(config, ctx);
 
   // Validate all scope name references resolve to the top-level scopes map
   const scopeNames = new Set(Object.keys(config.scopes));
@@ -127,4 +132,41 @@ export function refineJeevesConfig(
 
   const mcpRefs = getScopeRefs(config.mcp.scopes);
   if (mcpRefs.length > 0) validateRefs(mcpRefs, ['mcp', 'scopes']);
+}
+
+/**
+ * A consumer slice's `key` is a key seed (Decision 85): when present it is a
+ * string with something besides spaces, and its consumer id is neither a
+ * name under `keys` (one name never stands for two machine keys) nor a
+ * reserved key name (`_internal`, the server's rendering key, or
+ * `_plugin`).
+ *
+ * @param config - The parsed config.
+ * @param ctx - The refinement context.
+ */
+function refineConsumerKeys(
+  config: JeevesConfigObject,
+  ctx: z.RefinementCtx,
+): void {
+  for (const [id, slice] of Object.entries(config.consumers ?? {})) {
+    if (!('key' in slice)) continue;
+    if (typeof slice.key !== 'string' || slice.key.trim() === '')
+      ctx.addIssue({
+        code: 'custom',
+        message: `consumers.${id}.key must be a string that isn't blank (a key seed)`,
+        path: ['consumers', id, 'key'],
+      });
+    if (RESERVED_KEY_NAMES.includes(id))
+      ctx.addIssue({
+        code: 'custom',
+        message: `consumers.${id} has a key, but ${id} is a reserved key name`,
+        path: ['consumers', id],
+      });
+    if (Object.hasOwn(config.keys, id))
+      ctx.addIssue({
+        code: 'custom',
+        message: `consumers.${id} has a key, and keys.${id} is also defined: a consumer id can't also be a key name`,
+        path: ['consumers', id],
+      });
+  }
 }

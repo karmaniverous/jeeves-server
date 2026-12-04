@@ -1,11 +1,9 @@
 /**
- * Descriptions of jeeves-server's own (non-standard) catalog entries, keyed by entry name: one wording for OpenAPI, the SDK and the plugin's tools. Pure data.
+ * Descriptions of jeeves-server's own (non-standard) catalog entries, keyed by entry name: one wording for every reader of the catalog (OpenAPI, the SDK and any client's catalog-built tools). Pure data.
  *
  * @remarks
- * The entries behind today's plugin tools (`browse`, `linkInfo`,
- * `fileWrite`, `fileMutate`, `exportCacheClear`, `drives`, `authStatus`,
- * `resolvePath`) keep the tools' descriptions, so the tools read the same
- * once they are built from the catalog.
+ * Each description says what the route does for any caller; text written
+ * for one client lives in that client's package (Decision 81).
  *
  * @packageDocumentation
  */

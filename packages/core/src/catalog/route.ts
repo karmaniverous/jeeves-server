@@ -23,8 +23,8 @@ export type ServerRouteName = keyof typeof ENTRY_DESCRIPTIONS;
 /**
  * Name, method, path and description of a server entry.
  *
- * @param name - Entry name (also the SDK method, the plugin tool's base name
- *   and the OpenAPI `operationId`).
+ * @param name - Entry name (also the SDK method, the OpenAPI `operationId`
+ *   and the base of the name of any tool built from the catalog).
  * @param method - HTTP method.
  * @param path - Route path (Fastify syntax).
  * @returns The entry's identity fields.

@@ -28,10 +28,12 @@ describe('withAuth', () => {
 });
 
 describe('catalogAuth', () => {
-  it('hands only a key to the catalog client, as k', () => {
+  it('hands a key to the catalog client as k, an MCP key as bearer', () => {
     expect(catalogAuth({ key: 'k1' })).toEqual({
       query: { name: 'k', value: 'k1' },
     });
+    expect(catalogAuth({ bearer: 'mcp1' })).toEqual({ bearer: 'mcp1' });
+    expect(catalogAuth({ share: { k: 'pk' } })).toBeUndefined();
     expect(catalogAuth({ session: true })).toBeUndefined();
     expect(catalogAuth(undefined)).toBeUndefined();
   });

@@ -155,6 +155,20 @@ describe('sanitizeConfig', () => {
     expect(result.resolvedInsiders[1]).not.toHaveProperty('mcpSeed');
   });
 
+  it('sends emailAuth as null without email sign-in, its SMTP URL redacted with it', () => {
+    expect(sanitizeConfig(makeConfig())).toHaveProperty('emailAuth', null);
+    expect(
+      sanitizeConfig(
+        makeConfig({
+          emailAuth: { smtpUrl: 'smtps://u:p@x', fromAddress: 'a@b.c' },
+        }),
+      ),
+    ).toHaveProperty('emailAuth', {
+      smtpUrl: '[REDACTED]',
+      fromAddress: 'a@b.c',
+    });
+  });
+
   it('preserves non-sensitive fields', () => {
     const result = sanitizeConfig(makeConfig()) as Record<string, unknown>;
     expect(result.port).toBe(1934);

@@ -1,5 +1,5 @@
 /**
- * Client credentials (`ServerAuth`) and how each reaches a request: a key through jeeves' catalog client (`k`, on the entries that list it), a share credential or a browser session through a wrapper around `fetch`. Pure apart from wrapping `fetch`.
+ * Client credentials (`ServerAuth`) and how each reaches a request: a key (`k`) or an MCP key (`Authorization: Bearer`) through jeeves' catalog client, on the entries that list that scheme; a share credential or a browser session through a wrapper around `fetch`. Pure apart from wrapping `fetch`.
  *
  * @packageDocumentation
  */
@@ -34,12 +34,20 @@ export interface ShareCredential {
  *   `auth` lists it (not to public entries). Derive it yourself, e.g. with
  *   `computeInsiderKey(seed)` from `@karmaniverous/jeeves-server-core`; the
  *   SDK takes no seeds, so it stays browser-safe.
+ * - `{ bearer }`: an insider's MCP key, sent as `Authorization: Bearer` to
+ *   every entry whose `auth` declares the bearer scheme (the entries that
+ *   accept an MCP key: the MCP tools' entries, `raw` and `fileUpload`);
+ *   other entries, public ones included, get no credential (Decision 48). Only an MCP key: the server refuses
+ *   any other bearer token with 401.
  * - `{ share }`: a share-link credential, added to every request's query.
  * - `{ session: true }`: a browser's session cookie, sent with
  *   `credentials: 'same-origin'`.
  */
 export type ServerAuth =
-  { key: string } | { share: ShareCredential } | { session: true };
+  | { key: string }
+  | { bearer: string }
+  | { share: ShareCredential }
+  | { session: true };
 
 /** The share parameters, in the order a share URL carries them. */
 const SHARE_PARAMS = ['k', 'exp', 'd', 'dirs', 's'] as const;
@@ -63,13 +71,18 @@ export function shareParams(share: ShareCredential): [string, string][] {
  *
  * @param auth - The credential.
  * @returns It.
- * @throws {@link ServerError} `invalid_options` for an empty key or share
- *   key, or an object of none of the three kinds.
+ * @throws {@link ServerError} `invalid_options` for an empty key, MCP key
+ *   or share key, or an object of none of the four kinds.
  */
 export function checkAuth(auth: ServerAuth): ServerAuth {
   if ('key' in auth) {
     if (typeof auth.key !== 'string' || auth.key === '')
       throw invalidOptions('auth.key must be a non-empty string');
+    return auth;
+  }
+  if ('bearer' in auth) {
+    if (typeof auth.bearer !== 'string' || auth.bearer === '')
+      throw invalidOptions('auth.bearer must be a non-empty string');
     return auth;
   }
   if ('share' in auth) {
@@ -79,7 +92,7 @@ export function checkAuth(auth: ServerAuth): ServerAuth {
   }
   if ((auth as { session?: unknown }).session !== true)
     throw invalidOptions(
-      'auth must be { key }, { share } or { session: true }',
+      'auth must be { key }, { bearer }, { share } or { session: true }',
     );
   return auth;
 }
@@ -88,14 +101,16 @@ export function checkAuth(auth: ServerAuth): ServerAuth {
  * The credential jeeves' catalog client attaches itself.
  *
  * @param auth - The client's credential.
- * @returns `k` as a query credential for a key, else nothing.
+ * @returns `k` as a query credential for a key, the bearer credential for
+ *   an MCP key, else nothing.
  */
 export function catalogAuth(
   auth: ServerAuth | undefined,
 ): ClientAuth | undefined {
-  return auth !== undefined && 'key' in auth
-    ? { query: { name: 'k', value: auth.key } }
-    : undefined;
+  if (auth === undefined) return undefined;
+  if ('key' in auth) return { query: { name: 'k', value: auth.key } };
+  if ('bearer' in auth) return { bearer: auth.bearer };
+  return undefined;
 }
 
 /** A `fetch`-compatible function (the global `fetch` by default). */
