@@ -91,7 +91,7 @@
     "url": "git+https://github.com/karmaniverous/jeeves-server.git"
   },
   "scripts": {
-    "build": "dotenvx run --ignore=MISSING_ENV_FILE -e 'NO_COLOR=1' -- rollup --config rollup.config.ts --configPlugin @rollup/plugin-typescript",
+    "build": "rollup --config rollup.config.ts --configPlugin @rollup/plugin-typescript",
     "changelog": "git-cliff -o CHANGELOG.md",
     "lint": "eslint .",
     "lint:fix": "eslint --fix .",

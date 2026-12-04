@@ -121,7 +121,7 @@
   },
   "scripts": {
     "build": "npm run build:plugin && npm run build:skills",
-    "build:plugin": "rimraf dist && dotenvx run --ignore=MISSING_ENV_FILE -e 'NO_COLOR=1' -- rollup --config rollup.config.ts --configPlugin @rollup/plugin-typescript",
+    "build:plugin": "rimraf dist && rollup --config rollup.config.ts --configPlugin @rollup/plugin-typescript",
     "build:skills": "tsx scripts/build-skills.ts",
     "changelog": "git-cliff -o CHANGELOG.md",
     "knip": "knip",
