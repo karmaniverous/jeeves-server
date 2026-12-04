@@ -37,6 +37,7 @@ export {
   okResponseSchema,
 } from './contentSchemas.js';
 export { renderDiagramBodySchema } from './diagramSchemas.js';
+export { entryNameProblem } from './entryName.js';
 export {
   eventLinkBodySchema,
   eventLinkResponseSchema,

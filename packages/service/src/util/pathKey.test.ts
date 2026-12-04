@@ -40,6 +40,38 @@ describe('pathKey', () => {
   });
 });
 
+describe('pathKey of trailing dots and spaces (#351 finding 12)', () => {
+  /** Keys of two spellings on a platform. */
+  const keysOn = (platform: string, a: string[], b: string[]) => {
+    const actual = process.platform;
+    Object.defineProperty(process, 'platform', { value: platform });
+    try {
+      return [pathKey(path.join(root, ...a)), pathKey(path.join(root, ...b))];
+    } finally {
+      Object.defineProperty(process, 'platform', { value: actual });
+    }
+  };
+
+  it.each([
+    [['a.md.'], ['a.md']],
+    [['a.md . '], ['a.md']],
+    [
+      ['Dir. ', 'A.MD..'],
+      ['dir', 'a.md'],
+    ],
+  ])('on Windows, %j shares the key of %j', (a, b) => {
+    const [x, y] = keysOn('win32', a, b);
+    expect(x).toBe(y);
+  });
+
+  it('keeps a segment of nothing but dots and spaces, and folds nothing elsewhere', () => {
+    const [dots] = keysOn('win32', ['...'], ['x']);
+    expect(dots.endsWith('...')).toBe(true);
+    const [x, y] = keysOn('linux', ['a.md.'], ['a.md']);
+    expect(x).not.toBe(y);
+  });
+});
+
 describe('ancestorKeys', () => {
   it('lists every folder above, the root first', () => {
     const key = pathKey(path.join(root, 'docs', 'sub', 'a.md'));

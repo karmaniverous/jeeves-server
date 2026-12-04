@@ -7,7 +7,7 @@ Shared workspace package consumed by the jeeves-server packages (the service, th
 | Import | Contents |
 | --- | --- |
 | `@karmaniverous/jeeves-server-core` | Everything below, including the Node-only key functions |
-| `@karmaniverous/jeeves-server-core/catalog` | Browser-safe: `SERVER_CATALOG`, its schemas and types, `shareQuerySchema` and the error codes. Imports only `zod` and `@karmaniverous/jeeves/catalog` (a test walks its import graph), so the SDK and the web client can bundle it |
+| `@karmaniverous/jeeves-server-core/catalog` | Browser-safe: `SERVER_CATALOG`, its schemas and types, `shareQuerySchema`, `entryNameProblem` and the error codes. Imports only `zod` and `@karmaniverous/jeeves/catalog` (a test walks its import graph), so the SDK and the web client can bundle it |
 | `@karmaniverous/jeeves-server-core/openapi.json` | The OpenAPI 3.1 document generated from the catalog |
 
 ## Exports
@@ -24,6 +24,7 @@ Shared workspace package consumed by the jeeves-server packages (the service, th
 | `shareQuerySchema` | The share-link parameters (`exp`, `d`, `dirs`, `s`, legacy `key`), in the query of every content and navigation entry |
 | `browseListingQuerySchema`, `BROWSE_LIMIT_MAX`, `BROWSE_SORTS`, `BROWSE_ORDERS` | `browse`'s listing parameters (`sort` one of `BROWSE_SORTS`, `order` one of `BROWSE_ORDERS`, `name`, `type`, `limit` up to `BROWSE_LIMIT_MAX` = 500, `cursor`; Decision 40); with any of them a listing answers one batch with `nextCursor`, `total` and `extensions`. The SDK re-exports the three values |
 | `*Schema` | Every request and response schema, e.g. `fileContentResponseSchema`, `fileMutateBodySchema`, `shareResponseSchema` |
+| `entryNameProblem(name, windows?)` | Why a file or folder operation would refuse a new entry's name (a path separator, `.` or `..`, a Windows device name such as `CON` or `CONIN$`, a control character, a trailing dot or space, and with `windows` a `:`), or `null`. The service refuses such a name with `400 SERVER_INVALID_PATH`; the web client checks a new name by the same rule before sending it |
 
 `auth` is descriptive; the service enforces access itself. Content and navigation entries list the `k` query parameter and the `jeeves_session` cookie; insider and admin entries add `insiderOnly`; public entries are `'none'`; `pathKey` and `insiderKey` take the raw machine seed in `X-API-Key`; `receiveEvent` takes an event key as `k`.
 
