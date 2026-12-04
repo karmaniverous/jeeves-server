@@ -187,12 +187,33 @@ export function extractDeepParams(
 }
 
 /**
+ * True for a character a browser reads in a URL other than as written: a
+ * backslash, read as `/` (so a slash and a backslash before `evil.com` name
+ * the host `evil.com`), and the control characters it strips (a tab or a
+ * line break between two slashes).
+ *
+ * @param c - One character.
+ * @returns Whether it is one.
+ */
+const isOddUrlChar = (c: string): boolean => {
+  const code = c.charCodeAt(0);
+  return c === '\\' || code < 0x20 || code === 0x7f;
+};
+
+/**
  * Validate a returnTo redirect target for open-redirect safety.
- * Only allows relative paths starting with a single /.
+ * Only allows relative paths starting with a single /, with no backslash
+ * and no control character: a browser reads a slash and a backslash as two
+ * slashes, another host, an open redirect after a valid magic-link token
+ * (T30, #351 owner decision 7).
  * Returns the fallback value for anything else.
  */
 export function sanitizeReturnTo(raw: string, fallback = '/browse'): string {
-  return raw.startsWith('/') && !raw.startsWith('//') ? raw : fallback;
+  return raw.startsWith('/') &&
+    !raw.startsWith('//') &&
+    !Array.from(raw).some(isOddUrlChar)
+    ? raw
+    : fallback;
 }
 
 /**

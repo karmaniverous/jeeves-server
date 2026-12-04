@@ -73,6 +73,21 @@ describe('sanitizeReturnTo', () => {
     expect(sanitizeReturnTo('//evil.com')).toBe('/browse');
   });
 
+  it.each([
+    '/\\evil.com',
+    '/\\/evil.com',
+    '/browse\\..\\x',
+    '/\t/evil.com',
+    '/\n/evil.com',
+    '/\r/evil.com',
+    '/\u007f',
+  ])(
+    'rejects %j: a browser reads a backslash as / and strips control characters (#351 owner decision 7)',
+    (raw) => {
+      expect(sanitizeReturnTo(raw)).toBe('/browse');
+    },
+  );
+
   it('rejects absolute http URLs', () => {
     expect(sanitizeReturnTo('https://evil.com')).toBe('/browse');
   });
