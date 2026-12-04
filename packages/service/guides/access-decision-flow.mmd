@@ -3,7 +3,7 @@ flowchart TD
 
     X -- Yes --> Y{"Insider's\nMCP key?"}
     Y -- No --> Y1["❌ DENIED (401)\n(anonymous on public routes)"]
-    Y -- Yes --> Z{"Route accepts MCP keys?\n(MCP tools and raw)"}
+    Y -- Yes --> Z{"Route accepts MCP keys?\n(MCP tools, raw and upload)"}
     Z -- No --> Z1["❌ DENIED (403)"]
     Z -- Yes --> W{"Path within the insider's scopes\nAND the MCP fence?\n(config file, caches, mcp.scopes)"}
     W -- Yes --> W1["✅ MCP KEY access\n(cookie and URL keys ignored)"]

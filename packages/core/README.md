@@ -47,6 +47,7 @@ Shared workspace package consumed by the jeeves-server packages (the service, th
 | `computeInsiderKey(seed)` | HMAC-SHA256 insider key derived from a seed (32 hex chars) |
 | `computeOutsiderKeyWithExpiry(seed, path, expiry)` | HMAC-SHA256 outsider key with embedded expiration |
 | `computeDeepShareKey(seed, path, params)` | HMAC-SHA256 key for deep directory shares with depth/dirs/stack/expiry |
+| `computeMcpKey(mcpSeed)` / `MCP_KEY_LABEL` | An insider's MCP key (64 hex chars), sent as `Authorization: Bearer <key>`: HMAC-SHA256 of its own derivation label keyed with the MCP seed, so it can never be an insider key (Decision 38) |
 | `timingSafeEqual(a, b)` | Constant-time string comparison to prevent timing attacks |
 
 `computePathKey`, `computeInsiderKey` and `computeOutsiderKeyWithExpiry` are re-exported from `@karmaniverous/jeeves`, which holds the one implementation; known-vector tests (`src/crypto.test.ts`) pin their output to what this package computed before. `computeDeepShareKey` and `timingSafeEqual` are this package's own.

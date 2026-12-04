@@ -42,7 +42,10 @@
  * - `SERVER_EMAIL_UNAVAILABLE` (500): the sign-in email could not be sent.
  * - `SERVER_INTERNAL_KEY_MISSING` (500): no `_internal` key is configured.
  * - `SERVER_CONFLICT` (409): a block edit raced another change; a create,
- *   copy, move, rename or upload target already exists.
+ *   copy, move, rename or upload target already exists (a rename to the
+ *   entry's own name too); a `fileWrite` whose `expectedSha256` no longer
+ *   matches the file (Decision 78); a config write while another holds the
+ *   config file's lock.
  * - `SERVER_SIGN_IN_REJECTED` (403): sign-in refused for that account.
  * - `SERVER_INVALID_REQUEST` (400): a request field is missing or invalid in
  *   a way the route checks itself (a line range, an action's fields, an

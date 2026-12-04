@@ -1,11 +1,13 @@
 /**
  * Event (webhook) keys for `/event` (Decision 74). An event link is signed
  * with a seed derived from the caller's own seed for this purpose alone, so
- * no share key (a path key, an expiring key or an ancestor's key, all
- * signed with the seed itself) can ever be one: a share of a root named
- * `event`, or of everything, never triggers a webhook. Machine keys' 3.16
- * event keys (the plain path key for `/event`) are still accepted, as
- * before (Decision 49).
+ * no insider's share key (a path key, an expiring key or an ancestor's key,
+ * all signed with the seed itself) can ever be an event link. A machine
+ * key's 3.16 credentials are still accepted at `/event`, as before
+ * (Decision 49): its plain path key for `/event`, and with it the keys
+ * `verifyKey` accepts for that path (the machine key's insider key, and a
+ * path key of the root `/`), so a share of everything signed with a
+ * machine key's own seed can still trigger a webhook.
  *
  * @packageDocumentation
  */

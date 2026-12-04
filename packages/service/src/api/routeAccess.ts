@@ -13,7 +13,7 @@
  * path of an entry without a `*` segment (`drives`); `noScopedMachineKey`
  * refuses machine keys with scopes on entries scopes can't limit (the
  * runner proxy and OAuth, Decisions 28 and 29). `mcpKey` admits an
- * insider's bearer MCP key (the MCP tools and `raw`, Decision 48; every
+ * insider's bearer MCP key (the MCP tools, `raw` and `fileUpload`, Decision 48; every
  * other entry refuses it); `sessionOnly` admits only a session cookie
  * (the MCP-key and revocation routes).
  *

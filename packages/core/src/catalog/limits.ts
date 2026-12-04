@@ -22,7 +22,10 @@ export const CONFIG_LIMIT_CEILINGS = {
   filesUploadMaxMb: 100,
   /** `files.downloadLinkTtlMinutes`: a `downloadLink`'s expiry. */
   filesDownloadLinkTtlMinutes: 1440,
-  /** `diagrams.render.timeoutMs`: a `renderDiagram` render. */
+  /**
+   * `diagrams.render.timeoutMs`: a `renderDiagram` render, and the longest
+   * any local diagram render waits for a render slot.
+   */
   diagramsRenderTimeoutMs: 60_000,
   /** `diagrams.render.maxSourceBytes`: a `renderDiagram` source. */
   diagramsRenderMaxSourceBytes: MiB,
