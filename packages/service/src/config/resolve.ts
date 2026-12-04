@@ -25,15 +25,12 @@ import {
 export { normalizeScopes, resolveNamedScopes } from './resolveScopes.js';
 
 /**
- * Resolve raw key entries to ResolvedKey[].
+ * Resolve raw key entries to ResolvedKey[]. Typed from the config schema
+ * (schema-first; T30, #351 finding 18).
  */
 export function resolveKeys(
-  keys: Record<
-    string,
-    | string
-    | { key: string; scopes?: unknown; allow?: string[]; deny?: string[] }
-  >,
-  namedScopes: Record<string, { allow?: string[]; deny?: string[] }>,
+  keys: JeevesConfig['keys'],
+  namedScopes: JeevesConfig['scopes'],
 ): ResolvedKey[] {
   return Object.entries(keys).map(([name, entry]) => {
     if (typeof entry === 'string') {
@@ -54,20 +51,8 @@ export function resolveKeys(
  * Resolve insider entries from config seeds.
  */
 export function resolveInsiders(
-  insiders: Record<
-    string,
-    {
-      scopes?: unknown;
-      allow?: string[];
-      deny?: string[];
-      seed?: string;
-      keyCreatedAt?: string;
-      mcpSeed?: string;
-      mcpKeyCreatedAt?: string;
-      sessionsValidFrom?: string;
-    }
-  >,
-  namedScopes: Record<string, { allow?: string[]; deny?: string[] }>,
+  insiders: JeevesConfig['insiders'],
+  namedScopes: JeevesConfig['scopes'],
 ): ResolvedInsider[] {
   return Object.entries(insiders).map(([rawEmail, entry]) => {
     const email = rawEmail.toLowerCase();

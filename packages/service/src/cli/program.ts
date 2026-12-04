@@ -10,6 +10,7 @@ import { Option } from '@commander-js/extra-typings';
 import { createServiceCli } from '@karmaniverous/jeeves';
 import {
   computeInsiderKey,
+  isKeySeed,
   SERVER_CATALOG,
 } from '@karmaniverous/jeeves-server-core';
 
@@ -32,9 +33,9 @@ export interface ServerCli {
   parseAsync(argv: string[], options: { from: 'user' }): Promise<unknown>;
 }
 
-/** A string with something besides spaces, else `undefined`. */
+/** A key seed (core's rule), else `undefined`. */
 const nonBlank = (value: unknown): string | undefined =>
-  typeof value === 'string' && value.trim() !== '' ? value : undefined;
+  isKeySeed(value) ? value : undefined;
 
 /**
  * The plugin's key seed in a server config file: the consumer slice's

@@ -8,7 +8,10 @@ import { createHash } from 'node:crypto';
 import type fs from 'node:fs';
 import path from 'node:path';
 
-import type { BrowseListingQuery } from '@karmaniverous/jeeves-server-core/catalog';
+import {
+  type BrowseListingQuery,
+  normalBrowseType,
+} from '@karmaniverous/jeeves-server-core/catalog';
 
 import { pathKey } from '../util/pathKey.js';
 import {
@@ -48,7 +51,6 @@ export function listingView(
   query: BrowseListingQuery,
   dir: string,
 ): ListingView {
-  const type = (query.type ?? '').trim().toLowerCase();
   return {
     folder: createHash('sha256')
       .update(pathKey(dir))
@@ -57,13 +59,7 @@ export function listingView(
     sort: query.sort ?? 'name',
     order: query.order ?? 'asc',
     name: (query.name ?? '').toLowerCase(),
-    type:
-      type === '' ||
-      type === 'files' ||
-      type === 'folders' ||
-      type.startsWith('.')
-        ? type
-        : `.${type}`,
+    type: normalBrowseType(query.type ?? ''),
   };
 }
 

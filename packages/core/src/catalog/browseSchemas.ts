@@ -21,6 +21,25 @@ export const BROWSE_SORTS = browseSortSchema.options;
 /** A listing's sort orders, as plain values (for clients). */
 export const BROWSE_ORDERS = browseOrderSchema.options;
 
+/**
+ * A `browse` type filter as the server reads it: lower case, an extension
+ * with its dot (`md`, `MD` and `.md` are one filter), `files` and
+ * `folders` as they are, blank as none (`''`). The server and the web
+ * client normalise by this one rule (T30, #351 finding 18).
+ *
+ * @param raw - The filter as given.
+ * @returns The filter.
+ */
+export function normalBrowseType(raw: string): string {
+  const type = raw.trim().toLowerCase();
+  return type === '' ||
+    type === 'files' ||
+    type === 'folders' ||
+    type.startsWith('.')
+    ? type
+    : `.${type}`;
+}
+
 /** The listing parameters of `browse`'s query (all optional). */
 export const browseListingQuerySchema = z.object({
   /** Sort key (default `name`). */

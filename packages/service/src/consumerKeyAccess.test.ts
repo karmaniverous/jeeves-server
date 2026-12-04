@@ -8,11 +8,12 @@ import fs from 'node:fs';
 import { computeInsiderKey } from '@karmaniverous/jeeves-server-core';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
+import { PLUGIN_CONSUMER_ID } from './cli/program.js';
 import { getConfig, initConfig } from './config/index.js';
 import { startWireApp, type WireApp } from './test/wire/wireApp.js';
 
 /** The consumer id jeeves' installer writes the plugin's slice under. */
-const CONSUMER = 'jeeves-server-openclaw';
+const CONSUMER = PLUGIN_CONSUMER_ID;
 const SLICE_SEED = 'c'.repeat(64);
 const PLUGIN_SEED = 'p'.repeat(64);
 

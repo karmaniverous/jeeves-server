@@ -8,6 +8,7 @@ import path from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
+import { PLUGIN_ID } from '../../../openclaw/src/constants.js';
 import { keyHint, PLUGIN_CONSUMER_ID, pluginSeedIn } from './program.js';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'plugin-seed-'));
@@ -25,6 +26,14 @@ const file = (content: unknown) => {
   );
   return name;
 };
+
+describe('PLUGIN_CONSUMER_ID', () => {
+  // One id, two packages: the service can't import the plugin at runtime,
+  // and core names no client (Decision 81), so this pins them together.
+  it("is the plugin's own id, the slice jeeves install writes", () => {
+    expect(PLUGIN_CONSUMER_ID).toBe(PLUGIN_ID);
+  });
+});
 
 describe('pluginSeedIn', () => {
   it('takes the consumer slice key, then keys._plugin', () => {

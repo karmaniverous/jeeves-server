@@ -17,6 +17,17 @@ export interface ConsumerKey {
 }
 
 /**
+ * True for a usable key seed: a string with something besides spaces. The
+ * one rule for a consumer slice's `key` (here and in the config check) and
+ * the CLI's `-c` read (T30, #351 finding 18).
+ *
+ * @param value - A config value.
+ * @returns Whether it is a key seed.
+ */
+export const isKeySeed = (value: unknown): value is string =>
+  typeof value === 'string' && value.trim() !== '';
+
+/**
  * The machine keys the consumer slices declare: each slice whose `key` is
  * a string with something besides spaces, named by its consumer id.
  *
@@ -27,8 +38,6 @@ export function consumerKeys(
   consumers: ConsumerConfigs | undefined,
 ): ConsumerKey[] {
   return Object.entries(consumers ?? {}).flatMap(([name, slice]) =>
-    typeof slice.key === 'string' && slice.key.trim() !== ''
-      ? [{ name, seed: slice.key }]
-      : [],
+    isKeySeed(slice.key) ? [{ name, seed: slice.key }] : [],
   );
 }

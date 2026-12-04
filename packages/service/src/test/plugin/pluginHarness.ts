@@ -11,12 +11,10 @@ import type {
 } from '@karmaniverous/jeeves';
 import { vi } from 'vitest';
 
+import { PLUGIN_ID } from '../../../../openclaw/src/constants.js';
 import register from '../../../../openclaw/src/index.js';
 import { injectFetch, SDK_BASE_URL } from '../sdk/sdkHarness.js';
 import type { WireApp } from '../wire/wireApp.js';
-
-/** The plugin's id in OpenClaw config. */
-const PLUGIN_ID = 'jeeves-server-openclaw';
 
 /**
  * Register the plugin and return its tools.

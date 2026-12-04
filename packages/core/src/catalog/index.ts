@@ -17,6 +17,7 @@ export {
   browseListingQuerySchema,
   browseOrderSchema,
   browseSortSchema,
+  normalBrowseType,
 } from './browseSchemas.js';
 export {
   breadcrumbSchema,

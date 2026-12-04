@@ -2,6 +2,7 @@
  * A folder listing's sort and filters as the page URL carries them (Decision 40): `sort`, `order`, `name` and `type` query parameters, read leniently (an unknown value is no value), written back beside the page's other parameters, and the sort a column header click asks for. Pure.
  */
 
+import { normalBrowseType } from '@karmaniverous/jeeves-server-core/catalog';
 import {
   BROWSE_ORDERS,
   BROWSE_SORTS,
@@ -33,19 +34,6 @@ const KEYS = ['sort', 'order', 'name', 'type'] as const;
 /** The sorts the server takes, as strings to test URL values against. */
 const SORTS: readonly string[] = BROWSE_SORTS;
 
-/**
- * A type filter as the server reads it: lower case, an extension with its
- * dot (`md`, `MD` and `.md` are one filter), `files` and `folders` as is.
- */
-function normalType(raw: string): string {
-  const type = raw.trim().toLowerCase();
-  return type === '' ||
-    type === 'files' ||
-    type === 'folders' ||
-    type.startsWith('.')
-    ? type
-    : `.${type}`;
-}
 /** The orders the server takes, as strings to test URL values against. */
 const ORDERS: readonly string[] = BROWSE_ORDERS;
 
@@ -60,7 +48,7 @@ export function listingParamsOf(search: URLSearchParams): ListingParams {
   const sort = search.get('sort') ?? '';
   const order = search.get('order') ?? '';
   const name = search.get('name') ?? '';
-  const type = normalType(search.get('type') ?? '');
+  const type = normalBrowseType(search.get('type') ?? '');
   return {
     ...(SORTS.includes(sort) ? { sort: sort as ListingSort } : {}),
     ...(ORDERS.includes(order) ? { order: order as ListingOrder } : {}),
