@@ -1,5 +1,5 @@
 /**
- * The reading entries for MCP clients beside `fileContent`: `fileImage` (an image's bytes with its real type, up to `mcp.maxImageBytes`; Decision 42), `downloadLink` (an expiring single-file share link on the raw route, signed with the caller's seed, logged; Decisions 43, 47, 50) and `guide` (the jeeves-server guide for MCP clients, its recipe evaluated per call; Decision 72). Reads the file system; `downloadLink` appends to the event log.
+ * The reading entries for MCP clients beside `fileContent`: `fileImage` (an image's bytes with its real type, up to `mcp.maxImageBytes`; Decision 42), `downloadLink` (an expiring link to exactly one file on the raw route, signed with a key derived from the caller's seed, logged; Decisions 43, 47, 50) and `guide` (the jeeves-server guide for MCP clients, its recipe evaluated per call; Decision 72). Reads the file system; `downloadLink` appends to the event log.
  *
  * @packageDocumentation
  */
@@ -19,7 +19,7 @@ import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { getConfig } from '../../config/index.js';
 import { serverGuide } from '../../services/mcpContent.js';
 import { logOperationEvent } from '../../services/operationEvents.js';
-import { createPathShare } from '../../services/shareLinks.js';
+import { createFileLink } from '../../services/shareLinks.js';
 import { NOSNIFF } from '../../util/activeContent.js';
 import { readHead } from '../../util/fileHead.js';
 import { IMAGE_SIGNATURE_BYTES, imageTypeOf } from '../../util/imageType.js';
@@ -93,7 +93,7 @@ export const readingEntryHandlers: HandlersFor<
     const exp = String(
       Date.now() + config.files.downloadLinkTtlMinutes * MINUTE_MS,
     );
-    const share = createPathShare(seed, urlPath, exp);
+    const share = createFileLink(seed, urlPath, exp);
     const url = `${origin}${share.url.replace(/^\/browse/, '/api/raw')}&download=1`;
     logOperationEvent({
       kind: 'download_link_issued',

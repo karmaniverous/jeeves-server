@@ -10,8 +10,6 @@
  * @packageDocumentation
  */
 
-import crypto from 'node:crypto';
-
 import { getUrlKey } from '@karmaniverous/jeeves-server-core';
 
 import { Unauthorized } from '../api/errors.js';
@@ -22,6 +20,7 @@ import {
   timingSafeEqual,
 } from '../util/crypto.js';
 import { isAdminScopes } from './admin.js';
+import { deriveSeed } from './derivedSeed.js';
 import { verifyKey } from './keys.js';
 import type { AuthQuery } from './resolve.js';
 
@@ -32,20 +31,6 @@ export const EVENT_KEY_PATH = '/event';
 const EVENT_SEED_LABEL = 'jeeves-server:event-link';
 
 /**
- * The seed event links are signed with: `HMAC-SHA256(seed, label)` in full,
- * a secret no share key reveals.
- *
- * @param seed - The caller's own seed.
- * @returns The derived seed.
- */
-function eventSeed(seed: string): string {
-  return crypto
-    .createHmac('sha256', seed)
-    .update(EVENT_SEED_LABEL)
-    .digest('hex');
-}
-
-/**
  * The event key for a seed, expiring when `exp` is given.
  *
  * @param seed - The caller's own seed.
@@ -53,7 +38,7 @@ function eventSeed(seed: string): string {
  * @returns The key for `/event?k=`.
  */
 export function signEventKey(seed: string, exp?: string): string {
-  const derived = eventSeed(seed);
+  const derived = deriveSeed(seed, EVENT_SEED_LABEL);
   return exp
     ? computeOutsiderKeyWithExpiry(derived, EVENT_KEY_PATH, exp)
     : computePathKey(derived, EVENT_KEY_PATH);

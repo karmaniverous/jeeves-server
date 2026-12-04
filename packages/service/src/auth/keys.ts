@@ -8,7 +8,9 @@
  *
  * Directory outsider links: an outsider key generated for a directory path
  * grants access to all descendants. Verification checks the provided key
- * against the requested path AND all ancestor paths.
+ * against the requested path AND all ancestor paths. A download link's key
+ * (`computeFileLinkKey`) is checked against the requested path alone, as
+ * spelt, so it opens exactly its file.
  */
 
 import picomatch from 'picomatch';
@@ -27,6 +29,7 @@ import {
   type DeepShareParams,
   timingSafeEqual,
 } from '../util/crypto.js';
+import { computeFileLinkKey } from './fileLinkKeys.js';
 
 /**
  * Check whether a path matches a list of scope patterns.
@@ -87,8 +90,15 @@ function getPathAndAncestors(urlPath: string): string[] {
   return paths;
 }
 
+/** True when an expiry parameter is a live Unix-ms time. */
+function isLive(expParam: string): boolean {
+  const expiry = parseInt(expParam, 10);
+  return !isNaN(expiry) && expiry >= Date.now();
+}
+
 /**
- * Check an outsider key against a seed for exact path or any ancestor (directory links).
+ * Check an outsider key against a seed: a download link's key for the exact
+ * path only, else a path key for the path or any ancestor (directory links).
  * Returns the matched path if found, or null.
  */
 function checkOutsiderKey(
@@ -118,21 +128,26 @@ function checkOutsiderKey(
     return null; // Deep params present but invalid — don't fall through to legacy
   }
 
+  const live = expParam !== undefined && isLive(expParam);
+  // A download link opens exactly its file, as spelt (never an ancestor's)
+  if (
+    live &&
+    timingSafeEqual(providedKey, computeFileLinkKey(seed, urlPath, expParam))
+  )
+    return urlPath;
+
   // Legacy outsider key check (no deep params)
   const pathsToCheck = getPathAndAncestors(urlPath);
 
   for (const checkPath of pathsToCheck) {
     // Check with expiry
-    if (expParam) {
-      const expiry = parseInt(expParam, 10);
-      if (!isNaN(expiry) && expiry >= Date.now()) {
-        const expectedKey = computeOutsiderKeyWithExpiry(
-          seed,
-          checkPath,
-          expParam,
-        );
-        if (timingSafeEqual(providedKey, expectedKey)) return checkPath;
-      }
+    if (live) {
+      const expectedKey = computeOutsiderKeyWithExpiry(
+        seed,
+        checkPath,
+        expParam,
+      );
+      if (timingSafeEqual(providedKey, expectedKey)) return checkPath;
     }
 
     // Check without expiry
