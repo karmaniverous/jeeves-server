@@ -9,9 +9,10 @@
  * remote `url()` after the check: real Chrome then loaded it.
  */
 
+import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
 
-import { sanitizeHtml, sanitizeSvg } from './sanitize.js';
+import { recheckStyles, sanitizeHtml, sanitizeSvg } from './sanitize.js';
 
 const SVG = 'xmlns="http://www.w3.org/2000/svg"';
 
@@ -56,5 +57,16 @@ describe('a <style> with element children', () => {
     expect(sanitizeSvg(svg)).toBe(svg);
     const html = '<svg><style>.a{fill:red}</style></svg><p>x</p>';
     expect(sanitizeHtml(html)).toBe(html);
+  });
+});
+
+describe('the second pass over the sanitized output', () => {
+  it('removes a sheet that is unsafe as the browser reads it, and keeps a safe one', () => {
+    const { document } = new JSDOM('').window;
+    const body = document.createElement('div');
+    body.innerHTML =
+      '<style>a{background:url(https://evil.example/a)}</style><style>p{color:red}</style><svg><style>p{}<title>t</title></style></svg>';
+    recheckStyles(body);
+    expect(body.innerHTML).toBe('<style>p{color:red}</style><svg></svg>');
   });
 });

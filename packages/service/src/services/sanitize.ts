@@ -100,7 +100,7 @@ const isSafeSheet = (style: Element): boolean =>
  *
  * @param root - The sanitized body or SVG root.
  */
-function recheckStyles(root: Element): void {
+export function recheckStyles(root: Element): void {
   for (const style of root.querySelectorAll('style'))
     if (!isSafeSheet(style)) style.remove();
 }
