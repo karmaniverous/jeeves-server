@@ -181,6 +181,21 @@ describe('normalizeWildcard', () => {
     }
   });
 
+  it('leaves a wildcard route without a `*` value alone', () => {
+    // Fastify always sets it; a request built by hand may not.
+    for (const params of [undefined, {}]) {
+      const request = {
+        method: 'GET',
+        routeOptions: { url: '/api/path/*' },
+        params,
+      } as unknown as Parameters<typeof normalizeWildcard>[0];
+      expect(() => {
+        normalizeWildcard(request);
+      }).not.toThrow();
+      expect(request.params).toEqual(params);
+    }
+  });
+
   it('leaves a route without a wildcard alone', async () => {
     expect((await app.inject('/config')).json()).toEqual({});
   });

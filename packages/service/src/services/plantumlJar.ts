@@ -221,12 +221,12 @@ export function plantUmlMessageOf(stderr: string): string | null {
     .map((line) => line.trim())
     .filter((line) => line !== '' && !JAVA_NOISE.test(line));
   const at = lines.indexOf('ERROR');
-  if (at === -1 || !/^\d+$/.test(lines[at + 1] ?? '')) return null;
-  if (lines.slice(at + 2).some((l) => JAVA_FAILURE.test(l))) return null;
-  const line = ERROR_LINE.exec(lines.at(-1) ?? '')?.[1];
-  const message = lines
-    .slice(at + 2, line === undefined ? undefined : -1)
-    .join(' ');
+  if (at === -1) return null;
+  const [number = '', ...report] = lines.slice(at + 1);
+  if (!/^\d+$/.test(number) || report.some((l) => JAVA_FAILURE.test(l)))
+    return null;
+  const line = ERROR_LINE.exec(report.at(-1) ?? '')?.[1];
+  const message = (line === undefined ? report : report.slice(0, -1)).join(' ');
   if (message === '') return null;
   return line === undefined ? message : `${message} (line ${line})`;
 }

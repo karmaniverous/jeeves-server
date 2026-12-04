@@ -53,6 +53,7 @@ describe('plantUmlMessageOf', () => {
     expect(plantUmlMessageOf('')).toBeNull();
     // An ERROR report cut short before its message, with or without the
     // closing line.
+    expect(plantUmlMessageOf('ERROR')).toBeNull();
     expect(plantUmlMessageOf('ERROR\n1\n')).toBeNull();
     // No line number after ERROR: not PlantUML's report.
     expect(
