@@ -42,6 +42,35 @@ export const READING_ENTRIES: ServerEntryName[] = [
   'guide',
 ];
 
+/** The insider entries, round-tripped in `sdkInsiderEntries.test.ts`. */
+export const INSIDER_ENTRIES: ServerEntryName[] = [
+  'shareFor',
+  'contentLink',
+  'readmeLink',
+  'resolvePath',
+  'rotateKey',
+  'receiveEvent',
+  'listEvents',
+  'eventLink',
+  'systemStatus',
+  'search',
+  'searchFacets',
+  'oauthStart',
+  'oauthStatus',
+  'oauthToken',
+  'runnerListJobs',
+  'runnerGetJob',
+  'runnerListRuns',
+  'runnerRunJob',
+  'runnerEnableJob',
+  'runnerDisableJob',
+  'runnerStatus',
+  'revokeSessions',
+  'mcpKey',
+  'mcpKeyCreate',
+  'mcpKeyRotate',
+];
+
 /** Base URL the clients address (never contacted: requests are injected). */
 export const SDK_BASE_URL = 'http://jeeves.test';
 
