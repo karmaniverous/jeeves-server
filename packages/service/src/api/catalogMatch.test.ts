@@ -8,6 +8,7 @@ import { SERVER_CATALOG } from '@karmaniverous/jeeves-server-core';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { PLAIN_PATH_ENTRIES } from '../routes/api/contentRoute.js';
 import {
   catalogEntryAt,
   matchCatalogRequest,
@@ -96,6 +97,20 @@ describe('matchCatalogRequest', () => {
     expect(res.json()).toEqual({
       error: 'Route outside the server catalog: GET /not-an-entry',
     });
+  });
+});
+
+describe('PLAIN_PATH_ENTRIES', () => {
+  it('holds every wildcard entry that writes, but those that change what exists', () => {
+    // A new operation route must be listed, or a scoped caller's `d//…`
+    // would fail the scope check (403) before its handler's 400 (#351
+    // finding 34). These three edit a file or clear a cache in place.
+    const inPlace = new Set(['fileWrite', 'fileMutate', 'exportCacheClear']);
+    const writing = SERVER_CATALOG.entries
+      .filter((e) => e.path.endsWith('/*') && e.kind !== 'read')
+      .map((e) => e.name)
+      .filter((name) => !inPlace.has(name));
+    expect([...PLAIN_PATH_ENTRIES].sort()).toEqual(writing.sort());
   });
 });
 

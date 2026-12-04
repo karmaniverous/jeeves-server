@@ -111,7 +111,7 @@ Branch on `code`, never on `message` (it is for people and may change). The code
 
 | Status | Code | When |
 | --- | --- | --- |
-| `400` | `SERVER_INVALID_PATH` | A path that is empty, has a `..` segment, or isn't absolute where it must be; a path that starts with `//`; a file or folder operation's path not spelt plainly; a refused file or folder name |
+| `400` | `SERVER_INVALID_PATH` | A path that is empty, has a `..` segment, or isn't absolute where it must be; a route path that still starts with `/` after the one accepted; a file or folder operation's path not spelt plainly; a refused file or folder name |
 | `400` | `SERVER_INVALID_REQUEST` | A request field is missing or invalid (a line range, a mutation's fields, an OAuth origin, a diagram source PlantUML refuses) |
 | `400` | `SERVER_NOT_A_FILE` / `SERVER_NOT_A_DIRECTORY` | A file route (a download link included) addressed a directory, or the reverse |
 | `400` | `SERVER_EXPORT_UNSUPPORTED` | No export in that format for that path |

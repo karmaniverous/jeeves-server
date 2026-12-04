@@ -150,6 +150,35 @@ describe('an empty segment after the root, through /mcp', () => {
     ).toBe(true);
   });
 
+  it("keeps root//path behind the fence and the caller's scopes (403)", async () => {
+    // The scoped key's own scopes leave out private/.
+    expect(
+      routeErrorOf(
+        await call('fileContent', { path: doubled('private/x.md') }),
+      ),
+    ).toMatchObject(OUT_OF_SCOPE);
+    // An unscoped insider's key: only the fence (mcp.scopes) denies it.
+    for (const url of [
+      `/api/file/${doubled('private/x.md')}`,
+      `/api/path/${doubled('private')}`,
+      `/api/file//${root}//private//x.md`,
+    ]) {
+      const res = await mcp.wire.app.inject({
+        url,
+        headers: bearer(MCP_KEYS.admin),
+      });
+      expect({
+        url,
+        status: res.statusCode,
+        body: res.json<object>(),
+      }).toMatchObject({
+        url,
+        status: 403,
+        body: { code: 'SERVER_OUT_OF_SCOPE' },
+      });
+    }
+  });
+
   it('still reads "" and "/" as the root, outside a scoped key (403)', async () => {
     for (const spelled of ['', '/'])
       expect(

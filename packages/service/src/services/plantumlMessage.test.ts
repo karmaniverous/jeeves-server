@@ -54,6 +54,20 @@ describe('plantUmlMessageOf', () => {
     // An ERROR report cut short before its message, with or without the
     // closing line.
     expect(plantUmlMessageOf('ERROR\n1\n')).toBeNull();
+    // No line number after ERROR: not PlantUML's report.
+    expect(plantUmlMessageOf('ERROR\ncannot include x\n')).toBeNull();
+    // A Java failure during the report is a crash, whose text stays out of
+    // the reply (found in T30b's review).
+    for (const failure of [
+      'Exception in thread "main" java.lang.OutOfMemoryError: Java heap space',
+      'java.lang.IllegalStateException: /home/x',
+      'at net.sourceforge.plantuml.Run.main(Run.java:1)',
+      'Caused by: java.io.IOException',
+      '# A fatal error has been detected by the Java Runtime Environment:',
+    ])
+      expect(
+        plantUmlMessageOf(`ERROR\n2\ncannot include x\n${failure}\n`),
+      ).toBeNull();
     expect(
       plantUmlMessageOf('ERROR\n1\nError line 2 in standard input'),
     ).toBeNull();
