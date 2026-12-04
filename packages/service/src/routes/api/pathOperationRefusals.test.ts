@@ -61,6 +61,12 @@ describe('paths not spelt plainly', () => {
     }).toThrow('Invalid path');
   });
 
+  it('refuses more than one leading slash (#351 finding 22)', () => {
+    expect(() => {
+      requirePlainPath('//j/a', 'linux');
+    }).toThrow('Invalid path');
+  });
+
   it.each(['/j/a/b/', 'j/a.b/c', 'j/a\\b'])('passes %j on Linux', (spelled) => {
     expect(() => {
       requirePlainPath(spelled, 'linux');

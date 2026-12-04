@@ -98,4 +98,26 @@ describe('a leading / on a path, through /mcp', () => {
       code: 'SERVER_INVALID_PATH',
     });
   });
+
+  it('body paths take one leading / and refuse a second (400)', async () => {
+    const copy = (destination: string, name: string) =>
+      call('pathCopy', { path: at('public/shared.md'), destination, name });
+    expect(
+      routeErrorOf(await copy(`/${at('public')}`, 'one.md')),
+    ).toBeUndefined();
+    expect(
+      routeErrorOf(await copy(`//${at('public')}`, 'two.md')),
+    ).toMatchObject({
+      statusCode: 400,
+      code: 'SERVER_INVALID_PATH',
+    });
+    const render = await call('renderDiagram', {
+      type: 'plantuml',
+      path: `//${at('public/flow.puml')}`,
+    });
+    expect(routeErrorOf(render)).toMatchObject({
+      statusCode: 400,
+      code: 'SERVER_INVALID_PATH',
+    });
+  });
 });

@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import {
   capArg,
   ExportFailed,
+  InvalidPath,
   InvalidRequest,
   NotAFile,
   NotConfigured,
@@ -56,6 +57,8 @@ function scopedSource(
   maxBytes: number,
 ): string {
   requireNoTraversal(browsePath);
+  // One leading `/` at most, as on every path input (#351 finding 22).
+  if (browsePath.startsWith('//')) throw new InvalidPath('Invalid path');
   requireInScope(request, browsePath);
   const fsPath = fsPathOf(browsePath, getRoots(getConfig().roots));
   if (!fs.existsSync(fsPath)) throw new NotFound(NOT_FOUND_MESSAGE);

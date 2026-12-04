@@ -89,7 +89,8 @@ export const browseUrl = (spelled: string): string =>
   '/' + spelled.replace(/^\/+/, '').replace(/\/+$/, '');
 
 /**
- * Refuse a browse path that isn't spelt plainly: an empty or `.` segment,
+ * Refuse a browse path that isn't spelt plainly: more than one leading
+ * `/`, an empty or `.` segment,
  * or (Windows) a backslash, any of which would name another folder than the
  * spelling shows (`..` is refused already).
  *
@@ -101,7 +102,9 @@ export function requirePlainPath(
   spelled: string,
   platform: NodeJS.Platform = process.platform,
 ): void {
-  const inner = spelled.replace(/^\/+/, '').replace(/\/+$/, '');
+  // One leading `/` is the browse path without it (#351 finding 22); a
+  // second one leaves an empty segment, refused below.
+  const inner = spelled.replace(/^\//, '').replace(/\/+$/, '');
   const odd =
     (platform === 'win32' && inner.includes('\\')) ||
     inner.split('/').some((segment) => segment === '' || segment === '.');
