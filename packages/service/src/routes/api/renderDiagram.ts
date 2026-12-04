@@ -29,7 +29,7 @@ import { NARROWEST_RENDER_POLICY } from '../../services/renderPolicy.js';
 import { sandboxHeaders } from '../../util/activeContent.js';
 import { DIAGRAM_CONTENT_TYPES } from '../../util/fileDetection.js';
 import { getRoots } from '../../util/platform.js';
-import { requireNoTraversal } from './contentRoute.js';
+import { collapseEmptySegments, requireNoTraversal } from './contentRoute.js';
 import { fsPathOf, NOT_FOUND_MESSAGE } from './routePath.js';
 import { requireInScope } from './scopeGuard.js';
 
@@ -45,7 +45,7 @@ const timedOut = (ms: number) =>
  * The source of a diagram file the caller may read.
  *
  * @param request - The request (its scopes).
- * @param browsePath - The file's browse path.
+ * @param spelled - The file's browse path, as given.
  * @param maxBytes - The source size limit, checked before the file is read.
  * @returns Its text.
  * @throws `SERVER_INVALID_PATH`, `SERVER_OUT_OF_SCOPE`, `SERVER_NOT_FOUND`,
@@ -53,12 +53,14 @@ const timedOut = (ms: number) =>
  */
 function scopedSource(
   request: Parameters<HandlersFor<'renderDiagram'>['renderDiagram']>[1],
-  browsePath: string,
+  spelled: string,
   maxBytes: number,
 ): string {
-  requireNoTraversal(browsePath);
+  requireNoTraversal(spelled);
   // One leading `/` at most, as on every path input (#351 finding 22).
-  if (browsePath.startsWith('//')) throw new InvalidPath('Invalid path');
+  if (spelled.startsWith('//')) throw new InvalidPath('Invalid path');
+  // An empty segment is read as none, as on the route paths (finding 34).
+  const browsePath = collapseEmptySegments(spelled);
   requireInScope(request, browsePath);
   const fsPath = fsPathOf(browsePath, getRoots(getConfig().roots));
   if (!fs.existsSync(fsPath)) throw new NotFound(NOT_FOUND_MESSAGE);

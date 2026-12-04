@@ -26,7 +26,7 @@ vi.mock('../../services/listingDetails.js', async () => {
 
 const h = await import('./pathOperations.testHelpers.js');
 const { withFileLock } = await import('../../util/lockManager.js');
-const { requirePlainPath } = await import('./pathOperationContext.js');
+const { requirePlainPath } = await import('./contentRoute.js');
 const { pathMoveRenameHandlers } = await import('./pathMoveRename.js');
 const { fileCreateHandlers } = await import('./fileCreate.js');
 
