@@ -6,6 +6,7 @@
  * @packageDocumentation
  */
 
+import { computeFileLinkKey } from '../auth/fileLinkKeys.js';
 import {
   computeDeepShareKey,
   computeOutsiderKeyWithExpiry,
@@ -37,6 +38,22 @@ export function createPathShare(
   return {
     key,
     url: `/browse${encodeUrlPath(targetPath)}?${pathKeyQuery(key, exp)}`,
+  };
+}
+
+/**
+ * Download link for exactly one file (Decision 43): an expiring key that
+ * opens that path as spelt, never a path beneath it or a case variant.
+ */
+export function createFileLink(
+  seed: string,
+  filePath: string,
+  exp: string,
+): ShareLink {
+  const key = computeFileLinkKey(seed, filePath, exp);
+  return {
+    key,
+    url: `/browse${encodeUrlPath(filePath)}?${pathKeyQuery(key, exp)}`,
   };
 }
 

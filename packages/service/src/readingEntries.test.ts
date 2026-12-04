@@ -8,11 +8,11 @@ import path from 'node:path';
 import { platformContent } from '@karmaniverous/jeeves/content';
 import {
   computeInsiderKey,
-  computeOutsiderKeyWithExpiry,
   computePathKey,
 } from '@karmaniverous/jeeves-server-core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { computeFileLinkKey } from './auth/fileLinkKeys.js';
 import { createSessionCookie } from './auth/session.js';
 import { serverGuide } from './services/mcpContent.js';
 import {
@@ -140,11 +140,7 @@ describe('downloadLink', () => {
     const { url, exp } = res.json<{ url: string; exp: string }>();
     expect(Number(exp)).toBeGreaterThanOrEqual(before + 60 * 60_000);
     expect(Number(exp)).toBeLessThanOrEqual(Date.now() + 60 * 60_000);
-    const key = computeOutsiderKeyWithExpiry(
-      WIRE_SEEDS.admin,
-      `${root}/report.pdf`,
-      exp,
-    );
+    const key = computeFileLinkKey(WIRE_SEEDS.admin, `${root}/report.pdf`, exp);
     expect(url).toBe(
       `https://wire.test/api/raw${root}/report.pdf?k=${key}&exp=${exp}&download=1`,
     );
@@ -166,11 +162,7 @@ describe('downloadLink', () => {
     const { res } = await get(`/api/download-link${root}/report.pdf?k=${k}`);
     const { url, exp } = res.json<{ url: string; exp: string }>();
     expect(url).toContain(
-      computeOutsiderKeyWithExpiry(
-        WIRE_SEEDS.primary,
-        `${root}/report.pdf`,
-        exp,
-      ),
+      computeFileLinkKey(WIRE_SEEDS.primary, `${root}/report.pdf`, exp),
     );
   });
 

@@ -32,8 +32,12 @@ vi.mock('../config/index.js', () => ({
 const fetchMock = vi.fn();
 vi.stubGlobal('fetch', fetchMock);
 
-const { renderPlantUml, renderPlantUmlFromSource, renderPlantUmlLocally } =
-  await import('./plantuml.js');
+const {
+  PlantUmlRefused,
+  renderPlantUml,
+  renderPlantUmlFromSource,
+  renderPlantUmlLocally,
+} = await import('./plantuml.js');
 const { JarRunError } = await import('./plantumlJar.js');
 
 const SOURCE = '@startuml\n!include styles.iuml\nA -> B\n@enduml';
@@ -76,6 +80,10 @@ describe('render policy', () => {
       JDK_JAVA_OPTIONS: '-Dx=2',
       PLANTUML_ALLOWLIST_PATH: '/',
       'plantuml.include.path': '/',
+      // Every other PlantUML setting goes too (#351 owner decision 3).
+      PLANTUML_ALLOW_JAVASCRIPT_IN_LINK: 'true',
+      plantuml_some_future_setting: 'x',
+      'plantuml.limit.size': '1',
     };
     const saved = { ...process.env };
     Object.assign(process.env, widening, {
@@ -95,7 +103,7 @@ describe('render policy', () => {
       for (const name of Object.keys(widening))
         expect(envOf(0)).not.toHaveProperty([name]);
       expect(envOf(0)).toHaveProperty('KEEP_ME', 'yes');
-      // Output settings stay; security settings go.
+      // PLANTUML_LIMIT_SIZE alone stays (it only bounds the output).
       expect(envOf(0)).toHaveProperty('PLANTUML_LIMIT_SIZE', '8192');
       expect(envOf(0)).not.toHaveProperty('PLANTUML_SECURITY_PROFILE');
       expect(envOf(1)).toMatchObject({ ...widening, KEEP_ME: 'yes' });
@@ -150,15 +158,35 @@ describe('renderPlantUmlLocally (renderDiagram)', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('keeps an error image, and answers null when the jar writes nothing', async () => {
+  it("refuses PlantUML's error image with its message (#351 finding 25), and answers null when the jar writes nothing", async () => {
     jar.mockImplementation(() => {
       throw Object.assign(new Error('exit 200'), {
         stdout: Buffer.from('<svg>error</svg>'),
+        stderr: Buffer.from(
+          'Picked up JAVA_TOOL_OPTIONS: -Dx=1\nERROR\n1\ncannot include /etc/x\nError line 2 in standard input\n',
+        ),
       });
     });
-    expect((await run('svg'))?.toString()).toBe('<svg>error</svg>');
+    const err: unknown = await run('svg').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(PlantUmlRefused);
+    expect((err as Error).message).toBe('cannot include /etc/x (line 2)');
+    // A page view keeps showing the error image, as before.
+    expect(await renderPlantUmlFromSource(SOURCE, docDir, 'restricted')).toBe(
+      '<svg>error</svg>',
+    );
     jar.mockReturnValue(Buffer.alloc(0));
     expect(await run()).toBeNull();
+  });
+
+  it('throws a JarRunError for a failed run with output but no refusal (a killed JVM)', async () => {
+    jar.mockImplementation(() => {
+      throw Object.assign(new Error('killed'), {
+        stdout: Buffer.from('<svg>part'),
+        stderr: Buffer.from('Exception in thread main'),
+      });
+    });
+    const err: unknown = await run('svg').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(JarRunError);
   });
 
   it.each([

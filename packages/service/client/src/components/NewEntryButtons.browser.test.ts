@@ -1,5 +1,5 @@
 /**
- * New file and New folder in real Chromium (Decision 39; next-file-operations.md, Web UI): each creates in the folder shown, shows the server's message when the name is taken and offers a free name, which editing the name drops. The server is a set of mocks.
+ * New file and New folder in real Chromium (Decision 39; next-file-operations.md, Web UI): each creates in the folder shown, refuses a name the server would refuse before sending it, shows the server's message when the name is taken and offers a free name, which editing the name drops. The server is a set of mocks.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -46,6 +46,25 @@ describe('New file and New folder', () => {
     });
     expect(server.directoryCreate).toHaveBeenCalledWith({ '*': 'r/new' });
   });
+
+  it.each([
+    ['sub/x.md', 'contains a path separator'],
+    ['CONIN$', 'is a reserved device name'],
+    ['notes.', 'ends with a dot or a space'],
+  ])(
+    'refuses %j by the server’s rule before sending it (#351 finding 13)',
+    async (name, problem) => {
+      await mountControls('toolbar', 'r');
+      await click('New file');
+      await userEvent.type(nameInput() as HTMLInputElement, name);
+      await click('Create');
+      await vi.waitFor(() => {
+        expect(alertText()).toBe(`Name ${JSON.stringify(name)} ${problem}`);
+      });
+      expect(server.fileCreate).not.toHaveBeenCalled();
+      expect(reported.created).toEqual([]);
+    },
+  );
 
   it('shows the server’s message when the name is taken', async () => {
     server.fileCreate.mockRejectedValue(

@@ -125,4 +125,20 @@ describe('inRenderSlot', () => {
     a.end();
     await expect(result).resolves.toBe('done');
   });
+
+  it('stops its wait timer once the render has started (#351 finding 8)', async () => {
+    vi.useFakeTimers();
+    try {
+      const a = held();
+      const result = inRenderSlot(a.render);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(a.started).toHaveBeenCalled();
+      // The wait is over: nothing may still abort it at timeoutMs.
+      expect(vi.getTimerCount()).toBe(0);
+      a.end();
+      await expect(result).resolves.toBe('done');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

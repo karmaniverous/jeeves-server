@@ -16,7 +16,7 @@
 | `server_search` | Semantic search over the indexed files you may read |
 | `server_search_facets` | The facets search can filter on |
 | `server_file_write` | Replace the whole text of an existing file, over the version you read (`expectedSha256`) |
-| `server_file_create` | Create a new file, empty, with text (`content`) or with small base64 bytes (`contentBase64`, up to 1 MiB) |
+| `server_file_create` | Create a new file, empty, with text (`content`) or with small base64 bytes (`contentBase64`, up to the server's limit, 1 MiB at most) |
 | `server_directory_create` | Create a new folder |
 | `server_path_copy` | Copy a file or folder into a folder |
 | `server_path_move` | Move a file or folder into a folder (needs `userConfirmed`) |

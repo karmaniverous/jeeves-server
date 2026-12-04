@@ -17,6 +17,7 @@ export {
   browseListingQuerySchema,
   browseOrderSchema,
   browseSortSchema,
+  normalBrowseType,
 } from './browseSchemas.js';
 export {
   breadcrumbSchema,
@@ -36,7 +37,11 @@ export {
   linkInfoResponseSchema,
   okResponseSchema,
 } from './contentSchemas.js';
-export { renderDiagramBodySchema } from './diagramSchemas.js';
+export {
+  RENDER_DIAGRAM_BODY_LIMIT,
+  renderDiagramBodySchema,
+} from './diagramSchemas.js';
+export { entryNameProblem } from './entryName.js';
 export {
   eventLinkBodySchema,
   eventLinkResponseSchema,

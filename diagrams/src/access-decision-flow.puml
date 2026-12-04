@@ -30,7 +30,7 @@ if (Authorization: Bearer?\n(any case; other schemes ignored)) then (Yes)
     :DENIED (401);<<#f59e0b>>
     stop
   endif
-  if (Route accepts MCP keys?\n(MCP tools and raw);\nnot session-only or admin) then (No)
+  if (Route accepts MCP keys?\n(MCP tools, raw and upload);\nnot session-only or admin) then (No)
     :DENIED (403);<<#ef4444>>
     stop
   endif

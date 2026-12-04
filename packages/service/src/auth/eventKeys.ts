@@ -1,16 +1,16 @@
 /**
  * Event (webhook) keys for `/event` (Decision 74). An event link is signed
  * with a seed derived from the caller's own seed for this purpose alone, so
- * no share key (a path key, an expiring key or an ancestor's key, all
- * signed with the seed itself) can ever be one: a share of a root named
- * `event`, or of everything, never triggers a webhook. Machine keys' 3.16
- * event keys (the plain path key for `/event`) are still accepted, as
- * before (Decision 49).
+ * no insider's share key (a path key, an expiring key or an ancestor's key,
+ * all signed with the seed itself) can ever be an event link. A machine
+ * key's 3.16 credentials are still accepted at `/event`, as before
+ * (Decision 49): its plain path key for `/event`, and with it the keys
+ * `verifyKey` accepts for that path (the machine key's insider key, and a
+ * path key of the root `/`), so a share of everything signed with a
+ * machine key's own seed can still trigger a webhook.
  *
  * @packageDocumentation
  */
-
-import crypto from 'node:crypto';
 
 import { getUrlKey } from '@karmaniverous/jeeves-server-core';
 
@@ -22,6 +22,7 @@ import {
   timingSafeEqual,
 } from '../util/crypto.js';
 import { isAdminScopes } from './admin.js';
+import { deriveSeed } from './derivedSeed.js';
 import { verifyKey } from './keys.js';
 import type { AuthQuery } from './resolve.js';
 
@@ -32,20 +33,6 @@ export const EVENT_KEY_PATH = '/event';
 const EVENT_SEED_LABEL = 'jeeves-server:event-link';
 
 /**
- * The seed event links are signed with: `HMAC-SHA256(seed, label)` in full,
- * a secret no share key reveals.
- *
- * @param seed - The caller's own seed.
- * @returns The derived seed.
- */
-function eventSeed(seed: string): string {
-  return crypto
-    .createHmac('sha256', seed)
-    .update(EVENT_SEED_LABEL)
-    .digest('hex');
-}
-
-/**
  * The event key for a seed, expiring when `exp` is given.
  *
  * @param seed - The caller's own seed.
@@ -53,7 +40,7 @@ function eventSeed(seed: string): string {
  * @returns The key for `/event?k=`.
  */
 export function signEventKey(seed: string, exp?: string): string {
-  const derived = eventSeed(seed);
+  const derived = deriveSeed(seed, EVENT_SEED_LABEL);
   return exp
     ? computeOutsiderKeyWithExpiry(derived, EVENT_KEY_PATH, exp)
     : computePathKey(derived, EVENT_KEY_PATH);

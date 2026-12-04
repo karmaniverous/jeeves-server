@@ -28,7 +28,7 @@ import {
   type RootEntry,
   urlPathToFs,
 } from '../../util/platform.js';
-import { getPublicOrigin } from '../../util/publicOrigin.js';
+import { getLinkOrigin } from '../../util/publicOrigin.js';
 
 /** Extensions `fileContent` returns as text whatever their bytes. */
 const TEXT_EXTS: readonly string[] = [
@@ -95,7 +95,7 @@ export function readableLinks(
   request: FastifyRequest,
 ): { href: string; path: string; url?: string }[] {
   if (request.accessMode !== 'insider') return [];
-  const origin = getPublicOrigin(getConfig(), request);
+  const origin = getLinkOrigin(getConfig(), request);
   const links = writtenLinks(markdown, {
     // As the web view renders path links (fileRender.ts).
     linkPathRoots: process.platform === 'win32' ? [] : roots,

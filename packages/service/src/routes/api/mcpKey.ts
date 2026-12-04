@@ -6,9 +6,8 @@
 
 import type { FastifyRequest } from 'fastify';
 
-import { Forbidden } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
-import { SESSION_REQUIRED_ERROR } from '../../api/identityAccess.js';
+import { requireSession } from '../../api/identityAccess.js';
 import { getConfig } from '../../config/index.js';
 import {
   createMcpKey,
@@ -20,21 +19,6 @@ import { getPublicOrigin } from '../../util/publicOrigin.js';
 
 /** Never cached: the reply carries a credential. */
 const NO_STORE = { 'cache-control': 'no-store' };
-
-/**
- * The calling insider's email. `sessionOnly` admits nothing else; checked
- * again, as the key belongs to this identity.
- *
- * @param request - The request.
- * @returns The session's email.
- * @throws `SERVER_FORBIDDEN` for any other identity.
- */
-function sessionEmail(request: FastifyRequest): string {
-  const identity = request.access?.identity;
-  if (identity?.kind !== 'session' || !identity.email)
-    throw new Forbidden(SESSION_REQUIRED_ERROR);
-  return identity.email;
-}
 
 /**
  * The reply: the key state, the public `/mcp` URL, `no-store`.
@@ -69,9 +53,24 @@ export const mcpKeyHandlers: HandlersFor<
   'mcpKey' | 'mcpKeyCreate' | 'mcpKeyRotate'
 > = {
   mcpKey: (_input, request) =>
-    Promise.resolve(reply(request, readMcpKey(sessionEmail(request)))),
+    Promise.resolve(
+      reply(
+        request,
+        readMcpKey(requireSession(request.access?.identity).email),
+      ),
+    ),
   mcpKeyCreate: async (_input, request) =>
-    reply(request, issued(await createMcpKey(sessionEmail(request)))),
+    reply(
+      request,
+      issued(
+        await createMcpKey(requireSession(request.access?.identity).email),
+      ),
+    ),
   mcpKeyRotate: async (_input, request) =>
-    reply(request, issued(await rotateMcpKey(sessionEmail(request)))),
+    reply(
+      request,
+      issued(
+        await rotateMcpKey(requireSession(request.access?.identity).email),
+      ),
+    ),
 };

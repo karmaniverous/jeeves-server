@@ -1,12 +1,12 @@
 /**
- * One file or folder operation in the web UI (Decision 44): `review` asks the server for the `dryRun` preview (every check runs, nothing changes), `confirm` runs exactly the target that was reviewed with `userConfirmed: true` after the user agreed (an answer to an older request is dropped), and a 409 offers the first free name the server reports missing (`linkInfo`). Calls the API.
+ * One file or folder operation in the web UI (Decision 44): `review` asks the server for the `dryRun` preview (every check runs, nothing changes), `confirm` runs exactly the target that was reviewed with `userConfirmed: true` after the user agreed (an answer to an older request is dropped), and a 409 offers the first free name the server reports missing (`linkInfo`), except for a rename to the entry's own name, which changes nothing. Calls the API.
  */
 import type { PathOperationPreview } from '@karmaniverous/jeeves-server-core';
 import { isServerError } from '@karmaniverous/jeeves-server-sdk';
 import { useCallback, useRef, useState } from 'react';
 
 import { firstFreeName } from '@/lib/freeName';
-import { parentOf, type PathOperation } from '@/lib/pathOperations';
+import { nameOf, parentOf, type PathOperation } from '@/lib/pathOperations';
 import { server } from '@/lib/server';
 import { errorMessage } from '@/lib/serverErrors';
 
@@ -82,7 +82,12 @@ export function usePathOperation(operation: PathOperation, source: string) {
 
   const fail = useCallback(
     async (error: unknown, target: OperationTarget) => {
-      const conflict = isServerError(error) && error.status === 409;
+      // A rename to the entry's own name changes nothing: the server says
+      // so, and a copy-style name would be no answer (#351 finding 26).
+      const unchanged =
+        operation === 'rename' && target.name === nameOf(source);
+      const conflict =
+        isServerError(error) && error.status === 409 && !unchanged;
       const folder = operation === 'rename' ? parentOf(source) : target.folder;
       const seq = seqRef.current;
       const suggestion = conflict

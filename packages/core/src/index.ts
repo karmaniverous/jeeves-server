@@ -10,6 +10,7 @@ export {
   type ConsumerKey,
   consumerKeys,
   consumersSchema,
+  isKeySeed,
 } from './configConsumers.js';
 export {
   DEPRECATED_CONFIG_PROPS,

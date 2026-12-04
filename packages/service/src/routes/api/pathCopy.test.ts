@@ -112,16 +112,24 @@ describe('pathCopy', () => {
     expect(h.exists('dest/r')).toBe(false);
   });
 
-  it.each([
-    ['onto itself', '', 'r'],
-    ['below itself', 'r/sub', 'r2'],
-  ])('refuses a folder %s (400)', async (_label, into, name) => {
+  it('refuses a folder below itself (400)', async () => {
     const res = await h.post(app, 'copy', 'r', {
-      destination: url(into),
-      name,
+      destination: url('r/sub'),
+      name: 'r2',
     });
     expect([res.status, res.body.code]).toEqual([400, 'SERVER_INVALID_PATH']);
   });
+
+  it.each([
+    ['a folder', 'r', ''],
+    ['a file', 'r/a.md', 'r'],
+  ])(
+    'answers 409 for %s copied onto itself, where the dialog opens (#351 finding 5)',
+    async (_label, source, into) => {
+      const res = await h.post(app, 'copy', source, { destination: url(into) });
+      expect([res.status, res.body.code]).toEqual([409, 'SERVER_CONFLICT']);
+    },
+  );
 
   it.each([
     ['a .. segment', () => `${url('dest')}/../r`, 'x'],

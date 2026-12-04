@@ -18,7 +18,12 @@ import path from 'node:path';
 import plantumlEncoder from 'plantuml-encoder';
 
 import { getConfig } from '../config/index.js';
-import { JarRunError, logJarError, runJar } from './plantumlJar.js';
+import {
+  JarRunError,
+  logJarError,
+  plantUmlMessageOf,
+  runJar,
+} from './plantumlJar.js';
 import type { RenderPolicy } from './renderPolicy.js';
 
 /** A jar output file's bytes, or null when it is missing or empty. */
@@ -77,22 +82,41 @@ async function renderViaJar(
 }
 
 /**
+ * The jar refused a source (an include it may not read, a syntax error)
+ * and wrote PlantUML's error image instead of the diagram.
+ */
+export class PlantUmlRefused extends Error {
+  /** @param message - PlantUML's message. */
+  constructor(message: string) {
+    super(message);
+    this.name = 'PlantUmlRefused';
+  }
+}
+
+/**
  * Render source text with the jar (`-pipe`: source on stdin, render on
  * stdout) in `cwd`, so relative `!include` resolves there (#287). A render
- * with errors still writes its output, which is kept.
+ * with errors still writes its output (PlantUML's error image), which is
+ * kept unless `refuseErrors` is set.
  *
  * @returns The render, or null when the jar wrote nothing.
- * @throws {@link JarRunError} when it wrote nothing and failed.
+ * @throws {@link JarRunError} when it wrote nothing and failed;
+ *   {@link PlantUmlRefused} when it refused the source and `refuseErrors`
+ *   is set.
  */
 async function pipeViaJar(
   jarPath: string,
   source: string,
   format: string,
-  options: {
+  {
+    refuseErrors = false,
+    ...options
+  }: {
     cwd: string;
     policy: RenderPolicy;
     timeoutMs?: number;
     signal?: AbortSignal;
+    refuseErrors?: boolean;
   },
 ): Promise<Buffer | null> {
   try {
@@ -109,6 +133,13 @@ async function pipeViaJar(
       !err.timedOut &&
       !err.tooLarge
     ) {
+      if (refuseErrors) {
+        // PlantUML's own report of a source it refused; anything else (a
+        // JVM killed part-way) is a failed run.
+        const message = plantUmlMessageOf(err.stderr);
+        if (message === null) throw err;
+        throw new PlantUmlRefused(message);
+      }
       logJarError('warn', 'render completed with warnings', err);
       return err.stdout;
     }
@@ -226,8 +257,10 @@ export async function renderPlantUmlFromSource(
  *   for a render slot.
  * @returns The render, or null when the jar wrote nothing.
  * @throws {@link JarRunError} when it wrote nothing and failed (Java
- *   missing, time limit, no render slot in time, crash); any other error
- *   (e.g. a spawn that throws) as it is.
+ *   missing, time limit, no render slot in time, crash);
+ *   {@link PlantUmlRefused} when the jar refused the source (its error
+ *   image is not a render: T30, #351 finding 25); any other error (e.g. a
+ *   spawn that throws) as it is.
  */
 export function renderPlantUmlLocally(
   jarPath: string,
@@ -235,7 +268,11 @@ export function renderPlantUmlLocally(
   format: string,
   options: { policy: RenderPolicy; timeoutMs: number; signal?: AbortSignal },
 ): Promise<Buffer | null> {
-  return pipeViaJar(jarPath, source, format, { cwd: os.tmpdir(), ...options });
+  return pipeViaJar(jarPath, source, format, {
+    cwd: os.tmpdir(),
+    ...options,
+    refuseErrors: true,
+  });
 }
 
 /**

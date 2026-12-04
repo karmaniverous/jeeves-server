@@ -22,7 +22,11 @@ import {
   KEPT_DATA_VALUES,
   URL_ATTRIBUTES,
 } from './sanitizePolicy.js';
-import { TASK_CHECKBOX_CLASS } from './taskList.js';
+import {
+  TASK_CHECKBOX_CLASS,
+  TASK_MARK,
+  TASK_MARK_ATTRIBUTE,
+} from './taskList.js';
 
 /** The allow-list as DOMPurify configuration. */
 const CONFIG: Config = {
@@ -39,15 +43,20 @@ const CONFIG: Config = {
 };
 
 /**
- * Whether an `input` is a task-list checkbox, the only input kept.
+ * Whether an `input` is a task-list checkbox the renderer wrote, the only
+ * input kept: `<input type="checkbox" class="task-list-item-checkbox">`
+ * carrying the renderer's secret mark (`taskList.ts`), which the allow-list
+ * then removes. A hand-written one has no mark (T30, #351 owner
+ * decision 6c).
  *
  * @param node - The element.
- * @returns `true` for `<input type="checkbox" class="task-list-item-checkbox">`.
+ * @returns Whether it is.
  */
 function isTaskCheckbox(node: Element): boolean {
   return (
     node.getAttribute('type')?.toLowerCase() === 'checkbox' &&
-    node.classList.contains(TASK_CHECKBOX_CLASS)
+    node.classList.contains(TASK_CHECKBOX_CLASS) &&
+    node.getAttribute(TASK_MARK_ATTRIBUTE) === TASK_MARK
   );
 }
 
@@ -70,6 +79,32 @@ function checkUrl(node: Element, data: UponSanitizeAttributeHookEvent): void {
     data.keepAttr = url.startsWith('data:image/');
 }
 
+/**
+ * Whether a `<style>` element may stay: text only, and a sheet
+ * {@link isSafeCss} keeps. A child element (an SVG `<title>` the browser
+ * leaves out of the sheet, or a `<foreignObject>` the allow-list removes,
+ * joining the text around it) would make the checked text differ from the
+ * sheet the browser applies (T30, #351 finding 3).
+ *
+ * @param style - The element.
+ * @returns Whether it is safe.
+ */
+const isSafeSheet = (style: Element): boolean =>
+  style.childElementCount === 0 && isSafeCss(style.textContent);
+
+/**
+ * Check every `<style>` left after sanitizing again, as the browser will
+ * read it, and remove each one that isn't safe. Defence in depth, as the
+ * spec asks: no input is known that the first pass keeps and this one
+ * removes, since a `<style>` with element children is already gone.
+ *
+ * @param root - The sanitized body or SVG root.
+ */
+export function recheckStyles(root: Element): void {
+  for (const style of root.querySelectorAll('style'))
+    if (!isSafeSheet(style)) style.remove();
+}
+
 /** A sanitizer and the window it runs on. */
 interface Sanitizer {
   purify: DOMPurify;
@@ -83,7 +118,7 @@ function createSanitizer(): Sanitizer {
   purify.addHook('uponSanitizeElement', (node, data) => {
     if (data.tagName === 'input' && !isTaskCheckbox(node as Element))
       (node as Element).remove();
-    if (data.tagName === 'style' && !isSafeCss(node.textContent ?? ''))
+    if (data.tagName === 'style' && !isSafeSheet(node as Element))
       (node as Element).remove();
   });
   purify.addHook('uponSanitizeAttribute', (node, data) => {
@@ -117,7 +152,12 @@ function getSanitizer(): Sanitizer {
  *   serialized as HTML.
  */
 export function sanitizeHtml(html: string): string {
-  return getSanitizer().purify.sanitize(html, CONFIG);
+  const body = getSanitizer().purify.sanitize(html, {
+    ...CONFIG,
+    RETURN_DOM: true,
+  });
+  recheckStyles(body);
+  return body.innerHTML;
 }
 
 /**
@@ -138,5 +178,7 @@ export function sanitizeSvg(svg: string): string {
   const root = [...fragment.children].find(
     (child) => child.nodeName.toLowerCase() === 'svg',
   );
-  return root ? serializeXml(root) : '';
+  if (!root) return '';
+  recheckStyles(root);
+  return serializeXml(root);
 }

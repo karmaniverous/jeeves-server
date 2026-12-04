@@ -1,5 +1,5 @@
 /**
- * The MCP fence (Decision 71): what every MCP-key identity is kept away from, whatever the insider's own scopes. Built-in protected paths (the config file the service loaded, the export cache and the diagram cache; read and write alike) as one scope object, plus the `mcp.scopes` value of the instance as another. Each object must pass on its own, so neither an insider's explicit `allow` nor `mcp.scopes` can punch through the protected paths. Computed once per config load.
+ * The MCP fence (Decision 71): what every MCP-key identity is kept away from, whatever the insider's own scopes. Built-in protected paths (the config file the service loaded with its companions, the export cache and the diagram cache; read and write alike) as one scope object, plus the `mcp.scopes` value of the instance as another. Each object must pass on its own, so neither an insider's explicit `allow` nor `mcp.scopes` can punch through the protected paths. Computed once per config load.
  *
  * @packageDocumentation
  */
@@ -24,17 +24,42 @@ const GLOB_SYNTAX = /[\\*?[\]{}()!+@]/g;
 const literalPattern = (urlPath: string): string =>
   urlPath.replace(GLOB_SYNTAX, (c) => `\\${c}`);
 
-/** A protected path: where it is and whether it is a folder. */
+/**
+ * How a protected path is fenced: a file as itself, a folder with
+ * everything below it, or `temps`: the atomic-write temporary files of a
+ * file (`.<name>.<hex>.tmp` in its folder, `util/atomicWrite.ts`).
+ */
+type ProtectedKind = 'file' | 'folder' | 'temps';
+
+/** A protected path: where it is and how it is fenced. */
 interface ProtectedPath {
   /** Absolute file system path. */
   fsPath: string;
-  /** True for a folder: everything below it is protected too. */
-  folder: boolean;
+  /** How it is fenced. */
+  kind: ProtectedKind;
+}
+
+/**
+ * The pattern of one protected path, spelt as a browse path.
+ *
+ * @param urlPath - The browse path, no trailing `/`.
+ * @param kind - How it is fenced.
+ * @returns The pattern.
+ */
+function patternOf(urlPath: string, kind: ProtectedKind): string {
+  if (kind !== 'temps') {
+    const pattern = literalPattern(urlPath);
+    return kind === 'folder' ? `${pattern}/**` : pattern;
+  }
+  const slash = urlPath.lastIndexOf('/');
+  const folder = literalPattern(urlPath.slice(0, slash));
+  return `${folder}/.${literalPattern(urlPath.slice(slash + 1))}.*.tmp`;
 }
 
 /**
  * The built-in protected paths as browse-path patterns: a folder as
- * `/<root>/<path>/**` (which matches the folder itself), a file as itself.
+ * `/<root>/<path>/**` (which matches the folder itself), a file as itself,
+ * a file's atomic-write temporary files as `.<name>.*.tmp` beside it.
  * Spelt under every root whose configured or real folder holds the path,
  * by the mapper requests resolve through (`browsePathsOf`), so a request
  * that resolves to a protected path always matches; a path under no root
@@ -53,36 +78,66 @@ export function protectedPatterns(
   roots: RootEntry[],
   platform: NodeJS.Platform = process.platform,
 ): string[] {
-  return paths.flatMap(({ fsPath, folder }) =>
-    browsePathsOf(fsPath, roots, platform).map((urlPath) => {
-      const pattern = literalPattern(urlPath.replace(/\/+$/, ''));
-      return folder ? `${pattern}/**` : pattern;
-    }),
+  return paths.flatMap(({ fsPath, kind }) =>
+    browsePathsOf(fsPath, roots, platform).map((urlPath) =>
+      patternOf(urlPath.replace(/\/+$/, ''), kind),
+    ),
   );
 }
 
 /**
- * The built-in protected paths of a config: the file it was loaded from
- * and its two cache folders, each as given (resolved) and as its real path
- * when a link leads to it.
+ * A path as given (resolved) and as its real path when a link leads to it.
+ *
+ * @param p - The path.
+ * @returns One or two paths of the same kind.
+ */
+const withRealPath = ({ fsPath, kind }: ProtectedPath): ProtectedPath[] => {
+  const given = path.resolve(fsPath);
+  const real = realPathOfNearest(given);
+  return (real === given ? [given] : [given, real]).map((p) => ({
+    fsPath: p,
+    kind,
+  }));
+};
+
+/**
+ * The server's own files: the config file it was loaded from and its two
+ * cache folders, each as given and as its real path. File and folder
+ * operations refuse them for every caller (`services/pathGuards.ts`).
+ *
+ * @param config - Runtime config.
+ * @returns The paths.
+ */
+export function serverOwnPaths(config: RuntimeConfig): ProtectedPath[] {
+  return [
+    { fsPath: config.configPath, kind: 'file' as const },
+    { fsPath: exportCacheDir(config.exportCachePath), kind: 'folder' as const },
+    {
+      fsPath: diagramCacheDir(config.diagramCachePath),
+      kind: 'folder' as const,
+    },
+  ].flatMap(withRealPath);
+}
+
+/**
+ * The built-in protected paths of a config: the server's own files
+ * ({@link serverOwnPaths}) and the config file's companions: jeeves' lock
+ * folder `<config>.lock` and its `<config>.lock.takeover` guard (an MCP key
+ * holding the lock blocked revocation and key rotation) and the
+ * atomic-write temporary files, which hold every secret if a write dies
+ * (T30, #351 finding 2).
  *
  * @param config - Runtime config.
  * @returns The paths.
  */
 export function builtInProtectedPaths(config: RuntimeConfig): ProtectedPath[] {
-  const paths: ProtectedPath[] = [
-    { fsPath: config.configPath, folder: false },
-    { fsPath: exportCacheDir(config.exportCachePath), folder: true },
-    { fsPath: diagramCacheDir(config.diagramCachePath), folder: true },
+  const lock = `${config.configPath}.lock`;
+  const companions: ProtectedPath[] = [
+    { fsPath: lock, kind: 'folder' },
+    { fsPath: `${lock}.takeover`, kind: 'folder' },
+    { fsPath: config.configPath, kind: 'temps' },
   ];
-  return paths.flatMap(({ fsPath, folder }) => {
-    const given = path.resolve(fsPath);
-    const real = realPathOfNearest(given);
-    return (real === given ? [given] : [given, real]).map((p) => ({
-      fsPath: p,
-      folder,
-    }));
-  });
+  return [...serverOwnPaths(config), ...companions.flatMap(withRealPath)];
 }
 
 /** The fence of each config object: computed once per config load. */

@@ -114,4 +114,28 @@ describe('createConcurrencyLimit', () => {
     expect(() => createConcurrencyLimit(0)).toThrow(RangeError);
     expect(() => createConcurrencyLimit(1.5)).toThrow(RangeError);
   });
+
+  it("ignores a granted waiter's signal: aborting it later drops no other waiter (#351 finding 8)", async () => {
+    const limit = createConcurrencyLimit(1);
+    const started: string[] = [];
+    const a = gate(started, 'a');
+    const b = gate(started, 'b');
+    const c = gate(started, 'c');
+    const abortB = new AbortController();
+    const ran = [
+      limit.run(a.task),
+      limit.run(b.task, abortB.signal),
+      limit.run(c.task),
+    ];
+    await tick();
+    a.settle().resolve();
+    await tick();
+    expect(started).toEqual(['a', 'b']);
+    abortB.abort(new Error('late'));
+    b.settle().resolve();
+    await tick();
+    expect(started).toEqual(['a', 'b', 'c']);
+    c.settle().resolve();
+    await expect(Promise.all(ran)).resolves.toEqual(['a', 'b', 'c']);
+  });
 });

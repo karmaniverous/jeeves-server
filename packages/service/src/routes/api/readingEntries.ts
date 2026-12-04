@@ -1,5 +1,5 @@
 /**
- * The reading entries for MCP clients beside `fileContent`: `fileImage` (an image's bytes with its real type, up to `mcp.maxImageBytes`; Decision 42), `downloadLink` (an expiring single-file share link on the raw route, signed with the caller's seed, logged; Decisions 43, 47, 50) and `guide` (the jeeves-server guide for MCP clients, its recipe evaluated per call; Decision 72). Reads the file system; `downloadLink` appends to the event log.
+ * The reading entries for MCP clients beside `fileContent`: `fileImage` (an image's bytes with its real type, up to `mcp.maxImageBytes`; Decision 42), `downloadLink` (an expiring link to exactly one file on the raw route, signed with a key derived from the caller's seed, logged; Decisions 43, 47, 50) and `guide` (the jeeves-server guide for MCP clients, its recipe evaluated per call; Decision 72). Reads the file system; `downloadLink` appends to the event log.
  *
  * @packageDocumentation
  */
@@ -19,12 +19,12 @@ import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { getConfig } from '../../config/index.js';
 import { serverGuide } from '../../services/mcpContent.js';
 import { logOperationEvent } from '../../services/operationEvents.js';
-import { createPathShare } from '../../services/shareLinks.js';
+import { createFileLink } from '../../services/shareLinks.js';
 import { NOSNIFF } from '../../util/activeContent.js';
 import { readHead } from '../../util/fileHead.js';
 import { IMAGE_SIGNATURE_BYTES, imageTypeOf } from '../../util/imageType.js';
 import { getRoots } from '../../util/platform.js';
-import { getPublicOrigin } from '../../util/publicOrigin.js';
+import { getLinkOrigin } from '../../util/publicOrigin.js';
 import { actorOf } from './pathOperationContext.js';
 import { fsPathOf, NOT_FOUND_MESSAGE, requirePath } from './routePath.js';
 
@@ -79,7 +79,7 @@ export const readingEntryHandlers: HandlersFor<
       'downloadLink links one file, not a folder',
     );
     const config = getConfig();
-    const origin = getPublicOrigin(config, request);
+    const origin = getLinkOrigin(config, request);
     if (!origin)
       throw new NotConfigured(
         'No public origin is known (set publicUrl), so a download link would not work outside the server',
@@ -93,7 +93,7 @@ export const readingEntryHandlers: HandlersFor<
     const exp = String(
       Date.now() + config.files.downloadLinkTtlMinutes * MINUTE_MS,
     );
-    const share = createPathShare(seed, urlPath, exp);
+    const share = createFileLink(seed, urlPath, exp);
     const url = `${origin}${share.url.replace(/^\/browse/, '/api/raw')}&download=1`;
     logOperationEvent({
       kind: 'download_link_issued',

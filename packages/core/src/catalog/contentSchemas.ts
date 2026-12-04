@@ -202,7 +202,10 @@ export const fileWriteBodySchema = z.object({
 export const fileWriteResponseSchema = z.object({
   /** Always true. */
   ok: z.literal(true),
-  /** Filesystem path written. */
+  /**
+   * Browse path of the file written (`/<root>/…`); 3.16 sent its file
+   * system path (T30, #351 finding 30).
+   */
   path: z.string(),
   /** Bytes written (UTF-8). */
   size: z.number(),

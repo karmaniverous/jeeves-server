@@ -2,8 +2,10 @@
  * The access hook (`onRequest`): enforces each catalog entry's access class (`ROUTE_ACCESS`, Decision 8) before the request is parsed, and stores who is calling on the request. It runs only inside the catalog scope (`api/routes.ts`): the entry comes from the route Fastify matched, never from the raw URL, and a route that is no catalog entry fails closed.
  *
  * @remarks
- * Public entries resolve an identity when one is present and never fail on
- * it. The key-exchange and webhook entries verify their machine seed or
+ * One leading `/` of a route path is read as the path without it, and a
+ * path that still starts with `/` is `SERVER_INVALID_PATH`
+ * (`normalizeWildcard`). Public entries resolve an identity when one is
+ * present and never fail on it. The key-exchange and webhook entries verify their machine seed or
  * event key. When a request carries `Authorization: Bearer` (Decision 59),
  * that token alone decides who is calling: the session cookie and the URL
  * credentials are ignored (`credentialQuery` is emptied), a token that is
@@ -51,7 +53,7 @@ import {
 } from '../routes/api/contentRoute.js';
 import { INSIDER_REQUIRED_ERROR } from '../routes/api/scopeGuard.js';
 import { getRoots, type RootEntry } from '../util/platform.js';
-import { matchCatalogRequest } from './catalogMatch.js';
+import { matchCatalogRequest, normalizeWildcard } from './catalogMatch.js';
 import { InsiderRequired, OutOfScope, Unauthorized } from './errors.js';
 import { refuseIdentity } from './identityAccess.js';
 import { type RouteAccess, routeAccess } from './routeAccess.js';
@@ -116,13 +118,15 @@ function scopesAllow(
  * Enforce the access class of the catalog entry a request addresses.
  *
  * @param request - The request.
- * @throws `SERVER_INVALID_PATH` (400), `SERVER_UNAUTHORIZED` (401, also for a
+ * @throws `SERVER_INVALID_PATH` (400, also for a route path that starts
+ *   with `//`), `SERVER_UNAUTHORIZED` (401, also for a
  *   bearer token that is no MCP key),
  *   `SERVER_FORBIDDEN`, `SERVER_OUT_OF_SCOPE` or `SERVER_INSIDER_REQUIRED`
  *   (403), per the access model; a plain error (masked 500) when the
  *   route is no catalog entry.
  */
 export function authorizeRequest(request: FastifyRequest): void {
+  normalizeWildcard(request);
   const match = matchCatalogRequest(request);
   const access = routeAccess(match.name);
   request.access = { entry: match.name, class: access.class };

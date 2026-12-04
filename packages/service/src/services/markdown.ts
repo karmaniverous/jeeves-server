@@ -3,9 +3,8 @@
  */
 
 import * as cheerio from 'cheerio';
-import MarkdownIt, { type MarkdownIt as MarkdownItInstance } from 'markdown-it';
+import MarkdownIt from 'markdown-it';
 import anchor from 'markdown-it-anchor';
-import taskLists from 'markdown-it-task-lists';
 
 import type { RootEntry } from '../util/platform.js';
 import { registerDiagram } from './embeddedDiagrams.js';
@@ -13,7 +12,7 @@ import { parseFrontMatter } from './frontMatter.js';
 import { frontMatterBlock } from './frontMatterBlock.js';
 import { pathLinks } from './pathLinks.js';
 import { NARROWEST_RENDER_POLICY, type RenderPolicy } from './renderPolicy.js';
-import { TASK_CHECKBOX_CLASS } from './taskList.js';
+import { TASK_MARK, TASK_MARK_ATTRIBUTE, useTaskLists } from './taskList.js';
 
 interface Heading {
   level: number;
@@ -97,8 +96,8 @@ export function parseMarkdown(
     }),
   });
 
-  // Plugin: GFM task-list checkboxes
-  md.use(taskLists as (md: MarkdownItInstance) => void);
+  // Plugin: GFM task-list checkboxes, marked as the renderer's own
+  useTaskLists(md);
 
   // Core rule: add source mapping attributes to all block tokens
   md.core.ruler.push('source_map', (state) => {
@@ -233,7 +232,7 @@ export function parseMarkdown(
     let checkboxIndex = 0;
     // Only the checkboxes task lists render: toggle-checkbox counts the
     // same ones (taskCheckboxLines, #286).
-    $(`li input.${TASK_CHECKBOX_CLASS}[type="checkbox"]`).each(function () {
+    $(`li input[${TASK_MARK_ATTRIBUTE}="${TASK_MARK}"]`).each(function () {
       $(this).attr('data-checkbox-index', String(checkboxIndex++));
     });
     html = $('body').html() ?? html;

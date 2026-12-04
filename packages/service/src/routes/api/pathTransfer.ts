@@ -1,17 +1,21 @@
 /**
- * What a copy and a move share (next-file-operations.md): the target in the destination folder, never inside the source; then, under the one tree lock on both paths, the source tree, the destination folder, nothing at the target, every entry in scope at both paths and every link checked. Reads the file system.
+ * What a copy and a move share (next-file-operations.md): the target in the destination folder, never below the source (a target equal to it exists, so 409); then, under the one tree lock on both paths, both paths as they resolve on disk, the source tree, the destination folder, nothing at the target, every entry in scope at both paths and every link checked. Reads the file system.
  *
  * @packageDocumentation
  */
 
 import path from 'node:path';
 
-import { refuseIntoItself } from '../../services/pathGuards.js';
+import {
+  refuseIntoItself,
+  refuseResolvedIntoItself,
+} from '../../services/pathGuards.js';
 import type { Tree, TreeEntry } from '../../services/pathTree.js';
 import type { LinkTarget } from '../../services/treeCopy.js';
 import {
   type OperationContext,
   type OperationPath,
+  refuseResolved,
   requireAbsent,
   requireParentFolder,
   sourceTree,
@@ -51,6 +55,9 @@ export async function checkTransfer(
   source: OperationPath,
   target: OperationPath,
 ): Promise<{ tree: Tree; links: (entry: TreeEntry) => LinkTarget }> {
+  refuseResolved(ctx, source, true);
+  refuseResolved(ctx, target, true);
+  refuseResolvedIntoItself(source.fsPath, target.fsPath);
   const tree = await sourceTree(source);
   await requireParentFolder(target);
   await requireAbsent(target);

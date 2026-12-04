@@ -1,5 +1,5 @@
 /**
- * What every file and folder operation resolves before it changes anything (next-file-operations.md): the caller (insider, actor name, scopes), the source path (scope-checked by the access hook, refused paths checked here), the target path in a destination folder (traversal, name, scopes and refused paths checked by the handler) and the existence checks each operation runs under its lock. Reads the file system.
+ * What every file and folder operation resolves before it changes anything (next-file-operations.md): the caller (insider, actor name, scopes), the source path (scope-checked by the access hook, refused paths checked here), the target path in a destination folder (traversal, name, scopes and refused paths checked by the handler; refused paths as spelt before the lock and as they resolve under it) and the existence checks each operation runs under its lock. Reads the file system.
  *
  * @packageDocumentation
  */
@@ -22,6 +22,7 @@ import {
   type PathGuards,
   pathGuardsOf,
   refusePath,
+  refuseResolvedPath,
 } from '../../services/pathGuards.js';
 import { scanTree, type Tree } from '../../services/pathTree.js';
 import { getRoots, type RootEntry } from '../../util/platform.js';
@@ -88,7 +89,8 @@ export const browseUrl = (spelled: string): string =>
   '/' + spelled.replace(/^\/+/, '').replace(/\/+$/, '');
 
 /**
- * Refuse a browse path that isn't spelt plainly: an empty or `.` segment,
+ * Refuse a browse path that isn't spelt plainly: more than one leading
+ * `/`, an empty or `.` segment,
  * or (Windows) a backslash, any of which would name another folder than the
  * spelling shows (`..` is refused already).
  *
@@ -100,7 +102,9 @@ export function requirePlainPath(
   spelled: string,
   platform: NodeJS.Platform = process.platform,
 ): void {
-  const inner = spelled.replace(/^\/+/, '').replace(/\/+$/, '');
+  // One leading `/` is the browse path without it (#351 finding 22); a
+  // second one leaves an empty segment, refused below.
+  const inner = spelled.replace(/^\//, '').replace(/\/+$/, '');
   const odd =
     (platform === 'win32' && inner.includes('\\')) ||
     inner.split('/').some((segment) => segment === '' || segment === '.');
@@ -154,6 +158,23 @@ export function targetIn(
   // The new entry brings a tree along (copy, move, rename).
   refusePath(fsPath, ctx.guards, true);
   return { fsPath, url };
+}
+
+/**
+ * Refuse a path as it resolves on disk (under the operation's lock, so a
+ * link or junction put in place while it waited is caught).
+ *
+ * @param ctx - The context.
+ * @param target - A path already checked as spelt.
+ * @param tree - True when everything beneath it changes too.
+ * @throws `SERVER_FORBIDDEN` or `SERVER_OUT_OF_SCOPE` (403).
+ */
+export function refuseResolved(
+  ctx: OperationContext,
+  target: OperationPath,
+  tree: boolean,
+): void {
+  refuseResolvedPath(target.fsPath, ctx.guards, tree);
 }
 
 /**

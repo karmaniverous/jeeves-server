@@ -10,7 +10,7 @@
  * @packageDocumentation
  */
 
-import type { FastifyReply } from 'fastify';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import type { RuntimeConfig } from '../config/types.js';
 
@@ -96,4 +96,24 @@ export function isSecureOrigin(
   request: OriginRequest,
 ): boolean {
   return getPublicOrigin(config, request)?.startsWith('https://') ?? false;
+}
+
+/**
+ * The origin of a link handed to the caller (`downloadLink`, `fileContent`'s
+ * `links[].url`). For an MCP-key identity it is `publicUrl` only, never
+ * request headers: a `/mcp` tool call is an inject whose `Host` is
+ * `localhost:80`, and the link must work outside the server (T30, #351
+ * finding 4). For everyone else, {@link getPublicOrigin}.
+ *
+ * @param config - Runtime config.
+ * @param request - The request, its identity resolved.
+ * @returns The origin, or `null` when none is known.
+ */
+export function getLinkOrigin(
+  config: Pick<RuntimeConfig, 'publicUrl' | 'trustProxyHeaders'>,
+  request: FastifyRequest,
+): string | null {
+  if (request.access?.identity?.kind !== 'mcpKey')
+    return getPublicOrigin(config, request);
+  return config.publicUrl ? trimTrailingSlashes(config.publicUrl) : null;
 }

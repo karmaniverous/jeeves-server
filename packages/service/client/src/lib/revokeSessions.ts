@@ -40,13 +40,13 @@ export function revokeConsequences(target: RevokeTarget): string[] {
         'Every session of yours, on every device, ends.',
         'Your MCP key is rotated: connected MCP clients stop working until you give them the new key.',
         'This browser stays signed in.',
-        'Share links and machine keys are untouched. If links may have leaked, use Rotate share key as well.',
+        'Share links, machine keys and the download links your MCP clients were given are untouched: download links keep working until they expire. If links may have leaked, use Rotate share key as well.',
       ]
     : [
         'Every insider is signed out, on every device.',
         "Every insider's MCP key is rotated: everyone's MCP clients disconnect until each insider collects a new key.",
         'This browser stays signed in.',
-        "Share links and machine keys (the plugin's included) are untouched. If links may have leaked, use Rotate share key as well.",
+        "Share links, machine keys (the plugin's included) and the download links MCP clients were given are untouched: download links keep working until they expire. If links may have leaked, use Rotate share key as well.",
       ];
 }
 

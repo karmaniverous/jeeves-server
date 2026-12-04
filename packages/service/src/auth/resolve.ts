@@ -17,6 +17,7 @@ import type {
 } from '../config/types.js';
 import { computeInsiderKey, timingSafeEqual } from '../util/crypto.js';
 import { formatRelativeTime } from '../util/formatters.js';
+import { sameEmail } from '../util/sameEmail.js';
 import { verifyKey } from './keys.js';
 import {
   COOKIE_NAME,
@@ -140,9 +141,7 @@ export function resolveSessionAuth(
   const iat = sessionIssuedAt(session);
   if (issuedBefore(iat, config.sessionsValidFrom)) return FAIL;
 
-  const insider = config.resolvedInsiders.find(
-    (i) => i.email.toLowerCase() === session.email.toLowerCase(),
-  );
+  const insider = findInsider(config.resolvedInsiders, session.email);
   if (!insider?.seed) return FAIL;
   if (issuedBefore(iat, insider.sessionsValidFrom)) return FAIL;
 
@@ -187,12 +186,33 @@ export function extractDeepParams(
 }
 
 /**
+ * True for a character a browser reads in a URL other than as written: a
+ * backslash, read as `/` (so a slash and a backslash before `evil.com` name
+ * the host `evil.com`), and the control characters it strips (a tab or a
+ * line break between two slashes).
+ *
+ * @param c - One character.
+ * @returns Whether it is one.
+ */
+const isOddUrlChar = (c: string): boolean => {
+  const code = c.charCodeAt(0);
+  return c === '\\' || code < 0x20 || code === 0x7f;
+};
+
+/**
  * Validate a returnTo redirect target for open-redirect safety.
- * Only allows relative paths starting with a single /.
+ * Only allows relative paths starting with a single /, with no backslash
+ * and no control character: a browser reads a slash and a backslash as two
+ * slashes, another host, an open redirect after a valid magic-link token
+ * (T30, #351 owner decision 7).
  * Returns the fallback value for anything else.
  */
 export function sanitizeReturnTo(raw: string, fallback = '/browse'): string {
-  return raw.startsWith('/') && !raw.startsWith('//') ? raw : fallback;
+  return raw.startsWith('/') &&
+    !raw.startsWith('//') &&
+    !Array.from(raw).some(isOddUrlChar)
+    ? raw
+    : fallback;
 }
 
 /**
@@ -202,7 +222,7 @@ export function findInsider(
   insiders: ResolvedInsider[],
   email: string,
 ): ResolvedInsider | undefined {
-  return insiders.find((i) => i.email.toLowerCase() === email.toLowerCase());
+  return insiders.find((i) => sameEmail(i.email, email));
 }
 
 /** The SPA gate's answer: the access type and the identity's scopes. */

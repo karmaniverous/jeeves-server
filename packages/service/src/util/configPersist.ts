@@ -12,6 +12,7 @@ import { Conflict } from '../api/errors.js';
 import { getConfig, resetConfig } from '../config/index.js';
 import { jeevesConfigFileSchema } from '../config/schema.js';
 import { writeFileAtomic } from './atomicWrite.js';
+import { sameEmail } from './sameEmail.js';
 
 /**
  * Run `fn` holding the lock of the config file the service loaded, so no
@@ -105,10 +106,7 @@ export function insiderEntryKey(
   insiders: InsiderEntries,
   email: string,
 ): string {
-  const normalizedEmail = email.toLowerCase();
-  const matchingKey = Object.keys(insiders).find(
-    (k) => k.toLowerCase() === normalizedEmail,
-  );
+  const matchingKey = Object.keys(insiders).find((k) => sameEmail(k, email));
   if (!matchingKey)
     throw new Error('Config file has no entry for that insider');
   return matchingKey;

@@ -7,6 +7,7 @@
 import type { z } from 'zod';
 
 import { getScopeRefs } from './configAuthSchema.js';
+import { isKeySeed } from './configConsumers.js';
 import type { JeevesConfigObject } from './schema.js';
 
 /** Key names the server reserves: its rendering key and the plugin's. */
@@ -150,7 +151,7 @@ function refineConsumerKeys(
 ): void {
   for (const [id, slice] of Object.entries(config.consumers ?? {})) {
     if (!('key' in slice)) continue;
-    if (typeof slice.key !== 'string' || slice.key.trim() === '')
+    if (!isKeySeed(slice.key))
       ctx.addIssue({
         code: 'custom',
         message: `consumers.${id}.key must be a string that isn't blank (a key seed)`,

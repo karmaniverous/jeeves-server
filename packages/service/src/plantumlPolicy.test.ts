@@ -1,5 +1,5 @@
 /**
- * The PlantUML render policy through the real app and the real jar (T11 owner decision 2026-12-01; Decision 71): a render an MCP key triggers can't include a local file, by absolute path, by `..` or by a computed `..`, in a diagram file, rendered Markdown or the diagram route; every other caller (sessions, scoped or not, and callers with no credential) includes it as before 3.17; and a render made for one is never served to the other. Needs Java and the bundled jar.
+ * The PlantUML render policy through the real app and the real jar (T11 owner decision 2026-12-01; Decision 71): a render an MCP key triggers can't include a local file, by absolute path, by `..`, by a computed `..` or from its own folder, in a diagram file, rendered Markdown or the diagram route; every other caller (sessions, scoped or not, and callers with no credential) includes it as before 3.17; and a render made for one is never served to the other. Needs Java and the bundled jar.
  */
 
 import fs from 'node:fs';
@@ -51,6 +51,12 @@ describe.skipIf(!realJarReady)('PlantUML render policy (real jar)', () => {
       at('public/rel.puml'),
       '@startuml\n!include ../included.iuml\n@enduml\n',
     );
+    // A same-folder relative include (T30, #351 finding 17).
+    fs.writeFileSync(at('public/sibling.iuml'), `Alice -> Bob : ${SECRET}\n`);
+    fs.writeFileSync(
+      at('public/same.puml'),
+      '@startuml\n!include sibling.iuml\n@enduml\n',
+    );
     fs.writeFileSync(
       at('public/computed.puml'),
       '@startuml\n!$d = ".."\n!include $d/included.iuml\n@enduml\n',
@@ -69,7 +75,7 @@ describe.skipIf(!realJarReady)('PlantUML render policy (real jar)', () => {
   const html = async (name: string, headers: Record<string, string>) =>
     (JSON.parse(await body(file(name), headers)) as { html: string }).html;
 
-  it.each(['abs.puml', 'rel.puml', 'computed.puml'])(
+  it.each(['abs.puml', 'rel.puml', 'same.puml', 'computed.puml'])(
     'renders %s with the include for a session, scoped or not, and never for an MCP key, whichever renders first',
     async (name) => {
       expect(await html(name, ADMIN_MCP)).not.toContain(SECRET);

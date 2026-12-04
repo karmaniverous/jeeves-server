@@ -12,6 +12,8 @@ import {
   type PathGuards,
   refuseIntoItself,
   refusePath,
+  refuseResolvedIntoItself,
+  refuseResolvedPath,
   underARoot,
 } from './pathGuards.js';
 
@@ -100,16 +102,49 @@ describe('refusePath', () => {
       at('out'),
       process.platform === 'win32' ? 'junction' : 'dir',
     );
+    // As spelt it is an ordinary path: the lock's real-path check refuses it.
     expect(
       code(() => {
         refusePath(at('out'), guards, true);
       }),
+    ).toBeNull();
+    expect(
+      code(() => {
+        refuseResolvedPath(at('out'), guards, true);
+      }),
     ).toBe('SERVER_OUT_OF_SCOPE');
     expect(
       code(() => {
-        refusePath(at('out', 'new.md'), guards, false);
+        refuseResolvedPath(at('out', 'new.md'), guards, false);
       }),
     ).toBe('SERVER_OUT_OF_SCOPE');
+  });
+
+  it('refuses, as it resolves, a link to a protected path or a root', () => {
+    const type = process.platform === 'win32' ? 'junction' : 'dir';
+    fs.symlinkSync(at('srv', 'cache'), at('to-cache'), type);
+    fs.symlinkSync(root, at('docs-root'), type);
+    for (const [p, tree] of [
+      [at('to-cache'), false],
+      [at('to-cache', 'x.svg'), false],
+      [at('docs-root'), false],
+    ] as const) {
+      expect(
+        code(() => {
+          refusePath(p, guards, tree);
+        }),
+      ).toBeNull();
+      expect(
+        code(() => {
+          refuseResolvedPath(p, guards, tree);
+        }),
+      ).toBe('SERVER_FORBIDDEN');
+    }
+    expect(
+      code(() => {
+        refuseResolvedPath(at('docs'), guards, true);
+      }),
+    ).toBeNull();
   });
 
   it('refuses a tree holding another root, but not a path beside it', () => {
@@ -166,13 +201,43 @@ describe('underARoot', () => {
 });
 
 describe('refuseIntoItself', () => {
-  it.each([
-    [() => at('r'), () => at('r')],
-    [() => at('r'), () => at('r', 'sub', 'r')],
-  ])('refuses %#', (source, target) => {
+  it('refuses a target strictly beneath the source', () => {
     expect(
       code(() => {
-        refuseIntoItself(source(), target());
+        refuseIntoItself(at('r'), at('r', 'sub', 'r'));
+      }),
+    ).toBe('SERVER_INVALID_PATH');
+  });
+
+  it('leaves a target equal to the source to the no-overwrite check (409)', () => {
+    expect(
+      code(() => {
+        refuseIntoItself(at('r'), at('r'));
+      }),
+    ).toBeNull();
+    expect(
+      code(() => {
+        refuseResolvedIntoItself(at('r'), at('r'));
+      }),
+    ).toBeNull();
+  });
+
+  it('refuses, as it resolves, a target beneath the source through a link', () => {
+    fs.mkdirSync(at('r', 'sub'), { recursive: true });
+    fs.symlinkSync(
+      at('r'),
+      at('lnk'),
+      process.platform === 'win32' ? 'junction' : 'dir',
+    );
+    const target = at('lnk', 'sub', 'r');
+    expect(
+      code(() => {
+        refuseIntoItself(at('r'), target);
+      }),
+    ).toBeNull();
+    expect(
+      code(() => {
+        refuseResolvedIntoItself(at('r'), target);
       }),
     ).toBe('SERVER_INVALID_PATH');
   });

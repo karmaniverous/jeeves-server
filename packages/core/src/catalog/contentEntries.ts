@@ -18,7 +18,10 @@ import {
   linkInfoResponseSchema,
   okResponseSchema,
 } from './contentSchemas.js';
-import { renderDiagramBodySchema } from './diagramSchemas.js';
+import {
+  RENDER_DIAGRAM_BODY_LIMIT,
+  renderDiagramBodySchema,
+} from './diagramSchemas.js';
 import { fileMutateBodySchema } from './fileMutateSchema.js';
 import {
   browsePathParams,
@@ -175,6 +178,7 @@ export const CONTENT_ENTRIES = [
   {
     ...route('renderDiagram', 'POST', '/api/render-diagram'),
     body: renderDiagramBodySchema,
+    bodyLimit: RENDER_DIAGRAM_BODY_LIMIT,
     response: bytes,
     // PNG (an image result over MCP) or SVG, per reply.
     contentType: 'image/*',

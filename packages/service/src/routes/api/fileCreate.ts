@@ -19,6 +19,7 @@ import {
   type OperationContext,
   operationContext,
   type OperationPath,
+  refuseResolved,
   requireParentFolder,
   routeTarget,
 } from './pathOperationContext.js';
@@ -103,6 +104,7 @@ async function writeNewFile(
   bytes: Buffer,
 ): Promise<void> {
   await withFileLock(target.fsPath, async () => {
+    refuseResolved(ctx, target, false);
     await requireParentFolder(target);
     // `wx`: never overwrite, even a file made since the checks.
     await fsp
@@ -137,6 +139,7 @@ export const fileCreateHandlers: HandlersFor<
     const ctx = operationContext(request);
     const target = newEntry(ctx, params['*']);
     await withTreeLock([target.fsPath], async () => {
+      refuseResolved(ctx, target, false);
       await requireParentFolder(target);
       await fsp.mkdir(target.fsPath).catch((e: unknown) => rethrow(e, target));
     });

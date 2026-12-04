@@ -145,7 +145,7 @@ By default the event queue is stored inside the npm install directory, which is 
 | --- | --- | --- | --- |
 | `mcp.maxImageBytes` | number | `5242880` (5 MiB) | Largest image returned to MCP clients; at most 5 MiB |
 | `mcp.maxTextBytes` | number | `1048576` (1 MiB) | Largest file returned as text to MCP clients; at most 5 MiB |
-| `mcp.scopes` | scopes | — | A scope value (name, list or `{ allow, deny }`) fencing every MCP key, beside the built-in protected paths (the server's config file, export cache and diagram cache) |
+| `mcp.scopes` | scopes | — | A scope value (name, list or `{ allow, deny }`) fencing every MCP key, beside the built-in protected paths (the server's config file with its lock folder and temporary files, export cache and diagram cache) |
 | `files.createBase64MaxBytes` | number | `1048576` (1 MiB) | Largest decoded `contentBase64` of a file create; at most 1 MiB |
 | `files.uploadMaxMb` | number | `50` | Largest upload (MiB); at most 100 |
 | `files.copyMaxMb` | number | `maxZipSizeMb` | Largest total size of a copy or cross-drive move (MiB) |
@@ -213,7 +213,7 @@ On Windows, `roots` is ignored. On Linux, if omitted, it defaults to `{ "root": 
 
 ### Config persistence
 
-The config file is loaded at startup and validated against the Zod schema. The server writes back to `config.json` in three cases: when an insider's key seed is auto-generated on first login (Google OAuth or email magic link), when an insider rotates their key, and when an insider revokes sessions (`sessionsValidFrom` and new MCP seeds, see [Sharing → Key rotation and session revocation](sharing.md#key-rotation-and-session-revocation)). Each write is made under the config file's lock, checked as start-up would check it, written atomically, and followed by a reload of the running config. A write that fails is an error, never a warning: key rotation and session revocation answer 500, and a first sign-in whose key can't be saved fails. While one write holds the lock, another (a rotation, a revocation, a first sign-in, `POST /config/apply`) answers 409 `SERVER_CONFLICT` and changes nothing.
+The config file is loaded at startup and validated against the Zod schema. The server writes back to `config.json` when an insider's key seed is auto-generated on first login (Google OAuth or email magic link), when an insider rotates their key, when an insider creates or rotates their MCP key on the MCP page (`mcpSeed`), when an insider revokes sessions (`sessionsValidFrom` and new MCP seeds, see [Sharing → Key rotation and session revocation](sharing.md#key-rotation-and-session-revocation)), and on `POST /config/apply`. Each write is made under the config file's lock, checked as start-up would check it, written atomically, and followed by a reload of the running config. A write that fails is an error, never a warning: key rotation and session revocation answer 500, and a first sign-in whose key can't be saved fails. While one write holds the lock, another (a rotation, a revocation, an MCP key created or rotated, a first sign-in, `POST /config/apply`) answers 409 `SERVER_CONFLICT` and changes nothing.
 
 ---
 

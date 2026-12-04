@@ -12,6 +12,7 @@ import { deleteTree, TreeDeleteError } from '../../services/treeDelete.js';
 import { withTreeLock } from '../../util/lockManager.js';
 import {
   operationContext,
+  refuseResolved,
   routeTarget,
   sourceTree,
 } from './pathOperationContext.js';
@@ -32,6 +33,7 @@ export const pathOperationHandlers: HandlersFor<'pathDelete' | 'pathCopy'> = {
     const ctx = operationContext(request);
     const source = routeTarget(ctx, params['*'], true);
     return withTreeLock([source.fsPath], async () => {
+      refuseResolved(ctx, source, true);
       const tree = await sourceTree(source);
       requireTreeInScope(ctx, tree, source);
       const preview = previewOrConfirm(

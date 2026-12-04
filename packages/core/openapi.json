@@ -2773,7 +2773,7 @@
     "/api/render-diagram": {
       "post": {
         "operationId": "renderDiagram",
-        "description": "Render a Mermaid or PlantUML diagram from a file (path) or from source text, as PNG (default) or SVG. PlantUML renders on the local jar only: URL and standard-library includes work, local file includes do not. Source size and render time are limited, and an output over the image cap is refused.",
+        "description": "Render a Mermaid or PlantUML diagram from a file (path) or from source text, as PNG (default) or SVG. PlantUML renders on the local jar only: URL and standard-library includes work, local file includes do not, and a source PlantUML refuses (such an include, a syntax error) is an error carrying the message PlantUML gives. Source size and render time are limited, and an output over the image cap is refused.",
         "security": [
           {
             "query_k": []

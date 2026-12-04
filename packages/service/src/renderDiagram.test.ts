@@ -93,6 +93,13 @@ describe.skipIf(!realJarReady)('renderDiagram (real jar)', () => {
       format: 'svg',
     });
     expect(local.res.body).not.toContain(SECRET);
+    // Refused, with PlantUML's message: not a picture of the error (#351
+    // finding 25).
+    expect([local.res.statusCode, local.code]).toEqual([
+      400,
+      'SERVER_INVALID_REQUEST',
+    ]);
+    expect(local.message).toContain(`cannot include ${secretFile}`);
     const stdlib = await render({
       type: 'plantuml',
       // Smetana: PlantUML's own layout, so no Graphviz is needed (CI has none).
@@ -104,6 +111,32 @@ describe.skipIf(!realJarReady)('renderDiagram (real jar)', () => {
     expect(stdlib.res.body).toContain('STDMARK');
     // A real diagram, not PlantUML's error image (which lists the source).
     expect(stdlib.res.body).not.toContain('>@startuml<');
+  }, 60_000);
+
+  it('refuses a same-folder relative include in a file it renders (#351 finding 17)', async () => {
+    fs.writeFileSync(
+      path.join(mcp.wire.contentDir, 'public', 'sibling.iuml'),
+      `Alice -> Bob : ${SECRET}\n`,
+    );
+    fs.writeFileSync(
+      path.join(mcp.wire.contentDir, 'public', 'same.puml'),
+      puml('!include sibling.iuml'),
+    );
+    for (const headers of [ADMIN, ADMIN_MCP]) {
+      const same = await render(
+        {
+          type: 'plantuml',
+          path: `${mcp.wire.rootUrl}/public/same.puml`,
+          format: 'svg',
+        },
+        headers,
+      );
+      expect([same.res.statusCode, same.code]).toEqual([
+        400,
+        'SERVER_INVALID_REQUEST',
+      ]);
+      expect(same.res.body).not.toContain(SECRET);
+    }
   }, 60_000);
 
   it('renders a file the caller may read, and refuses one it may not', async () => {

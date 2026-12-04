@@ -7,7 +7,7 @@ Shared workspace package consumed by the jeeves-server packages (the service, th
 | Import | Contents |
 | --- | --- |
 | `@karmaniverous/jeeves-server-core` | Everything below, including the Node-only key functions |
-| `@karmaniverous/jeeves-server-core/catalog` | Browser-safe: `SERVER_CATALOG`, its schemas and types, `shareQuerySchema` and the error codes. Imports only `zod` and `@karmaniverous/jeeves/catalog` (a test walks its import graph), so the SDK and the web client can bundle it |
+| `@karmaniverous/jeeves-server-core/catalog` | Browser-safe: `SERVER_CATALOG`, its schemas and types, `shareQuerySchema`, `entryNameProblem` and the error codes. Imports only `zod` and `@karmaniverous/jeeves/catalog` (a test walks its import graph), so the SDK and the web client can bundle it |
 | `@karmaniverous/jeeves-server-core/openapi.json` | The OpenAPI 3.1 document generated from the catalog |
 
 ## Exports
@@ -22,8 +22,9 @@ Shared workspace package consumed by the jeeves-server packages (the service, th
 | `ServerEntryName`, `ServerEntry<N>`, `ServerInput<N>`, `ServerResponse<N>` | Entry names, an entry, its request input and its success response |
 | `ServerHealth` / `serverHealthSchema` | The `health` block of `GET /status` (`cmd` and `chrome.path` optional: callers that aren't admin don't get them) |
 | `shareQuerySchema` | The share-link parameters (`exp`, `d`, `dirs`, `s`, legacy `key`), in the query of every content and navigation entry |
-| `browseListingQuerySchema`, `BROWSE_LIMIT_MAX`, `BROWSE_SORTS`, `BROWSE_ORDERS` | `browse`'s listing parameters (`sort` one of `BROWSE_SORTS`, `order` one of `BROWSE_ORDERS`, `name`, `type`, `limit` up to `BROWSE_LIMIT_MAX` = 500, `cursor`; Decision 40); with any of them a listing answers one batch with `nextCursor`, `total` and `extensions`. The SDK re-exports the three values |
+| `browseListingQuerySchema`, `BROWSE_LIMIT_MAX`, `BROWSE_SORTS`, `BROWSE_ORDERS` | `browse`'s listing parameters (`sort` one of `BROWSE_SORTS`, `order` one of `BROWSE_ORDERS`, `name`, `type`, `limit` up to `BROWSE_LIMIT_MAX` = 500, `cursor`; Decision 40); with any of them a listing answers one batch with `nextCursor`, `total` and `extensions`. The SDK re-exports the three values. `normalBrowseType(raw)` reads a `type` filter as the server does (`md`, `MD` and `.md` are `.md`; `files`, `folders`; blank is none), for the server and the web client alike |
 | `*Schema` | Every request and response schema, e.g. `fileContentResponseSchema`, `fileMutateBodySchema`, `shareResponseSchema` |
+| `entryNameProblem(name, windows?)` | Why a file or folder operation would refuse a new entry's name (a path separator, `.` or `..`, a Windows device name such as `CON` or `CONIN$`, a control character, a trailing dot or space, and with `windows` a `:`), or `null`. The service refuses such a name with `400 SERVER_INVALID_PATH`; the web client checks a new name by the same rule before sending it |
 
 `auth` is descriptive; the service enforces access itself. Content and navigation entries list the `k` query parameter and the `jeeves_session` cookie; insider and admin entries add `insiderOnly`; public entries are `'none'`; `pathKey` and `insiderKey` take the raw machine seed in `X-API-Key`; `receiveEvent` takes an event key as `k`.
 
@@ -46,6 +47,7 @@ Shared workspace package consumed by the jeeves-server packages (the service, th
 | `computeInsiderKey(seed)` | HMAC-SHA256 insider key derived from a seed (32 hex chars) |
 | `computeOutsiderKeyWithExpiry(seed, path, expiry)` | HMAC-SHA256 outsider key with embedded expiration |
 | `computeDeepShareKey(seed, path, params)` | HMAC-SHA256 key for deep directory shares with depth/dirs/stack/expiry |
+| `computeMcpKey(mcpSeed)` / `MCP_KEY_LABEL` | An insider's MCP key (64 hex chars), sent as `Authorization: Bearer <key>`: HMAC-SHA256 of its own derivation label keyed with the MCP seed, so it can never be an insider key (Decision 38) |
 | `timingSafeEqual(a, b)` | Constant-time string comparison to prevent timing attacks |
 
 `computePathKey`, `computeInsiderKey` and `computeOutsiderKeyWithExpiry` are re-exported from `@karmaniverous/jeeves`, which holds the one implementation; known-vector tests (`src/crypto.test.ts`) pin their output to what this package computed before. `computeDeepShareKey` and `timingSafeEqual` are this package's own.
@@ -69,7 +71,7 @@ Shared workspace package consumed by the jeeves-server packages (the service, th
 | `mcpConfigSchema`, `filesConfigSchema`, `diagramsConfigSchema`, `browseConfigSchema` | The 3.17 blocks: MCP limits and `mcp.scopes` (the MCP fence), file operation limits, `diagrams.render` limits, `browse.sortCacheSeconds`; every key optional with its default, and a limit with a ceiling refuses a higher value (Decision 53) |
 | `CONFIG_LIMIT_CEILINGS`, `CONFIG_LIMIT_DEFAULTS` | Each limit's fixed ceiling and default (also on `./catalog`, so catalog entries set their `bodyLimit` from a ceiling) |
 | `jeevesConfigFileSchema` | `jeevesConfigSchema` for a config file as written (validates `prepareConfigFile`'s result), so `config validate` and config apply accept exactly what startup accepts |
-| `consumersSchema`, `consumerKeys` | Consumer config (jeeves 0.13; Decisions 83, 85): the `consumers` area, one slice per consumer plugin, and the machine keys the slices declare (a slice's string `key`, named by its consumer id). A slice `key` that is blank or not a string, or a consumer id with a `key` that is also a `keys` name or `_internal`/`_plugin`, fails `jeevesConfigSchema` |
+| `consumersSchema`, `consumerKeys`, `isKeySeed` | Consumer config (jeeves 0.13; Decisions 83, 85): the `consumers` area, one slice per consumer plugin, and the machine keys the slices declare (a slice's `key` that `isKeySeed` accepts, a string that isn't blank, named by its consumer id). A slice `key` that is blank or not a string, or a consumer id with a `key` that is also a `keys` name or `_internal`/`_plugin`, fails `jeevesConfigSchema` |
 
 ### API Types
 

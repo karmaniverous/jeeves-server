@@ -117,7 +117,12 @@ describe('PUT /api/file/*', () => {
       content: 'new ✓',
     });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({ ok: true, size: 7 });
+    // The browse path, never the file system path (#351 finding 30).
+    expect(res.json()).toMatchObject({
+      ok: true,
+      path: '/j/content/a.md',
+      size: 7,
+    });
     expect(read('content/a.md')).toBe('new ✓');
   });
 

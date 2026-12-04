@@ -20,9 +20,17 @@ import { matchCatalogRequest } from './catalogMatch.js';
 import type { ServerHandlers } from './handlerTypes.js';
 import { addUploadHook } from './uploadRequest.js';
 
-/** Entries whose body may be missing (the webhook): validated as `{}`. */
+/**
+ * Entries whose body may be missing, validated as `{}`: the webhook, and
+ * the operations that need `userConfirmed` (Decision 44), so a call without
+ * a body changes nothing and answers 428 like one without the flag (T30,
+ * #351 finding 9).
+ */
 const EMPTY_BODY_ENTRIES: ReadonlySet<ServerEntryName> = new Set([
   'receiveEvent',
+  'pathDelete',
+  'pathMove',
+  'pathRename',
 ]);
 
 /**

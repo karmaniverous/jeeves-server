@@ -1,6 +1,7 @@
 /**
- * New file and New folder in a folder listing's toolbar (Decision 39; next-file-operations.md, Web UI): each asks for a name and creates the entry with `fileCreate` (empty) or `directoryCreate`, which never overwrite; a taken name shows the server's 409 message and offers a free one. `onCreated` reports the new entry's browse path. Insiders only (the caller decides). Calls the API.
+ * New file and New folder in a folder listing's toolbar (Decision 39; next-file-operations.md, Web UI): each asks for a name, checks it by the server's rule (core's `entryNameProblem`) and creates the entry with `fileCreate` (empty) or `directoryCreate`, which never overwrite; a taken name shows the server's 409 message and offers a free one. `onCreated` reports the new entry's browse path. Insiders only (the caller decides). Calls the API.
  */
+import { entryNameProblem } from '@karmaniverous/jeeves-server-core/catalog';
 import { isServerError } from '@karmaniverous/jeeves-server-sdk';
 import { FilePlus, FolderPlus } from 'lucide-react';
 import { useState } from 'react';
@@ -47,7 +48,16 @@ export function NewEntryButtons({ folder, onCreated }: NewEntryButtonsProps) {
   };
 
   const create = async (what: NewKind) => {
-    const path = joinPath(folder, name.trim());
+    const trimmed = name.trim();
+    // The server's rule, so `sub/x.md` is refused here, not created in
+    // `sub` (#351 finding 13); the server checks again.
+    const problem = entryNameProblem(trimmed);
+    if (problem) {
+      setError(`Name ${JSON.stringify(trimmed)} ${problem}`);
+      setSuggestion(null);
+      return;
+    }
+    const path = joinPath(folder, trimmed);
     setBusy(true);
     setError(null);
     setSuggestion(null);
@@ -59,7 +69,7 @@ export function NewEntryButtons({ folder, onCreated }: NewEntryButtonsProps) {
     } catch (e) {
       setError(errorMessage(e, 'Creating it failed.'));
       if (isServerError(e) && e.status === 409)
-        setSuggestion(await firstFreeName(folder, name.trim()));
+        setSuggestion(await firstFreeName(folder, trimmed));
     } finally {
       setBusy(false);
     }

@@ -69,4 +69,22 @@ describe('directory entry mapping', () => {
     expect(mapped.itemCount).toBeNull();
     expect(mapped.mtime).toBeNull();
   });
+
+  it('returns null itemCount for a directory replaced by a file before it is counted', async () => {
+    // Listed as a directory; a file by the time it's stat'ed and counted.
+    fs.mkdirSync(path.join(tmpDir, 'swapped'));
+    const dirent = fs
+      .readdirSync(tmpDir, { withFileTypes: true })
+      .find((e) => e.name === 'swapped');
+    expect(dirent?.isDirectory()).toBe(true);
+    fs.rmSync(path.join(tmpDir, 'swapped'), { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, 'swapped'), 'now a file');
+
+    const mapped = await mapDirectoryEntry(dirent!, tmpDir);
+    expect(mapped.type).toBe('directory');
+    // The stat succeeded (a date), the count did not.
+    expect(mapped.mtime).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
+    expect(mapped.itemCount).toBeNull();
+    expect(mapped.size).toBeNull();
+  });
 });

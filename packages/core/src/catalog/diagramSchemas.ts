@@ -6,6 +6,20 @@
 
 import { z } from 'zod';
 
+import { CONFIG_LIMIT_CEILINGS } from './limits.js';
+
+/**
+ * Largest `renderDiagram` body (bytes), a fixed catalog ceiling (Decision
+ * 53): a source at `diagrams.render.maxSourceBytes`' ceiling written as
+ * JSON, each byte taking at most six characters (`\u00XX`, a control
+ * character), plus 64 KiB for the other fields. So any source config allows
+ * reaches the route, which answers one over the configured limit with 413
+ * `SERVER_TOO_LARGE` (T30, #351 owner decision 2; before T30, Fastify's
+ * 1 MiB default refused a source near the ceiling).
+ */
+export const RENDER_DIAGRAM_BODY_LIMIT =
+  6 * CONFIG_LIMIT_CEILINGS.diagramsRenderMaxSourceBytes + 64 * 1024;
+
 /** `renderDiagram` body. */
 export const renderDiagramBodySchema = z
   .object({

@@ -9,6 +9,7 @@ import { scopes } from '../testing/authFixture.js';
 import {
   MCP_KEY_ROUTE_ERROR,
   refuseIdentity,
+  requireSession,
   SCOPED_MACHINE_KEY_ERROR,
   SESSION_REQUIRED_ERROR,
   UNSCOPED_INSIDER_REQUIRED_ERROR,
@@ -88,5 +89,24 @@ describe('refuseIdentity', () => {
     expect(refusal(unscopedOnly, identity('machineKey', true))).toBe(
       SCOPED_MACHINE_KEY_ERROR,
     );
+  });
+});
+
+describe('requireSession', () => {
+  it('returns a browser session with its email', () => {
+    const session = { ...identity('session'), email: 'alice@example.com' };
+    expect(requireSession(session)).toMatchObject({
+      kind: 'session',
+      email: 'alice@example.com',
+    });
+  });
+
+  it.each([
+    ['no identity', undefined],
+    ['a session without an email', identity('session')],
+    ['an MCP key', { ...identity('mcpKey'), email: 'alice@example.com' }],
+    ['a machine key', identity('machineKey')],
+  ])('refuses %s', (_what, who) => {
+    expect(() => requireSession(who)).toThrow(SESSION_REQUIRED_ERROR);
   });
 });

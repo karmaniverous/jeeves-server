@@ -63,7 +63,7 @@ Every method also takes per-call options as its second argument: `{ timeoutMs }`
 | `auth` | Sent as | Use |
 | --- | --- | --- |
 | `{ key }` | the `k` query parameter, on every entry whose `auth` lists it (never on public entries) | An insider or machine key. Derive it yourself, e.g. `computeInsiderKey(seed)` from `@karmaniverous/jeeves-server-core`: the SDK takes no seeds, which would need `node:crypto` |
-| `{ bearer }` | `Authorization: Bearer <key>`, on every entry that accepts an MCP key (the MCP tools' entries, `raw` and `fileUpload`, and the public `status` and `authStatus`); other entries get no credential | An insider's MCP key (from the web UI's MCP page). Any other entry gets no credential and answers 401 unless it is public. The server refuses a bearer token that is no MCP key with 401 |
+| `{ bearer }` | `Authorization: Bearer <key>`, on every entry whose `auth` declares the bearer scheme (the MCP tools' identity entries, `raw` and `fileUpload`); public entries (such as `status` and `authStatus`) and every other entry get no credential | An insider's MCP key (from the web UI's MCP page). Any other entry gets no credential and answers 401 unless it is public. The server refuses a bearer token that is no MCP key with 401 |
 | `{ share: { k, exp?, d?, dirs?, s? } }` | added to every request's query (parameters a request already carries are kept) | A share-link credential, e.g. a web page opened from a share link |
 | `{ session: true }` | the browser's `jeeves_session` cookie, with `credentials: 'same-origin'` | A web app served by the server, after sign-in |
 
@@ -111,7 +111,7 @@ if (route !== undefined) {
 
 ## Types
 
-`ServerInput<N>`, `ServerResponse<N>`, `ServerEntryName` and `ServerHealth` (the `health` block of `status`) are re-exported from core's catalog.
+`ServerInput<N>`, `ServerResponse<N>`, `ServerEntryName` and `ServerHealth` (the `health` block of `status`) are re-exported from core's catalog, with `browse`'s listing values: `BROWSE_LIMIT_MAX` (500, the largest `limit`), `BROWSE_SORTS` (`name`, `size`, `modified`, `type`) and `BROWSE_ORDERS` (`asc`, `desc`).
 
 ## License
 
