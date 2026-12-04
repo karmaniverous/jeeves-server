@@ -14,6 +14,8 @@ import {
 } from '@karmaniverous/jeeves-server-core';
 import type { FastifyRequest } from 'fastify';
 
+import { InvalidPath } from './errors.js';
+
 /** A request matched to a catalog entry. */
 export interface CatalogMatch {
   /** The entry. */
@@ -63,4 +65,25 @@ export function matchCatalogRequest(request: FastifyRequest): CatalogMatch {
   if (!routeUrl?.endsWith('/*')) return { name };
   const params = request.params as { '*'?: string } | undefined;
   return { name, wildcard: params?.['*'] ?? '' };
+}
+
+/**
+ * Read one leading `/` of a wildcard route's `*` as the same browse path
+ * without it, for the access hook and the handler alike (T30, #351
+ * finding 22): the server's own replies write paths so (`/d/…`), and a
+ * model copies them back, so `/api/file//d/x.md` means `/api/file/d/x.md`.
+ * Run once per request, before anything reads the path.
+ *
+ * @param request - The request (routed).
+ * @throws `SERVER_INVALID_PATH` (400) when the path still starts with `/`:
+ *   it can't be parsed, which is never a scope error.
+ */
+export function normalizeWildcard(request: FastifyRequest): void {
+  if (!request.routeOptions.url?.endsWith('/*')) return;
+  const params = request.params as { '*'?: string } | undefined;
+  const wildcard = params?.['*'];
+  if (params === undefined || !wildcard?.startsWith('/')) return;
+  const plain = wildcard.slice(1);
+  if (plain.startsWith('/')) throw new InvalidPath('Invalid path');
+  params['*'] = plain;
 }
