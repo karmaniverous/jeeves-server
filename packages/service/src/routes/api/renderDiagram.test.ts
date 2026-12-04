@@ -38,11 +38,15 @@ vi.mock('../../config/index.js', () => ({ getConfig: () => config }));
 const renderMermaidSourceToBuffer = vi.hoisted(() => vi.fn());
 vi.mock('../../services/mermaid.js', () => ({ renderMermaidSourceToBuffer }));
 const renderPlantUmlLocally = vi.hoisted(() => vi.fn());
-vi.mock('../../services/plantuml.js', () => ({ renderPlantUmlLocally }));
+vi.mock('../../services/plantuml.js', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  renderPlantUmlLocally,
+}));
 vi.mock('../../services/puppeteer.js', () => ({ requireChrome: vi.fn() }));
 
 const { renderDiagramHandlers } = await import('./renderDiagram.js');
 const { JarRunError } = await import('../../services/plantumlJar.js');
+const { PlantUmlRefused } = await import('../../services/plantuml.js');
 
 /** Call the handler; the reply, or the error's code and status. */
 async function call(body: object) {
@@ -146,6 +150,19 @@ describe('renderDiagram: PlantUML jar failures', () => {
     renderPlantUmlLocally.mockResolvedValue(null);
     expect(await call({ type: 'plantuml', source: 'x' })).toMatchObject({
       code: 'SERVER_EXPORT_FAILED',
+    });
+  });
+
+  it("answers 400 with PlantUML's message for a source the jar refuses (#351 finding 25)", async () => {
+    renderPlantUmlLocally.mockRejectedValue(
+      new PlantUmlRefused('cannot include /etc/x (line 2)'),
+    );
+    expect(
+      await call({ type: 'plantuml', source: '@startuml\n@enduml' }),
+    ).toEqual({
+      code: 'SERVER_INVALID_REQUEST',
+      statusCode: 400,
+      message: 'PlantUML refused the diagram: cannot include /etc/x (line 2)',
     });
   });
 
