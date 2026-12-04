@@ -1,5 +1,5 @@
 /**
- * Move and rename routes (Decisions 39, 44, 55): `pathMove` (POST /api/move/*: into a destination folder, one `rename` on one filesystem, else copy through a temporary sibling, then delete the source, 500 `SERVER_INCOMPLETE` when the source can't all be removed) and `pathRename` (POST /api/rename/*: a new name in the same folder; a change of letter case only goes through a temporary name, `services/caseRename.ts`). Both need `userConfirmed`, never overwrite, take their locks in one tree-lock call, drop listing caches and log their event. Writes the file system.
+ * Move and rename routes (Decisions 39, 44, 55): `pathMove` (POST /api/move/*: into a destination folder, one `rename` on one filesystem, else copy through a temporary sibling, then delete the source, 500 `SERVER_INCOMPLETE` when the source can't all be removed) and `pathRename` (POST /api/rename/*: a new name in the same folder, with move's link checks; a change of letter case only goes through a temporary name, `services/caseRename.ts`; its own name is 409, nothing would change). Both need `userConfirmed`, never overwrite, take their locks in one tree-lock call, drop listing caches and log their event. Writes the file system.
  *
  * @packageDocumentation
  */
@@ -7,7 +7,7 @@
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 
-import { Incomplete } from '../../api/errors.js';
+import { capArg, Conflict, Incomplete } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { isCaseOnlyRename, renameViaTemp } from '../../services/caseRename.js';
 import { logOperationEvent } from '../../services/operationEvents.js';
@@ -19,6 +19,7 @@ import {
   type OperationContext,
   operationContext,
   type OperationPath,
+  refuseResolved,
   requireAbsent,
   routeTarget,
   sourceTree,
@@ -32,7 +33,11 @@ import {
 } from './pathOperationOutcome.js';
 import { previewOf, previewOrConfirm } from './pathOperationPreview.js';
 import { checkTransfer, transferTarget } from './pathTransfer.js';
-import { requireLinksFrom, requireTreeInScope } from './pathTreeChecks.js';
+import {
+  linkTargets,
+  requireLinksFrom,
+  requireTreeInScope,
+} from './pathTreeChecks.js';
 
 /** What a move needs once it is confirmed. */
 interface MovePlan {
@@ -161,11 +166,21 @@ export const pathMoveRenameHandlers: HandlersFor<'pathMove' | 'pathRename'> = {
     const folderUrl = source.url.slice(0, source.url.lastIndexOf('/'));
     const target = targetIn(ctx, folderUrl, body.name);
     return withTreeLock([source.fsPath, target.fsPath], async () => {
+      refuseResolved(ctx, source, true);
+      refuseResolved(ctx, target, true);
       const tree = await sourceTree(source);
+      if (target.fsPath === source.fsPath)
+        throw new Conflict(
+          capArg(`${source.url} already has that name: nothing would change`),
+        );
       const onlyCase = await caseOnly(source, target, tree);
       if (!onlyCase) await requireAbsent(target);
-      // Relative links keep where they lead: the folder and depth stay.
       requireTreeInScope(ctx, tree, source, target);
+      // A move's link checks (T30, #351 finding 11): every link in the tree
+      // leads inside the roots and the scopes now, and still does from its
+      // new place.
+      await linkTargets(ctx, tree, source, target);
+      await requireLinksFrom(ctx, tree, source, target);
       const preview = previewOrConfirm(
         body,
         'rename',

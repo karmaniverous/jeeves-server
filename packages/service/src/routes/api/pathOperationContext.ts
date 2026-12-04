@@ -1,5 +1,5 @@
 /**
- * What every file and folder operation resolves before it changes anything (next-file-operations.md): the caller (insider, actor name, scopes), the source path (scope-checked by the access hook, refused paths checked here), the target path in a destination folder (traversal, name, scopes and refused paths checked by the handler) and the existence checks each operation runs under its lock. Reads the file system.
+ * What every file and folder operation resolves before it changes anything (next-file-operations.md): the caller (insider, actor name, scopes), the source path (scope-checked by the access hook, refused paths checked here), the target path in a destination folder (traversal, name, scopes and refused paths checked by the handler; refused paths as spelt before the lock and as they resolve under it) and the existence checks each operation runs under its lock. Reads the file system.
  *
  * @packageDocumentation
  */
@@ -22,6 +22,7 @@ import {
   type PathGuards,
   pathGuardsOf,
   refusePath,
+  refuseResolvedPath,
 } from '../../services/pathGuards.js';
 import { scanTree, type Tree } from '../../services/pathTree.js';
 import { getRoots, type RootEntry } from '../../util/platform.js';
@@ -154,6 +155,23 @@ export function targetIn(
   // The new entry brings a tree along (copy, move, rename).
   refusePath(fsPath, ctx.guards, true);
   return { fsPath, url };
+}
+
+/**
+ * Refuse a path as it resolves on disk (under the operation's lock, so a
+ * link or junction put in place while it waited is caught).
+ *
+ * @param ctx - The context.
+ * @param target - A path already checked as spelt.
+ * @param tree - True when everything beneath it changes too.
+ * @throws `SERVER_FORBIDDEN` or `SERVER_OUT_OF_SCOPE` (403).
+ */
+export function refuseResolved(
+  ctx: OperationContext,
+  target: OperationPath,
+  tree: boolean,
+): void {
+  refuseResolvedPath(target.fsPath, ctx.guards, tree);
 }
 
 /**
