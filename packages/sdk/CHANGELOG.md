@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.0] - 2026-12-04
+
+### 🚀 Features
+
+- *(sdk)* An MCP-key credential, and the listing values (T19, T12b)
+
+### 🐛 Bug Fixes
+
+- *(service)* Restrict PlantUML for MCP keys only (owner decision)
+- Review 1 (slice keys always redacted, reserved consumer ids, CLI texts named)
+- Only PlantUML's own refusal is a 400; review notes (#351)
+
+### 💼 Other
+
+- Updated core
+- Centralized .env.local
+
+### 🚜 Refactor
+
+- MCP texts as jeeves 0.13 content recipes
+
+### 📚 Documentation
+
+- SDK bearer credential, MCP guide limits and docs/TSDoc drift (#351)
 ## [0.2.0] - 2026-11-16
 
 ### 🚀 Features
@@ -11,6 +35,10 @@ All notable changes to this project will be documented in this file.
 ### 🧪 Testing
 
 - *(openclaw)* Shared export URLs on link-info routes; refactor route lookup; docs(sdk): route option TSDoc
+
+### ⚙️ Miscellaneous Tasks
+
+- Release @karmaniverous/jeeves-server-sdk v0.2.0
 ## [0.1.0] - 2026-11-15
 
 ### 🚀 Features
