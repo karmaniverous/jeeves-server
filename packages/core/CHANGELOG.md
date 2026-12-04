@@ -2,6 +2,107 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.6.0] - 2026-12-04
+
+### 🚀 Features
+
+- *(oauth)* Default token lifetime, forced refresh, provider token fields kept (#275)
+- *(status)* System status page for admins (#325)
+- *(core)* Error codes for confirmation, media, size and partial failure
+- *(config)* 3.17 config keys with defaults and ceilings
+- *(events)* One event log for webhook and server entries
+- *(core)* MCP key derivation and the bearer scheme on MCP-key entries
+- RevokeSessions entry (self / all, confirmHost, sessionOnly)
+- Sanitize every rendered view; svg responses gain sanitized html
+- *(service)* PlantUML render policy and renderDiagram (T11)
+- *(core)* Browse listing parameters and batch fields (Decision 40)
+- *(core)* File and folder operation entries
+- *(core)* FileUpload catalog entry with a raw body
+- *(core)* FileImage, downloadLink and guide entries; fileContent binary, maxBytes and links; rules and skill text in core
+- Write only what you read (T16a, Decision 78)
+- MCP key routes mcpKey, mcpKeyCreate, mcpKeyRotate (T18, Decisions 33, 35)
+- The MCP page (T18, T12a, T9a; Decisions 35, 81)
+- One render pool for every diagram render (T27b, T27c)
+- The plugin's key as consumer config (#339, Decisions 83, 85)
+- *(sdk)* An MCP-key credential, and the listing values (T19, T12b)
+
+### 🐛 Bug Fixes
+
+- *(config)* Strip mermaidCliPath with a warning, like the other deprecated keys (#294)
+- *(diagrams)* Export formats, embedded PlantUML includes, durable diagram registry, html blocks (#283, #287, #294, #324)
+- *(events, build)* Event links signed by an admin's own key; no TS warnings in the build (#298)
+- *(editing, events, watcher)* Block edits keep the file, conflicts are 409, event log appends, watcher key (#286, #294)
+- Review nits for search, roots, the OAuth callback, build excludes
+- *(oauth)* No nested tokens in extra; refresh=false accepted
+- *(plantuml)* PDF-enabled jar; empty renders never served or cached (#328)
+- Review round 1 for T9
+- *(service)* Restrict PlantUML for MCP keys only (owner decision)
+- Review round 1 (R1-R8)
+- Review round on d1487fc (F1-F8, F10)
+- Follow-up review nits (rename never answers SERVER_INCOMPLETE; every errors row read)
+- Review 3 nits (no cancel mid-rotation; publicContent description; test name)
+- Review 1 (slice keys always redacted, reserved consumer ids, CLI texts named)
+- Review 2 nits (throws docs, CLI texts with their 3.16.1 wording, blank key message, queued abort test)
+- No body answers 428; CONIN$/CONOUT$ and trailing dots; names checked in the client (#351)
+- RenderDiagram's refused render, body limit and restricted jar environment (#351)
+- *(service)* FileWrite answers the browse path; departure keys unique across modules (#351)
+- Only PlantUML's own refusal is a 400; review notes (#351)
+
+### 💼 Other
+
+- ﻿[3-17] fix(paths, links, config): Linux root mapping, share query on breadcrumbs, config validated as startup reads it (#293, #299, #294)
+
+#293: on Linux every root keeps its id in URLs, the default `root` at `/`
+too (rootUrlOf, the inverse of urlPathToFs), so breadcrumbs, search
+browsePaths and resolve-path give URLs the routes resolve. Markdown path
+links follow the roots (linkPathRoots): only existing paths under a root,
+mapped the same way. The platform functions take the platform as an
+optional parameter (as pathIndex does), so Linux mapping is tested on
+every OS.
+
+#299: one helper (browseRoute) builds in-app /browse routes; under a share
+link they keep the page's auth query. Directory entries and now the
+header's breadcrumbs use it.
+
+#294 items:
+- OAuth callback page titled with branding.name; every part escaped (the
+  provider's error_description was echoed unescaped).
+- Event schemas compiled once per loaded config (WeakMap), not per webhook.
+- config validate and POST /config/apply validate the file as startup
+  reads it: core prepareConfigFile + jeevesConfigFileSchema (deprecated
+  keys stripped, ${VAR}s substituted); the raw file is still written.
+- publicUrl comment says what uses it.
+- Config template: dangling $schema dropped; publicUrl added so it
+  validates (Google sign-in needs it); a test keeps it valid.
+
+#298 (event links) is not in this commit: its design waits on the owner.
+
+Wire departures: oauth callback error / unknown state / no params (title
+from branding), named in guides/migrating-to-3.17.md.
+- *(service)* PlantUML 1.2026.10, the stock jar (it writes PDF)
+
+### 🚜 Refactor
+
+- Every touched source and test file under 300 lines
+- SOLID/DRY pass over the PR diff
+- *(events)* Kind-typed appendEvent, OperationLogEntry from core; docs order
+- Client texts out of core; new @karmaniverous/jeeves-server-mcp
+- MCP texts as jeeves 0.13 content recipes
+- Shared key-seed, type-filter and config-type rules (#351)
+
+### 📚 Documentation
+
+- A held config lock is 409 for every config write; mcp.scopes in the refine table
+- Folder listings in the guides; tighter listing tests
+- /mcp endpoint and the render cap (T27)
+- The T29 docs pass (T20)
+- SDK bearer credential, MCP guide limits and docs/TSDoc drift (#351)
+
+### 🧪 Testing
+
+- Table-driven config-write refusals; sorted imports
+- Magic-link sign-in, config refinement rules, writer without insiders
+- *(core)* ExpectedSha256 is a hex SHA-256 (mutation check)
 ## [0.5.0] - 2026-11-15
 
 ### 🚀 Features
@@ -36,6 +137,7 @@ All notable changes to this project will be documented in this file.
 ### ⚙️ Miscellaneous Tasks
 
 - Require Node >=24.22.2 in every package, CI and the CLI start-up check
+- Release @karmaniverous/jeeves-server-core v0.5.0
 ## [0.4.0] - 2026-10-14
 
 ### 🚀 Features
