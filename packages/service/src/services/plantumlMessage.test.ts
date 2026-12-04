@@ -55,7 +55,9 @@ describe('plantUmlMessageOf', () => {
     // closing line.
     expect(plantUmlMessageOf('ERROR\n1\n')).toBeNull();
     // No line number after ERROR: not PlantUML's report.
-    expect(plantUmlMessageOf('ERROR\ncannot include x\n')).toBeNull();
+    expect(
+      plantUmlMessageOf('ERROR\ncannot include x\nsecond line\n'),
+    ).toBeNull();
     // A Java failure during the report is a crash, whose text stays out of
     // the reply (found in T30b's review).
     for (const failure of [
