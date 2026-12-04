@@ -93,6 +93,13 @@ describe.skipIf(!realJarReady)('renderDiagram (real jar)', () => {
       format: 'svg',
     });
     expect(local.res.body).not.toContain(SECRET);
+    // Refused, with PlantUML's message: not a picture of the error (#351
+    // finding 25).
+    expect([local.res.statusCode, local.code]).toEqual([
+      400,
+      'SERVER_INVALID_REQUEST',
+    ]);
+    expect(local.message).toContain(`cannot include ${secretFile}`);
     const stdlib = await render({
       type: 'plantuml',
       // Smetana: PlantUML's own layout, so no Graphviz is needed (CI has none).

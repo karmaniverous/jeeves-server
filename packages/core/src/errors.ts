@@ -46,7 +46,8 @@
  * - `SERVER_SIGN_IN_REJECTED` (403): sign-in refused for that account.
  * - `SERVER_INVALID_REQUEST` (400): a request field is missing or invalid in
  *   a way the route checks itself (a line range, an action's fields, an
- *   OAuth origin).
+ *   OAuth origin, a `renderDiagram` source the PlantUML jar refuses, with
+ *   PlantUML's message).
  * - `SERVER_NOT_CONFIGURED` (501): the feature the route serves is not
  *   configured on this server (OAuth; a download link with no known public
  *   origin; a PlantUML `renderDiagram` without a jar or Java; copying or

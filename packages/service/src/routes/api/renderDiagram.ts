@@ -1,5 +1,5 @@
 /**
- * `renderDiagram` (`POST /api/render-diagram`, Decisions 41, 52, 60, 61, 71): a Mermaid or PlantUML diagram from a browse path (scope-checked) or from source text, as PNG or SVG. PlantUML runs on the local jar alone, always restricted (URL and standard-library includes, no local file); Mermaid with `securityLevel: 'strict'`. `diagrams.render.maxSourceBytes` and `diagrams.render.timeoutMs` apply; output over `mcp.maxImageBytes` is 413; PlantUML without the jar or Java is 501. SVG is sandboxed when opened (Decision 51). Renders take a slot of the server's one render pool (rows T27b, T27c), waiting within the time limit. Reads files, spawns Java or Chrome.
+ * `renderDiagram` (`POST /api/render-diagram`, Decisions 41, 52, 60, 61, 71): a Mermaid or PlantUML diagram from a browse path (scope-checked) or from source text, as PNG or SVG. PlantUML runs on the local jar alone, always restricted (URL and standard-library includes, no local file); Mermaid with `securityLevel: 'strict'`. `diagrams.render.maxSourceBytes` and `diagrams.render.timeoutMs` apply; output over `mcp.maxImageBytes` is 413; PlantUML without the jar or Java is 501; a source the jar refuses (an include it may not read, a syntax error) is 400 `SERVER_INVALID_REQUEST` with PlantUML's message, never its error image. SVG is sandboxed when opened (Decision 51). Renders take a slot of the server's one render pool (rows T27b, T27c), waiting within the time limit. Reads files, spawns Java or Chrome.
  *
  * @packageDocumentation
  */
@@ -7,7 +7,9 @@
 import fs from 'node:fs';
 
 import {
+  capArg,
   ExportFailed,
+  InvalidRequest,
   NotAFile,
   NotConfigured,
   NotFound,
@@ -16,7 +18,10 @@ import {
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { getConfig } from '../../config/index.js';
 import { renderMermaidSourceToBuffer } from '../../services/mermaid.js';
-import { renderPlantUmlLocally } from '../../services/plantuml.js';
+import {
+  PlantUmlRefused,
+  renderPlantUmlLocally,
+} from '../../services/plantuml.js';
 import { JarRunError } from '../../services/plantumlJar.js';
 import { requireChrome } from '../../services/puppeteer.js';
 import { NARROWEST_RENDER_POLICY } from '../../services/renderPolicy.js';
@@ -120,6 +125,11 @@ async function renderPlantUml(
       signal,
     });
   } catch (err) {
+    // An error image is no render: a client must see that it failed.
+    if (err instanceof PlantUmlRefused)
+      throw new InvalidRequest(
+        capArg(`PlantUML refused the diagram: ${err.message}`),
+      );
     if (err instanceof JarRunError && err.javaMissing)
       throw new NotConfigured(NO_JAVA_MESSAGE);
     if (err instanceof JarRunError && err.tooLarge)

@@ -20,15 +20,33 @@ export const JAR_TIMEOUT_MS = 60_000;
 const PIPE_MAX_BYTES = 64 * 1024 * 1024;
 
 /**
- * Environment variables a restricted render runs without: `_JAVA_OPTIONS`
- * overrides the command line's `-D` arguments (verified on Java 21); the
- * Java tool options and PlantUML's own file-list and security settings
- * (`plantuml.include.path`, `plantuml.allowlist.*`,
- * `plantuml.security.*`, in either spelling) can't, but have no place in a
- * restricted render. Output settings such as `PLANTUML_LIMIT_SIZE` stay.
+ * The Java options a restricted render runs without: `_JAVA_OPTIONS`
+ * overrides the command line's `-D` arguments (verified on Java 21), and
+ * the tool options can set PlantUML's settings.
  */
-const WIDENING_ENV =
-  /^(?:_JAVA_OPTIONS|JAVA_TOOL_OPTIONS|JDK_JAVA_OPTIONS|plantuml[._](?:include[._]path|allowlist[._].*|security[._].*))$/i;
+const JAVA_OPTIONS = /^(?:_JAVA_OPTIONS|JAVA_TOOL_OPTIONS|JDK_JAVA_OPTIONS)$/i;
+
+/** PlantUML's own settings, in either spelling (`plantuml.…`, `PLANTUML_…`). */
+const PLANTUML_SETTING = /^plantuml[._]/i;
+
+/**
+ * The one PlantUML setting a restricted render keeps: it only bounds the
+ * output and widens no file access (Decision 89; T30, #351 owner
+ * decision 3).
+ */
+const KEPT_SETTING = /^PLANTUML_LIMIT_SIZE$/i;
+
+/**
+ * True when a restricted render runs without an environment variable: the
+ * Java options and every PlantUML setting but {@link KEPT_SETTING}
+ * (include and allow-list paths, security profile, JavaScript in links, …).
+ *
+ * @param name - The variable's name.
+ * @returns Whether it is dropped.
+ */
+const dropped = (name: string): boolean =>
+  JAVA_OPTIONS.test(name) ||
+  (PLANTUML_SETTING.test(name) && !KEPT_SETTING.test(name));
 
 /**
  * The environment of a jar run: the server's, less what could widen a
@@ -44,7 +62,7 @@ export function jarEnv(
 ): NodeJS.ProcessEnv {
   if (policy === 'unrestricted') return env;
   return Object.fromEntries(
-    Object.entries(env).filter(([name]) => !WIDENING_ENV.test(name)),
+    Object.entries(env).filter(([name]) => !dropped(name)),
   );
 }
 
@@ -167,6 +185,30 @@ function spawnJar(
     child.stdin?.on('error', () => undefined);
     child.stdin?.end(input);
   });
+}
+
+/** A jar line Java writes before the run, never PlantUML's own message. */
+const JAVA_NOISE = /^Picked up \S*_OPTIONS:/;
+
+/**
+ * PlantUML's message for a source it refused, from what the jar wrote to
+ * stderr with `-pipe` (`ERROR`, the line, the message, then
+ * `Error line N in standard input`): the message and its line.
+ *
+ * @param stderr - The jar's stderr.
+ * @returns The message (`cannot include x (line 2)`), or the stderr's
+ *   own lines when it has another form; empty when it wrote nothing.
+ */
+export function plantUmlMessageOf(stderr: string): string {
+  const lines = stderr
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line !== '' && !JAVA_NOISE.test(line));
+  const at = lines.indexOf('ERROR');
+  const line = /^Error line (\d+)/.exec(lines.at(-1) ?? '')?.[1];
+  if (at === -1 || line === undefined) return lines.join(' ');
+  const message = lines.slice(at + 2, -1).join(' ');
+  return `${message} (line ${line})`;
 }
 
 /**
