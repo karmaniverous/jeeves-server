@@ -1,5 +1,5 @@
 /**
- * What every file and folder operation resolves before it changes anything (next-file-operations.md): the caller (insider, actor name, scopes), the source path (scope-checked by the access hook, refused paths checked here), the target path in a destination folder (traversal, name, scopes and refused paths checked by the handler; refused paths as spelt before the lock and as they resolve under it) and the existence checks each operation runs under its lock. Reads the file system.
+ * What every file and folder operation resolves before it changes anything (next-file-operations.md): the caller (insider, actor name, scopes), the source path (scope-checked by the access hook, refused paths checked here), the target path in a destination folder (traversal, name, scopes and refused paths checked by the handler; refused paths and scopes as spelt before the lock and as they resolve under it) and the existence checks each operation runs under its lock. Reads the file system.
  *
  * @packageDocumentation
  */
@@ -133,7 +133,11 @@ export function targetIn(
 
 /**
  * Refuse a path as it resolves on disk (under the operation's lock, so a
- * link or junction put in place while it waited is caught).
+ * link or junction put in place while it waited is caught): a refused path,
+ * a path out of every root, or one the caller's scopes deny. The scope
+ * check is the one the request passed before the lock, run again; on
+ * Windows, where every drive is a root, it is what refuses a link swapped
+ * in to a denied folder.
  *
  * @param ctx - The context.
  * @param target - A path already checked as spelt.
@@ -146,6 +150,7 @@ export function refuseResolved(
   tree: boolean,
 ): void {
   refuseResolvedPath(target.fsPath, ctx.guards, tree);
+  requireInScope(ctx.request, target.url);
 }
 
 /**

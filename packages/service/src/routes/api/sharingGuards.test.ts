@@ -25,6 +25,7 @@ import {
 import type { ResolvedKey } from '../../config/types.js';
 import { catalogRoutes } from '../../testing/catalogRoutes.js';
 import { serverError, testApp } from '../../testing/testApp.js';
+import { fsPathToUrl, getRoots } from '../../util/platform.js';
 
 /** The package root the handlers see: content pages but no README. */
 const serverRoot = vi.hoisted(() => ({ dir: '' }));
@@ -114,8 +115,14 @@ describe('readmeLink and contentLink', () => {
     // The content pages beside it still link.
     const privacy = await app.inject('/api/content-link/privacy');
     expect(privacy.statusCode).toBe(200);
-    expect(privacy.json<{ url: string }>().url).toMatch(
-      /^\/browse\/s\/content\/privacy\.md\?k=/u,
+    // Under root `s` on POSIX; on Windows, under the drive that holds it.
+    const page = fsPathToUrl(
+      path.join(serverRoot.dir, 'content', 'privacy.md'),
+      getRoots(config.roots),
+    );
+    const prefix = `/browse${page}?k=`;
+    expect(privacy.json<{ url: string }>().url.slice(0, prefix.length)).toBe(
+      prefix,
     );
   });
 });

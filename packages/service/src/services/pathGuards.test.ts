@@ -8,6 +8,7 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { getRoots } from '../util/platform.js';
 import {
   type PathGuards,
   refuseIntoItself,
@@ -198,6 +199,23 @@ describe('underARoot', () => {
     expect(underARoot(`${root}-sibling`, guards.roots)).toBe(false);
     expect(underARoot(top, guards.roots)).toBe(false);
   });
+
+  // On Windows every readable drive is a root, so a link leads out of the
+  // roots only to a place with no drive letter.
+  it.runIf(process.platform === 'win32')(
+    'holds nothing without a drive letter when the roots are the drives',
+    () => {
+      const drives = getRoots();
+      expect(underARoot(top, drives)).toBe(true);
+      expect(underARoot('\\\\server\\share\\a.md', drives)).toBe(false);
+      expect(
+        underARoot(
+          '\\\\?\\Volume{00000000-0000-0000-0000-000000000000}\\a.md',
+          drives,
+        ),
+      ).toBe(false);
+    },
+  );
 });
 
 describe('refuseIntoItself', () => {
