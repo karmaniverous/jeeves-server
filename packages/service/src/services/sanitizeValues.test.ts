@@ -18,6 +18,12 @@ describe('kept data- attributes', () => {
     ['data-type', '"><script>alert(1)</script>'],
     ['data-diagram-hash', '../../raw/secret'],
     ['data-diagram-hash', 'abc'],
+    // Valid until the end: the pattern is anchored at both (#351 finding 8).
+    ['data-diagram-hash', `${'a'.repeat(64)}/../../raw/x`],
+    ['data-diagram-hash', `${'a'.repeat(64)}"><img>`],
+    // Values DOMPurify keeps by itself: only the pattern drops them.
+    ['data-type', 'graphviz'],
+    ['data-type', 'mermaid x'],
     ['data-source-start', '1x'],
     ['data-source-end', '-1'],
     ['data-checkbox-index', '0; drop'],
