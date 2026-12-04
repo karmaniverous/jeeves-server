@@ -17,6 +17,7 @@ import type {
 } from '../config/types.js';
 import { computeInsiderKey, timingSafeEqual } from '../util/crypto.js';
 import { formatRelativeTime } from '../util/formatters.js';
+import { sameEmail } from '../util/sameEmail.js';
 import { verifyKey } from './keys.js';
 import {
   COOKIE_NAME,
@@ -140,9 +141,7 @@ export function resolveSessionAuth(
   const iat = sessionIssuedAt(session);
   if (issuedBefore(iat, config.sessionsValidFrom)) return FAIL;
 
-  const insider = config.resolvedInsiders.find(
-    (i) => i.email.toLowerCase() === session.email.toLowerCase(),
-  );
+  const insider = findInsider(config.resolvedInsiders, session.email);
   if (!insider?.seed) return FAIL;
   if (issuedBefore(iat, insider.sessionsValidFrom)) return FAIL;
 
@@ -223,7 +222,7 @@ export function findInsider(
   insiders: ResolvedInsider[],
   email: string,
 ): ResolvedInsider | undefined {
-  return insiders.find((i) => i.email.toLowerCase() === email.toLowerCase());
+  return insiders.find((i) => sameEmail(i.email, email));
 }
 
 /** The SPA gate's answer: the access type and the identity's scopes. */

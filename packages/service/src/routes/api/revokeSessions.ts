@@ -9,6 +9,7 @@ import type { FastifyRequest } from 'fastify';
 import { Forbidden, InvalidRequest } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import {
+  requireSession,
   SESSION_REQUIRED_ERROR,
   UNSCOPED_INSIDER_REQUIRED_ERROR,
 } from '../../api/identityAccess.js';
@@ -51,10 +52,9 @@ export const revokeSessionsHandlers: HandlersFor<'revokeSessions'> = {
   revokeSessions: async ({ body }, request) => {
     // `sessionOnly` admits nothing else; checked again, as the cookie is
     // re-issued for this identity.
-    const identity = request.access?.identity;
+    const identity = requireSession(request.access?.identity);
     const { sessionSecret } = getConfig();
-    if (identity?.kind !== 'session' || !identity.email || !sessionSecret)
-      throw new Forbidden(SESSION_REQUIRED_ERROR);
+    if (!sessionSecret) throw new Forbidden(SESSION_REQUIRED_ERROR);
 
     const { target, confirmHost } = body;
     if (target === 'all') {

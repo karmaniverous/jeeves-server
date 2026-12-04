@@ -8,6 +8,7 @@ import crypto from 'node:crypto';
 
 import { computeMcpKey } from '@karmaniverous/jeeves-server-core';
 
+import { findInsider } from '../auth/resolve.js';
 import { getConfig } from '../config/index.js';
 import {
   insiderEntriesOf,
@@ -34,9 +35,7 @@ export interface McpKeyState {
  * @returns The key and its time, or nulls when there is no MCP seed.
  */
 export function readMcpKey(email: string): McpKeyState {
-  const insider = getConfig().resolvedInsiders.find(
-    (ri) => ri.email === email.toLowerCase(),
-  );
+  const insider = findInsider(getConfig().resolvedInsiders, email);
   if (!insider?.mcpSeed) return { key: null, createdAt: null };
   return {
     key: computeMcpKey(insider.mcpSeed),

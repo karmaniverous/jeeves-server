@@ -24,6 +24,23 @@ export const MCP_KEY_ROUTE_ERROR = 'MCP keys may not call this route';
 export const SESSION_REQUIRED_ERROR = 'Browser session required';
 
 /**
+ * The calling browser session, checked again by a `sessionOnly` handler
+ * whose work belongs to that identity (its MCP key, its re-issued
+ * cookie): the access hook admits nothing else.
+ *
+ * @param identity - The identity the access hook resolved.
+ * @returns It, with its email.
+ * @throws `SERVER_FORBIDDEN` for any other identity.
+ */
+export function requireSession(
+  identity: Identity | undefined,
+): Identity & { email: string } {
+  if (identity?.kind !== 'session' || !identity.email)
+    throw new Forbidden(SESSION_REQUIRED_ERROR);
+  return { ...identity, email: identity.email };
+}
+
+/**
  * Refuse an identity the entry's access options don't admit.
  *
  * @param access - The entry's access.
