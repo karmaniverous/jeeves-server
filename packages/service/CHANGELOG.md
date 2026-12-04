@@ -2,6 +2,282 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.17.0] - 2026-12-04
+
+### 🚀 Features
+
+- *(oauth)* Default token lifetime, forced refresh, provider token fields kept (#275)
+- *(status)* System status page for admins (#325)
+- *(core)* Error codes for confirmation, media, size and partial failure
+- *(config)* 3.17 config keys with defaults and ceilings
+- *(config)* One locked config write that reloads and fails loudly
+- *(events)* Schemas for the operation and key event kinds
+- *(events)* One event log for webhook and server entries
+- *(service)* Scope lists, the MCP fence and the mcpKey identity
+- *(service)* Session cookies carry iat; sessionsValidFrom cut-offs
+- RevokeSessions entry (self / all, confirmHost, sessionOnly)
+- *(client)* Key submenu with Rotate share key and Revoke all sessions
+- *(service)* Allow-list content sanitizer (DOMPurify on jsdom)
+- Sanitize every rendered view; svg responses gain sanitized html
+- *(service)* Sandbox raw active types and diagram SVG
+- *(service)* PlantUML render policy and renderDiagram (T11)
+- *(service)* Browse batches, sorts, filters and cursors (Decision 40)
+- *(client)* Folder listings sort, filter, pin the header and scroll in batches (Decision 40)
+- *(service)* Path lock manager with shared ancestor and exclusive tree locks
+- *(service)* File writes, block edits and OAuth credential writes on the lock manager
+- *(service)* File and folder operation routes
+- *(client)* File and folder operations in the web UI
+- *(service)* FileUpload route, refused before its body is read
+- *(service)* FileImage, downloadLink and guide; fileContent binary=refuse, maxBytes and links
+- Write only what you read (T16a, Decision 78)
+- *(service)* Cap concurrent renderDiagram renders (T11a)
+- *(service)* /mcp endpoint on jeeves 0.13 (T27)
+- *(service)* Web UI pages refuse framing (T10f, Decision 79)
+- MCP key routes mcpKey, mcpKeyCreate, mcpKeyRotate (T18, Decisions 33, 35)
+- The MCP page (T18, T12a, T9a; Decisions 35, 81)
+- One render pool for every diagram render (T27b, T27c)
+- The plugin's key as consumer config (#339, Decisions 83, 85)
+- Config redaction through jeeves' redact option
+- The service CLI on jeeves' createServiceCli (Decision 86)
+- *(sdk)* An MCP-key credential, and the listing values (T19, T12b)
+
+### 🐛 Bug Fixes
+
+- *(config)* Strip mermaidCliPath with a warning, like the other deprecated keys (#294)
+- *(diagrams)* Export formats, embedded PlantUML includes, durable diagram registry, html blocks (#283, #287, #294, #324)
+- *(events, build)* Event links signed by an admin's own key; no TS warnings in the build (#298)
+- *(editing, events, watcher)* Block edits keep the file, conflicts are 409, event log appends, watcher key (#286, #294)
+- *(events)* Event log creates its folder on the first event
+- *(events)* Event links signed with a derived seed, never a share key
+- *(diagrams)* No shell for jar renders; replacement patterns kept literal
+- *(status)* One unresolvable service is down alone, not a 500
+- *(markdown)* Path links skip code and existing links, hrefs encoded
+- *(diagrams)* Embedded PlantUML always renders in its folder
+- *(edits)* Lone CRs, checkbox guard, final break, quoted tables
+- *(sharing)* Document links under a plain share keep its key (#299)
+- Review nits for search, roots, the OAuth callback, build excludes
+- *(oauth)* No nested tokens in extra; refresh=false accepted
+- *(diagrams)* Registry hashes checked by engine; writes atomic
+- *(status)* Page checks never overlap; no verdict before auth loads
+- Gates green after the review fixes
+- *(plantuml)* PDF-enabled jar; empty renders never served or cached (#328)
+- *(sharing)* #299 links read the credential the access hook verified
+- Admin rule takes a null key name; PlantUML test mock typed
+- *(diagrams)* A failed registry write never throws, cleanup included
+- *(auth)* No seed in the running config until it is saved
+- *(config)* Config apply takes the config file lock
+- *(service)* Scope checks follow the path a request resolves to
+- *(service)* Resolved paths only add denials; every overlapping root
+- *(service)* Navigation reads resolved denies as navigation; roots behind links
+- *(service)* The fence spells protected paths with the request mapper
+- Review round 1 for T9
+- Review round 2 nits for T9
+- *(service)* Sanitizer checks data- values, URL schemes and style sheets
+- *(client)* No document markup in diagram or inline SVG views
+- *(service)* Tokenize style sheets; data- values in a Map
+- *(client)* Inline SVG images skip a URL that does not parse
+- *(service)* CSS strings end at every CSS newline; url() whitespace unbounded
+- *(service)* Drop data-cm from the sanitizer's kept attributes (T10g)
+- *(service)* Restrict PlantUML for MCP keys only (owner decision)
+- *(service)* PlantUML jar arguments, environment and renderDiagram limits
+- *(service)* Embedded diagram hashes name their render policy
+- *(service)* Hash-key race, PlantUML output settings, publicContent policy test
+- *(service)* Count children without real-path lookups; bind cursors to their folder
+- *(client)* A folder's view never inherits another's rows, depth or scroll; failed restarts
+- *(service)* A link in a subfolder counts only if its target may be seen
+- *(client)* Drop a folder's late answer; say when a list could not be loaded
+- *(service)* FileWrite checks the file under its lock; route tests for a case variant
+- *(service)* Review 1 of the file operations
+- *(client)* Review 1 of the operation dialogs
+- Follow-up review of the file operations
+- *(service)* Count upload bytes as they arrive (review R2-R5, R8)
+- *(service)* An aborted upload ends its body parse (follow-up F4)
+- Review round 1 (R1-R8)
+- Review round on d1487fc (F1-F8, F10)
+- Review 5 nits (fallback tested by behaviour; tests use serverGuide; docs)
+- Review 6 nits (fallback test sees the fallback used; guide-only wording)
+- Review 1 (MCP_TOOL_PREFIX and MCP_SKILL in the contract; nits)
+- *(service)* Cap concurrent renders for MCP calls only (T11a, next-mcp.md)
+- Review 4 nits (cap wording; watcher stub sends the watcher's path form)
+- Review 1 (key create retries on 409, rotate error in its dialog, Codex key out of the file)
+- Review 2 nits (rotate error cleared on reopen; load and give-up tests)
+- Review 3 nits (no cancel mid-rotation; publicContent description; test name)
+- Review 1 (slice keys always redacted, reserved consumer ids, CLI texts named)
+- Review 2 nits (throws docs, CLI texts with their 3.16.1 wording, blank key message, queued abort test)
+- *(service)* Download links open exactly their file (#351)
+- *(service)* Fence the config's lock and temporary files from MCP keys (#351)
+- *(service)* Remove a <style> with element children and re-check every sheet (#351)
+- *(service)* An MCP key's link origin is publicUrl only (#351)
+- *(service)* File-operation edges: onto itself, same name, rename links, checks under the lock (#351)
+- No body answers 428; CONIN$/CONOUT$ and trailing dots; names checked in the client (#351)
+- *(service)* One leading slash accepted on every path input (#351)
+- RenderDiagram's refused render, body limit and restricted jar environment (#351)
+- *(service)* Sign-in returnTo refuses a backslash and control characters (#351)
+- *(service)* FileWrite answers the browse path; departure keys unique across modules (#351)
+- *(service)* Only the renderer's task-list checkboxes survive the sanitizer (#351)
+- *(service)* An expiry must be digits only, so no key opens a path it wasn't signed for (#351)
+- *(service)* Body paths take one leading slash too (#351)
+- Only PlantUML's own refusal is a 400; review notes (#351)
+- *(service)* Read PlantUML's refusal without the closing Error line (#351)
+- *(service)* An empty segment after the root is collapsed, or 400 on the operations (#351)
+- *(service)* A Java failure inside PlantUML's report is still a failed run; review notes (#351)
+- Fix script
+- *(service)* Recheck the caller's scopes under the operation lock
+
+### 💼 Other
+
+- ﻿[3-17] fix(paths, links, config): Linux root mapping, share query on breadcrumbs, config validated as startup reads it (#293, #299, #294)
+
+#293: on Linux every root keeps its id in URLs, the default `root` at `/`
+too (rootUrlOf, the inverse of urlPathToFs), so breadcrumbs, search
+browsePaths and resolve-path give URLs the routes resolve. Markdown path
+links follow the roots (linkPathRoots): only existing paths under a root,
+mapped the same way. The platform functions take the platform as an
+optional parameter (as pathIndex does), so Linux mapping is tested on
+every OS.
+
+#299: one helper (browseRoute) builds in-app /browse routes; under a share
+link they keep the page's auth query. Directory entries and now the
+header's breadcrumbs use it.
+
+#294 items:
+- OAuth callback page titled with branding.name; every part escaped (the
+  provider's error_description was echoed unescaped).
+- Event schemas compiled once per loaded config (WeakMap), not per webhook.
+- config validate and POST /config/apply validate the file as startup
+  reads it: core prepareConfigFile + jeevesConfigFileSchema (deprecated
+  keys stripped, ${VAR}s substituted); the raw file is still written.
+- publicUrl comment says what uses it.
+- Config template: dangling $schema dropped; publicUrl added so it
+  validates (Google sign-in needs it); a test keeps it valid.
+
+#298 (event links) is not in this commit: its design waits on the owner.
+
+Wire departures: oauth callback error / unknown state / no params (title
+from branding), named in guides/migrating-to-3.17.md.
+- *(service)* PlantUML 1.2026.10, the stock jar (it writes PDF)
+- MCP guide and instructions as Markdown files (unverified)
+- Updated core
+- Centralized .env.local
+- Updated mcp range
+- Updated mcp
+- Updated sdk
+- Removed cross-env
+- Restored color to build
+
+### 🚜 Refactor
+
+- Every touched source and test file under 300 lines
+- *(diagrams)* One engine table; PLANTUML_EXTS for exports
+- SOLID/DRY pass over the PR diff
+- *(status)* One service probe for /status and systemStatus
+- *(events)* Kind-typed appendEvent, OperationLogEntry from core; docs order
+- *(service)* One admin rule; one JSON-body helper for the MCP access tests
+- Finishing passes for T9
+- *(service)* Finishing passes for T10
+- *(service)* Drop an equivalent clause from the root guard
+- *(service)* Case-only rename rule without implied clauses
+- *(service)* One actorOf for operation and download-link events; coverage of a raw SVG's hash and a link that is no URL
+- *(service)* HasTraversalSegment in util; the lock test counts its own file's locks (follow-up F1, F2)
+- Client texts out of core; new @karmaniverous/jeeves-server-mcp
+- MCP texts as jeeves 0.13 content recipes
+- *(service)* One insider email match and one session re-check (#351)
+- Shared key-seed, type-filter and config-type rules (#351)
+
+### 📚 Documentation
+
+- Plugin guide, deployment line, departure lists; test file re-encoded
+- *(guides)* 3.17 config keys and the failing config write
+- A held config lock is 409 for every config write; mcp.scopes in the refine table
+- MCP keys, bearer precedence and the MCP fence; access decision flows
+- Fence spellings, mcp.scopes candidates; diagram checks .. before 401
+- Deny rules follow links; allow rules match the path as requested
+- Mcp.scopes fences with deny; allow rules match the requested path
+- Overlapping-root carve-out; fence listing wording
+- *(service)* Fence comment names the UNC limit; test header matches
+- Sessions, revokeSessions and the key menu
+- Content-safety departures and the Decision 45 exception
+- Content-safety value checks, style sheets and inline SVG images
+- *(service)* Policy-bound diagram hashes, jar environment
+- *(service)* What restricting MCP-key renders does not cover
+- Folder listings in the guides; tighter listing tests
+- What a cursor guarantees under size and modified sorts
+- File locks in the 3.17 migration guide
+- Locks are not re-entrant; short names key apart; what 3.16.1 locked
+- Lock keys as pathKey defines them; drop a repeated wait in a test
+- File and folder operations in the 3.17 guides
+- *(service)* FileUpload in the guides and API reference
+- *(service)* List a raw request body in the API reference (review R6)
+- /mcp endpoint and the render cap (T27)
+- Review 1 nits (/mcp methods, contract exports, README pointers)
+- Review 2 nit (tool naming sentence in the migration guide)
+- MCP endpoint headings without a code span (typedoc anchors)
+- Regenerate the API reference (publicContent slug description)
+- The T29 docs pass (T20)
+- The revoke dialog and the MCP guide say download links survive until they expire (#351)
+- SDK bearer credential, MCP guide limits and docs/TSDoc drift (#351)
+
+### ⚡ Performance
+
+- *(markdown)* No drive scan per render on Windows
+
+### 🎨 Styling
+
+- *(test)* Format the authStatus isAdmin cases (#298)
+- Sort eventQueue imports
+
+### 🧪 Testing
+
+- *(wire)* Re-record the wire baseline from 3.16.1 for 3.17.0
+- *(wire)* Guide names departures in bold; departed replies pinned
+- Cover the changed lines the coverage pass found open
+- *(client)* Read the auth status through its hook in the provider test
+- Table-driven config-write refusals; sorted imports
+- Magic-link sign-in, config refinement rules, writer without insiders
+- Type the magic-link refusal table
+- Read kind in the appendEvent line test
+- *(service)* Close mutation survivors in the access model
+- *(service)* Search drops fenced hits for an MCP key's scope list
+- *(service)* Sanitized diagram in the SDK round trip; trimmed use href
+- *(service)* A style sheet with an unclosed comment is kept
+- *(service)* Import the export handler once, outside any test
+- *(service)* ParseMarkdown registers PlantUML restricted by default
+- *(service)* Restore environment values the jar tests overrode
+- *(service)* C4 standard-library renders need no Graphviz; refuse error images
+- *(service)* Real-browser client tests in headless Chromium (T10b)
+- Listing harness in its own module; cover the comparator, type menu and failed batches
+- *(client)* Browser tests in the client's own Vitest; Chromium for every CI test job
+- A scroll in the frame the user leaves is kept; one table for foreign cursors
+- *(service)* Lock manager mutants; drop equivalent code in the keyed lock
+- *(service)* File operation mutants; drop equivalent code
+- *(service)* Keep the SDK round trip under 300 lines
+- *(service)* Pin the upload hook order and a chunked upload
+- *(service)* FileUpload checks its folder inside the file lock (T13a)
+- *(service)* Upload lock test waits on the lock, not a timer (review R1, R7)
+- *(service)* Upload refusals assert codes and 100 Continue; tests split (follow-up F1-F3, F5)
+- *(service)* Reading entries: a text type with a NUL byte, links without an origin, watcher documents' links
+- *(service)* The access matrix writes over the version it read (Decision 78)
+- *(service)* Mutation gaps in the render cap and /mcp instructions
+- *(service)* Search stays scoped through /mcp (next-mcp.md)
+- Split the MCP page browser tests under 300 lines (review 4)
+- One framing check per wire scenario (no single long test)
+- Framing scenarios with it.for and one reset each (review 6)
+- The runtime config carries diagrams.render.maxConcurrent (T27c)
+- The real-jar arguments test runs its jar in a render slot (T27c)
+- *(service)* Kill the four surviving sanitizer and render-pool mutants (#351)
+- *(service)* Split the SDK round trip's insider entries into their own file (#351)
+- *(service)* The traceability gaps T21 found (#351)
+- *(service)* Import order and the Java command from plantumlJar (#351)
+- *(service)* RenderDiagram's handler test keeps the real PlantUmlRefused (#351)
+- *(service)* Bring coverage of the 16 files T21 listed back to base (#351)
+- *(service)* Each in-lock real-path check refuses a link out of the roots (#351)
+- *(service)* Keep coverage of every touched file at or above base (#351)
+- *(service)* A refusal without its line number after ERROR is no report (#351)
+- *(service)* Keep coverage of every touched file at or above base (#351)
+
+### ⚙️ Miscellaneous Tasks
+
+- A script that measures diagram render cost (T27c)
 ## [3.16.1] - 2026-11-16
 
 ### 🐛 Bug Fixes
@@ -12,6 +288,10 @@ All notable changes to this project will be documented in this file.
 ### 💼 Other
 
 - Updated sdk
+
+### ⚙️ Miscellaneous Tasks
+
+- Release @karmaniverous/jeeves-server v3.16.1
 ## [3.16.0] - 2026-11-15
 
 ### 🚀 Features
