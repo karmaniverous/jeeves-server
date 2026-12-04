@@ -7,12 +7,12 @@
  * can't be parsed is 400 `SERVER_INVALID_PATH`, never a scope error.
  */
 
-import { toToolName } from '@karmaniverous/jeeves/catalog';
-import { textOf } from '@karmaniverous/jeeves/mcp/testing';
-import { MCP_TOOL_PREFIX } from '@karmaniverous/jeeves-server-mcp';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { toToolName } from '@karmaniverous/jeeves/catalog';
+import { textOf } from '@karmaniverous/jeeves/mcp/testing';
+import { MCP_TOOL_PREFIX } from '@karmaniverous/jeeves-server-mcp';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import {

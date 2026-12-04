@@ -12,7 +12,7 @@ import { spawnSync } from 'node:child_process';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { jarEnv } from './services/plantumlJar.js';
+import { DEFAULT_JAVA, jarEnv } from './services/plantumlJar.js';
 import { MCP_KEYS, type McpWire, startMcpWire } from './testing/mcpWire.js';
 import {
   readConfigFile,
@@ -32,7 +32,7 @@ const SOURCE = `@startuml\n!pragma layout smetana\n!include ${LIBRARY}\nPerson(p
  */
 function javaReachesLibrary(): boolean {
   if (!realJarReady) return false;
-  const run = spawnSync('java', ['-jar', REAL_JAR, '-pipe', '-tsvg'], {
+  const run = spawnSync(DEFAULT_JAVA, ['-jar', REAL_JAR, '-pipe', '-tsvg'], {
     input: SOURCE,
     env: jarEnv('restricted'),
     timeout: 30_000,
