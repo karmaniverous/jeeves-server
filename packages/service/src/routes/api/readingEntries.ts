@@ -24,7 +24,7 @@ import { NOSNIFF } from '../../util/activeContent.js';
 import { readHead } from '../../util/fileHead.js';
 import { IMAGE_SIGNATURE_BYTES, imageTypeOf } from '../../util/imageType.js';
 import { getRoots } from '../../util/platform.js';
-import { getPublicOrigin } from '../../util/publicOrigin.js';
+import { getLinkOrigin } from '../../util/publicOrigin.js';
 import { actorOf } from './pathOperationContext.js';
 import { fsPathOf, NOT_FOUND_MESSAGE, requirePath } from './routePath.js';
 
@@ -79,7 +79,7 @@ export const readingEntryHandlers: HandlersFor<
       'downloadLink links one file, not a folder',
     );
     const config = getConfig();
-    const origin = getPublicOrigin(config, request);
+    const origin = getLinkOrigin(config, request);
     if (!origin)
       throw new NotConfigured(
         'No public origin is known (set publicUrl), so a download link would not work outside the server',

@@ -46,8 +46,11 @@ export const jsonBody = <T extends object>(res: {
  * Reload the loaded config without a public origin: no `publicUrl`, and
  * key sign-in only (the other sign-in modes and OAuth need one). Undone by
  * the next `apply()`.
+ *
+ * @param trustProxyHeaders - Set `trustProxyHeaders`, so request headers
+ *   give the origin where they may.
  */
-export function dropPublicOrigin(): void {
+export function dropPublicOrigin(trustProxyHeaders = false): void {
   const configPath = getConfig().configPath;
   const config = JSON.parse(fs.readFileSync(configPath, 'utf8')) as Record<
     string,
@@ -56,6 +59,7 @@ export function dropPublicOrigin(): void {
   delete config['publicUrl'];
   delete config['oauth'];
   config['auth'] = { modes: ['keys'], sessionSecret: WIRE_SESSION_SECRET };
+  if (trustProxyHeaders) config['trustProxyHeaders'] = true;
   fs.writeFileSync(configPath, JSON.stringify(config));
   initConfig(configPath);
 }
