@@ -90,10 +90,15 @@ function getPathAndAncestors(urlPath: string): string[] {
   return paths;
 }
 
-/** True when an expiry parameter is a live Unix-ms time. */
+/**
+ * True when an expiry parameter is a live Unix-ms time, written as digits
+ * only. Keys sign `<path>|<exp>`, so an expiry with anything after its
+ * digits (`T|E`) would let a key for the path `<p>|T` and expiry `E` open
+ * `<p>` with an expiry the signer never chose (T30 review of #351
+ * finding 1).
+ */
 function isLive(expParam: string): boolean {
-  const expiry = parseInt(expParam, 10);
-  return !isNaN(expiry) && expiry >= Date.now();
+  return /^\d+$/.test(expParam) && Number(expParam) >= Date.now();
 }
 
 /**
@@ -118,10 +123,7 @@ function checkOutsiderKey(
     };
     if (!isNaN(params.depth)) {
       // Check expiry if present
-      if (params.exp) {
-        const expiry = parseInt(params.exp, 10);
-        if (isNaN(expiry) || expiry < Date.now()) return null;
-      }
+      if (params.exp && !isLive(params.exp)) return null;
       const expectedKey = computeDeepShareKey(seed, urlPath, params);
       if (timingSafeEqual(providedKey, expectedKey)) return urlPath;
     }

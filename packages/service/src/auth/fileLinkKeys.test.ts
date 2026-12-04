@@ -61,6 +61,17 @@ describe('computeFileLinkKey', () => {
         expect(result.valid).toBe(false);
   });
 
+  it('refuses an expiry that is more than digits', () => {
+    const exp = later();
+    const far = '9999999999999';
+    const key = computeFileLinkKey('insider-seed', `/r/a|${far}`, exp);
+    // Signed over "r/a|<far>|<exp>": the text of "r/a" with expiry "<far>|<exp>".
+    for (const result of verify('/r/a', key, `${far}|${exp}`))
+      expect(result.valid).toBe(false);
+    expect(verify(`/r/a|${far}`, key, `${exp} `)[0].valid).toBe(false);
+    expect(verify(`/r/a|${far}`, key, exp)[0].valid).toBe(true);
+  });
+
   it('fails once expired, or with another expiry', () => {
     const past = String(Date.now() - 1);
     const key = computeFileLinkKey('insider-seed', '/r/a.pdf', past);

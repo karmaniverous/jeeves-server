@@ -80,4 +80,34 @@ describe("a download link from an unscoped insider's MCP key", () => {
       expect(config.body).not.toContain(WIRE_SESSION_SECRET);
     },
   );
+
+  // A `|` in a name is legal off Windows.
+  it.skipIf(process.platform === 'win32')(
+    'refuses a link whose expiry was forged from a name holding `|` (review of finding 1)',
+    async () => {
+      const later = '9999999999999';
+      const decoy = `${mcp.configUrl}|${later}`.replace(/\|/g, '%7C');
+      const created = await mcp.wire.app.inject({
+        method: 'POST',
+        url: `/api/create-file${decoy}`,
+        headers: ADMIN_MCP,
+        payload: { content: 'decoy' },
+      });
+      expect(created.statusCode).toBe(200);
+      const minted = await mcp.wire.app.inject({
+        method: 'GET',
+        url: `/api/download-link${decoy}`,
+        headers: ADMIN_MCP,
+      });
+      const link = new URL(minted.json<{ url: string }>().url);
+      const k = String(link.searchParams.get('k'));
+      const exp = String(link.searchParams.get('exp'));
+      const forged = await mcp.wire.app.inject({
+        method: 'GET',
+        url: `/api/raw${mcp.configUrl}?k=${k}&exp=${later}%7C${exp}&download=1`,
+      });
+      expect([401, 403]).toContain(forged.statusCode);
+      expect(forged.body).not.toContain(WIRE_SESSION_SECRET);
+    },
+  );
 });
