@@ -154,7 +154,7 @@
     "release:pre": "dotenvx run -f ../../.env.local -- release-it --no-git.requireBranch --github.preRelease --preRelease",
     "start": "node dist/src/server.js",
     "test": "vitest run",
-    "typecheck": "dotenvx run --ignore=MISSING_ENV_FILE -e 'NODE_OPTIONS=--max-old-space-size=4096' -- tsc --noEmit",
+    "typecheck": "dotenvx run --ignore=MISSING_ENV_FILE -e \"NODE_OPTIONS=--max-old-space-size=4096\" -- tsc --noEmit",
     "wire:capture": "tsx scripts/capture-wire.ts"
   },
   "type": "module",
