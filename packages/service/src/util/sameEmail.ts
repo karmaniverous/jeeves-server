@@ -1,6 +1,6 @@
 /**
- * Insider emails compare without case everywhere (config keys, resolved
- * insiders, sessions): the one rule, in one place (T30, #351 finding 18).
+ * Insider emails compare without case (config keys, resolved insiders,
+ * sessions): the rule the insider lookups share (T30, #351 finding 18).
  * Pure.
  *
  * @packageDocumentation

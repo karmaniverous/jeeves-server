@@ -193,22 +193,22 @@ const JAVA_NOISE = /^Picked up \S*_OPTIONS:/;
 /**
  * PlantUML's message for a source it refused, from what the jar wrote to
  * stderr with `-pipe` (`ERROR`, the line, the message, then
- * `Error line N in standard input`): the message and its line.
+ * `Error line N in standard input`): the message and its line. Any other
+ * stderr (a JVM killed part-way, a crash) is no refusal.
  *
  * @param stderr - The jar's stderr.
- * @returns The message (`cannot include x (line 2)`), or the stderr's
- *   own lines when it has another form; empty when it wrote nothing.
+ * @returns The message (`cannot include x (line 2)`), or null when the
+ *   jar reported no refused source.
  */
-export function plantUmlMessageOf(stderr: string): string {
+export function plantUmlMessageOf(stderr: string): string | null {
   const lines = stderr
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => line !== '' && !JAVA_NOISE.test(line));
   const at = lines.indexOf('ERROR');
   const line = /^Error line (\d+)/.exec(lines.at(-1) ?? '')?.[1];
-  if (at === -1 || line === undefined) return lines.join(' ');
-  const message = lines.slice(at + 2, -1).join(' ');
-  return `${message} (line ${line})`;
+  if (at === -1 || line === undefined) return null;
+  return `${lines.slice(at + 2, -1).join(' ')} (line ${line})`;
 }
 
 /**

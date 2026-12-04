@@ -26,10 +26,12 @@ describe('plantUmlMessageOf', () => {
     ).toBe('Syntax Error? (Assumed diagram type: sequence) (line 2)');
   });
 
-  it('keeps the lines of another form, and is empty for nothing', () => {
+  it('is null for any other stderr: a crash or a killed run is no refusal', () => {
     expect(
-      plantUmlMessageOf('Picked up JAVA_TOOL_OPTIONS: x\nboom\nbang\n'),
-    ).toBe('boom bang');
-    expect(plantUmlMessageOf('')).toBe('');
+      plantUmlMessageOf(
+        'Picked up JAVA_TOOL_OPTIONS: x\nException in thread main\n',
+      ),
+    ).toBeNull();
+    expect(plantUmlMessageOf('')).toBeNull();
   });
 });

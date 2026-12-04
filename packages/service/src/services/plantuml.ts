@@ -133,8 +133,13 @@ async function pipeViaJar(
       !err.timedOut &&
       !err.tooLarge
     ) {
-      if (refuseErrors)
-        throw new PlantUmlRefused(plantUmlMessageOf(err.stderr));
+      if (refuseErrors) {
+        // PlantUML's own report of a source it refused; anything else (a
+        // JVM killed part-way) is a failed run.
+        const message = plantUmlMessageOf(err.stderr);
+        if (message === null) throw err;
+        throw new PlantUmlRefused(message);
+      }
       logJarError('warn', 'render completed with warnings', err);
       return err.stdout;
     }

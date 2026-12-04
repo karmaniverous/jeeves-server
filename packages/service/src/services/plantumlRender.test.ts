@@ -178,6 +178,17 @@ describe('renderPlantUmlLocally (renderDiagram)', () => {
     expect(await run()).toBeNull();
   });
 
+  it('throws a JarRunError for a failed run with output but no refusal (a killed JVM)', async () => {
+    jar.mockImplementation(() => {
+      throw Object.assign(new Error('killed'), {
+        stdout: Buffer.from('<svg>part'),
+        stderr: Buffer.from('Exception in thread main'),
+      });
+    });
+    const err: unknown = await run('svg').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(JarRunError);
+  });
+
   it.each([
     [
       'Java is missing',

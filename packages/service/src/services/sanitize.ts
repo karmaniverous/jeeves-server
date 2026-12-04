@@ -94,7 +94,9 @@ const isSafeSheet = (style: Element): boolean =>
 
 /**
  * Check every `<style>` left after sanitizing again, as the browser will
- * read it, and remove each one that isn't safe.
+ * read it, and remove each one that isn't safe. Defence in depth, as the
+ * spec asks: no input is known that the first pass keeps and this one
+ * removes, since a `<style>` with element children is already gone.
  *
  * @param root - The sanitized body or SVG root.
  */
