@@ -96,12 +96,12 @@
     "lint": "eslint .",
     "lint:fix": "eslint --fix .",
     "prebuild": "npx rimraf dist",
-    "release": "dotenvx run -f .env.local -- release-it",
-    "release:pre": "dotenvx run -f .env.local -- release-it --no-git.requireBranch --github.preRelease --preRelease",
+    "release": "dotenvx run -f ../../.env.local -- release-it",
+    "release:pre": "dotenvx run -f ../../.env.local -- release-it --no-git.requireBranch --github.preRelease --preRelease",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "type": "module",
   "types": "dist/index.d.ts",
-  "version": "0.1.0"
+  "version": "0.0.0"
 }
