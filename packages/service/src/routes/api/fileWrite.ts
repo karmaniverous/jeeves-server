@@ -20,6 +20,7 @@ import { invalidateListing } from '../../services/listingDetails.js';
 import { sha256Of } from '../../util/fileSha256.js';
 import { withFileLock } from '../../util/lockManager.js';
 import { getRoots } from '../../util/platform.js';
+import { browseUrl } from './pathOperationContext.js';
 import { fsPathOf } from './routePath.js';
 import { requireInScope, requireInsider } from './scopeGuard.js';
 
@@ -70,7 +71,9 @@ export const fileWriteHandlers: HandlersFor<'fileWrite'> = {
     invalidateListing(resolved);
     return ok({
       ok: true as const,
-      path: resolved,
+      // The browse path, as every other reply (T30, #351 finding 30): 3.16
+      // answered the file system path, showing the host's layout.
+      path: browseUrl(reqPath),
       size: bytes.length,
       sha256: sha256Of(bytes),
     });

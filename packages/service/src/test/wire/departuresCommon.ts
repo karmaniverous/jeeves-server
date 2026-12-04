@@ -28,13 +28,17 @@ export const D298_IS_ADMIN =
 export const D286_MUTATIONS =
   'next-version.md Non-breaking #286: block edits keep CRLF, toggle-checkbox counts only rendered checkboxes (not task syntax in code fences), insert-block on a missing file is 404';
 
-/** T7 (next-api.md Config keys, Decision 53): the running config reports the 3.17 settings. */
+/** T7 (next-api.md Config keys, Decisions 53 and 87): the running config reports the 3.17 settings, without eventsLog. */
 export const T7_CONFIG_KEYS =
-  'next-api.md Config keys and Decision 53: the 3.17 config keys are optional with defaults, and the running config that GET /config and a config apply report carries them (mcp, files, diagrams, browse) after every 3.16.1 field; the owner (2026-11-30) merged the webhook events log into the event log, so eventsLog is gone';
+  'next-api.md Config keys and Decision 53: the 3.17 config keys are optional with defaults, and the running config that GET /config and a config apply report carries them (mcp, files, diagrams, browse) after every 3.16.1 field; Decision 87 merged the webhook events log into the event log, so eventsLog is gone';
 
 /** Decision 78 (T16a): text replies of fileContent and fileWrite replies carry sha256. */
 export const D78_SHA256 =
   "next-version.md Decision 78 (next-api.md Changed entries): fileContent's text replies gain sha256, the hex SHA-256 of the file's bytes on disk, and fileWrite's reply gains the sha256 of the bytes written, so a client writes only over the version it read";
+
+/** Decision 89 (T30, #351 finding 30): fileWrite answers the browse path. */
+export const D89_FILE_WRITE_PATH =
+  "next-version.md Decision 89 (T22 finding 30; next-api.md Changed entries): fileWrite's reply carries the browse path of the file written, as every other reply does, instead of its file system path, which showed the host's layout";
 
 /** One approved departure. */
 export interface WireDeparture {

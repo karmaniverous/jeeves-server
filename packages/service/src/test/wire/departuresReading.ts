@@ -1,10 +1,14 @@
 /**
- * Approved wire departures for writing only what was read (T16a, Decision 78): every `fileContent` reply that carries `content` gains `sha256`, and every `fileWrite` reply gains the `sha256` of the bytes written. Each record is the baseline's with that one field added (checked when pinned). Pure data.
+ * Approved wire departures for writing only what was read (T16a, Decision 78): every `fileContent` reply that carries `content` gains `sha256`, and every `fileWrite` reply gains the `sha256` of the bytes written (and, from T30, answers the browse path: Decision 89). Each record is the baseline's with that one field added (checked when pinned). Pure data.
  *
  * @packageDocumentation
  */
 
-import { D78_SHA256, type WireDeparture } from './departuresCommon.js';
+import {
+  D78_SHA256,
+  D89_FILE_WRITE_PATH,
+  type WireDeparture,
+} from './departuresCommon.js';
 
 /** Departures of the scenarios whose replies gain `sha256`. */
 export const DEPARTURES_READING: Readonly<Record<string, WireDeparture>> = {
@@ -178,34 +182,34 @@ export const DEPARTURES_READING: Readonly<Record<string, WireDeparture>> = {
   },
   fileWrite: {
     before:
-      'the reply was { ok, path, size }; now it also carries sha256, the hash of the bytes written',
-    allowedBy: D78_SHA256,
+      'the reply was { ok, path, size }, path the file system path; now path is the browse path (Decision 89) and it also carries sha256, the hash of the bytes written (Decision 78)',
+    allowedBy: `${D78_SHA256}; ${D89_FILE_WRITE_PATH}`,
     status: 200,
     recordSha256:
-      '8952413abca0c1a83c4da74d6d537089edb42e623f87d656b5ef18679fc87995',
+      '5619a02b391bbc3b80104fc6bfa563087abf0ebc58233f20ee446ac5398ab3e8',
   },
   'fileWrite percent name': {
     before:
-      'the reply was { ok, path, size }; now it also carries sha256, the hash of the bytes written',
-    allowedBy: D78_SHA256,
+      'the reply was { ok, path, size }, path the file system path; now path is the browse path (Decision 89) and it also carries sha256, the hash of the bytes written (Decision 78)',
+    allowedBy: `${D78_SHA256}; ${D89_FILE_WRITE_PATH}`,
     status: 200,
     recordSha256:
-      'cdf8f0304e9eb4b69113c5ab90ac26a569cc053c933b02bdaf01cacaec97d979',
+      '5f8df8343b2c6633cd1c173aeb486451752b13827176e5ea490ce198203da120',
   },
   'fileWrite machine key': {
     before:
-      'the reply was { ok, path, size }; now it also carries sha256, the hash of the bytes written',
-    allowedBy: D78_SHA256,
+      'the reply was { ok, path, size }, path the file system path; now path is the browse path (Decision 89) and it also carries sha256, the hash of the bytes written (Decision 78)',
+    allowedBy: `${D78_SHA256}; ${D89_FILE_WRITE_PATH}`,
     status: 200,
     recordSha256:
-      '2109378af1c9c648fcb47d3cbe45ec6d7a3491091ce54dcc64acbda56f878729',
+      '716786d07ca7499cd806bf74020b8bb1a321ca22f76a018162dc076303251267',
   },
   'fileWrite scoped session in scope': {
     before:
-      'the reply was { ok, path, size }; now it also carries sha256, the hash of the bytes written',
-    allowedBy: D78_SHA256,
+      'the reply was { ok, path, size }, path the file system path; now path is the browse path (Decision 89) and it also carries sha256, the hash of the bytes written (Decision 78)',
+    allowedBy: `${D78_SHA256}; ${D89_FILE_WRITE_PATH}`,
     status: 200,
     recordSha256:
-      '0602de5882bb7e29d0181d91beabe764b108e12a2bd56075c77f7c83ad813d72',
+      'c486f4f82c9a393386afc0f0af0ac52faf713b815e621fcaebb1a6359204efe6',
   },
 };
