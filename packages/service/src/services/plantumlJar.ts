@@ -190,15 +190,30 @@ function spawnJar(
 /** A jar line Java writes before the run, never PlantUML's own message. */
 const JAVA_NOISE = /^Picked up \S*_OPTIONS:/;
 
+/** PlantUML's closing line of a refusal, with the line it names. */
+const ERROR_LINE = /^Error line (\d+)/;
+
+/**
+ * A line Java writes when the run itself failed (an uncaught throwable, its
+ * stack, a fatal JVM error), never part of PlantUML's message.
+ */
+const JAVA_FAILURE =
+  /^(?:Exception in thread |Caused by: |at [\w$.<>]+\(|# )|^(?:java|javax|jdk|sun)\.[\w.$]+(?:Exception|Error)\b/;
+
 /**
  * PlantUML's message for a source it refused, from what the jar wrote to
- * stderr with `-pipe` (`ERROR`, the line, the message, then
- * `Error line N in standard input`): the message and its line. Any other
- * stderr (a JVM killed part-way, a crash) is no refusal.
+ * stderr with `-pipe` (`ERROR`, the line, the message, then, from some
+ * versions, `Error line N in standard input`): the message, with its line
+ * when the closing line names one. PlantUML 1.2026.1 omits that line
+ * (T30b, #351 finding 33). Any other stderr is no refusal: no `ERROR`
+ * report, no line number or no message after it (a JVM killed part-way),
+ * or a Java failure after it (a crash during the report, whose text may
+ * name host paths).
  *
  * @param stderr - The jar's stderr.
- * @returns The message (`cannot include x (line 2)`), or null when the
- *   jar reported no refused source.
+ * @returns The message (`cannot include x (line 2)`, or `cannot include x`
+ *   without the closing line), or null when the jar reported no refused
+ *   source.
  */
 export function plantUmlMessageOf(stderr: string): string | null {
   const lines = stderr
@@ -206,9 +221,14 @@ export function plantUmlMessageOf(stderr: string): string | null {
     .map((line) => line.trim())
     .filter((line) => line !== '' && !JAVA_NOISE.test(line));
   const at = lines.indexOf('ERROR');
-  const line = /^Error line (\d+)/.exec(lines.at(-1) ?? '')?.[1];
-  if (at === -1 || line === undefined) return null;
-  return `${lines.slice(at + 2, -1).join(' ')} (line ${line})`;
+  if (at === -1) return null;
+  const [number = '', ...report] = lines.slice(at + 1);
+  if (!/^\d+$/.test(number) || report.some((l) => JAVA_FAILURE.test(l)))
+    return null;
+  const line = ERROR_LINE.exec(report.at(-1) ?? '')?.[1];
+  const message = (line === undefined ? report : report.slice(0, -1)).join(' ');
+  if (message === '') return null;
+  return line === undefined ? message : `${message} (line ${line})`;
 }
 
 /**

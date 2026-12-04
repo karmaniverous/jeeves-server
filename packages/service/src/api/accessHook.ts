@@ -3,8 +3,10 @@
  *
  * @remarks
  * One leading `/` of a route path is read as the path without it, and a
- * path that still starts with `/` is `SERVER_INVALID_PATH`
- * (`normalizeWildcard`). Public entries resolve an identity when one is
+ * path that still starts with `/` is `SERVER_INVALID_PATH`; an empty
+ * segment is read as none, except on the file and folder operations, where
+ * a path not spelt plainly is `SERVER_INVALID_PATH` (`normalizeWildcard`),
+ * so the scope check and the handler see one path. Public entries resolve an identity when one is
  * present and never fail on it. The key-exchange and webhook entries verify their machine seed or
  * event key. When a request carries `Authorization: Bearer` (Decision 59),
  * that token alone decides who is calling: the session cookie and the URL
@@ -119,7 +121,7 @@ function scopesAllow(
  *
  * @param request - The request.
  * @throws `SERVER_INVALID_PATH` (400, also for a route path that starts
- *   with `//`), `SERVER_UNAUTHORIZED` (401, also for a
+ *   with `//`, or an operation's not spelt plainly), `SERVER_UNAUTHORIZED` (401, also for a
  *   bearer token that is no MCP key),
  *   `SERVER_FORBIDDEN`, `SERVER_OUT_OF_SCOPE` or `SERVER_INSIDER_REQUIRED`
  *   (403), per the access model; a plain error (masked 500) when the

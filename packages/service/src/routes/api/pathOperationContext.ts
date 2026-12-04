@@ -9,13 +9,7 @@ import path from 'node:path';
 
 import type { FastifyRequest } from 'fastify';
 
-import {
-  capArg,
-  Conflict,
-  InvalidPath,
-  NotADirectory,
-  NotFound,
-} from '../../api/errors.js';
+import { capArg, Conflict, NotADirectory, NotFound } from '../../api/errors.js';
 import { getConfig } from '../../config/index.js';
 import { requireEntryName } from '../../services/entryName.js';
 import {
@@ -26,7 +20,7 @@ import {
 } from '../../services/pathGuards.js';
 import { scanTree, type Tree } from '../../services/pathTree.js';
 import { getRoots, type RootEntry } from '../../util/platform.js';
-import { requireNoTraversal } from './contentRoute.js';
+import { requireNoTraversal, requirePlainPath } from './contentRoute.js';
 import { fsPathOf, NOT_FOUND_MESSAGE } from './routePath.js';
 import { requireInScope, requireInsider } from './scopeGuard.js';
 
@@ -87,29 +81,6 @@ export const actorOf = (request: FastifyRequest): string =>
  */
 export const browseUrl = (spelled: string): string =>
   '/' + spelled.replace(/^\/+/, '').replace(/\/+$/, '');
-
-/**
- * Refuse a browse path that isn't spelt plainly: more than one leading
- * `/`, an empty or `.` segment,
- * or (Windows) a backslash, any of which would name another folder than the
- * spelling shows (`..` is refused already).
- *
- * @param spelled - The path as given.
- * @param platform - The platform (default: this process's).
- * @throws `SERVER_INVALID_PATH` (400).
- */
-export function requirePlainPath(
-  spelled: string,
-  platform: NodeJS.Platform = process.platform,
-): void {
-  // One leading `/` is the browse path without it (#351 finding 22); a
-  // second one leaves an empty segment, refused below.
-  const inner = spelled.replace(/^\//, '').replace(/\/+$/, '');
-  const odd =
-    (platform === 'win32' && inner.includes('\\')) ||
-    inner.split('/').some((segment) => segment === '' || segment === '.');
-  if (odd) throw new InvalidPath('Invalid path');
-}
 
 /**
  * The path a route's `*` addresses, checked against the refused paths.

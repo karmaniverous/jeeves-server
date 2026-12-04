@@ -1,8 +1,10 @@
 /**
- * Maps a request matched to a catalog entry to the filesystem content path it addresses, for access and scope checks: the `*` value (as Fastify decoded it) of a content or navigation entry, or the entry's fixed `contentPath`. Pure functions; no I/O.
+ * Maps a request matched to a catalog entry to the filesystem content path it addresses, for access and scope checks: the `*` value (as Fastify decoded it) of a content or navigation entry, or the entry's fixed `contentPath`; and the rules on how a path is spelt (no `..`; empty segments collapsed, or refused on the file and folder operations). Pure functions; no I/O.
  *
  * @packageDocumentation
  */
+
+import type { ServerEntryName } from '@karmaniverous/jeeves-server-core';
 
 import type { CatalogMatch } from '../../api/catalogMatch.js';
 import { InvalidPath } from '../../api/errors.js';
@@ -39,6 +41,57 @@ export function parseContentRoute(
  */
 export function requireNoTraversal(contentPath: string): void {
   if (hasTraversalSegment(contentPath)) throw new InvalidPath('Invalid path');
+}
+
+/**
+ * The entries whose route path must be spelt plainly
+ * ({@link requirePlainPath}): the file and folder operations
+ * (next-file-operations.md), with `fileUpload`, which shares `fileCreate`'s
+ * checks. Every other wildcard entry reads empty segments as one
+ * ({@link collapseEmptySegments}).
+ */
+export const PLAIN_PATH_ENTRIES: ReadonlySet<ServerEntryName> = new Set([
+  'fileCreate',
+  'fileUpload',
+  'directoryCreate',
+  'pathDelete',
+  'pathCopy',
+  'pathMove',
+  'pathRename',
+]);
+
+/**
+ * A browse path with each run of `/` read as one, so an empty segment
+ * anywhere (`d//tmp/x`, `d/tmp//x`) names what the path names without it,
+ * for the scope check and the handler alike (T30b, #351 finding 34).
+ *
+ * @param spelled - The path as given.
+ * @returns It, with empty segments collapsed.
+ */
+export const collapseEmptySegments = (spelled: string): string =>
+  spelled.replace(/\/{2,}/g, '/');
+
+/**
+ * Refuse a browse path that isn't spelt plainly: more than one leading
+ * `/`, an empty or `.` segment,
+ * or (Windows) a backslash, any of which would name another folder than the
+ * spelling shows (`..` is refused already).
+ *
+ * @param spelled - The path as given.
+ * @param platform - The platform (default: this process's).
+ * @throws `SERVER_INVALID_PATH` (400).
+ */
+export function requirePlainPath(
+  spelled: string,
+  platform: NodeJS.Platform = process.platform,
+): void {
+  // One leading `/` is the browse path without it (#351 finding 22); a
+  // second one leaves an empty segment, refused below.
+  const inner = spelled.replace(/^\//, '').replace(/\/+$/, '');
+  const odd =
+    (platform === 'win32' && inner.includes('\\')) ||
+    inner.split('/').some((segment) => segment === '' || segment === '.');
+  if (odd) throw new InvalidPath('Invalid path');
 }
 
 /** A dot segment, plain or with `%2e` for either dot. */
