@@ -80,10 +80,6 @@ describe('sanitizeHtml keeps', () => {
       '<h2 id="title" tabindex="-1">Title <a class="anchor" href="#title">#</a></h2>',
     ],
     [
-      'task-list checkboxes',
-      '<ul class="contains-task-list"><li class="task-list-item"><input class="task-list-item-checkbox" disabled="" type="checkbox" data-checkbox-index="0"> x</li></ul>',
-    ],
-    [
       'diagram placeholders',
       `<div class="embedded-diagram-lazy" data-diagram-type="mermaid" data-diagram-hash="${'a'.repeat(64)}"></div>`,
     ],

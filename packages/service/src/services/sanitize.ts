@@ -22,7 +22,11 @@ import {
   KEPT_DATA_VALUES,
   URL_ATTRIBUTES,
 } from './sanitizePolicy.js';
-import { TASK_CHECKBOX_CLASS } from './taskList.js';
+import {
+  TASK_CHECKBOX_CLASS,
+  TASK_MARK,
+  TASK_MARK_ATTRIBUTE,
+} from './taskList.js';
 
 /** The allow-list as DOMPurify configuration. */
 const CONFIG: Config = {
@@ -39,15 +43,20 @@ const CONFIG: Config = {
 };
 
 /**
- * Whether an `input` is a task-list checkbox, the only input kept.
+ * Whether an `input` is a task-list checkbox the renderer wrote, the only
+ * input kept: `<input type="checkbox" class="task-list-item-checkbox">`
+ * carrying the renderer's secret mark (`taskList.ts`), which the allow-list
+ * then removes. A hand-written one has no mark (T30, #351 owner
+ * decision 6c).
  *
  * @param node - The element.
- * @returns `true` for `<input type="checkbox" class="task-list-item-checkbox">`.
+ * @returns Whether it is.
  */
 function isTaskCheckbox(node: Element): boolean {
   return (
     node.getAttribute('type')?.toLowerCase() === 'checkbox' &&
-    node.classList.contains(TASK_CHECKBOX_CLASS)
+    node.classList.contains(TASK_CHECKBOX_CLASS) &&
+    node.getAttribute(TASK_MARK_ATTRIBUTE) === TASK_MARK
   );
 }
 
