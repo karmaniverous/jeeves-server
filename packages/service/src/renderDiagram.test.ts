@@ -113,6 +113,32 @@ describe.skipIf(!realJarReady)('renderDiagram (real jar)', () => {
     expect(stdlib.res.body).not.toContain('>@startuml<');
   }, 60_000);
 
+  it('refuses a same-folder relative include in a file it renders (#351 finding 17)', async () => {
+    fs.writeFileSync(
+      path.join(mcp.wire.contentDir, 'public', 'sibling.iuml'),
+      `Alice -> Bob : ${SECRET}\n`,
+    );
+    fs.writeFileSync(
+      path.join(mcp.wire.contentDir, 'public', 'same.puml'),
+      puml('!include sibling.iuml'),
+    );
+    for (const headers of [ADMIN, ADMIN_MCP]) {
+      const same = await render(
+        {
+          type: 'plantuml',
+          path: `${mcp.wire.rootUrl}/public/same.puml`,
+          format: 'svg',
+        },
+        headers,
+      );
+      expect([same.res.statusCode, same.code]).toEqual([
+        400,
+        'SERVER_INVALID_REQUEST',
+      ]);
+      expect(same.res.body).not.toContain(SECRET);
+    }
+  }, 60_000);
+
   it('renders a file the caller may read, and refuses one it may not', async () => {
     const flow = `${mcp.wire.rootUrl}/public/flow.puml`;
     const ok = await render(
