@@ -2,6 +2,42 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.17.0] - 2026-12-04
+
+### 🚀 Features
+
+- *(oauth)* Default token lifetime, forced refresh, provider token fields kept (#275)
+- *(core)* Error codes for confirmation, media, size and partial failure
+- *(core)* Browse listing parameters and batch fields (Decision 40)
+- *(core)* FileImage, downloadLink and guide entries; fileContent binary, maxBytes and links; rules and skill text in core
+- Write only what you read (T16a, Decision 78)
+- The plugin's key as consumer config (#339, Decisions 83, 85)
+
+### 🐛 Bug Fixes
+
+- *(events, build)* Event links signed by an admin's own key; no TS warnings in the build (#298)
+- *(editing, events, watcher)* Block edits keep the file, conflicts are 409, event log appends, watcher key (#286, #294)
+- *(oauth)* No nested tokens in extra; refresh=false accepted
+- *(service)* Restrict PlantUML for MCP keys only (owner decision)
+
+### 💼 Other
+
+- Centralized .env.local
+- Updated core
+- Updated sdk
+- Removed cross-env
+- Restored color to build
+
+### 🚜 Refactor
+
+- Client texts out of core; new @karmaniverous/jeeves-server-mcp
+- MCP texts as jeeves 0.13 content recipes
+
+### 📚 Documentation
+
+- Plugin guide, deployment line, departure lists; test file re-encoded
+- *(openclaw)* The plugin's skill text lives in server-core
+- The T29 docs pass (T20)
 ## [0.16.1] - 2026-11-16
 
 ### 🐛 Bug Fixes
@@ -20,6 +56,10 @@ All notable changes to this project will be documented in this file.
 ### 🧪 Testing
 
 - *(openclaw)* Shared export URLs on link-info routes; refactor route lookup; docs(sdk): route option TSDoc
+
+### ⚙️ Miscellaneous Tasks
+
+- Release @karmaniverous/jeeves-server-openclaw v0.16.1
 ## [0.16.0] - 2026-11-15
 
 ### 🚀 Features
