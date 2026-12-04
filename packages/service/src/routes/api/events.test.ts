@@ -125,3 +125,35 @@ describe('eventsHandlers.listEvents', () => {
     expect(mockedGetRecentEvents).toHaveBeenCalledWith(1);
   });
 });
+
+describe('eventsHandlers.eventLink', () => {
+  it('refuses a request that carries no seed, signing nothing', async () => {
+    const { eventsHandlers } = await import('./events.js');
+    expect(() =>
+      eventsHandlers.eventLink(
+        { params: {}, query: {}, body: { expiry: '1900000000000' } },
+        { accessMode: 'insider' } as never,
+      ),
+    ).toThrow(
+      expect.objectContaining({
+        statusCode: 401,
+        code: 'SERVER_UNAUTHORIZED',
+        message: 'Insider auth required',
+      }),
+    );
+  });
+
+  it('signs the /event URL with the caller’s seed and expiry', async () => {
+    const { eventsHandlers } = await import('./events.js');
+    const { signEventKey } = await import('../../auth/eventKeys.js');
+    const expiry = '1900000000000';
+    const { body } = await eventsHandlers.eventLink(
+      { params: {}, query: {}, body: { expiry } },
+      { accessMode: 'insider', authSeed: 'seed-0123456789' } as never,
+    );
+    expect(body).toEqual({
+      url: `/event?k=${signEventKey('seed-0123456789', expiry)}&exp=${expiry}`,
+      exp: expiry,
+    });
+  });
+});

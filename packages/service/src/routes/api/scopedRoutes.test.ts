@@ -55,11 +55,12 @@ const husin: NormalizedScopes = {
   explicitDeny: [],
 };
 
-async function buildApp(scopes: NormalizedScopes | null) {
+/** The app; `scopes` undefined leaves the request without a scope list. */
+async function buildApp(scopes: NormalizedScopes | null | undefined) {
   const app = testApp();
   app.addHook('preHandler', (request, _reply, done) => {
     request.accessMode = 'insider';
-    request.scopes = scopeListOf(scopes);
+    if (scopes !== undefined) request.scopes = scopeListOf(scopes);
     done();
   });
   await app.register(catalogRoutes(drivesHandlers));
@@ -101,6 +102,20 @@ describe('scoped drives and directory listings', () => {
     app = await buildApp(null);
     const res = await app.inject({ url: '/api/drives' });
     expect(res.json()).toHaveLength(2);
+  });
+
+  it('lists every drive and entry for a request without a scope list', async () => {
+    app = await buildApp(undefined);
+    const drives = await app.inject({ url: '/api/drives' });
+    expect(drives.json()).toEqual([
+      { letter: 'c', label: 'C:' },
+      { letter: 'j', label: 'J:' },
+    ]);
+    const res = await app.inject({ url: '/api/path/j/domains/projects' });
+    const names = res
+      .json<{ entries: { name: string }[] }>()
+      .entries.map((e) => e.name);
+    expect(names).toEqual(['jeeves-server', 'jeeves-watcher', 'vc']);
   });
 
   it('shows only ancestor directories at the root', async () => {

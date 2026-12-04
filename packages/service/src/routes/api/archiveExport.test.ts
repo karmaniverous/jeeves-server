@@ -36,16 +36,17 @@ function write(rel: string, content: string | Buffer) {
   fs.writeFileSync(p, content);
 }
 
+/** The app; `scopes` undefined leaves the request without a scope list. */
 async function buildApp(
   accessMode: AccessMode,
-  scopes: NormalizedScopes | null,
+  scopes: NormalizedScopes | null | undefined,
   format: 'zip' | 'tar' = 'tar',
   dirName = 'docs',
 ): Promise<FastifyInstance> {
   const app = testApp();
   app.get('/archive', async (request, reply) => {
     request.accessMode = accessMode;
-    request.scopes = scopeListOf(scopes);
+    if (scopes !== undefined) request.scopes = scopeListOf(scopes);
     const { body, headers } = directoryArchive(
       request,
       path.join(tmpDir, dirName),
@@ -99,6 +100,15 @@ describe('directoryArchive', () => {
       `attachment; filename="docs.tar"; filename*=UTF-8''docs.tar`,
     );
     expect(res.body).toContain('docs/readme.md');
+    expect(res.body).toContain('TOP-SECRET-CONTENT');
+  });
+
+  it('archives everything for an insider request without a scope list', async () => {
+    app = await buildApp('insider', undefined);
+    const res = await app.inject({ url: '/archive' });
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toContain('docs/readme.md');
+    expect(res.body).toContain('docs/secrets/key.pem');
     expect(res.body).toContain('TOP-SECRET-CONTENT');
   });
 
