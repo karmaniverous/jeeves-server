@@ -179,3 +179,33 @@ describe('real-path checks inside the lock', () => {
     expect(h.exists('r/sub/x')).toBe(false);
   });
 });
+
+describe('real-path checks inside each operation (through a link out of the roots)', () => {
+  const OUT = ['SERVER_OUT_OF_SCOPE', 403];
+  // Spelt by hand: the harness's url() would follow the link.
+  const linked = () => url('dest').replace(/dest$/, 'out');
+  beforeEach(() => {
+    h.linkFolder(outside, 'out');
+    fs.writeFileSync(path.join(outside, 'x.md'), 'x');
+  });
+
+  it.each([
+    ['delete a file behind it', 'delete', 'out/x.md', () => ({})],
+    [
+      'copy from behind it',
+      'copy',
+      'out/x.md',
+      () => ({ destination: url('dest') }),
+    ],
+    ['copy into it', 'copy', 'r/a.md', () => ({ destination: linked() })],
+    ['move into it', 'move', 'r/a.md', () => ({ destination: linked() })],
+    ['rename behind it', 'rename', 'out/x.md', () => ({ name: 'y.md' })],
+    ['directoryCreate in it', 'create-directory', 'out/new', () => ({})],
+  ] as const)('refuses to %s (403)', async (_what, route, rel, body) => {
+    const confirm = route === 'copy' ? {} : { userConfirmed: true };
+    const res = await h.post(app, route, rel, { ...body(), ...confirm });
+    expect([res.body.code, res.status]).toEqual(OUT);
+    expect(fs.readdirSync(outside).sort()).toEqual(['x.md']);
+    expect(h.exists('r/a.md')).toBe(true);
+  });
+});

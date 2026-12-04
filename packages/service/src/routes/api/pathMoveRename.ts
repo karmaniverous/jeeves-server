@@ -178,7 +178,9 @@ export const pathMoveRenameHandlers: HandlersFor<'pathMove' | 'pathRename'> = {
       requireTreeInScope(ctx, tree, source, target);
       // A move's link checks (T30, #351 finding 11): every link in the tree
       // leads inside the roots and the scopes now, and still does from its
-      // new place.
+      // new place. A rename keeps the folder and depth, so the second check
+      // refuses nothing the first lets through today; it stays so rename and
+      // move run the same checks, as the spec asks.
       await linkTargets(ctx, tree, source, target);
       await requireLinksFrom(ctx, tree, source, target);
       const preview = previewOrConfirm(

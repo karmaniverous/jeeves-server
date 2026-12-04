@@ -163,7 +163,7 @@ const strictlyWithin = (key: string, folderKey: string): boolean =>
   key !== folderKey && keyWithin(key, folderKey);
 
 /** The message of a copy or move into its own source. */
-const INTO_ITSELF = 'A folder cannot be copied or moved into itself';
+const INTO_ITSELF = 'Nothing can be copied or moved below itself';
 
 /**
  * Refuse a copy or move below its own source, as spelt (before the lock).
