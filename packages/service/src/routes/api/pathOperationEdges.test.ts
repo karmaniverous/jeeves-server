@@ -6,6 +6,12 @@
  * a move's link checks (finding 11); and the real-path checks run inside
  * the operation's lock, so a link put in place while it waited is caught
  * (finding 10).
+ *
+ * The link checks run twice: for a link out of every root, and for a link
+ * to a folder inside the roots that the caller's scopes deny. On Windows
+ * every drive is a root, so a temporary folder is never out of the roots:
+ * there only the scopes run, and `underARoot`'s own tests cover a target
+ * with no drive letter.
  */
 
 import fs from 'node:fs';
@@ -14,6 +20,8 @@ import path from 'node:path';
 
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { Caller } from './pathOperations.testHelpers.js';
 
 vi.mock('../../config/index.js', async () => {
   const { harnessMocks } = await import('./pathOperations.mockState.js');
@@ -105,25 +113,6 @@ describe('pathRename trees', () => {
     );
     expect([h.exists('r/a.md'), h.exists('r2')]).toEqual([true, false]);
   });
-
-  it('refuses a folder holding a link outside every root, as a move does', async () => {
-    h.linkFolder(outside, 'r/out');
-    for (const [route, body] of [
-      ['move', { destination: url('dest') }],
-      ['rename', { name: 'r2' }],
-    ] as const) {
-      const res = await h.post(app, route, 'r', {
-        ...body,
-        userConfirmed: true,
-      });
-      expect([route, ...codeOf(res)]).toEqual([
-        route,
-        403,
-        'SERVER_OUT_OF_SCOPE',
-      ]);
-    }
-    expect(h.exists('r/a.md')).toBe(true);
-  });
 });
 
 /**
@@ -152,19 +141,6 @@ async function whileLocked(
 }
 
 describe('real-path checks inside the lock', () => {
-  it('fileCreate refuses a folder swapped for a link out of the roots while it waited', async () => {
-    const res = await whileLocked(
-      'r/sub',
-      () => h.post(app, 'create-file', 'r/sub/new.md', { content: 'x' }),
-      () => {
-        fs.rmSync(path.join(h.content, 'r', 'sub'), { recursive: true });
-        h.linkFolder(outside, 'r/sub');
-      },
-    );
-    expect(codeOf(res)).toEqual([403, 'SERVER_OUT_OF_SCOPE']);
-    expect(fs.readdirSync(outside)).toEqual([]);
-  });
-
   it('copy refuses a destination swapped for a link into its own source while it waited', async () => {
     h.writeFiles({ 'lnk/keep.md': 'k' });
     const res = await whileLocked(
@@ -180,14 +156,94 @@ describe('real-path checks inside the lock', () => {
   });
 });
 
-describe('real-path checks inside each operation (through a link out of the roots)', () => {
+/** A place a link may lead that every operation must refuse. */
+interface Escape {
+  /** How the test names it. */
+  name: string;
+  /** True where the file system can't make it (see the file's comment). */
+  skip: boolean;
+  /** The folder the link leads to. */
+  target: () => string;
+  /** The caller of the app. */
+  caller: () => Caller;
+}
+
+const escapes: Escape[] = [
+  {
+    name: 'out of every root',
+    skip: process.platform === 'win32',
+    target: () => outside,
+    caller: () => ({}),
+  },
+  {
+    name: 'to a folder the caller’s scopes deny',
+    skip: false,
+    target: () => path.join(h.content, 'secret'),
+    caller: () => ({
+      scopes: {
+        allow: ['/**'],
+        deny: [url('secret'), `${url('secret')}/**`],
+        explicitAllow: [],
+        explicitDeny: [],
+      },
+    }),
+  },
+];
+
+describe.each(escapes)('a link $name', (escape) => {
   const OUT = ['SERVER_OUT_OF_SCOPE', 403];
   // Spelt by hand: the harness's url() would follow the link.
   const linked = () => url('dest').replace(/dest$/, 'out');
-  beforeEach(() => {
-    h.linkFolder(outside, 'out');
-    fs.writeFileSync(path.join(outside, 'x.md'), 'x');
+  let target: string;
+  let caller: FastifyInstance;
+  beforeEach(async (ctx) => {
+    if (escape.skip) ctx.skip();
+    target = escape.target();
+    fs.mkdirSync(target, { recursive: true });
+    fs.writeFileSync(path.join(target, 'x.md'), 'x');
+    h.linkFolder(target, 'out');
+    caller = await h.operationsApp(escape.caller());
   });
+  afterEach(async () => {
+    if (!escape.skip) await caller.close();
+  });
+
+  it('pathRename refuses a folder holding it, as a move does', async () => {
+    h.linkFolder(target, 'r/out');
+    for (const [route, body] of [
+      ['move', { destination: url('dest') }],
+      ['rename', { name: 'r2' }],
+    ] as const) {
+      const res = await h.post(caller, route, 'r', {
+        ...body,
+        userConfirmed: true,
+      });
+      expect([route, res.body.code, res.status]).toEqual([route, ...OUT]);
+    }
+    expect(h.exists('r/a.md')).toBe(true);
+  });
+
+  it.each([
+    [
+      'fileCreate',
+      () => h.post(caller, 'create-file', 'r/sub/new.md', { content: 'x' }),
+    ],
+    ['fileUpload', () => h.upload(caller, 'r/sub/new.md', Buffer.from('x'))],
+    [
+      'directoryCreate',
+      () => h.post(caller, 'create-directory', 'r/sub/new', {}),
+    ],
+  ] as const)(
+    '%s refuses a folder swapped for it while it waited',
+    async (_route, send) => {
+      const res = await whileLocked('r/sub', send, () => {
+        fs.rmSync(path.join(h.content, 'r', 'sub'), { recursive: true });
+        h.linkFolder(target, 'r/sub');
+      });
+      expect([res.body.code, res.status]).toEqual(OUT);
+      expect(fs.readdirSync(target)).toEqual(['x.md']);
+    },
+  );
 
   it.each([
     ['delete a file behind it', 'delete', 'out/x.md', () => ({})],
@@ -203,9 +259,9 @@ describe('real-path checks inside each operation (through a link out of the root
     ['directoryCreate in it', 'create-directory', 'out/new', () => ({})],
   ] as const)('refuses to %s (403)', async (_what, route, rel, body) => {
     const confirm = route === 'copy' ? {} : { userConfirmed: true };
-    const res = await h.post(app, route, rel, { ...body(), ...confirm });
+    const res = await h.post(caller, route, rel, { ...body(), ...confirm });
     expect([res.body.code, res.status]).toEqual(OUT);
-    expect(fs.readdirSync(outside).sort()).toEqual(['x.md']);
+    expect(fs.readdirSync(target).sort()).toEqual(['x.md']);
     expect(h.exists('r/a.md')).toBe(true);
   });
 });
