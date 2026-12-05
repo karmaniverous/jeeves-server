@@ -1,7 +1,8 @@
 /**
  * Unified file mutation endpoint: edit-block, delete-block, insert-block,
  * edit-cell, toggle-checkbox (`fileMutationActions.ts`). Insider-only, .md
- * files only, under the per-file lock.
+ * files only, under the lock of the file's real path; each logs
+ * `file_block_edited` (Decision 103).
  *
  * @packageDocumentation
  */
@@ -9,9 +10,12 @@
 import { InvalidRequest } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { getConfig } from '../../config/index.js';
-import { withFileLock } from '../../util/lockManager.js';
+import { invalidateListing } from '../../services/listingDetails.js';
 import { getRoots } from '../../util/platform.js';
+import { withRealFileLock } from '../../util/realFileLock.js';
 import { applyMutation, type MutationBody } from './fileMutationActions.js';
+import { logFileWrite } from './fileWriteEvent.js';
+import { browseUrl } from './pathOperationContext.js';
 import { fsPathOf, requirePath } from './routePath.js';
 import { requireInScope, requireInsider } from './scopeGuard.js';
 
@@ -33,7 +37,14 @@ export const fileMutationHandlers: HandlersFor<'fileMutate'> = {
     const resolved = fsPathOf(reqPath, getRoots(getConfig().roots));
     // The catalog's refinement checked the action's own fields.
     const mutation = body as MutationBody;
-    await withFileLock(resolved, () => applyMutation(resolved, mutation));
+    const written = await withRealFileLock(resolved, (real) =>
+      applyMutation(real, mutation),
+    );
+    invalidateListing(resolved);
+    logFileWrite('file_block_edited', request, {
+      path: browseUrl(reqPath),
+      ...written,
+    });
     return ok({ ok: true as const });
   },
 };

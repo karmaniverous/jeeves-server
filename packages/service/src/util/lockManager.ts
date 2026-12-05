@@ -63,6 +63,22 @@ export function withFileLock<T>(
 }
 
 /**
+ * {@link withFileLock} for several spellings of one file (its path as
+ * spelt and its real path, `realFileLock.ts`): every one is locked, in one
+ * order for every caller. Not re-entrant.
+ *
+ * @param filePaths - The file's paths.
+ * @param fn - The work.
+ * @returns Its result.
+ */
+export function withFileLocks<T>(
+  filePaths: readonly string[],
+  fn: () => Promise<T>,
+): Promise<T> {
+  return withPathLocks(filePaths, fn);
+}
+
+/**
  * Run `fn` holding tree locks on folders (or files) a folder operation
  * changes: its source, and for a copy or move its destination. It waits
  * for every lock already held or requested on, above or beneath them, and

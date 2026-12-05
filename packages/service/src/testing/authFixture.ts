@@ -6,6 +6,9 @@
  * @packageDocumentation
  */
 
+import os from 'node:os';
+import path from 'node:path';
+
 import type {
   NormalizedScopes,
   ResolvedInsider,
@@ -36,6 +39,14 @@ export interface FixtureOptions {
   extraInsiders?: ResolvedInsider[];
   overrides?: Partial<RuntimeConfig>;
 }
+
+/**
+ * Where a fixture config's event log goes: one temp folder, never the
+ * working directory. A write a test makes through the real
+ * routes logs an event (`file_written`, `file_block_edited`), which a
+ * relative path would leave in the package folder.
+ */
+const FIXTURE_LOG_DIR = path.join(os.tmpdir(), 'jeeves-auth-fixture');
 
 /** Build a runtime config with one machine key and one insider. */
 export function makeRuntimeConfig(options: FixtureOptions = {}): RuntimeConfig {
@@ -74,7 +85,7 @@ export function makeRuntimeConfig(options: FixtureOptions = {}): RuntimeConfig {
     configPath: 'config.json',
     eventQueuePath: 'queue.jsonl',
     eventQueueCursorPath: 'queue.jsonl.cursor',
-    eventLogPath: 'event-log.jsonl',
+    eventLogPath: path.join(FIXTURE_LOG_DIR, 'event-log.jsonl'),
     eventQueueConcurrency: 1,
     trustProxyHeaders: false,
     ...DEFAULT_RUNTIME_LIMITS,

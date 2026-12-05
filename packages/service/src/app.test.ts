@@ -120,7 +120,7 @@ describe('SERVER_* error bodies', () => {
 
 describe('masked 500', () => {
   it('masks a crash in a route, with no code and nothing of the cause', async () => {
-    vi.spyOn(fs.promises, 'writeFile').mockRejectedValue(
+    vi.spyOn(fs.promises, 'rename').mockRejectedValue(
       new Error('EACCES: permission denied, open C:\\secret\\path'),
     );
     expect(await scenario('fileWrite')).toEqual({

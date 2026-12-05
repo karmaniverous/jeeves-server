@@ -11,7 +11,7 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as AtomicWrite from '../util/atomicWrite.js';
+import type * as ReplaceFile from '../util/replaceFile.js';
 
 const config = vi.hoisted(() => ({
   eventLogPath: '',
@@ -20,13 +20,13 @@ const config = vi.hoisted(() => ({
 vi.mock('../config/index.js', () => ({ getConfig: () => config }));
 
 const atomic = vi.hoisted(() => ({ writes: 0 }));
-vi.mock('../util/atomicWrite.js', async (importOriginal) => {
-  const real = await importOriginal<typeof AtomicWrite>();
+vi.mock('../util/replaceFile.js', async (importOriginal) => {
+  const real = await importOriginal<typeof ReplaceFile>();
   return {
     ...real,
-    writeFileAtomic: (...args: Parameters<typeof real.writeFileAtomic>) => {
+    replaceFileSync: (...args: Parameters<typeof real.replaceFileSync>) => {
       atomic.writes++;
-      real.writeFileAtomic(...args);
+      real.replaceFileSync(...args);
     },
   };
 });

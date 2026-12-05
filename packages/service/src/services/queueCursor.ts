@@ -7,8 +7,8 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 
-import { writeFileAtomic } from '../util/atomicWrite.js';
 import { parseJsonObject } from '../util/jsonl.js';
+import { replaceFileSync } from '../util/replaceFile.js';
 
 /** Bytes of the queue's start fingerprinted in the cursor. */
 export const HEAD_BYTES = 64;
@@ -149,14 +149,14 @@ export function cursorAt(queuePath: string, offset: number): QueueCursor {
 }
 
 /**
- * Write the cursor atomically (temp file + rename): a failed write leaves
- * the previous cursor intact.
+ * Write the cursor through the write path (`util/replaceFile.ts`): a
+ * failed write leaves the previous cursor intact.
  *
  * @param cursorPath - The cursor file.
  * @param cursor - The cursor.
  */
 export function writeCursor(cursorPath: string, cursor: QueueCursor): void {
-  writeFileAtomic(cursorPath, JSON.stringify(cursor));
+  replaceFileSync(cursorPath, JSON.stringify(cursor));
 }
 
 /**

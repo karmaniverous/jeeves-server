@@ -11,7 +11,7 @@ import { withFileLock } from '@karmaniverous/jeeves';
 import { Conflict } from '../api/errors.js';
 import { getConfig, resetConfig } from '../config/index.js';
 import { jeevesConfigFileSchema } from '../config/schema.js';
-import { writeFileAtomic } from './atomicWrite.js';
+import { replaceFileSync } from './replaceFile.js';
 import { sameEmail } from './sameEmail.js';
 
 /**
@@ -75,7 +75,7 @@ export async function updateConfigFile(change: ConfigChange): Promise<void> {
           .map((i) => `${i.path.join('.')}: ${i.message}`)
           .join('; ')}`,
       );
-    writeFileAtomic(configPath, JSON.stringify(raw, null, 2));
+    replaceFileSync(configPath, JSON.stringify(raw, null, 2));
     resetConfig();
   });
 }

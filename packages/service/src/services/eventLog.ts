@@ -12,9 +12,9 @@ import fs from 'node:fs';
 
 import { getConfig } from '../config/index.js';
 import type { EventLogEntry, OperationLogEntry } from '../config/types.js';
-import { writeFileAtomic } from '../util/atomicWrite.js';
 import { nowIso } from '../util/formatters.js';
 import { appendJsonlLine, parseJsonlObjects } from '../util/jsonl.js';
+import { replaceFileSync } from '../util/replaceFile.js';
 
 /** Least time between purges of old entries. */
 export const PURGE_INTERVAL_MS = 60 * 60 * 1000;
@@ -41,14 +41,15 @@ export type LogEntry = EventLogEntry | OperationLogEntry;
 
 /**
  * Rewrite the log without entries older than the retention period,
- * atomically (temp file + rename), so a failed write leaves it intact.
+ * through the write path (`util/replaceFile.ts`), so a failed write leaves
+ * it intact.
  */
 function purgeOldEntries(filePath: string, retentionMs: number): void {
   const cutoff = new Date(Date.now() - retentionMs);
   const entries = parseJsonl(filePath);
   const kept = entries.filter((entry) => new Date(entry.ts) >= cutoff);
   if (kept.length === entries.length) return;
-  writeFileAtomic(
+  replaceFileSync(
     filePath,
     kept.map((entry) => JSON.stringify(entry) + '\n').join(''),
   );

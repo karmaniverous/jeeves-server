@@ -7,7 +7,7 @@
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 
-import { tempSiblingOf } from './treeCopy.js';
+import { parkingSiblingOf } from '../util/tempSibling.js';
 
 /** A file's identity, as `lstat` reports it. */
 interface FileId {
@@ -52,7 +52,11 @@ export function isCaseOnlyRename(
  * @throws The second step's failure, after the entry is renamed back.
  */
 export async function renameViaTemp(from: string, to: string): Promise<void> {
-  const temp = tempSiblingOf(to);
+  // A parking name, not a temporary sibling's: the entry itself sits
+  // there with its old modification time, and if the rename back fails or
+  // the server dies between the steps it must stay, never be swept as a
+  // leftover.
+  const temp = parkingSiblingOf(to);
   await fsp.rename(from, temp);
   try {
     await fsp.rename(temp, to);

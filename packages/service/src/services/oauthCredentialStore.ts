@@ -7,6 +7,8 @@
 
 import fsp from 'node:fs/promises';
 
+import { replaceFile } from '../util/replaceFile.js';
+
 /** Contents of a stored OAuth2 credential file. */
 export interface CredentialFile {
   provider: string;
@@ -164,14 +166,15 @@ export async function readCredential(
   return JSON.parse(await fsp.readFile(filePath, 'utf8')) as CredentialFile;
 }
 
-/** Write a credential file atomically (temp file, then rename). */
+/**
+ * Write a credential file through the write path (`util/replaceFile.ts`).
+ * Callers hold the file's lock.
+ */
 export async function writeCredential(
   filePath: string,
   cred: CredentialFile,
 ): Promise<void> {
-  const tmpPath = filePath + '.tmp';
-  await fsp.writeFile(tmpPath, JSON.stringify(cred, null, 2), 'utf8');
-  await fsp.rename(tmpPath, filePath);
+  await replaceFile(filePath, JSON.stringify(cred, null, 2));
 }
 
 /**
