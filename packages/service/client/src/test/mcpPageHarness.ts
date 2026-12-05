@@ -123,6 +123,22 @@ export async function click(label: string): Promise<void> {
   await userEvent.click(control(label) as HTMLElement);
 }
 
+/** The connection snippet as the code viewer shows it (line numbers included). */
+export const snippetText = () => byTestId('mcp-snippet')?.textContent ?? '';
+
+/** Press the code viewer's copy button of the connection snippet, once it shows `text`. */
+export async function copySnippet(text: string): Promise<void> {
+  const button = () =>
+    byTestId('mcp-snippet')?.querySelector<HTMLElement>(
+      'button[title="Copy to clipboard"]',
+    );
+  await vi.waitFor(() => {
+    expect(snippetText()).toContain(text);
+    expect(button()).toBeDefined();
+  });
+  await userEvent.click(button() as HTMLElement);
+}
+
 /** Press the dialog's own Rotate MCP key (the confirmation). */
 export async function confirmRotate(): Promise<void> {
   const confirm = [

@@ -7,6 +7,7 @@ import { page, userEvent } from 'vitest/browser';
 import {
   byTestId,
   click,
+  copySnippet,
   control,
   KEY,
   keyShown,
@@ -17,6 +18,7 @@ import {
   serverError,
   URL,
   setUpMcpPageTests,
+  snippetText,
 } from '@/test/mcpPageHarness';
 
 const server = vi.hoisted(() => ({
@@ -70,7 +72,9 @@ describe('reveal and copy', () => {
     expect(document.body.textContent).not.toContain(KEY);
     await click('Reveal');
     expect(keyText()).toBe(KEY);
-    expect(byTestId('mcp-snippet')?.textContent).toContain(KEY);
+    await vi.waitFor(() => {
+      expect(snippetText()).toContain(KEY);
+    });
     await click('Hide');
     expect(document.body.textContent).not.toContain(KEY);
   });
@@ -84,7 +88,7 @@ describe('reveal and copy', () => {
     await keyShown();
     await click('Copy MCP key');
     await click('Claude Code');
-    await click('Copy the Claude Code settings');
+    await copySnippet('claude mcp add');
     expect(writeText.mock.calls).toEqual([
       [KEY],
       [
@@ -200,9 +204,9 @@ describe('what the page says', () => {
     expect(
       document.body.querySelector('[role="status"]')?.textContent,
     ).toContain('no public URL configured');
-    expect(byTestId('mcp-snippet')?.textContent).toContain(
-      'https://<this server>/mcp',
-    );
+    await vi.waitFor(() => {
+      expect(snippetText()).toContain('https://<this server>/mcp');
+    });
   });
 
   it.each([

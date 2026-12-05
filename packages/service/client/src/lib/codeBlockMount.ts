@@ -17,6 +17,8 @@ export function shouldDefaultWrap(ext: string): boolean {
 interface MountOptions {
   defaultWrap?: boolean;
   theme: 'light' | 'dark';
+  /** What the copy button copies when it isn't the shown text (a masked secret shown, the real one copied). */
+  copyText?: string;
 }
 
 function createIcon(
@@ -120,7 +122,10 @@ export async function mountCm6(
 
     // ── toolbar ─────────────────────────────────────────────────────────────
     const initialWrap = options.defaultWrap ?? false;
-    const { toolbar, wrapBtn } = createToolbar(initialWrap, text);
+    const { toolbar, wrapBtn } = createToolbar(
+      initialWrap,
+      options.copyText ?? text,
+    );
     let isWrapped = initialWrap;
     container.appendChild(toolbar);
 

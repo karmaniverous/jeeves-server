@@ -1,12 +1,15 @@
 /**
- * The MCP page's connection scenarios (next-mcp.md, MCP page): one tab per client from the versioned snippets file (`lib/mcpSnippets.ts`), each filled with the `/mcp` URL and the key: shown masked until the key is revealed, always copied in full. Warns against project-level config files that get committed.
+ * The MCP page's connection scenarios (next-mcp.md, MCP page): one tab per client from the versioned snippets file (`lib/mcpSnippets.ts`), each filled with the `/mcp` URL and the key, in the site's code viewer (as a code block of a Markdown file): shown masked until the key is revealed, always copied in full. Warns against project-level config files that get committed.
  */
 import { useState } from 'react';
 
-import { CopyButton } from '@/components/mcp/CopyButton';
+import { CodeViewer } from '@/components/CodeViewer';
 import { maskKey } from '@/lib/mcpPage';
 import { MCP_SECTIONS } from '@/lib/mcpSections';
 import { MCP_SNIPPETS, MCP_SNIPPETS_CHECKED } from '@/lib/mcpSnippets';
+
+/** The file extension the code viewer highlights each snippet language by. */
+const SNIPPET_EXT = { bash: 'sh', json: 'json', toml: 'toml' } as const;
 
 interface McpConnectionsProps {
   /** The `/mcp` URL (or its placeholder). */
@@ -70,19 +73,13 @@ export function McpConnections({ url, mcpKey, revealed }: McpConnectionsProps) {
         className="space-y-2"
       >
         <p>{snippet.where}</p>
-        <div className="relative">
-          <pre
-            className="overflow-x-auto whitespace-pre"
-            data-testid="mcp-snippet"
-          >
-            {shown}
-          </pre>
-          <div className="absolute top-2 right-2">
-            <CopyButton
-              text={snippet.text({ url, key: mcpKey })}
-              label={`Copy the ${snippet.client} settings`}
-            />
-          </div>
+        <div className="not-prose my-4" data-testid="mcp-snippet">
+          <CodeViewer
+            key={`${snippet.id}:${String(revealed)}`}
+            content={shown}
+            fileName={`snippet.${SNIPPET_EXT[snippet.language]}`}
+            copyText={snippet.text({ url, key: mcpKey })}
+          />
         </div>
         {snippet.note && <p>{snippet.note}</p>}
         <p className="text-xs text-muted-foreground">
