@@ -1,13 +1,13 @@
 /**
  * The site's icon button for an action with an outcome: its icon while idle, a spinner while the action runs, a green tick once done, a red cross when it failed. The trigger of every action dropdown (copy share link, download) and the copy buttons.
  */
-import { Check, Loader2, type LucideIcon, X } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { type ActionState, actionStateLook } from '@/lib/actionState';
 
-/** Where an action stands. */
-export type ActionState = 'idle' | 'loading' | 'done' | 'error';
+export type { ActionState };
 
 /** Props of {@link StateIconButton}. */
 interface StateIconButtonProps extends Omit<
@@ -34,20 +34,7 @@ export function StateIconButton({
   children,
   ...props
 }: StateIconButtonProps) {
-  const Icon =
-    state === 'done'
-      ? Check
-      : state === 'error'
-        ? X
-        : state === 'loading'
-          ? Loader2
-          : IdleIcon;
-  const stateColor =
-    state === 'done'
-      ? 'text-green-500'
-      : state === 'error'
-        ? 'text-red-500'
-        : '';
+  const { Icon, color: stateColor, spin } = actionStateLook(state, IdleIcon);
   const idleColor = onHeader
     ? 'text-zinc-300 hover:text-white hover:bg-white/10'
     : 'text-muted-foreground hover:text-foreground';
@@ -60,9 +47,7 @@ export function StateIconButton({
       className={`${compact ? 'h-7 w-7' : 'h-8 w-8'} ${stateColor || idleColor}`}
       disabled={disabled || state === 'loading'}
     >
-      <Icon
-        className={`${compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} ${state === 'loading' ? 'animate-spin' : ''}`}
-      />
+      <Icon className={`${compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} ${spin}`} />
       {children}
     </Button>
   );

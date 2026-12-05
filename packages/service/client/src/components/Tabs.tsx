@@ -24,6 +24,8 @@ interface TabsProps<T extends string> {
   idPrefix?: string;
   /** The id of the panel the tabs control. */
   panelId?: string;
+  /** Keep the tabs on one line (the file view's bar); they wrap by default. */
+  nowrap?: boolean;
   /** Extra classes of the row. */
   className?: string;
 }
@@ -36,13 +38,14 @@ export function Tabs<T extends string>({
   label,
   idPrefix,
   panelId,
+  nowrap = false,
   className = '',
 }: TabsProps<T>) {
   return (
     <div
       role="tablist"
       aria-label={label}
-      className={`flex flex-wrap items-center gap-1 ${className}`}
+      className={`flex ${nowrap ? 'flex-nowrap' : 'flex-wrap'} items-center gap-1 ${className}`}
     >
       {tabs.map((tab) => (
         <button

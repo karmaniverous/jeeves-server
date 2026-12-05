@@ -23,6 +23,9 @@ const breadcrumbs = [{ label: 'MCP', path: MCP_PAGE_PATH }];
 /** The page's contents: its title, then its sections. */
 const TOC = buildTocTree(MCP_PAGE_HEADINGS);
 
+/** The contents before the sections show (loading, a failed load): the title alone. */
+const TITLE_ONLY = buildTocTree(MCP_PAGE_HEADINGS.slice(0, 1));
+
 /** The contents never collapse: the page has one level of sections. */
 const NONE_COLLAPSED = new Set<string>();
 const noToggle = () => undefined;
@@ -40,6 +43,7 @@ export function McpPage() {
   }, []);
 
   const key = reply?.key ?? null;
+  const ready = Boolean(reply && key && reply.createdAt);
   const url = mcpUrlOrPlaceholder(reply?.url ?? null);
 
   return (
@@ -47,7 +51,7 @@ export function McpPage() {
       <main ref={mainRef} className="flex-1 overflow-y-auto">
         <div className="flex gap-6 px-4 md:px-6 pt-4 pb-32">
           <TocSidebar
-            tree={TOC}
+            tree={ready ? TOC : TITLE_ONLY}
             collapsed={NONE_COLLAPSED}
             toggleCollapse={noToggle}
             scrollTo={scrollTo}

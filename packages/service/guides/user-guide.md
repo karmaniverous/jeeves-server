@@ -33,7 +33,7 @@ The **file browser** is your home screen. Navigate through directories by clicki
 In a folder:
 
 - **Sort** by clicking a column header (Name, Type, Size, Modified); click it again for the other order. Folders always come first.
-- **Filter** with the box above the list (names containing the text, ignoring case) and the type menu (folders, files, or one file type the folder holds).
+- **Filter** with the box above the list (names containing the text, ignoring case) and the type menu (folders, files, or one file type the folder holds; choose the chosen type again to show everything).
 - **Scroll**: large folders load in batches as you scroll down; **Load more** at the bottom does the same. The header row stays in view.
 - The sort and filters are part of the page's address, so a copied link opens the same view, and **Back** from a file returns you to the same place in the list.
 

@@ -42,12 +42,20 @@ export function SearchableSelect({
         : `${selected.size} selected`;
 
   return (
-    <div className="flex items-center gap-1.5" ref={containerRef}>
+    <div
+      className="flex items-center gap-1.5"
+      ref={containerRef}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && open) close();
+      }}
+    >
       <span className="text-xs text-muted-foreground font-medium">
         {label}:
       </span>
       <div className="relative">
         <button
+          aria-label={`${label}: ${selectedLabel}`}
+          aria-expanded={open}
           onClick={() => setOpen(!open)}
           className={`text-xs px-2 py-0.5 rounded border transition-colors flex items-center gap-1 min-w-[100px] ${
             selected.size > 0

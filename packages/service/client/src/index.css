@@ -135,7 +135,8 @@ body {
   transition: opacity 0.15s;
 }
 
-.cm6-code-wrapper:hover .cm6-toolbar {
+.cm6-code-wrapper:hover .cm6-toolbar,
+.cm6-code-wrapper:focus-within .cm6-toolbar {
   opacity: 1;
 }
 

@@ -1,5 +1,5 @@
 /**
- * The site's shared controls (#356): tabs mark and report the selected tab; the copy button copies its text and shows the outcome; the status pill colours system states as it does job statuses and can say a label; the action dialog shows the error as an alert with its hint, submits as a form, and can lock Cancel.
+ * The site's shared controls (#356): tabs mark and report the selected tab and stay on one line when asked; the copy button copies its text and shows the outcome; the status pill colours system states as it does job statuses and can say a label; the action dialog shows the error as an alert with its hint, submits as a form, and can lock Cancel.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -59,6 +59,28 @@ describe('Tabs', () => {
       cursor.click();
     });
     expect(onSelect).toHaveBeenCalledWith('cursor');
+  });
+});
+
+describe('Tabs on one line', () => {
+  it.each([
+    [true, 'flex-nowrap', 'flex-wrap'],
+    [false, 'flex-wrap', 'flex-nowrap'],
+  ])('nowrap %s: the row is %s only', async (nowrap, has, hasNot) => {
+    const container = await show(
+      createElement(Tabs, {
+        tabs: [{ id: 'raw', label: 'Raw' }],
+        selected: 'raw',
+        onSelect: () => undefined,
+        label: 'View',
+        nowrap,
+      }),
+    );
+    const classes = (
+      container.querySelector('[role="tablist"]') as HTMLElement
+    ).className.split(' ');
+    expect(classes).toContain(has);
+    expect(classes).not.toContain(hasNot);
   });
 });
 

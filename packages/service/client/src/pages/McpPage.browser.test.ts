@@ -18,7 +18,9 @@ import {
   serverError,
   URL,
   setUpMcpPageTests,
+  snippetCopyButton,
   snippetText,
+  snippetToolbars,
 } from '@/test/mcpPageHarness';
 
 const server = vi.hoisted(() => ({
@@ -101,6 +103,39 @@ describe('reveal and copy', () => {
   });
 });
 
+describe('the connection settings’ copy button', () => {
+  it('says when the clipboard refuses', async () => {
+    server.mcpKey.mockResolvedValue(reply(KEY));
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(
+      new Error('denied'),
+    );
+    await mountPage();
+    await keyShown();
+    await copySnippet('curl -sS');
+    await vi.waitFor(() => {
+      expect(snippetCopyButton()?.title).toBe('Copy failed');
+    });
+  });
+
+  it('shows once the keyboard reaches it', async () => {
+    server.mcpKey.mockResolvedValue(reply(KEY));
+    await mountPage();
+    await keyShown();
+    await vi.waitFor(() => {
+      expect(snippetCopyButton()).toBeDefined();
+    });
+    const opacity = () => getComputedStyle(snippetToolbars()[0]).opacity;
+    await userEvent.unhover(snippetToolbars()[0]);
+    await vi.waitFor(() => {
+      expect(opacity()).toBe('0');
+    });
+    snippetCopyButton()?.focus();
+    await vi.waitFor(() => {
+      expect(opacity()).toBe('1');
+    });
+  });
+});
+
 describe('laid out as the document pages are (#356)', () => {
   /** The page's scrolling area. */
   const main = () => document.body.querySelector('main') as HTMLElement;
@@ -132,6 +167,21 @@ describe('laid out as the document pages are (#356)', () => {
     await vi.waitFor(() => {
       expect(Math.abs(offset() - 16)).toBeLessThan(2);
     });
+  });
+
+  it('lists only the title while there are no sections to go to', async () => {
+    server.mcpKey.mockRejectedValue(
+      serverError(403, 'SERVER_FORBIDDEN', 'Browser session required'),
+    );
+    await mountPage();
+    await vi.waitFor(() => {
+      expect(pageAlert()).not.toBeNull();
+    });
+    expect(
+      [...document.body.querySelectorAll('.toc-sidebar nav button')]
+        .map((b) => b.textContent.trim())
+        .filter(Boolean),
+    ).toEqual(['MCP']);
   });
 
   it('is one reading card of document text: title and sections, no boxes', async () => {

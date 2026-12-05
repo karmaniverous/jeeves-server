@@ -4,7 +4,6 @@
  *
  * Used by LinkDropdown and DownloadDropdown to eliminate structural duplication.
  */
-import { Check, Loader2, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 import {
@@ -17,6 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { actionStateLook } from '@/lib/actionState';
 
 export type { ActionState };
 
@@ -73,29 +73,14 @@ export function ActionDropdown({
 }: ActionDropdownProps) {
   const state = externalState ?? 'idle';
   const isMenuItem = variant === 'menuItem';
-  const Icon =
-    state === 'done'
-      ? Check
-      : state === 'error'
-        ? X
-        : state === 'loading'
-          ? Loader2
-          : IdleIcon;
-  const iconColor =
-    state === 'done'
-      ? 'text-green-500'
-      : state === 'error'
-        ? 'text-red-500'
-        : '';
+  const { Icon, color: iconColor, spin } = actionStateLook(state, IdleIcon);
 
   const trigger = isMenuItem ? (
     <button
       className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-accent transition-colors w-full text-left"
       disabled={disabled || state === 'loading'}
     >
-      <Icon
-        className={`h-4 w-4 shrink-0 ${iconColor} ${state === 'loading' ? 'animate-spin' : ''}`}
-      />
+      <Icon className={`h-4 w-4 shrink-0 ${iconColor} ${spin}`} />
       {label}
     </button>
   ) : (

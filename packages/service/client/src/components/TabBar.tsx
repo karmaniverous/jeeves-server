@@ -81,7 +81,7 @@ export function TabBar({
         selected={activeTab}
         onSelect={setViewTab}
         label="View"
-        className="flex-nowrap"
+        nowrap
       />
       {file?.type === 'markdown' && activeTab === 'rendered' && (
         <div className="hidden md:flex items-center ml-2 border border-border rounded-md overflow-hidden">

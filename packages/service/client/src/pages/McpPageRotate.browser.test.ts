@@ -1,5 +1,5 @@
 /**
- * Rotate MCP key on the MCP page in real Chromium (Decision 35; next-mcp.md, MCP page; T12a): it rotates only once confirmed and then shows the new key; a failure keeps the dialog open with the reason, which a reopened dialog no longer shows; the dialog can't be closed while the rotation runs. The server is a set of mocks.
+ * Rotate MCP key on the MCP page in real Chromium (Decision 35; next-mcp.md, MCP page; T12a): it rotates only once confirmed and then shows the new key, which the connection settings then copy; a failure keeps the dialog open with the reason, which a reopened dialog no longer shows; the dialog can't be closed while the rotation runs. The server is a set of mocks.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -7,6 +7,7 @@ import { userEvent } from 'vitest/browser';
 import {
   click,
   confirmRotate,
+  copySnippet,
   control,
   dialog,
   dialogAlert,
@@ -18,6 +19,8 @@ import {
   reply,
   serverError,
   setUpMcpPageTests,
+  snippetToolbars,
+  URL,
 } from '@/test/mcpPageHarness';
 
 const server = vi.hoisted(() => ({
@@ -51,6 +54,30 @@ describe('Rotate MCP key', () => {
     });
     expect(server.mcpKeyRotate).toHaveBeenCalledTimes(1);
     expect(dialog()).toBeNull();
+  });
+
+  it('copies the new key from the connection settings after a rotation', async () => {
+    server.mcpKey.mockResolvedValue(reply(KEY));
+    server.mcpKeyRotate.mockResolvedValue(reply(NEW_KEY));
+    const writeText = vi
+      .spyOn(navigator.clipboard, 'writeText')
+      .mockResolvedValue(undefined);
+    await mountPage();
+    await keyShown();
+    await click('Claude Code');
+    await copySnippet('claude mcp add');
+    await click('Rotate MCP key');
+    await confirmRotate();
+    await vi.waitFor(() => {
+      expect(keyText().startsWith('f9e8')).toBe(true);
+    });
+    // The masked snippet shows the new key's first characters once mounted again.
+    await copySnippet('f9e8');
+    // The old key's copy button went with its editor.
+    expect(snippetToolbars()).toHaveLength(1);
+    expect(writeText.mock.calls.at(-1)).toEqual([
+      `claude mcp add --transport http --scope user jeeves ${URL} --header "Authorization: Bearer ${NEW_KEY}"`,
+    ]);
   });
 
   it('keeps the dialog open with the reason when rotation fails', async () => {

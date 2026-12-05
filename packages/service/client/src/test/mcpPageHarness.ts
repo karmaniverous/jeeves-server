@@ -126,17 +126,23 @@ export async function click(label: string): Promise<void> {
 /** The connection snippet as the code viewer shows it (line numbers included). */
 export const snippetText = () => byTestId('mcp-snippet')?.textContent ?? '';
 
+/** The code viewer's toolbars in the connection snippet: one, unless an old one was left behind. */
+export const snippetToolbars = () => [
+  ...(byTestId('mcp-snippet')?.querySelectorAll<HTMLElement>('.cm6-toolbar') ??
+    []),
+];
+
+/** The copy button of the connection snippet (the first, were there several). */
+export const snippetCopyButton = () =>
+  snippetToolbars()[0]?.querySelector<HTMLElement>('button:last-child');
+
 /** Press the code viewer's copy button of the connection snippet, once it shows `text`. */
 export async function copySnippet(text: string): Promise<void> {
-  const button = () =>
-    byTestId('mcp-snippet')?.querySelector<HTMLElement>(
-      'button[title="Copy to clipboard"]',
-    );
   await vi.waitFor(() => {
     expect(snippetText()).toContain(text);
-    expect(button()).toBeDefined();
+    expect(snippetCopyButton()?.title).toBe('Copy to clipboard');
   });
-  await userEvent.click(button() as HTMLElement);
+  await userEvent.click(snippetCopyButton() as HTMLElement);
 }
 
 /** Press the dialog's own Rotate MCP key (the confirmation). */
