@@ -20,6 +20,13 @@ import { MASKED_500, serverError, testApp } from '../../testing/testApp.js';
 let tmpDir = '';
 
 vi.mock('../../config/index.js', () => ({ getConfig: () => ({ roots: {} }) }));
+// The events the handler logs (`file_written`, `file_block_edited`).
+const logged = vi.hoisted((): Record<string, unknown>[] => []);
+vi.mock('../../services/operationEvents.js', () => ({
+  logOperationEvent: (event: Record<string, unknown>) => {
+    logged.push(event);
+  },
+}));
 vi.mock('../../util/platform.js', () => ({
   getRoots: () => [],
   urlPathToFs: (reqPath: string) => {
@@ -78,6 +85,7 @@ describe('PUT /api/file/*', () => {
   let app: FastifyInstance;
 
   beforeEach(() => {
+    logged.length = 0;
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jeeves-write-'));
     fs.mkdirSync(path.join(tmpDir, 'content'));
     fs.mkdirSync(path.join(tmpDir, 'config'));
@@ -205,15 +213,41 @@ describe('PUT /api/file/*', () => {
     expect(read('content/a.md')).toBe('new');
   });
 
-  it('reports write failures with 500', async () => {
+  it('reports a write failure with 500, leaving the old content and no temporary file (Decision 94)', async () => {
     app = await buildApp('insider');
+    const file = path.join(tmpDir, 'content', 'a.md');
+    const before = fs.readFileSync(file, 'utf8');
     const spy = vi
-      .spyOn(fs.promises, 'writeFile')
+      .spyOn(fs.promises, 'rename')
       .mockRejectedValueOnce(new Error('disk full'));
     const res = await put(app, '/api/file/j/content/a.md', { content: 'x' });
     spy.mockRestore();
     expect(res.statusCode).toBe(500);
     // A file system error is masked: its message names the path.
     expect(res.json()).toEqual(MASKED_500);
+    expect(fs.readFileSync(file, 'utf8')).toBe(before);
+    expect(
+      fs.readdirSync(path.dirname(file)).filter((n) => n.startsWith('.')),
+    ).toEqual([]);
+    expect(logged).toEqual([]);
+  });
+
+  it('logs file_written with the path, size and hash, never the content (Decision 98)', async () => {
+    app = await buildApp('insider');
+    const res = await put(app, '/api/file/j/content/a.md', {
+      content: 'héllo\n',
+    });
+    expect(res.statusCode).toBe(200);
+    const { size, sha256 } = res.json<{ size: number; sha256: string }>();
+    expect(logged).toEqual([
+      {
+        kind: 'file_written',
+        actor: 'unknown',
+        path: '/j/content/a.md',
+        size,
+        sha256,
+      },
+    ]);
+    expect(size).toBe(7);
   });
 });

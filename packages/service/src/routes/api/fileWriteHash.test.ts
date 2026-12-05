@@ -19,6 +19,13 @@ import type * as LockManager from '../../util/lockManager.js';
 let tmpDir = '';
 
 vi.mock('../../config/index.js', () => ({ getConfig: () => ({ roots: {} }) }));
+// The events the handler logs (`file_written`, `file_block_edited`).
+const logged = vi.hoisted((): Record<string, unknown>[] => []);
+vi.mock('../../services/operationEvents.js', () => ({
+  logOperationEvent: (event: Record<string, unknown>) => {
+    logged.push(event);
+  },
+}));
 // Every file lock asked for, so a test can see a write wait on one.
 const lockCalls = vi.hoisted((): string[] => []);
 vi.mock('../../util/lockManager.js', async (importOriginal) => {
@@ -28,6 +35,11 @@ vi.mock('../../util/lockManager.js', async (importOriginal) => {
     withFileLock: (...args: Parameters<typeof real.withFileLock>) => {
       lockCalls.push(args[0]);
       return real.withFileLock(...args);
+    },
+    // The write locks the path as spelt and its real path (Decision 112).
+    withFileLocks: (...args: Parameters<typeof real.withFileLocks>) => {
+      lockCalls.push(...args[0]);
+      return real.withFileLocks(...args);
     },
   };
 });
