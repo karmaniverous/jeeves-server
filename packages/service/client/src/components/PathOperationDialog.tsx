@@ -3,14 +3,9 @@
  */
 import { useEffect, useRef, useState } from 'react';
 
+import { ActionDialog } from '@/components/ActionDialog';
 import { FolderPicker } from '@/components/FolderPicker';
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { AlertDialogDescription } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -68,86 +63,80 @@ export function PathOperationDialog({
   };
 
   return (
-    <AlertDialog
+    <ActionDialog
       open
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-    >
-      <AlertDialogContent>
-        <AlertDialogTitle>
-          {label} {nameOf(source)}
-        </AlertDialogTitle>
-        {needsFolder && (
-          <FolderPicker
-            value={target.folder}
-            onChange={(folder) => {
-              change({ folder });
-            }}
-          />
-        )}
-        {needsName && (
-          <label className="text-sm space-y-1 block">
-            <span>Name</span>
-            <Input
-              aria-label="Name"
-              value={target.name}
-              autoComplete="off"
-              onChange={(e) => {
-                change({ name: e.target.value });
-              }}
-            />
-          </label>
-        )}
-        <AlertDialogDescription asChild>
-          {op.preview ? (
-            <ul aria-label="What happens" className="list-disc pl-5 space-y-1">
-              {operationConsequences(operation, op.preview).map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {op.busy ? 'Checking…' : `Review the ${operation} first.`}
-            </p>
-          )}
-        </AlertDialogDescription>
-        {op.error && (
-          <p role="alert" className="text-sm text-red-500">
-            {op.error}
-          </p>
-        )}
-        {op.suggestion && (
+      title={`${label} ${nameOf(source)}`}
+      error={op.error}
+      hint={
+        op.suggestion && (
           <Button
             variant="outline"
             size="sm"
+            className="justify-self-start"
             onClick={() => {
               change({ name: op.suggestion ?? target.name });
             }}
           >
             Use “{op.suggestion}”
           </Button>
+        )
+      }
+      actions={
+        op.preview ? (
+          <Button disabled={op.busy} onClick={() => void confirm()}>
+            {label}
+          </Button>
+        ) : (
+          <Button
+            disabled={
+              op.busy ||
+              (needsName && !target.name) ||
+              (needsFolder && !target.folder)
+            }
+            onClick={() => void review(target)}
+          >
+            Review
+          </Button>
+        )
+      }
+    >
+      {needsFolder && (
+        <FolderPicker
+          value={target.folder}
+          onChange={(folder) => {
+            change({ folder });
+          }}
+        />
+      )}
+      {needsName && (
+        <label className="text-sm space-y-1 block">
+          <span>Name</span>
+          <Input
+            aria-label="Name"
+            value={target.name}
+            autoComplete="off"
+            onChange={(e) => {
+              change({ name: e.target.value });
+            }}
+          />
+        </label>
+      )}
+      <AlertDialogDescription asChild>
+        {op.preview ? (
+          <ul aria-label="What happens" className="list-disc pl-5 space-y-1">
+            {operationConsequences(operation, op.preview).map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {op.busy ? 'Checking…' : `Review the ${operation} first.`}
+          </p>
         )}
-        <div className="flex justify-end gap-2 mt-2">
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          {op.preview ? (
-            <Button disabled={op.busy} onClick={() => void confirm()}>
-              {label}
-            </Button>
-          ) : (
-            <Button
-              disabled={
-                op.busy ||
-                (needsName && !target.name) ||
-                (needsFolder && !target.folder)
-              }
-              onClick={() => void review(target)}
-            >
-              Review
-            </Button>
-          )}
-        </div>
-      </AlertDialogContent>
-    </AlertDialog>
+      </AlertDialogDescription>
+    </ActionDialog>
   );
 }

@@ -6,12 +6,7 @@ import { isServerError } from '@karmaniverous/jeeves-server-sdk';
 import { FilePlus, FolderPlus } from 'lucide-react';
 import { useState } from 'react';
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { ActionDialog } from '@/components/ActionDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { firstFreeName } from '@/lib/freeName';
@@ -94,61 +89,52 @@ export function NewEntryButtons({ folder, onCreated }: NewEntryButtonsProps) {
           {LABELS[k]}
         </Button>
       ))}
-      <AlertDialog
+      <ActionDialog
         open={kind !== null}
         onOpenChange={(open) => {
           if (!open) close();
         }}
+        title={kind && LABELS[kind]}
+        error={error}
+        hint={
+          suggestion && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="justify-self-start"
+              onClick={() => {
+                setName(suggestion);
+                setSuggestion(null);
+              }}
+            >
+              Use “{suggestion}”
+            </Button>
+          )
+        }
+        actions={
+          <Button type="submit" disabled={busy || !name.trim()}>
+            Create
+          </Button>
+        }
+        onSubmit={() => {
+          if (kind) void create(kind);
+        }}
       >
-        <AlertDialogContent>
-          <AlertDialogTitle>{kind && LABELS[kind]}</AlertDialogTitle>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (kind) void create(kind);
+        <label className="text-sm space-y-1 block">
+          <span>Name</span>
+          <Input
+            aria-label="Name"
+            value={name}
+            autoComplete="off"
+            autoFocus
+            onChange={(e) => {
+              setName(e.target.value);
+              setSuggestion(null);
             }}
-          >
-            <label className="text-sm space-y-1 block">
-              <span>Name</span>
-              <Input
-                aria-label="Name"
-                value={name}
-                autoComplete="off"
-                autoFocus
-                onChange={(e) => {
-                  setName(e.target.value);
-                  setSuggestion(null);
-                }}
-              />
-            </label>
-            {error && (
-              <p role="alert" className="text-sm text-red-500 mt-2">
-                {error}
-              </p>
-            )}
-            {suggestion && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="mt-2"
-                onClick={() => {
-                  setName(suggestion);
-                  setSuggestion(null);
-                }}
-              >
-                Use “{suggestion}”
-              </Button>
-            )}
-            <div className="flex justify-end gap-2 mt-3">
-              <AlertDialogCancel type="button">Cancel</AlertDialogCancel>
-              <Button type="submit" disabled={busy || !name.trim()}>
-                Create
-              </Button>
-            </div>
-          </form>
-        </AlertDialogContent>
-      </AlertDialog>
+          />
+        </label>
+      </ActionDialog>
     </div>
   );
 }

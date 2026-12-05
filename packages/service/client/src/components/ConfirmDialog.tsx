@@ -1,10 +1,10 @@
+/**
+ * A plain confirmation: a title, what will happen, Cancel and one button that confirms and closes. Built on {@link ActionDialog}, the frame of every dialog that asks before acting.
+ */
+import { ActionDialog } from '@/components/ActionDialog';
 import {
-  AlertDialog,
   AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 
 interface ConfirmDialogProps {
@@ -25,17 +25,17 @@ export function ConfirmDialog({
   onConfirm,
 }: ConfirmDialogProps) {
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogTitle>{title}</AlertDialogTitle>
-        <AlertDialogDescription>{description}</AlertDialogDescription>
-        <div className="flex justify-end gap-2 mt-2">
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>
-            {confirmLabel}
-          </AlertDialogAction>
-        </div>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ActionDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={title}
+      actions={
+        <AlertDialogAction onClick={onConfirm}>
+          {confirmLabel}
+        </AlertDialogAction>
+      }
+    >
+      <AlertDialogDescription>{description}</AlertDialogDescription>
+    </ActionDialog>
   );
 }

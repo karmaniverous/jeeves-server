@@ -3,13 +3,8 @@
  */
 import { useState } from 'react';
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { ActionDialog } from '@/components/ActionDialog';
+import { AlertDialogDescription } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuthStatus } from '@/lib/AuthStatusContext';
@@ -74,86 +69,80 @@ export function RevokeSessionsDialog({
   };
 
   return (
-    <AlertDialog open={open} onOpenChange={close}>
-      <AlertDialogContent>
-        {done ? (
-          <>
-            <AlertDialogTitle>Sessions revoked</AlertDialogTitle>
-            <AlertDialogDescription role="status">
-              {revokeSuccessMessage(done)}
-            </AlertDialogDescription>
-            <div className="flex justify-end gap-2 mt-2">
-              <AlertDialogCancel>Close</AlertDialogCancel>
-              <Button
-                onClick={() => {
-                  // Outside the router: a full load of the MCP page.
-                  window.location.assign(`/${MCP_PAGE_PATH}`);
-                }}
-              >
-                Open the MCP page
-              </Button>
-            </div>
-          </>
+    <ActionDialog
+      open={open}
+      onOpenChange={close}
+      title={done ? 'Sessions revoked' : 'Revoke all sessions?'}
+      error={done ? null : error}
+      cancelLabel={done ? 'Close' : 'Cancel'}
+      actions={
+        done ? (
+          <Button
+            onClick={() => {
+              // Outside the router: a full load of the MCP page.
+              window.location.assign(`/${MCP_PAGE_PATH}`);
+            }}
+          >
+            Open the MCP page
+          </Button>
         ) : (
-          <>
-            <AlertDialogTitle>Revoke all sessions?</AlertDialogTitle>
-            {isAdmin && (
-              <div role="radiogroup" className="flex gap-4 text-sm">
-                {TARGETS.map((t) => (
-                  <label key={t.value} className="flex items-center gap-1.5">
-                    <input
-                      type="radio"
-                      name="revoke-target"
-                      value={t.value}
-                      checked={target === t.value}
-                      onChange={() => {
-                        setTarget(t.value);
-                      }}
-                    />
-                    {t.label}
-                  </label>
-                ))}
-              </div>
-            )}
-            <AlertDialogDescription asChild>
-              <ul className="list-disc pl-5 space-y-1">
-                {revokeConsequences(target).map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-            </AlertDialogDescription>
-            {target === 'all' && (
-              <label className="text-sm space-y-1 block">
-                <span>
-                  Type <strong>{host}</strong> to confirm.
-                </span>
-                <Input
-                  aria-label="Host name"
-                  value={typed}
-                  autoComplete="off"
-                  onChange={(e) => {
-                    setTyped(e.target.value);
-                  }}
-                />
-              </label>
-            )}
-            {error && (
-              <p role="alert" className="text-sm text-red-500">
-                {error}
-              </p>
-            )}
-            <div className="flex justify-end gap-2 mt-2">
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <Button
-                disabled={busy || !canRevoke(target, typed, host)}
-                onClick={() => void confirm()}
-              >
-                Revoke sessions
-              </Button>
+          <Button
+            disabled={busy || !canRevoke(target, typed, host)}
+            onClick={() => void confirm()}
+          >
+            Revoke sessions
+          </Button>
+        )
+      }
+    >
+      {done ? (
+        <AlertDialogDescription role="status">
+          {revokeSuccessMessage(done)}
+        </AlertDialogDescription>
+      ) : (
+        <>
+          {isAdmin && (
+            <div role="radiogroup" className="flex gap-4 text-sm">
+              {TARGETS.map((t) => (
+                <label key={t.value} className="flex items-center gap-1.5">
+                  <input
+                    type="radio"
+                    name="revoke-target"
+                    value={t.value}
+                    checked={target === t.value}
+                    onChange={() => {
+                      setTarget(t.value);
+                    }}
+                  />
+                  {t.label}
+                </label>
+              ))}
             </div>
-          </>
-        )}
-      </AlertDialogContent>
-    </AlertDialog>
+          )}
+          <AlertDialogDescription asChild>
+            <ul className="list-disc pl-5 space-y-1">
+              {revokeConsequences(target).map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </AlertDialogDescription>
+          {target === 'all' && (
+            <label className="text-sm space-y-1 block">
+              <span>
+                Type <strong>{host}</strong> to confirm.
+              </span>
+              <Input
+                aria-label="Host name"
+                value={typed}
+                autoComplete="off"
+                onChange={(e) => {
+                  setTyped(e.target.value);
+                }}
+              />
+            </label>
+          )}
+        </>
+      )}
+    </ActionDialog>
   );
 }

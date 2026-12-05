@@ -4,14 +4,9 @@
 import { Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 
+import { ActionDialog } from '@/components/ActionDialog';
 import { CopyButton } from '@/components/mcp/CopyButton';
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { AlertDialogDescription } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { maskKey } from '@/lib/mcpPage';
 import { MCP_SECTIONS } from '@/lib/mcpSections';
@@ -116,25 +111,22 @@ export function McpKeyCard({
           </Button>
         </div>
       </div>
-      <AlertDialog open={confirming} onOpenChange={openConfirm}>
-        <AlertDialogContent>
-          <AlertDialogTitle>Rotate your MCP key?</AlertDialogTitle>
-          <AlertDialogDescription>
-            {ROTATE_MCP_KEY_DESCRIPTION}
-          </AlertDialogDescription>
-          {tried && rotateError && (
-            <p role="alert" className="text-sm text-red-500">
-              {rotateError}
-            </p>
-          )}
-          <div className="flex justify-end gap-2 mt-2">
-            <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
-            <Button disabled={busy} onClick={() => void rotate()}>
-              Rotate MCP key
-            </Button>
-          </div>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ActionDialog
+        open={confirming}
+        onOpenChange={openConfirm}
+        title="Rotate your MCP key?"
+        error={tried ? rotateError : null}
+        cancelDisabled={busy}
+        actions={
+          <Button disabled={busy} onClick={() => void rotate()}>
+            Rotate MCP key
+          </Button>
+        }
+      >
+        <AlertDialogDescription>
+          {ROTATE_MCP_KEY_DESCRIPTION}
+        </AlertDialogDescription>
+      </ActionDialog>
     </section>
   );
 }
