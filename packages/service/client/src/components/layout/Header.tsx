@@ -27,6 +27,8 @@ import { browseRoute } from '@/lib/pageAuth';
 
 interface HeaderProps {
   breadcrumbs?: BreadcrumbItem[];
+  /** Breadcrumb paths are app routes (`runner`), not browse paths. */
+  appRoutes?: boolean;
   isInsider: boolean;
   searchEnabled?: boolean;
   theme: 'light' | 'dark';
@@ -48,6 +50,7 @@ interface HeaderProps {
 
 export function Header({
   breadcrumbs = [],
+  appRoutes = false,
   isInsider,
   searchEnabled,
   theme,
@@ -128,7 +131,11 @@ export function Header({
                   </span>
                 ) : (
                   <Link
-                    to={browseRoute(crumb.path, search)}
+                    to={
+                      appRoutes
+                        ? `/${crumb.path}`
+                        : browseRoute(crumb.path, search)
+                    }
                     className="text-blue-400 hover:underline truncate max-w-48"
                   >
                     {crumb.label}
