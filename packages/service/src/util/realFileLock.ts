@@ -30,7 +30,8 @@ export async function withRealFileLock<T>(
   const spelt = path.resolve(filePath);
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     const real = realPathOfNearest(spelt);
-    const done = await withFileLocks([spelt, real], async () =>
+    const paths = real === spelt ? [spelt] : [spelt, real];
+    const done = await withFileLocks(paths, async () =>
       realPathOfNearest(spelt) === real ? { result: await fn(real) } : null,
     );
     if (done) return done.result;
