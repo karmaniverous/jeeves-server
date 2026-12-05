@@ -24,12 +24,11 @@ const server = vi.hoisted(() => ({
   mcpKey: vi.fn(),
   mcpKeyCreate: vi.fn(),
   mcpKeyRotate: vi.fn(),
-  publicContent: vi.fn(),
   authStatus: vi.fn(),
 }));
 vi.mock('@/lib/server', () => ({ server, client: server }));
 
-setUpMcpPageTests(server);
+setUpMcpPageTests();
 
 const busy = () => serverError(409, 'SERVER_CONFLICT', 'Config file is busy');
 

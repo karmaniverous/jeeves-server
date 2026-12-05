@@ -1,5 +1,5 @@
 /**
- * The MCP page's pure helpers (next-mcp.md, MCP page): the key is masked to its first characters; the guide's placeholders are filled, escaped; the tool list is the code's selection, by MCP tool name; an auth status is a session only for an insider named by email.
+ * The MCP page's pure helpers (next-mcp.md, MCP page): the key is masked to its first characters; the guide's placeholders are filled, escaped, on the guide page with the masked key or left as placeholders; the tool list is the code's selection, by MCP tool name; an auth status is a session only for an insider named by email.
  */
 import { MCP_TOOL_ENTRIES } from '@karmaniverous/jeeves-server-mcp';
 import { describe, expect, it } from 'vitest';
@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { isInsiderSession } from './AuthStatusContext';
 import {
   fillGuide,
+  guidePageValues,
   maskKey,
   mcpToolRows,
   mcpUrlOrPlaceholder,
@@ -19,6 +20,24 @@ describe('maskKey', () => {
 
   it('masks nothing of a key no longer than four', () => {
     expect(maskKey('abc')).toBe('abc');
+  });
+});
+
+describe('guidePageValues', () => {
+  it('gives the server URL and the masked key of a key reply', () => {
+    expect(
+      guidePageValues({ url: 'https://j.test/mcp', key: 'abcdef0123' }),
+    ).toEqual({ mcpUrl: 'https://j.test/mcp', key: 'abcd••••••' });
+  });
+
+  it.each([
+    ['no reply (the key could not be read)', null],
+    ['no key yet and no public origin', { url: null, key: null }],
+  ])('keeps the placeholders with %s', (_name, reply) => {
+    expect(guidePageValues(reply)).toEqual({
+      mcpUrl: 'https://<this server>/mcp',
+      key: 'YOUR_MCP_KEY',
+    });
   });
 });
 

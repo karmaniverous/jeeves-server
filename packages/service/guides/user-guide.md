@@ -158,7 +158,7 @@ Your access key is used to generate [share links](#sharing). If you need to inva
 
 ### Using Jeeves from your AI client (MCP)
 
-Signed in with the browser, open **MCP** (the plug icon in the header, or the account menu on a narrow screen). The page creates your personal MCP key the first time you open it and shows it masked: **Reveal** shows it, **Copy** copies it. Below it are ready-made settings for curl, Claude Code, Cursor, VS Code, Codex CLI, Gemini CLI, Windsurf and Claude Desktop, with this server's URL and your key filled in, then what the key can and can't do and the list of tools your client gets.
+Signed in with the browser, open **MCP** (the plug icon in the header, or the account menu on a narrow screen). The page creates your personal MCP key the first time you open it and shows it masked: **Reveal** shows it, **Copy** copies it. Below it are ready-made settings for curl, Claude Code, Cursor, VS Code, Codex CLI, Gemini CLI, Windsurf and Claude Desktop, with this server's URL and your key filled in, then a link to the user guide (what the key can and can't do, how to get the most out of it and how to keep it safe; its own page, with your URL and masked key filled in) and the list of tools your client gets.
 
 The key is you: keep it in your client's user-level settings, never in a project file that gets committed. If it leaks, press **Rotate MCP key**: the old key stops working at once and every client you connected needs the new one. **Revoke all sessions** (key menu) also rotates it, and its dialog then points you to the MCP page for the new key.
 

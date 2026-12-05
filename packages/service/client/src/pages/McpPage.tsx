@@ -1,12 +1,12 @@
 /**
- * The MCP page (Decision 35; next-mcp.md, MCP page): the insider's MCP key, created on first use from this page, with reveal, copy and rotate; connection settings for each client; the user guide and the tool list. Browser sessions only: the server refuses every other credential, and the page says so.
+ * The MCP page (Decision 35; next-mcp.md, MCP page): the insider's MCP key, created on first use from this page, with reveal, copy and rotate; connection settings for each client; a link to the user guide (its own document page, `McpGuidePage`) and the tool list. Browser sessions only: the server refuses every other credential, and the page says so.
  */
 import { useState } from 'react';
 
 import { StandalonePage } from '@/components/layout/StandalonePage';
 import { McpConnections } from '@/components/mcp/McpConnections';
-import { McpGuide } from '@/components/mcp/McpGuide';
 import { McpKeyCard } from '@/components/mcp/McpKeyCard';
+import { McpTools } from '@/components/mcp/McpTools';
 import { useMcpKey } from '@/hooks/useMcpKey';
 import { useDocumentTitle } from '@/lib/documentTitle';
 import { mcpUrlOrPlaceholder } from '@/lib/mcpPage';
@@ -49,7 +49,7 @@ export function McpPage() {
               busy={busy}
             />
             <McpConnections url={url} mcpKey={key} revealed={revealed} />
-            <McpGuide url={url} mcpKey={key} revealed={revealed} />
+            <McpTools />
           </>
         )}
       </main>

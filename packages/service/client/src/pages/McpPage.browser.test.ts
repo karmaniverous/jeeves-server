@@ -1,5 +1,5 @@
 /**
- * The MCP page in real Chromium (Decision 35; next-mcp.md, MCP page; T12a): the key is created on first use from the page (never when one exists, and read again after another create's 409), shown masked with reveal and copy (copy always the full key); the connection settings and the guide follow the reveal; the tool list is the code's selection; a missing public origin and a failed load are said plainly. Rotation is in `McpPageRotate.browser.test.ts`. The server is a set of mocks.
+ * The MCP page in real Chromium (Decision 35; next-mcp.md, MCP page; T12a): the key is created on first use from the page (never when one exists, and read again after another create's 409), shown masked with reveal and copy (copy always the full key); the connection settings follow the reveal; the user guide is linked, not embedded (#356; its page is in `McpGuidePage.browser.test.ts`); the tool list is the code's selection; a missing public origin and a failed load are said plainly. Rotation is in `McpPageRotate.browser.test.ts`. The server is a set of mocks.
  */
 import { describe, expect, it, vi } from 'vitest';
 
@@ -22,12 +22,11 @@ const server = vi.hoisted(() => ({
   mcpKey: vi.fn(),
   mcpKeyCreate: vi.fn(),
   mcpKeyRotate: vi.fn(),
-  publicContent: vi.fn(),
   authStatus: vi.fn(),
 }));
 vi.mock('@/lib/server', () => ({ server, client: server }));
 
-setUpMcpPageTests(server);
+setUpMcpPageTests();
 
 describe('key on first use', () => {
   it('creates the key from the page when there is none', async () => {
@@ -67,16 +66,10 @@ describe('reveal and copy', () => {
     server.mcpKey.mockResolvedValue(reply(KEY));
     await mountPage();
     await keyShown();
-    await vi.waitFor(() => {
-      expect(byTestId('mcp-guide')).not.toBeNull();
-    });
     expect(document.body.textContent).not.toContain(KEY);
     await click('Reveal');
     expect(keyText()).toBe(KEY);
     expect(byTestId('mcp-snippet')?.textContent).toContain(KEY);
-    expect(byTestId('mcp-guide')?.textContent).toContain(
-      `Bearer ${KEY}" https://jeeves.test/api/upload/x`,
-    );
     await click('Hide');
     expect(document.body.textContent).not.toContain(KEY);
   });
@@ -104,6 +97,15 @@ describe('reveal and copy', () => {
 });
 
 describe('what the page says', () => {
+  it('links to the user guide, its own page', async () => {
+    server.mcpKey.mockResolvedValue(reply(KEY));
+    await mountPage();
+    await keyShown();
+    expect(byTestId('mcp-guide-link')?.getAttribute('href')).toBe(
+      '/mcp-key/guide',
+    );
+  });
+
   it('lists the tools from the code’s selection', async () => {
     server.mcpKey.mockResolvedValue(reply(KEY));
     await mountPage();

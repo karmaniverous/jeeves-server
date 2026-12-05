@@ -1,25 +1,17 @@
 /**
- * Browser-test harness of the MCP page (Decision 35): mounts the page in the document, finds what the tests click and read (dialogs render in portals), and the replies and texts the mocked server answers. The caller mocks `@/lib/server` with {@link McpServerMock} and calls {@link setUpMcpPageTests}. Test-only.
+ * Browser-test harness of the MCP page and its user guide page (Decision 35): mounts a page in the document (inside a router and the undo provider, as the app does), finds what the tests click and read (dialogs render in portals), and the replies and texts the mocked server answers. The caller mocks `@/lib/server` and calls {@link setUpMcpPageTests}. Test-only.
  */
 import { ServerError } from '@karmaniverous/jeeves-server-sdk';
-import { afterEach, beforeEach, expect, type Mock, vi } from 'vitest';
+import { afterEach, expect, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
+import { UndoProvider } from '@/lib/UndoContext';
 import { McpPage } from '@/pages/McpPage';
 import {
   createElement,
   MemoryRouter,
   mountComponent,
 } from '@/test/reactHarness';
-
-/** The mocked server calls the page makes. */
-export interface McpServerMock {
-  mcpKey: Mock;
-  mcpKeyCreate: Mock;
-  mcpKeyRotate: Mock;
-  publicContent: Mock;
-  authStatus: Mock;
-}
 
 /** A key, and the key a rotation gives. */
 export const KEY = 'a1b2'.padEnd(64, 'c');
@@ -41,10 +33,6 @@ export const reply = (key: string | null, url: string | null = URL) => ({
   url,
 });
 
-/** The rendered guide, with the placeholders the page fills. */
-const GUIDE =
-  '<h1>Using Jeeves</h1><p>Endpoint <code>YOUR_MCP_URL</code></p><pre><code>curl -H "Authorization: Bearer YOUR_MCP_KEY" YOUR_SERVER_URL/api/upload/x</code></pre>';
-
 /**
  * A server error as the SDK throws it.
  *
@@ -59,15 +47,10 @@ export const serverError = (status: number, code: string, message: string) =>
 let unmount: () => Promise<void> = () => Promise.resolve();
 
 /**
- * Register the page tests' hooks: the guide answered, and the page
- * unmounted and the mocks reset after each test.
- *
- * @param server - The mocked server.
+ * Register the page tests' hooks: the page unmounted and the mocks reset
+ * after each test.
  */
-export function setUpMcpPageTests(server: McpServerMock): void {
-  beforeEach(() => {
-    server.publicContent.mockResolvedValue({ type: 'markdown', html: GUIDE });
-  });
+export function setUpMcpPageTests(): void {
   afterEach(async () => {
     await unmount();
     vi.clearAllMocks();
@@ -75,10 +58,21 @@ export function setUpMcpPageTests(server: McpServerMock): void {
   });
 }
 
-/** Mount the page in the document. */
-export async function mountPage(): Promise<void> {
+/**
+ * Mount a page in the document.
+ *
+ * @param component - The page; the MCP page by default.
+ */
+export async function mountPage(
+  component: typeof McpPage = McpPage,
+): Promise<void> {
   const page = await mountComponent(
-    () => createElement(MemoryRouter, null, createElement(McpPage)),
+    () =>
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(UndoProvider, null, createElement(component)),
+      ),
     {},
   );
   document.body.append(page.container);

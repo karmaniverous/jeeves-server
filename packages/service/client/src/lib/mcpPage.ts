@@ -1,5 +1,5 @@
 /**
- * The MCP page's pure helpers (next-mcp.md, MCP page): the masked key, the user guide filled with this server's URL and the key, and the tool list from the MCP tool selection in code (`MCP_TOOL_ENTRIES`, Decision 81), so the page can't drift from what clients get. Pure.
+ * The MCP pages' pure helpers (next-mcp.md, MCP page): the masked key, the user guide filled with this server's URL and the key (and what the guide page fills in), and the tool list from the MCP tool selection in code (`MCP_TOOL_ENTRIES`, Decision 81), so the page can't drift from what clients get. Pure.
  */
 
 import { SERVER_CATALOG } from '@karmaniverous/jeeves-server-core/catalog';
@@ -34,6 +34,25 @@ export interface GuideValues {
   /** The key (or its masked form). */
   key: string;
 }
+
+/** The guide's own placeholder for the key, kept while no key is known. */
+const KEY_PLACEHOLDER = 'YOUR_MCP_KEY';
+
+/**
+ * What the guide page fills in: the server's `/mcp` URL and the masked key,
+ * or their placeholders for a caller whose key isn't known (no browser
+ * session, or no key yet). The guide page has no Reveal, so its key is
+ * always masked.
+ *
+ * @param reply - The key reply, or null when it couldn't be read.
+ * @returns URL and key for {@link fillGuide}.
+ */
+export const guidePageValues = (
+  reply: { url: string | null; key: string | null } | null,
+): GuideValues => ({
+  mcpUrl: mcpUrlOrPlaceholder(reply?.url ?? null),
+  key: reply?.key ? maskKey(reply.key) : KEY_PLACEHOLDER,
+});
 
 /** HTML-escape text for insertion into rendered HTML. */
 const escapeHtml = (text: string): string =>
