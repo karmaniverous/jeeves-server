@@ -9,6 +9,7 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { isClaimedTemp } from '../util/tempSibling.js';
 import { isCaseOnlyRename, renameViaTemp } from './caseRename.js';
 
 const same = { dev: 1, ino: 7 };
@@ -51,6 +52,24 @@ describe('renameViaTemp', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('owns the temporary name while the entry is under it, so the orphan sweep leaves it', async () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jeeves-case-'));
+    fs.writeFileSync(path.join(dir, 'a.md'), 'a');
+    const rename = fsp.rename.bind(fsp);
+    const temps: string[] = [];
+    const claimed: boolean[] = [];
+    vi.spyOn(fsp, 'rename').mockImplementation((from, to) => {
+      // The first step ends at the temporary name, the second starts there.
+      const temp = String(temps.length === 0 ? to : from);
+      temps.push(temp);
+      claimed.push(isClaimedTemp(temp));
+      return rename(from, to);
+    });
+    await renameViaTemp(path.join(dir, 'a.md'), path.join(dir, 'A.md'));
+    expect(claimed).toEqual([true, true]);
+    expect(isClaimedTemp(temps[0])).toBe(false);
   });
 
   it('renames through a temporary name', async () => {
