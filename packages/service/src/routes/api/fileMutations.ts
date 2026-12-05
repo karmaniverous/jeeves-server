@@ -14,7 +14,7 @@ import { invalidateListing } from '../../services/listingDetails.js';
 import { getRoots } from '../../util/platform.js';
 import { withRealFileLock } from '../../util/realFileLock.js';
 import { applyMutation, type MutationBody } from './fileMutationActions.js';
-import { logFileWrite } from './fileWrite.js';
+import { logFileWrite } from './fileWriteEvent.js';
 import { browseUrl } from './pathOperationContext.js';
 import { fsPathOf, requirePath } from './routePath.js';
 import { requireInScope, requireInsider } from './scopeGuard.js';

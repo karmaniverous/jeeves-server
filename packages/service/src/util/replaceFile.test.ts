@@ -186,6 +186,35 @@ describe('replaceFile', () => {
   });
 });
 
+describe('a write sweeps its folder (Decision 112)', () => {
+  /** An orphaned temporary file in the test folder, two hours old. */
+  function orphan(): string {
+    const temp = path.join(dir, '.gone.md.jeeves-tmp-0123456789ab');
+    fs.writeFileSync(temp, 'x');
+    const at = (Date.now() - 2 * 60 * 60 * 1000) / 1000;
+    fs.utimesSync(temp, at, at);
+    return temp;
+  }
+
+  it('after an asynchronous write', async () => {
+    const temp = orphan();
+    await replaceFile(file, 'new');
+    await vi.waitFor(() => {
+      expect(fs.existsSync(temp)).toBe(false);
+    });
+    expect(names()).toEqual(['a.md']);
+  });
+
+  it('after a synchronous write', async () => {
+    const temp = orphan();
+    replaceFileSync(file, 'new');
+    await vi.waitFor(() => {
+      expect(fs.existsSync(temp)).toBe(false);
+    });
+    expect(names()).toEqual(['a.md']);
+  });
+});
+
 describe('replaceFileSync', () => {
   it('replaces the content and leaves nothing but the file', () => {
     replaceFileSync(file, 'one');

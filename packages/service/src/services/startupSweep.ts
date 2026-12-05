@@ -10,6 +10,12 @@ import { diagramCacheDir } from '../config/cachePaths.js';
 import type { RuntimeConfig } from '../config/types.js';
 import { type ServerFiles, sweepServerFolders } from '../util/tempSweep.js';
 
+/** What 3.17 named a credential file's temporary: `<provider>-<account>-oauth2.json.tmp`. */
+const OLD_CREDENTIAL_TEMP = /^[^.].*-oauth2\.json\.tmp$/;
+
+/** What 3.17 named a diagram registry entry's temporary: `<hash>.json.<pid>.tmp`. */
+const OLD_REGISTRY_TEMP = /^[^.]+\.json\.\d+\.tmp$/;
+
 /**
  * The server's own files and folders the write path writes.
  *
@@ -23,9 +29,14 @@ export function serverFilesOf(config: RuntimeConfig): ServerFiles {
       config.eventLogPath,
       config.eventQueueCursorPath,
     ],
-    jsonFolders: [
-      ...(config.oauth ? [config.oauth.credentialDir] : []),
-      path.join(diagramCacheDir(config.diagramCachePath), 'sources'),
+    folders: [
+      ...(config.oauth
+        ? [{ folder: config.oauth.credentialDir, oldTemp: OLD_CREDENTIAL_TEMP }]
+        : []),
+      {
+        folder: path.join(diagramCacheDir(config.diagramCachePath), 'sources'),
+        oldTemp: OLD_REGISTRY_TEMP,
+      },
     ],
   };
 }

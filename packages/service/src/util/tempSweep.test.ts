@@ -60,6 +60,8 @@ describe('temporary sibling names', () => {
     ['.a.md.jeeves-tmp-xyz', false],
     ['.a.md.0123456789ab.tmp', false],
     ['.jeeves-tmp-ab', false],
+    // A case-only rename's parking name: the entry itself, never swept.
+    ['.A.md.jeeves-tmp-keep-0123456789ab', false],
   ])('%s is a temporary sibling: %s', (name, is) => {
     expect(isTempSiblingName(name)).toBe(is);
   });
@@ -95,6 +97,33 @@ describe('sweepFolder', () => {
     claim.release();
     expect(await sweepFolder(dir, NOW)).toEqual([claim.path]);
     expect(names()).toEqual([]);
+  });
+
+  it("removes an earlier version's temporary name only as a regular file", async () => {
+    const isOld = (name: string) => name.endsWith('.tmp');
+    const file = fileAt('a.json.tmp', OLD);
+    const folder = path.join(dir, 'b.json.tmp');
+    fileAt('inside.md', OLD, folder);
+    fs.utimesSync(folder, OLD / 1000, OLD / 1000);
+    expect(await sweepFolder(dir, NOW, isOld)).toEqual([file]);
+    expect(names()).toEqual(['b.json.tmp']);
+  });
+
+  it('holds a claim made under another spelling of the folder', async () => {
+    const real = path.join(dir, 'real');
+    fs.mkdirSync(real);
+    const link = path.join(dir, 'link');
+    fs.symlinkSync(
+      real,
+      link,
+      process.platform === 'win32' ? 'junction' : 'dir',
+    );
+    // A copy addressed through the link; the sweep reads the real folder.
+    const claim = claimTempSibling(path.join(link, 'docs'));
+    fileAt(path.basename(claim.path), OLD, real);
+    expect(await sweepFolder(real, NOW)).toEqual([]);
+    claim.release();
+    expect(await sweepFolder(real, NOW)).toHaveLength(1);
   });
 
   it('finds nothing in a folder that is not there', async () => {
@@ -156,7 +185,13 @@ describe('the startup sweep', () => {
     fileAt('abc123.json', OLD, sources);
 
     const removed = await sweepServerFolders(
-      { files: [config, log], jsonFolders: [creds, sources] },
+      {
+        files: [config, log],
+        folders: [
+          { folder: creds, oldTemp: /-oauth2\.json\.tmp$/ },
+          { folder: sources, oldTemp: /\.json\.\d+\.tmp$/ },
+        ],
+      },
       NOW,
     );
     expect(removed.sort()).toEqual(gone.sort());

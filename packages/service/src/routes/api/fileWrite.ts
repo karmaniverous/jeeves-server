@@ -8,8 +8,6 @@
 
 import fs from 'node:fs';
 
-import type { FastifyRequest } from 'fastify';
-
 import {
   Conflict,
   InvalidRequest,
@@ -19,40 +17,14 @@ import {
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { getConfig } from '../../config/index.js';
 import { invalidateListing } from '../../services/listingDetails.js';
-import { logOperationEvent } from '../../services/operationEvents.js';
 import { sha256Of } from '../../util/fileSha256.js';
 import { getRoots } from '../../util/platform.js';
 import { withRealFileLock } from '../../util/realFileLock.js';
 import { replaceFile } from '../../util/replaceFile.js';
-import { actorOf, browseUrl } from './pathOperationContext.js';
+import { logFileWrite } from './fileWriteEvent.js';
+import { browseUrl } from './pathOperationContext.js';
 import { fsPathOf } from './routePath.js';
 import { requireInScope, requireInsider } from './scopeGuard.js';
-
-/** What a whole-file write wrote. */
-interface Written {
-  /** The file's browse path. */
-  path: string;
-  /** Bytes written. */
-  size: number;
-  /** The hex SHA-256 of the bytes written. */
-  sha256: string;
-}
-
-/**
- * Log a whole-file write (Decisions 98, 103): who wrote which path, its
- * size and hash, never the content.
- *
- * @param kind - `file_written` (`fileWrite`) or `file_block_edited` (`fileMutate`).
- * @param request - The request.
- * @param written - What was written.
- */
-export function logFileWrite(
-  kind: 'file_written' | 'file_block_edited',
-  request: FastifyRequest,
-  written: Written,
-): void {
-  logOperationEvent({ kind, actor: actorOf(request), ...written });
-}
 
 /**
  * `fileWrite`: overwrite an existing file with `content` (insiders, in

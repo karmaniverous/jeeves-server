@@ -7,7 +7,7 @@
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 
-import { claimTempSibling } from '../util/tempSibling.js';
+import { parkingSiblingOf } from '../util/tempSibling.js';
 
 /** A file's identity, as `lstat` reports it. */
 interface FileId {
@@ -52,20 +52,16 @@ export function isCaseOnlyRename(
  * @throws The second step's failure, after the entry is renamed back.
  */
 export async function renameViaTemp(from: string, to: string): Promise<void> {
-  // Claimed for the two steps: the entry keeps its old modification time
-  // under the temporary name, which the orphan sweep must never take for
-  // a leftover.
-  const claim = claimTempSibling(to);
-  const temp = claim.path;
+  // A parking name, not a temporary sibling's: the entry itself sits
+  // there with its old modification time, and if the rename back fails or
+  // the server dies between the steps it must stay, never be swept as a
+  // leftover.
+  const temp = parkingSiblingOf(to);
+  await fsp.rename(from, temp);
   try {
-    await fsp.rename(from, temp);
-    try {
-      await fsp.rename(temp, to);
-    } catch (error) {
-      await fsp.rename(temp, from).catch(() => undefined);
-      throw error;
-    }
-  } finally {
-    claim.release();
+    await fsp.rename(temp, to);
+  } catch (error) {
+    await fsp.rename(temp, from).catch(() => undefined);
+    throw error;
   }
 }

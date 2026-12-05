@@ -22,8 +22,11 @@ let tmpDir = '';
 vi.mock('../../config/index.js', () => ({ getConfig: () => ({ roots: {} }) }));
 // The events the handler logs (`file_written`, `file_block_edited`).
 const logged = vi.hoisted((): Record<string, unknown>[] => []);
+// Set to make the event log fail, as a full disk would.
+const failLog = vi.hoisted(() => ({ on: false }));
 vi.mock('../../services/operationEvents.js', () => ({
   logOperationEvent: (event: Record<string, unknown>) => {
+    if (failLog.on) throw new Error('disk full');
     logged.push(event);
   },
 }));
@@ -230,6 +233,40 @@ describe('PUT /api/file/*', () => {
       fs.readdirSync(path.dirname(file)).filter((n) => n.startsWith('.')),
     ).toEqual([]);
     expect(logged).toEqual([]);
+  });
+
+  it('writes the real file through a linked folder and keeps the link (Decision 104)', async () => {
+    app = await buildApp('insider');
+    const link = path.join(tmpDir, 'linked');
+    fs.symlinkSync(
+      path.join(tmpDir, 'content'),
+      link,
+      process.platform === 'win32' ? 'junction' : 'dir',
+    );
+    const res = await put(app, '/api/file/j/linked/a.md', { content: 'new' });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ path: '/j/linked/a.md' });
+    expect(read('content/a.md')).toBe('new');
+    expect(fs.lstatSync(link).isSymbolicLink()).toBe(true);
+    expect(fs.readdirSync(path.join(tmpDir, 'content'))).toEqual(['a.md']);
+  });
+
+  it('answers the write even when its event cannot be logged', async () => {
+    app = await buildApp('insider');
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    failLog.on = true;
+    try {
+      const res = await put(app, '/api/file/j/content/a.md', { content: 'x' });
+      expect(res.statusCode).toBe(200);
+      expect(read('content/a.md')).toBe('x');
+      expect(said).toHaveBeenCalledWith(
+        '[events] file_written of /j/content/a.md was not logged:',
+        'disk full',
+      );
+    } finally {
+      failLog.on = false;
+      said.mockRestore();
+    }
   });
 
   it('logs file_written with the path, size and hash, never the content (Decision 98)', async () => {

@@ -24,7 +24,8 @@ type NameTest = (name: string) => boolean;
  *
  * @param folder - The folder.
  * @param now - The current time (ms).
- * @param alsoTemp - Names of earlier versions' temporary files to treat alike.
+ * @param alsoTemp - Names of earlier versions' temporary files, removed
+ *   alike when they are regular files.
  * @returns The paths removed.
  */
 export async function sweepFolder(
@@ -39,8 +40,11 @@ export async function sweepFolder(
     const entry = path.join(folder, name);
     if (isClaimedTemp(entry)) continue;
     try {
-      const { mtimeMs } = await fsp.lstat(entry);
-      if (now - mtimeMs <= SWEEP_AGE_MS) continue;
+      const stat = await fsp.lstat(entry);
+      if (now - stat.mtimeMs <= SWEEP_AGE_MS) continue;
+      // An earlier version's temporary was always a file: a folder or a
+      // link of that name is someone else's.
+      if (!isTempSiblingName(name) && !stat.isFile()) continue;
       await fsp.rm(entry, { recursive: true, force: true });
       removed.push(entry);
     } catch {
@@ -89,18 +93,12 @@ export function oldTempNameOf(filePath: string): NameTest {
   return (name) => pattern.test(name);
 }
 
-/**
- * Earlier versions' temporary files in the OAuth credential folder
- * (`<file>.json.tmp`) and the diagram registry (`<hash>.json.<pid>.tmp`).
- */
-const OLD_JSON_TEMP = /\.json(\.\d+)?\.tmp$/;
-
 /** The server's own files and folders, as {@link sweepServerFolders} needs them. */
 export interface ServerFiles {
   /** Files written through the write path: the config, the event log, the queue cursor. */
   files: readonly string[];
-  /** Folders of JSON files written through it: OAuth credentials, the diagram registry. */
-  jsonFolders: readonly string[];
+  /** Folders of files written through it, each with what earlier versions named its temporary files. */
+  folders: readonly { folder: string; oldTemp: RegExp }[];
 }
 
 /**
@@ -120,9 +118,9 @@ export async function sweepServerFolders(
     removed.push(
       ...(await sweepFolder(path.dirname(file), now, oldTempNameOf(file))),
     );
-  for (const folder of own.jsonFolders)
+  for (const { folder, oldTemp } of own.folders)
     removed.push(
-      ...(await sweepFolder(folder, now, (name) => OLD_JSON_TEMP.test(name))),
+      ...(await sweepFolder(folder, now, (name) => oldTemp.test(name))),
     );
   return removed;
 }

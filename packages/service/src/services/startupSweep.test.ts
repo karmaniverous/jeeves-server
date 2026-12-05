@@ -53,17 +53,23 @@ describe('serverFilesOf', () => {
         path.join(dir, 'logs', 'event-log.jsonl'),
         path.join(dir, 'logs', 'event-queue.cursor'),
       ],
-      jsonFolders: [
-        path.join(dir, 'creds'),
-        path.join(dir, 'diagrams', 'sources'),
+      folders: [
+        {
+          folder: path.join(dir, 'creds'),
+          oldTemp: expect.any(RegExp) as RegExp,
+        },
+        {
+          folder: path.join(dir, 'diagrams', 'sources'),
+          oldTemp: expect.any(RegExp) as RegExp,
+        },
       ],
     });
   });
 
   it('leaves the credential folder out without OAuth', () => {
-    expect(serverFilesOf(configOf(false)).jsonFolders).toEqual([
-      path.join(dir, 'diagrams', 'sources'),
-    ]);
+    expect(serverFilesOf(configOf(false)).folders.map((f) => f.folder)).toEqual(
+      [path.join(dir, 'diagrams', 'sources')],
+    );
   });
 });
 
@@ -76,10 +82,16 @@ describe('sweepAtStartup', () => {
       oldFile('creds', 'github-me-oauth2.json.tmp'),
       oldFile('diagrams', 'sources', 'abc.json.77.tmp'),
     ];
+    // Kept: the files themselves, and in the two folders anything that is
+    // not exactly an old temporary name (another tool's files).
     const kept = [
       oldFile('config.json'),
       oldFile('logs', 'event-log.jsonl'),
       oldFile('creds', 'github-me-oauth2.json'),
+      oldFile('creds', 'export.json.tmp'),
+      oldFile('creds', 'notes.tmp'),
+      oldFile('diagrams', 'sources', 'abc.json.tmp'),
+      oldFile('diagrams', 'sources', 'abc.json'),
     ];
     expect((await sweepAtStartup(configOf(true))).sort()).toEqual(gone.sort());
     for (const file of kept) expect(fs.existsSync(file)).toBe(true);
