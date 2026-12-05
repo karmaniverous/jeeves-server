@@ -31,20 +31,29 @@ describe('protectedPatterns', () => {
     ).toEqual(['/etc/jeeves/config.json', '/srv/.export-cache/**']);
   });
 
-  it("fences a file's atomic-write temporary files beside it, and nothing else there", () => {
-    const [pattern] = protectedPatterns(
+  it("fences a file's temporary files beside it, under the write path's name and 3.17's, and nothing else there", () => {
+    const patterns = protectedPatterns(
       [{ fsPath: '/etc/jeeves/config.json', kind: 'temps' }],
       LINUX_ROOTS,
       'linux',
     );
-    expect(pattern).toBe('/etc/jeeves/.config.json.*.tmp');
-    const fence = [scopes(['/**'], [pattern])];
-    expect(
-      canAccessPath('/etc/jeeves/.config.json.0a1b2c3d4e5f.tmp', fence),
-    ).toBe(false);
+    expect(patterns).toEqual([
+      '/etc/jeeves/.config.json.jeeves-tmp-*',
+      '/etc/jeeves/.config.json.*.tmp',
+    ]);
+    const fence = [scopes(['/**'], patterns)];
+    for (const temp of ['jeeves-tmp-0a1b2c3d4e5f', '0a1b2c3d4e5f.tmp'])
+      expect(canAccessPath(`/etc/jeeves/.config.json.${temp}`, fence)).toBe(
+        false,
+      );
     expect(canAccessPath('/etc/jeeves/config.json', fence)).toBe(true);
-    expect(canAccessPath('/etc/jeeves/.other.json.0a1b.tmp', fence)).toBe(true);
-    expect(canAccessPath('/etc/.config.json.0a1b.tmp', fence)).toBe(true);
+    for (const other of [
+      '/etc/jeeves/.other.json.0a1b.tmp',
+      '/etc/jeeves/.other.json.jeeves-tmp-0a1b',
+      '/etc/.config.json.0a1b.tmp',
+      '/etc/.config.json.jeeves-tmp-0a1b',
+    ])
+      expect(canAccessPath(other, fence)).toBe(true);
   });
 
   it('keeps a path under no root in its file system spelling, as canonical request paths spell it', () => {
@@ -112,12 +121,13 @@ describe('mcpFence', () => {
     expect(canAccessPath(urlOf(configPath), fence)).toBe(false);
     for (const companion of ['.lock', '.lock/x', '.lock.takeover'])
       expect(canAccessPath(urlOf(configPath) + companion, fence)).toBe(false);
-    expect(
-      canAccessPath(
-        `${urlOf(path.join(dir, 'real'))}/.config.json.ab12.tmp`,
-        fence,
-      ),
-    ).toBe(false);
+    for (const temp of ['ab12.tmp', 'jeeves-tmp-ab12'])
+      expect(
+        canAccessPath(
+          `${urlOf(path.join(dir, 'real'))}/.config.json.${temp}`,
+          fence,
+        ),
+      ).toBe(false);
     expect(
       canAccessPath(`${urlOf(path.join(dir, 'exports'))}/a.pdf`, fence),
     ).toBe(false);
