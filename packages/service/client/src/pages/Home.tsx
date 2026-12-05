@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { Loading } from '@/components/Loading';
+
 /**
  * Root route — immediately redirects to /browse.
  *
@@ -15,7 +17,7 @@ export function Home() {
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center">
-      <div className="text-muted-foreground text-sm">Loading…</div>
+      <Loading />
     </div>
   );
 }

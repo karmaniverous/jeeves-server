@@ -3,7 +3,7 @@ import { ChevronDown, X } from 'lucide-react';
 
 import { useOutsideClick } from '@/hooks/useOutsideClick';
 
-/** An enumerated facet with many values: a searchable dropdown. */
+/** A searchable dropdown over a list of values: an enumerated search facet with many values, a folder listing's type filter. */
 export function SearchableSelect({
   label,
   values,
@@ -17,7 +17,8 @@ export function SearchableSelect({
   selected: Set<string>;
   onToggle: (value: string) => void;
   multi: boolean;
-  onRemove: () => void;
+  /** Remove the whole filter; a filter that is always there has none. */
+  onRemove?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState('');
@@ -41,12 +42,20 @@ export function SearchableSelect({
         : `${selected.size} selected`;
 
   return (
-    <div className="flex items-center gap-1.5" ref={containerRef}>
+    <div
+      className="flex items-center gap-1.5"
+      ref={containerRef}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && open) close();
+      }}
+    >
       <span className="text-xs text-muted-foreground font-medium">
         {label}:
       </span>
       <div className="relative">
         <button
+          aria-label={`${label}: ${selectedLabel}`}
+          aria-expanded={open}
           onClick={() => setOpen(!open)}
           className={`text-xs px-2 py-0.5 rounded border transition-colors flex items-center gap-1 min-w-[100px] ${
             selected.size > 0
@@ -123,13 +132,15 @@ export function SearchableSelect({
             <X className="h-2.5 w-2.5 shrink-0" />
           </button>
         ))}
-      <button
-        onClick={onRemove}
-        className="text-muted-foreground hover:text-foreground ml-0.5"
-        title={`Remove ${label} filter`}
-      >
-        <X className="h-3 w-3" />
-      </button>
+      {onRemove && (
+        <button
+          onClick={onRemove}
+          className="text-muted-foreground hover:text-foreground ml-0.5"
+          title={`Remove ${label} filter`}
+        >
+          <X className="h-3 w-3" />
+        </button>
+      )}
     </div>
   );
 }

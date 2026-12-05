@@ -1,15 +1,11 @@
 /**
- * The frame of a page outside the file browser (Runner, a runner job, System
- * status): the theme, the shared header with the caller's auth status and
- * key age, and the page body below it.
+ * The frame of an app page outside the file browser (Runner, a runner job, System status, MCP): the theme, the shared header with the caller's auth status and key age, and the page body below it.
  */
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode } from 'react';
 
-import { Header } from '@/components/layout/Header';
+import { PageHeader } from '@/components/layout/PageHeader';
 import type { BreadcrumbItem } from '@/lib/apiTypes';
-import { useAuthStatus } from '@/lib/AuthStatusContext';
 import { useTheme } from '@/lib/theme';
-import { computeKeyAge } from '@/lib/utils';
 
 /** Props of {@link StandalonePage}. */
 interface StandalonePageProps {
@@ -22,22 +18,16 @@ interface StandalonePageProps {
 /** A page with the shared header, themed. */
 export function StandalonePage({ breadcrumbs, children }: StandalonePageProps) {
   const [theme, toggleTheme] = useTheme();
-  const { isInsider, searchEnabled, keyCreatedAt } = useAuthStatus();
-  const keyAge = useMemo(() => computeKeyAge(keyCreatedAt), [keyCreatedAt]);
 
   return (
     <div
       className={`h-screen overflow-hidden ${theme === 'dark' ? 'dark' : ''}`}
     >
       <div className="h-full flex flex-col bg-background text-foreground">
-        <Header
+        <PageHeader
           breadcrumbs={breadcrumbs}
-          isInsider={isInsider}
-          searchEnabled={searchEnabled}
           theme={theme}
           onToggleTheme={toggleTheme}
-          keyAge={keyAge}
-          showKeyMenu
         />
         {children}
       </div>

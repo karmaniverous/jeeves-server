@@ -1,11 +1,13 @@
 /**
- * The MCP page in real Chromium (Decision 35; next-mcp.md, MCP page; T12a): the key is created on first use from the page (never when one exists, and read again after another create's 409), shown masked with reveal and copy (copy always the full key); the connection settings and the guide follow the reveal; the tool list is the code's selection; a missing public origin and a failed load are said plainly. Rotation is in `McpPageRotate.browser.test.ts`. The server is a set of mocks.
+ * The MCP page in real Chromium (Decision 35; next-mcp.md, MCP page; T12a): the key is created on first use from the page (never when one exists, and read again after another create's 409), shown masked with reveal and copy (copy always the full key); the connection settings follow the reveal; the user guide is linked, not embedded (#356; its page is in `McpGuidePage.browser.test.ts`); the tool list is the code's selection; the page has the document pages' layout (contents sidebar, scrolling at the window's edge); a missing public origin and a failed load are said plainly. Rotation is in `McpPageRotate.browser.test.ts`. The server is a set of mocks.
  */
 import { describe, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 
 import {
   byTestId,
   click,
+  copySnippet,
   control,
   KEY,
   keyShown,
@@ -16,18 +18,20 @@ import {
   serverError,
   URL,
   setUpMcpPageTests,
+  snippetCopyButton,
+  snippetText,
+  snippetToolbars,
 } from '@/test/mcpPageHarness';
 
 const server = vi.hoisted(() => ({
   mcpKey: vi.fn(),
   mcpKeyCreate: vi.fn(),
   mcpKeyRotate: vi.fn(),
-  publicContent: vi.fn(),
   authStatus: vi.fn(),
 }));
 vi.mock('@/lib/server', () => ({ server, client: server }));
 
-setUpMcpPageTests(server);
+setUpMcpPageTests();
 
 describe('key on first use', () => {
   it('creates the key from the page when there is none', async () => {
@@ -67,16 +71,12 @@ describe('reveal and copy', () => {
     server.mcpKey.mockResolvedValue(reply(KEY));
     await mountPage();
     await keyShown();
-    await vi.waitFor(() => {
-      expect(byTestId('mcp-guide')).not.toBeNull();
-    });
     expect(document.body.textContent).not.toContain(KEY);
     await click('Reveal');
     expect(keyText()).toBe(KEY);
-    expect(byTestId('mcp-snippet')?.textContent).toContain(KEY);
-    expect(byTestId('mcp-guide')?.textContent).toContain(
-      `Bearer ${KEY}" https://jeeves.test/api/upload/x`,
-    );
+    await vi.waitFor(() => {
+      expect(snippetText()).toContain(KEY);
+    });
     await click('Hide');
     expect(document.body.textContent).not.toContain(KEY);
   });
@@ -90,7 +90,7 @@ describe('reveal and copy', () => {
     await keyShown();
     await click('Copy MCP key');
     await click('Claude Code');
-    await click('Copy the Claude Code settings');
+    await copySnippet('claude mcp add');
     expect(writeText.mock.calls).toEqual([
       [KEY],
       [
@@ -103,7 +103,138 @@ describe('reveal and copy', () => {
   });
 });
 
+describe('the connection settings’ copy button', () => {
+  it('says when the clipboard refuses', async () => {
+    server.mcpKey.mockResolvedValue(reply(KEY));
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(
+      new Error('denied'),
+    );
+    await mountPage();
+    await keyShown();
+    await copySnippet('curl -sS');
+    await vi.waitFor(() => {
+      expect(snippetCopyButton()?.title).toBe('Copy failed');
+    });
+  });
+
+  it('shows once the keyboard reaches it', async () => {
+    server.mcpKey.mockResolvedValue(reply(KEY));
+    await mountPage();
+    await keyShown();
+    await vi.waitFor(() => {
+      expect(snippetCopyButton()).toBeDefined();
+    });
+    const opacity = () => getComputedStyle(snippetToolbars()[0]).opacity;
+    await userEvent.unhover(snippetToolbars()[0]);
+    await vi.waitFor(() => {
+      expect(opacity()).toBe('0');
+    });
+    snippetCopyButton()?.focus();
+    await vi.waitFor(() => {
+      expect(opacity()).toBe('1');
+    });
+  });
+});
+
+describe('laid out as the document pages are (#356)', () => {
+  /** The page's scrolling area. */
+  const main = () => document.body.querySelector('main') as HTMLElement;
+
+  it('lists its title and sections in a contents sidebar that scrolls to them', async () => {
+    await page.viewport(1280, 600);
+    server.mcpKey.mockResolvedValue(reply(KEY));
+    await mountPage();
+    await keyShown();
+    const entries = [
+      ...document.body.querySelectorAll<HTMLElement>('.toc-sidebar nav button'),
+    ].filter((b) => b.textContent.trim() !== '');
+    expect(entries.map((b) => b.textContent.trim())).toEqual([
+      'MCP',
+      'Your MCP key',
+      'Connect your AI client',
+      'Using Jeeves from your AI client',
+      'The tools your client gets',
+    ]);
+    expect(
+      getComputedStyle(entries[0].closest('aside') as Element).display,
+    ).toBe('block');
+    const tools = document.getElementById('the-tools-your-client-gets');
+    const offset = () =>
+      (tools as HTMLElement).getBoundingClientRect().top -
+      main().getBoundingClientRect().top;
+    expect(offset()).toBeGreaterThan(100);
+    await userEvent.click(entries[4]);
+    await vi.waitFor(() => {
+      expect(Math.abs(offset() - 16)).toBeLessThan(2);
+    });
+  });
+
+  it('lists only the title while there are no sections to go to', async () => {
+    server.mcpKey.mockRejectedValue(
+      serverError(403, 'SERVER_FORBIDDEN', 'Browser session required'),
+    );
+    await mountPage();
+    await vi.waitFor(() => {
+      expect(pageAlert()).not.toBeNull();
+    });
+    expect(
+      [...document.body.querySelectorAll('.toc-sidebar nav button')]
+        .map((b) => b.textContent.trim())
+        .filter(Boolean),
+    ).toEqual(['MCP']);
+  });
+
+  it('is one reading card of document text: title and sections, no boxes', async () => {
+    server.mcpKey.mockResolvedValue(reply(KEY));
+    await mountPage();
+    await keyShown();
+    const card = document.body.querySelector('article.prose') as HTMLElement;
+    expect(card.querySelector('h1')?.textContent).toBe('MCP');
+    const sections = [...card.querySelectorAll('section')];
+    expect(sections.map((x) => x.querySelector('h2')?.textContent)).toEqual([
+      'Your MCP key',
+      'Connect your AI client',
+      'Using Jeeves from your AI client',
+      'The tools your client gets',
+    ]);
+    for (const section of sections)
+      expect(getComputedStyle(section).borderTopWidth).toBe('0px');
+    const size = (selector: string) =>
+      parseFloat(
+        getComputedStyle(card.querySelector(selector) as Element).fontSize,
+      );
+    expect(size('h1')).toBeGreaterThan(size('h2'));
+    expect(size('h2')).toBeGreaterThan(size('section p'));
+    expect(
+      getComputedStyle(card.querySelector('section p') as Element).color,
+    ).toBe(
+      getComputedStyle(
+        document.body.querySelector('.text-foreground') as Element,
+      ).color,
+    );
+  });
+
+  it('scrolls at the window’s edge, not beside a centred column', async () => {
+    await page.viewport(1280, 600);
+    server.mcpKey.mockResolvedValue(reply(KEY));
+    await mountPage();
+    await keyShown();
+    expect(main().scrollHeight).toBeGreaterThan(main().clientHeight);
+    expect(main().getBoundingClientRect().right).toBe(window.innerWidth);
+    expect(main().getBoundingClientRect().left).toBe(0);
+  });
+});
+
 describe('what the page says', () => {
+  it('links to the user guide, its own page', async () => {
+    server.mcpKey.mockResolvedValue(reply(KEY));
+    await mountPage();
+    await keyShown();
+    expect(byTestId('mcp-guide-link')?.getAttribute('href')).toBe(
+      '/mcp-key/guide',
+    );
+  });
+
   it('lists the tools from the code’s selection', async () => {
     server.mcpKey.mockResolvedValue(reply(KEY));
     await mountPage();
@@ -123,9 +254,9 @@ describe('what the page says', () => {
     expect(
       document.body.querySelector('[role="status"]')?.textContent,
     ).toContain('no public URL configured');
-    expect(byTestId('mcp-snippet')?.textContent).toContain(
-      'https://<this server>/mcp',
-    );
+    await vi.waitFor(() => {
+      expect(snippetText()).toContain('https://<this server>/mcp');
+    });
   });
 
   it.each([

@@ -27,6 +27,8 @@ const SPA_ROUTES = [
   '/system',
   // The MCP page (Decision 35); `/mcp` itself is the MCP endpoint.
   '/mcp-key',
+  // Its user guide, a document page.
+  '/mcp-key/guide',
   '/readme',
   '/privacy',
   '/terms',

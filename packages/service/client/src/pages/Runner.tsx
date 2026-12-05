@@ -5,6 +5,8 @@
 import { RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { ErrorBanner } from '@/components/ErrorBanner';
+import { Loading } from '@/components/Loading';
 import { StandalonePage } from '@/components/layout/StandalonePage';
 import { JobTableBody, JobTableHeader } from '@/components/runner/JobTable';
 import { nextSort, sortJobs } from '@/components/runner/jobTableUtils';
@@ -116,16 +118,12 @@ export function Runner() {
       {/* Error banner */}
       {error && (
         <div className="shrink-0 max-w-6xl mx-auto w-full px-4 pt-2">
-          <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg text-sm">
-            {error}
-          </div>
+          <ErrorBanner>{error}</ErrorBanner>
         </div>
       )}
 
       {loading ? (
-        <div className="flex-1 flex items-center justify-center text-muted-foreground">
-          Loading...
-        </div>
+        <Loading className="flex-1 justify-center" />
       ) : (
         /* Single card: header pinned, body scrolls, scrollbar inside card */
         <div className="flex-1 min-h-0 max-w-6xl mx-auto w-full px-4 pt-1 flex flex-col">

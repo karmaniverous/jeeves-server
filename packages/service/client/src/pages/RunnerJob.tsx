@@ -6,6 +6,8 @@ import { ArrowLeft, Play, Power, PowerOff } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
+import { ErrorBanner } from '@/components/ErrorBanner';
+import { Loading } from '@/components/Loading';
 import { StandalonePage } from '@/components/layout/StandalonePage';
 import { RunHistory } from '@/components/runner/RunHistory';
 import { StatusPill } from '@/components/runner/StatusPill';
@@ -90,16 +92,10 @@ export function RunnerJob() {
           Back to jobs
         </Link>
 
-        {error && (
-          <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg text-sm">
-            {error}
-          </div>
-        )}
+        {error && <ErrorBanner>{error}</ErrorBanner>}
 
         {loading ? (
-          <div className="text-center py-12 text-muted-foreground">
-            Loading...
-          </div>
+          <Loading className="justify-center py-12" />
         ) : job ? (
           <>
             {/* Job Info Card */}

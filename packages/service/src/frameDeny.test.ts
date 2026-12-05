@@ -72,20 +72,20 @@ describe('web UI pages refuse framing', () => {
   });
 });
 
-describe('the MCP page (Decision 35)', () => {
-  it('serves the shell at /mcp-key, refusing framing', async () => {
-    const cred = credentialFor({ session: 'admin' }, wire);
-    const res = await wire.app.inject({
-      url: '/mcp-key',
-      headers: cred.headers,
-    });
-    expect(res.statusCode).toBe(200);
-    expect(res.body).toContain('wire spa');
-    expect(res.headers['x-frame-options']).toBe('DENY');
-    expect(res.headers['content-security-policy']).toBe(
-      "frame-ancestors 'none'",
-    );
-  });
+describe('the MCP page (Decision 35) and its user guide page (#356)', () => {
+  it.each(['/mcp-key', '/mcp-key/guide'])(
+    'serves the shell at %s, refusing framing',
+    async (url) => {
+      const cred = credentialFor({ session: 'admin' }, wire);
+      const res = await wire.app.inject({ url, headers: cred.headers });
+      expect(res.statusCode).toBe(200);
+      expect(res.body).toContain('wire spa');
+      expect(res.headers['x-frame-options']).toBe('DENY');
+      expect(res.headers['content-security-policy']).toBe(
+        "frame-ancestors 'none'",
+      );
+    },
+  );
 });
 
 describe('JSON and file routes are unchanged', () => {

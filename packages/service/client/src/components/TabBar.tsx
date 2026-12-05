@@ -4,7 +4,18 @@
 import { Menu, Minus, Minimize2, Maximize2, Pencil, X } from 'lucide-react';
 
 import type { FileContent } from '@/lib/apiTypes';
+import { Tabs } from '@/components/Tabs';
+
 import { isRenderable, isRenderableExt } from './renderableUtils';
+
+/** The file view's tabs. */
+const VIEW_TABS = [
+  { id: 'rendered', label: 'Rendered' },
+  { id: 'raw', label: 'Raw' },
+] as const;
+
+/** The tabs of a file with nothing to render. */
+const RAW_ONLY = VIEW_TABS.slice(1);
 
 interface TabBarProps {
   reqPath: string;
@@ -65,28 +76,13 @@ export function TabBar({
           )}
         </button>
       )}
-      {renderable && (
-        <button
-          onClick={() => setViewTab('rendered')}
-          className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-            activeTab === 'rendered'
-              ? 'border-blue-500 text-blue-500'
-              : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          Rendered
-        </button>
-      )}
-      <button
-        onClick={() => setViewTab('raw')}
-        className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-          activeTab === 'raw'
-            ? 'border-blue-500 text-blue-500'
-            : 'border-transparent text-muted-foreground hover:text-foreground'
-        }`}
-      >
-        Raw
-      </button>
+      <Tabs
+        tabs={renderable ? VIEW_TABS : RAW_ONLY}
+        selected={activeTab}
+        onSelect={setViewTab}
+        label="View"
+        nowrap
+      />
       {file?.type === 'markdown' && activeTab === 'rendered' && (
         <div className="hidden md:flex items-center ml-2 border border-border rounded-md overflow-hidden">
           {(['narrow', 'medium', 'wide'] as const).map((w) => (

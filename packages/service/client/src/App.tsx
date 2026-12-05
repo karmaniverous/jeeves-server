@@ -10,7 +10,7 @@ import { Home } from '@/pages/Home';
 import { Runner } from '@/pages/Runner';
 import { SystemStatus } from '@/pages/SystemStatus';
 import { RunnerJob } from '@/pages/RunnerJob';
-import { MCP_PAGE_PATH } from '@/lib/mcpPagePath';
+import { MCP_GUIDE_PATH, MCP_PAGE_PATH } from '@/lib/mcpPagePath';
 import { PublicContent } from '@/pages/PublicContent';
 
 /**
@@ -19,6 +19,11 @@ import { PublicContent } from '@/pages/PublicContent';
  */
 const McpPage = lazy(() =>
   import('@/pages/McpPage').then((m) => ({ default: m.McpPage })),
+);
+
+/** The MCP user guide, loaded on first visit for the same reason. */
+const McpGuidePage = lazy(() =>
+  import('@/pages/McpGuidePage').then((m) => ({ default: m.McpGuidePage })),
 );
 
 export default function App() {
@@ -49,6 +54,14 @@ export default function App() {
                   element={
                     <Suspense fallback={null}>
                       <McpPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path={`/${MCP_GUIDE_PATH}`}
+                  element={
+                    <Suspense fallback={null}>
+                      <McpGuidePage />
                     </Suspense>
                   }
                 />

@@ -4,3 +4,6 @@
 
 /** The MCP page's route, without `/`. */
 export const MCP_PAGE_PATH = 'mcp-key';
+
+/** The MCP user guide's route (a document page under the MCP page), without `/`. */
+export const MCP_GUIDE_PATH = `${MCP_PAGE_PATH}/guide`;

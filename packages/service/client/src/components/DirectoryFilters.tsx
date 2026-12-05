@@ -1,9 +1,26 @@
 /**
- * A folder listing's filters (Decision 40): a name filter above the list (the browser's own find sees only loaded rows), applied once typing pauses, and a type filter offering folders, files and each extension the folder holds.
+ * A folder listing's filters (Decision 40): a name filter above the list (the browser's own find sees only loaded rows), applied once typing pauses, and a type filter (the search filters' dropdown) offering folders, files and each extension the folder holds; choosing the chosen type again clears it.
  */
 import { useEffect, useState } from 'react';
 
+import { SearchableSelect } from '@/components/search/SearchableSelect';
 import { Input } from '@/components/ui/input';
+
+/** What the two kinds of entry are called in the type filter. */
+const KIND_LABELS: Readonly<Record<string, string>> = {
+  folders: 'Folders',
+  files: 'Files',
+};
+
+/**
+ * What a type filter value is called: `Folders`, `Files`, or an extension
+ * in capitals (`.md` is `MD`).
+ *
+ * @param type - `folders`, `files` or an extension.
+ * @returns Its label.
+ */
+const typeLabel = (type: string): string =>
+  KIND_LABELS[type] ?? type.replace(/^\./u, '').toUpperCase();
 
 /** How long typing must pause before the name filter applies (ms). */
 export const NAME_FILTER_DELAY_MS = 300;
@@ -50,6 +67,8 @@ export function DirectoryFilters({
       ? [...extensions, type]
       : extensions;
 
+  const types = ['folders', 'files', ...options];
+
   return (
     <div className="flex flex-wrap items-center gap-2 mb-3">
       <Input
@@ -62,23 +81,16 @@ export function DirectoryFilters({
         }}
         className="h-8 max-w-xs"
       />
-      <select
-        aria-label="Filter by type"
-        value={type}
-        onChange={(e) => {
-          onChange({ name: draft, type: e.target.value });
+      <SearchableSelect
+        label="Type"
+        values={types.map(typeLabel)}
+        selected={new Set(type ? [typeLabel(type)] : [])}
+        onToggle={(label) => {
+          const chosen = types.find((t) => typeLabel(t) === label) ?? '';
+          onChange({ name: draft, type: chosen === type ? '' : chosen });
         }}
-        className="h-8 rounded-md border border-border bg-background px-2 text-sm"
-      >
-        <option value="">All types</option>
-        <option value="folders">Folders</option>
-        <option value="files">Files</option>
-        {options.map((ext) => (
-          <option key={ext} value={ext}>
-            {ext.replace(/^\./u, '').toUpperCase()}
-          </option>
-        ))}
-      </select>
+        multi={false}
+      />
     </div>
   );
 }

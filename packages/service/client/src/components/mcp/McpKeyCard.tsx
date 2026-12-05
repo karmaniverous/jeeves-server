@@ -4,16 +4,12 @@
 import { Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 
-import { CopyButton } from '@/components/mcp/CopyButton';
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { ActionDialog } from '@/components/ActionDialog';
+import { CopyButton } from '@/components/CopyButton';
+import { AlertDialogDescription } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { maskKey } from '@/lib/mcpPage';
+import { MCP_SECTIONS } from '@/lib/mcpSections';
 
 interface McpKeyCardProps {
   /** The key. */
@@ -66,19 +62,19 @@ export function McpKeyCard({
   };
 
   return (
-    <section className="bg-card border border-border rounded-lg p-4 space-y-3">
-      <h2 className="font-semibold">Your MCP key</h2>
-      <div className="space-y-1">
+    <section id={MCP_SECTIONS.key.slug}>
+      <h2>{MCP_SECTIONS.key.text}</h2>
+      <div className="space-y-1 mb-4">
         <div className="text-xs text-muted-foreground">MCP endpoint</div>
         {url ? (
           <div className="flex items-center gap-2">
-            <code className="text-sm break-all" data-testid="mcp-url">
+            <code className="break-all" data-testid="mcp-url">
               {url}
             </code>
             <CopyButton text={url} label="Copy MCP URL" />
           </div>
         ) : (
-          <p className="text-sm" role="status">
+          <p role="status">
             This server has no public URL configured (<code>publicUrl</code>),
             so its MCP address isn't known here. Ask its operator for it; the
             settings below show a placeholder.
@@ -90,7 +86,7 @@ export function McpKeyCard({
           Key (created {new Date(createdAt).toLocaleString()})
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <code className="text-sm break-all" data-testid="mcp-key">
+          <code className="break-all" data-testid="mcp-key">
             {revealed ? mcpKey : maskKey(mcpKey)}
           </code>
           <Button variant="outline" size="sm" onClick={onToggleReveal}>
@@ -115,25 +111,22 @@ export function McpKeyCard({
           </Button>
         </div>
       </div>
-      <AlertDialog open={confirming} onOpenChange={openConfirm}>
-        <AlertDialogContent>
-          <AlertDialogTitle>Rotate your MCP key?</AlertDialogTitle>
-          <AlertDialogDescription>
-            {ROTATE_MCP_KEY_DESCRIPTION}
-          </AlertDialogDescription>
-          {tried && rotateError && (
-            <p role="alert" className="text-sm text-red-500">
-              {rotateError}
-            </p>
-          )}
-          <div className="flex justify-end gap-2 mt-2">
-            <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
-            <Button disabled={busy} onClick={() => void rotate()}>
-              Rotate MCP key
-            </Button>
-          </div>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ActionDialog
+        open={confirming}
+        onOpenChange={openConfirm}
+        title="Rotate your MCP key?"
+        error={tried ? rotateError : null}
+        cancelDisabled={busy}
+        actions={
+          <Button disabled={busy} onClick={() => void rotate()}>
+            Rotate MCP key
+          </Button>
+        }
+      >
+        <AlertDialogDescription>
+          {ROTATE_MCP_KEY_DESCRIPTION}
+        </AlertDialogDescription>
+      </ActionDialog>
     </section>
   );
 }

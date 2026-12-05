@@ -10,9 +10,11 @@ import { useTheme } from '@/lib/theme';
 interface CodeViewerProps {
   content: string;
   fileName: string;
+  /** What the copy button copies, when it isn't `content`. */
+  copyText?: string;
 }
 
-export function CodeViewer({ content, fileName }: CodeViewerProps) {
+export function CodeViewer({ content, fileName, copyText }: CodeViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [theme] = useTheme();
 
@@ -29,6 +31,7 @@ export function CodeViewer({ content, fileName }: CodeViewerProps) {
     void mountCm6(containerRef.current, content, ext, {
       defaultWrap,
       theme,
+      copyText,
     }).then((fn) => {
       if (destroyed) {
         fn();
@@ -41,7 +44,7 @@ export function CodeViewer({ content, fileName }: CodeViewerProps) {
       destroyed = true;
       cleanup?.();
     };
-  }, [content, ext, defaultWrap, theme]);
+  }, [content, ext, defaultWrap, theme, copyText]);
 
   return <div ref={containerRef} className="rounded-lg overflow-hidden" />;
 }

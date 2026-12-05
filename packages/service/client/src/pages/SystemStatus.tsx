@@ -5,7 +5,9 @@
  */
 
 import { RefreshCw } from 'lucide-react';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { StandalonePage } from '@/components/layout/StandalonePage';
+import { StatusPill } from '@/components/runner/StatusPill';
 import { Button } from '@/components/ui/button';
 import { useSystemStatus } from '@/hooks/useSystemStatus';
 import { useAuthStatus } from '@/lib/AuthStatusContext';
@@ -13,7 +15,7 @@ import { useDocumentTitle } from '@/lib/documentTitle';
 import {
   COMPONENT_LABELS,
   overallState,
-  STATE_STYLES,
+  STATE_LABELS,
 } from '@/lib/systemStatus';
 
 const breadcrumbs = [{ label: 'System status', path: 'system' }];
@@ -23,7 +25,7 @@ export function SystemStatus() {
   const { isAdmin, loaded } = useAuthStatus();
   const { status, error, loading, checkNow } = useSystemStatus(isAdmin);
 
-  const overall = status ? STATE_STYLES[overallState(status.components)] : null;
+  const overall = status ? overallState(status.components) : null;
 
   return (
     <StandalonePage breadcrumbs={breadcrumbs}>
@@ -37,11 +39,7 @@ export function SystemStatus() {
             <div className="flex items-center gap-3">
               <h1 className="text-lg font-semibold">System status</h1>
               {overall && (
-                <span
-                  className={`px-2 py-0.5 rounded text-xs font-medium ${overall.className}`}
-                >
-                  {overall.label}
-                </span>
+                <StatusPill status={overall} label={STATE_LABELS[overall]} />
               )}
               <span className="text-xs text-muted-foreground ml-auto">
                 {status &&
@@ -60,15 +58,10 @@ export function SystemStatus() {
                 />
               </Button>
             </div>
-            {error && (
-              <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg text-sm">
-                {error}
-              </div>
-            )}
+            {error && <ErrorBanner>{error}</ErrorBanner>}
             {status && (
               <ul className="bg-card border border-border rounded-lg divide-y divide-border">
                 {status.components.map((c) => {
-                  const style = STATE_STYLES[c.state];
                   return (
                     <li key={c.name} className="px-4 py-3 space-y-1">
                       <div className="flex items-center gap-3">
@@ -80,10 +73,11 @@ export function SystemStatus() {
                             {c.version}
                           </span>
                         )}
-                        <span
-                          className={`ml-auto px-2 py-0.5 rounded text-xs font-medium ${style.className}`}
-                        >
-                          {style.label}
+                        <span className="ml-auto">
+                          <StatusPill
+                            status={c.state}
+                            label={STATE_LABELS[c.state]}
+                          />
                         </span>
                       </div>
                       {c.problems.map((problem, i) => (

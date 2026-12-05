@@ -3,6 +3,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { userEvent } from 'vitest/browser';
+
 import { fakeBrowse, type FakeBrowseInput, seen } from '@/test/listingHarness';
 import { type ListingPage, mountListing } from '@/test/listingPage';
 import { settle } from '@/test/reactHarness';
@@ -28,10 +30,15 @@ afterEach(() => {
 
 const sortByName = () =>
   page.click(page.header('Name').querySelector('button'));
-const typeSelect = () =>
-  page.scroller.querySelector(
-    'select[aria-label="Filter by type"]',
-  ) as HTMLSelectElement;
+/** The type filter's dropdown button (it says the chosen type, or All). */
+const typeButton = () =>
+  page.scroller.querySelector('button[aria-label^="Type: "]') as HTMLElement;
+/** The types the opened dropdown offers. */
+const typeOptions = () => [
+  ...(typeButton().parentElement?.querySelectorAll<HTMLElement>(
+    '.overflow-y-auto button',
+  ) ?? []),
+];
 
 describe('sorting and filtering the folder listing', () => {
   it('sorts from a header click, in the URL, from the top', async () => {
@@ -117,28 +124,54 @@ describe('sorting and filtering the folder listing', () => {
   });
 
   it('applies the type filter at once, in the URL', async () => {
-    expect([...typeSelect().options].map((o) => o.value)).toEqual([
-      '',
-      'folders',
-      'files',
-      '.md',
+    expect(typeButton().textContent).toBe('All');
+    await page.click(typeButton());
+    expect(typeOptions().map((o) => o.textContent)).toEqual([
+      'Folders',
+      'Files',
+      'MD',
     ]);
-    await settle(() => {
-      typeSelect().value = 'folders';
-      typeSelect().dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    await page.click(typeOptions()[0]);
     expect(seen.search).toBe('?type=folders');
     expect(server.browse).toHaveBeenLastCalledWith(
       expect.objectContaining({ type: 'folders', limit: 100 }),
     );
   });
 
+  it('clears the type filter when the chosen type is chosen again', async () => {
+    await page.click(typeButton());
+    await page.click(typeOptions()[1]);
+    expect(seen.search).toBe('?type=files');
+    expect(typeButton().getAttribute('aria-label')).toBe('Type: Files');
+    await page.click(typeButton());
+    await page.click(typeOptions()[1]);
+    expect(seen.search).toBe('');
+    expect(typeButton().getAttribute('aria-label')).toBe('Type: All');
+  });
+
+  it('says whether the type list is open, and closes it on Escape', async () => {
+    expect(typeButton().getAttribute('aria-expanded')).toBe('false');
+    await page.click(typeButton());
+    expect(typeButton().getAttribute('aria-expanded')).toBe('true');
+    await userEvent.keyboard('{Escape}');
+    await vi.waitFor(() => {
+      expect(typeButton().getAttribute('aria-expanded')).toBe('false');
+    });
+    expect(typeOptions()).toEqual([]);
+  });
+
   it('keeps a type filter the folder no longer holds selectable', async () => {
     await page.go('/browse/r?type=.pdf');
     await vi.waitFor(() => {
-      expect(typeSelect().value).toBe('.pdf');
+      expect(typeButton().textContent).toBe('PDF');
     });
-    expect([...typeSelect().options].map((o) => o.value)).toContain('.md');
+    await page.click(typeButton());
+    expect(typeOptions().map((o) => o.textContent)).toEqual([
+      'Folders',
+      'Files',
+      'MD',
+      'PDF',
+    ]);
   });
 
   it('applies the name filter once typing pauses', async () => {
