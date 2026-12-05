@@ -93,6 +93,25 @@ describe('the key-addressed store', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
+  it('keeps the previous entry, and no temporary file, when a write cannot finish', () => {
+    cacheDiagramBuffer('k1', 'old', 'svg');
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(fs, 'renameSync').mockImplementation(() => {
+      throw new Error('rename refused');
+    });
+    try {
+      cacheDiagramBuffer('k1', 'new', 'svg');
+    } finally {
+      vi.restoreAllMocks();
+    }
+    expect(said).toHaveBeenCalledWith(
+      '[diagramCache] write failed:',
+      'rename refused',
+    );
+    expect(getCachedDiagramBuffer('k1', 'svg')?.toString()).toBe('old');
+    expect(fs.readdirSync(dir).sort()).toEqual(['hash-key', 'k1.svg']);
+  });
+
   it('stores and reads bytes under <key>.<format>', () => {
     cacheDiagramBuffer('k1', Buffer.from('png-bytes'), 'png');
     expect(fs.existsSync(path.join(dir, 'k1.png'))).toBe(true);
@@ -143,13 +162,21 @@ describe('the key-addressed store', () => {
     const error = vi
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
+    // A file where the folder was: the folder can't be made again.
     fs.rmSync(dir, { recursive: true, force: true });
+    fs.writeFileSync(dir, '');
     cacheDiagramBuffer('k5', 'x', 'svg');
     expect(error).toHaveBeenCalledWith(
       '[diagramCache] write failed:',
       expect.any(String),
     );
     error.mockRestore();
+  });
+
+  it('makes its folder again when it was removed', () => {
+    fs.rmSync(dir, { recursive: true, force: true });
+    cacheDiagramBuffer('k6', 'x', 'svg');
+    expect(getCachedDiagramBuffer('k6', 'svg')?.toString()).toBe('x');
   });
 });
 

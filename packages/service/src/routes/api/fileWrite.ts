@@ -1,7 +1,7 @@
 /**
  * Whole-file write API route for insiders.
  *
- * Handler: `fileWrite` (PUT /api/file/*; overwrites an existing file; scope-checked)
+ * Handler: `fileWrite` (PUT /api/file/*; replaces an existing file's content through the write path, `util/replaceFile.ts`, under the lock of its real path; scope-checked; logs `file_written`)
  *
  * @packageDocumentation
  */
@@ -18,8 +18,10 @@ import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { getConfig } from '../../config/index.js';
 import { invalidateListing } from '../../services/listingDetails.js';
 import { sha256Of } from '../../util/fileSha256.js';
-import { withFileLock } from '../../util/lockManager.js';
 import { getRoots } from '../../util/platform.js';
+import { withRealFileLock } from '../../util/realFileLock.js';
+import { replaceFile } from '../../util/replaceFile.js';
+import { logFileWrite } from './fileWriteEvent.js';
 import { browseUrl } from './pathOperationContext.js';
 import { fsPathOf } from './routePath.js';
 import { requireInScope, requireInsider } from './scopeGuard.js';
@@ -50,32 +52,35 @@ export const fileWriteHandlers: HandlersFor<'fileWrite'> = {
       );
     const bytes = Buffer.from(content, 'utf8');
     // Checked and written under the per-file lock block mutations take
-    // (Decision 15), so a full-file write (undo/redo) can't interleave
-    // with a block edit, and a file removed while the write waited is not
-    // made again; the hash is compared under the same lock (T13a). A write
-    // failure is a logged, masked 500 (the cause names the path).
-    await withFileLock(resolved, async () => {
-      const stat = await fs.promises.stat(resolved).catch(() => null);
+    // (Decision 15), on the file's real path (Decision 112), so a full-file
+    // write (undo/redo) can't interleave with a block edit, and a file
+    // removed while the write waited is not made again; the hash is
+    // compared under the same lock (T13a). A write failure is a logged,
+    // masked 500 (the cause names the path) and leaves the old content.
+    await withRealFileLock(resolved, async (real) => {
+      const stat = await fs.promises.stat(real).catch(() => null);
       if (!stat) throw new NotFound('File not found');
       if (!stat.isFile()) throw new NotAFile('Can only write to files');
       if (
         expectedSha256 !== undefined &&
-        sha256Of(await fs.promises.readFile(resolved)) !==
+        sha256Of(await fs.promises.readFile(real)) !==
           expectedSha256.toLowerCase()
       )
         throw new Conflict(
           'The file changed since it was read, so nothing was written: read it again, reapply your change and write with the new sha256',
         );
-      await fs.promises.writeFile(resolved, bytes);
+      await replaceFile(real, bytes);
+      invalidateListing(real);
     });
     invalidateListing(resolved);
-    return ok({
-      ok: true as const,
+    const written = {
       // The browse path, as every other reply (T30, #351 finding 30): 3.16
       // answered the file system path, showing the host's layout.
       path: browseUrl(reqPath),
       size: bytes.length,
       sha256: sha256Of(bytes),
-    });
+    };
+    logFileWrite('file_written', request, written);
+    return ok({ ok: true as const, ...written });
   },
 };

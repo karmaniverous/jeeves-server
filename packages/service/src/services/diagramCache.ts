@@ -8,6 +8,8 @@
  * (`!include`, `!import`, `%load_json`, `<img:…>`, `!theme … from`,
  * sprites), so the same source in two folders never shares a render.
  * Cached artifacts are files named `<key>.<format>` in a single directory.
+ * An entry is written through the server's write path (`util/replaceFile.ts`),
+ * so a write cut short never leaves part of a render under a key.
  * No timestamp comparison: if the source changes, the key changes. Files
  * the source reads are not part of the key, so editing one does not
  * refresh a cached render. A PlantUML key also names the
@@ -22,6 +24,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { diagramCacheDir } from '../config/cachePaths.js';
+import { replaceFileSync } from '../util/replaceFile.js';
 import { diagramHashKey, loadDiagramHashKey } from './diagramHashKey.js';
 import { RENDERER_VERSION } from './rendererVersion.js';
 import type { RenderPolicy } from './renderPolicy.js';
@@ -159,7 +162,7 @@ export function cacheDiagramBuffer(
   // Nothing empty is ever cached (#328).
   if (!file || content.length === 0) return;
   try {
-    fs.writeFileSync(file, content);
+    replaceFileSync(file, content);
   } catch (err) {
     console.error('[diagramCache] write failed:', (err as Error).message);
   }

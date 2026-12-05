@@ -9,6 +9,8 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { isTempSiblingName } from '../util/tempSibling.js';
+import { SWEEP_AGE_MS, sweepFolder } from '../util/tempSweep.js';
 import { isCaseOnlyRename, renameViaTemp } from './caseRename.js';
 
 const same = { dev: 1, ino: 7 };
@@ -51,6 +53,27 @@ describe('renameViaTemp', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('parks the entry under a name the orphan sweep never takes, even when it is left there', async () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jeeves-case-'));
+    const from = path.join(dir, 'a.md');
+    fs.writeFileSync(from, 'a');
+    const old = (Date.now() - 2 * SWEEP_AGE_MS) / 1000;
+    fs.utimesSync(from, old, old);
+    // The second step fails, and so does the rename back: the entry stays parked.
+    const rename = fsp.rename.bind(fsp);
+    vi.spyOn(fsp, 'rename')
+      .mockImplementationOnce((a, b) => rename(a, b))
+      .mockRejectedValue(new Error('EBUSY'));
+    await expect(renameViaTemp(from, path.join(dir, 'A.md'))).rejects.toThrow(
+      'EBUSY',
+    );
+    const [parked] = fs.readdirSync(dir);
+    expect(parked).toMatch(/^\.A\.md\.jeeves-tmp-keep-[0-9a-f]{12}$/);
+    expect(isTempSiblingName(parked)).toBe(false);
+    expect(await sweepFolder(dir)).toEqual([]);
+    expect(fs.readFileSync(path.join(dir, parked), 'utf8')).toBe('a');
   });
 
   it('renames through a temporary name', async () => {

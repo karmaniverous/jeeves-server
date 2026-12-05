@@ -1,11 +1,15 @@
 /**
  * A JSON file mapping source paths to cache entry ids, so a cache can be
- * cleared for one file or everything under a directory.
+ * cleared for one file or everything under a directory. Written through
+ * the server's write path (`util/replaceFile.ts`): a write cut short
+ * leaves the previous index, not an unreadable one read as empty.
  *
  * @packageDocumentation
  */
 
 import fs from 'node:fs';
+
+import { replaceFileSync } from '../util/replaceFile.js';
 
 /** Source path (normalised) to entry ids. */
 type PathIndex = Record<string, string[]>;
@@ -61,7 +65,7 @@ function loadPathIndex(file: string): PathIndex {
  */
 function savePathIndex(file: string, index: PathIndex): void {
   try {
-    fs.writeFileSync(file, JSON.stringify(index, null, 2), 'utf8');
+    replaceFileSync(file, JSON.stringify(index, null, 2));
   } catch (err) {
     console.error('[exportCache] index write failed:', (err as Error).message);
   }

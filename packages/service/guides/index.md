@@ -12,6 +12,7 @@ children:
   - ./mcp-for-users.md
   - ./migrating-to-3.16.md
   - ./migrating-to-3.17.md
+  - ./migrating-to-3.18.md
   - ../CHANGELOG.md
 ---
 
@@ -28,4 +29,5 @@ children:
 - [Using Jeeves from your AI client (MCP)](./mcp-for-users.md) — The MCP key: what it can do, how to get the most out of it, and keeping it safe (shown in the web UI at `/mcp-key/guide`, linked from its MCP page).
 - [Migrating to 3.16](./migrating-to-3.16.md) — Breaking changes in 3.16.0: error bodies and codes, removed routes, admin-only `/config`, Node 24.22.2, plugin 0.16.0.
 - [Migrating to 3.17](./migrating-to-3.17.md) — What changes for existing callers in 3.17.0 (additive: MCP endpoint, file operations, content safety).
+- [Migrating to 3.18](./migrating-to-3.18.md) — What changes for existing callers in 3.18.0 (additive: editing and uploads over MCP on one safe write path).
 - [Changelog](../CHANGELOG.md) — Release history for `@karmaniverous/jeeves-server`.

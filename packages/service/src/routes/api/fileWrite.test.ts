@@ -20,6 +20,16 @@ import { MASKED_500, serverError, testApp } from '../../testing/testApp.js';
 let tmpDir = '';
 
 vi.mock('../../config/index.js', () => ({ getConfig: () => ({ roots: {} }) }));
+// The events the handler logs (`file_written`, `file_block_edited`).
+const logged = vi.hoisted((): Record<string, unknown>[] => []);
+// Set to make the event log fail, as a full disk would.
+const failLog = vi.hoisted(() => ({ on: false }));
+vi.mock('../../services/operationEvents.js', () => ({
+  logOperationEvent: (event: Record<string, unknown>) => {
+    if (failLog.on) throw new Error('disk full');
+    logged.push(event);
+  },
+}));
 vi.mock('../../util/platform.js', () => ({
   getRoots: () => [],
   urlPathToFs: (reqPath: string) => {
@@ -78,6 +88,7 @@ describe('PUT /api/file/*', () => {
   let app: FastifyInstance;
 
   beforeEach(() => {
+    logged.length = 0;
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jeeves-write-'));
     fs.mkdirSync(path.join(tmpDir, 'content'));
     fs.mkdirSync(path.join(tmpDir, 'config'));
@@ -205,15 +216,75 @@ describe('PUT /api/file/*', () => {
     expect(read('content/a.md')).toBe('new');
   });
 
-  it('reports write failures with 500', async () => {
+  it('reports a write failure with 500, leaving the old content and no temporary file (Decision 94)', async () => {
     app = await buildApp('insider');
+    const file = path.join(tmpDir, 'content', 'a.md');
+    const before = fs.readFileSync(file, 'utf8');
     const spy = vi
-      .spyOn(fs.promises, 'writeFile')
+      .spyOn(fs.promises, 'rename')
       .mockRejectedValueOnce(new Error('disk full'));
     const res = await put(app, '/api/file/j/content/a.md', { content: 'x' });
     spy.mockRestore();
     expect(res.statusCode).toBe(500);
     // A file system error is masked: its message names the path.
     expect(res.json()).toEqual(MASKED_500);
+    expect(fs.readFileSync(file, 'utf8')).toBe(before);
+    expect(
+      fs.readdirSync(path.dirname(file)).filter((n) => n.startsWith('.')),
+    ).toEqual([]);
+    expect(logged).toEqual([]);
+  });
+
+  it('writes the real file through a linked folder and keeps the link (Decision 104)', async () => {
+    app = await buildApp('insider');
+    const link = path.join(tmpDir, 'linked');
+    fs.symlinkSync(
+      path.join(tmpDir, 'content'),
+      link,
+      process.platform === 'win32' ? 'junction' : 'dir',
+    );
+    const res = await put(app, '/api/file/j/linked/a.md', { content: 'new' });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ path: '/j/linked/a.md' });
+    expect(read('content/a.md')).toBe('new');
+    expect(fs.lstatSync(link).isSymbolicLink()).toBe(true);
+    expect(fs.readdirSync(path.join(tmpDir, 'content'))).toEqual(['a.md']);
+  });
+
+  it('answers the write even when its event cannot be logged', async () => {
+    app = await buildApp('insider');
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    failLog.on = true;
+    try {
+      const res = await put(app, '/api/file/j/content/a.md', { content: 'x' });
+      expect(res.statusCode).toBe(200);
+      expect(read('content/a.md')).toBe('x');
+      expect(said).toHaveBeenCalledWith(
+        '[events] file_written of /j/content/a.md was not logged:',
+        'disk full',
+      );
+    } finally {
+      failLog.on = false;
+      said.mockRestore();
+    }
+  });
+
+  it('logs file_written with the path, size and hash, never the content (Decision 98)', async () => {
+    app = await buildApp('insider');
+    const res = await put(app, '/api/file/j/content/a.md', {
+      content: 'héllo\n',
+    });
+    expect(res.statusCode).toBe(200);
+    const { size, sha256 } = res.json<{ size: number; sha256: string }>();
+    expect(logged).toEqual([
+      {
+        kind: 'file_written',
+        actor: 'unknown',
+        path: '/j/content/a.md',
+        size,
+        sha256,
+      },
+    ]);
+    expect(size).toBe(7);
   });
 });

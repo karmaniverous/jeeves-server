@@ -2,7 +2,8 @@
  * The config file's companions are built-in protected paths (Decision 71;
  * T30, #351 finding 2): an MCP key can't create, write or read jeeves'
  * config lock folder `<config>.lock`, its `.takeover` guard or the
- * atomic-write temporary files `.<name>.<hex>.tmp` beside the config.
+ * write path's temporary files beside the config, under its name
+ * `.<name>.jeeves-tmp-<id>` and 3.17's `.<name>.<hex>.tmp` (Decision 112).
  * Before T30 an MCP key could hold the lock (a folder it kept fresh), so
  * revocation and key rotation answered 409 while the key still worked.
  */
@@ -57,7 +58,11 @@ async function send(
   };
 }
 
-const TEMP = '.config.json.0123456789ab.tmp';
+/** A temporary file of the config: the write path's name, and 3.17's. */
+const TEMPS = [
+  '.config.json.jeeves-tmp-0123456789ab',
+  '.config.json.0123456789ab.tmp',
+];
 
 describe("the config's companions, for an unscoped insider's MCP key", () => {
   it.each([
@@ -80,38 +85,46 @@ describe("the config's companions, for an unscoped insider's MCP key", () => {
     expect(fs.existsSync(`${getConfig().configPath}${suffix}`)).toBe(false);
   });
 
-  it('refuses to create an atomic-write temporary file beside the config', async () => {
-    const res = await send(
-      'POST',
-      `/api/create-file${mcp.configDirUrl}/${TEMP}`,
-      ADMIN_MCP,
-      { content: 'x' },
-    );
-    expect([res.status, res.code]).toEqual([403, 'SERVER_OUT_OF_SCOPE']);
-  });
+  it.each(TEMPS)(
+    'refuses to create the temporary file %s beside the config',
+    async (TEMP) => {
+      const res = await send(
+        'POST',
+        `/api/create-file${mcp.configDirUrl}/${TEMP}`,
+        ADMIN_MCP,
+        { content: 'x' },
+      );
+      expect([res.status, res.code]).toEqual([403, 'SERVER_OUT_OF_SCOPE']);
+    },
+  );
 
-  it('reads and lists no temporary file a dead write left, while a session still can', async () => {
-    const temp = path.join(path.dirname(getConfig().configPath), TEMP);
-    fs.writeFileSync(temp, '{"auth":{"sessionSecret":"leaked"}}');
-    try {
-      const file = `/api/file${mcp.configDirUrl}/${TEMP}`;
-      expect((await send('GET', file, ADMIN_MCP)).code).toBe(
-        'SERVER_OUT_OF_SCOPE',
-      );
-      expect(
-        (await send('GET', `/api/raw${mcp.configDirUrl}/${TEMP}`, ADMIN_MCP))
-          .status,
-      ).toBe(403);
-      expect((await send('GET', file, adminSession())).status).toBe(200);
-      const listing = `/api/path${mcp.configDirUrl}`;
-      expect((await send('GET', listing, ADMIN_MCP)).names).not.toContain(TEMP);
-      expect((await send('GET', listing, adminSession())).names).toContain(
-        TEMP,
-      );
-    } finally {
-      fs.rmSync(temp, { force: true });
-    }
-  });
+  it.each(TEMPS)(
+    'reads and lists no temporary file a dead write left (%s), while a session still can',
+    async (TEMP) => {
+      const temp = path.join(path.dirname(getConfig().configPath), TEMP);
+      fs.writeFileSync(temp, '{"auth":{"sessionSecret":"leaked"}}');
+      try {
+        const file = `/api/file${mcp.configDirUrl}/${TEMP}`;
+        expect((await send('GET', file, ADMIN_MCP)).code).toBe(
+          'SERVER_OUT_OF_SCOPE',
+        );
+        expect(
+          (await send('GET', `/api/raw${mcp.configDirUrl}/${TEMP}`, ADMIN_MCP))
+            .status,
+        ).toBe(403);
+        expect((await send('GET', file, adminSession())).status).toBe(200);
+        const listing = `/api/path${mcp.configDirUrl}`;
+        expect((await send('GET', listing, ADMIN_MCP)).names).not.toContain(
+          TEMP,
+        );
+        expect((await send('GET', listing, adminSession())).names).toContain(
+          TEMP,
+        );
+      } finally {
+        fs.rmSync(temp, { force: true });
+      }
+    },
+  );
 
   it('leaves other names beside the config alone', async () => {
     const res = await send(

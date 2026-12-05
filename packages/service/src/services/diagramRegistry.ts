@@ -16,6 +16,7 @@ import path from 'node:path';
 
 import { z } from 'zod';
 
+import { replaceFileSync } from '../util/replaceFile.js';
 import { getDiagramCacheDir } from './diagramCache.js';
 import { renderPolicySchema } from './renderPolicy.js';
 
@@ -63,27 +64,19 @@ function sourcesDir(): string | null {
 }
 
 /**
- * Store an entry on disk; a fresh write also restarts its TTL. Written to a
- * temporary file and renamed, so a reader never sees a partial entry.
+ * Store an entry on disk; a fresh write also restarts its TTL. Written
+ * through the write path (`util/replaceFile.ts`), so a reader never sees a
+ * partial entry.
  */
 function persist(hash: string, entry: DiagramSource): void {
   const dir = sourcesDir();
   if (!dir) return;
   const file = path.join(dir, `${hash}.json`);
-  const tmp = `${file}.${String(process.pid)}.tmp`;
   try {
-    fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(tmp, JSON.stringify(entry));
-    fs.renameSync(tmp, file);
+    replaceFileSync(file, JSON.stringify(entry));
   } catch (err) {
+    // The entry stays in memory either way, never an error.
     console.error('[diagramRegistry] write failed:', (err as Error).message);
-    // The cleanup fails too when the folder can't hold files (ENOTDIR on
-    // Linux): the entry stays in memory either way, never an error.
-    try {
-      fs.rmSync(tmp, { force: true });
-    } catch {
-      // Nothing was written.
-    }
   }
 }
 

@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 
 import { addToPathIndex, indexKey, takeFromPathIndex } from './pathIndex.js';
 
@@ -45,6 +45,27 @@ describe('takeFromPathIndex', () => {
       expect(takeFromPathIndex(file, '/d/A.md', false)).toEqual(['upper']);
     },
   );
+
+  it('keeps the previous index, and no temporary file, when a write cannot finish', () => {
+    addToPathIndex(file, path.join(dir, 'a.md'), ['a']);
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(fs, 'renameSync').mockImplementation(() => {
+      throw new Error('rename refused');
+    });
+    try {
+      addToPathIndex(file, path.join(dir, 'a.md'), ['b']);
+    } finally {
+      vi.restoreAllMocks();
+    }
+    expect(said).toHaveBeenCalledWith(
+      '[exportCache] index write failed:',
+      'rename refused',
+    );
+    expect(fs.readdirSync(dir)).toEqual(['index.json']);
+    expect(takeFromPathIndex(file, path.join(dir, 'a.md'), false)).toEqual([
+      'a',
+    ]);
+  });
 
   it('takes a directory and everything under it', () => {
     addToPathIndex(file, path.join(dir, 'd', 'a.md'), ['a']);

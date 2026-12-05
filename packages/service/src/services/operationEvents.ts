@@ -21,6 +21,20 @@ const pathFields = {
   entries: z.number().int().nonnegative(),
 };
 
+/**
+ * A file write's fields (Decisions 98, 103): what was written, never the
+ * content or a diff.
+ */
+const writeFields = {
+  actor,
+  /** The file's browse path. */
+  path: z.string().min(1),
+  /** Bytes written. */
+  size: z.number().int().nonnegative(),
+  /** The hex SHA-256 of the bytes written. */
+  sha256: z.string().regex(/^[0-9a-f]{64}$/),
+};
+
 /** Whether the caller asserted `userConfirmed: true` (Decision 44). */
 const userConfirmed = z.boolean();
 
@@ -58,6 +72,9 @@ const operationEventSchema = z.discriminatedUnion('kind', [
     /** Expiry of the link. */
     exp: z.string().min(1),
   }),
+  // 3.18: fileWrite (the browser's undo and redo included) and fileMutate.
+  z.strictObject({ kind: z.literal('file_written'), ...writeFields }),
+  z.strictObject({ kind: z.literal('file_block_edited'), ...writeFields }),
   z.strictObject({ kind: z.literal('path_created'), ...pathFields }),
   z.strictObject({ kind: z.literal('path_copied'), ...pathFields }),
   z.strictObject({

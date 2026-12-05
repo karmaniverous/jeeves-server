@@ -26,8 +26,9 @@ const literalPattern = (urlPath: string): string =>
 
 /**
  * How a protected path is fenced: a file as itself, a folder with
- * everything below it, or `temps`: the atomic-write temporary files of a
- * file (`.<name>.<hex>.tmp` in its folder, `util/atomicWrite.ts`).
+ * everything below it, or `temps`: the write path's temporary files of a
+ * file (`.<name>.jeeves-tmp-<id>` in its folder, `util/tempSibling.ts`, and
+ * 3.17's `.<name>.<hex>.tmp`).
  */
 type ProtectedKind = 'file' | 'folder' | 'temps';
 
@@ -40,26 +41,30 @@ interface ProtectedPath {
 }
 
 /**
- * The pattern of one protected path, spelt as a browse path.
+ * The patterns of one protected path, spelt as a browse path.
  *
  * @param urlPath - The browse path, no trailing `/`.
  * @param kind - How it is fenced.
- * @returns The pattern.
+ * @returns The patterns.
  */
-function patternOf(urlPath: string, kind: ProtectedKind): string {
+function patternsOf(urlPath: string, kind: ProtectedKind): string[] {
   if (kind !== 'temps') {
     const pattern = literalPattern(urlPath);
-    return kind === 'folder' ? `${pattern}/**` : pattern;
+    return [kind === 'folder' ? `${pattern}/**` : pattern];
   }
   const slash = urlPath.lastIndexOf('/');
   const folder = literalPattern(urlPath.slice(0, slash));
-  return `${folder}/.${literalPattern(urlPath.slice(slash + 1))}.*.tmp`;
+  const hidden = `${folder}/.${literalPattern(urlPath.slice(slash + 1))}`;
+  // The write path's name, and through 3.18 the one 3.17 used, which a
+  // crash before the upgrade may have left behind (Decision 112).
+  return [`${hidden}.jeeves-tmp-*`, `${hidden}.*.tmp`];
 }
 
 /**
  * The built-in protected paths as browse-path patterns: a folder as
  * `/<root>/<path>/**` (which matches the folder itself), a file as itself,
- * a file's atomic-write temporary files as `.<name>.*.tmp` beside it.
+ * a file's temporary files as `.<name>.jeeves-tmp-*` and `.<name>.*.tmp`
+ * beside it.
  * Spelt under every root whose configured or real folder holds the path,
  * by the mapper requests resolve through (`browsePathsOf`), so a request
  * that resolves to a protected path always matches; a path under no root
@@ -79,8 +84,8 @@ export function protectedPatterns(
   platform: NodeJS.Platform = process.platform,
 ): string[] {
   return paths.flatMap(({ fsPath, kind }) =>
-    browsePathsOf(fsPath, roots, platform).map((urlPath) =>
-      patternOf(urlPath.replace(/\/+$/, ''), kind),
+    browsePathsOf(fsPath, roots, platform).flatMap((urlPath) =>
+      patternsOf(urlPath.replace(/\/+$/, ''), kind),
     ),
   );
 }
@@ -123,8 +128,8 @@ export function serverOwnPaths(config: RuntimeConfig): ProtectedPath[] {
  * The built-in protected paths of a config: the server's own files
  * ({@link serverOwnPaths}) and the config file's companions: jeeves' lock
  * folder `<config>.lock` and its `<config>.lock.takeover` guard (an MCP key
- * holding the lock blocked revocation and key rotation) and the
- * atomic-write temporary files, which hold every secret if a write dies
+ * holding the lock blocked revocation and key rotation) and the write
+ * path's temporary files, which hold every secret if a write dies
  * (T30, #351 finding 2).
  *
  * @param config - Runtime config.

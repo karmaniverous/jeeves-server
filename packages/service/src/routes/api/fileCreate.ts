@@ -10,9 +10,9 @@ import path from 'node:path';
 import { capArg, Conflict, TooLarge } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { getConfig } from '../../config/index.js';
+import { logDoneEvent } from '../../services/doneEvents.js';
 import { requireEntryName } from '../../services/entryName.js';
 import { invalidateListing } from '../../services/listingDetails.js';
-import { logOperationEvent } from '../../services/operationEvents.js';
 import { sha256Of } from '../../util/fileSha256.js';
 import { withFileLock, withTreeLock } from '../../util/lockManager.js';
 import {
@@ -82,7 +82,7 @@ function rethrow(error: unknown, target: OperationPath): never {
  */
 function created(ctx: OperationContext, target: OperationPath): void {
   invalidateListing(target.fsPath);
-  logOperationEvent({
+  logDoneEvent({
     kind: 'path_created',
     actor: ctx.actor,
     paths: [target.url],
