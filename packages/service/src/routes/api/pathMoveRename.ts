@@ -10,7 +10,7 @@ import path from 'node:path';
 import { capArg, Conflict, Incomplete } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { isCaseOnlyRename, renameViaTemp } from '../../services/caseRename.js';
-import { logOperationEvent } from '../../services/operationEvents.js';
+import { logDoneEvent } from '../../services/doneEvents.js';
 import type { Tree, TreeEntry } from '../../services/pathTree.js';
 import { copyTree, type LinkTarget } from '../../services/treeCopy.js';
 import { deleteTree, TreeDeleteError } from '../../services/treeDelete.js';
@@ -66,7 +66,7 @@ async function copyThenDelete(plan: MovePlan): Promise<void> {
     if (!(error instanceof TreeDeleteError)) throw error;
     changed([source, target], tree);
     const left = leftUrls(source, error.left);
-    logOperationEvent({
+    logDoneEvent({
       kind: 'path_moved',
       actor: ctx.actor,
       paths: [source.url, target.url],
@@ -146,7 +146,7 @@ export const pathMoveRenameHandlers: HandlersFor<'pathMove' | 'pathRename'> = {
       if (preview) return ok(preview);
       await moveTree({ ctx, tree, source, target, links, crossDrive });
       changed([source, target], tree);
-      logOperationEvent({
+      logDoneEvent({
         kind: 'path_moved',
         actor: ctx.actor,
         paths: [source.url, target.url],
@@ -192,7 +192,7 @@ export const pathMoveRenameHandlers: HandlersFor<'pathMove' | 'pathRename'> = {
       if (onlyCase) await renameViaTemp(source.fsPath, target.fsPath);
       else await fsp.rename(source.fsPath, target.fsPath);
       changed([source, target], tree);
-      logOperationEvent({
+      logDoneEvent({
         kind: 'path_renamed',
         actor: ctx.actor,
         paths: [source.url, target.url],

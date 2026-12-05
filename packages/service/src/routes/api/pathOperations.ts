@@ -6,7 +6,7 @@
 
 import { Incomplete } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
-import { logOperationEvent } from '../../services/operationEvents.js';
+import { logDoneEvent } from '../../services/doneEvents.js';
 import { copyTree } from '../../services/treeCopy.js';
 import { deleteTree, TreeDeleteError } from '../../services/treeDelete.js';
 import { withTreeLock } from '../../util/lockManager.js';
@@ -55,7 +55,7 @@ export const pathOperationHandlers: HandlersFor<'pathDelete' | 'pathCopy'> = {
         if (!(error instanceof TreeDeleteError)) throw error;
         changed([source], tree);
         const left = leftUrls(source, error.left);
-        logOperationEvent({ ...event, entries: error.removed.length, left });
+        logDoneEvent({ ...event, entries: error.removed.length, left });
         const removed = leftUrls(source, error.removed);
         const listed = removed.length ? `: ${namedPaths(removed)}` : '';
         throw new Incomplete(
@@ -66,7 +66,7 @@ export const pathOperationHandlers: HandlersFor<'pathDelete' | 'pathCopy'> = {
         );
       }
       changed([source], tree);
-      logOperationEvent(event);
+      logDoneEvent(event);
       return ok({ deleted: tree.entries.length, paths: [source.url] });
     });
   },
@@ -85,7 +85,7 @@ export const pathOperationHandlers: HandlersFor<'pathDelete' | 'pathCopy'> = {
       if (preview) return ok(preview);
       await copyTree(tree, target.fsPath, links);
       changed([target]);
-      logOperationEvent({
+      logDoneEvent({
         kind: 'path_copied',
         actor: ctx.actor,
         paths: [source.url, target.url],
