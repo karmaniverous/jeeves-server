@@ -21,6 +21,11 @@ import { useTaskCheckboxes } from '@/hooks/useTaskCheckboxes';
 import { useUndoRedo } from '@/hooks/useUndoRedo';
 import type { FileContent } from '@/lib/apiTypes';
 import { initCodeBlockCm6 } from '@/lib/codeBlockCm6';
+import {
+  PROSE_THEME_STYLE,
+  proseCardClass,
+  type ProseWidth,
+} from '@/lib/proseStyle';
 import { useTheme } from '@/lib/theme';
 import { scrollToIdInContainer } from './scrollUtils';
 
@@ -28,7 +33,7 @@ interface MarkdownViewProps {
   fileRendered: FileContent;
   fileRaw: FileContent | null;
   reqPath: string;
-  proseWidth: 'narrow' | 'medium' | 'wide';
+  proseWidth: ProseWidth;
   topBarHeight: number;
   mainRef: React.RefObject<HTMLElement | null>;
   mobileTocOpen: boolean;
@@ -199,29 +204,8 @@ export function MarkdownView({
                 initLazyDiagrams(el);
               }
             }}
-            className={`prose bg-background p-6 rounded-lg border border-border ${
-              proseWidth === 'narrow'
-                ? 'max-w-prose'
-                : proseWidth === 'medium'
-                  ? 'max-w-5xl'
-                  : 'max-w-none'
-            }`}
-            style={
-              {
-                '--tw-prose-body': 'var(--foreground)',
-                '--tw-prose-headings': 'var(--foreground)',
-                '--tw-prose-bold': 'var(--foreground)',
-                '--tw-prose-links': '#3b82f6',
-                '--tw-prose-code': 'var(--foreground)',
-                '--tw-prose-pre-bg': 'var(--muted)',
-                '--tw-prose-pre-code': 'var(--foreground)',
-                '--tw-prose-hr': 'var(--border)',
-                '--tw-prose-quotes': 'var(--muted-foreground)',
-                '--tw-prose-quote-borders': 'var(--border)',
-                '--tw-prose-th-borders': 'var(--border)',
-                '--tw-prose-td-borders': 'var(--border)',
-              } as React.CSSProperties
-            }
+            className={proseCardClass(proseWidth)}
+            style={PROSE_THEME_STYLE}
             dangerouslySetInnerHTML={{ __html: fileRendered.html! }}
             onClick={(e) => {
               const target = e.target as HTMLElement;

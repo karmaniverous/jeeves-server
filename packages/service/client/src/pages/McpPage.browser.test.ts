@@ -130,6 +130,36 @@ describe('laid out as the document pages are (#356)', () => {
     });
   });
 
+  it('is one reading card of document text: title and sections, no boxes', async () => {
+    server.mcpKey.mockResolvedValue(reply(KEY));
+    await mountPage();
+    await keyShown();
+    const card = document.body.querySelector('article.prose') as HTMLElement;
+    expect(card.querySelector('h1')?.textContent).toBe('MCP');
+    const sections = [...card.querySelectorAll('section')];
+    expect(sections.map((x) => x.querySelector('h2')?.textContent)).toEqual([
+      'Your MCP key',
+      'Connect your AI client',
+      'Using Jeeves from your AI client',
+      'The tools your client gets',
+    ]);
+    for (const section of sections)
+      expect(getComputedStyle(section).borderTopWidth).toBe('0px');
+    const size = (selector: string) =>
+      parseFloat(
+        getComputedStyle(card.querySelector(selector) as Element).fontSize,
+      );
+    expect(size('h1')).toBeGreaterThan(size('h2'));
+    expect(size('h2')).toBeGreaterThan(size('section p'));
+    expect(
+      getComputedStyle(card.querySelector('section p') as Element).color,
+    ).toBe(
+      getComputedStyle(
+        document.body.querySelector('.text-foreground') as Element,
+      ).color,
+    );
+  });
+
   it('scrolls at the window’s edge, not beside a centred column', async () => {
     await page.viewport(1280, 600);
     server.mcpKey.mockResolvedValue(reply(KEY));

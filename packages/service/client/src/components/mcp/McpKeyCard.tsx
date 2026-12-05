@@ -67,22 +67,19 @@ export function McpKeyCard({
   };
 
   return (
-    <section
-      id={MCP_SECTIONS.key.slug}
-      className="bg-card border border-border rounded-lg p-4 space-y-3"
-    >
-      <h2 className="font-semibold">{MCP_SECTIONS.key.text}</h2>
-      <div className="space-y-1">
+    <section id={MCP_SECTIONS.key.slug}>
+      <h2>{MCP_SECTIONS.key.text}</h2>
+      <div className="space-y-1 mb-4">
         <div className="text-xs text-muted-foreground">MCP endpoint</div>
         {url ? (
           <div className="flex items-center gap-2">
-            <code className="text-sm break-all" data-testid="mcp-url">
+            <code className="break-all" data-testid="mcp-url">
               {url}
             </code>
             <CopyButton text={url} label="Copy MCP URL" />
           </div>
         ) : (
-          <p className="text-sm" role="status">
+          <p role="status">
             This server has no public URL configured (<code>publicUrl</code>),
             so its MCP address isn't known here. Ask its operator for it; the
             settings below show a placeholder.
@@ -94,7 +91,7 @@ export function McpKeyCard({
           Key (created {new Date(createdAt).toLocaleString()})
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <code className="text-sm break-all" data-testid="mcp-key">
+          <code className="break-all" data-testid="mcp-key">
             {revealed ? mcpKey : maskKey(mcpKey)}
           </code>
           <Button variant="outline" size="sm" onClick={onToggleReveal}>

@@ -1,5 +1,5 @@
 /**
- * The MCP page (Decision 35; next-mcp.md, MCP page): the insider's MCP key, created on first use from this page, with reveal, copy and rotate; connection settings for each client; a link to the user guide (its own document page, `McpGuidePage`) and the tool list. Laid out as the document pages are (#356): a contents sidebar beside the sections, scrolling at the window's edge. Browser sessions only: the server refuses every other credential, and the page says so.
+ * The MCP page (Decision 35; next-mcp.md, MCP page): the insider's MCP key, created on first use from this page, with reveal, copy and rotate; connection settings for each client; a link to the user guide (its own document page, `McpGuidePage`) and the tool list. Laid out as the document pages are (#356): a contents sidebar beside one reading card that holds the title and the sections as document text, scrolling at the window's edge. Browser sessions only: the server refuses every other credential, and the page says so.
  */
 import { useCallback, useRef, useState } from 'react';
 
@@ -15,6 +15,7 @@ import { useDocumentTitle } from '@/lib/documentTitle';
 import { mcpUrlOrPlaceholder } from '@/lib/mcpPage';
 import { MCP_PAGE_PATH } from '@/lib/mcpPagePath';
 import { MCP_PAGE_HEADINGS, MCP_PAGE_TITLE } from '@/lib/mcpSections';
+import { PROSE_THEME_STYLE, proseCardClass } from '@/lib/proseStyle';
 
 const breadcrumbs = [{ label: 'MCP', path: MCP_PAGE_PATH }];
 
@@ -51,36 +52,39 @@ export function McpPage() {
             scrollTo={scrollTo}
             topBarHeight={TOP_BAR_HEIGHT}
           />
-          <div className="min-w-0 flex-1 max-w-5xl space-y-4">
-            <h1 id={MCP_PAGE_TITLE.slug} className="text-lg font-semibold">
-              {MCP_PAGE_TITLE.text}
-            </h1>
-            {loadError && (
-              <p role="alert" className="text-sm text-red-500">
-                {loadError}
-              </p>
-            )}
-            {busy && !reply && (
-              <p className="text-sm text-muted-foreground">Loading…</p>
-            )}
-            {reply && key && reply.createdAt && (
-              <>
-                <McpKeyCard
-                  mcpKey={key}
-                  createdAt={reply.createdAt}
-                  url={reply.url}
-                  revealed={revealed}
-                  onToggleReveal={() => {
-                    setRevealed((r) => !r);
-                  }}
-                  onRotate={rotate}
-                  rotateError={rotateError}
-                  busy={busy}
-                />
-                <McpConnections url={url} mcpKey={key} revealed={revealed} />
-                <McpTools />
-              </>
-            )}
+          <div className="min-w-0 flex-1">
+            <article
+              className={proseCardClass('medium')}
+              style={PROSE_THEME_STYLE}
+            >
+              <h1 id={MCP_PAGE_TITLE.slug}>{MCP_PAGE_TITLE.text}</h1>
+              {loadError && (
+                <p role="alert" className="text-red-500">
+                  {loadError}
+                </p>
+              )}
+              {busy && !reply && (
+                <p className="text-muted-foreground">Loading…</p>
+              )}
+              {reply && key && reply.createdAt && (
+                <>
+                  <McpKeyCard
+                    mcpKey={key}
+                    createdAt={reply.createdAt}
+                    url={reply.url}
+                    revealed={revealed}
+                    onToggleReveal={() => {
+                      setRevealed((r) => !r);
+                    }}
+                    onRotate={rotate}
+                    rotateError={rotateError}
+                    busy={busy}
+                  />
+                  <McpConnections url={url} mcpKey={key} revealed={revealed} />
+                  <McpTools />
+                </>
+              )}
+            </article>
           </div>
         </div>
       </main>

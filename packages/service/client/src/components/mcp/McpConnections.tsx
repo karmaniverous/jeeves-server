@@ -27,12 +27,9 @@ export function McpConnections({ url, mcpKey, revealed }: McpConnectionsProps) {
   });
 
   return (
-    <section
-      id={MCP_SECTIONS.connect.slug}
-      className="bg-card border border-border rounded-lg p-4 space-y-3"
-    >
-      <h2 className="font-semibold">{MCP_SECTIONS.connect.text}</h2>
-      <p className="text-sm">
+    <section id={MCP_SECTIONS.connect.slug}>
+      <h2>{MCP_SECTIONS.connect.text}</h2>
+      <p>
         Keep your key in your <strong>user-level</strong> settings, an
         environment variable or the client&apos;s own prompt, never in a project
         file that gets committed (<code>.mcp.json</code>,{' '}
@@ -72,10 +69,10 @@ export function McpConnections({ url, mcpKey, revealed }: McpConnectionsProps) {
         aria-labelledby={`mcp-tab-${snippet.id}`}
         className="space-y-2"
       >
-        <p className="text-sm">{snippet.where}</p>
+        <p>{snippet.where}</p>
         <div className="relative">
           <pre
-            className="bg-muted text-sm p-3 rounded overflow-x-auto whitespace-pre"
+            className="overflow-x-auto whitespace-pre"
             data-testid="mcp-snippet"
           >
             {shown}
@@ -87,7 +84,7 @@ export function McpConnections({ url, mcpKey, revealed }: McpConnectionsProps) {
             />
           </div>
         </div>
-        {snippet.note && <p className="text-sm">{snippet.note}</p>}
+        {snippet.note && <p>{snippet.note}</p>}
         <p className="text-xs text-muted-foreground">
           Checked against{' '}
           <a href={snippet.docs} target="_blank" rel="noreferrer">
