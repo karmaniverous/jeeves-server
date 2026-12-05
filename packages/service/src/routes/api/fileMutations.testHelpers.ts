@@ -7,7 +7,21 @@
  * @packageDocumentation
  */
 
+import { vi } from 'vitest';
+
 import { withErrorBody } from '../../testing/testApp.js';
+
+/**
+ * The events the handler logged (`file_block_edited`), newest last: these
+ * tests' config has no event log, and {@link setupRoute} imports the
+ * handler after this mock is in place.
+ */
+export const loggedEvents: Record<string, unknown>[] = [];
+vi.mock('../../services/operationEvents.js', () => ({
+  logOperationEvent: (event: Record<string, unknown>) => {
+    loggedEvents.push(event);
+  },
+}));
 
 export type Reply = ReturnType<typeof createReply>;
 export type Handler = (

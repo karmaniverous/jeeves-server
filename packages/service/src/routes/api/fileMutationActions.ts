@@ -1,5 +1,5 @@
 /**
- * The five Markdown file mutations of `POST /api/file/*` (edit-block, delete-block, insert-block, edit-cell, toggle-checkbox): each checks its own fields and line numbers, throwing `SERVER_INVALID_REQUEST` or `SERVER_NOT_FOUND`, and rewrites the file. No mutation changes a byte outside the lines it edits (line endings kept, #286) or creates a file; with `expected`, a file whose addressed lines changed since the caller read them answers `SERVER_CONFLICT` and is not written. Callers hold the per-file lock.
+ * The five Markdown file mutations of `POST /api/file/*` (edit-block, delete-block, insert-block, edit-cell, toggle-checkbox): each checks its own fields and line numbers, throwing `SERVER_INVALID_REQUEST` or `SERVER_NOT_FOUND`, and rewrites the file through the write path (`util/replaceFile.ts`, Decision 103). No mutation changes a byte outside the lines it edits (line endings kept, #286) or creates a file; with `expected`, a file whose addressed lines changed since the caller read them answers `SERVER_CONFLICT` and is not written. Callers hold the per-file lock.
  *
  * @packageDocumentation
  */
@@ -8,6 +8,8 @@ import fs from 'node:fs/promises';
 
 import { capArg, InvalidRequest, NotFound } from '../../api/errors.js';
 import { invalidateListing } from '../../services/listingDetails.js';
+import { sha256Of } from '../../util/fileSha256.js';
+import { replaceFile } from '../../util/replaceFile.js';
 import {
   checkExpected,
   checkRangeBounds,
@@ -84,18 +86,32 @@ async function readFileLines(filePath: string): Promise<SourceLine[]> {
   return splitLines(await readExisting(filePath));
 }
 
-/** Write a file's new text; its folder's cached listing details go stale. */
-async function writeText(filePath: string, text: string): Promise<void> {
-  await fs.writeFile(filePath, text, 'utf8');
+/** The bytes a mutation wrote: how many, and their hex SHA-256. */
+interface WrittenBytes {
+  size: number;
+  sha256: string;
+}
+
+/**
+ * Write a file's new text through the write path (Decision 103); its
+ * folder's cached listing details go stale.
+ */
+async function writeText(
+  filePath: string,
+  text: string,
+): Promise<WrittenBytes> {
+  const bytes = Buffer.from(text, 'utf8');
+  await replaceFile(filePath, bytes);
   invalidateListing(filePath);
+  return { size: bytes.length, sha256: sha256Of(bytes) };
 }
 
 /** Write lines back. */
-async function writeLines(
+function writeLines(
   filePath: string,
   lines: readonly SourceLine[],
-): Promise<void> {
-  await writeText(filePath, joinLines(lines));
+): Promise<WrittenBytes> {
+  return writeText(filePath, joinLines(lines));
 }
 
 async function editBlock(filePath: string, body: EditBlockBody) {
@@ -120,7 +136,7 @@ async function editBlock(filePath: string, body: EditBlockBody) {
     endLine - startLine + 1,
     contentLines(content),
   );
-  await writeLines(filePath, lines);
+  return writeLines(filePath, lines);
 }
 
 async function deleteBlock(filePath: string, body: DeleteBlockBody) {
@@ -133,7 +149,7 @@ async function deleteBlock(filePath: string, body: DeleteBlockBody) {
   checkExpected(lines, startLine, endLine, expected);
   checkRangeBounds(startLine, endLine, lines);
   replaceLines(lines, startLine - 1, endLine - startLine + 1, []);
-  await writeLines(filePath, lines);
+  return writeLines(filePath, lines);
 }
 
 async function insertBlock(filePath: string, body: InsertBlockBody) {
@@ -171,7 +187,7 @@ async function insertBlock(filePath: string, body: InsertBlockBody) {
       toInsert.push('');
   }
   replaceLines(lines, insertIdx, 0, toInsert);
-  await writeLines(filePath, lines);
+  return writeLines(filePath, lines);
 }
 
 async function editCell(filePath: string, body: EditCellBody) {
@@ -202,7 +218,7 @@ async function editCell(filePath: string, body: EditCellBody) {
   row.parts[row.first + col] = ` ${content.replace(/(?<!\\)\|/g, '\\|')} `;
   lines[line - 1].text = joinTableRow(row);
 
-  await writeLines(filePath, lines);
+  return writeLines(filePath, lines);
 }
 
 async function toggleCheckboxAction(
@@ -219,22 +235,24 @@ async function toggleCheckboxAction(
   if (!toggled)
     throw new InvalidRequest(`Checkbox index ${String(index)} out of range`);
 
-  await writeText(filePath, toggled.result);
+  return writeText(filePath, toggled.result);
 }
 
 /**
  * Apply a mutation to a Markdown file.
  *
- * @param filePath - The file (absolute).
+ * @param filePath - The file (absolute; its real path, whose lock the
+ *   caller holds).
  * @param body - The mutation; its `action` must be a string.
  * @throws `SERVER_INVALID_REQUEST` for an unknown action or invalid fields,
  *   `SERVER_NOT_FOUND` when the file is missing, `SERVER_CONFLICT` when
  *   `expected` no longer matches.
+ * @returns What was written.
  */
 export async function applyMutation(
   filePath: string,
   body: MutationBody,
-): Promise<void> {
+): Promise<WrittenBytes> {
   switch (body.action) {
     case 'edit-block':
       return editBlock(filePath, body);
