@@ -70,3 +70,4 @@ Every machine-API route is an entry of the endpoint catalog (`SERVER_CATALOG` in
 - [API Reference](guides/api-reference.md)
 - [Migrating to 3.16](guides/migrating-to-3.16.md)
 - [Migrating to 3.17](guides/migrating-to-3.17.md)
+- [Migrating to 3.18](guides/migrating-to-3.18.md)
