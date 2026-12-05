@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { diagramKey } from './diagramCache.js';
 import {
@@ -72,6 +72,48 @@ describe('export entries', () => {
     expect(hit('a')).toBe('bytes of a');
     expect(hit('a', 'docx')).toBe('bytes of a');
   });
+
+  it.each([
+    ['.pdf', 'bytes of a'],
+    ['.json', 'new'],
+  ])(
+    'keeps the previous %s, and no temporary file, when its write cannot finish',
+    (suffix, bytes) => {
+      store('/docs/a.md', 'a');
+      const said = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => undefined);
+      const rename = fs.renameSync.bind(fs);
+      vi.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
+        if (String(to).endsWith(suffix)) throw new Error('rename refused');
+        rename(from, to);
+      });
+      try {
+        cacheExport({
+          fsPath: '/docs/a.md',
+          key: 'a-pdf',
+          format: 'pdf',
+          buffer: Buffer.from('new'),
+          printStyle: 'other',
+        });
+      } finally {
+        vi.restoreAllMocks();
+      }
+      expect(said).toHaveBeenCalledWith(
+        '[exportCache] write failed:',
+        'rename refused',
+      );
+      expect(getCachedExport('a-pdf', 'pdf')).toEqual({
+        buffer: Buffer.from(bytes),
+        printStyle: 'default',
+      });
+      expect(fs.readdirSync(cacheDir).sort()).toEqual([
+        '_export-index.json',
+        'a-pdf.json',
+        'a-pdf.pdf',
+      ]);
+    },
+  );
 
   it('misses an unknown key or format', () => {
     store('/docs/a.md', 'a');

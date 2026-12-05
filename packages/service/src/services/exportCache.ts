@@ -6,13 +6,16 @@
  * different key, so a lookup is a plain hit or miss. A per-file index maps
  * each source path to its keys, so "Clear Cache" removes every entry of a
  * file, or of every file under a directory. A second index maps files to
- * their embedded-diagram cache hashes.
+ * their embedded-diagram cache hashes. Entries and indexes are written
+ * through the server's write path (`util/replaceFile.ts`), so a write cut
+ * short never leaves part of an export under a key.
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 
 import { exportCacheDir } from '../config/cachePaths.js';
+import { replaceFileSync } from '../util/replaceFile.js';
 import { diagramKeys } from './diagramCache.js';
 import { ALL_DIAGRAM_FORMATS } from './exportFormats.js';
 import { addToPathIndex, takeFromPathIndex } from './pathIndex.js';
@@ -109,13 +112,10 @@ export function cacheExport(entry: ExportEntry): void {
   if (!cacheDir) return;
   const { fsPath, key, format, buffer, printStyle } = entry;
   try {
-    fs.writeFileSync(path.join(cacheDir, `${key}.${format}`), buffer);
+    replaceFileSync(path.join(cacheDir, `${key}.${format}`), buffer);
     if (format === 'pdf') {
       const meta: ExportMeta = { printStyle };
-      fs.writeFileSync(
-        path.join(cacheDir, `${key}.json`),
-        JSON.stringify(meta),
-      );
+      replaceFileSync(path.join(cacheDir, `${key}.json`), JSON.stringify(meta));
     }
     addToPathIndex(exportIndexFile(cacheDir), fsPath, [key]);
   } catch (err) {

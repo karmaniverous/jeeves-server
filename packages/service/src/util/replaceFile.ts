@@ -100,7 +100,8 @@ export async function replaceFile(
 
 /**
  * {@link replaceFile} for the server's own files (the event log's purge,
- * the queue cursor, the config, the diagram registry), whose callers are
+ * the queue cursor, the config, the diagram registry, the export and
+ * diagram caches), whose callers are
  * synchronous: the same temporary name, flush and cleanup, without the
  * retry (nothing else opens those files, and blocking the event loop for a
  * second is worse than failing). The file's folder is created when missing.
