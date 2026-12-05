@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 import { CopyButton } from '@/components/mcp/CopyButton';
 import { maskKey } from '@/lib/mcpPage';
+import { MCP_SECTIONS } from '@/lib/mcpSections';
 import { MCP_SNIPPETS, MCP_SNIPPETS_CHECKED } from '@/lib/mcpSnippets';
 
 interface McpConnectionsProps {
@@ -26,8 +27,11 @@ export function McpConnections({ url, mcpKey, revealed }: McpConnectionsProps) {
   });
 
   return (
-    <section className="bg-card border border-border rounded-lg p-4 space-y-3">
-      <h2 className="font-semibold">Connect your AI client</h2>
+    <section
+      id={MCP_SECTIONS.connect.slug}
+      className="bg-card border border-border rounded-lg p-4 space-y-3"
+    >
+      <h2 className="font-semibold">{MCP_SECTIONS.connect.text}</h2>
       <p className="text-sm">
         Keep your key in your <strong>user-level</strong> settings, an
         environment variable or the client&apos;s own prompt, never in a project

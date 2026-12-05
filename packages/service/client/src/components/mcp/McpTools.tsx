@@ -6,14 +6,18 @@ import { Link } from 'react-router-dom';
 
 import { mcpToolRows } from '@/lib/mcpPage';
 import { MCP_GUIDE_PATH } from '@/lib/mcpPagePath';
+import { MCP_SECTIONS } from '@/lib/mcpSections';
 
 export function McpTools() {
   const tools = useMemo(() => mcpToolRows(), []);
 
   return (
     <>
-      <section className="bg-card border border-border rounded-lg p-4 space-y-2">
-        <h2 className="font-semibold">Using Jeeves from your AI client</h2>
+      <section
+        id={MCP_SECTIONS.guide.slug}
+        className="bg-card border border-border rounded-lg p-4 space-y-2"
+      >
+        <h2 className="font-semibold">{MCP_SECTIONS.guide.text}</h2>
         <p className="text-sm">
           What your key can do, what your client does for you, how to get the
           most out of it and how to keep your key safe:{' '}
@@ -27,8 +31,11 @@ export function McpTools() {
           .
         </p>
       </section>
-      <section className="bg-card border border-border rounded-lg p-4 space-y-2">
-        <h2 className="font-semibold">The tools your client gets</h2>
+      <section
+        id={MCP_SECTIONS.tools.slug}
+        className="bg-card border border-border rounded-lg p-4 space-y-2"
+      >
+        <h2 className="font-semibold">{MCP_SECTIONS.tools.text}</h2>
         <ul className="text-sm space-y-1" data-testid="mcp-tools">
           {tools.map((t) => (
             <li key={t.name}>

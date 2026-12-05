@@ -1,7 +1,8 @@
 /**
- * The MCP page in real Chromium (Decision 35; next-mcp.md, MCP page; T12a): the key is created on first use from the page (never when one exists, and read again after another create's 409), shown masked with reveal and copy (copy always the full key); the connection settings follow the reveal; the user guide is linked, not embedded (#356; its page is in `McpGuidePage.browser.test.ts`); the tool list is the code's selection; a missing public origin and a failed load are said plainly. Rotation is in `McpPageRotate.browser.test.ts`. The server is a set of mocks.
+ * The MCP page in real Chromium (Decision 35; next-mcp.md, MCP page; T12a): the key is created on first use from the page (never when one exists, and read again after another create's 409), shown masked with reveal and copy (copy always the full key); the connection settings follow the reveal; the user guide is linked, not embedded (#356; its page is in `McpGuidePage.browser.test.ts`); the tool list is the code's selection; the page has the document pages' layout (contents sidebar, scrolling at the window's edge); a missing public origin and a failed load are said plainly. Rotation is in `McpPageRotate.browser.test.ts`. The server is a set of mocks.
  */
 import { describe, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 
 import {
   byTestId,
@@ -93,6 +94,50 @@ describe('reveal and copy', () => {
     await vi.waitFor(() => {
       expect(control('Copy MCP key')?.textContent).toContain('Copied');
     });
+  });
+});
+
+describe('laid out as the document pages are (#356)', () => {
+  /** The page's scrolling area. */
+  const main = () => document.body.querySelector('main') as HTMLElement;
+
+  it('lists its title and sections in a contents sidebar that scrolls to them', async () => {
+    await page.viewport(1280, 600);
+    server.mcpKey.mockResolvedValue(reply(KEY));
+    await mountPage();
+    await keyShown();
+    const entries = [
+      ...document.body.querySelectorAll<HTMLElement>('.toc-sidebar nav button'),
+    ].filter((b) => b.textContent.trim() !== '');
+    expect(entries.map((b) => b.textContent.trim())).toEqual([
+      'MCP',
+      'Your MCP key',
+      'Connect your AI client',
+      'Using Jeeves from your AI client',
+      'The tools your client gets',
+    ]);
+    expect(
+      getComputedStyle(entries[0].closest('aside') as Element).display,
+    ).toBe('block');
+    const tools = document.getElementById('the-tools-your-client-gets');
+    const offset = () =>
+      (tools as HTMLElement).getBoundingClientRect().top -
+      main().getBoundingClientRect().top;
+    expect(offset()).toBeGreaterThan(100);
+    await userEvent.click(entries[4]);
+    await vi.waitFor(() => {
+      expect(Math.abs(offset() - 16)).toBeLessThan(2);
+    });
+  });
+
+  it('scrolls at the window’s edge, not beside a centred column', async () => {
+    await page.viewport(1280, 600);
+    server.mcpKey.mockResolvedValue(reply(KEY));
+    await mountPage();
+    await keyShown();
+    expect(main().scrollHeight).toBeGreaterThan(main().clientHeight);
+    expect(main().getBoundingClientRect().right).toBe(window.innerWidth);
+    expect(main().getBoundingClientRect().left).toBe(0);
   });
 });
 

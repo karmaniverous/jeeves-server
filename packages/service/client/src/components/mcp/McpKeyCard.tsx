@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { maskKey } from '@/lib/mcpPage';
+import { MCP_SECTIONS } from '@/lib/mcpSections';
 
 interface McpKeyCardProps {
   /** The key. */
@@ -66,8 +67,11 @@ export function McpKeyCard({
   };
 
   return (
-    <section className="bg-card border border-border rounded-lg p-4 space-y-3">
-      <h2 className="font-semibold">Your MCP key</h2>
+    <section
+      id={MCP_SECTIONS.key.slug}
+      className="bg-card border border-border rounded-lg p-4 space-y-3"
+    >
+      <h2 className="font-semibold">{MCP_SECTIONS.key.text}</h2>
       <div className="space-y-1">
         <div className="text-xs text-muted-foreground">MCP endpoint</div>
         {url ? (

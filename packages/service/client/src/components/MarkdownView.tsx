@@ -15,6 +15,7 @@ import { initEmbeddedDiagramPanzoom } from '@/components/EmbeddedDiagramPanzoom'
 import { initLazyDiagrams } from '@/components/LazyDiagram';
 import { initInlineSvgPanzoom } from '@/components/InlineSvgPanzoom';
 import { TocSection } from '@/components/TocSection';
+import { TocSidebar } from '@/components/TocSidebar';
 import { buildTocTree, findAncestorSlugs } from '@/components/tocUtils';
 import { useTaskCheckboxes } from '@/hooks/useTaskCheckboxes';
 import { useUndoRedo } from '@/hooks/useUndoRedo';
@@ -177,25 +178,13 @@ export function MarkdownView({
       <div className="flex gap-6">
         {/* Desktop TOC sidebar */}
         {hasHeadings && (
-          <aside
-            className="toc-sidebar hidden lg:block w-56 shrink-0"
-            style={{ maxHeight: `calc(100vh - ${topBarHeight + 32}px)` }}
-          >
-            <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
-              Contents
-            </div>
-            <nav className="border-l border-border pl-3">
-              {tocTree.map((node) => (
-                <TocSection
-                  key={node.heading.slug}
-                  node={node}
-                  collapsed={collapsed}
-                  toggleCollapse={toggleCollapse}
-                  scrollTo={scrollToHeading}
-                />
-              ))}
-            </nav>
-          </aside>
+          <TocSidebar
+            tree={tocTree}
+            collapsed={collapsed}
+            toggleCollapse={toggleCollapse}
+            scrollTo={scrollToHeading}
+            topBarHeight={topBarHeight}
+          />
         )}
 
         {/* Markdown article with hover controls wrapper */}
