@@ -7,7 +7,10 @@
 import { Check, Loader2, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
-import { Button } from '@/components/ui/button';
+import {
+  type ActionState,
+  StateIconButton,
+} from '@/components/StateIconButton';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,7 +18,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-export type ActionState = 'idle' | 'loading' | 'done' | 'error';
+export type { ActionState };
 
 export interface ActionDropdownProps {
   /** Icon shown in idle state */
@@ -70,9 +73,6 @@ export function ActionDropdown({
 }: ActionDropdownProps) {
   const state = externalState ?? 'idle';
   const isMenuItem = variant === 'menuItem';
-  const iconSize = compact ? 'h-3.5 w-3.5' : 'h-4 w-4';
-  const btnSize = compact ? 'h-7 w-7' : 'h-8 w-8';
-
   const Icon =
     state === 'done'
       ? Check
@@ -99,17 +99,14 @@ export function ActionDropdown({
       {label}
     </button>
   ) : (
-    <Button
-      variant="ghost"
-      size="icon"
-      className={`${btnSize} ${iconColor || (variant === 'header' ? 'text-zinc-300 hover:text-white hover:bg-white/10' : 'text-muted-foreground hover:text-foreground')}`}
-      disabled={disabled || state === 'loading'}
+    <StateIconButton
+      icon={IdleIcon}
+      state={state}
+      compact={compact}
+      onHeader={variant === 'header'}
+      disabled={disabled}
       title={title}
-    >
-      <Icon
-        className={`${iconSize} ${state === 'loading' ? 'animate-spin' : ''}`}
-      />
-    </Button>
+    />
   );
 
   return (

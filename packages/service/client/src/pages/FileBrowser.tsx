@@ -7,6 +7,7 @@ import { DriveList } from '@/components/DriveList';
 import { EntryActions } from '@/components/EntryActions';
 import { FileContentView } from '@/components/FileContentView';
 import { Header } from '@/components/layout/Header';
+import { Loading } from '@/components/Loading';
 import { LinkDropdown } from '@/components/LinkDropdown';
 import { TabBar } from '@/components/TabBar';
 import { UndoRedoControls } from '@/components/UndoRedoControls';
@@ -189,9 +190,7 @@ export function FileBrowser() {
           height: `calc(100vh - ${topBarHeight}px)`,
         }}
       >
-        {loading && !reqPath && (
-          <div className="text-muted-foreground text-sm">Loading...</div>
-        )}
+        {loading && !reqPath && <Loading />}
         {error && (
           <div className="text-destructive text-sm">Error: {error}</div>
         )}

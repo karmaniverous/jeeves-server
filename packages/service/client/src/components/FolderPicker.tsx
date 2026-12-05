@@ -1,9 +1,10 @@
 /**
  * The folder picker of Copy and Move (next-file-operations.md, Web UI): opens on a folder, lists its subfolders (the server's listing, so only folders within the caller's scopes appear), goes up a level or to the roots, and reports the folder shown as the choice. Calls the API.
  */
-import { ArrowUp, FolderOpen, HardDrive } from 'lucide-react';
+import { ArrowUp, FolderOpen } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { Loading } from '@/components/Loading';
 import { Button } from '@/components/ui/button';
 import { parentOf } from '@/lib/pathOperations';
 import { server } from '@/lib/server';
@@ -110,15 +111,15 @@ export function FolderPicker({ value, onChange }: FolderPickerProps) {
               {value ? (
                 <FolderOpen className="h-4 w-4 text-yellow-500 shrink-0" />
               ) : (
-                <HardDrive className="h-4 w-4 shrink-0" />
+                <span className="shrink-0">💾</span>
               )}
-              <span className="truncate">{row.label}</span>
+              <span className="truncate text-blue-500">{row.label}</span>
             </button>
           </li>
         ))}
         {rows.length === 0 && !error && (
           <li className="px-3 py-1.5 text-muted-foreground">
-            {shown ? 'No folders' : 'Loading…'}
+            {shown ? 'No folders' : <Loading />}
           </li>
         )}
       </ul>

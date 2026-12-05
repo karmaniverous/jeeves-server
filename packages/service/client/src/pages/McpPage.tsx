@@ -3,6 +3,7 @@
  */
 import { useCallback, useRef, useState } from 'react';
 
+import { Loading } from '@/components/Loading';
 import { StandalonePage } from '@/components/layout/StandalonePage';
 import { McpConnections } from '@/components/mcp/McpConnections';
 import { McpKeyCard } from '@/components/mcp/McpKeyCard';
@@ -63,9 +64,7 @@ export function McpPage() {
                   {loadError}
                 </p>
               )}
-              {busy && !reply && (
-                <p className="text-muted-foreground">Loading…</p>
-              )}
+              {busy && !reply && <Loading className="not-prose" />}
               {reply && key && reply.createdAt && (
                 <>
                   <McpKeyCard

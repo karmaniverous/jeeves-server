@@ -3,6 +3,7 @@
  */
 import { useRef, useState } from 'react';
 
+import { Loading } from '@/components/Loading';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { MarkdownView } from '@/components/MarkdownView';
 import { useTopBar } from '@/hooks/useTopBar';
@@ -57,11 +58,7 @@ export function DocumentPage({
           height: `calc(100vh - ${String(topBarHeight)}px)`,
         }}
       >
-        {loading && (
-          <div className="flex items-center gap-2 text-muted-foreground text-sm py-8 justify-center">
-            Loading…
-          </div>
-        )}
+        {loading && <Loading className="py-8 justify-center" />}
 
         {error && (
           <div role="alert" className="text-destructive text-sm p-6">

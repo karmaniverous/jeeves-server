@@ -1,7 +1,6 @@
 /**
  * Dispatches to the correct viewer based on file type.
  */
-import { Loader2 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef } from 'react';
 
 const CodeEditor = lazy(() =>
@@ -10,6 +9,7 @@ const CodeEditor = lazy(() =>
 const CodeViewer = lazy(() =>
   import('@/components/CodeViewer').then((m) => ({ default: m.CodeViewer })),
 );
+import { Loading } from '@/components/Loading';
 import { MermaidViewer } from '@/components/MermaidViewer';
 import { PlantUmlViewer } from '@/components/PlantUmlViewer';
 import { SvgViewer } from '@/components/SvgViewer';
@@ -78,11 +78,7 @@ export function FileContentView({
   return (
     <div ref={contentRef} className="px-4 md:px-6 pt-4">
       {/* Loading state */}
-      {fileLoading && (
-        <div className="flex items-center gap-2 text-muted-foreground text-sm py-8 justify-center">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading...
-        </div>
-      )}
+      {fileLoading && <Loading className="py-8 justify-center" />}
 
       {/* Raw view */}
       {(fileRaw ?? file)?.content && activeTab === 'raw' && !editing && (
@@ -104,9 +100,7 @@ export function FileContentView({
       {editing && (fileRaw ?? file)?.content != null && activeTab === 'raw' && (
         <Suspense
           fallback={
-            <div className="flex items-center gap-2 text-muted-foreground text-sm py-8 justify-center">
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading editor…
-            </div>
+            <Loading label="Loading editor…" className="py-8 justify-center" />
           }
         >
           <div style={{ height: `calc(100vh - ${topBarHeight + 16}px)` }}>
@@ -125,9 +119,7 @@ export function FileContentView({
         renderable &&
         activeTab === 'rendered' &&
         !fileLoading && (
-          <div className="flex items-center gap-2 text-muted-foreground text-sm py-8 justify-center">
-            <Loader2 className="h-4 w-4 animate-spin" /> Rendering...
-          </div>
+          <Loading label="Rendering..." className="py-8 justify-center" />
         )}
 
       {/* Markdown */}

@@ -2,8 +2,8 @@
  * Modal popup for editing Markdown blocks or table cells inline.
  */
 import { lazy, Suspense, useCallback } from 'react';
-import { Loader2 } from 'lucide-react';
 
+import { Loading } from '@/components/Loading';
 import { expectedFor } from '@/components/blockHoverDom';
 import { errorMessage } from '@/lib/serverErrors';
 import { server } from '@/lib/server';
@@ -125,9 +125,10 @@ export function BlockEditPopup({
         <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
           <Suspense
             fallback={
-              <div className="flex items-center gap-2 text-muted-foreground text-sm py-8 justify-center">
-                <Loader2 className="h-4 w-4 animate-spin" /> Loading editor…
-              </div>
+              <Loading
+                label="Loading editor…"
+                className="py-8 justify-center"
+              />
             }
           >
             <CodeEditor

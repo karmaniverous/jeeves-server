@@ -4,12 +4,16 @@
 import { useState } from 'react';
 
 import { CodeViewer } from '@/components/CodeViewer';
+import { Tabs } from '@/components/Tabs';
 import { maskKey } from '@/lib/mcpPage';
 import { MCP_SECTIONS } from '@/lib/mcpSections';
 import { MCP_SNIPPETS, MCP_SNIPPETS_CHECKED } from '@/lib/mcpSnippets';
 
 /** The file extension the code viewer highlights each snippet language by. */
 const SNIPPET_EXT = { bash: 'sh', json: 'json', toml: 'toml' } as const;
+
+/** One tab per client. */
+const CLIENT_TABS = MCP_SNIPPETS.map((s) => ({ id: s.id, label: s.client }));
 
 interface McpConnectionsProps {
   /** The `/mcp` URL (or its placeholder). */
@@ -40,32 +44,15 @@ export function McpConnections({ url, mcpKey, revealed }: McpConnectionsProps) {
         and ChatGPT web connectors are not supported: they need OAuth and
         connect from the vendor&apos;s cloud.
       </p>
-      <div
-        role="tablist"
-        aria-label="AI clients"
-        className="flex flex-wrap gap-1"
-      >
-        {MCP_SNIPPETS.map((s) => (
-          <button
-            key={s.id}
-            id={`mcp-tab-${s.id}`}
-            type="button"
-            role="tab"
-            aria-controls="mcp-tabpanel"
-            aria-selected={s.id === snippet.id}
-            className={`px-2 py-1 rounded text-sm border ${
-              s.id === snippet.id
-                ? 'bg-accent border-border'
-                : 'border-transparent hover:bg-accent'
-            }`}
-            onClick={() => {
-              setSelected(s.id);
-            }}
-          >
-            {s.client}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        tabs={CLIENT_TABS}
+        selected={snippet.id}
+        onSelect={setSelected}
+        label="AI clients"
+        idPrefix="mcp-tab"
+        panelId="mcp-tabpanel"
+        className="not-prose border-b border-border"
+      />
       <div
         role="tabpanel"
         id="mcp-tabpanel"

@@ -29,28 +29,12 @@ export const COMPONENT_LABELS: Readonly<
   openclaw: 'OpenClaw gateway',
 };
 
-/** Label and badge classes per state. */
-export const STATE_STYLES: Readonly<
-  Record<ComponentState, { label: string; className: string }>
-> = {
-  up: {
-    label: 'Up',
-    className:
-      'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
-  },
-  degraded: {
-    label: 'Degraded',
-    className:
-      'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
-  },
-  down: {
-    label: 'Down',
-    className: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
-  },
-  unknown: {
-    label: 'Unknown',
-    className: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-400',
-  },
+/** What each state is called (its pill's colour is `StatusPill`'s). */
+export const STATE_LABELS: Readonly<Record<ComponentState, string>> = {
+  up: 'Up',
+  degraded: 'Degraded',
+  down: 'Down',
+  unknown: 'Unknown',
 };
 
 /** Severity order: the worst state wins. */

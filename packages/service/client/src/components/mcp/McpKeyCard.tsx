@@ -5,7 +5,7 @@ import { Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 
 import { ActionDialog } from '@/components/ActionDialog';
-import { CopyButton } from '@/components/mcp/CopyButton';
+import { CopyButton } from '@/components/CopyButton';
 import { AlertDialogDescription } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { maskKey } from '@/lib/mcpPage';

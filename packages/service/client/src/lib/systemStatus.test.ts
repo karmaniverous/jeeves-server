@@ -4,7 +4,7 @@ import {
   COMPONENT_LABELS,
   type ComponentStatus,
   overallState,
-  STATE_STYLES,
+  STATE_LABELS,
   SYSTEM_STATUS_REFRESH_MS,
 } from './systemStatus';
 
@@ -30,7 +30,7 @@ describe('system status display (Decision 76)', () => {
   });
 
   it('labels every state and component, and checks every 30 s', () => {
-    expect(Object.values(STATE_STYLES).map((s) => s.label)).toEqual([
+    expect(Object.values(STATE_LABELS)).toEqual([
       'Up',
       'Degraded',
       'Down',
