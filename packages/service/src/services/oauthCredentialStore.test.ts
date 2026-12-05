@@ -78,14 +78,15 @@ describe('persistence', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  it('writes atomically and reads back the same credential', async () => {
+  it('writes through the write path and reads back the same credential', async () => {
     const file = path.join(dir, 'github-me-oauth2.json');
     expect(await credentialExists(file)).toBe(false);
 
     await writeCredential(file, cred());
 
     expect(await credentialExists(file)).toBe(true);
-    expect(fs.existsSync(`${file}.tmp`)).toBe(false);
+    // Nothing but the credential: the write path's temporary file is gone.
+    expect(fs.readdirSync(dir)).toEqual(['github-me-oauth2.json']);
     expect(await readCredential(file)).toEqual(cred());
   });
 

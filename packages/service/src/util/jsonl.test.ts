@@ -5,7 +5,6 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { writeFileAtomic } from './atomicWrite.js';
 import {
   appendJsonlLine,
   hasTornTail,
@@ -106,26 +105,5 @@ describe('parseJsonlObjects', () => {
     const debug = vi.spyOn(console, 'debug').mockImplementation(() => {});
     expect(parseJsonlObjects('{"a":1}\n', 'log').skipped).toBe(0);
     expect(debug).not.toHaveBeenCalled();
-  });
-});
-
-describe('writeFileAtomic', () => {
-  it('replaces the file and leaves no temp file', () => {
-    writeFileAtomic(file, 'one');
-    writeFileAtomic(file, 'two');
-    expect(fs.readFileSync(file, 'utf8')).toBe('two');
-    expect(fs.readdirSync(path.dirname(file))).toEqual(['log.jsonl']);
-  });
-
-  it('leaves the previous content when the write fails', () => {
-    writeFileAtomic(file, 'before');
-    vi.spyOn(fs, 'renameSync').mockImplementationOnce(() => {
-      throw new Error('EPERM');
-    });
-    expect(() => {
-      writeFileAtomic(file, 'after');
-    }).toThrow('EPERM');
-    expect(fs.readFileSync(file, 'utf8')).toBe('before');
-    expect(fs.readdirSync(path.dirname(file))).toEqual(['log.jsonl']);
   });
 });

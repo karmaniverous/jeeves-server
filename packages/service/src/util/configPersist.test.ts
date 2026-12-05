@@ -11,7 +11,7 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as AtomicWrite from './atomicWrite.js';
+import type * as ReplaceFile from './replaceFile.js';
 
 const state = vi.hoisted(() => ({
   configPath: '',
@@ -26,12 +26,13 @@ vi.mock('../config/index.js', () => ({
   },
 }));
 
-vi.mock('./atomicWrite.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof AtomicWrite>();
+vi.mock('./replaceFile.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof ReplaceFile>();
   return {
-    writeFileAtomic: (file: string, content: string) => {
+    ...actual,
+    replaceFileSync: (file: string, content: string) => {
       if (state.failWrite) throw new Error('disk full');
-      actual.writeFileAtomic(file, content);
+      actual.replaceFileSync(file, content);
     },
   };
 });
