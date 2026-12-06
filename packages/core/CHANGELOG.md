@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.0] - 2026-12-06
+
+### 🚀 Features
+
+- Partial reads, find and fileEdit over the API and MCP (#358)
+- FileEdit takes at most 100 edits (Decision 121)
+- Upload replace and upload links (#359)
+
+### 🐛 Bug Fixes
+
+- Review findings on fileEdit, and the new tests split under 300 lines
+- *(core)* FileUpload's query takes any replace or expectedSha256, as 3.17 did
+
+### 💼 Other
+
+- Centralized .env.local
+- Removed cross-env
+- Restored color to build
+
+### 📚 Documentation
+
+- Find's paging keeps a lineCount window
 ## [0.6.0] - 2026-12-04
 
 ### 🚀 Features
@@ -103,6 +125,10 @@ from branding), named in guides/migrating-to-3.17.md.
 - Table-driven config-write refusals; sorted imports
 - Magic-link sign-in, config refinement rules, writer without insiders
 - *(core)* ExpectedSha256 is a hex SHA-256 (mutation check)
+
+### ⚙️ Miscellaneous Tasks
+
+- Release @karmaniverous/jeeves-server-core v0.6.0
 ## [0.5.0] - 2026-11-15
 
 ### 🚀 Features
