@@ -348,7 +348,7 @@ Get a file with type-specific handling: Markdown, CSV and diagrams rendered to H
 | `links` | query | `string` (optional) | 1: a Markdown reply adds links, each link in the document that leads to a path the caller may read, with that path's browse path and page URL. |
 | `startLine` | query | `integer` (optional) | First line to return (1-based): content is only those lines, with lineStart, lineEnd and totalLines, never rendered; maxBytes then limits the lines returned, not the file. With find: the first line searched. |
 | `lineCount` | query | `integer` (optional) | How many lines to return from startLine (default: to the end of the file; startLine defaults to 1). With find: how many lines to search. |
-| `find` | query | `string` (optional) | Literal text to find (case-sensitive, no regular expressions, at most 1000 characters, no line break). The reply has no content: it lists up to 50 matching lines as matches ({ line, column, text, clipped }) with totalMatches and truncated; when truncated, pass nextStartLine back as startLine for the next ones. |
+| `find` | query | `string` (optional) | Literal text to find (case-sensitive, no regular expressions, at most 1000 characters, no line break). The reply has no content: it lists up to 50 matching lines as matches ({ line, column, text, clipped }) with totalMatches and truncated; when truncated, pass nextStartLine back as startLine for the next ones (with lineCount, send lineEnd - nextStartLine + 1 as lineCount, to stay in the same lines). |
 
 Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see [Share credentials](#share-credentials).
 

@@ -71,7 +71,7 @@ export const fileContentReadingQuerySchema = z.object({
     })
     .optional()
     .describe(
-      `Literal text to find (case-sensitive, no regular expressions, at most ${String(FIND_MAX_CHARS)} characters, no line break). The reply has no content: it lists up to ${String(FIND_MAX_MATCHES)} matching lines as matches ({ line, column, text, clipped }) with totalMatches and truncated; when truncated, pass nextStartLine back as startLine for the next ones.`,
+      `Literal text to find (case-sensitive, no regular expressions, at most ${String(FIND_MAX_CHARS)} characters, no line break). The reply has no content: it lists up to ${String(FIND_MAX_MATCHES)} matching lines as matches ({ line, column, text, clipped }) with totalMatches and truncated; when truncated, pass nextStartLine back as startLine for the next ones (with lineCount, send lineEnd - nextStartLine + 1 as lineCount, to stay in the same lines).`,
     ),
 });
 

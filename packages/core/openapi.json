@@ -1588,11 +1588,11 @@
             "in": "query",
             "name": "find",
             "schema": {
-              "description": "Literal text to find (case-sensitive, no regular expressions, at most 1000 characters, no line break). The reply has no content: it lists up to 50 matching lines as matches ({ line, column, text, clipped }) with totalMatches and truncated; when truncated, pass nextStartLine back as startLine for the next ones.",
+              "description": "Literal text to find (case-sensitive, no regular expressions, at most 1000 characters, no line break). The reply has no content: it lists up to 50 matching lines as matches ({ line, column, text, clipped }) with totalMatches and truncated; when truncated, pass nextStartLine back as startLine for the next ones (with lineCount, send lineEnd - nextStartLine + 1 as lineCount, to stay in the same lines).",
               "type": "string",
               "minLength": 1
             },
-            "description": "Literal text to find (case-sensitive, no regular expressions, at most 1000 characters, no line break). The reply has no content: it lists up to 50 matching lines as matches ({ line, column, text, clipped }) with totalMatches and truncated; when truncated, pass nextStartLine back as startLine for the next ones."
+            "description": "Literal text to find (case-sensitive, no regular expressions, at most 1000 characters, no line break). The reply has no content: it lists up to 50 matching lines as matches ({ line, column, text, clipped }) with totalMatches and truncated; when truncated, pass nextStartLine back as startLine for the next ones (with lineCount, send lineEnd - nextStartLine + 1 as lineCount, to stay in the same lines)."
           }
         ],
         "responses": {
