@@ -53,6 +53,7 @@ export {
 export {
   FILE_EDIT_BODY_LIMIT,
   FILE_EDIT_DIFF_MAX_BYTES,
+  FILE_EDIT_MAX_EDITS,
   type FileEditBody,
   fileEditBodySchema,
   type FileEditEdit,

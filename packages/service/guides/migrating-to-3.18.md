@@ -9,7 +9,7 @@ jeeves-server 3.18.0 is additive: an existing caller, config or document keeps w
 ## New for MCP clients and API callers
 
 - **Partial reads and search in a file.** `fileContent` (`GET /api/file/*`, the MCP tool `server_file_content`) takes `startLine` and `lineCount` to return only those lines, and `find` to list the lines that hold a literal text, 50 at a time. Each reply carries the `sha256` of the whole file. A request without these fields answers as it did.
-- **`fileEdit`** (`POST /api/edit-file/*`, the MCP tool `server_file_edit`): ordered literal find-and-replace edits to a text file, all applied or none, over the version the caller read (`expectedSha256`), answered with a unified diff; `dryRun` previews. It logs `file_edited`.
+- **`fileEdit`** (`POST /api/edit-file/*`, the MCP tool `server_file_edit`): ordered literal find-and-replace edits to a text file (at most 100 in one call; more answers `400 SERVER_INVALID_REQUEST`), all applied or none, over the version the caller read (`expectedSha256`), answered with a unified diff; `dryRun` previews. It logs `file_edited`.
 - **`files.textMaxMb`** (default 32, at most 128): the largest text file these read whole. A larger one answers `413 SERVER_TOO_LARGE`.
 
 The MCP tool set grows from 20 to 21 tools; the OpenClaw plugin's tools are unchanged. Details: [API integration](./api-integration.md).

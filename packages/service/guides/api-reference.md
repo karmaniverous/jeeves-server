@@ -406,7 +406,7 @@ Overwrite the content of an existing file. Insider-only; the file must already e
 
 `POST /api/edit-file/*`
 
-Change parts of an existing text file with ordered find-and-replace edits (literal text, no regular expressions), without sending the rest of it: the way to make a partial change, whatever the size of the file. Find the place with fileContent (find), read the lines around it (startLine, lineCount), then send the edits. Each edit must match exactly count times (default 1), or nothing is written and 400 SERVER_INVALID_REQUEST names the edit and the matches found. Send expectedSha256 (the sha256 fileContent returned): a file changed since answers 409 SERVER_CONFLICT. Answers the new sha256 and a unified diff; dryRun answers the diff and writes nothing.
+Change parts of an existing text file with ordered find-and-replace edits (literal text, no regular expressions), without sending the rest of it: the way to make a partial change, whatever the size of the file. Find the place with fileContent (find), read the lines around it (startLine, lineCount), then send the edits, at most 100 in one call. Each edit must match exactly count times (default 1), or nothing is written and 400 SERVER_INVALID_REQUEST names the edit and the matches found. Send expectedSha256 (the sha256 fileContent returned): a file changed since answers 409 SERVER_CONFLICT. Answers the new sha256 and a unified diff; dryRun answers the diff and writes nothing.
 
 **Access:** `content+insider`: an identity (session or insider/machine key) whose scopes cover the path; share credentials are refused; also an insider's MCP key (`Authorization: Bearer`).
 
@@ -415,7 +415,7 @@ Change parts of an existing text file with ordered find-and-replace edits (liter
 | Field | In | Type | Description |
 | --- | --- | --- | --- |
 | `*` | path | `string` | Browse path (e.g. "<drive>/path/to/file.md") |
-| `edits` | body | `object[]` | Edits, applied in order, each to the text as the earlier ones left it. All are applied or none: if one does not match exactly count times, nothing is written. |
+| `edits` | body | `object[]` | Edits, applied in order, each to the text as the earlier ones left it, at most 100 in one call. All are applied or none: if one does not match exactly count times, nothing is written. |
 | `expectedSha256` | body | `string` (optional) | sha256 of the file as you read it (fileContent, also with startLine or find): if the file changed since, nothing is written and the answer is 409 SERVER_CONFLICT (read again, then edit with the new hash). Required with an MCP key. |
 | `dryRun` | body | `boolean` (optional) | true: write nothing and answer the diff the edits would make. |
 
