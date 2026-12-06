@@ -50,6 +50,7 @@ Navigation and content entries also accept a share link's query parameters: `k` 
 | [`guide`](#guide) | `GET` | `/api/guide` | insider |
 | [`fileCreate`](#filecreate) | `POST` | `/api/create-file/*` | content+insider |
 | [`fileUpload`](#fileupload) | `PUT` | `/api/upload/*` | content+insider |
+| [`uploadLink`](#uploadlink) | `POST` | `/api/upload-link/*` | content+insider |
 | [`directoryCreate`](#directorycreate) | `POST` | `/api/create-directory/*` | content+insider |
 | [`pathDelete`](#pathdelete) | `POST` | `/api/delete/*` | content+insider |
 | [`pathCopy`](#pathcopy) | `POST` | `/api/copy/*` | content+insider |
@@ -738,7 +739,7 @@ Create a new file, empty or with text (content) or small base64 bytes (contentBa
 
 `PUT /api/upload/*`
 
-Upload a new file: the request body is its bytes as they are (Content-Type application/octet-stream, or none), up to files.uploadMaxMb (default 50 MiB): for example curl -T <file> -H "Authorization: Bearer <key>" <server>/api/upload/<browse path>. Never overwrites: an existing path answers 409 SERVER_CONFLICT. Answers the new browse path and size.
+Upload a file: the request body is its bytes as they are (Content-Type application/octet-stream, or none), up to files.uploadMaxMb (default 50 MiB). Without replace it makes a new file and never overwrites: an existing path answers 409 SERVER_CONFLICT. With replace=1 it replaces an existing file, only over the version named by If-Match: <sha256> (or expectedSha256): without it 400, a file changed since 409, nothing written either way. Authenticate with your key, or PUT to a URL from uploadLink with no key (curl -T <file> <url>). Answers the browse path and size, and for a replace the new sha256.
 
 **Access:** `content+insider`: an identity (session or insider/machine key) whose scopes cover the path; share credentials are refused; also an insider's MCP key (`Authorization: Bearer`).
 
@@ -747,14 +748,47 @@ Upload a new file: the request body is its bytes as they are (Content-Type appli
 | Field | In | Type | Description |
 | --- | --- | --- | --- |
 | `*` | path | `string` | Browse path of the new file or folder (e.g. "<drive>/path/to/new.md"); its folder must exist. |
+| `replace` | query | `"1"` (optional) | 1: replace the existing file at the path with the body, only over the version named by If-Match: <sha256> or expectedSha256 (required; without it 400, stale 409, nothing written). Without replace an existing path is 409. |
+| `expectedSha256` | query | `string` (optional) | With replace=1: sha256 of the file being replaced, as If-Match would send it. Part of an upload link for replace. |
 | (raw bytes) | body | `application/octet-stream` | The request body, as it is. |
 
-**Response** (JSON):
+**Response** (JSON), one of:
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `created` | `string` |  |
 | `size` | `number` |  |
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `replaced` | `string` |  |
+| `size` | `number` |  |
+| `sha256` | `string` |  |
+
+### uploadLink
+
+`POST /api/upload-link/*`
+
+Get an expiring signed URL that uploads one file to this path with no key: run curl -T <file> <url> where the file is (a command line that can reach the server). mode create makes a new file (an existing path answers 409 now); mode replace replaces the existing file, only while it still holds the version named by expectedSha256 (left out: the version it holds now; a file changed since answers 409). Each link works once, until it expires (files.uploadLinkTtlMinutes, default 15 minutes); it is checked against your scopes again when used. Use it for binary files and files too large to send in a tool call.
+
+**Access:** `content+insider`: an identity (session or insider/machine key) whose scopes cover the path; share credentials are refused; also an insider's MCP key (`Authorization: Bearer`).
+
+**Request:**
+
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `*` | path | `string` | Browse path the link uploads to (e.g. "<drive>/path/to/file.bin"): a new file for create, the existing file for replace. |
+| `mode` | body | `"create" \| "replace"` | create: the link makes a new file (the path must not exist: 409). replace: the link replaces the existing file (missing: 404) only while it still holds the version the link names. |
+| `expectedSha256` | body | `string` (optional) | replace only: sha256 of the version to replace (fileContent returns it); a file changed since answers 409 now. Left out, the link names the version the file holds now. |
+
+**Response** (JSON):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `url` | `string` |  |
+| `exp` | `string` |  |
+| `mode` | `"create" \| "replace"` |  |
+| `expectedSha256` | `string` (optional) |  |
 
 ### directoryCreate
 
