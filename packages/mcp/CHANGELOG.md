@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.0] - 2026-12-06
+
+### 🚀 Features
+
+- Partial reads, find and fileEdit over the API and MCP (#358)
+- FileEdit takes at most 100 edits (Decision 121)
+- Upload replace and upload links (#359)
+
+### 🐛 Bug Fixes
+
+- Review findings on fileEdit, and the new tests split under 300 lines
+
+### 💼 Other
+
+- Removed cross-env
+- Restored color to build
+- Updated core
+
+### 📚 Documentation
+
+- Upload replace and upload links in the guides (#359)
+- Find's paging keeps a lineCount window
 ## [0.1.0] - 2026-12-04
 
 ### 🚀 Features
@@ -37,3 +59,7 @@ All notable changes to this project will be documented in this file.
 - Review 1 nits (/mcp methods, contract exports, README pointers)
 - The revoke dialog and the MCP guide say download links survive until they expire (#351)
 - SDK bearer credential, MCP guide limits and docs/TSDoc drift (#351)
+
+### ⚙️ Miscellaneous Tasks
+
+- Release @karmaniverous/jeeves-server-mcp v0.1.0
