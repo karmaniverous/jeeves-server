@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.18.0] - 2026-12-06
+
+### 💼 Other
+
+- Updated core
+- Updated sdk
 ## [0.17.0] - 2026-12-04
 
 ### 🚀 Features
@@ -38,6 +44,10 @@ All notable changes to this project will be documented in this file.
 - Plugin guide, deployment line, departure lists; test file re-encoded
 - *(openclaw)* The plugin's skill text lives in server-core
 - The T29 docs pass (T20)
+
+### ⚙️ Miscellaneous Tasks
+
+- Release @karmaniverous/jeeves-server-openclaw v0.17.0
 ## [0.16.1] - 2026-11-16
 
 ### 🐛 Bug Fixes
