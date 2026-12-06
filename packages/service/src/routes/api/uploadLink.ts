@@ -131,7 +131,7 @@ export const uploadLinkHandlers: HandlersFor<'uploadLink'> = {
       url,
       exp,
       mode: terms.mode,
-      ...(terms.sha256 === undefined ? {} : { expectedSha256: terms.sha256 }),
+      ...(terms.mode === 'replace' ? { expectedSha256: terms.sha256 } : {}),
     });
   },
 };

@@ -4,10 +4,7 @@
  * @packageDocumentation
  */
 
-import {
-  getUrlKey,
-  type UploadLinkMode,
-} from '@karmaniverous/jeeves-server-core';
+import { getUrlKey } from '@karmaniverous/jeeves-server-core';
 
 import type { ResolvedInsider, RuntimeConfig } from '../config/types.js';
 import { timingSafeEqual } from '../util/crypto.js';
@@ -21,17 +18,24 @@ import { scopeListOf } from './scopeAccess.js';
 /** The label the upload-link seed is derived under. */
 const UPLOAD_LINK_SEED_LABEL = 'jeeves-server:upload-link';
 
-/** What an upload link permits. */
-export interface UploadLinkTerms {
+/** What an upload link permits: a new file, or one version replaced. */
+export type UploadLinkTerms = {
   /** Browse path (leading `/` optional), as spelt. */
   path: string;
   /** Expiry (Unix ms, as a string). */
   exp: string;
-  /** Create a new file, or replace the existing one. */
-  mode: UploadLinkMode;
-  /** For replace: the lowercase hash of the version it replaces. */
-  sha256?: string;
-}
+} & (
+  | { mode: 'create' }
+  | {
+      mode: 'replace';
+      /** The lowercase hash of the version it replaces. */
+      sha256: string;
+    }
+);
+
+/** The hash a link's terms name: a replace link's, none for a create. */
+const shaOf = (terms: UploadLinkTerms): string =>
+  terms.mode === 'replace' ? terms.sha256 : '';
 
 /**
  * The query of an upload: credentials plus the replace fields. A field
@@ -83,7 +87,7 @@ export function computeUploadLinkKey(
   return derivedLinkKey(
     signer.seed,
     UPLOAD_LINK_SEED_LABEL,
-    `${exactLinkPath(terms.path)}|${terms.exp}|${terms.mode}|${terms.sha256 ?? ''}|${signer.cutoff}`,
+    `${exactLinkPath(terms.path)}|${terms.exp}|${terms.mode}|${shaOf(terms)}|${signer.cutoff}`,
   );
 }
 
@@ -96,9 +100,7 @@ export function computeUploadLinkKey(
  */
 export function uploadLinkQuery(key: string, terms: UploadLinkTerms): string {
   const replace =
-    terms.mode === 'replace'
-      ? `&replace=1&expectedSha256=${terms.sha256 ?? ''}`
-      : '';
+    terms.mode === 'replace' ? `&replace=1&expectedSha256=${terms.sha256}` : '';
   return `k=${key}&exp=${terms.exp}${replace}`;
 }
 
