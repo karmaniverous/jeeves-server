@@ -185,6 +185,35 @@ describe('unifiedDiff', () => {
   });
 });
 
+describe('many matches sharing lines', () => {
+  it('applies back for random matches several to a line, some across line breaks', () => {
+    let seed = 7;
+    const random = (n: number) => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed % n;
+    };
+    const count = (text: string, part: string) => text.split(part).length - 1;
+    for (let round = 0; round < 300; round++) {
+      const eol = ['\n', '\r\n'][round % 2];
+      const original = Array.from({ length: 1 + random(12) }, () =>
+        Array.from(
+          { length: 1 + random(6) },
+          () => ['ab', 'b', 'x', 'yy'][random(4)],
+        ).join(''),
+      ).join(eol);
+      const oldText = ['ab', 'b', `b${eol}a`, `b${eol}`, 'x'][random(5)];
+      const matches = count(original, oldText);
+      if (matches === 0) continue;
+      const newText = ['', 'Q', `Q${eol}R`, 'longer text'][random(4)];
+      if (newText === oldText) continue;
+      const { text, diff } = diffOf(original, [
+        { oldText, newText, count: matches },
+      ]);
+      expect([round, patch(original, diff)]).toEqual([round, printed(text)]);
+    }
+  });
+});
+
 describe('the diff cap', () => {
   it('cuts the diff at the cap and says so', () => {
     const { diff, truncated } = diffOf(
@@ -242,5 +271,25 @@ describe('the diff cap', () => {
       return cap - Buffer.byteLength(diff);
     });
     expect(short.sort()).toEqual([0, 1]);
+  });
+
+  it('diffs 10,000 matches on one 1 MB line without slowing by their square', () => {
+    const matches = 10_000;
+    const line = `${'x'.repeat(99)},`.repeat(matches);
+    const { text, regions } = applyEdits(`${line}\n`, [
+      { oldText: ',', newText: ';', count: matches },
+    ]);
+    const started = Date.now();
+    const { truncated } = unifiedDiff(
+      '/j/a.md',
+      `${line}\n`,
+      text,
+      regions,
+      64 * 1024,
+    );
+    expect(truncated).toBe(true);
+    // Each line is scanned once: milliseconds. Scanning the line once per
+    // match, as before, took about half a minute here.
+    expect(Date.now() - started).toBeLessThan(1000);
   });
 });
