@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import {
   edit,
   editEvents,
+  url,
   useEditFixture,
   wire,
 } from './testing/fileEditWire.js';
@@ -51,5 +52,14 @@ describe('fileEdit edit cap', () => {
     );
     expect(fs.readFileSync(wire.file, 'utf8')).toBe(text);
     expect(await editEvents()).toEqual([]);
+  });
+
+  it('refuses them before it reads the file: 400 even for a missing file', async () => {
+    const { status, body } = await edit(
+      { edits: edits(FILE_EDIT_MAX_EDITS + 1) },
+      undefined,
+      url('missing.md'),
+    );
+    expect([status, body.code]).toEqual([400, 'SERVER_INVALID_REQUEST']);
   });
 });

@@ -2,6 +2,9 @@
  * Using upload links (#359; Decisions 97, 105, 113), through the real app: a PUT to a link's URL with no other credential creates or replaces its one path as the issuer; a second use answers 409 (the replace link again only once the file is back at the signed version, an accepted gap); a link changed in any part, expired, or sent to another route is no credential (401); rotating the seed that signed it ends it (an MCP key's MCP seed, an insider's login seed, a machine key's seed); the issuer's current scopes and the MCP fence are checked again on use.
  */
 
+import fs from 'node:fs';
+import path from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import { WIRE_EMAILS } from './test/wire/wireFixture.js';
@@ -134,6 +137,12 @@ describe('an upload link', () => {
       create.replace('/new.bin?', '/NEW.bin?'),
       withParam(create, 'exp', String(Number(exp) + 1)),
       withParam(create, 'replace', '1'),
+      // With the hash too, so only the key can refuse it: mode is signed.
+      withParam(
+        withParam(create, 'replace', '1'),
+        'expectedSha256',
+        sha256Of(NEW),
+      ),
       withParam(replace, 'expectedSha256', sha256Of(NEW)),
       withParam(withParam(replace, 'replace', null), 'expectedSha256', null),
     ];
@@ -144,6 +153,24 @@ describe('an upload link', () => {
         'SERVER_UNAUTHORIZED',
       ]);
     expect(onDisk('old.bin')).toEqual(OLD);
+  });
+
+  it('is ignored when the request carries another identity, which decides alone', async () => {
+    const url = await linkFor('new.bin', 'create');
+    const { pathname, search } = new URL(url);
+    const send = (headers: Record<string, string>) =>
+      up.mcp.wire.app.inject({
+        method: 'PUT',
+        url: `${pathname}${search}`,
+        headers: { ...headers, 'content-type': 'application/octet-stream' },
+        payload: NEW,
+      });
+    // An invalid bearer token is 401, whatever the link says.
+    expect((await send({ authorization: 'Bearer nope' })).statusCode).toBe(401);
+    // A session of an insider outside the path is that insider: 403.
+    setInsider('scopes', 'public');
+    expect((await send(adminSession())).statusCode).toBe(403);
+    expect(fs.existsSync(path.join(up.dir, 'new.bin'))).toBe(false);
   });
 
   it('is no credential with a field repeated (401), never a server error', async () => {
