@@ -2,6 +2,76 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.18.0] - 2026-12-06
+
+### 🚀 Features
+
+- *(service)* One write helper, a lock on the real path and an orphan sweep
+- *(service)* FileWrite goes through the write path and logs file_written
+- *(service)* Block edits go through the write path and log file_block_edited
+- *(service)* Temporary siblings are unreachable (Decision 118)
+- Partial reads, find and fileEdit over the API and MCP (#358)
+- FileEdit takes at most 100 edits (Decision 121)
+- Upload replace and upload links (#359)
+
+### 🐛 Bug Fixes
+
+- *(client)* Document pages show the caller's real header (#356)
+- *(client)* The MCP user guide is its own document page (#356)
+- *(client)* The MCP page has the document pages' layout (#356)
+- *(client)* The MCP page reads as a document (#356)
+- *(client)* The MCP page's snippet uses the site's code viewer (#356)
+- *(client)* Review findings on the shared controls (#356)
+- *(service)* The MCP fence covers the write path's temporary files of the config
+- *(service)* Review findings on the write path
+- *(service)* Lock one path when a file's spelt and real paths are the same
+- *(service)* A failed event log no longer fails a finished path operation
+- Review findings on fileEdit, and the new tests split under 300 lines
+- *(service)* A browser's upload link ends when its sessions are revoked
+- *(service)* FileEdit's diff scans each line once, however many matches share it
+- *(service)* The write path gives the temporary file its mode before the content
+- *(service)* A repeated upload query field is refused, never a server error
+- *(core)* FileUpload's query takes any replace or expectedSha256, as 3.17 did
+- *(service)* Hash a file as a stream for its version checks
+- *(service)* Find counts columns on line 1 after a byte order mark
+- *(client)* A public page shows loading when its slug changes; MCP page tidying
+- *(service)* Create a replacing temporary file private; re-review test gaps
+
+### 💼 Other
+
+- Updated core
+- Updated sdk
+- Updated mcp
+
+### 🚜 Refactor
+
+- *(client)* One frame for every dialog that asks before acting (#356)
+- *(client)* Shared tabs, copy button, status pill, error banner and loading line (#356)
+- *(client)* The folder type filter is the search filters' dropdown (#356)
+- *(service)* The server's own files use the write path; sweep them at startup
+- *(service)* The export and diagram caches use the write path
+- *(service)* Share link keys, link issuing and file-version checks
+- *(service)* An upload link's terms carry a hash only for replace
+
+### 📚 Documentation
+
+- *(service)* The write path and its events in the 3.18 migration guide
+- *(service)* Caches on the write path and event log failures in the 3.18 guide
+- *(service)* Name the split temporary-sibling tests in the departures note
+- Upload replace and upload links in the guides (#359)
+- *(service)* FileUpload overwrites only with replace=1 and a precondition
+- Find's paging keeps a lineCount window
+- *(service)* The codes a repeated upload query field answers
+
+### 🧪 Testing
+
+- *(service)* Pin what upload links and the edit cap promise
+- *(service)* Pin the upload-link key format and the repeated-field codes
+- *(service)* Use a junction for the linked-folder replace test on Windows
+
+### ⚙️ Miscellaneous Tasks
+
+- Revise AGENTS.md for Version C and re-record the wire baseline
 ## [3.17.0] - 2026-12-04
 
 ### 🚀 Features
@@ -278,6 +348,7 @@ from branding), named in guides/migrating-to-3.17.md.
 ### ⚙️ Miscellaneous Tasks
 
 - A script that measures diagram render cost (T27c)
+- Release @karmaniverous/jeeves-server v3.17.0
 ## [3.16.1] - 2026-11-16
 
 ### 🐛 Bug Fixes
