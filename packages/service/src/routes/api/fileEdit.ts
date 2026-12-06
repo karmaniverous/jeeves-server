@@ -1,7 +1,7 @@
 /**
  * Find-and-replace edit API route for insiders (#358; Decisions 93, 98, 106, 110, 111, 115).
  *
- * Handler: `fileEdit` (POST /api/edit-file/*; applies ordered literal edits to an existing UTF-8 text file within `files.textMaxMb`, all or none, through the write path under the lock of its real path; only over the version the caller read when it sends `expectedSha256`, which an MCP key must; answers a unified diff; `dryRun` writes nothing; logs `file_edited`)
+ * Handler: `fileEdit` (POST /api/edit-file/*; applies ordered literal edits to an existing UTF-8 text file within `files.textMaxMb`, all or none, through the write path under the lock of its real path; only over the version the caller read when it sends `expectedSha256`, which an MCP key must; answers a unified diff; `dryRun` writes nothing, and neither do edits that leave the text as it was; logs `file_edited`)
  *
  * @packageDocumentation
  */
@@ -29,7 +29,7 @@ import { withRealFileLock } from '../../util/realFileLock.js';
 import { replaceFile } from '../../util/replaceFile.js';
 import { requireWholeText } from './fileContentReading.js';
 import { unifiedDiff } from './fileEditDiff.js';
-import { applyEdits, EditMismatch } from './fileEditText.js';
+import { applyEditsInTurns, EditMismatch } from './fileEditText.js';
 import { actorOf, browseUrl } from './pathOperationContext.js';
 import { fsPathOf } from './routePath.js';
 import { requireInScope, requireInsider } from './scopeGuard.js';
@@ -63,6 +63,8 @@ interface Edited {
   diff: string;
   /** Whether the diff was cut. */
   diffTruncated: boolean;
+  /** False when the edits left the text as it was. */
+  changed: boolean;
 }
 
 /**
@@ -96,7 +98,7 @@ async function editFile(
     );
   const original = decodeUtf8(current);
   try {
-    const { text, regions } = applyEdits(original, body.edits);
+    const { text, regions } = await applyEditsInTurns(original, body.edits);
     const { diff, truncated } = unifiedDiff(
       name,
       original,
@@ -108,6 +110,7 @@ async function editFile(
       bytes: Buffer.from(text, 'utf8'),
       diff,
       diffTruncated: truncated,
+      changed: text !== original,
     };
   } catch (error) {
     if (error instanceof EditMismatch) throw new InvalidRequest(error.message);
@@ -139,7 +142,10 @@ export const fileEditHandlers: HandlersFor<'fileEdit'> = {
     // the hash check and the rename.
     const edited = await withRealFileLock(resolved, async (real) => {
       const result = await editFile(real, name, body);
-      if (!body.dryRun) {
+      // Edits that leave the text as it was (they undo each other, or
+      // differ from it only in line endings the file already has) write
+      // nothing.
+      if (!body.dryRun && result.changed) {
         await replaceFile(real, result.bytes);
         invalidateListing(real);
       }
@@ -156,6 +162,7 @@ export const fileEditHandlers: HandlersFor<'fileEdit'> = {
       diffTruncated: edited.diffTruncated,
     };
     if (body.dryRun) return ok({ ...reply, dryRun: true as const });
+    if (!edited.changed) return ok(reply);
     invalidateListing(resolved);
     // After the file was replaced, so a log that can't be written never
     // fails the edit (`doneEvents.ts`).

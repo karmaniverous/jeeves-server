@@ -136,7 +136,7 @@ describe('unifiedDiff', () => {
     );
   });
 
-  it('diffs a file emptied, and a file that was empty', () => {
+  it('diffs a file emptied', () => {
     expect(diffOf('only\n', [{ oldText: 'only\n', newText: '' }]).diff).toBe(
       '--- a/j/a.md\n+++ b/j/a.md\n@@ -1,1 +0,0 @@\n-only\n',
     );
@@ -195,9 +195,21 @@ describe('the diff cap', () => {
     expect(truncated).toBe(true);
     expect(Buffer.byteLength(diff)).toBeLessThanOrEqual(64 * 1024);
     expect(Buffer.byteLength(diff)).toBeGreaterThan(64 * 1024 - 8);
-    expect(
-      diff.startsWith('--- a/j/a.md\n+++ b/j/a.md\n@@ -1,4000 +1,4000 @@\n'),
-    ).toBe(true);
+    expect(diff.startsWith('--- a/j/a.md\n+++ b/j/a.md\n@@ -1,')).toBe(true);
+  });
+
+  it('stops building hunks once past the cap', () => {
+    const lines = 200_000;
+    const started = Date.now();
+    const { diff, truncated } = diffOf(
+      numbered(lines),
+      [{ oldText: 'line ', newText: 'L', count: lines }],
+      64 * 1024,
+    );
+    expect(truncated).toBe(true);
+    // Far fewer lines than the edit changed made it into the diff.
+    expect(diff.split('\n').length).toBeLessThan(10_000);
+    expect(Date.now() - started).toBeLessThan(5000);
   });
 
   it('does not cut a diff exactly at the cap', () => {

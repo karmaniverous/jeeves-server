@@ -1,24 +1,15 @@
 /**
- * `fileEdit`'s edits applied to a text (Decisions 93, 106, 110): ordered literal find-and-replace, each edit on the text as the earlier ones left it, all or none. An `oldText` is matched as sent first; only when that doesn't give exactly `count` matches is it matched again with its line breaks written as the file's own. `newText` takes the line ending at the match: the one inside the matched text when it has one, otherwise the file's own. Nothing outside the replaced spans changes. Also returns where the text changed, as regions in the original and in the edited text, which the diff is built from (Decision 115). Pure.
+ * `fileEdit`'s edits applied to a text (Decisions 93, 106, 110): ordered literal find-and-replace, each edit on the text as the earlier ones left it, all or none. An `oldText` is matched as sent first; only when that doesn't give exactly `count` matches is it matched again with its line breaks written as the file's own. A match never takes half of a `\r\n`, so an `oldText` that starts with `\n` finds a CRLF line break on the second pass, whole. `newText` takes the line ending at the match: the one inside the matched text when it has one, otherwise the file's own. Nothing outside the replaced spans changes. Also returns where the text changed, as regions in the original and in the edited text, which the diff is built from (Decision 115). Pure.
  *
  * @packageDocumentation
  */
 
 import type { FileEditEdit } from '@karmaniverous/jeeves-server-core';
 
+import { type EditRegion, recordReplacements } from './fileEditRegions.js';
 import { eolOf, LINE_BREAK, withEol } from './sourceLines.js';
 
-/** A changed stretch of text: where it was, and where its replacement is. */
-export interface EditRegion {
-  /** Start in the original text. */
-  origStart: number;
-  /** End (exclusive) in the original text. */
-  origEnd: number;
-  /** Start in the edited text. */
-  newStart: number;
-  /** End (exclusive) in the edited text. */
-  newEnd: number;
-}
+export type { EditRegion };
 
 /** The outcome of applying a list of edits. */
 export interface EditOutcome {
@@ -56,7 +47,17 @@ export class EditMismatch extends Error {
 }
 
 /**
- * Where a text occurs in another, left to right, without overlaps.
+ * True when a match would take half of a `\r\n`: it starts on the `\n` or
+ * ends on the `\r`. Such a match is no match: replacing it would leave a
+ * lone `\r` or write another line ending into the file (Decision 110).
+ */
+const splitsBreak = (text: string, at: number, length: number): boolean =>
+  (text[at] === '\n' && text[at - 1] === '\r') ||
+  (text[at + length - 1] === '\r' && text[at + length] === '\n');
+
+/**
+ * Where a text occurs in another, left to right, without overlaps, never
+ * through the middle of a `\r\n`.
  *
  * @param text - The text searched.
  * @param needle - The text to find (not empty).
@@ -64,64 +65,13 @@ export class EditMismatch extends Error {
  */
 export function occurrences(text: string, needle: string): number[] {
   const starts: number[] = [];
-  for (
-    let at = text.indexOf(needle);
-    at !== -1;
-    at = text.indexOf(needle, at + needle.length)
-  )
-    starts.push(at);
+  let at = text.indexOf(needle);
+  while (at !== -1) {
+    const split = splitsBreak(text, at, needle.length);
+    if (!split) starts.push(at);
+    at = text.indexOf(needle, at + (split ? 1 : needle.length));
+  }
   return starts;
-}
-
-/**
- * Record one replacement in the regions: `[start, end)` of the current
- * text became `length` characters. A replacement that overlaps or touches
- * earlier regions is merged with them, so each region still maps a stretch
- * of the original to a stretch of the current text.
- *
- * @param regions - The regions so far, in order (changed in place).
- * @param start - Start of the replaced span, in the current text.
- * @param end - Its end (exclusive).
- * @param length - The replacement's length.
- */
-export function recordReplacement(
-  regions: EditRegion[],
-  start: number,
-  end: number,
-  length: number,
-): void {
-  const delta = length - (end - start);
-  let first = regions.findIndex((region) => region.newEnd >= start);
-  if (first === -1) first = regions.length;
-  let last = first - 1;
-  while (last + 1 < regions.length && regions[last + 1].newStart <= end) last++;
-  let merged: EditRegion;
-  if (last < first) {
-    // Between regions: the original lies as far back as the region before
-    // has moved the text.
-    const before = regions.at(first - 1);
-    const moved = first > 0 && before ? before.newEnd - before.origEnd : 0;
-    merged = {
-      origStart: start - moved,
-      origEnd: end - moved,
-      newStart: start,
-      newEnd: start + length,
-    };
-  } else {
-    const head = regions[first];
-    const tail = regions[last];
-    merged = {
-      origStart: head.origStart - Math.max(0, head.newStart - start),
-      origEnd: tail.origEnd + Math.max(0, end - tail.newEnd),
-      newStart: Math.min(start, head.newStart),
-      newEnd: Math.max(end, tail.newEnd) + delta,
-    };
-  }
-  regions.splice(first, Math.max(0, last - first + 1), merged);
-  for (const region of regions.slice(first + 1)) {
-    region.newStart += delta;
-    region.newEnd += delta;
-  }
 }
 
 /** One edit resolved against the current text. */
@@ -159,6 +109,49 @@ function resolve(
   throw new EditMismatch(index, count, literal.length, again?.length);
 }
 
+/** The text and regions between two edits. */
+interface EditState {
+  text: string;
+  regions: EditRegion[];
+}
+
+/**
+ * Apply one edit to the text the earlier ones left.
+ *
+ * @param state - The text and regions so far.
+ * @param edit - The edit.
+ * @param index - Its index.
+ * @param fileEol - The file's own line break.
+ * @returns The text and regions after it.
+ * @throws {@link EditMismatch}.
+ */
+function applyEdit(
+  { text, regions }: EditState,
+  edit: FileEditEdit,
+  index: number,
+  fileEol: string,
+): EditState {
+  const { matched, starts } = resolve(text, edit, index, fileEol);
+  // The line ending at the match: the one inside it, else the file's.
+  const eol = LINE_BREAK.exec(matched)?.[0] ?? fileEol;
+  const replacement = withEol(edit.newText, eol);
+  const pieces: string[] = [];
+  let from = 0;
+  for (const start of starts) {
+    pieces.push(text.slice(from, start), replacement);
+    from = start + matched.length;
+  }
+  pieces.push(text.slice(from));
+  return {
+    text: pieces.join(''),
+    regions: recordReplacements(
+      regions,
+      starts.map((start) => ({ start, end: start + matched.length })),
+      replacement.length,
+    ),
+  };
+}
+
 /**
  * Apply edits to a text, in order.
  *
@@ -173,29 +166,31 @@ export function applyEdits(
   edits: readonly FileEditEdit[],
 ): EditOutcome {
   const fileEol = eolOf(original);
-  const regions: EditRegion[] = [];
-  let text = original;
-  edits.forEach((edit, index) => {
-    const { matched, starts } = resolve(text, edit, index, fileEol);
-    // The line ending at the match: the one inside it, else the file's.
-    const eol = LINE_BREAK.exec(matched)?.[0] ?? fileEol;
-    const replacement = withEol(edit.newText, eol);
-    const pieces: string[] = [];
-    let from = 0;
-    for (const start of starts) {
-      pieces.push(text.slice(from, start), replacement);
-      from = start + matched.length;
-    }
-    pieces.push(text.slice(from));
-    // Right to left, so each span is still where the search found it.
-    for (const start of [...starts].reverse())
-      recordReplacement(
-        regions,
-        start,
-        start + matched.length,
-        replacement.length,
-      );
-    text = pieces.join('');
-  });
-  return { text, regions };
+  return edits.reduce<EditState>(
+    (state, edit, index) => applyEdit(state, edit, index, fileEol),
+    { text: original, regions: [] },
+  );
+}
+
+/**
+ * {@link applyEdits}, letting other requests run between edits: each edit
+ * searches and rebuilds the whole text, which for a large file and many
+ * edits would otherwise hold the event loop (Decision 115).
+ *
+ * @param original - The file's text.
+ * @param edits - The edits.
+ * @returns The edited text and the changed regions.
+ * @throws {@link EditMismatch}, as {@link applyEdits}.
+ */
+export async function applyEditsInTurns(
+  original: string,
+  edits: readonly FileEditEdit[],
+): Promise<EditOutcome> {
+  const fileEol = eolOf(original);
+  let state: EditState = { text: original, regions: [] };
+  for (const [index, edit] of edits.entries()) {
+    state = applyEdit(state, edit, index, fileEol);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+  }
+  return state;
 }

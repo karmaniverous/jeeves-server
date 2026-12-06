@@ -406,7 +406,7 @@ Overwrite the content of an existing file. Insider-only; the file must already e
 
 `POST /api/edit-file/*`
 
-Change parts of an existing text file with ordered find-and-replace edits (literal text, no regular expressions), without sending the rest of it. Each edit must match exactly count times (default 1), or nothing is written and 400 SERVER_INVALID_REQUEST names the edit and the matches found. Send expectedSha256 (the sha256 fileContent returned): a file changed since answers 409 SERVER_CONFLICT. Answers the new sha256 and a unified diff; dryRun answers the diff and writes nothing.
+Change parts of an existing text file with ordered find-and-replace edits (literal text, no regular expressions), without sending the rest of it: the way to make a partial change, whatever the size of the file. Find the place with fileContent (find), read the lines around it (startLine, lineCount), then send the edits. Each edit must match exactly count times (default 1), or nothing is written and 400 SERVER_INVALID_REQUEST names the edit and the matches found. Send expectedSha256 (the sha256 fileContent returned): a file changed since answers 409 SERVER_CONFLICT. Answers the new sha256 and a unified diff; dryRun answers the diff and writes nothing.
 
 **Access:** `content+insider`: an identity (session or insider/machine key) whose scopes cover the path; share credentials are refused; also an insider's MCP key (`Authorization: Bearer`).
 

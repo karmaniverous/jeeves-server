@@ -6,7 +6,10 @@
 
 import path from 'node:path';
 
-import type { fileContentReadingQuerySchema } from '@karmaniverous/jeeves-server-core';
+import type {
+  fileContentReadingQuerySchema,
+  fileContentResponseSchema,
+} from '@karmaniverous/jeeves-server-core';
 import type { z } from 'zod';
 
 import { TooLarge } from '../../api/errors.js';
@@ -25,7 +28,10 @@ import { requireWholeText } from './fileContentReading.js';
 type ReadingQuery = z.infer<typeof fileContentReadingQuerySchema>;
 
 /** The `type` a source reply carries, as a `raw` read of the file does. */
-type SourceType = 'markdown' | 'mermaid' | 'plantuml' | 'svg' | 'text';
+type SourceType = Extract<
+  z.infer<typeof fileContentResponseSchema>['type'],
+  'markdown' | 'mermaid' | 'plantuml' | 'svg' | 'text'
+>;
 
 /** A partial read's fields, beside those every `fileContent` reply has. */
 export type PartialRead = { type: SourceType; sha256: string } & (

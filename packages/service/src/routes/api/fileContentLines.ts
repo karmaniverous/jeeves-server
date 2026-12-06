@@ -5,44 +5,38 @@
  */
 
 import {
+  type fileContentMatchSchema,
+  type fileContentReadingQuerySchema,
+  type fileContentResponseSchema,
   FIND_MAX_MATCHES,
   FIND_TEXT_MAX_CHARS,
 } from '@karmaniverous/jeeves-server-core';
+import type { z } from 'zod';
 
 import { InvalidRequest } from '../../api/errors.js';
 import { joinLines, type SourceLine, splitLines } from './sourceLines.js';
 
+/** A `fileContent` reply, as its schema has it. */
+type Reply = z.infer<typeof fileContentResponseSchema>;
+
 /** The lines a reply covers, and the file's line count. */
-export interface LineWindow {
-  /** First line returned or searched (1-based). */
-  lineStart: number;
-  /** Last line returned or searched; `lineStart - 1` when there is none. */
-  lineEnd: number;
-  /** Lines in the whole file. */
-  totalLines: number;
-}
+export type LineWindow = Required<
+  Pick<Reply, 'lineStart' | 'lineEnd' | 'totalLines'>
+>;
 
 /** One line `find` matched. */
-export interface LineMatch {
-  line: number;
-  column: number;
-  text: string;
-  clipped: boolean;
-}
+type LineMatch = z.infer<typeof fileContentMatchSchema>;
 
 /** A `find` reply's fields. */
-export interface FindResult extends LineWindow {
-  matches: LineMatch[];
-  totalMatches: number;
-  truncated: boolean;
-  nextStartLine?: number;
-}
+export type FindResult = LineWindow &
+  Required<Pick<Reply, 'matches' | 'totalMatches' | 'truncated'>> &
+  Pick<Reply, 'nextStartLine'>;
 
 /** The lines asked for. */
-export interface LineQuery {
-  startLine?: number;
-  lineCount?: number;
-}
+export type LineQuery = Pick<
+  z.infer<typeof fileContentReadingQuerySchema>,
+  'startLine' | 'lineCount'
+>;
 
 /**
  * A text's lines, as an editor numbers them: the empty piece after a final

@@ -1,5 +1,5 @@
 /**
- * The unified diff of a `fileEdit`, built from the positions of the replaced spans with no diff library (Decision 115): each changed region is widened to whole lines, regions on shared lines are joined, each gets 3 lines of context, and hunks whose context meets are merged. Its cost grows with the edits and the lines they touch, apart from one pass that counts line breaks, never with a comparison of the two texts. Capped in bytes (Decision 106). Pure.
+ * The unified diff of a `fileEdit`, built from the positions of the replaced spans with no diff library (Decision 115): each changed region is widened to whole lines, regions on shared lines are joined, each gets 3 lines of context, and hunks whose context meets are merged. Its cost grows with the edits and the lines they touch, apart from one pass that counts line breaks, never with a comparison of the two texts. Capped in bytes (Decision 106): once the hunks built are past the cap, no more are built. One limit, in files with lone `\r` line breaks only: when a replacement's edge puts a `\n` right after a `\r` outside it (or takes one away), the two become (or stop being) one line break, and the diff, which reads each side's lines by the original's, shows one line too many or too few there; the file itself is written right. Pure.
  *
  * @packageDocumentation
  */
@@ -149,14 +149,24 @@ const context = (lines: string[]): Hunk['lines'] =>
  * @param original - The text before.
  * @param edited - The text after.
  * @param blocks - The changed blocks, in order.
+ * @param budget - Characters of changed lines after which no further
+ *   hunk is built.
  * @returns The hunks.
  */
-function hunksOf(original: string, edited: string, blocks: Block[]): Hunk[] {
+function hunksOf(
+  original: string,
+  edited: string,
+  blocks: Block[],
+  budget: number,
+): Hunk[] {
   const hunks: Hunk[] = [];
   let scanned = 0;
   let line = 1;
   let shift = 0;
+  let built = 0;
   for (const block of blocks) {
+    // Past the cap already: what follows would be cut anyway.
+    if (built > budget) break;
     const before = linesOf(original.slice(block.start, block.end));
     const after = linesOf(edited.slice(block.newStart, block.newEnd));
     const change = changeOf(before, after);
@@ -164,6 +174,7 @@ function hunksOf(original: string, edited: string, blocks: Block[]): Hunk[] {
     shift += after.length - before.length;
     // The edits put this stretch back as it was: nothing to show.
     if (change.lines.length === 0) continue;
+    for (const [, text] of change.lines) built += text.length + 1;
     // The changed lines alone: where they start and end in the original.
     const start = block.start + change.head.join('').length;
     const end = block.end - change.tail.join('').length;
@@ -226,7 +237,12 @@ export function unifiedDiff(
   regions: readonly EditRegion[],
   maxBytes: number,
 ): EditDiff {
-  const hunks = hunksOf(original, edited, blocksOf(original, regions));
+  const hunks = hunksOf(
+    original,
+    edited,
+    blocksOf(original, regions),
+    maxBytes,
+  );
   if (hunks.length === 0) return { diff: '', truncated: false };
   const lines = [`--- a${name}`, `+++ b${name}`, ...hunks.flatMap(hunkText)];
   // Stop once past the cap: a huge line is never joined whole.

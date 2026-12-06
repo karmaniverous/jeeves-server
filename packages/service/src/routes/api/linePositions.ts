@@ -34,7 +34,6 @@ export function lineStartOf(text: string, at: number): number {
  * @returns The offset after the line's break, or the text's length.
  */
 export function lineEndOf(text: string, at: number): number {
-  if (insideBreak(text, at)) return at + 1;
   let end = at;
   while (end < text.length && !isBreak(text[end])) end++;
   if (end === text.length) return end;

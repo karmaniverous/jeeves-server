@@ -6,10 +6,10 @@ import { describe, expect, it } from 'vitest';
 
 import {
   applyEdits,
+  applyEditsInTurns,
   type EditMismatch,
   type EditRegion,
   occurrences,
-  recordReplacement,
 } from './fileEditText.js';
 
 /** One edit. */
@@ -58,9 +58,15 @@ describe('applyEdits matching', () => {
   });
 
   it('replaces every match when count says how many', () => {
-    expect(
-      applyEdits('a-a-a', [{ oldText: 'a', newText: 'bb', count: 3 }]).text,
-    ).toBe('bb-bb-bb');
+    const { text, regions } = applyEdits('a-a-a', [
+      { oldText: 'a', newText: 'bb', count: 3 },
+    ]);
+    expect(text).toBe('bb-bb-bb');
+    expect(regions).toEqual([
+      { origStart: 0, origEnd: 1, newStart: 0, newEnd: 2 },
+      { origStart: 2, origEnd: 3, newStart: 3, newEnd: 5 },
+      { origStart: 4, origEnd: 5, newStart: 6, newEnd: 8 },
+    ]);
   });
 
   it.each<[string, string, Edit, number]>([
@@ -152,6 +158,25 @@ describe('applyEdits line endings', () => {
     ).toBe('a\nb');
   });
 
+  it('never matches half of a CRLF: a leading line break finds the whole one', () => {
+    const file = 'a\r\nb\r\nc\r\n';
+    expect(occurrences(file, '\nb')).toEqual([]);
+    expect(occurrences(file, 'a\r')).toEqual([]);
+    expect(
+      applyEdits(file, [{ oldText: '\nb', newText: '\nb\nnew' }]).text,
+    ).toBe('a\r\nb\r\nnew\r\nc\r\n');
+    expect(applyEdits(file, [{ oldText: '\nb', newText: '' }]).text).toBe(
+      'a\r\nc\r\n',
+    );
+    expect(
+      applyEdits(file, [{ oldText: 'b\n', newText: 'B\nB2\n' }]).text,
+    ).toBe('a\r\nB\r\nB2\r\nc\r\n');
+    // A lone line break of the other kind still matches as sent.
+    expect(
+      applyEdits('a\r\nb\nc', [{ oldText: '\nc', newText: '!' }]).text,
+    ).toBe('a\r\nb!');
+  });
+
   it('keeps a lone CR file in CR', () => {
     expect(
       applyEdits('a\rb\rc', [{ oldText: 'b\nc', newText: 'B\nC' }]).text,
@@ -166,6 +191,25 @@ describe('applyEdits line endings', () => {
     ]);
     expect(text).toBe('﻿a\r\nB\nc\rD\r\n\r\ne');
     expect(rebuilt(file, text, regions)).toBe(text);
+  });
+});
+
+describe('applyEditsInTurns', () => {
+  it('gives what applyEdits gives, and lets other work run between edits', async () => {
+    const edits = [
+      { oldText: 'alpha', newText: 'beta beta' },
+      { oldText: 'beta', newText: 'gamma', count: 2 },
+      { oldText: 'gamma gamma', newText: 'done' },
+    ];
+    // Queued before the edits start: it runs only if they give way.
+    let turns = 0;
+    setImmediate(() => turns++);
+    const outcome = await applyEditsInTurns('alpha', edits);
+    expect(outcome).toEqual(applyEdits('alpha', edits));
+    expect(turns).toBe(1);
+    await expect(
+      applyEditsInTurns('alpha', [{ oldText: 'x', newText: 'y' }]),
+    ).rejects.toMatchObject({ index: 0, found: 0 });
   });
 });
 
@@ -216,69 +260,5 @@ describe('applyEdits order', () => {
       { origStart: 1, origEnd: 4, newStart: 1, newEnd: 4 },
     ]);
     expect(rebuilt(file, text, regions)).toBe(text);
-  });
-});
-
-describe('recordReplacement', () => {
-  const region = (
-    origStart: number,
-    origEnd: number,
-    newStart: number,
-    newEnd: number,
-  ): EditRegion => ({ origStart, origEnd, newStart, newEnd });
-
-  it('shifts the regions after a replacement, not those before', () => {
-    const regions = [region(0, 1, 0, 3), region(10, 11, 12, 13)];
-    recordReplacement(regions, 6, 8, 5);
-    expect(regions).toEqual([
-      region(0, 1, 0, 3),
-      region(4, 6, 6, 11),
-      region(10, 11, 15, 16),
-    ]);
-  });
-
-  it('extends a region a replacement starts before and ends inside', () => {
-    const regions = [region(5, 6, 5, 9)];
-    recordReplacement(regions, 3, 7, 1);
-    expect(regions).toEqual([region(3, 6, 3, 6)]);
-  });
-
-  it('extends a region a replacement starts inside and ends after', () => {
-    const regions = [region(5, 6, 5, 9)];
-    recordReplacement(regions, 7, 12, 0);
-    expect(regions).toEqual([region(5, 9, 5, 7)]);
-  });
-
-  it('survives random edit sequences: the regions always rebuild the text', () => {
-    let seed = 7;
-    const random = (n: number) => {
-      seed = (seed * 1103515245 + 12345) % 2147483648;
-      return seed % n;
-    };
-    for (let round = 0; round < 200; round++) {
-      const original = Array.from({ length: 40 }, (_v, i) =>
-        String.fromCharCode(97 + ((i * 7 + round) % 26)),
-      ).join('');
-      let text = original;
-      const regions: EditRegion[] = [];
-      for (let step = 0; step < 6; step++) {
-        const start = random(text.length + 1);
-        const end = Math.min(text.length, start + random(5));
-        const insert = '#'.repeat(random(4));
-        recordReplacement(regions, start, end, insert.length);
-        text = text.slice(0, start) + insert + text.slice(end);
-      }
-      expect(rebuilt(original, text, regions)).toBe(text);
-      // In order, and never overlapping or touching in the edited text.
-      const ordered = regions.every(
-        (r, i) =>
-          r.origStart <= r.origEnd &&
-          r.newStart <= r.newEnd &&
-          (i === 0 ||
-            (r.origStart >= regions[i - 1].origEnd &&
-              r.newStart > regions[i - 1].newEnd)),
-      );
-      expect(ordered).toBe(true);
-    }
   });
 });

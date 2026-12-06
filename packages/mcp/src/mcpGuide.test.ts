@@ -164,8 +164,9 @@ describe('the MCP instructions', () => {
     expect(guideText).toContain(
       `${String(FIND_TEXT_MAX_CHARS)} characters of it around the match`,
     );
-    expect(FILE_EDIT_BODY_LIMIT).toBe(1024 * 1024);
-    expect(guideText).toContain('at most 1 MiB of edits');
+    expect(guideText).toContain(
+      `at most ${String(FILE_EDIT_BODY_LIMIT / 1024 / 1024)} MiB of edits`,
+    );
     expect(guideText).toContain(
       `${String(CONFIG_LIMIT_DEFAULTS.filesTextMaxMb)} MiB by default`,
     );

@@ -46,6 +46,25 @@ describe('fileEdit body', () => {
     });
   });
 
+  it.each(['\ud83d', 'a\udc00b', '\ud83d\ud83d\ude00'])(
+    'refuses half a surrogate pair in oldText or newText (%j)',
+    (broken) => {
+      for (const bad of [
+        { oldText: broken, newText: 'x' },
+        { oldText: 'x', newText: broken },
+      ])
+        expect(fileEditBodySchema.safeParse({ edits: [bad] }).success).toBe(
+          false,
+        );
+      // A whole pair is a character like any other.
+      expect(
+        fileEditBodySchema.safeParse({
+          edits: [{ oldText: '😀', newText: 'a😀b' }],
+        }).success,
+      ).toBe(true);
+    },
+  );
+
   it.each([0, -1, 1.5, '2'])('refuses count %j', (count) => {
     expect(
       fileEditBodySchema.safeParse({ edits: [{ ...edit, count }] }).success,

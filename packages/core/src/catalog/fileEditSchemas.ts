@@ -17,22 +17,33 @@ export const FILE_EDIT_BODY_LIMIT = 1024 * 1024;
 /** Longest diff a `fileEdit` reply carries, in UTF-8 bytes (Decision 106). */
 export const FILE_EDIT_DIFF_MAX_BYTES = 64 * 1024;
 
+/** Half of a surrogate pair without its other half. */
+const LONE_SURROGATE =
+  /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+
+/**
+ * A text of whole characters. Half a surrogate pair can't be written as
+ * UTF-8, and matching one would cut a character of the file in two, so
+ * bytes outside the replaced span would change.
+ */
+const wholeText = () =>
+  z.string().refine((text) => !LONE_SURROGATE.test(text), {
+    error: 'The text has half of a surrogate pair: send whole characters.',
+  });
+
 /** One find-and-replace edit. */
 export const fileEditEditSchema = z
   .object({
     /** The text to find, literally. */
-    oldText: z
-      .string()
+    oldText: wholeText()
       .min(1)
       .describe(
         "Text to replace, exactly as it is in the file (literal, case-sensitive, no regular expressions; it may span lines). Matched as sent first; if that doesn't give count matches, again with its line breaks as the file's own.",
       ),
     /** The text to put in its place. */
-    newText: z
-      .string()
-      .describe(
-        'Text to put in its place (empty deletes). Its line breaks are written as the line ending at the match.',
-      ),
+    newText: wholeText().describe(
+      'Text to put in its place (empty deletes). Its line breaks are written as the line ending at the match.',
+    ),
     /** How many times `oldText` must match; every match is replaced. */
     count: z
       .number()
