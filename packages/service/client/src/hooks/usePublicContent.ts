@@ -17,6 +17,9 @@ export interface PublicContentState {
   error: string | null;
 }
 
+/** The state while a page loads. */
+const LOADING: PublicContentState = { file: null, loading: true, error: null };
+
 /**
  * Load a public page.
  *
@@ -24,11 +27,14 @@ export interface PublicContentState {
  * @returns The load state.
  */
 export function usePublicContent(slug: string): PublicContentState {
-  const [state, setState] = useState<PublicContentState>({
-    file: null,
-    loading: true,
-    error: null,
-  });
+  const [state, setState] = useState<PublicContentState>(LOADING);
+  // A new slug shows loading at once, never the previous page under it
+  // (set during render, as React advises for state derived from props).
+  const [loadedSlug, setLoadedSlug] = useState(slug);
+  if (loadedSlug !== slug) {
+    setLoadedSlug(slug);
+    setState(LOADING);
+  }
 
   useEffect(() => {
     let cancelled = false;

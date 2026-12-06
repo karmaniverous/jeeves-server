@@ -43,7 +43,8 @@ export function McpPage() {
   }, []);
 
   const key = reply?.key ?? null;
-  const ready = Boolean(reply && key && reply.createdAt);
+  // One condition for the sections and the contents that lead to them.
+  const createdAt = key ? reply?.createdAt : null;
   const url = mcpUrlOrPlaceholder(reply?.url ?? null);
 
   return (
@@ -51,7 +52,7 @@ export function McpPage() {
       <main ref={mainRef} className="flex-1 overflow-y-auto">
         <div className="flex gap-6 px-4 md:px-6 pt-4 pb-32">
           <TocSidebar
-            tree={ready ? TOC : TITLE_ONLY}
+            tree={createdAt ? TOC : TITLE_ONLY}
             collapsed={NONE_COLLAPSED}
             toggleCollapse={noToggle}
             scrollTo={scrollTo}
@@ -69,11 +70,11 @@ export function McpPage() {
                 </p>
               )}
               {busy && !reply && <Loading className="not-prose" />}
-              {reply && key && reply.createdAt && (
+              {reply && key && createdAt && (
                 <>
                   <McpKeyCard
                     mcpKey={key}
-                    createdAt={reply.createdAt}
+                    createdAt={createdAt}
                     url={reply.url}
                     revealed={revealed}
                     onToggleReveal={() => {
