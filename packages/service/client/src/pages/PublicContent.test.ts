@@ -85,7 +85,7 @@ describe('a public document page', () => {
   it.each([
     ['privacy', 'Privacy Policy'],
     ['terms', 'Terms of Service'],
-    ['readme', 'User Guide'],
+    ['readme', 'README'],
   ])('names /%s in its breadcrumb', async (slug, title) => {
     const header = await headerFor({}, slug);
     expect(header.querySelector('nav')?.textContent).toBe(`/${title}`);
