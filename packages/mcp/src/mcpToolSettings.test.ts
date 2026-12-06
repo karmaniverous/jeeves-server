@@ -29,6 +29,7 @@ describe('mcpToolSettings', () => {
       'fileContent',
       'fileImage',
       'downloadLink',
+      'uploadLink',
       'fileWrite',
       'fileEdit',
       'fileCreate',

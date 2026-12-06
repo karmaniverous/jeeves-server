@@ -73,7 +73,6 @@ export {
   FILE_UPLOAD_CONTENT_TYPE,
   fileCreateBodySchema,
   fileCreateResponseSchema,
-  fileUploadResponseSchema,
   pathCopyBodySchema,
   pathCopyResponseSchema,
   pathDeleteBodySchema,
@@ -142,6 +141,17 @@ export {
   SYSTEM_COMPONENTS,
   systemStatusResponseSchema,
 } from './systemEntries.js';
+export {
+  fileUploadCreatedSchema,
+  fileUploadQuerySchema,
+  fileUploadReplacedSchema,
+  fileUploadResponseSchema,
+  type UploadLinkBody,
+  uploadLinkBodySchema,
+  type UploadLinkMode,
+  uploadLinkModeSchema,
+  uploadLinkResponseSchema,
+} from './uploadSchemas.js';
 export {
   authStatusQuerySchema,
   authStatusResponseSchema,

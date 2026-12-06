@@ -3698,7 +3698,7 @@
     "/api/upload/{*}": {
       "put": {
         "operationId": "fileUpload",
-        "description": "Upload a new file: the request body is its bytes as they are (Content-Type application/octet-stream, or none), up to files.uploadMaxMb (default 50 MiB): for example curl -T <file> -H \"Authorization: Bearer <key>\" <server>/api/upload/<browse path>. Never overwrites: an existing path answers 409 SERVER_CONFLICT. Answers the new browse path and size.",
+        "description": "Upload a file: the request body is its bytes as they are (Content-Type application/octet-stream, or none), up to files.uploadMaxMb (default 50 MiB). Without replace it makes a new file and never overwrites: an existing path answers 409 SERVER_CONFLICT. With replace=1 it replaces an existing file, only over the version named by If-Match: <sha256> (or expectedSha256): without it 400, a file changed since 409, nothing written either way. Authenticate with your key, or PUT to a URL from uploadLink with no key (curl -T <file> <url>). Answers the browse path and size, and for a replace the new sha256.",
         "security": [
           {
             "query_k": []
@@ -3766,6 +3766,26 @@
               "type": "string"
             },
             "description": "Legacy name of the k parameter."
+          },
+          {
+            "in": "query",
+            "name": "replace",
+            "schema": {
+              "description": "1: replace the existing file at the path with the body, only over the version named by If-Match: <sha256> or expectedSha256 (required; without it 400, stale 409, nothing written). Without replace an existing path is 409.",
+              "type": "string",
+              "const": "1"
+            },
+            "description": "1: replace the existing file at the path with the body, only over the version named by If-Match: <sha256> or expectedSha256 (required; without it 400, stale 409, nothing written). Without replace an existing path is 409."
+          },
+          {
+            "in": "query",
+            "name": "expectedSha256",
+            "schema": {
+              "description": "With replace=1: sha256 of the file being replaced, as If-Match would send it. Part of an upload link for replace.",
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{64}$"
+            },
+            "description": "With replace=1: sha256 of the file being replaced, as If-Match would send it. Part of an upload link for replace."
           }
         ],
         "requestBody": {
@@ -3785,18 +3805,190 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "created": {
+                          "type": "string"
+                        },
+                        "size": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "created",
+                        "size"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "replaced": {
+                          "type": "string"
+                        },
+                        "size": {
+                          "type": "number"
+                        },
+                        "sha256": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "replaced",
+                        "size",
+                        "sha256"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/upload-link/{*}": {
+      "post": {
+        "operationId": "uploadLink",
+        "description": "Get an expiring signed URL that uploads one file to this path with no key: run curl -T <file> <url> where the file is (a command line that can reach the server). mode create makes a new file (an existing path answers 409 now); mode replace replaces the existing file, only while it still holds the version named by expectedSha256 (left out: the version it holds now; a file changed since answers 409). Each link works once, until it expires (files.uploadLinkTtlMinutes, default 15 minutes); it is checked against your scopes again when used. Use it for binary files and files too large to send in a tool call.",
+        "security": [
+          {
+            "query_k": []
+          },
+          {
+            "cookie_jeeves_session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "x-jeeves-insider-only": true,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "*",
+            "schema": {
+              "type": "string",
+              "description": "Browse path the link uploads to (e.g. \"<drive>/path/to/file.bin\"): a new file for create, the existing file for replace."
+            },
+            "required": true,
+            "description": "Browse path the link uploads to (e.g. \"<drive>/path/to/file.bin\"): a new file for create, the existing file for replace."
+          },
+          {
+            "in": "query",
+            "name": "exp",
+            "schema": {
+              "description": "Share link expiry (Unix milliseconds), for expiring keys.",
+              "type": "string"
+            },
+            "description": "Share link expiry (Unix milliseconds), for expiring keys."
+          },
+          {
+            "in": "query",
+            "name": "d",
+            "schema": {
+              "description": "Deep share depth.",
+              "type": "string"
+            },
+            "description": "Deep share depth."
+          },
+          {
+            "in": "query",
+            "name": "dirs",
+            "schema": {
+              "description": "Deep share: 1 when directories below the shared path open.",
+              "type": "string"
+            },
+            "description": "Deep share: 1 when directories below the shared path open."
+          },
+          {
+            "in": "query",
+            "name": "s",
+            "schema": {
+              "description": "Deep share path stack.",
+              "type": "string"
+            },
+            "description": "Deep share path stack."
+          },
+          {
+            "in": "query",
+            "name": "key",
+            "schema": {
+              "description": "Legacy name of the k parameter.",
+              "type": "string"
+            },
+            "description": "Legacy name of the k parameter."
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "create",
+                      "replace"
+                    ],
+                    "description": "create: the link makes a new file (the path must not exist: 409). replace: the link replaces the existing file (missing: 404) only while it still holds the version the link names."
+                  },
+                  "expectedSha256": {
+                    "description": "replace only: sha256 of the version to replace (fileContent returns it); a file changed since answers 409 now. Left out, the link names the version the file holds now.",
+                    "type": "string",
+                    "pattern": "^[0-9a-fA-F]{64}$"
+                  }
+                },
+                "required": [
+                  "mode"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
                   "type": "object",
                   "properties": {
-                    "created": {
+                    "url": {
                       "type": "string"
                     },
-                    "size": {
-                      "type": "number"
+                    "exp": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "create",
+                        "replace"
+                      ]
+                    },
+                    "expectedSha256": {
+                      "type": "string"
                     }
                   },
                   "required": [
-                    "created",
-                    "size"
+                    "url",
+                    "exp",
+                    "mode"
                   ],
                   "additionalProperties": false
                 }

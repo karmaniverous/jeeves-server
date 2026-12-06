@@ -113,7 +113,12 @@ describe('ROUTE_ACCESS', () => {
       'resolvePath',
       'search',
       'searchFacets',
+      'uploadLink',
     ]);
+  });
+
+  it('gives uploadLink the access downloadLink has: identities only, MCP keys included', () => {
+    expect(routeAccess('uploadLink')).toEqual(routeAccess('downloadLink'));
   });
 
   it('declares the bearer scheme exactly on the entries that admit MCP keys', () => {
@@ -166,6 +171,7 @@ describe('ROUTE_ACCESS', () => {
       'pathMove',
       'pathRename',
       'raw',
+      'uploadLink',
     ]);
   });
 });

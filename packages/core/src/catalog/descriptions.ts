@@ -29,7 +29,9 @@ export const ENTRY_DESCRIPTIONS = {
   fileCreate:
     'Create a new file, empty or with text (content) or small base64 bytes (contentBase64). Never overwrites: an existing path answers 409 SERVER_CONFLICT. Answers the new browse path, size and sha256.',
   fileUpload:
-    'Upload a new file: the request body is its bytes as they are (Content-Type application/octet-stream, or none), up to files.uploadMaxMb (default 50 MiB): for example curl -T <file> -H "Authorization: Bearer <key>" <server>/api/upload/<browse path>. Never overwrites: an existing path answers 409 SERVER_CONFLICT. Answers the new browse path and size.',
+    'Upload a file: the request body is its bytes as they are (Content-Type application/octet-stream, or none), up to files.uploadMaxMb (default 50 MiB). Without replace it makes a new file and never overwrites: an existing path answers 409 SERVER_CONFLICT. With replace=1 it replaces an existing file, only over the version named by If-Match: <sha256> (or expectedSha256): without it 400, a file changed since 409, nothing written either way. Authenticate with your key, or PUT to a URL from uploadLink with no key (curl -T <file> <url>). Answers the browse path and size, and for a replace the new sha256.',
+  uploadLink:
+    'Get an expiring signed URL that uploads one file to this path with no key: run curl -T <file> <url> where the file is (a command line that can reach the server). mode create makes a new file (an existing path answers 409 now); mode replace replaces the existing file, only while it still holds the version named by expectedSha256 (left out: the version it holds now; a file changed since answers 409). Each link works once, until it expires (files.uploadLinkTtlMinutes, default 15 minutes); it is checked against your scopes again when used. Use it for binary files and files too large to send in a tool call.',
   directoryCreate:
     'Create a new folder; its parent folder must exist. Never overwrites: an existing path answers 409 SERVER_CONFLICT.',
   pathDelete:

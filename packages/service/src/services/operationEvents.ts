@@ -72,9 +72,20 @@ const operationEventSchema = z.discriminatedUnion('kind', [
     /** Expiry of the link. */
     exp: z.string().min(1),
   }),
+  // 3.18: uploadLink, with what the link does (Decision 97).
+  z.strictObject({
+    kind: z.literal('upload_link_issued'),
+    actor,
+    path: z.string().min(1),
+    /** Expiry of the link. */
+    exp: z.string().min(1),
+    mode: z.enum(['create', 'replace']),
+  }),
   // 3.18: fileWrite (the browser's undo and redo included) and fileMutate.
   z.strictObject({ kind: z.literal('file_written'), ...writeFields }),
   z.strictObject({ kind: z.literal('file_block_edited'), ...writeFields }),
+  // 3.18: fileUpload with replace=1 (Decision 98).
+  z.strictObject({ kind: z.literal('file_replaced'), ...writeFields }),
   // 3.18: fileEdit, with how many edits it applied.
   z.strictObject({
     kind: z.literal('file_edited'),

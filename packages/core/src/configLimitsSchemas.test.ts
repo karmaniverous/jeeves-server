@@ -36,6 +36,7 @@ describe('3.17 config blocks', () => {
         createBase64MaxBytes: MiB,
         uploadMaxMb: 50,
         downloadLinkTtlMinutes: 60,
+        uploadLinkTtlMinutes: 15,
         textMaxMb: 32,
       },
       diagrams: {
@@ -60,6 +61,7 @@ describe('3.17 config blocks', () => {
       uploadMaxMb: 10,
       copyMaxMb: 7,
       downloadLinkTtlMinutes: 60,
+      uploadLinkTtlMinutes: 15,
       textMaxMb: 32,
     });
     expect(config.diagrams.render).toEqual({
@@ -95,6 +97,11 @@ describe('3.17 config blocks', () => {
         'files.downloadLinkTtlMinutes',
         (v) => ({ files: { downloadLinkTtlMinutes: v } }),
         CONFIG_LIMIT_CEILINGS.filesDownloadLinkTtlMinutes,
+      ],
+      [
+        'files.uploadLinkTtlMinutes',
+        (v) => ({ files: { uploadLinkTtlMinutes: v } }),
+        CONFIG_LIMIT_CEILINGS.filesUploadLinkTtlMinutes,
       ],
       [
         'files.textMaxMb',
@@ -140,6 +147,7 @@ describe('3.17 config blocks', () => {
       filesCreateBase64MaxBytes: MiB,
       filesUploadMaxMb: 100,
       filesDownloadLinkTtlMinutes: 1440,
+      filesUploadLinkTtlMinutes: 60,
       filesTextMaxMb: 128,
       diagramsRenderTimeoutMs: 60_000,
       diagramsRenderMaxSourceBytes: MiB,

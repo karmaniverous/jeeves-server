@@ -1,5 +1,5 @@
 /**
- * Schemas of the file and folder operation entries (Decisions 39, 43, 44, 46, 55; next-api.md): `fileCreate`, `fileUpload` (its body ceiling and media type), `directoryCreate`, `pathDelete`, `pathCopy`, `pathMove` and `pathRename`, their `dryRun` preview and their completed results, a shape no preview can be mistaken for. Pure.
+ * Schemas of the file and folder operation entries (Decisions 39, 43, 44, 46, 55; next-api.md): `fileCreate`, `fileUpload` (its body ceiling and media type; its query and replies in `uploadSchemas.ts`), `directoryCreate`, `pathDelete`, `pathCopy`, `pathMove` and `pathRename`, their `dryRun` preview and their completed results, a shape no preview can be mistaken for. Pure.
  *
  * @packageDocumentation
  */
@@ -53,14 +53,6 @@ export const FILE_UPLOAD_BODY_LIMIT =
 
 /** Media type of a `fileUpload` body: the file's bytes as they are. */
 export const FILE_UPLOAD_CONTENT_TYPE = 'application/octet-stream';
-
-/** `fileUpload` response. */
-export const fileUploadResponseSchema = z.object({
-  /** Browse path of the new file. */
-  created: z.string(),
-  /** Its size in bytes. */
-  size: z.number(),
-});
 
 /** `directoryCreate` response. */
 export const directoryCreateResponseSchema = z.object({
