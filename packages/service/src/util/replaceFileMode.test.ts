@@ -38,6 +38,29 @@ const tempMode = (): number => {
 
 // Windows keeps only the read-only bit of a mode.
 it.skipIf(process.platform === 'win32')(
+  'creates the temporary file private, so no one else can open it before its mode is set',
+  async () => {
+    const open = fsp.open.bind(fsp);
+    const created: number[] = [];
+    vi.spyOn(fsp, 'open').mockImplementation(async (...args) => {
+      const handle = await open(...args);
+      created.push(tempMode());
+      return handle;
+    });
+    const openSync = fs.openSync.bind(fs);
+    vi.spyOn(fs, 'openSync').mockImplementation((...args) => {
+      const fd = openSync(...args);
+      created.push(tempMode());
+      return fd;
+    });
+    await replaceFile(file, 'new');
+    replaceFileSync(file, 'newer');
+    // Nothing for the group or others, whatever the umask.
+    expect(created.map((mode) => mode & 0o077)).toEqual([0, 0]);
+  },
+);
+
+it.skipIf(process.platform === 'win32')(
   'gives the temporary file the old mode before writing (asynchronous)',
   async () => {
     const open = fsp.open.bind(fsp);

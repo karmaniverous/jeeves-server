@@ -194,7 +194,7 @@ describe('many matches sharing lines', () => {
     };
     const count = (text: string, part: string) => text.split(part).length - 1;
     for (let round = 0; round < 300; round++) {
-      const eol = ['\n', '\r\n'][round % 2];
+      const eol = ['\n', '\r\n', '\r'][round % 3];
       const original = Array.from({ length: 1 + random(12) }, () =>
         Array.from(
           { length: 1 + random(6) },

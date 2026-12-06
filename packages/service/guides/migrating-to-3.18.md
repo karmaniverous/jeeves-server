@@ -4,7 +4,7 @@ title: Migrating to 3.18
 
 # Migrating to 3.18
 
-jeeves-server 3.18.0 is additive: an existing caller, config or document keeps working unchanged, with one exception, the server's own temporary files, which no request reaches any more ([Changed replies](#changed-replies)). It is released together with `@karmaniverous/jeeves-server-core` 0.7.0, `@karmaniverous/jeeves-server-sdk` 0.4.0 and `@karmaniverous/jeeves-server-mcp` 0.2.0.
+jeeves-server 3.18.0 is additive: an existing caller, config or document keeps working unchanged, with two narrow exceptions: the server's own temporary files, which no request reaches any more, and an upload URL that repeats `replace` or `expectedSha256` ([Changed replies](#changed-replies)). It is released together with `@karmaniverous/jeeves-server-core` 0.7.0, `@karmaniverous/jeeves-server-sdk` 0.4.0 and `@karmaniverous/jeeves-server-mcp` 0.2.0.
 
 ## New for MCP clients and API callers
 
@@ -47,7 +47,7 @@ An event log that can't be written (a full disk, the log held open by another pr
 
 ## Changed replies
 
-Two groups of replies change. The first is recorded in the wire baseline (the replies 3.17.0 sent, which every other recorded request still gets) and is listed by the name of the test scenario that records it; the second is not, because no recorded request names a temporary file.
+Three groups of replies change. The first is recorded in the wire baseline (the replies 3.17.0 sent, which every other recorded request still gets) and is listed by the name of the test scenario that records it; the other two are not, because no recorded request repeats an upload field or names a temporary file.
 
 ### The config reply gains `files.textMaxMb` and `files.uploadLinkTtlMinutes`
 
@@ -56,6 +56,10 @@ Every reply that carries the whole config now has the new keys `files.textMaxMb`
 - **`config session`**: `GET /config`.
 - **`configApply unknown key`**: `POST /config/apply`, in the `config` it answers.
 - **`configApply valid patch (temp config)`**: the same.
+
+### A repeated `replace` or `expectedSha256` on an upload
+
+`fileUpload` reads two new query fields, `replace` and `expectedSha256`. Sent once, any value but `replace=1` is a create, as before. Sent twice in one URL (`?replace=0&replace=0`), either is ambiguous and answers `400` (`SERVER_INVALID_REQUEST`, or `FST_ERR_VALIDATION` for `expectedSha256`), where 3.17 ignored both and created the file. Send each at most once.
 
 ### Temporary files are unreachable
 

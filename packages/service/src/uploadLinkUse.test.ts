@@ -252,6 +252,12 @@ describe('an upload link', () => {
       ]);
       // A machine key's link is not a session's.
       expect((await useLink(machine, NEW)).status).toBe(200);
+      // A browser signed in since then gets a link that works.
+      const cookie = revoked.cookies.find((c) => c.name === 'jeeves_session');
+      const fresh = await linkFor('d.bin', 'create', {
+        cookie: `jeeves_session=${cookie?.value ?? ''}`,
+      });
+      expect((await useLink(fresh, NEW)).status).toBe(200);
     },
   );
 
