@@ -122,6 +122,13 @@ describe('findInLines', () => {
     });
   });
 
+  it('counts columns on line 1 after a byte order mark, as an editor does', () => {
+    expect(findInLines('\uFEFFabc\nabc\n', 'a', {}).matches).toEqual([
+      { line: 1, column: 1, text: 'abc', clipped: false },
+      { line: 2, column: 1, text: 'abc', clipped: false },
+    ]);
+  });
+
   it('is literal: no pattern syntax, and a line break never matches', () => {
     expect(findInLines('a.c\nabc\n', 'a.c', {}).matches).toEqual([
       { line: 1, column: 1, text: 'a.c', clipped: false },

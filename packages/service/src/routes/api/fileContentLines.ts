@@ -151,6 +151,9 @@ export function clipAround(
   return { text: line.slice(start, forward(line, start, max)), clipped: true };
 }
 
+/** A UTF-8 byte order mark, as decoded. */
+const BOM = '\uFEFF';
+
 /**
  * Search a text's lines for a literal text.
  *
@@ -172,7 +175,10 @@ export function findInLines(
   let totalMatches = 0;
   let nextStartLine: number | undefined;
   for (let line = window.lineStart; line <= window.lineEnd; line++) {
-    const { text } = lines[line - 1];
+    // A byte order mark is no column of line 1 (#363 review); ranged reads
+    // and fileEdit keep it.
+    const raw = lines[line - 1].text;
+    const text = line === 1 && raw.startsWith(BOM) ? raw.slice(1) : raw;
     const at = text.indexOf(find);
     if (at === -1) continue;
     totalMatches++;
