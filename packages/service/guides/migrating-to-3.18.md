@@ -4,7 +4,7 @@ title: Migrating to 3.18
 
 # Migrating to 3.18
 
-jeeves-server 3.18.0 is additive: an existing caller, config or document keeps working unchanged. It is released together with `@karmaniverous/jeeves-server-core` 0.7.0, `@karmaniverous/jeeves-server-sdk` 0.4.0 and `@karmaniverous/jeeves-server-mcp` 0.2.0.
+jeeves-server 3.18.0 is additive: an existing caller, config or document keeps working unchanged, with one exception, the server's own temporary files, which no request reaches any more ([Changed replies](#changed-replies)). It is released together with `@karmaniverous/jeeves-server-core` 0.7.0, `@karmaniverous/jeeves-server-sdk` 0.4.0 and `@karmaniverous/jeeves-server-mcp` 0.2.0.
 
 ## The write path
 
@@ -18,7 +18,7 @@ What differs on disk, because the file is replaced by a rename and no longer rew
 - **Folder permission and name length.** The server needs permission to create and rename files in the file's folder, not only to write the file: a writable file in a folder the server can't write to was writable in 3.17 and answers `500` now. The temporary name is 25 characters longer than the file's, so a file whose name is within 25 bytes of the file system's limit (255) can't be written.
 - **Identity.** The file is a new file after each write: its creation time and file id change, which tools that track files by id will notice.
 - **Locks.** Writes to one file wait for each other by the file's real path, so a write through a link and a write to its target no longer run at once.
-- **Leftovers.** A crash can leave a temporary file behind. The server removes those more than an hour old from a folder when it next writes there (at most once an hour per folder), and beside its own files when it starts, including what 3.17 could leave there: `.<name>.<hex>.tmp` beside the config, the event log and the queue cursor, `<provider>-<account>-oauth2.json.tmp` in `oauth.credentialDir` and `<hash>.json.<pid>.tmp` in the diagram registry. The sweep goes by name: don't keep files or folders of your own named `.<name>.jeeves-tmp-<hex>`. Others stay hidden and unindexed until then. An MCP key can read or write neither name beside the config.
+- **Leftovers.** A crash can leave a temporary file behind. The server removes those more than an hour old from a folder when it next writes there (at most once an hour per folder), and beside its own files when it starts, including what 3.17 could leave there: `.<name>.<hex>.tmp` beside the config, the event log and the queue cursor, `<provider>-<account>-oauth2.json.tmp` in `oauth.credentialDir` and `<hash>.json.<pid>.tmp` in the diagram registry. The sweep goes by name: don't keep files or folders of your own named `.<name>.jeeves-tmp-<hex>`. Others stay unindexed until then, and no request reaches one or lists it ([Temporary files are unreachable](#temporary-files-are-unreachable)). An MCP key can read or write neither name beside the config.
 
 ## Events
 
@@ -31,4 +31,17 @@ An event log that can't be written (a full disk, the log held open by another pr
 
 ## Changed replies
 
-None. Every reply a request got from 3.17.0 is the reply it gets from 3.18.0; the wire baseline, recorded from 3.17.0, holds for every recorded request. A reply that ever has to change is listed here by the name of the test scenario that records it.
+One group of replies changes on purpose. No reply recorded in the wire baseline changes: the baseline, recorded from 3.17.0, holds for every recorded request, because none of them names a temporary file. A recorded reply that ever has to change is listed here by the name of the test scenario that records it.
+
+### Temporary files are unreachable
+
+A temporary file holds another file's new content while it is written, and for up to an hour after a crash, under a name (`.<name>.jeeves-tmp-<hex>`) that a scope rule written for that file doesn't match. In 3.17 only an MCP key was kept from the config's. From 3.18 the server answers as if these entries were not there, for every caller (a browser session, an insider or machine key, an MCP key, the OpenClaw plugin, a share link) and on every route. The name is matched in any letter case, and a path is also judged by what a link in it leads to.
+
+- **As the path a request addresses: `404 SERVER_NOT_FOUND`.** Reading, writing, editing, rendering, exporting, linking to, sharing, resolving, deleting, copying, moving or renaming a path whose name, or the name of a folder on the way to it, is a temporary file's. In 3.17 these requests reached the file (`200`, or whatever the route answered for it). `linkInfo`, which answers `{ exists: false }` for a missing path, answers `404` here.
+- **As the name of a new entry: `400 SERVER_INVALID_REQUEST`.** `fileCreate`, `fileUpload` and `directoryCreate` with such a name, and `pathCopy`, `pathMove` or `pathRename` to such a name, answer that the name is reserved and change nothing. In 3.17 they made the entry (`200`).
+- **In listings: left out.** `browse` no longer lists or counts them (`entries`, `total`, `extensions`, a folder's `itemCount`); a folder archive (`export` with `zip` or `tar`) and its size check leave them out; `fileContent`'s `links` never names one; `search` never returns one; a page title is never taken from one.
+- **Folder operations.** A folder copy skips them, so `copied` (and a `dryRun` preview's `entries` and `bytes`) no longer counts them. A folder move takes them along, and a folder delete still removes them with the folder.
+
+Not affected: an entry a case-only rename parked (`.<name>.jeeves-tmp-keep-<id>`) is your own file or folder and stays reachable, so it can be renamed back by hand if the server stopped in the middle of that rename; and 3.17's temporary names (`.<name>.<hex>.tmp`), which the server made only beside its own files, stay as they were (fenced from MCP keys, removed at startup).
+
+If you kept files or folders of your own under such a name, they are no longer reachable through the server (and the sweep removes them when it next runs in their folder): rename them on disk.

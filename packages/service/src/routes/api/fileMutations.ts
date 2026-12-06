@@ -11,6 +11,7 @@ import { InvalidRequest } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { getConfig } from '../../config/index.js';
 import { invalidateListing } from '../../services/listingDetails.js';
+import { requireReachable } from '../../services/tempReach.js';
 import { getRoots } from '../../util/platform.js';
 import { withRealFileLock } from '../../util/realFileLock.js';
 import { applyMutation, type MutationBody } from './fileMutationActions.js';
@@ -31,10 +32,14 @@ export const fileMutationHandlers: HandlersFor<'fileMutate'> = {
     // Defence in depth: the access hook also enforces scopes.
     requireInScope(request, reqPath);
 
+    const roots = getRoots(getConfig().roots);
+    // Before the name is judged: a temporary sibling answers as any other
+    // route answers it, as if absent (Decision 118).
+    requireReachable(reqPath, roots);
     if (!reqPath.endsWith('.md'))
       throw new InvalidRequest('Only .md files are supported');
 
-    const resolved = fsPathOf(reqPath, getRoots(getConfig().roots));
+    const resolved = fsPathOf(reqPath, roots);
     // The catalog's refinement checked the action's own fields.
     const mutation = body as MutationBody;
     const written = await withRealFileLock(resolved, (real) =>

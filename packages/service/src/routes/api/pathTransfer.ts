@@ -10,7 +10,11 @@ import {
   refuseIntoItself,
   refuseResolvedIntoItself,
 } from '../../services/pathGuards.js';
-import type { Tree, TreeEntry } from '../../services/pathTree.js';
+import {
+  type Tree,
+  type TreeEntry,
+  withoutTempSiblings,
+} from '../../services/pathTree.js';
 import type { LinkTarget } from '../../services/treeCopy.js';
 import {
   type OperationContext,
@@ -48,17 +52,21 @@ export function transferTarget(
  * @param ctx - The context.
  * @param source - The source.
  * @param target - The target.
+ * @param copy - True for a copy, which leaves the source's temporary
+ *   siblings out (Decision 118); a move takes them along.
  * @returns The source tree and how to recreate its links.
  */
 export async function checkTransfer(
   ctx: OperationContext,
   source: OperationPath,
   target: OperationPath,
+  copy = false,
 ): Promise<{ tree: Tree; links: (entry: TreeEntry) => LinkTarget }> {
   refuseResolved(ctx, source, true);
   refuseResolved(ctx, target, true);
   refuseResolvedIntoItself(source.fsPath, target.fsPath);
-  const tree = await sourceTree(source);
+  const scanned = await sourceTree(source);
+  const tree = copy ? withoutTempSiblings(scanned) : scanned;
   await requireParentFolder(target);
   await requireAbsent(target);
   requireTreeInScope(ctx, tree, source, target);

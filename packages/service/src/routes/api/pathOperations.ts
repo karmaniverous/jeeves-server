@@ -75,7 +75,7 @@ export const pathOperationHandlers: HandlersFor<'pathDelete' | 'pathCopy'> = {
     const source = routeTarget(ctx, params['*'], true);
     const target = transferTarget(ctx, source, body);
     return withTreeLock([source.fsPath, target.fsPath], async () => {
-      const { tree, links } = await checkTransfer(ctx, source, target);
+      const { tree, links } = await checkTransfer(ctx, source, target, true);
       requireCopySize(tree);
       const preview = previewOrConfirm(
         body,

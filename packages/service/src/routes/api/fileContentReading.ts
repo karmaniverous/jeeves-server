@@ -15,6 +15,7 @@ import { TooLarge, UnsupportedMedia } from '../../api/errors.js';
 import { canAccessResolved } from '../../auth/resolvedScope.js';
 import { getConfig } from '../../config/index.js';
 import { linkTarget, writtenLinks } from '../../services/markdownLinks.js';
+import { isTempSiblingPath } from '../../services/tempReach.js';
 import {
   looksLikeText,
   MARKDOWN_EXTS,
@@ -126,6 +127,7 @@ function readable(
   const fsPath = urlPathToFs(target, roots);
   return (
     fsPath !== null &&
+    !isTempSiblingPath(target, roots) &&
     fs.existsSync(fsPath) &&
     canAccessResolved(target, request.scopes ?? [], () => roots)
   );

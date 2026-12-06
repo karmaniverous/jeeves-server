@@ -23,6 +23,7 @@ import {
   watcherClient,
 } from '../../services/watcher.js';
 import { getRoots, rootUrlOf, urlPathToFs } from '../../util/platform.js';
+import { hasTempSiblingName } from '../../util/tempSibling.js';
 import { requireInsider } from './scopeGuard.js';
 
 /** The facets manifest, as the watcher sends it. */
@@ -139,6 +140,8 @@ export function createSearchHandlers(): HandlersFor<'search' | 'searchFacets'> {
         // Check insider scope
         // Same matcher as content routes (dot paths, explicit overrides).
         if (!canAccessResolved(urlPath, scopes, () => roots)) continue;
+        // Never a temporary sibling, whatever a watcher indexed (Decision 118).
+        if (hasTempSiblingName(urlPath)) continue;
 
         permitted.push({ ...r, browsePath });
       }

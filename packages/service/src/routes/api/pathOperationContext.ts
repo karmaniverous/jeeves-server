@@ -19,6 +19,7 @@ import {
   refuseResolvedPath,
 } from '../../services/pathGuards.js';
 import { scanTree, type Tree } from '../../services/pathTree.js';
+import { requireUnreservedName } from '../../services/tempReach.js';
 import { getRoots, type RootEntry } from '../../util/platform.js';
 import { requireNoTraversal, requirePlainPath } from './contentRoute.js';
 import { fsPathOf, NOT_FOUND_MESSAGE } from './routePath.js';
@@ -106,7 +107,8 @@ export function routeTarget(
 
 /**
  * A new entry's path in a folder the request body names: no `..`, an
- * allowed name, in the caller's scopes and not a refused path.
+ * allowed name that is no temporary sibling's (Decision 118), in the
+ * caller's scopes and not a refused path.
  *
  * @param ctx - The context.
  * @param folderUrl - The folder's browse path.
@@ -121,6 +123,7 @@ export function targetIn(
   requireNoTraversal(folderUrl);
   requirePlainPath(folderUrl);
   requireEntryName(name);
+  requireUnreservedName(name);
   const url = `${browseUrl(folderUrl)}/${name}`.replace(/^\/\//, '/');
   // Before anything is read, so a 404 or 409 never tells a caller what
   // exists outside its scopes.

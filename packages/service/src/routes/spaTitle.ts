@@ -15,6 +15,7 @@ import { canAccessPath, scopeListOf } from '../auth/scopeAccess.js';
 import { DEFAULT_BRANDING } from '../config/schema.js';
 import type { RuntimeConfig } from '../config/types.js';
 import { pathTitle } from '../services/pathTitle.js';
+import { isTempSiblingPath } from '../services/tempReach.js';
 import { getRoots, urlPathToFs } from '../util/platform.js';
 
 /**
@@ -62,7 +63,7 @@ export async function spaPageTitle(
     return null;
   const roots = getRoots(config.roots);
   const fsPath = urlPathToFs(urlPath, roots);
-  if (!fsPath) return null;
+  if (!fsPath || isTempSiblingPath(urlPath, roots)) return null;
   const resolved = path.resolve(fsPath);
   if (!fs.existsSync(resolved)) return null;
   return pathTitle(resolved, roots);

@@ -1,5 +1,5 @@
 /**
- * The closed list of approved wire departures from the branch-base baseline (`wire-baseline.json`): each departing scenario, what the base sent, and the spec decision that allows the change, with the error code the new body must carry. Empty for 3.18 so far: the baseline was re-recorded from its base (3.17.0), and Version C is additive. A task that changes a reply adds a `departures<Group>.ts` module to the list merged here. Pure data.
+ * The closed list of approved wire departures from the branch-base baseline (`wire-baseline.json`): each departing scenario, what the base sent, and the spec decision that allows the change, with the error code the new body must carry. Empty for 3.18 so far: the baseline was re-recorded from its base (3.17.0), and Version C is additive apart from the replies for temporary siblings (Decision 118), which no recorded scenario addresses (`guides/migrating-to-3.18.md` describes them, `tempSiblingReach.test.ts` pins them). A task that changes a reply adds a `departures<Group>.ts` module to the list merged here. Pure data.
  *
  * @packageDocumentation
  */

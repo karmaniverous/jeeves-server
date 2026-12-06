@@ -12,7 +12,8 @@ import { canAccessPath, scopeListOf } from '../../auth/scopeAccess.js';
 import { getConfig } from '../../config/index.js';
 import { isDirectoryUrlPath } from '../../services/contentPath.js';
 import { createDeepShare, createPathShare } from '../../services/shareLinks.js';
-import { encodeUrlPath } from '../../util/platform.js';
+import { requireReachable } from '../../services/tempReach.js';
+import { encodeUrlPath, getRoots } from '../../util/platform.js';
 import { getPublicOrigin } from '../../util/publicOrigin.js';
 import { requireNoShareTraversal } from './contentRoute.js';
 
@@ -31,6 +32,8 @@ export const shareForHandlers: HandlersFor<'shareFor'> = {
       enforceOutsiderPolicy,
     } = body;
     requireNoShareTraversal(targetPath);
+    // No link to a temporary sibling (Decision 118).
+    requireReachable(targetPath, getRoots(config.roots));
 
     if (!canAccessPath(targetPath, request.scopes ?? [])) {
       return Promise.resolve(

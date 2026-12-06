@@ -13,9 +13,11 @@ import { getConfig } from '../../config/index.js';
 import { logDoneEvent } from '../../services/doneEvents.js';
 import { requireEntryName } from '../../services/entryName.js';
 import { invalidateListing } from '../../services/listingDetails.js';
+import { requireUnreservedName } from '../../services/tempReach.js';
 import { sha256Of } from '../../util/fileSha256.js';
 import { withFileLock, withTreeLock } from '../../util/lockManager.js';
 import {
+  browseUrl,
   type OperationContext,
   operationContext,
   type OperationPath,
@@ -48,13 +50,16 @@ function newFileBytes(body: {
 }
 
 /**
- * The checked path a create route makes.
+ * The checked path a create route makes: its name is no temporary
+ * sibling's (Decision 118), refused before the path is looked at.
  *
  * @param ctx - The context.
  * @param reqPath - The `*` parameter.
  * @returns The path.
+ * @throws `SERVER_INVALID_REQUEST` (400) for a reserved name.
  */
 function newEntry(ctx: OperationContext, reqPath: string): OperationPath {
+  requireUnreservedName(browseUrl(reqPath).split('/').pop() ?? '');
   const target = routeTarget(ctx, reqPath, false);
   requireEntryName(path.basename(target.fsPath));
   return target;

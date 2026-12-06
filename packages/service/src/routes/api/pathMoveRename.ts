@@ -11,7 +11,11 @@ import { capArg, Conflict, Incomplete } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { isCaseOnlyRename, renameViaTemp } from '../../services/caseRename.js';
 import { logDoneEvent } from '../../services/doneEvents.js';
-import type { Tree, TreeEntry } from '../../services/pathTree.js';
+import {
+  type Tree,
+  type TreeEntry,
+  withoutTempSiblings,
+} from '../../services/pathTree.js';
 import { copyTree, type LinkTarget } from '../../services/treeCopy.js';
 import { deleteTree, TreeDeleteError } from '../../services/treeDelete.js';
 import { withTreeLock } from '../../util/lockManager.js';
@@ -59,7 +63,8 @@ interface MovePlan {
 async function copyThenDelete(plan: MovePlan): Promise<void> {
   const { ctx, tree, source, target } = plan;
   requireCopySize(tree);
-  await copyTree(tree, target.fsPath, plan.links);
+  // The copy leaves temporary siblings behind; the delete removes them.
+  await copyTree(withoutTempSiblings(tree), target.fsPath, plan.links);
   try {
     await deleteTree(tree);
   } catch (error) {
