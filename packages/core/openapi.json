@@ -3771,21 +3771,19 @@
             "in": "query",
             "name": "replace",
             "schema": {
-              "description": "1: replace the existing file at the path with the body, only over the version named by If-Match: <sha256> or expectedSha256 (required; without it 400, stale 409, nothing written). Without replace an existing path is 409.",
-              "type": "string",
-              "const": "1"
+              "description": "1: replace the existing file at the path with the body, only over the version named by If-Match: <sha256> or expectedSha256 (required; without it 400, stale 409, nothing written). Without replace=1 an existing path is 409.",
+              "type": "string"
             },
-            "description": "1: replace the existing file at the path with the body, only over the version named by If-Match: <sha256> or expectedSha256 (required; without it 400, stale 409, nothing written). Without replace an existing path is 409."
+            "description": "1: replace the existing file at the path with the body, only over the version named by If-Match: <sha256> or expectedSha256 (required; without it 400, stale 409, nothing written). Without replace=1 an existing path is 409."
           },
           {
             "in": "query",
             "name": "expectedSha256",
             "schema": {
-              "description": "With replace=1: sha256 of the file being replaced, as If-Match would send it. Part of an upload link for replace.",
-              "type": "string",
-              "pattern": "^[0-9a-fA-F]{64}$"
+              "description": "With replace=1: sha256 of the file being replaced (64 hex digits), as If-Match would send it. Part of an upload link for replace. Ignored without replace=1.",
+              "type": "string"
             },
-            "description": "With replace=1: sha256 of the file being replaced, as If-Match would send it. Part of an upload link for replace."
+            "description": "With replace=1: sha256 of the file being replaced (64 hex digits), as If-Match would send it. Part of an upload link for replace. Ignored without replace=1."
           }
         ],
         "requestBody": {

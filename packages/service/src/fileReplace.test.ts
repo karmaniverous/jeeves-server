@@ -145,6 +145,17 @@ describe('fileUpload replace', () => {
     });
   });
 
+  it('creates as 3.17 did when replace is anything but 1, ignoring expectedSha256', async () => {
+    for (const [i, query] of [
+      'replace=true',
+      'replace=0',
+      'expectedSha256=not-a-hash',
+    ].entries()) {
+      const reply = await upload(`n${String(i)}.bin?${query}`, NEW);
+      expect([query, reply.status]).toEqual([query, 200]);
+    }
+  });
+
   it('lets an MCP key replace, as the insider', async () => {
     const reply = await upload('old.bin?replace=1', NEW, {
       ...ADMIN_BEARER,

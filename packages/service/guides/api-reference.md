@@ -748,8 +748,8 @@ Upload a file: the request body is its bytes as they are (Content-Type applicati
 | Field | In | Type | Description |
 | --- | --- | --- | --- |
 | `*` | path | `string` | Browse path of the new file or folder (e.g. "<drive>/path/to/new.md"); its folder must exist. |
-| `replace` | query | `"1"` (optional) | 1: replace the existing file at the path with the body, only over the version named by If-Match: <sha256> or expectedSha256 (required; without it 400, stale 409, nothing written). Without replace an existing path is 409. |
-| `expectedSha256` | query | `string` (optional) | With replace=1: sha256 of the file being replaced, as If-Match would send it. Part of an upload link for replace. |
+| `replace` | query | `string` (optional) | 1: replace the existing file at the path with the body, only over the version named by If-Match: <sha256> or expectedSha256 (required; without it 400, stale 409, nothing written). Without replace=1 an existing path is 409. |
+| `expectedSha256` | query | `string` (optional) | With replace=1: sha256 of the file being replaced (64 hex digits), as If-Match would send it. Part of an upload link for replace. Ignored without replace=1. |
 | (raw bytes) | body | `application/octet-stream` | The request body, as it is. |
 
 **Response** (JSON), one of:

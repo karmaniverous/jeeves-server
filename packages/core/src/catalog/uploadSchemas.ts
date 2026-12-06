@@ -11,18 +11,25 @@ import { shareQuerySchema } from './route.js';
 
 /** `fileUpload` query: the share fields, `replace` and its precondition. */
 export const fileUploadQuerySchema = shareQuerySchema.extend({
-  /** `1`: replace the existing file instead of creating one. */
+  /**
+   * `1`: replace the existing file instead of creating one. Any other
+   * value is a create, as 3.17 ignored the field (checked by the server).
+   */
   replace: z
-    .literal('1')
+    .string()
     .optional()
     .describe(
-      '1: replace the existing file at the path with the body, only over the version named by If-Match: <sha256> or expectedSha256 (required; without it 400, stale 409, nothing written). Without replace an existing path is 409.',
+      '1: replace the existing file at the path with the body, only over the version named by If-Match: <sha256> or expectedSha256 (required; without it 400, stale 409, nothing written). Without replace=1 an existing path is 409.',
     ),
-  /** The hash of the content being replaced, when not sent as `If-Match`. */
-  expectedSha256: sha256Hex
+  /**
+   * The hash of the content being replaced, when not sent as `If-Match`;
+   * 64 hex digits, checked by the server with `replace=1` only.
+   */
+  expectedSha256: z
+    .string()
     .optional()
     .describe(
-      'With replace=1: sha256 of the file being replaced, as If-Match would send it. Part of an upload link for replace.',
+      'With replace=1: sha256 of the file being replaced (64 hex digits), as If-Match would send it. Part of an upload link for replace. Ignored without replace=1.',
     ),
 });
 
