@@ -173,7 +173,11 @@ describe('fileUpload replace', () => {
   });
 
   it('replaces the real file through a linked folder and keeps the link', async () => {
-    fs.symlinkSync(up.dir, path.join(up.mcp.wire.contentDir, 'linked'));
+    fs.symlinkSync(
+      up.dir,
+      path.join(up.mcp.wire.contentDir, 'linked'),
+      process.platform === 'win32' ? 'junction' : 'dir',
+    );
     const reply = await up.mcp.wire.app.inject({
       method: 'PUT',
       url: `/api/upload/${up.mcp.wire.rootUrl.slice(1)}/linked/old.bin?replace=1`,
