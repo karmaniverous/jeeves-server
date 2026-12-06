@@ -4,8 +4,6 @@
  * @packageDocumentation
  */
 
-import crypto from 'node:crypto';
-
 import {
   getUrlKey,
   type UploadLinkMode,
@@ -13,9 +11,10 @@ import {
 
 import type { RuntimeConfig } from '../config/types.js';
 import { timingSafeEqual } from '../util/crypto.js';
+import { mcpKeyIdentityOf } from './bearer.js';
 import type { Identity } from './credentials.js';
-import { deriveSeed } from './derivedSeed.js';
-import { mcpFence } from './mcpFence.js';
+import { derivedLinkKey, exactLinkPath } from './derivedSeed.js';
+import { isLive } from './keys.js';
 import type { AuthQuery } from './resolve.js';
 import { scopeListOf } from './scopeAccess.js';
 
@@ -52,12 +51,11 @@ export function computeUploadLinkKey(
   seed: string,
   terms: UploadLinkTerms,
 ): string {
-  const exact = terms.path.replace(/^\/+|\/+$/g, '');
-  return crypto
-    .createHmac('sha256', deriveSeed(seed, UPLOAD_LINK_SEED_LABEL))
-    .update(`${exact}|${terms.exp}|${terms.mode}|${terms.sha256 ?? ''}`)
-    .digest('hex')
-    .substring(0, 32);
+  return derivedLinkKey(
+    seed,
+    UPLOAD_LINK_SEED_LABEL,
+    `${exactLinkPath(terms.path)}|${terms.exp}|${terms.mode}|${terms.sha256 ?? ''}`,
+  );
 }
 
 /**
@@ -88,8 +86,7 @@ function claimedTerms(
   query: UploadQuery,
 ): UploadLinkTerms | null {
   const { exp } = query;
-  if (exp === undefined || !/^\d+$/.test(exp) || Number(exp) < Date.now())
-    return null;
+  if (exp === undefined || !isLive(exp)) return null;
   if (query.replace === undefined)
     return { path: contentPath, exp, mode: 'create' };
   if (query.replace !== '1' || query.expectedSha256 === undefined) return null;
@@ -134,17 +131,14 @@ export function resolveUploadLinkIdentity(
     };
   for (const ri of config.resolvedInsiders) {
     if (!ri.seed) continue;
-    const insider = { name: ri.email, email: ri.email, seed: ri.seed };
     if (ri.mcpSeed !== undefined && signs(ri.mcpSeed))
-      return {
-        kind: 'mcpKey',
-        ...insider,
-        scopes: [...scopeListOf(ri.scopes), ...mcpFence(config)],
-      };
+      return mcpKeyIdentityOf(config, ri);
     if (signs(ri.seed))
       return {
         kind: 'loginSeedKey',
-        ...insider,
+        name: ri.email,
+        email: ri.email,
+        seed: ri.seed,
         scopes: scopeListOf(ri.scopes),
       };
   }

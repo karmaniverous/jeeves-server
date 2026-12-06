@@ -4,11 +4,8 @@
  * @packageDocumentation
  */
 
-import fs from 'node:fs';
-
 import type { FastifyRequest } from 'fastify';
 
-import { Conflict, NotAFile, NotFound } from '../../api/errors.js';
 import { getConfig } from '../../config/index.js';
 import { logDoneEvent } from '../../services/doneEvents.js';
 import { invalidateListing } from '../../services/listingDetails.js';
@@ -16,9 +13,20 @@ import { sha256Of } from '../../util/fileSha256.js';
 import { getRoots } from '../../util/platform.js';
 import { withRealFileLock } from '../../util/realFileLock.js';
 import { replaceFile } from '../../util/replaceFile.js';
+import {
+  type FileMessages,
+  requireExistingFile,
+  requireVersion,
+} from './fileVersion.js';
 import { actorOf, browseUrl } from './pathOperationContext.js';
 import { fsPathOf } from './routePath.js';
 import { requireInScope } from './scopeGuard.js';
+
+/** What a replace says of a path that is no file to replace. */
+export const REPLACED_FILE: FileMessages = {
+  notFound: 'File not found: a replace replaces an existing file',
+  notAFile: 'Can only replace files',
+};
 
 /** What a replace wrote. */
 export interface Replaced {
@@ -53,13 +61,12 @@ export async function replaceUpload(
   requireInScope(request, reqPath);
   const resolved = fsPathOf(reqPath, getRoots(getConfig().roots));
   await withRealFileLock(resolved, async (real) => {
-    const stat = await fs.promises.stat(real).catch(() => null);
-    if (!stat) throw new NotFound('File not found: replace=1 replaces a file');
-    if (!stat.isFile()) throw new NotAFile('Can only replace files');
-    if (sha256Of(await fs.promises.readFile(real)) !== sha)
-      throw new Conflict(
-        'The file changed since that sha256, so nothing was written: read its sha256 again (fileContent, or a new upload link) and upload with it',
-      );
+    await requireExistingFile(real, REPLACED_FILE);
+    await requireVersion(
+      real,
+      sha,
+      'The file changed since that sha256, so nothing was written: read its sha256 again (fileContent, or a new upload link) and upload with it',
+    );
     await replaceFile(real, bytes);
     invalidateListing(real);
   });

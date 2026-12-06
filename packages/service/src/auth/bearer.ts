@@ -6,7 +6,7 @@
 
 import { computeMcpKey } from '@karmaniverous/jeeves-server-core';
 
-import type { RuntimeConfig } from '../config/types.js';
+import type { ResolvedInsider, RuntimeConfig } from '../config/types.js';
 import { timingSafeEqual } from '../util/crypto.js';
 import type { Identity } from './credentials.js';
 import { mcpFence } from './mcpFence.js';
@@ -49,7 +49,23 @@ export function resolveMcpKeyIdentity(
       ri.mcpSeed !== undefined &&
       timingSafeEqual(token, computeMcpKey(ri.mcpSeed)),
   );
-  if (!insider?.seed) return undefined;
+  return insider ? mcpKeyIdentityOf(config, insider) : undefined;
+}
+
+/**
+ * An insider acting through its MCP key (an MCP key, or an upload link it
+ * signed): its email, its login seed to sign with, and its scopes followed
+ * by the MCP fence, as they stand now.
+ *
+ * @param config - Runtime config.
+ * @param insider - The insider.
+ * @returns The identity, or undefined when the insider has no login seed.
+ */
+export function mcpKeyIdentityOf(
+  config: RuntimeConfig,
+  insider: ResolvedInsider,
+): Identity | undefined {
+  if (!insider.seed) return undefined;
   return {
     kind: 'mcpKey',
     name: insider.email,

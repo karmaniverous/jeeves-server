@@ -9,7 +9,6 @@ import path from 'node:path';
 
 import {
   NotAFile,
-  NotConfigured,
   NotFound,
   TooLarge,
   Unauthorized,
@@ -24,12 +23,9 @@ import { NOSNIFF } from '../../util/activeContent.js';
 import { readHead } from '../../util/fileHead.js';
 import { IMAGE_SIGNATURE_BYTES, imageTypeOf } from '../../util/imageType.js';
 import { getRoots } from '../../util/platform.js';
-import { getLinkOrigin } from '../../util/publicOrigin.js';
+import { expiryAfter, requireLinkOrigin } from './linkIssue.js';
 import { actorOf } from './pathOperationContext.js';
 import { fsPathOf, NOT_FOUND_MESSAGE, requirePath } from './routePath.js';
-
-/** One minute, in milliseconds. */
-const MINUTE_MS = 60_000;
 
 /**
  * The file a reading entry addresses: its browse path (leading `/`) and
@@ -79,20 +75,14 @@ export const readingEntryHandlers: HandlersFor<
       'downloadLink links one file, not a folder',
     );
     const config = getConfig();
-    const origin = getLinkOrigin(config, request);
-    if (!origin)
-      throw new NotConfigured(
-        'No public origin is known (set publicUrl), so a download link would not work outside the server',
-      );
+    const origin = requireLinkOrigin(request, 'a download link');
     // An MCP key signs with the insider's login seed, a machine key with
     // its own (Decision 50): the access hook resolved it.
     const seed = request.authSeed;
     // The access hook admits no identity without one (as for `share`).
     if (!seed) throw new Unauthorized('An identity is required');
 
-    const exp = String(
-      Date.now() + config.files.downloadLinkTtlMinutes * MINUTE_MS,
-    );
+    const exp = expiryAfter(config.files.downloadLinkTtlMinutes);
     const share = createFileLink(seed, urlPath, exp);
     const url = `${origin}${share.url.replace(/^\/browse/, '/api/raw')}&download=1`;
     logOperationEvent({

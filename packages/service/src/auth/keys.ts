@@ -95,9 +95,9 @@ function getPathAndAncestors(urlPath: string): string[] {
  * only. Keys sign `<path>|<exp>`, so an expiry with anything after its
  * digits (`T|E`) would let a key for the path `<p>|T` and expiry `E` open
  * `<p>` with an expiry the signer never chose (T30 review of #351
- * finding 1).
+ * finding 1). Upload links (`uploadLinks.ts`) use the same rule.
  */
-function isLive(expParam: string): boolean {
+export function isLive(expParam: string): boolean {
   return /^\d+$/.test(expParam) && Number(expParam) >= Date.now();
 }
 

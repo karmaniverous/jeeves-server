@@ -9,9 +9,7 @@
  * @packageDocumentation
  */
 
-import crypto from 'node:crypto';
-
-import { deriveSeed } from './derivedSeed.js';
+import { derivedLinkKey, exactLinkPath } from './derivedSeed.js';
 
 /** The label the download-link seed is derived under. */
 const FILE_LINK_SEED_LABEL = 'jeeves-server:file-link';
@@ -29,10 +27,9 @@ export function computeFileLinkKey(
   urlPath: string,
   exp: string,
 ): string {
-  const exact = urlPath.replace(/^\/+|\/+$/g, '');
-  return crypto
-    .createHmac('sha256', deriveSeed(seed, FILE_LINK_SEED_LABEL))
-    .update(`${exact}|${exp}`)
-    .digest('hex')
-    .substring(0, 32);
+  return derivedLinkKey(
+    seed,
+    FILE_LINK_SEED_LABEL,
+    `${exactLinkPath(urlPath)}|${exp}`,
+  );
 }

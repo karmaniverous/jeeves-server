@@ -6,14 +6,7 @@
  * @packageDocumentation
  */
 
-import fs from 'node:fs';
-
-import {
-  Conflict,
-  InvalidRequest,
-  NotAFile,
-  NotFound,
-} from '../../api/errors.js';
+import { InvalidRequest } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { getConfig } from '../../config/index.js';
 import { invalidateListing } from '../../services/listingDetails.js';
@@ -21,6 +14,7 @@ import { sha256Of } from '../../util/fileSha256.js';
 import { getRoots } from '../../util/platform.js';
 import { withRealFileLock } from '../../util/realFileLock.js';
 import { replaceFile } from '../../util/replaceFile.js';
+import { requireExistingFile, requireVersion } from './fileVersion.js';
 import { logFileWrite } from './fileWriteEvent.js';
 import { browseUrl } from './pathOperationContext.js';
 import { fsPathOf } from './routePath.js';
@@ -58,15 +52,14 @@ export const fileWriteHandlers: HandlersFor<'fileWrite'> = {
     // compared under the same lock (T13a). A write failure is a logged,
     // masked 500 (the cause names the path) and leaves the old content.
     await withRealFileLock(resolved, async (real) => {
-      const stat = await fs.promises.stat(real).catch(() => null);
-      if (!stat) throw new NotFound('File not found');
-      if (!stat.isFile()) throw new NotAFile('Can only write to files');
-      if (
-        expectedSha256 !== undefined &&
-        sha256Of(await fs.promises.readFile(real)) !==
-          expectedSha256.toLowerCase()
-      )
-        throw new Conflict(
+      await requireExistingFile(real, {
+        notFound: 'File not found',
+        notAFile: 'Can only write to files',
+      });
+      if (expectedSha256 !== undefined)
+        await requireVersion(
+          real,
+          expectedSha256,
           'The file changed since it was read, so nothing was written: read it again, reapply your change and write with the new sha256',
         );
       await replaceFile(real, bytes);
