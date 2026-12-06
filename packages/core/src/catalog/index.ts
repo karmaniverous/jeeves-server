@@ -51,6 +51,15 @@ export {
   receiveEventResponseSchema,
 } from './eventEntries.js';
 export {
+  FILE_EDIT_BODY_LIMIT,
+  FILE_EDIT_DIFF_MAX_BYTES,
+  type FileEditBody,
+  fileEditBodySchema,
+  type FileEditEdit,
+  fileEditEditSchema,
+  fileEditResponseSchema,
+} from './fileEditSchemas.js';
+export {
   FILE_MUTATION_ACTIONS,
   FILE_MUTATION_REQUIRED_FIELDS,
   type FileMutateBody,
@@ -91,7 +100,11 @@ export {
 export {
   downloadLinkResponseSchema,
   fileContentLinkSchema,
+  fileContentMatchSchema,
   fileContentReadingQuerySchema,
+  FIND_MAX_CHARS,
+  FIND_MAX_MATCHES,
+  FIND_TEXT_MAX_CHARS,
 } from './readingSchemas.js';
 export { shareQuerySchema } from './route.js';
 export {

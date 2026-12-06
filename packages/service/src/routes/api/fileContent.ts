@@ -1,7 +1,9 @@
 /**
  * File content API route: returns a file's content and, where supported,
  * its rendered form (Markdown, Mermaid, PlantUML, SVG, CSV, watcher-rendered
- * text), every rendered form sanitized (Decisions 54, 62).
+ * text), every rendered form sanitized (Decisions 54, 62); or, with
+ * `startLine`, `lineCount` or `find`, part of its source
+ * (`fileContentPartial.ts`, Decision 101).
  *
  * Handler: `fileContent` (GET /api/file/*; writes: fileWrite.ts, mutations: fileMutations.ts)
  *
@@ -29,6 +31,7 @@ import { filterBreadcrumbsForOutsider } from '../../util/breadcrumbs.js';
 import { looksLikeText, PLANTUML_EXTS } from '../../util/fileDetection.js';
 import { readText, sha256Of } from '../../util/fileSha256.js';
 import { breadcrumbParts, getRoots } from '../../util/platform.js';
+import { isPartialRead, partialRead } from './fileContentPartial.js';
 import { readableLinks, requireReturnable } from './fileContentReading.js';
 import { renderMarkdownContent } from './fileRender.js';
 import { renderPolicyOf } from './requestRenderPolicy.js';
@@ -49,7 +52,9 @@ export const fileContentHandlers: HandlersFor<'fileContent'> = {
     const stats = fs.statSync(resolved);
     if (stats.isDirectory())
       throw new NotAFile('Use /api/path/ for directories');
-    requireReturnable(resolved, stats.size, query);
+    // Part of the file (lines, or a search) has limits of its own.
+    const partial = isPartialRead(query);
+    if (!partial) requireReturnable(resolved, stats.size, query);
 
     const ext = path.extname(resolved).toLowerCase();
     const isInsider = request.accessMode === 'insider';
@@ -67,6 +72,8 @@ export const fileContentHandlers: HandlersFor<'fileContent'> = {
       ),
       isInsider,
     };
+    if (partial)
+      return ok({ ...partialRead(resolved, stats.size, query), ...base });
 
     // Native Markdown, raw: no rendering (rendered below with the loader).
     const native = isNativeMarkdown(resolved);

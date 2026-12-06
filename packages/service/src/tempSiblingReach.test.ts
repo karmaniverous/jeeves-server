@@ -113,6 +113,10 @@ const CREATORS = new Set(['fileCreate', 'fileUpload', 'directoryCreate']);
 /** A body each entry's schema accepts, so the request reaches its handler. */
 const BODIES: Record<string, object | Buffer> = {
   fileWrite: { content: 'x' },
+  fileEdit: {
+    edits: [{ oldText: 'a', newText: 'b' }],
+    expectedSha256: 'ab'.repeat(32),
+  },
   fileMutate: { action: 'toggle-checkbox', index: 0, checked: true },
   fileCreate: { content: 'x' },
   fileUpload: Buffer.from('x'),
@@ -138,6 +142,7 @@ describe('a temporary sibling as the target of a request', () => {
         'exportPlantUml',
         'fileContent',
         'fileCreate',
+        'fileEdit',
         'fileImage',
         'fileMutate',
         'fileUpload',

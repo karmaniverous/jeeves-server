@@ -150,6 +150,7 @@ By default the event queue is stored inside the npm install directory, which is 
 | `files.uploadMaxMb` | number | `50` | Largest upload (MiB); at most 100 |
 | `files.copyMaxMb` | number | `maxZipSizeMb` | Largest total size of a copy or cross-drive move (MiB) |
 | `files.downloadLinkTtlMinutes` | number | `60` | Expiry of a download link (minutes); at most 1440 |
+| `files.textMaxMb` | number | `32` | Largest text file that can be edited with `fileEdit`, read in parts or searched with `find` (MiB); at most 128. A larger file answers 413: download it, and upload a replacement |
 | `diagrams.render.timeoutMs` | number | `30000` | Time limit of one `renderDiagram` render, and the longest any diagram render waits for a render slot; at most 60000 |
 | `diagrams.render.maxSourceBytes` | number | `262144` (256 KiB) | Largest diagram source to render; at most 1 MiB |
 | `diagrams.render.maxConcurrent` | number | `4` | Local diagram renders (mermaid-cli, PlantUML jar) running at once, shared by every caller and path (`renderDiagram`, page views, exports); at most 16; read at startup |

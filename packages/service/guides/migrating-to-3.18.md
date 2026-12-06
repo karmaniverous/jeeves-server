@@ -6,6 +6,14 @@ title: Migrating to 3.18
 
 jeeves-server 3.18.0 is additive: an existing caller, config or document keeps working unchanged, with one exception, the server's own temporary files, which no request reaches any more ([Changed replies](#changed-replies)). It is released together with `@karmaniverous/jeeves-server-core` 0.7.0, `@karmaniverous/jeeves-server-sdk` 0.4.0 and `@karmaniverous/jeeves-server-mcp` 0.2.0.
 
+## New for MCP clients and API callers
+
+- **Partial reads and search in a file.** `fileContent` (`GET /api/file/*`, the MCP tool `server_file_content`) takes `startLine` and `lineCount` to return only those lines, and `find` to list the lines that hold a literal text, 50 at a time. Each reply carries the `sha256` of the whole file. A request without these fields answers as it did.
+- **`fileEdit`** (`POST /api/edit-file/*`, the MCP tool `server_file_edit`): ordered literal find-and-replace edits to a text file, all applied or none, over the version the caller read (`expectedSha256`), answered with a unified diff; `dryRun` previews. It logs `file_edited`.
+- **`files.textMaxMb`** (default 32, at most 128): the largest text file these read whole. A larger one answers `413 SERVER_TOO_LARGE`.
+
+The MCP tool set grows from 20 to 21 tools; the OpenClaw plugin's tools are unchanged. Details: [API integration](./api-integration.md).
+
 ## The write path
 
 Every whole-file write the server makes now goes one way: the new content is written to a hidden temporary file beside the file (`.<name>.jeeves-tmp-<id>`, the name copies have used since 3.17 and jeeves-watcher already ignores), flushed to disk and renamed over the file. A write that fails part-way leaves the old content, where 3.17 could leave a truncated file. This covers `fileWrite` (`PUT /api/file/*`, the browser's undo and redo included), the editor's block edits (`POST /api/file/*`) and the server's own files (the config, the event log, the event queue cursor, OAuth credentials, the diagram registry, and the entries and indexes of the export and diagram caches). The diagram hash key (`hash-key` in the diagram cache) is the one file still written in place: it is created exclusively, so that of two servers starting at once only one makes the key, and a file there that is not a key is replaced. No route, field or status code changes.
@@ -22,16 +30,25 @@ What differs on disk, because the file is replaced by a rename and no longer rew
 
 ## Events
 
-Two new kinds in the event log, each with the acting identity (`actor`), the file's browse path (`path`), the bytes written (`size`) and their hash (`sha256`), never the content:
+Three new kinds in the event log, each with the acting identity (`actor`), the file's browse path (`path`), the bytes written (`size`) and their hash (`sha256`), never the content or a diff:
 
 - **`file_written`**: a `fileWrite`. The web UI's undo and redo are whole-file writes, so each now logs one.
+- **`file_edited`**: a `fileEdit`, with `edits`, the number of edits it applied. A `dryRun` logs nothing.
 - **`file_block_edited`**: a block edit in the editor (edit, delete or insert a block, edit a table cell, toggle a checkbox). Expect more entries in the event log than 3.17 wrote; they are purged with the rest after `eventLogPurgeMs`.
 
-An event log that can't be written (a full disk, the log held open by another program) no longer fails an operation that is already done. These two events, and `path_created`, `path_copied`, `path_moved`, `path_renamed` and `path_deleted`, are logged after the change: in 3.17 a create, copy, move, rename or delete whose event could not be logged answered `500` although it had happened. Now the request answers as usual and the server's console says `[events] <kind> of <path> was not logged:` with the reason. Events logged before anything changes (a download link, a key) still fail their request.
+An event log that can't be written (a full disk, the log held open by another program) no longer fails an operation that is already done. These three events, and `path_created`, `path_copied`, `path_moved`, `path_renamed` and `path_deleted`, are logged after the change: in 3.17 a create, copy, move, rename or delete whose event could not be logged answered `500` although it had happened. Now the request answers as usual and the server's console says `[events] <kind> of <path> was not logged:` with the reason. Events logged before anything changes (a download link, a key) still fail their request.
 
 ## Changed replies
 
-One group of replies changes on purpose. No reply recorded in the wire baseline changes: the baseline, recorded from 3.17.0, holds for every recorded request, because none of them names a temporary file. A recorded reply that ever has to change is listed here by the name of the test scenario that records it.
+Two groups of replies change. The first is recorded in the wire baseline (the replies 3.17.0 sent, which every other recorded request still gets) and is listed by the name of the test scenario that records it; the second is not, because no recorded request names a temporary file.
+
+### The config reply gains `files.textMaxMb`
+
+Every reply that carries the whole config now has the new key `files.textMaxMb` (32 unless you set it) among the `files` limits, and is otherwise unchanged. A client that reads the fields it knows is not affected.
+
+- **`config session`**: `GET /config`.
+- **`configApply unknown key`**: `POST /config/apply`, in the `config` it answers.
+- **`configApply valid patch (temp config)`**: the same.
 
 ### Temporary files are unreachable
 

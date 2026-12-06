@@ -40,6 +40,7 @@ describe('runtime config: 3.17 blocks', () => {
         uploadMaxMb: 50,
         copyMaxMb: 100,
         downloadLinkTtlMinutes: 60,
+        textMaxMb: 32,
       },
       diagrams: {
         render: {

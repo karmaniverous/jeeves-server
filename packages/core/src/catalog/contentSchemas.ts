@@ -15,6 +15,7 @@ import { z } from 'zod';
 import { browseBatchFieldsSchema } from './browseSchemas.js';
 import {
   fileContentLinkSchema,
+  fileContentMatchSchema,
   fileContentReadingQuerySchema,
 } from './readingSchemas.js';
 
@@ -162,6 +163,23 @@ export const fileContentResponseSchema = z.object({
    * `expectedSha256`.
    */
   sha256: z.string().optional(),
+  /**
+   * With `startLine`, `lineCount` or `find` (Decisions 101, 115): the first
+   * line returned or searched (1-based).
+   */
+  lineStart: z.number().optional(),
+  /** The last line returned or searched; `lineStart - 1` when there is none. */
+  lineEnd: z.number().optional(),
+  /** Lines in the whole file; a final line break ends the last line. */
+  totalLines: z.number().optional(),
+  /** With `find`: the matching lines, at most `FIND_MAX_MATCHES`. */
+  matches: z.array(fileContentMatchSchema).optional(),
+  /** With `find`: matching lines in the lines searched, listed or not. */
+  totalMatches: z.number().optional(),
+  /** With `find`: true when `matches` leaves matching lines out. */
+  truncated: z.boolean().optional(),
+  /** With a truncated `find`: the `startLine` that continues the search. */
+  nextStartLine: z.number().optional(),
 });
 
 /** `fileContent` query, beside the share parameters. */
@@ -180,7 +198,9 @@ export const fileContentQuerySchema = z.object({
 });
 
 /** A hex SHA-256 digest. */
-const sha256Hex = z.string().regex(/^[0-9a-fA-F]{64}$/, 'a hex SHA-256 digest');
+export const sha256Hex = z
+  .string()
+  .regex(/^[0-9a-fA-F]{64}$/, 'a hex SHA-256 digest');
 
 /** `fileWrite` body. */
 export const fileWriteBodySchema = z.object({

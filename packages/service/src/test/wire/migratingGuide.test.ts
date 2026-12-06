@@ -31,10 +31,10 @@ describe('migrating-to-3.18 guide', () => {
     expect(missing).toEqual([]);
   });
 
-  it('says so while no recorded reply departs', () => {
-    expect(
-      guide.includes('No reply recorded in the wire baseline changes'),
-    ).toBe(Object.keys(WIRE_DEPARTURES).length === 0);
+  it('says None only while no reply changes at all', () => {
+    // Decision 118 changes replies no scenario records, so the section is
+    // never just "None." in 3.18.
+    expect(guide.includes('## Changed replies\n\nNone.')).toBe(false);
   });
 
   it('describes the replies Decision 118 changes, which no scenario records', () => {

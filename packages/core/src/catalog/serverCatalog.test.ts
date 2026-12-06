@@ -36,6 +36,7 @@ const INVENTORY = [
   ['browse', 'GET', '/api/path/*', 'read', 'keyOrSessionOrBearer'],
   ['fileContent', 'GET', '/api/file/*', 'read', 'keyOrSessionOrBearer'],
   ['fileWrite', 'PUT', '/api/file/*', 'write', 'insiderOrBearer'],
+  ['fileEdit', 'POST', '/api/edit-file/*', 'write', 'insiderOrBearer'],
   ['fileMutate', 'POST', '/api/file/*', 'write', 'insider'],
   ['raw', 'GET', '/api/raw/*', 'read', 'keyOrSessionOrBearer'],
   ['export', 'GET', '/api/export/*', 'read', 'keyOrSession'],

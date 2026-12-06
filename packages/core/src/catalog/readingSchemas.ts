@@ -1,5 +1,5 @@
 /**
- * Schemas of the 3.17 reading additions for MCP clients: `fileContent`'s opt-in query fields (`binary: 'refuse'`, `maxBytes`, `links`; Decisions 49, 63, 75), the resolved-link rows `links` returns, and `downloadLink`'s response (Decisions 43, 47, 50). Pure.
+ * Schemas of the reading additions for MCP clients: `fileContent`'s opt-in query fields (3.17: `binary: 'refuse'`, `maxBytes`, `links`, Decisions 49, 63, 75; 3.18: `startLine`, `lineCount` and `find`, Decisions 101, 111, 115), the resolved-link rows `links` returns, the rows `find` returns, and `downloadLink`'s response (Decisions 43, 47, 50). Pure.
  *
  * @remarks
  * Every field is optional and changes nothing when left out, so HTTP
@@ -10,6 +10,18 @@
  */
 
 import { z } from 'zod';
+
+/** Longest `find` text, in Unicode code points (Decisions 111, 115). */
+export const FIND_MAX_CHARS = 1000;
+
+/** Most matching lines one `find` reply lists (Decision 111). */
+export const FIND_MAX_MATCHES = 50;
+
+/** Longest `text` of one `find` match, in code points (Decisions 111, 115). */
+export const FIND_TEXT_MAX_CHARS = 400;
+
+/** A 1-based line number or a count of lines, as a query value. */
+const lineNumber = () => z.coerce.number().int().positive().optional();
 
 /** `fileContent` query fields an MCP client needs, beside `raw`. */
 export const fileContentReadingQuerySchema = z.object({
@@ -39,6 +51,43 @@ export const fileContentReadingQuerySchema = z.object({
     .describe(
       "1: a Markdown reply adds links, each link in the document that leads to a path the caller may read, with that path's browse path and page URL.",
     ),
+  /** First line of a ranged read, or of the window `find` searches. */
+  startLine: lineNumber().describe(
+    'First line to return (1-based): content is only those lines, with lineStart, lineEnd and totalLines, never rendered; maxBytes then limits the lines returned, not the file. With find: the first line searched.',
+  ),
+  /** Number of lines of a ranged read, or of the window `find` searches. */
+  lineCount: lineNumber().describe(
+    'How many lines to return from startLine (default: to the end of the file; startLine defaults to 1). With find: how many lines to search.',
+  ),
+  /** Literal text to search the file for, one line at a time. */
+  find: z
+    .string()
+    .min(1)
+    .refine((text) => !/[\r\n]/.test(text), {
+      error: 'find matches within one line: it may not contain a line break.',
+    })
+    .refine((text) => Array.from(text).length <= FIND_MAX_CHARS, {
+      error: `find is at most ${String(FIND_MAX_CHARS)} characters.`,
+    })
+    .optional()
+    .describe(
+      `Literal text to find (case-sensitive, no regular expressions, at most ${String(FIND_MAX_CHARS)} characters, no line break). The reply has no content: it lists up to ${String(FIND_MAX_MATCHES)} matching lines as matches ({ line, column, text, clipped }) with totalMatches and truncated; when truncated, pass nextStartLine back as startLine for the next ones.`,
+    ),
+});
+
+/** One line `find` matched (Decisions 111, 115). */
+export const fileContentMatchSchema = z.object({
+  /** The line's number (1-based). */
+  line: z.number(),
+  /** Where the first match on the line starts (1-based, in code points). */
+  column: z.number(),
+  /**
+   * The line, or the {@link FIND_TEXT_MAX_CHARS} code points of it around
+   * the first match, without its line break.
+   */
+  text: z.string(),
+  /** True when `text` is not the whole line. */
+  clipped: z.boolean(),
 });
 
 /** One link of a Markdown document and where it leads (Decision 75). */

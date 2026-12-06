@@ -19,9 +19,11 @@ export const ENTRY_DESCRIPTIONS = {
   browse:
     'Get file or directory metadata. For files: size, mtime, content type, rendered HTML availability. For directories: listing of entries.',
   fileContent:
-    "Get a file with type-specific handling: Markdown, CSV and diagrams rendered to HTML, other text as is, images and binaries by name. `raw=1` skips rendering. `binary=refuse` answers 415 for a file that is not text, `maxBytes` 413 for a larger file (use downloadLink for either), and `links=1` lists where a Markdown document's links lead.",
+    "Get a file with type-specific handling: Markdown, CSV and diagrams rendered to HTML, other text as is, images and binaries by name. `raw=1` skips rendering. `binary=refuse` answers 415 for a file that is not text, `maxBytes` 413 for a larger file (use downloadLink for either), and `links=1` lists where a Markdown document's links lead. For a large file, `startLine` and `lineCount` return only those lines and `find` lists the lines holding a literal text, each with the sha256 of the whole file for fileEdit.",
   fileWrite:
     'Overwrite the content of an existing file. Insider-only; the file must already exist. Send expectedSha256 (the sha256 fileContent returned) to write only over the version you read: a file changed since answers 409 SERVER_CONFLICT and nothing is written. Answers the new sha256.',
+  fileEdit:
+    'Change parts of an existing text file with ordered find-and-replace edits (literal text, no regular expressions), without sending the rest of it. Each edit must match exactly count times (default 1), or nothing is written and 400 SERVER_INVALID_REQUEST names the edit and the matches found. Send expectedSha256 (the sha256 fileContent returned): a file changed since answers 409 SERVER_CONFLICT. Answers the new sha256 and a unified diff; dryRun answers the diff and writes nothing.',
   fileMutate:
     'Apply a structured mutation to a .md file. Insider-only. Supports: edit-block, delete-block, insert-block, edit-cell, toggle-checkbox.',
   fileCreate:

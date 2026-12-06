@@ -1,5 +1,5 @@
 /**
- * The event a whole-file write logs (Decisions 98, 103): `file_written` for `fileWrite`, `file_block_edited` for `fileMutate`, with who wrote which browse path, its size and hash, never the content. Logged after the file was replaced, so a log that can't be written never fails the write (`doneEvents.ts`): a caller told 500 would write again over a hash that no longer matches. Writes the event log.
+ * The event a whole-file write logs (Decisions 98, 103): `file_written` for `fileWrite`, `file_block_edited` for `fileMutate` (and `file_edited` for `fileEdit`, logged the same way by `fileEdit.ts` with its number of edits), with who wrote which browse path, its size and hash, never the content. Logged after the file was replaced, so a log that can't be written never fails the write (`doneEvents.ts`): a caller told 500 would write again over a hash that no longer matches. Writes the event log.
  *
  * @packageDocumentation
  */

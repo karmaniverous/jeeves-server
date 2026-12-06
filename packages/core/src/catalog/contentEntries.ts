@@ -1,5 +1,5 @@
 /**
- * The content entries of the server catalog: drives, browse, file content, write and mutate, raw, exports, export cache clear, link info, diagrams and public content. Content and navigation entries take the share parameters (`shareQuerySchema`) in their query. Pure.
+ * The content entries of the server catalog: drives, browse, file content, write, edit and mutate, raw, exports, export cache clear, link info, diagrams and public content. Content and navigation entries take the share parameters (`shareQuerySchema`) in their query. Pure.
  *
  * @packageDocumentation
  */
@@ -22,6 +22,11 @@ import {
   RENDER_DIAGRAM_BODY_LIMIT,
   renderDiagramBodySchema,
 } from './diagramSchemas.js';
+import {
+  FILE_EDIT_BODY_LIMIT,
+  fileEditBodySchema,
+  fileEditResponseSchema,
+} from './fileEditSchemas.js';
 import { fileMutateBodySchema } from './fileMutateSchema.js';
 import {
   browsePathParams,
@@ -76,6 +81,16 @@ export const CONTENT_ENTRIES = [
     query: shareQuerySchema,
     body: fileWriteBodySchema,
     response: fileWriteResponseSchema,
+    auth: INSIDER_OR_BEARER,
+    kind: 'write',
+  },
+  {
+    ...route('fileEdit', 'POST', '/api/edit-file/*'),
+    params: browsePathParams,
+    query: shareQuerySchema,
+    body: fileEditBodySchema,
+    bodyLimit: FILE_EDIT_BODY_LIMIT,
+    response: fileEditResponseSchema,
     auth: INSIDER_OR_BEARER,
     kind: 'write',
   },

@@ -75,6 +75,12 @@ const operationEventSchema = z.discriminatedUnion('kind', [
   // 3.18: fileWrite (the browser's undo and redo included) and fileMutate.
   z.strictObject({ kind: z.literal('file_written'), ...writeFields }),
   z.strictObject({ kind: z.literal('file_block_edited'), ...writeFields }),
+  // 3.18: fileEdit, with how many edits it applied.
+  z.strictObject({
+    kind: z.literal('file_edited'),
+    ...writeFields,
+    edits: z.number().int().positive(),
+  }),
   z.strictObject({ kind: z.literal('path_created'), ...pathFields }),
   z.strictObject({ kind: z.literal('path_copied'), ...pathFields }),
   z.strictObject({

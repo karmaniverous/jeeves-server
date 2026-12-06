@@ -29,6 +29,7 @@ export const MCP_TOOL_ENTRIES = [
   'search',
   'searchFacets',
   'fileWrite',
+  'fileEdit',
   'fileCreate',
   'directoryCreate',
   'pathCopy',

@@ -14,7 +14,8 @@ Your MCP key connects your own AI client (Claude Code, Cursor, Codex, VS Code, G
 
 - Browses the drives you can see and reads files as source text.
 - Searches the indexed archive, within your scopes.
-- Edits files, and creates, copies, moves, renames and deletes files and folders.
+- Edits files of any size up to the server's text limit (32 MiB unless the owner changed it): it finds the place, reads the lines around it and changes only those, so a large document isn't rewritten to fix a paragraph. It shows you a diff of what it changed.
+- Creates, copies, moves, renames and deletes files and folders.
 - Sees images and renders Mermaid and PlantUML diagrams.
 - Gives you a browser link to any page, and an expiring download link for anything it can't read as text (PDFs, Office documents, archives).
 - Creates files, small images included, and (in command-line clients) uploads files from your machine:
@@ -28,6 +29,7 @@ curl -T report.pdf -H "Authorization: Bearer YOUR_MCP_KEY" YOUR_SERVER_URL/api/u
 - **Ask it to search first.** Search finds documents across the archive faster than browsing folder by folder.
 - **Name folders as browse paths** (`/d/projects/plan.md`), or give it a filesystem path and let it convert it.
 - **Ask for a page link** to see a rendered result (Markdown, diagrams) in the browser.
+- **For a change to part of a document, say what to change, not "rewrite the file".** The client then finds the text (search in the file), reads only the lines around it and edits those. If someone else changed the file meanwhile, nothing is written and it reads again.
 - **Review before you say go.** Edits, moves and deletes are live, others see them at once, and a delete may not be recoverable. The client asks you before every delete, move or rename; read what it proposes.
 - **Give it a scope**, such as one project folder, so it doesn't wander through everything you can see.
 

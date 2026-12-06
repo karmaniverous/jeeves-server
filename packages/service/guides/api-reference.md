@@ -34,6 +34,7 @@ Navigation and content entries also accept a share link's query parameters: `k` 
 | [`browse`](#browse) | `GET` | `/api/path/*` | navigation |
 | [`fileContent`](#filecontent) | `GET` | `/api/file/*` | content |
 | [`fileWrite`](#filewrite) | `PUT` | `/api/file/*` | content+insider |
+| [`fileEdit`](#fileedit) | `POST` | `/api/edit-file/*` | content+insider |
 | [`fileMutate`](#filemutate) | `POST` | `/api/file/*` | content+insider |
 | [`raw`](#raw) | `GET` | `/api/raw/*` | content |
 | [`export`](#export) | `GET` | `/api/export/*` | content |
@@ -330,7 +331,7 @@ Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see
 
 `GET /api/file/*`
 
-Get a file with type-specific handling: Markdown, CSV and diagrams rendered to HTML, other text as is, images and binaries by name. `raw=1` skips rendering. `binary=refuse` answers 415 for a file that is not text, `maxBytes` 413 for a larger file (use downloadLink for either), and `links=1` lists where a Markdown document's links lead.
+Get a file with type-specific handling: Markdown, CSV and diagrams rendered to HTML, other text as is, images and binaries by name. `raw=1` skips rendering. `binary=refuse` answers 415 for a file that is not text, `maxBytes` 413 for a larger file (use downloadLink for either), and `links=1` lists where a Markdown document's links lead. For a large file, `startLine` and `lineCount` return only those lines and `find` lists the lines holding a literal text, each with the sha256 of the whole file for fileEdit.
 
 **Access:** `content`: an identity, or a share credential for the path; the path itself must be in scope; also an insider's MCP key (`Authorization: Bearer`).
 
@@ -344,6 +345,9 @@ Get a file with type-specific handling: Markdown, CSV and diagrams rendered to H
 | `binary` | query | `"refuse"` (optional) | refuse: a file that can't be returned as text answers 415 SERVER_UNSUPPORTED_MEDIA (naming fileImage or downloadLink) instead of type image or binary. |
 | `maxBytes` | query | `integer` (optional) | Largest file returned, in bytes; a larger one answers 413 SERVER_TOO_LARGE naming downloadLink. |
 | `links` | query | `string` (optional) | 1: a Markdown reply adds links, each link in the document that leads to a path the caller may read, with that path's browse path and page URL. |
+| `startLine` | query | `integer` (optional) | First line to return (1-based): content is only those lines, with lineStart, lineEnd and totalLines, never rendered; maxBytes then limits the lines returned, not the file. With find: the first line searched. |
+| `lineCount` | query | `integer` (optional) | How many lines to return from startLine (default: to the end of the file; startLine defaults to 1). With find: how many lines to search. |
+| `find` | query | `string` (optional) | Literal text to find (case-sensitive, no regular expressions, at most 1000 characters, no line break). The reply has no content: it lists up to 50 matching lines as matches ({ line, column, text, clipped }) with totalMatches and truncated; when truncated, pass nextStartLine back as startLine for the next ones. |
 
 Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see [Share credentials](#share-credentials).
 
@@ -365,6 +369,13 @@ Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see
 | `title` | `string` (optional) |  |
 | `links` | `object[]` (optional) |  |
 | `sha256` | `string` (optional) |  |
+| `lineStart` | `number` (optional) |  |
+| `lineEnd` | `number` (optional) |  |
+| `totalLines` | `number` (optional) |  |
+| `matches` | `object[]` (optional) |  |
+| `totalMatches` | `number` (optional) |  |
+| `truncated` | `boolean` (optional) |  |
+| `nextStartLine` | `number` (optional) |  |
 
 ### fileWrite
 
@@ -390,6 +401,34 @@ Overwrite the content of an existing file. Insider-only; the file must already e
 | `path` | `string` |  |
 | `size` | `number` |  |
 | `sha256` | `string` (optional) |  |
+
+### fileEdit
+
+`POST /api/edit-file/*`
+
+Change parts of an existing text file with ordered find-and-replace edits (literal text, no regular expressions), without sending the rest of it. Each edit must match exactly count times (default 1), or nothing is written and 400 SERVER_INVALID_REQUEST names the edit and the matches found. Send expectedSha256 (the sha256 fileContent returned): a file changed since answers 409 SERVER_CONFLICT. Answers the new sha256 and a unified diff; dryRun answers the diff and writes nothing.
+
+**Access:** `content+insider`: an identity (session or insider/machine key) whose scopes cover the path; share credentials are refused; also an insider's MCP key (`Authorization: Bearer`).
+
+**Request:**
+
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `*` | path | `string` | Browse path (e.g. "<drive>/path/to/file.md") |
+| `edits` | body | `object[]` | Edits, applied in order, each to the text as the earlier ones left it. All are applied or none: if one does not match exactly count times, nothing is written. |
+| `expectedSha256` | body | `string` (optional) | sha256 of the file as you read it (fileContent, also with startLine or find): if the file changed since, nothing is written and the answer is 409 SERVER_CONFLICT (read again, then edit with the new hash). Required with an MCP key. |
+| `dryRun` | body | `boolean` (optional) | true: write nothing and answer the diff the edits would make. |
+
+**Response** (JSON):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `path` | `string` |  |
+| `size` | `number` |  |
+| `sha256` | `string` |  |
+| `diff` | `string` |  |
+| `diffTruncated` | `boolean` |  |
+| `dryRun` | `true` (optional) |  |
 
 ### fileMutate
 
@@ -614,6 +653,13 @@ Get one of the public pages of the server (readme, privacy, terms, and mcp-for-u
 | `title` | `string` (optional) |  |
 | `links` | `object[]` (optional) |  |
 | `sha256` | `string` (optional) |  |
+| `lineStart` | `number` (optional) |  |
+| `lineEnd` | `number` (optional) |  |
+| `totalLines` | `number` (optional) |  |
+| `matches` | `object[]` (optional) |  |
+| `totalMatches` | `number` (optional) |  |
+| `truncated` | `boolean` (optional) |  |
+| `nextStartLine` | `number` (optional) |  |
 
 ### fileImage
 
