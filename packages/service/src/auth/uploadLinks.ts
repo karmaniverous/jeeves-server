@@ -33,10 +33,13 @@ export interface UploadLinkTerms {
   sha256?: string;
 }
 
-/** The query of an upload: credentials plus the replace fields. */
+/**
+ * The query of an upload: credentials plus the replace fields. A field
+ * sent twice arrives as an array, so none is trusted to be a string.
+ */
 export type UploadQuery = AuthQuery & {
-  replace?: string;
-  expectedSha256?: string;
+  replace?: unknown;
+  expectedSha256?: unknown;
 };
 
 /**
@@ -111,16 +114,17 @@ function claimedTerms(
   contentPath: string,
   query: UploadQuery,
 ): UploadLinkTerms | null {
-  const { exp } = query;
-  if (exp === undefined || !isLive(exp)) return null;
-  if (query.replace === undefined)
+  const { exp, replace, expectedSha256 } = query as Record<string, unknown>;
+  // Each field once: a repeated one is no link (never a server error).
+  if (typeof exp !== 'string' || !isLive(exp)) return null;
+  if (replace === undefined && expectedSha256 === undefined)
     return { path: contentPath, exp, mode: 'create' };
-  if (query.replace !== '1' || query.expectedSha256 === undefined) return null;
+  if (replace !== '1' || typeof expectedSha256 !== 'string') return null;
   return {
     path: contentPath,
     exp,
     mode: 'replace',
-    sha256: query.expectedSha256.toLowerCase(),
+    sha256: expectedSha256.toLowerCase(),
   };
 }
 

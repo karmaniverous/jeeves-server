@@ -9,15 +9,18 @@ import { InvalidRequest } from '../../api/errors.js';
 /** A hex SHA-256 digest. */
 const SHA256 = /^[0-9a-f]{64}$/i;
 
-/** `If-Match` with one entity tag, quoted or not. */
-const ENTITY_TAG = /^"?([^"]*)"?$/;
+/** `If-Match` with one entity tag: a hex SHA-256, quoted or bare. */
+const ENTITY_TAG = /^(?:"([0-9a-f]{64})"|([0-9a-f]{64}))$/i;
 
-/** What `fileUpload`'s query carries for a replace. */
+/**
+ * What `fileUpload`'s query carries for a replace, as sent: a field sent
+ * twice arrives as an array.
+ */
 export interface ReplaceQuery {
   /** `1` for a replace. */
-  replace?: string;
+  replace?: unknown;
   /** The precondition, when not sent as `If-Match`. */
-  expectedSha256?: string;
+  expectedSha256?: unknown;
 }
 
 /**
@@ -29,11 +32,10 @@ export interface ReplaceQuery {
  */
 function ifMatchSha(header: string | string[] | undefined): string | undefined {
   if (header === undefined) return undefined;
-  const tag =
-    typeof header === 'string'
-      ? ENTITY_TAG.exec(header.trim())?.[1]
-      : undefined;
-  if (tag === undefined || !SHA256.test(tag))
+  const match =
+    typeof header === 'string' ? ENTITY_TAG.exec(header.trim()) : null;
+  const tag = match?.[1] ?? match?.[2];
+  if (tag === undefined)
     throw new InvalidRequest(
       'If-Match must be the sha256 of the file being replaced (64 hex digits), as fileContent returns it',
     );
@@ -56,11 +58,17 @@ export function replacePrecondition(
   query: ReplaceQuery,
   ifMatch: string | string[] | undefined,
 ): string | undefined {
+  if (Array.isArray(query.replace))
+    throw new InvalidRequest('replace is sent once, as replace=1');
   if (query.replace !== '1') return undefined;
   const fromHeader = ifMatchSha(ifMatch);
-  const fromQuery = query.expectedSha256?.toLowerCase();
-  if (fromQuery !== undefined && !SHA256.test(fromQuery))
-    throw new InvalidRequest('expectedSha256 must be 64 hex digits');
+  const { expectedSha256 } = query;
+  if (
+    expectedSha256 !== undefined &&
+    (typeof expectedSha256 !== 'string' || !SHA256.test(expectedSha256))
+  )
+    throw new InvalidRequest('expectedSha256 is sent once, as 64 hex digits');
+  const fromQuery = expectedSha256?.toLowerCase();
   if (fromHeader && fromQuery && fromHeader !== fromQuery)
     throw new InvalidRequest(
       'If-Match and expectedSha256 name different versions: send one',

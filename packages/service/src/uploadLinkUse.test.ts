@@ -146,6 +146,21 @@ describe('an upload link', () => {
     expect(onDisk('old.bin')).toEqual(OLD);
   });
 
+  it('is no credential with a field repeated (401), never a server error', async () => {
+    const url = await linkFor('old.bin', 'replace');
+    const sha = new URL(url).searchParams.get('expectedSha256') ?? '';
+    for (const repeated of [
+      `${url}&expectedSha256=${sha}`,
+      `${url}&replace=1`,
+      `${url}&exp=${new URL(url).searchParams.get('exp') ?? ''}`,
+    ])
+      expect(outcome(await useLink(repeated, NEW))).toEqual([
+        401,
+        'SERVER_UNAUTHORIZED',
+      ]);
+    expect(onDisk('old.bin')).toEqual(OLD);
+  });
+
   it('is no credential once expired, or on another route (401)', async () => {
     const url = await linkFor('old.bin', 'replace');
     expect(
