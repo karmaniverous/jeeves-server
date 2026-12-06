@@ -12,7 +12,7 @@ interface PublicContentProps {
 
 /** Map slug to a display title for breadcrumbs. */
 const TITLES: Record<string, string> = {
-  readme: 'User Guide',
+  readme: 'README',
   privacy: 'Privacy Policy',
   terms: 'Terms of Service',
 };

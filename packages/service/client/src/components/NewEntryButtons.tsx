@@ -1,13 +1,19 @@
 /**
- * New file and New folder in a folder listing's toolbar (Decision 39; next-file-operations.md, Web UI): each asks for a name, checks it by the server's rule (core's `entryNameProblem`) and creates the entry with `fileCreate` (empty) or `directoryCreate`, which never overwrite; a taken name shows the server's 409 message and offers a free one. `onCreated` reports the new entry's browse path. Insiders only (the caller decides). Calls the API.
+ * New file and New folder in a folder listing's toolbar (Decision 39; next-file-operations.md, Web UI), as icon buttons like a row's, or on a very narrow screen as one three-dots menu: each asks for a name, checks it by the server's rule (core's `entryNameProblem`) and creates the entry with `fileCreate` (empty) or `directoryCreate`, which never overwrite; a taken name shows the server's 409 message and offers a free one. `onCreated` reports the new entry's browse path. Insiders only (the caller decides). Calls the API.
  */
 import { entryNameProblem } from '@karmaniverous/jeeves-server-core/catalog';
 import { isServerError } from '@karmaniverous/jeeves-server-sdk';
-import { FilePlus, FolderPlus } from 'lucide-react';
+import { FilePlus, FolderPlus, MoreVertical } from 'lucide-react';
 import { useState } from 'react';
 
 import { ActionDialog } from '@/components/ActionDialog';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { firstFreeName } from '@/lib/freeName';
 import { joinPath } from '@/lib/pathOperations';
@@ -21,6 +27,13 @@ const LABELS: Record<NewKind, string> = {
   file: 'New file',
   folder: 'New folder',
 };
+
+const ICONS = { file: FilePlus, folder: FolderPlus } as const;
+
+const KINDS = ['file', 'folder'] as const;
+
+/** The look of a toolbar icon button (a listing row's, at the filter's height). */
+const ICON_BUTTON = 'h-8 w-8 text-muted-foreground hover:text-foreground';
 
 interface NewEntryButtonsProps {
   /** The folder's browse path (no leading slash). */
@@ -71,24 +84,59 @@ export function NewEntryButtons({ folder, onCreated }: NewEntryButtonsProps) {
   };
 
   return (
-    <div className="flex items-center gap-2">
-      {(['file', 'folder'] as const).map((k) => (
-        <Button
-          key={k}
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            setKind(k);
-          }}
-        >
-          {k === 'file' ? (
-            <FilePlus className="h-4 w-4 mr-1" />
-          ) : (
-            <FolderPlus className="h-4 w-4 mr-1" />
-          )}
-          {LABELS[k]}
-        </Button>
-      ))}
+    <div className="flex shrink-0 items-center">
+      {/* Below 400px wide the two buttons give way to one menu. */}
+      <div className="hidden items-center gap-0.5 min-[400px]:flex">
+        {KINDS.map((k) => {
+          const Icon = ICONS[k];
+          return (
+            <Button
+              key={k}
+              variant="ghost"
+              size="icon"
+              title={LABELS[k]}
+              aria-label={LABELS[k]}
+              className={ICON_BUTTON}
+              onClick={() => {
+                setKind(k);
+              }}
+            >
+              <Icon className="h-4 w-4" />
+            </Button>
+          );
+        })}
+      </div>
+      <div className="min-[400px]:hidden">
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              title="New"
+              aria-label="New"
+              className={ICON_BUTTON}
+            >
+              <MoreVertical className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {KINDS.map((k) => {
+              const Icon = ICONS[k];
+              return (
+                <DropdownMenuItem
+                  key={k}
+                  onSelect={() => {
+                    setKind(k);
+                  }}
+                >
+                  <Icon className="h-4 w-4 mr-2" />
+                  {LABELS[k]}
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
       <ActionDialog
         open={kind !== null}
         onOpenChange={(open) => {

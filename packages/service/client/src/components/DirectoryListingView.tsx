@@ -1,5 +1,5 @@
 /**
- * A folder's listing view (Decision 40): the count, the filters, the sortable table with its pinned header, and infinite scroll (the next batch loads as the user nears the bottom, with a Load more button as the fallback). Sort and filters live in the URL, so they survive a reload and Back restores them; insider and shared folder views alike. Insiders also get New file and New folder and a menu per row (Decision 39); the listing reloads after each change.
+ * A folder's listing view (Decision 40): one toolbar row (the filters and the count on the left, an insider's New file and New folder on the right), the sortable table with its pinned header, and infinite scroll (the next batch loads as the user nears the bottom, with a Load more button as the fallback). Sort and filters live in the URL, so they survive a reload and Back restores them; insider and shared folder views alike. Insiders also get New file and New folder and a menu per row (Decision 39); the listing reloads after each change.
  */
 import { type RefObject, useCallback, useEffect, useRef } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
@@ -109,24 +109,28 @@ function FolderListing({
 
   return (
     <div>
-      {isInsider && (
-        <div className="flex justify-end mb-3">
+      <div className="flex items-start justify-between gap-2 mb-3">
+        <DirectoryFilters
+          name={params.name ?? ''}
+          type={params.type ?? ''}
+          extensions={extensions}
+          onChange={onFilters}
+        >
+          <p
+            role="status"
+            className="text-muted-foreground text-sm whitespace-nowrap"
+          >
+            {error && entries.length === 0
+              ? 'The list could not be loaded'
+              : hasMore
+                ? `Showing ${String(entries.length)} of ${String(total)} items`
+                : `${String(total)} items`}
+          </p>
+        </DirectoryFilters>
+        {isInsider && (
           <NewEntryButtons folder={reqPath} onCreated={() => void retry()} />
-        </div>
-      )}
-      <DirectoryFilters
-        name={params.name ?? ''}
-        type={params.type ?? ''}
-        extensions={extensions}
-        onChange={onFilters}
-      />
-      <p role="status" className="text-muted-foreground text-sm mb-4">
-        {error && entries.length === 0
-          ? 'The list could not be loaded'
-          : hasMore
-            ? `Showing ${String(entries.length)} of ${String(total)} items`
-            : `${String(total)} items`}
-      </p>
+        )}
+      </div>
       <DirectoryTable
         entries={entries}
         basePath={reqPath}

@@ -1,8 +1,8 @@
 /**
- * New file and New folder in real Chromium (Decision 39; next-file-operations.md, Web UI): each creates in the folder shown, refuses a name the server would refuse before sending it, shows the server's message when the name is taken and offers a free name, which editing the name drops. The server is a set of mocks.
+ * New file and New folder in real Chromium (Decision 39; next-file-operations.md, Web UI): each creates in the folder shown, refuses a name the server would refuse before sending it, shows the server's message when the name is taken and offers a free name, which editing the name drops; below 400px wide the two buttons become one three-dots menu. The server is a set of mocks.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 
 import {
   alertText,
@@ -35,6 +35,42 @@ async function click(label: string) {
 }
 
 describe('New file and New folder', () => {
+  it('collapses into a three-dots menu on a very narrow screen', async () => {
+    const shown = (label: string) =>
+      (control(label)?.getBoundingClientRect().width ?? 0) > 0;
+    await mountControls('toolbar', 'r');
+    expect([shown('New file'), shown('New folder'), shown('New')]).toEqual([
+      true,
+      true,
+      false,
+    ]);
+    await page.viewport(360, 800);
+    try {
+      expect([shown('New file'), shown('New folder'), shown('New')]).toEqual([
+        false,
+        false,
+        true,
+      ]);
+      server.fileCreate.mockResolvedValue({ created: '/r/a.md' });
+      await click('New');
+      const item = () =>
+        [
+          ...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]'),
+        ].find((el) => el.textContent.trim() === 'New file');
+      await vi.waitFor(() => {
+        expect(item()).toBeDefined();
+      });
+      await userEvent.click(item() as HTMLElement);
+      await userEvent.type(nameInput() as HTMLInputElement, 'a.md');
+      await click('Create');
+      await vi.waitFor(() => {
+        expect(reported.created).toEqual(['r/a.md']);
+      });
+    } finally {
+      await page.viewport(414, 896);
+    }
+  });
+
   it('creates a folder in the folder shown', async () => {
     server.directoryCreate.mockResolvedValue({ created: '/r/new' });
     await mountControls('toolbar', 'r');

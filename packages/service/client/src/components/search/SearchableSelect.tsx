@@ -2,8 +2,9 @@ import { useRef, useState } from 'react';
 import { ChevronDown, X } from 'lucide-react';
 
 import { useOutsideClick } from '@/hooks/useOutsideClick';
+import { cn } from '@/lib/utils';
 
-/** A searchable dropdown over a list of values: an enumerated search facet with many values, a folder listing's type filter. */
+/** A searchable dropdown over a list of values: an enumerated search facet with many values (label, button and a chip per chosen value), or, `bare`, a toolbar control whose button alone says the choice (a folder listing's type filter). */
 export function SearchableSelect({
   label,
   values,
@@ -11,6 +12,11 @@ export function SearchableSelect({
   onToggle,
   multi,
   onRemove,
+  allLabel = 'All',
+  onClear,
+  bare = false,
+  triggerClassName,
+  menuClassName,
 }: {
   label: string;
   values: string[];
@@ -19,6 +25,16 @@ export function SearchableSelect({
   multi: boolean;
   /** Remove the whole filter; a filter that is always there has none. */
   onRemove?: () => void;
+  /** What the button says when nothing is chosen. */
+  allLabel?: string;
+  /** Choose nothing; given, the list starts with `allLabel`. */
+  onClear?: () => void;
+  /** Show the button only: no label beside it and no chips. */
+  bare?: boolean;
+  /** Extra classes for the button (its size in a toolbar). */
+  triggerClassName?: string;
+  /** Extra classes for the list (its width). */
+  menuClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState('');
@@ -36,7 +52,7 @@ export function SearchableSelect({
 
   const selectedLabel =
     selected.size === 0
-      ? 'All'
+      ? allLabel
       : selected.size <= 2
         ? [...selected].join(', ')
         : `${selected.size} selected`;
@@ -49,25 +65,34 @@ export function SearchableSelect({
         if (e.key === 'Escape' && open) close();
       }}
     >
-      <span className="text-xs text-muted-foreground font-medium">
-        {label}:
-      </span>
+      {!bare && (
+        <span className="text-xs text-muted-foreground font-medium">
+          {label}:
+        </span>
+      )}
       <div className="relative">
         <button
           aria-label={`${label}: ${selectedLabel}`}
           aria-expanded={open}
           onClick={() => setOpen(!open)}
-          className={`text-xs px-2 py-0.5 rounded border transition-colors flex items-center gap-1 min-w-[100px] ${
+          className={cn(
+            'text-xs px-2 py-0.5 rounded border transition-colors flex items-center gap-1 min-w-[100px]',
             selected.size > 0
               ? 'bg-primary/10 text-primary border-primary'
-              : 'bg-muted text-muted-foreground border-border hover:bg-accent'
-          }`}
+              : 'bg-muted text-muted-foreground border-border hover:bg-accent',
+            triggerClassName,
+          )}
         >
           <span className="truncate max-w-[200px]">{selectedLabel}</span>
           <ChevronDown className="h-3 w-3 shrink-0" />
         </button>
         {open && (
-          <div className="absolute top-full left-0 mt-1 z-50 bg-background border border-border rounded shadow-lg w-64 max-h-48 flex flex-col">
+          <div
+            className={cn(
+              'absolute top-full left-0 mt-1 z-50 bg-background border border-border rounded shadow-lg w-64 max-h-48 flex flex-col',
+              menuClassName,
+            )}
+          >
             <div className="p-1.5 border-b border-border">
               <input
                 type="text"
@@ -79,6 +104,21 @@ export function SearchableSelect({
               />
             </div>
             <div className="overflow-y-auto flex-1">
+              {onClear && !filter && (
+                <button
+                  onClick={() => {
+                    onClear();
+                    close();
+                  }}
+                  className={`w-full text-left text-xs px-3 py-1.5 hover:bg-accent transition-colors border-b border-border ${
+                    selected.size === 0
+                      ? 'bg-primary/10 text-primary'
+                      : 'text-foreground'
+                  }`}
+                >
+                  {allLabel}
+                </button>
+              )}
               {filtered.length === 0 && (
                 <div className="px-3 py-2 text-xs text-muted-foreground">
                   No matches
@@ -119,7 +159,8 @@ export function SearchableSelect({
           </div>
         )}
       </div>
-      {selected.size > 0 &&
+      {!bare &&
+        selected.size > 0 &&
         selected.size <= 5 &&
         [...selected].map((v) => (
           <button
