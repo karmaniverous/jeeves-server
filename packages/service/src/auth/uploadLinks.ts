@@ -1,5 +1,5 @@
 /**
- * Upload links (#359; Decisions 97, 105, 113): a key that lets one `fileUpload` request, with no other credential, write one browse path as spelt, until it expires. It is signed with a seed derived from the issuer's own for this purpose alone, over the path, the expiry, the mode (create or replace) and, for replace, the expected hash, so a link opens no other path, mode or version. The issuer's seed decides what ends the link: an MCP key signs with the insider's MCP seed (Rotate MCP key and "Revoke all sessions" end it), a machine key with its own, a browser session with the insider's login seed (Rotate share key and "Revoke all sessions"). When the link is used it resolves to its issuer as that identity stands now: its current scopes, and for an MCP key the MCP fence, are checked again by the access hook. Pure apart from the fence's file system lookups.
+ * Upload links (#359; Decisions 97, 105, 113): a key that lets one `fileUpload` request, with no other credential, write one browse path as spelt, until it expires. It is signed with a seed derived from the issuer's own for this purpose alone, over the path, the expiry, the mode (create or replace) and, for replace, the expected hash, so a link opens no other path, mode or version. The issuer's seed decides what ends the link: an MCP key signs with the insider's MCP seed (Rotate MCP key and "Revoke all sessions" end it), a machine key with its own, a browser session with the insider's login seed and its session cut-offs (Rotate share key and "Revoke all sessions", for the insider or for everyone). When the link is used it resolves to its issuer as that identity stands now: its current scopes, and for an MCP key the MCP fence, are checked again by the access hook. Pure apart from the fence's file system lookups.
  *
  * @packageDocumentation
  */
@@ -9,7 +9,7 @@ import {
   type UploadLinkMode,
 } from '@karmaniverous/jeeves-server-core';
 
-import type { RuntimeConfig } from '../config/types.js';
+import type { ResolvedInsider, RuntimeConfig } from '../config/types.js';
 import { timingSafeEqual } from '../util/crypto.js';
 import { mcpKeyIdentityOf } from './bearer.js';
 import type { Identity } from './credentials.js';
@@ -40,21 +40,47 @@ export type UploadQuery = AuthQuery & {
 };
 
 /**
+ * What signs an upload link: a seed, and for a link signed with an
+ * insider's login seed the session cut-offs it was issued under, so that
+ * "Revoke all sessions" (which moves a cut-off but keeps the login seed)
+ * ends it as Rotate share key does (Decision 113).
+ */
+export interface UploadLinkSigner {
+  /** An MCP seed, a machine key's seed or an insider's login seed. */
+  seed: string;
+  /** The session cut-offs (login-seed links only; else empty). */
+  cutoff: string;
+}
+
+/**
+ * The session cut-offs of an insider: the server-wide one and its own,
+ * either empty when not set.
+ *
+ * @param config - Runtime config.
+ * @param insider - The insider.
+ * @returns Both, joined.
+ */
+const sessionCutoff = (
+  config: RuntimeConfig,
+  insider: ResolvedInsider,
+): string =>
+  `${config.sessionsValidFrom ?? ''}/${insider.sessionsValidFrom ?? ''}`;
+
+/**
  * The key of an upload link.
  *
- * @param seed - The issuer's seed (an MCP seed, a machine key's seed or an
- *   insider's login seed).
+ * @param signer - What signs it.
  * @param terms - What the link permits.
  * @returns A 32-character hex key.
  */
 export function computeUploadLinkKey(
-  seed: string,
+  signer: UploadLinkSigner,
   terms: UploadLinkTerms,
 ): string {
   return derivedLinkKey(
-    seed,
+    signer.seed,
     UPLOAD_LINK_SEED_LABEL,
-    `${exactLinkPath(terms.path)}|${terms.exp}|${terms.mode}|${terms.sha256 ?? ''}`,
+    `${exactLinkPath(terms.path)}|${terms.exp}|${terms.mode}|${terms.sha256 ?? ''}|${signer.cutoff}`,
   );
 }
 
@@ -118,8 +144,8 @@ export function resolveUploadLinkIdentity(
   const key = getUrlKey(query);
   const terms = key ? claimedTerms(contentPath, query) : null;
   if (!key || !terms) return undefined;
-  const signs = (seed: string) =>
-    timingSafeEqual(key, computeUploadLinkKey(seed, terms));
+  const signs = (seed: string, cutoff = '') =>
+    timingSafeEqual(key, computeUploadLinkKey({ seed, cutoff }, terms));
 
   const machine = config.resolvedKeys.find((rk) => signs(rk.seed));
   if (machine)
@@ -133,7 +159,7 @@ export function resolveUploadLinkIdentity(
     if (!ri.seed) continue;
     if (ri.mcpSeed !== undefined && signs(ri.mcpSeed))
       return mcpKeyIdentityOf(config, ri);
-    if (signs(ri.seed))
+    if (signs(ri.seed, sessionCutoff(config, ri)))
       return {
         kind: 'loginSeedKey',
         name: ri.email,
@@ -146,18 +172,27 @@ export function resolveUploadLinkIdentity(
 }
 
 /**
- * The seed an identity signs its upload links with: an MCP key's is the
- * insider's MCP seed (Decision 105); every other identity's its own.
+ * What an identity signs its upload links with: an MCP key, the insider's
+ * MCP seed (Decision 105); a browser session, the insider's login seed
+ * and its session cut-offs (Decision 113); a machine key, its own seed.
  *
  * @param config - Runtime config.
  * @param identity - The issuer.
- * @returns The seed, or undefined when an MCP key's insider has none.
+ * @returns The signer, or undefined when the insider has no such seed.
  */
-export function uploadLinkSeedOf(
+export function uploadLinkSignerOf(
   config: RuntimeConfig,
   identity: Identity,
-): string | undefined {
-  if (identity.kind !== 'mcpKey') return identity.seed;
-  return config.resolvedInsiders.find((ri) => ri.email === identity.email)
-    ?.mcpSeed;
+): UploadLinkSigner | undefined {
+  if (identity.kind === 'machineKey')
+    return { seed: identity.seed, cutoff: '' };
+  const insider = config.resolvedInsiders.find(
+    (ri) => ri.email === identity.email,
+  );
+  if (!insider) return undefined;
+  if (identity.kind === 'mcpKey')
+    return insider.mcpSeed === undefined
+      ? undefined
+      : { seed: insider.mcpSeed, cutoff: '' };
+  return { seed: identity.seed, cutoff: sessionCutoff(config, insider) };
 }

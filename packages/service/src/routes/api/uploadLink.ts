@@ -12,7 +12,7 @@ import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import {
   computeUploadLinkKey,
   uploadLinkQuery,
-  uploadLinkSeedOf,
+  uploadLinkSignerOf,
   type UploadLinkTerms,
 } from '../../auth/uploadLinks.js';
 import { getConfig } from '../../config/index.js';
@@ -112,13 +112,13 @@ export const uploadLinkHandlers: HandlersFor<'uploadLink'> = {
     const config = getConfig();
     const origin = requireLinkOrigin(request, 'an upload link');
     const identity = request.access?.identity;
-    const seed = identity && uploadLinkSeedOf(config, identity);
+    const signer = identity && uploadLinkSignerOf(config, identity);
     // The access hook admits no identity without one.
-    if (!seed) throw new Unauthorized('An identity is required');
+    if (!signer) throw new Unauthorized('An identity is required');
 
     const exp = expiryAfter(config.files.uploadLinkTtlMinutes);
     const terms = await termsOf(request, reqPath, body, exp);
-    const key = computeUploadLinkKey(seed, terms);
+    const key = computeUploadLinkKey(signer, terms);
     const url = `${origin}/api/upload${encodeUrlPath(terms.path)}?${uploadLinkQuery(key, terms)}`;
     logOperationEvent({
       kind: 'upload_link_issued',

@@ -192,6 +192,27 @@ describe('an upload link', () => {
     ]);
   });
 
+  it.each(['self', 'all'])(
+    'ends a browser’s link when it revokes sessions (%s)',
+    async (target) => {
+      const login = await linkFor('b.bin', 'create');
+      const machine = await linkFor('c.bin', 'create', MACHINE_KEY);
+      const revoked = await up.mcp.wire.app.inject({
+        method: 'POST',
+        url: '/api/revoke-sessions',
+        headers: adminSession(),
+        payload: { target, confirmHost: 'wire.test' },
+      });
+      expect(revoked.statusCode).toBe(200);
+      expect(outcome(await useLink(login, NEW))).toEqual([
+        401,
+        'SERVER_UNAUTHORIZED',
+      ]);
+      // A machine key's link is not a session's.
+      expect((await useLink(machine, NEW)).status).toBe(200);
+    },
+  );
+
   it('checks the issuer’s scopes again when used (403)', async () => {
     const url = await linkFor('new.bin', 'create');
     setInsider('scopes', 'public');
