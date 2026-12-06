@@ -115,19 +115,24 @@ describe('replaceFile', () => {
     },
   );
 
-  it('refuses a read-only file, as a write in place did', async () => {
-    fs.writeFileSync(file, 'old');
-    fs.chmodSync(file, 0o444);
-    try {
-      await expect(replaceFile(file, 'new')).rejects.toMatchObject({
-        code: expect.stringMatching(/^E(ACCES|PERM)$/) as string,
-      });
-      expect(fs.readFileSync(file, 'utf8')).toBe('old');
-      expect(names()).toEqual(['a.md']);
-    } finally {
-      fs.chmodSync(file, 0o644);
-    }
-  });
+  // Root writes a read-only file anyway (as an in-place write did), so the
+  // refusal can't be seen when the suite runs as root (#361 review).
+  it.skipIf(process.getuid?.() === 0)(
+    'refuses a read-only file, as a write in place did',
+    async () => {
+      fs.writeFileSync(file, 'old');
+      fs.chmodSync(file, 0o444);
+      try {
+        await expect(replaceFile(file, 'new')).rejects.toMatchObject({
+          code: expect.stringMatching(/^E(ACCES|PERM)$/) as string,
+        });
+        expect(fs.readFileSync(file, 'utf8')).toBe('old');
+        expect(names()).toEqual(['a.md']);
+      } finally {
+        fs.chmodSync(file, 0o644);
+      }
+    },
+  );
 
   it.each(['EPERM', 'EBUSY'])(
     'tries a rename refused with %s again, then writes',

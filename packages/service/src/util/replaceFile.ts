@@ -82,8 +82,10 @@ export async function replaceFile(
   try {
     const handle = await fsp.open(temp.path, 'wx', DEFAULT_MODE);
     try {
-      await handle.writeFile(content);
+      // The old mode first, so a private file is never readable by
+      // others while its new content sits beside it (#361 review).
       if (old) await handle.chmod(old.mode & PERMISSIONS);
+      await handle.writeFile(content);
       await handle.sync();
     } finally {
       await handle.close();
@@ -119,8 +121,8 @@ export function replaceFileSync(filePath: string, content: Content): void {
   try {
     const fd = fs.openSync(temp.path, 'wx', DEFAULT_MODE);
     try {
-      fs.writeFileSync(fd, content);
       if (old) fs.fchmodSync(fd, old.mode & PERMISSIONS);
+      fs.writeFileSync(fd, content);
       fs.fsyncSync(fd);
     } finally {
       fs.closeSync(fd);
