@@ -142,7 +142,7 @@ describe('catalog response schemas against the wire baseline', () => {
     // eventLink, systemStatus, revokeSessions, the MCP-key routes,
     // downloadLink and the file and folder operations are new in 3.17
     // (Decisions 74, 76, 36, 35, 47, 39), so 3.16.1 recorded none; fileEdit
-    // is new in 3.18 (#358), so 3.17.0 recorded none.
+    // and uploadLink are new in 3.18 (#358, #359), so 3.17.0 recorded none.
     expect(uncovered).toEqual([
       'search',
       'searchFacets',
@@ -150,6 +150,7 @@ describe('catalog response schemas against the wire baseline', () => {
       'downloadLink',
       'fileCreate',
       'fileUpload',
+      'uploadLink',
       'directoryCreate',
       'pathDelete',
       'pathCopy',

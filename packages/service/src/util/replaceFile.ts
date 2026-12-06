@@ -32,6 +32,9 @@ const PERMISSIONS = 0o7777;
 /** Mode of a new file when there is no old one to take it from. */
 const DEFAULT_MODE = 0o666;
 
+/** Owner read and write only. */
+const PRIVATE_MODE = 0o600;
+
 /**
  * Rename `temp` over `target`, trying again while another process holds
  * the target.
@@ -59,6 +62,18 @@ async function renameWithRetry(
 }
 
 /**
+ * The mode a temporary sibling is created with: private when it replaces a
+ * file, so no one else can open it before it gets that file's mode
+ * (permissions are checked when a file is opened, not when it is read;
+ * #364 re-review); the default for a new file.
+ *
+ * @param old - The file it replaces, if any.
+ * @returns The mode to create it with.
+ */
+const createMode = (old: fs.Stats | null | undefined): number =>
+  old ? PRIVATE_MODE : DEFAULT_MODE;
+
+/**
  * Replace a file's content (or create the file) through a temporary
  * sibling and a rename. The caller holds the file's lock and has made its
  * checks; a file the server could not write in place (read-only) is
@@ -80,10 +95,12 @@ export async function replaceFile(
   if (old) await fsp.access(target, fs.constants.W_OK);
   const temp = claimTempSibling(target);
   try {
-    const handle = await fsp.open(temp.path, 'wx', DEFAULT_MODE);
+    const handle = await fsp.open(temp.path, 'wx', createMode(old));
     try {
-      await handle.writeFile(content);
+      // The old mode first, so a private file is never readable by
+      // others while its new content sits beside it (#361 review).
       if (old) await handle.chmod(old.mode & PERMISSIONS);
+      await handle.writeFile(content);
       await handle.sync();
     } finally {
       await handle.close();
@@ -117,10 +134,10 @@ export function replaceFileSync(filePath: string, content: Content): void {
   const old = fs.statSync(target, { throwIfNoEntry: false });
   const temp = claimTempSibling(target);
   try {
-    const fd = fs.openSync(temp.path, 'wx', DEFAULT_MODE);
+    const fd = fs.openSync(temp.path, 'wx', createMode(old));
     try {
-      fs.writeFileSync(fd, content);
       if (old) fs.fchmodSync(fd, old.mode & PERMISSIONS);
+      fs.writeFileSync(fd, content);
       fs.fsyncSync(fd);
     } finally {
       fs.closeSync(fd);

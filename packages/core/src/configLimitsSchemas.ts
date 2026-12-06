@@ -48,7 +48,7 @@ export const mcpConfigSchema = z.object({
     ),
 });
 
-/** File operation limits (Decisions 43, 53, 55, 111). */
+/** File operation limits (Decisions 43, 53, 55, 97, 111). */
 export const filesConfigSchema = z.object({
   createBase64MaxBytes: limit(
     CEILING.filesCreateBase64MaxBytes,
@@ -72,6 +72,11 @@ export const filesConfigSchema = z.object({
     CEILING.filesDownloadLinkTtlMinutes,
     DEFAULT.filesDownloadLinkTtlMinutes,
     'Expiry of a downloadLink (minutes).',
+  ),
+  uploadLinkTtlMinutes: limit(
+    CEILING.filesUploadLinkTtlMinutes,
+    DEFAULT.filesUploadLinkTtlMinutes,
+    'Expiry of an uploadLink (minutes).',
   ),
   textMaxMb: limit(
     CEILING.filesTextMaxMb,

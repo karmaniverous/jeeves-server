@@ -14,6 +14,13 @@ import { sha256Hex } from './contentSchemas.js';
  */
 export const FILE_EDIT_BODY_LIMIT = 1024 * 1024;
 
+/**
+ * Most edits one `fileEdit` call takes (Decision 121): fixed, as the body
+ * ceiling is. Each edit searches the whole file while the call holds its
+ * lock, so more answers 400 `SERVER_INVALID_REQUEST` naming the limit.
+ */
+export const FILE_EDIT_MAX_EDITS = 100;
+
 /** Longest diff a `fileEdit` reply carries, in UTF-8 bytes (Decision 106). */
 export const FILE_EDIT_DIFF_MAX_BYTES = 64 * 1024;
 
@@ -65,7 +72,7 @@ export const fileEditBodySchema = z.object({
     .array(fileEditEditSchema)
     .min(1)
     .describe(
-      'Edits, applied in order, each to the text as the earlier ones left it. All are applied or none: if one does not match exactly count times, nothing is written.',
+      `Edits, applied in order, each to the text as the earlier ones left it, at most ${String(FILE_EDIT_MAX_EDITS)} in one call. All are applied or none: if one does not match exactly count times, nothing is written.`,
     ),
   /**
    * The `sha256` of the file as last read (`fileContent`): the edit is

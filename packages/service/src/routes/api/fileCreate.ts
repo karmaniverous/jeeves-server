@@ -1,5 +1,5 @@
 /**
- * Create routes (Decisions 39, 43, 46): `fileCreate` (POST /api/create-file/*: a new file, empty, with text `content` or with `contentBase64` up to `files.createBase64MaxBytes`), `fileUpload` (PUT /api/upload/*: a new file of the raw body, which `api/uploadRequest.ts` limits to `files.uploadMaxMb`) and `directoryCreate` (POST /api/create-directory/*: a new folder). None overwrites (409); each needs the parent folder, check the name, the scopes and the refused paths, run under the path's lock, drop the folder's listing cache and log `path_created`. Writes the file system.
+ * Create routes (Decisions 39, 43, 46): `fileCreate` (POST /api/create-file/*: a new file, empty, with text `content` or with `contentBase64` up to `files.createBase64MaxBytes`), `fileUpload` (PUT /api/upload/*: a new file of the raw body, which `api/uploadRequest.ts` limits to `files.uploadMaxMb`; with `replace=1`, the existing file replaced over a precondition, in `fileReplace.ts`) and `directoryCreate` (POST /api/create-directory/*: a new folder). None overwrites (409); each needs the parent folder, check the name, the scopes and the refused paths, run under the path's lock, drop the folder's listing cache and log `path_created`. Writes the file system.
  *
  * @packageDocumentation
  */
@@ -16,6 +16,7 @@ import { invalidateListing } from '../../services/listingDetails.js';
 import { requireUnreservedName } from '../../services/tempReach.js';
 import { sha256Of } from '../../util/fileSha256.js';
 import { withFileLock, withTreeLock } from '../../util/lockManager.js';
+import { replaceUpload } from './fileReplace.js';
 import {
   browseUrl,
   type OperationContext,
@@ -25,6 +26,8 @@ import {
   requireParentFolder,
   routeTarget,
 } from './pathOperationContext.js';
+import { replacePrecondition } from './replacePrecondition.js';
+import { requireInsider } from './scopeGuard.js';
 
 /**
  * The bytes of a new file.
@@ -58,7 +61,10 @@ function newFileBytes(body: {
  * @returns The path.
  * @throws `SERVER_INVALID_REQUEST` (400) for a reserved name.
  */
-function newEntry(ctx: OperationContext, reqPath: string): OperationPath {
+export function newEntry(
+  ctx: OperationContext,
+  reqPath: string,
+): OperationPath {
   requireUnreservedName(browseUrl(reqPath).split('/').pop() ?? '');
   const target = routeTarget(ctx, reqPath, false);
   requireEntryName(path.basename(target.fsPath));
@@ -134,7 +140,12 @@ export const fileCreateHandlers: HandlersFor<
       sha256: sha256Of(bytes),
     });
   },
-  fileUpload: async ({ params, body }, request) => {
+  fileUpload: async ({ params, query, body }, request) => {
+    const sha = replacePrecondition(query, request.headers['if-match']);
+    if (sha !== undefined) {
+      requireInsider(request);
+      return ok(await replaceUpload(request, params['*'], body, sha));
+    }
     const ctx = operationContext(request);
     const target = newEntry(ctx, params['*']);
     await writeNewFile(ctx, target, body);

@@ -52,6 +52,7 @@ const INVENTORY = [
   ['guide', 'GET', '/api/guide', 'read', 'insiderOrBearer'],
   ['fileCreate', 'POST', '/api/create-file/*', 'write', 'insiderOrBearer'],
   ['fileUpload', 'PUT', '/api/upload/*', 'write', 'insiderOrBearer'],
+  ['uploadLink', 'POST', '/api/upload-link/*', 'write', 'insiderOrBearer'],
   [
     'directoryCreate',
     'POST',

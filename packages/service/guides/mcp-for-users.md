@@ -9,6 +9,7 @@ Your MCP key connects your own AI client (Claude Code, Cursor, Codex, VS Code, G
 - It can create, copy, move, rename and delete files and folders within your scopes. These changes are live: everyone who can see the folder sees them at once.
 - It can't create share links to give out (only short-lived download links to one file), export documents, change settings or reach the runner. Use the browser for those.
 - Download links it gets keep working until they expire, even after you rotate your MCP key or revoke your sessions. **Rotate share key** (the key menu) ends them.
+- Upload links it gets write one file, once, for 15 minutes (unless the owner changed it). Rotating your MCP key or revoking your sessions ends them, and your scopes are checked again when one is used.
 
 ## What it does for you
 
@@ -18,7 +19,7 @@ Your MCP key connects your own AI client (Claude Code, Cursor, Codex, VS Code, G
 - Creates, copies, moves, renames and deletes files and folders.
 - Sees images and renders Mermaid and PlantUML diagrams.
 - Gives you a browser link to any page, and an expiring download link for anything it can't read as text (PDFs, Office documents, archives).
-- Creates files, small images included, and (in command-line clients) uploads files from your machine:
+- Creates files, small images included, and (in clients with a command line that can reach this server, such as Claude Code) uploads files from your machine, new or replacing one it read: it asks for an upload link and runs `curl -T report.pdf "<upload link>"`, so your key never appears in the command. Hosted chat clients usually can't reach the server from their sandbox; there, it changes text files with edits instead. You can upload from your own terminal with your key:
 
 ```bash
 curl -T report.pdf -H "Authorization: Bearer YOUR_MCP_KEY" YOUR_SERVER_URL/api/upload/<browse path of the new file>

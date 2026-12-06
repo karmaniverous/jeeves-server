@@ -150,6 +150,7 @@ By default the event queue is stored inside the npm install directory, which is 
 | `files.uploadMaxMb` | number | `50` | Largest upload (MiB); at most 100 |
 | `files.copyMaxMb` | number | `maxZipSizeMb` | Largest total size of a copy or cross-drive move (MiB) |
 | `files.downloadLinkTtlMinutes` | number | `60` | Expiry of a download link (minutes); at most 1440 |
+| `files.uploadLinkTtlMinutes` | number | `15` | Expiry of an upload link (minutes); at most 60 |
 | `files.textMaxMb` | number | `32` | Largest text file that can be edited with `fileEdit`, read in parts or searched with `find` (MiB); at most 128. A larger file answers 413: download it, and upload a replacement |
 | `diagrams.render.timeoutMs` | number | `30000` | Time limit of one `renderDiagram` render, and the longest any diagram render waits for a render slot; at most 60000 |
 | `diagrams.render.maxSourceBytes` | number | `262144` (256 KiB) | Largest diagram source to render; at most 1 MiB |

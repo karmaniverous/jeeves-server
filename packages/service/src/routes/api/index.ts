@@ -38,6 +38,7 @@ import { createSearchHandlers } from './search.js';
 import { shareForHandlers } from './shareFor.js';
 import { sharingHandlers } from './sharing.js';
 import { systemStatusHandlers } from './systemStatus.js';
+import { uploadLinkHandlers } from './uploadLink.js';
 
 /**
  * The server's catalog handlers.
@@ -65,6 +66,7 @@ export function createServerHandlers(): ServerHandlers {
     ...fileWriteHandlers,
     ...fileEditHandlers,
     ...fileCreateHandlers,
+    ...uploadLinkHandlers,
     ...pathOperationHandlers,
     ...pathMoveRenameHandlers,
     ...linkInfoHandlers,

@@ -53,6 +53,7 @@ export {
 export {
   FILE_EDIT_BODY_LIMIT,
   FILE_EDIT_DIFF_MAX_BYTES,
+  FILE_EDIT_MAX_EDITS,
   type FileEditBody,
   fileEditBodySchema,
   type FileEditEdit,
@@ -72,7 +73,6 @@ export {
   FILE_UPLOAD_CONTENT_TYPE,
   fileCreateBodySchema,
   fileCreateResponseSchema,
-  fileUploadResponseSchema,
   pathCopyBodySchema,
   pathCopyResponseSchema,
   pathDeleteBodySchema,
@@ -141,6 +141,17 @@ export {
   SYSTEM_COMPONENTS,
   systemStatusResponseSchema,
 } from './systemEntries.js';
+export {
+  fileUploadCreatedSchema,
+  fileUploadQuerySchema,
+  fileUploadReplacedSchema,
+  fileUploadResponseSchema,
+  type UploadLinkBody,
+  uploadLinkBodySchema,
+  type UploadLinkMode,
+  uploadLinkModeSchema,
+  uploadLinkResponseSchema,
+} from './uploadSchemas.js';
 export {
   authStatusQuerySchema,
   authStatusResponseSchema,

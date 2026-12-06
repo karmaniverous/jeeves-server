@@ -50,19 +50,24 @@ interface Block {
 function blocksOf(original: string, regions: readonly EditRegion[]): Block[] {
   const blocks: Block[] = [];
   for (const region of regions) {
+    const previous = blocks.at(-1);
+    // A region that starts on the last line of the block before it joins
+    // that block without scanning the line again, so each line is scanned
+    // once however many regions share it (#363 review).
+    if (previous && region.origStart < previous.end) {
+      if (region.origEnd >= previous.end)
+        previous.end = lineEndOf(original, region.origEnd);
+      previous.newEnd = region.newEnd + (previous.end - region.origEnd);
+      continue;
+    }
     const start = lineStartOf(original, region.origStart);
     const end = lineEndOf(original, region.origEnd);
-    const block = {
+    blocks.push({
       start,
       end,
       newStart: region.newStart - (region.origStart - start),
       newEnd: region.newEnd + (end - region.origEnd),
-    };
-    const previous = blocks.at(-1);
-    if (previous && block.start < previous.end) {
-      previous.end = block.end;
-      previous.newEnd = block.newEnd;
-    } else blocks.push(block);
+    });
   }
   return blocks;
 }

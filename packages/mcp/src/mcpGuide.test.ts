@@ -1,5 +1,5 @@
 /**
- * The texts jeeves-server's MCP endpoint gives MCP clients (next-mcp.md, Instructions and skill; Decision 72), evaluated as a client plugin's build would: the guide lists exactly the MCP tool set and names no other tool, its paths, access and errors are written for an MCP key (no admin routes, no plugin key), it carries jeeves' platform part on destructive calls, and the instructions name only real tools and give the upload route as the catalog declares it.
+ * The texts jeeves-server's MCP endpoint gives MCP clients (next-mcp.md, Instructions and skill; Decision 72), evaluated as a client plugin's build would: the guide lists exactly the MCP tool set and names no other tool, its paths, access and errors are written for an MCP key (no admin routes, no plugin key), it carries jeeves' platform part on destructive calls, and the instructions name only real tools and upload through an upload link, the guide naming the upload route as the catalog declares it.
  */
 
 import fs from 'node:fs';
@@ -51,9 +51,9 @@ const tableTools = (text: string): string[] =>
   [...text.matchAll(/^\| `(server_[a-z_]+)` \|/gm)].map((m) => m[1]);
 
 describe('the MCP guide', () => {
-  it('is twenty-one tools, each a catalog entry', () => {
-    expect(MCP_TOOL_ENTRIES).toHaveLength(21);
-    expect(new Set(MCP_TOOL_NAMES).size).toBe(21);
+  it('is twenty-two tools, each a catalog entry', () => {
+    expect(MCP_TOOL_ENTRIES).toHaveLength(22);
+    expect(new Set(MCP_TOOL_NAMES).size).toBe(22);
   });
 
   it('lists exactly the MCP tools in its tool table, in order', () => {
@@ -172,11 +172,14 @@ describe('the MCP instructions', () => {
     );
   });
 
-  it('give the upload route as the catalog declares it', () => {
+  it('upload through an upload link, never with the MCP key in a command (#359)', () => {
     const upload = SERVER_CATALOG.byName('fileUpload');
     const prefix = upload.path.replace('*', '');
     expect(`${upload.method} ${prefix}`).toBe('PUT /api/upload/');
-    expect(rulesText).toContain(`<server>${prefix}<browse path>`);
+    expect(rulesText).toContain('call server_upload_link');
+    expect(rulesText).toContain('curl -T <file> "<url>"');
+    expect(rulesText).not.toContain('Bearer');
     expect(guideText).toContain(`<server>${prefix}<browse path>`);
+    expect(guideText).toContain('curl -T <file> "<url>"');
   });
 });

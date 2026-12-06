@@ -4,7 +4,7 @@ Every error is `{ statusCode, code?, error, message }`. Branch on `code`:
 
 | Code | Status | Meaning |
 | --- | --- | --- |
-| `SERVER_UNAUTHORIZED` | 401 | No valid MCP key (missing, wrong or ended) |
+| `SERVER_UNAUTHORIZED` | 401 | No valid MCP key (missing, wrong or ended), or an upload link that is changed, expired or ended |
 | `SERVER_OUT_OF_SCOPE` / `SERVER_FORBIDDEN` | 403 | Outside your scopes or the fence / not open to an MCP key |
 | `SERVER_NOT_FOUND` | 404 | Nothing there (or a path under no root) |
 | `SERVER_INVALID_PATH`, `SERVER_INVALID_REQUEST`, `FST_ERR_VALIDATION` | 400 | Bad path, bad value, field failed the schema |
@@ -14,7 +14,7 @@ Every error is `{ statusCode, code?, error, message }`. Branch on `code`:
 | `SERVER_UNSUPPORTED_MEDIA` | 415 | Not text (`server_file_content`) or not an image (`server_file_image`) |
 | `SERVER_CONFIRMATION_REQUIRED` | 428 | A destructive call without `userConfirmed: true` |
 | `SERVER_INCOMPLETE` | 500 | A delete, or a move across drives, was only partly done: the message says what is left. Browse to see the state and tell the user; don't retry blindly |
-| `SERVER_NOT_CONFIGURED` | 501 | The server can't do this as set up: no public URL (download links), no PlantUML jar or Java (rendering PlantUML; with every render slot busy, a host without Java answers 502 once the time limit passes instead), or no file links on this system (copying or moving a tree that holds one) |
+| `SERVER_NOT_CONFIGURED` | 501 | The server can't do this as set up: no public URL (download and upload links), no PlantUML jar or Java (rendering PlantUML; with every render slot busy, a host without Java answers 502 once the time limit passes instead), or no file links on this system (copying or moving a tree that holds one) |
 | `SERVER_EXPORT_FAILED` / `SERVER_WATCHER_UNAVAILABLE` | 502 | The diagram didn't render / search is down |
 | `SERVER_CHROME_UNAVAILABLE` | 503 | No browser on the server to render Mermaid |
 

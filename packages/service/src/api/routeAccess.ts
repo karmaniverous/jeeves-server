@@ -108,6 +108,8 @@ export const ROUTE_ACCESS: Readonly<Record<ServerEntryName, RouteAccessValue>> =
     guide: withMcpKey('insider'),
     fileCreate: withMcpKey('content+insider'),
     fileUpload: withMcpKey('content+insider'),
+    // Identity only, as downloadLink (Decisions 97, 113).
+    uploadLink: withMcpKey('content+insider'),
     directoryCreate: withMcpKey('content+insider'),
     pathDelete: withMcpKey('content+insider'),
     pathCopy: withMcpKey('content+insider'),

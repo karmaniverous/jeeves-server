@@ -28,6 +28,7 @@ import {
 export const FILE_OPERATION_ENTRIES: ServerEntryName[] = [
   'fileCreate',
   'fileUpload',
+  'uploadLink',
   'directoryCreate',
   'pathCopy',
   'pathRename',

@@ -12,6 +12,7 @@
 | `server_file_content` | A file's source text (never rendered): all of it, some lines (`startLine`, `lineCount`) or the lines that hold a text (`find`); its `links` when it is Markdown |
 | `server_file_image` | An image (PNG, JPEG, GIF, WebP) as an image you can see |
 | `server_download_link` | An expiring download link for one file of any type |
+| `server_upload_link` | An expiring signed URL that uploads one file (new, or replacing the version you read) with `curl -T`, no key needed |
 | `server_render_diagram` | Render Mermaid or PlantUML from a file or from source, as PNG (default) or SVG |
 | `server_search` | Semantic search over the indexed files you may read |
 | `server_search_facets` | The facets search can filter on |

@@ -101,6 +101,16 @@ describe('fileUpload before its body is read', () => {
       ).toEqual({ status, code, continued: true });
     },
   );
+
+  it('refuses a replace without its precondition before the body (400)', async () => {
+    expect(
+      await u.answerBeforeBodyEnds(`/api/upload${root}/expect.bin?replace=1`, {
+        ...ADMIN_MCP,
+        expect: '100-continue',
+        'content-length': '10',
+      }),
+    ).toEqual({ status: 400, code: 'SERVER_INVALID_REQUEST', continued: true });
+  });
 });
 
 describe('a chunked fileUpload', () => {

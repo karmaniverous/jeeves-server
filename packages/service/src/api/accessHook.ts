@@ -22,7 +22,10 @@
  * outside its scopes (every scope object must pass, the MCP fence included)
  * falls back to a valid share credential (as an outsider, with the signer's
  * scopes), else `SERVER_OUT_OF_SCOPE`; an MCP key never falls back. Without
- * an identity, a share credential valid for the content path admits an
+ * an identity, a `fileUpload` request may carry an upload link
+ * (`auth/uploadLinks.ts`): it admits the link's issuer as that identity
+ * stands now, scope-checked as any identity is and never falling back.
+ * Without an identity, a share credential valid for the content path admits an
  * outsider (`content+insider`: `SERVER_INSIDER_REQUIRED`); otherwise
  * `SERVER_UNAUTHORIZED`. Handlers of `insider` entries check the paths they
  * address against the identity's scopes.
@@ -48,6 +51,7 @@ import {
   canNavigateResolved,
 } from '../auth/resolvedScope.js';
 import { scopeListOf } from '../auth/scopeAccess.js';
+import { resolveUploadLinkIdentity } from '../auth/uploadLinks.js';
 import { getConfig } from '../config/index.js';
 import {
   parseContentRoute,
@@ -165,16 +169,25 @@ export function authorizeRequest(request: FastifyRequest): void {
 
   if (bearer !== undefined && !identity)
     throw new Unauthorized(INVALID_BEARER_ERROR);
-  if (identity) {
-    refuseIdentity(access, identity);
+  // Without an identity, an upload may carry an upload link: its issuer,
+  // as that identity stands now (Decisions 97, 105).
+  const issuer =
+    identity === undefined &&
+    match.name === 'fileUpload' &&
+    contentPath !== undefined
+      ? resolveUploadLinkIdentity(config, contentPath, query)
+      : undefined;
+  const caller = identity ?? issuer;
+  if (caller) {
+    refuseIdentity(access, caller);
     if (
       contentPath === undefined ||
-      scopesAllow(access, contentPath, identity, () => getRoots(config.roots))
+      scopesAllow(access, contentPath, caller, () => getRoots(config.roots))
     ) {
-      admitIdentity(request, identity);
+      admitIdentity(request, caller);
       return;
     }
-    if (identity.kind === 'mcpKey') throw new OutOfScope();
+    if (caller.kind === 'mcpKey' || issuer) throw new OutOfScope();
     const grant = verifyShareCredential(config, contentPath, query);
     if (!grant) throw new OutOfScope();
     admitOutsider(request, access, grant);

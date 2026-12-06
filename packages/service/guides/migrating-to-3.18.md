@@ -4,15 +4,19 @@ title: Migrating to 3.18
 
 # Migrating to 3.18
 
-jeeves-server 3.18.0 is additive: an existing caller, config or document keeps working unchanged, with one exception, the server's own temporary files, which no request reaches any more ([Changed replies](#changed-replies)). It is released together with `@karmaniverous/jeeves-server-core` 0.7.0, `@karmaniverous/jeeves-server-sdk` 0.4.0 and `@karmaniverous/jeeves-server-mcp` 0.2.0.
+jeeves-server 3.18.0 is additive: an existing caller, config or document keeps working unchanged, with two narrow exceptions: the server's own temporary files, which no request reaches any more, and a signed-in upload whose URL repeats `replace` or `expectedSha256` ([Changed replies](#changed-replies)). It is released together with `@karmaniverous/jeeves-server-core` 0.7.0, `@karmaniverous/jeeves-server-sdk` 0.4.0 and `@karmaniverous/jeeves-server-mcp` 0.2.0.
 
 ## New for MCP clients and API callers
 
 - **Partial reads and search in a file.** `fileContent` (`GET /api/file/*`, the MCP tool `server_file_content`) takes `startLine` and `lineCount` to return only those lines, and `find` to list the lines that hold a literal text, 50 at a time. Each reply carries the `sha256` of the whole file. A request without these fields answers as it did.
-- **`fileEdit`** (`POST /api/edit-file/*`, the MCP tool `server_file_edit`): ordered literal find-and-replace edits to a text file, all applied or none, over the version the caller read (`expectedSha256`), answered with a unified diff; `dryRun` previews. It logs `file_edited`.
+- **`fileEdit`** (`POST /api/edit-file/*`, the MCP tool `server_file_edit`): ordered literal find-and-replace edits to a text file (at most 100 in one call; more answers `400 SERVER_INVALID_REQUEST`), all applied or none, over the version the caller read (`expectedSha256`), answered with a unified diff; `dryRun` previews. It logs `file_edited`.
 - **`files.textMaxMb`** (default 32, at most 128): the largest text file these read whole. A larger one answers `413 SERVER_TOO_LARGE`.
+- **Upload replace.** `fileUpload` (`PUT /api/upload/*`) takes `replace=1` to replace an existing file with the body, only over the version named by `If-Match: <sha256>` or `expectedSha256` in the query: without it `400`, stale `409`, nothing written. It logs `file_replaced` and answers `{ replaced, size, sha256 }`. Without `replace` the route never overwrites, as before, and ignores `If-Match`.
+- **Upload links.** `uploadLink` (`POST /api/upload-link/*`, the MCP tool `server_upload_link`) answers an expiring signed URL that uploads one path with no key (`curl -T <file> "<url>"`), to create a new file or replace an existing one over a named version. It works once without stored state, expires after **`files.uploadLinkTtlMinutes`** (default 15, at most 60), is ended by rotating the key that signed it (an MCP key's links by Rotate MCP key or Revoke all sessions; a browser's by Rotate share key or Revoke all sessions) and checks the issuer's scopes and the MCP fence again when used. Two accepted gaps: a replace link works again if the file returns to the signed content before it expires, and a create link if the file is deleted. Agents whose command line can reach the server can use it; hosted chat sandboxes often can't. The MCP guide now uploads this way, never with the MCP key in a command. It logs `upload_link_issued`.
 
-The MCP tool set grows from 20 to 21 tools; the OpenClaw plugin's tools are unchanged. Details: [API integration](./api-integration.md).
+The MCP tool set grows from 20 to 22 tools; the OpenClaw plugin's tools are unchanged. Details: [API integration](./api-integration.md).
+
+**SDK types.** `fileUpload`'s reply type is now the union of `{ created, size }` and `{ replaced, size, sha256 }`; code that reads `created` from it narrows first (`'created' in reply`). What the server sends for an upload without `replace` is unchanged.
 
 ## The write path
 
@@ -30,25 +34,32 @@ What differs on disk, because the file is replaced by a rename and no longer rew
 
 ## Events
 
-Three new kinds in the event log, each with the acting identity (`actor`), the file's browse path (`path`), the bytes written (`size`) and their hash (`sha256`), never the content or a diff:
+Four new kinds in the event log record a file write, each with the acting identity (`actor`), the file's browse path (`path`), the bytes written (`size`) and their hash (`sha256`), never the content or a diff:
 
 - **`file_written`**: a `fileWrite`. The web UI's undo and redo are whole-file writes, so each now logs one.
 - **`file_edited`**: a `fileEdit`, with `edits`, the number of edits it applied. A `dryRun` logs nothing.
+- **`file_replaced`**: a `fileUpload` with `replace=1`, through an upload link or not. An upload that creates a file still logs `path_created`.
 - **`file_block_edited`**: a block edit in the editor (edit, delete or insert a block, edit a table cell, toggle a checkbox). Expect more entries in the event log than 3.17 wrote; they are purged with the rest after `eventLogPurgeMs`.
 
-An event log that can't be written (a full disk, the log held open by another program) no longer fails an operation that is already done. These three events, and `path_created`, `path_copied`, `path_moved`, `path_renamed` and `path_deleted`, are logged after the change: in 3.17 a create, copy, move, rename or delete whose event could not be logged answered `500` although it had happened. Now the request answers as usual and the server's console says `[events] <kind> of <path> was not logged:` with the reason. Events logged before anything changes (a download link, a key) still fail their request.
+A fifth, **`upload_link_issued`**, records an upload link with `actor`, `path`, its expiry (`exp`) and `mode` (`create` or `replace`), as `download_link_issued` records a download link. A link's use is logged as the upload it makes, with the issuer as `actor`.
+
+An event log that can't be written (a full disk, the log held open by another program) no longer fails an operation that is already done. These four write events, and `path_created`, `path_copied`, `path_moved`, `path_renamed` and `path_deleted`, are logged after the change: in 3.17 a create, copy, move, rename or delete whose event could not be logged answered `500` although it had happened. Now the request answers as usual and the server's console says `[events] <kind> of <path> was not logged:` with the reason. Events logged before anything changes (a download or upload link, a key) still fail their request.
 
 ## Changed replies
 
-Two groups of replies change. The first is recorded in the wire baseline (the replies 3.17.0 sent, which every other recorded request still gets) and is listed by the name of the test scenario that records it; the second is not, because no recorded request names a temporary file.
+Three groups of replies change. The first is recorded in the wire baseline (the replies 3.17.0 sent, which every other recorded request still gets) and is listed by the name of the test scenario that records it; the other two are not, because no recorded request repeats an upload field or names a temporary file.
 
-### The config reply gains `files.textMaxMb`
+### The config reply gains `files.textMaxMb` and `files.uploadLinkTtlMinutes`
 
-Every reply that carries the whole config now has the new key `files.textMaxMb` (32 unless you set it) among the `files` limits, and is otherwise unchanged. A client that reads the fields it knows is not affected.
+Every reply that carries the whole config now has the new keys `files.textMaxMb` (32 unless you set it) and `files.uploadLinkTtlMinutes` (15 unless you set it) among the `files` limits, and is otherwise unchanged. A client that reads the fields it knows is not affected.
 
 - **`config session`**: `GET /config`.
 - **`configApply unknown key`**: `POST /config/apply`, in the `config` it answers.
 - **`configApply valid patch (temp config)`**: the same.
+
+### A repeated `replace` or `expectedSha256` on an upload
+
+`fileUpload` reads two new query fields, `replace` and `expectedSha256`. Sent once, any value but `replace=1` is a create, as before. Sent twice in one URL, either is ambiguous and answers `400`: `SERVER_INVALID_REQUEST` (`?replace=0&replace=0`, or a repeated `expectedSha256` with `replace=1`), or `FST_ERR_VALIDATION` for a repeated `expectedSha256` without `replace=1`. 3.17 ignored both fields, so such a request created a new file (or answered `409` for an existing path). Send each at most once. (An upload link's URL with a repeated field is no link at all: `401`.)
 
 ### Temporary files are unreachable
 

@@ -49,6 +49,8 @@ const BODIES: Record<string, object | Buffer> = {
   pathCopy: { destination: '/x' },
   pathMove: { destination: '/x', userConfirmed: true },
   pathRename: { name: 'other.md', userConfirmed: true },
+  // A replace link names an existing file: 404, as any target.
+  uploadLink: { mode: 'replace' },
 };
 
 const urlOf = (entry: { path: string }, rel: string) =>
@@ -78,6 +80,7 @@ describe('a temporary sibling as the target of a request', () => {
         'pathMove',
         'pathRename',
         'raw',
+        'uploadLink',
       ].sort(),
     );
   });

@@ -1,7 +1,7 @@
 /**
- * Find-and-replace edit API route for insiders (#358; Decisions 93, 98, 106, 110, 111, 115).
+ * Find-and-replace edit API route for insiders (#358; Decisions 93, 98, 106, 110, 111, 115, 121).
  *
- * Handler: `fileEdit` (POST /api/edit-file/*; applies ordered literal edits to an existing UTF-8 text file within `files.textMaxMb`, all or none, through the write path under the lock of its real path; only over the version the caller read when it sends `expectedSha256`, which an MCP key must; answers a unified diff; `dryRun` writes nothing, and neither do edits that leave the text as it was; logs `file_edited`)
+ * Handler: `fileEdit` (POST /api/edit-file/*; applies at most `FILE_EDIT_MAX_EDITS` ordered literal edits to an existing UTF-8 text file within `files.textMaxMb`, all or none, through the write path under the lock of its real path; only over the version the caller read when it sends `expectedSha256`, which an MCP key must; answers a unified diff; `dryRun` writes nothing, and neither do edits that leave the text as it was; logs `file_edited`)
  *
  * @packageDocumentation
  */
@@ -10,6 +10,7 @@ import fs from 'node:fs';
 
 import {
   FILE_EDIT_DIFF_MAX_BYTES,
+  FILE_EDIT_MAX_EDITS,
   type FileEditBody,
 } from '@karmaniverous/jeeves-server-core';
 
@@ -129,6 +130,11 @@ export const fileEditHandlers: HandlersFor<'fileEdit'> = {
     // Defence in depth: the access hook also enforces scopes.
     requireInScope(request, reqPath);
     const resolved = fsPathOf(reqPath, getRoots(getConfig().roots));
+    // Each edit searches the whole file under its lock (Decision 121).
+    if (body.edits.length > FILE_EDIT_MAX_EDITS)
+      throw new InvalidRequest(
+        `${String(body.edits.length)} edits, over the limit of ${String(FILE_EDIT_MAX_EDITS)} in one call: send them in several calls, each with the sha256 the last one answered`,
+      );
     if (
       body.expectedSha256 === undefined &&
       request.access?.identity?.kind === 'mcpKey'

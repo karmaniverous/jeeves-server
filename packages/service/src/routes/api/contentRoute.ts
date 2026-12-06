@@ -47,12 +47,13 @@ export function requireNoTraversal(contentPath: string): void {
  * The entries whose route path must be spelt plainly
  * ({@link requirePlainPath}): the file and folder operations
  * (next-file-operations.md), with `fileUpload`, which shares `fileCreate`'s
- * checks. Every other wildcard entry reads empty segments as one
+ * checks, and `uploadLink`, whose path is the one its link uploads to. Every other wildcard entry reads empty segments as one
  * ({@link collapseEmptySegments}).
  */
 export const PLAIN_PATH_ENTRIES: ReadonlySet<ServerEntryName> = new Set([
   'fileCreate',
   'fileUpload',
+  'uploadLink',
   'directoryCreate',
   'pathDelete',
   'pathCopy',

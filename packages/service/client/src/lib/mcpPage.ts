@@ -77,7 +77,7 @@ export function fillGuide(html: string, { mcpUrl, key }: GuideValues): string {
   return html
     .replaceAll('YOUR_MCP_URL', escapeHtml(mcpUrl))
     .replaceAll('YOUR_SERVER_URL', escapeHtml(serverUrl))
-    .replaceAll('YOUR_MCP_KEY', escapeHtml(key));
+    .replaceAll(KEY_PLACEHOLDER, escapeHtml(key));
 }
 
 /** One MCP tool as the page lists it. */
