@@ -7,7 +7,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('./mcpFence.js', () => ({ mcpFence: () => [] }));
 
-const { uploadLinkSignerOf } = await import('./uploadLinks.js');
+const { computeUploadLinkKey, uploadLinkQuery, uploadLinkSignerOf } =
+  await import('./uploadLinks.js');
 
 type Config = Parameters<typeof uploadLinkSignerOf>[0];
 
@@ -56,5 +57,43 @@ describe('uploadLinkSignerOf', () => {
         identity('mcpKey'),
       ),
     ).toBeUndefined();
+  });
+});
+
+describe('the key and query of an upload link', () => {
+  // Expected keys computed outside this code, from the format the module
+  // documents: HMAC-SHA256 under HMAC-SHA256(seed, 'jeeves-server:upload-
+  // link') of `path|exp|mode|sha|cutoff`, cut to 32 hex characters. A
+  // format change would end every link already issued.
+  const SHA = 'ab'.repeat(32);
+  const EXP = '4102444800000';
+
+  it('keeps the key format of create and replace links', () => {
+    expect(
+      computeUploadLinkKey(
+        { seed: 'seed', cutoff: '' },
+        { path: '/d/a.bin', exp: EXP, mode: 'create' },
+      ),
+    ).toBe('336e6c2acd29ae1dd321a8821ee337fc');
+    expect(
+      computeUploadLinkKey(
+        { seed: 'seed', cutoff: 'all/own' },
+        { path: 'd/a.bin/', exp: EXP, mode: 'replace', sha256: SHA },
+      ),
+    ).toBe('37f516ef968db8c38cc0f1bffe6ee266');
+  });
+
+  it('carries replace=1 and the hash only on a replace link', () => {
+    expect(
+      uploadLinkQuery('K', { path: '/d/a.bin', exp: EXP, mode: 'create' }),
+    ).toBe(`k=K&exp=${EXP}`);
+    expect(
+      uploadLinkQuery('K', {
+        path: '/d/a.bin',
+        exp: EXP,
+        mode: 'replace',
+        sha256: SHA,
+      }),
+    ).toBe(`k=K&exp=${EXP}&replace=1&expectedSha256=${SHA}`);
   });
 });

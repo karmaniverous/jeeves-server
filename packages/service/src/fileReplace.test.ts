@@ -91,17 +91,24 @@ describe('fileUpload replace', () => {
     expect(onDisk('old.bin')).toEqual(OLD);
   });
 
-  it('refuses a repeated precondition or replace field (400), never a server error', async () => {
-    for (const query of [
-      `replace=1&expectedSha256=${OLD_SHA}&expectedSha256=${OLD_SHA}`,
-      `replace=1&replace=1&expectedSha256=${OLD_SHA}`,
+  it('refuses a repeated precondition or replace field (400) with the codes the guide names', async () => {
+    for (const [query, code] of [
+      [
+        `replace=1&expectedSha256=${OLD_SHA}&expectedSha256=${OLD_SHA}`,
+        'SERVER_INVALID_REQUEST',
+      ],
+      [
+        `replace=1&replace=1&expectedSha256=${OLD_SHA}`,
+        'SERVER_INVALID_REQUEST',
+      ],
+      ['replace=0&replace=0', 'SERVER_INVALID_REQUEST'],
+      [
+        `expectedSha256=${OLD_SHA}&expectedSha256=${OLD_SHA}`,
+        'FST_ERR_VALIDATION',
+      ],
     ]) {
       const reply = await upload(`old.bin?${query}`, NEW);
-      expect([query, reply.status, reply.code]).toEqual([
-        query,
-        400,
-        expect.stringMatching(/^(SERVER_INVALID_REQUEST|FST_ERR_VALIDATION)$/),
-      ]);
+      expect([query, reply.status, reply.code]).toEqual([query, 400, code]);
     }
     expect(onDisk('old.bin')).toEqual(OLD);
   });
