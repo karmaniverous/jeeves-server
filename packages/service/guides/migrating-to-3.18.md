@@ -4,7 +4,7 @@ title: Migrating to 3.18
 
 # Migrating to 3.18
 
-jeeves-server 3.18.0 is additive: an existing caller, config or document keeps working unchanged, with two narrow exceptions: the server's own temporary files, which no request reaches any more, and an upload URL that repeats `replace` or `expectedSha256` ([Changed replies](#changed-replies)). It is released together with `@karmaniverous/jeeves-server-core` 0.7.0, `@karmaniverous/jeeves-server-sdk` 0.4.0 and `@karmaniverous/jeeves-server-mcp` 0.2.0.
+jeeves-server 3.18.0 is additive: an existing caller, config or document keeps working unchanged, with two narrow exceptions: the server's own temporary files, which no request reaches any more, and a signed-in upload whose URL repeats `replace` or `expectedSha256` ([Changed replies](#changed-replies)). It is released together with `@karmaniverous/jeeves-server-core` 0.7.0, `@karmaniverous/jeeves-server-sdk` 0.4.0 and `@karmaniverous/jeeves-server-mcp` 0.2.0.
 
 ## New for MCP clients and API callers
 
@@ -59,7 +59,7 @@ Every reply that carries the whole config now has the new keys `files.textMaxMb`
 
 ### A repeated `replace` or `expectedSha256` on an upload
 
-`fileUpload` reads two new query fields, `replace` and `expectedSha256`. Sent once, any value but `replace=1` is a create, as before. Sent twice in one URL (`?replace=0&replace=0`), either is ambiguous and answers `400` (`SERVER_INVALID_REQUEST`, or `FST_ERR_VALIDATION` for `expectedSha256`), where 3.17 ignored both and created the file. Send each at most once.
+`fileUpload` reads two new query fields, `replace` and `expectedSha256`. Sent once, any value but `replace=1` is a create, as before. Sent twice in one URL, either is ambiguous and answers `400`: `SERVER_INVALID_REQUEST` (`?replace=0&replace=0`, or a repeated `expectedSha256` with `replace=1`), or `FST_ERR_VALIDATION` for a repeated `expectedSha256` without `replace=1`. 3.17 ignored both fields, so such a request created a new file (or answered `409` for an existing path). Send each at most once. (An upload link's URL with a repeated field is no link at all: `401`.)
 
 ### Temporary files are unreachable
 
