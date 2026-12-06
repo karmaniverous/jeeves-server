@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.0] - 2026-12-06
+
+### 🚀 Features
+
+- Partial reads, find and fileEdit over the API and MCP (#358)
+
+### 💼 Other
+
+- Removed cross-env
+- Restored color to build
+- Updated core
+
+### 📚 Documentation
+
+- Upload replace and upload links in the guides (#359)
 ## [0.3.0] - 2026-12-04
 
 ### 🚀 Features
@@ -26,6 +41,10 @@ All notable changes to this project will be documented in this file.
 ### 📚 Documentation
 
 - SDK bearer credential, MCP guide limits and docs/TSDoc drift (#351)
+
+### ⚙️ Miscellaneous Tasks
+
+- Release @karmaniverous/jeeves-server-sdk v0.3.0
 ## [0.2.0] - 2026-11-16
 
 ### 🚀 Features
