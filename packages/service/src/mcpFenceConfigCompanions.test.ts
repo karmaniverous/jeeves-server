@@ -99,7 +99,7 @@ describe("the config's companions, for an unscoped insider's MCP key", () => {
   );
 
   it.each(TEMPS)(
-    'reads and lists no temporary file a dead write left (%s), while a session still can',
+    'reads and lists no temporary file a dead write left (%s); a session reaches only the 3.17 name (Decision 118)',
     async (TEMP) => {
       const temp = path.join(path.dirname(getConfig().configPath), TEMP);
       fs.writeFileSync(temp, '{"auth":{"sessionSecret":"leaked"}}');
@@ -112,14 +112,19 @@ describe("the config's companions, for an unscoped insider's MCP key", () => {
           (await send('GET', `/api/raw${mcp.configDirUrl}/${TEMP}`, ADMIN_MCP))
             .status,
         ).toBe(403);
-        expect((await send('GET', file, adminSession())).status).toBe(200);
+        // The current name is unreachable for every caller; 3.17's is
+        // only fenced.
+        const current = TEMP.includes('.jeeves-tmp-');
+        expect((await send('GET', file, adminSession())).status).toBe(
+          current ? 404 : 200,
+        );
         const listing = `/api/path${mcp.configDirUrl}`;
         expect((await send('GET', listing, ADMIN_MCP)).names).not.toContain(
           TEMP,
         );
-        expect((await send('GET', listing, adminSession())).names).toContain(
-          TEMP,
-        );
+        expect(
+          (await send('GET', listing, adminSession())).names.includes(TEMP),
+        ).toBe(!current);
       } finally {
         fs.rmSync(temp, { force: true });
       }

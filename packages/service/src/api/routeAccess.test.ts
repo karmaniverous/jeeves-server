@@ -82,6 +82,14 @@ describe('ROUTE_ACCESS', () => {
       });
   });
 
+  it('gives fileEdit the access fileWrite has: identities only, MCP keys included', () => {
+    expect(routeAccess('fileEdit')).toEqual(routeAccess('fileWrite'));
+    expect(routeAccess('fileEdit')).toMatchObject({
+      class: 'content+insider',
+      mcpKey: true,
+    });
+  });
+
   it('admits MCP keys only on the MCP tool entries, raw and fileUpload (Decision 48)', () => {
     expect(where((n) => routeAccess(n).mcpKey)).toEqual([
       'browse',
@@ -90,6 +98,7 @@ describe('ROUTE_ACCESS', () => {
       'drives',
       'fileContent',
       'fileCreate',
+      'fileEdit',
       'fileImage',
       'fileUpload',
       'fileWrite',
@@ -146,6 +155,7 @@ describe('ROUTE_ACCESS', () => {
       'exportPlantUml',
       'fileContent',
       'fileCreate',
+      'fileEdit',
       'fileImage',
       'fileMutate',
       'fileUpload',

@@ -120,6 +120,24 @@ describe('POST /api/search', () => {
     ).toEqual(['r/a.md']);
   });
 
+  it('never shows a temporary sibling a watcher indexed', async () => {
+    search.mockResolvedValue(
+      ['/r/.a.md.jeeves-tmp-0a1b', '/r/.c.jeeves-tmp-ff/in.md', '/r/a.md'].map(
+        (file_path, i) => ({
+          id: String(i),
+          score: 0.9,
+          payload: { file_path, chunk_text: 't' },
+        }),
+      ),
+    );
+    const res = await postSearch({ query: 'q', limit: 3 });
+    expect(
+      res
+        .json<{ results: { browsePath: string }[] }>()
+        .results.map((r) => r.browsePath),
+    ).toEqual(['r/a.md']);
+  });
+
   it('groups chunks by file with its metadata, and collects the filter values', async () => {
     const hit = (score: number, index: number, extra: object) => ({
       id: String(index),

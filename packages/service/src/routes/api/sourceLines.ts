@@ -19,6 +19,26 @@ export interface SourceLine {
 export const LINE_BREAK = /\r\n|\r|\n/;
 
 /**
+ * A file's own line break: the first one in it, `\n` when it has none (the
+ * rule block mutations write new lines by, #286; `fileEdit`, Decision 93).
+ *
+ * @param content - The file's text.
+ * @returns `'\r\n'`, `'\n'` or `'\r'`.
+ */
+export const eolOf = (content: string): string =>
+  LINE_BREAK.exec(content)?.[0] ?? '\n';
+
+/**
+ * A text with every line break written as `eol`.
+ *
+ * @param text - The text.
+ * @param eol - The line break to write.
+ * @returns The text, its line breaks converted.
+ */
+export const withEol = (text: string, eol: string): string =>
+  text.replace(new RegExp(LINE_BREAK.source, 'g'), eol);
+
+/**
  * Split a file into lines at CRLF, LF or a lone CR, as markdown-it counts
  * them, so a line number means the line the renderer mapped. A file ending
  * in a break has an empty last line.

@@ -18,6 +18,7 @@ import { eventsHandlers } from './events.js';
 import { exportHandlers } from './export.js';
 import { fileContentHandlers } from './fileContent.js';
 import { fileCreateHandlers } from './fileCreate.js';
+import { fileEditHandlers } from './fileEdit.js';
 import { fileMutationHandlers } from './fileMutations.js';
 import { fileWriteHandlers } from './fileWrite.js';
 import { linkInfoHandlers } from './linkInfo.js';
@@ -62,6 +63,7 @@ export function createServerHandlers(): ServerHandlers {
     ...fileContentHandlers,
     ...fileMutationHandlers,
     ...fileWriteHandlers,
+    ...fileEditHandlers,
     ...fileCreateHandlers,
     ...pathOperationHandlers,
     ...pathMoveRenameHandlers,

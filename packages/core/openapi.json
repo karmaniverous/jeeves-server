@@ -1444,7 +1444,7 @@
     "/api/file/{*}": {
       "get": {
         "operationId": "fileContent",
-        "description": "Get a file with type-specific handling: Markdown, CSV and diagrams rendered to HTML, other text as is, images and binaries by name. `raw=1` skips rendering. `binary=refuse` answers 415 for a file that is not text, `maxBytes` 413 for a larger file (use downloadLink for either), and `links=1` lists where a Markdown document's links lead.",
+        "description": "Get a file with type-specific handling: Markdown, CSV and diagrams rendered to HTML, other text as is, images and binaries by name. `raw=1` skips rendering. `binary=refuse` answers 415 for a file that is not text, `maxBytes` 413 for a larger file (use downloadLink for either), and `links=1` lists where a Markdown document's links lead. For a large file, `startLine` and `lineCount` return only those lines and `find` lists the lines holding a literal text, each with the sha256 of the whole file for fileEdit.",
         "security": [
           {
             "query_k": []
@@ -1561,6 +1561,38 @@
               "type": "string"
             },
             "description": "1: a Markdown reply adds links, each link in the document that leads to a path the caller may read, with that path's browse path and page URL."
+          },
+          {
+            "in": "query",
+            "name": "startLine",
+            "schema": {
+              "description": "First line to return (1-based): content is only those lines, with lineStart, lineEnd and totalLines, never rendered; maxBytes then limits the lines returned, not the file. With find: the first line searched.",
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "description": "First line to return (1-based): content is only those lines, with lineStart, lineEnd and totalLines, never rendered; maxBytes then limits the lines returned, not the file. With find: the first line searched."
+          },
+          {
+            "in": "query",
+            "name": "lineCount",
+            "schema": {
+              "description": "How many lines to return from startLine (default: to the end of the file; startLine defaults to 1). With find: how many lines to search.",
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "description": "How many lines to return from startLine (default: to the end of the file; startLine defaults to 1). With find: how many lines to search."
+          },
+          {
+            "in": "query",
+            "name": "find",
+            "schema": {
+              "description": "Literal text to find (case-sensitive, no regular expressions, at most 1000 characters, no line break). The reply has no content: it lists up to 50 matching lines as matches ({ line, column, text, clipped }) with totalMatches and truncated; when truncated, pass nextStartLine back as startLine for the next ones.",
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Literal text to find (case-sensitive, no regular expressions, at most 1000 characters, no line break). The reply has no content: it lists up to 50 matching lines as matches ({ line, column, text, clipped }) with totalMatches and truncated; when truncated, pass nextStartLine back as startLine for the next ones."
           }
         ],
         "responses": {
@@ -1683,6 +1715,51 @@
                     },
                     "sha256": {
                       "type": "string"
+                    },
+                    "lineStart": {
+                      "type": "number"
+                    },
+                    "lineEnd": {
+                      "type": "number"
+                    },
+                    "totalLines": {
+                      "type": "number"
+                    },
+                    "matches": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "line": {
+                            "type": "number"
+                          },
+                          "column": {
+                            "type": "number"
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "clipped": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "line",
+                          "column",
+                          "text",
+                          "clipped"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "totalMatches": {
+                      "type": "number"
+                    },
+                    "truncated": {
+                      "type": "boolean"
+                    },
+                    "nextStartLine": {
+                      "type": "number"
                     }
                   },
                   "required": [
@@ -2016,6 +2093,184 @@
                   },
                   "required": [
                     "ok"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/edit-file/{*}": {
+      "post": {
+        "operationId": "fileEdit",
+        "description": "Change parts of an existing text file with ordered find-and-replace edits (literal text, no regular expressions), without sending the rest of it: the way to make a partial change, whatever the size of the file. Find the place with fileContent (find), read the lines around it (startLine, lineCount), then send the edits. Each edit must match exactly count times (default 1), or nothing is written and 400 SERVER_INVALID_REQUEST names the edit and the matches found. Send expectedSha256 (the sha256 fileContent returned): a file changed since answers 409 SERVER_CONFLICT. Answers the new sha256 and a unified diff; dryRun answers the diff and writes nothing.",
+        "security": [
+          {
+            "query_k": []
+          },
+          {
+            "cookie_jeeves_session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "x-jeeves-insider-only": true,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "*",
+            "schema": {
+              "type": "string",
+              "description": "Browse path (e.g. \"<drive>/path/to/file.md\")"
+            },
+            "required": true,
+            "description": "Browse path (e.g. \"<drive>/path/to/file.md\")"
+          },
+          {
+            "in": "query",
+            "name": "exp",
+            "schema": {
+              "description": "Share link expiry (Unix milliseconds), for expiring keys.",
+              "type": "string"
+            },
+            "description": "Share link expiry (Unix milliseconds), for expiring keys."
+          },
+          {
+            "in": "query",
+            "name": "d",
+            "schema": {
+              "description": "Deep share depth.",
+              "type": "string"
+            },
+            "description": "Deep share depth."
+          },
+          {
+            "in": "query",
+            "name": "dirs",
+            "schema": {
+              "description": "Deep share: 1 when directories below the shared path open.",
+              "type": "string"
+            },
+            "description": "Deep share: 1 when directories below the shared path open."
+          },
+          {
+            "in": "query",
+            "name": "s",
+            "schema": {
+              "description": "Deep share path stack.",
+              "type": "string"
+            },
+            "description": "Deep share path stack."
+          },
+          {
+            "in": "query",
+            "name": "key",
+            "schema": {
+              "description": "Legacy name of the k parameter.",
+              "type": "string"
+            },
+            "description": "Legacy name of the k parameter."
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "edits": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "oldText": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "Text to replace, exactly as it is in the file (literal, case-sensitive, no regular expressions; it may span lines). Matched as sent first; if that doesn't give count matches, again with its line breaks as the file's own."
+                        },
+                        "newText": {
+                          "type": "string",
+                          "description": "Text to put in its place (empty deletes). Its line breaks are written as the line ending at the match."
+                        },
+                        "count": {
+                          "description": "How many times oldText must match in the text as the earlier edits left it (default 1); all of them are replaced. Any other number of matches fails the whole call.",
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "oldText",
+                        "newText"
+                      ]
+                    },
+                    "description": "Edits, applied in order, each to the text as the earlier ones left it. All are applied or none: if one does not match exactly count times, nothing is written."
+                  },
+                  "expectedSha256": {
+                    "description": "sha256 of the file as you read it (fileContent, also with startLine or find): if the file changed since, nothing is written and the answer is 409 SERVER_CONFLICT (read again, then edit with the new hash). Required with an MCP key.",
+                    "type": "string",
+                    "pattern": "^[0-9a-fA-F]{64}$"
+                  },
+                  "dryRun": {
+                    "description": "true: write nothing and answer the diff the edits would make.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "edits"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "type": "number"
+                    },
+                    "sha256": {
+                      "type": "string"
+                    },
+                    "diff": {
+                      "type": "string"
+                    },
+                    "diffTruncated": {
+                      "type": "boolean"
+                    },
+                    "dryRun": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "size",
+                    "sha256",
+                    "diff",
+                    "diffTruncated"
                   ],
                   "additionalProperties": false
                 }
@@ -2986,6 +3241,51 @@
                     },
                     "sha256": {
                       "type": "string"
+                    },
+                    "lineStart": {
+                      "type": "number"
+                    },
+                    "lineEnd": {
+                      "type": "number"
+                    },
+                    "totalLines": {
+                      "type": "number"
+                    },
+                    "matches": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "line": {
+                            "type": "number"
+                          },
+                          "column": {
+                            "type": "number"
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "clipped": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "line",
+                          "column",
+                          "text",
+                          "clipped"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "totalMatches": {
+                      "type": "number"
+                    },
+                    "truncated": {
+                      "type": "boolean"
+                    },
+                    "nextStartLine": {
+                      "type": "number"
                     }
                   },
                   "required": [

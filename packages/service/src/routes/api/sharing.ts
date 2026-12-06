@@ -27,6 +27,7 @@ import { INTERNAL_KEY_NAME } from '../../config/types.js';
 import { isDirectoryUrlPath } from '../../services/contentPath.js';
 import { logOperationEvent } from '../../services/operationEvents.js';
 import { createDeepShare, createPathShare } from '../../services/shareLinks.js';
+import { requireReachable } from '../../services/tempReach.js';
 import { writeInsiderSeedToConfig } from '../../util/configPersist.js';
 import { fsPathToUrl, getRoots } from '../../util/platform.js';
 import { requireNoShareTraversal } from './contentRoute.js';
@@ -85,6 +86,8 @@ export const sharingHandlers: HandlersFor<
     requireNoShareTraversal(targetPath);
 
     requireInScope(request, targetPath);
+    // No link to a temporary sibling (Decision 118).
+    requireReachable(targetPath, getRoots(getConfig().roots));
 
     const share =
       (depth && depth > 0) || dirs

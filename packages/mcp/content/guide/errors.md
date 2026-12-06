@@ -10,7 +10,7 @@ Every error is `{ statusCode, code?, error, message }`. Branch on `code`:
 | `SERVER_INVALID_PATH`, `SERVER_INVALID_REQUEST`, `FST_ERR_VALIDATION` | 400 | Bad path, bad value, field failed the schema |
 | `SERVER_NOT_A_FILE` / `SERVER_NOT_A_DIRECTORY` | 400 | Wrong kind of path |
 | `SERVER_CONFLICT` | 409 | The file changed since you read it, or the target already exists |
-| `SERVER_TOO_LARGE` | 413 | Over a size limit |
+| `SERVER_TOO_LARGE` | 413 | Over a size limit: the message says which, and what to do instead |
 | `SERVER_UNSUPPORTED_MEDIA` | 415 | Not text (`server_file_content`) or not an image (`server_file_image`) |
 | `SERVER_CONFIRMATION_REQUIRED` | 428 | A destructive call without `userConfirmed: true` |
 | `SERVER_INCOMPLETE` | 500 | A delete, or a move across drives, was only partly done: the message says what is left. Browse to see the state and tell the user; don't retry blindly |

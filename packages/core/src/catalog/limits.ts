@@ -1,5 +1,5 @@
 /**
- * The fixed ceilings of the 3.17 size, time and expiry limits (Decision 53): config can lower each limit, never raise it past its ceiling, so a catalog `bodyLimit` set from a ceiling holds whatever config says. The defaults are what a server uses when config leaves a limit out (the spec's next-api.md, Config keys). Pure data.
+ * The fixed ceilings of the size, time and expiry limits (Decision 53; `files.textMaxMb` from 3.18, Decision 111): config can lower each limit, never raise it past its ceiling, so a catalog `bodyLimit` set from a ceiling holds whatever config says. The defaults are what a server uses when config leaves a limit out (the spec's next-api.md, Config keys). Pure data.
  *
  * @packageDocumentation
  */
@@ -23,6 +23,11 @@ export const CONFIG_LIMIT_CEILINGS = {
   /** `files.downloadLinkTtlMinutes`: a `downloadLink`'s expiry. */
   filesDownloadLinkTtlMinutes: 1440,
   /**
+   * `files.textMaxMb`: the largest text file `fileEdit`, a ranged read and
+   * `find` read whole, in MiB (Decision 111).
+   */
+  filesTextMaxMb: 128,
+  /**
    * `diagrams.render.timeoutMs`: a `renderDiagram` render, and the longest
    * any local diagram render waits for a render slot.
    */
@@ -40,6 +45,7 @@ export const CONFIG_LIMIT_DEFAULTS = {
   filesCreateBase64MaxBytes: MiB,
   filesUploadMaxMb: 50,
   filesDownloadLinkTtlMinutes: 60,
+  filesTextMaxMb: 32,
   diagramsRenderTimeoutMs: 30_000,
   diagramsRenderMaxSourceBytes: 256 * KiB,
   diagramsRenderMaxConcurrent: 4,

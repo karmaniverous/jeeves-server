@@ -18,6 +18,7 @@ import { getConfig } from '../../config/index.js';
 import { ARCHIVE_FORMATS } from '../../services/exportFormats.js';
 import { attachmentDisposition } from '../../util/contentDisposition.js';
 import { getDirSize } from '../../util/platform.js';
+import { hasTempSiblingName } from '../../util/tempSibling.js';
 
 /** Supported directory archive formats. */
 export type ArchiveFormat = (typeof ARCHIVE_FORMATS)[number];
@@ -49,7 +50,10 @@ export function directoryArchive(
   if (request.accessMode !== 'insider')
     throw new InsiderRequired('Archive export requires insider access');
 
-  const includeEntry = scopedEntryFilter(`/${reqPath}`, request.scopes ?? []);
+  // Temporary siblings, and what a copy's holds, are left out (Decision 118).
+  const inScope = scopedEntryFilter(`/${reqPath}`, request.scopes ?? []);
+  const includeEntry = (relative: string, isDirectory: boolean): boolean =>
+    !hasTempSiblingName(relative) && inScope(relative, isDirectory);
   const { maxZipSizeMb } = getConfig();
   const totalSize = getDirSize(resolved, (rel) => includeEntry(rel, false));
   if (totalSize > maxZipSizeMb * 1024 * 1024) {

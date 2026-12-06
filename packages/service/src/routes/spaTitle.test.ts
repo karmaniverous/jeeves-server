@@ -154,6 +154,22 @@ describe('SPA fallback titles', () => {
     expect(res.body).toBe(SHELL);
   });
 
+  it('serves the shell unchanged for a temporary sibling, as for a missing path', async () => {
+    const file = write(
+      '.brief.md.jeeves-tmp-0a1b2c',
+      '---\ntitle: Unsaved draft\n---\n',
+    );
+    const res = await get(pageUrl(file));
+    expect(res.body).toBe(SHELL);
+    const parked = write(
+      '.brief.md.jeeves-tmp-keep-0a1b2c',
+      '---\ntitle: Parked\n---\n',
+    );
+    expect((await get(pageUrl(parked))).body).toContain(
+      '<title>.brief.md.jeeves-tmp-keep-0a1b2c - Acme</title>',
+    );
+  });
+
   it('serves the shell unchanged outside the caller’s scopes', async () => {
     const file = write('secret.md', '---\ntitle: Secret\n---\n');
     const scopes: NormalizedScopes = {

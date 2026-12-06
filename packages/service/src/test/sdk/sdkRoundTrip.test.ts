@@ -110,11 +110,24 @@ describe('SDK round trip: content entries', () => {
     ).resolves.toMatchObject({ type: 'markdown' });
   });
 
-  it('writes, mutates and clears the export cache', async () => {
-    calls('fileWrite', 'fileMutate', 'exportCacheClear');
+  it('writes, edits, mutates and clears the export cache', async () => {
+    calls('fileWrite', 'fileEdit', 'fileMutate', 'exportCacheClear');
+    const written = await admin.fileWrite({
+      '*': `${root}/notes.markdown`,
+      content: '# New\n',
+    });
+    expect(written).toMatchObject({ size: 6 });
     await expect(
-      admin.fileWrite({ '*': `${root}/notes.markdown`, content: '# New\n' }),
-    ).resolves.toMatchObject({ size: 6 });
+      admin.fileEdit({
+        '*': `${root}/notes.markdown`,
+        edits: [{ oldText: 'New', newText: 'Newer' }],
+        expectedSha256: written.sha256,
+      }),
+    ).resolves.toMatchObject({
+      path: `/${root}/notes.markdown`,
+      size: 8,
+      diffTruncated: false,
+    });
     await expect(
       admin.fileMutate({
         '*': `${root}/doc.md`,

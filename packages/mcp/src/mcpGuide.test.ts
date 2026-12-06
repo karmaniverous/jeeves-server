@@ -12,7 +12,13 @@ import {
   type ContentRecipe,
   platformContent,
 } from '@karmaniverous/jeeves/content';
-import { SERVER_CATALOG } from '@karmaniverous/jeeves-server-core/catalog';
+import {
+  CONFIG_LIMIT_DEFAULTS,
+  FILE_EDIT_BODY_LIMIT,
+  FIND_MAX_MATCHES,
+  FIND_TEXT_MAX_CHARS,
+  SERVER_CATALOG,
+} from '@karmaniverous/jeeves-server-core/catalog';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -45,9 +51,9 @@ const tableTools = (text: string): string[] =>
   [...text.matchAll(/^\| `(server_[a-z_]+)` \|/gm)].map((m) => m[1]);
 
 describe('the MCP guide', () => {
-  it('is twenty tools, each a catalog entry', () => {
-    expect(MCP_TOOL_ENTRIES).toHaveLength(20);
-    expect(new Set(MCP_TOOL_NAMES).size).toBe(20);
+  it('is twenty-one tools, each a catalog entry', () => {
+    expect(MCP_TOOL_ENTRIES).toHaveLength(21);
+    expect(new Set(MCP_TOOL_NAMES).size).toBe(21);
   });
 
   it('lists exactly the MCP tools in its tool table, in order', () => {
@@ -137,6 +143,33 @@ describe('the MCP instructions', () => {
       expect(text).toContain('expectedSha256');
       expect(text).toMatch(/409[^.]*read it again/);
     }
+  });
+
+  it('and the guide give the flow for a partial change: find, a ranged read, server_file_edit (Decisions 99, 101)', () => {
+    expect(rulesText).toContain(
+      'find the place (server_file_content with find), read the lines around it (startLine, lineCount), then call server_file_edit',
+    );
+    expect(guideText).toContain(
+      'find the place (`find`), read the lines around it (`startLine`, `lineCount`), then send `edits`',
+    );
+    // Recommended over a whole-file write for a partial change.
+    expect(guideText).toMatch(
+      /To change part of a file, use `server_file_edit`[\s\S]*`server_file_write` replaces the whole text[^.]*: use it only when/,
+    );
+    expect(rulesText).toMatch(/Use server_file_write only to replace a whole/);
+  });
+
+  it('state the limits the catalog has for find and server_file_edit', () => {
+    expect(guideText).toContain(`up to ${String(FIND_MAX_MATCHES)} of them`);
+    expect(guideText).toContain(
+      `${String(FIND_TEXT_MAX_CHARS)} characters of it around the match`,
+    );
+    expect(guideText).toContain(
+      `at most ${String(FILE_EDIT_BODY_LIMIT / 1024 / 1024)} MiB of edits`,
+    );
+    expect(guideText).toContain(
+      `${String(CONFIG_LIMIT_DEFAULTS.filesTextMaxMb)} MiB by default`,
+    );
   });
 
   it('give the upload route as the catalog declares it', () => {

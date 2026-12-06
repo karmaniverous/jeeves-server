@@ -4,7 +4,15 @@ title: Migrating to 3.18
 
 # Migrating to 3.18
 
-jeeves-server 3.18.0 is additive: an existing caller, config or document keeps working unchanged. It is released together with `@karmaniverous/jeeves-server-core` 0.7.0, `@karmaniverous/jeeves-server-sdk` 0.4.0 and `@karmaniverous/jeeves-server-mcp` 0.2.0.
+jeeves-server 3.18.0 is additive: an existing caller, config or document keeps working unchanged, with one exception, the server's own temporary files, which no request reaches any more ([Changed replies](#changed-replies)). It is released together with `@karmaniverous/jeeves-server-core` 0.7.0, `@karmaniverous/jeeves-server-sdk` 0.4.0 and `@karmaniverous/jeeves-server-mcp` 0.2.0.
+
+## New for MCP clients and API callers
+
+- **Partial reads and search in a file.** `fileContent` (`GET /api/file/*`, the MCP tool `server_file_content`) takes `startLine` and `lineCount` to return only those lines, and `find` to list the lines that hold a literal text, 50 at a time. Each reply carries the `sha256` of the whole file. A request without these fields answers as it did.
+- **`fileEdit`** (`POST /api/edit-file/*`, the MCP tool `server_file_edit`): ordered literal find-and-replace edits to a text file, all applied or none, over the version the caller read (`expectedSha256`), answered with a unified diff; `dryRun` previews. It logs `file_edited`.
+- **`files.textMaxMb`** (default 32, at most 128): the largest text file these read whole. A larger one answers `413 SERVER_TOO_LARGE`.
+
+The MCP tool set grows from 20 to 21 tools; the OpenClaw plugin's tools are unchanged. Details: [API integration](./api-integration.md).
 
 ## The write path
 
@@ -18,17 +26,39 @@ What differs on disk, because the file is replaced by a rename and no longer rew
 - **Folder permission and name length.** The server needs permission to create and rename files in the file's folder, not only to write the file: a writable file in a folder the server can't write to was writable in 3.17 and answers `500` now. The temporary name is 25 characters longer than the file's, so a file whose name is within 25 bytes of the file system's limit (255) can't be written.
 - **Identity.** The file is a new file after each write: its creation time and file id change, which tools that track files by id will notice.
 - **Locks.** Writes to one file wait for each other by the file's real path, so a write through a link and a write to its target no longer run at once.
-- **Leftovers.** A crash can leave a temporary file behind. The server removes those more than an hour old from a folder when it next writes there (at most once an hour per folder), and beside its own files when it starts, including what 3.17 could leave there: `.<name>.<hex>.tmp` beside the config, the event log and the queue cursor, `<provider>-<account>-oauth2.json.tmp` in `oauth.credentialDir` and `<hash>.json.<pid>.tmp` in the diagram registry. The sweep goes by name: don't keep files or folders of your own named `.<name>.jeeves-tmp-<hex>`. Others stay hidden and unindexed until then. An MCP key can read or write neither name beside the config.
+- **Leftovers.** A crash can leave a temporary file behind. The server removes those more than an hour old from a folder when it next writes there (at most once an hour per folder), and beside its own files when it starts, including what 3.17 could leave there: `.<name>.<hex>.tmp` beside the config, the event log and the queue cursor, `<provider>-<account>-oauth2.json.tmp` in `oauth.credentialDir` and `<hash>.json.<pid>.tmp` in the diagram registry. The sweep goes by name: don't keep files or folders of your own named `.<name>.jeeves-tmp-<hex>`. Others stay unindexed until then, and no request reaches one or lists it ([Temporary files are unreachable](#temporary-files-are-unreachable)). An MCP key can read or write neither name beside the config.
 
 ## Events
 
-Two new kinds in the event log, each with the acting identity (`actor`), the file's browse path (`path`), the bytes written (`size`) and their hash (`sha256`), never the content:
+Three new kinds in the event log, each with the acting identity (`actor`), the file's browse path (`path`), the bytes written (`size`) and their hash (`sha256`), never the content or a diff:
 
 - **`file_written`**: a `fileWrite`. The web UI's undo and redo are whole-file writes, so each now logs one.
+- **`file_edited`**: a `fileEdit`, with `edits`, the number of edits it applied. A `dryRun` logs nothing.
 - **`file_block_edited`**: a block edit in the editor (edit, delete or insert a block, edit a table cell, toggle a checkbox). Expect more entries in the event log than 3.17 wrote; they are purged with the rest after `eventLogPurgeMs`.
 
-An event log that can't be written (a full disk, the log held open by another program) no longer fails an operation that is already done. These two events, and `path_created`, `path_copied`, `path_moved`, `path_renamed` and `path_deleted`, are logged after the change: in 3.17 a create, copy, move, rename or delete whose event could not be logged answered `500` although it had happened. Now the request answers as usual and the server's console says `[events] <kind> of <path> was not logged:` with the reason. Events logged before anything changes (a download link, a key) still fail their request.
+An event log that can't be written (a full disk, the log held open by another program) no longer fails an operation that is already done. These three events, and `path_created`, `path_copied`, `path_moved`, `path_renamed` and `path_deleted`, are logged after the change: in 3.17 a create, copy, move, rename or delete whose event could not be logged answered `500` although it had happened. Now the request answers as usual and the server's console says `[events] <kind> of <path> was not logged:` with the reason. Events logged before anything changes (a download link, a key) still fail their request.
 
 ## Changed replies
 
-None. Every reply a request got from 3.17.0 is the reply it gets from 3.18.0; the wire baseline, recorded from 3.17.0, holds for every recorded request. A reply that ever has to change is listed here by the name of the test scenario that records it.
+Two groups of replies change. The first is recorded in the wire baseline (the replies 3.17.0 sent, which every other recorded request still gets) and is listed by the name of the test scenario that records it; the second is not, because no recorded request names a temporary file.
+
+### The config reply gains `files.textMaxMb`
+
+Every reply that carries the whole config now has the new key `files.textMaxMb` (32 unless you set it) among the `files` limits, and is otherwise unchanged. A client that reads the fields it knows is not affected.
+
+- **`config session`**: `GET /config`.
+- **`configApply unknown key`**: `POST /config/apply`, in the `config` it answers.
+- **`configApply valid patch (temp config)`**: the same.
+
+### Temporary files are unreachable
+
+A temporary file holds another file's new content while it is written, and for up to an hour after a crash, under a name (`.<name>.jeeves-tmp-<hex>`) that a scope rule written for that file doesn't match. In 3.17 only an MCP key was kept from the config's. From 3.18 the server answers as if these entries were not there, for every caller (a browser session, an insider or machine key, an MCP key, the OpenClaw plugin, a share link) and on every route. The name is matched in any letter case, and a path is also judged by what a link in it leads to.
+
+- **As the path a request addresses: `404 SERVER_NOT_FOUND`.** Reading, writing, editing, rendering, exporting, linking to, sharing, resolving, deleting, copying, moving or renaming a path whose name, or the name of a folder on the way to it, is a temporary file's. In 3.17 these requests reached the file (`200`, or whatever the route answered for it). `linkInfo`, which answers `{ exists: false }` for a missing path, answers `404` here.
+- **As the name of a new entry: `400 SERVER_INVALID_REQUEST`.** `fileCreate`, `fileUpload` and `directoryCreate` with such a name, and `pathCopy`, `pathMove` or `pathRename` to such a name, answer that the name is reserved and change nothing. In 3.17 they made the entry (`200`).
+- **In listings: left out.** `browse` no longer lists or counts them (`entries`, `total`, `extensions`, a folder's `itemCount`); a folder archive (`export` with `zip` or `tar`) and its size check leave them out; `fileContent`'s `links` never names one; `search` never returns one; a page title is never taken from one.
+- **Folder operations.** A folder copy skips them, so `copied` (and a `dryRun` preview's `entries` and `bytes`) no longer counts them. A folder move takes them along, and a folder delete still removes them with the folder.
+
+Not affected: an entry a case-only rename parked (`.<name>.jeeves-tmp-keep-<id>`) is your own file or folder and stays reachable, so it can be renamed back by hand if the server stopped in the middle of that rename; and 3.17's temporary names (`.<name>.<hex>.tmp`), which the server made only beside its own files, stay as they were (fenced from MCP keys, removed at startup).
+
+If you kept files or folders of your own under such a name, they are no longer reachable through the server (and the sweep removes them when it next runs in their folder): rename them on disk.

@@ -162,6 +162,21 @@ describe('pathMove across drives', () => {
     expect([h.exists('r'), h.exists('dest/r/sub/b.md')]).toEqual([false, true]);
   });
 
+  it('leaves temporary siblings out of the copy, and deletes them with the source (Decision 118)', async () => {
+    h.writeFiles({
+      'r/.a.md.jeeves-tmp-0a1b': 'draft',
+      'r/.c.jeeves-tmp-ff00/in.md': 'i',
+    });
+    crossDriveRename();
+    const res = await move('r', { userConfirmed: true });
+    expect(res.status).toBe(200);
+    expect(fs.readdirSync(path.join(h.content, 'dest', 'r')).sort()).toEqual([
+      'a.md',
+      'sub',
+    ]);
+    expect(h.exists('r')).toBe(false);
+  });
+
   it('applies the copy cap (413) and leaves the source', async () => {
     crossDriveRename();
     h.harnessMocks.config.files.copyMaxMb = 4 / 1024 / 1024;

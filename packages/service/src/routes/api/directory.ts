@@ -1,5 +1,5 @@
 /**
- * Directory listing: the `browse` handler (`GET /api/path/*`). Without listing parameters it answers as in 3.16 (every entry, folders first, by name); with any of `sort`, `order`, `name`, `type`, `limit` or `cursor` it answers one batch with `total`, `extensions` and `nextCursor`, and entries gain `modifiedAt` (Decision 40). Hidden entries are never listed or counted.
+ * Directory listing: the `browse` handler (`GET /api/path/*`). Without listing parameters it answers as in 3.16 (every entry, folders first, by name); with any of `sort`, `order`, `name`, `type`, `limit` or `cursor` it answers one batch with `total`, `extensions` and `nextCursor`, and entries gain `modifiedAt` (Decision 40). Hidden entries are never listed or counted, and neither are the server's temporary siblings, for any caller (Decision 118).
  *
  * @packageDocumentation
  */
@@ -26,6 +26,7 @@ import {
 } from '../../services/listingVisibility.js';
 import { filterBreadcrumbsForOutsider } from '../../util/breadcrumbs.js';
 import { breadcrumbParts, getRoots } from '../../util/platform.js';
+import { hasTempSiblingName } from '../../util/tempSibling.js';
 import { fsPathOf, NOT_FOUND_MESSAGE } from './routePath.js';
 import { requireInScope } from './scopeGuard.js';
 
@@ -60,9 +61,14 @@ async function countChildren(
   countable: EntryVisibility | null | undefined,
 ): Promise<number | null> {
   try {
-    if (!countable) return (await fsp.readdir(dir)).length;
+    if (!countable)
+      return (await fsp.readdir(dir)).filter(
+        (name) => !hasTempSiblingName(name),
+      ).length;
     const children = await fsp.readdir(dir, { withFileTypes: true });
-    return children.filter((child) => countable(dir, child)).length;
+    return children.filter(
+      (child) => !hasTempSiblingName(child.name) && countable(dir, child),
+    ).length;
   } catch {
     return null; /* permission denied, etc. */
   }
@@ -159,7 +165,10 @@ export const directoryHandlers: HandlersFor<'browse'> = {
     const scopes = request.scopes ?? [];
     const visible = entryVisibility(scopes, roots);
     const countable = countVisibility(scopes, roots);
-    const allEntries = await fsp.readdir(resolved, { withFileTypes: true });
+    // Temporary siblings are never listed, for any caller (Decision 118).
+    const allEntries = (
+      await fsp.readdir(resolved, { withFileTypes: true })
+    ).filter((entry) => !hasTempSiblingName(entry.name));
     const entries = visible
       ? allEntries.filter((entry) => visible(resolved, entry))
       : allEntries;

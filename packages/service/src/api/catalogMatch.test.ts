@@ -104,8 +104,13 @@ describe('PLAIN_PATH_ENTRIES', () => {
   it('holds every wildcard entry that writes, but those that change what exists', () => {
     // A new operation route must be listed, or a scoped caller's `d//…`
     // would fail the scope check (403) before its handler's 400 (#351
-    // finding 34). These three edit a file or clear a cache in place.
-    const inPlace = new Set(['fileWrite', 'fileMutate', 'exportCacheClear']);
+    // finding 34). These four edit a file or clear a cache in place.
+    const inPlace = new Set([
+      'fileWrite',
+      'fileEdit',
+      'fileMutate',
+      'exportCacheClear',
+    ]);
     const writing = SERVER_CATALOG.entries
       .filter((e) => e.path.endsWith('/*') && e.kind !== 'read')
       .map((e) => e.name)

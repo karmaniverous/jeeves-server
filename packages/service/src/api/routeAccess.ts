@@ -94,6 +94,7 @@ export const ROUTE_ACCESS: Readonly<Record<ServerEntryName, RouteAccessValue>> =
     browse: withMcpKey('navigation'),
     fileContent: withMcpKey('content'),
     fileWrite: withMcpKey('content+insider'),
+    fileEdit: withMcpKey('content+insider'),
     fileMutate: 'content+insider',
     raw: withMcpKey('content'),
     export: 'content',

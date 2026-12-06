@@ -15,6 +15,7 @@ import path from 'node:path';
 import { InvalidPath, NotFound } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { getConfig } from '../../config/index.js';
+import { requireReachable } from '../../services/tempReach.js';
 import { encodeUrlPath, getRoots, rootUrlOf } from '../../util/platform.js';
 import { requireNoTraversal } from './contentRoute.js';
 import { requireInScope, requireInsider } from './scopeGuard.js';
@@ -45,6 +46,8 @@ export const resolvePathHandlers: HandlersFor<'resolvePath'> = {
     const browsePath = urlPath.replace(/^\//, '');
     // The caller's scopes cover the path it resolves to (#301).
     requireInScope(request, browsePath);
+    // A temporary sibling answers as a path with nothing there (Decision 118).
+    requireReachable(browsePath, roots);
     const browseUrl = '/browse/' + encodeUrlPath(browsePath);
 
     const base = config.publicUrl?.replace(/\/+$/, '');
