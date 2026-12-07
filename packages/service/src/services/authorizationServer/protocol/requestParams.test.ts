@@ -5,6 +5,7 @@ import {
   parseResource,
   parseScope,
   readParams,
+  repeatedParam,
 } from './requestParams.js';
 
 describe('readParams', () => {
@@ -33,6 +34,19 @@ describe('readParams', () => {
     ['a list holding a number', { a: ['1', 2] }],
   ])('refuses %s', (_name, input) => {
     expect(readParams(input)).toBeUndefined();
+  });
+});
+
+describe('repeatedParam', () => {
+  it.each([
+    ['code', 'code is repeated'],
+    ['token_type_hint', 'token_type_hint is repeated'],
+    ['x'.repeat(64), `${'x'.repeat(64)} is repeated`],
+    ['x'.repeat(65), 'a parameter is repeated'],
+    ['a"b', 'a parameter is repeated'],
+    ['a b', 'a parameter is repeated'],
+  ])('%j → %s', (name, text) => {
+    expect(repeatedParam(name)).toBe(text);
   });
 });
 
