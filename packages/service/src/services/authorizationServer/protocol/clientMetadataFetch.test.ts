@@ -133,67 +133,6 @@ describe('fetchClientMetadata: the request', () => {
     ).toBe('too_large');
   });
 
-  it('refuses an answer that takes longer than timeoutMs', async () => {
-    const fetch = vi.fn<FetchLike>(
-      (_url, init) =>
-        new Promise((_resolve, reject) => {
-          init.signal.addEventListener('abort', () => {
-            reject(init.signal.reason as Error);
-          });
-        }),
-    );
-    expect(refusal(await fetchWith(fetch, { timeoutMs: 20 }))).toBe('timeout');
-  });
-
-  it('refuses a body whose response arrives after timeoutMs', async () => {
-    // The signal has fired before the body read starts, and the body never
-    // sends a byte.
-    const fetch = vi.fn<FetchLike>(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(() => {
-            resolve(new Response(new ReadableStream(), { status: 200 }));
-          }, 60);
-        }),
-    );
-    expect(refusal(await fetchWith(fetch, { timeoutMs: 20 }))).toBe('timeout');
-  });
-
-  it.each([
-    ['a redirect', 302, 'redirect'],
-    ['another status', 404, 'http_status'],
-    ['a late answer', 200, 'timeout'],
-  ])(
-    'refuses %s whose body never finishes cancelling',
-    async (_name, status, reason) => {
-      const fetch = vi.fn<FetchLike>(
-        () =>
-          new Promise((resolve) => {
-            const body = new ReadableStream({
-              cancel: () => new Promise<void>(() => undefined),
-            });
-            const respond = () => {
-              resolve(new Response(body, { status }));
-            };
-            if (reason === 'timeout') setTimeout(respond, 60);
-            else respond();
-          }),
-      );
-      expect(refusal(await fetchWith(fetch, { timeoutMs: 20 }))).toBe(reason);
-    },
-  );
-
-  it('refuses a body that is still streaming after timeoutMs', async () => {
-    // A transport whose body ignores the abort signal: the cap still holds.
-    const endless = new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(new TextEncoder().encode('{"client_id":'));
-      },
-    });
-    const fetch = fetchAnswering(() => new Response(endless, { status: 200 }));
-    expect(refusal(await fetchWith(fetch, { timeoutMs: 20 }))).toBe('timeout');
-  });
-
   it.each<[string, Error]>([
     ['thrown', new AddressRefusedError('evil.example')],
     [

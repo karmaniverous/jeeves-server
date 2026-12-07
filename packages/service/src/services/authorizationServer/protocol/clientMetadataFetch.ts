@@ -130,6 +130,35 @@ function requestFailure(
 }
 
 /**
+ * The transport's answer, or the signal's reason once it fires, whichever
+ * comes first, so a transport that ignores the signal can't outlast the time
+ * cap. An answer arriving after the signal has its body discarded.
+ *
+ * @param answer - The transport's pending response.
+ * @param signal - The time-limit signal.
+ * @returns The response, unless the signal fires first.
+ */
+function beforeAbort(
+  answer: Promise<Response>,
+  signal: AbortSignal,
+): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    // Once the answer has settled, a later abort's reject does nothing.
+    signal.addEventListener(
+      'abort',
+      () => {
+        reject(signal.reason as Error);
+      },
+      { once: true },
+    );
+    void answer.then((response) => {
+      if (signal.aborted) discardBody(response.body);
+      resolve(response);
+    }, reject);
+  });
+}
+
+/**
  * Fetch, check and cache a client's metadata document.
  *
  * @param clientId - The `client_id` (the document's URL).
@@ -164,11 +193,14 @@ export async function fetchClientMetadata(
   let body: Uint8Array | undefined;
   let response: Response;
   try {
-    response = await fetch(clientId, {
-      headers: { accept: 'application/json' },
-      redirect: 'manual',
+    response = await beforeAbort(
+      fetch(clientId, {
+        headers: { accept: 'application/json' },
+        redirect: 'manual',
+        signal,
+      }),
       signal,
-    });
+    );
     if (response.status >= 300 && response.status < 400) {
       discardBody(response.body);
       return refuse('redirect', `redirect (${String(response.status)})`);
