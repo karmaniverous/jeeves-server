@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { parseAuthorizeRequest } from './authorizeRequest.js';
+import { oauthErrorSchema } from './schemas.js';
 
 const challenge = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM';
 const query = {
@@ -131,6 +132,17 @@ describe('parseAuthorizeRequest', () => {
       state: 'xyz',
       error: { error, error_description: expect.any(String) as string },
     });
+  });
+
+  it('redirects a repeated parameter with an odd name with a sendable error', () => {
+    const result = parseAuthorizeRequest({
+      ...query,
+      'x"\r\nLocation': ['1', '2'],
+    });
+    expect(result).toMatchObject({ ok: false, redirectable: true });
+    expect(oauthErrorSchema.safeParse(!result.ok && result.error).success).toBe(
+      true,
+    );
   });
 
   it('drops a repeated state from the redirect', () => {

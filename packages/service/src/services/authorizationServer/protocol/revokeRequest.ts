@@ -11,7 +11,7 @@
 
 import { z } from 'zod';
 
-import { oauthError, readParams } from './requestParams.js';
+import { oauthError, readParams, repeatedParam } from './requestParams.js';
 import type { OAuthErrorBody } from './schemas.js';
 
 /** A valid revocation request. */
@@ -44,7 +44,7 @@ export function parseRevokeRequest(body: unknown): RevokeParseResult {
   if (params.repeated.length > 0)
     return {
       ok: false,
-      error: oauthError('invalid_request', `${params.repeated[0]} is repeated`),
+      error: oauthError('invalid_request', repeatedParam(params.repeated[0])),
     };
   const token = params.values.get('token');
   if (token === undefined)

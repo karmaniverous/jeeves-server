@@ -33,6 +33,20 @@ export function oauthError(
 }
 
 /**
+ * The error text for a repeated parameter. Its name comes from the client,
+ * so it is named only when it is a plain identifier: anything else could
+ * break the error body's character rules or a redirect.
+ *
+ * @param name - The parameter's name, as sent.
+ * @returns For example `code is repeated`, or `a parameter is repeated`.
+ */
+export function repeatedParam(name: string): string {
+  return /^[A-Za-z0-9_.-]{1,64}$/.test(name)
+    ? `${name} is repeated`
+    : 'a parameter is repeated';
+}
+
+/**
  * Read a parsed query or form body into single values.
  *
  * @param input - What Fastify parsed (`request.query` or `request.body`).

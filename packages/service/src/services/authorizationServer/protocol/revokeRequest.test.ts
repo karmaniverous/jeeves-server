@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
 import { parseRevokeRequest } from './revokeRequest.js';
+import { oauthErrorSchema } from './schemas.js';
 
 describe('parseRevokeRequest (RFC 7009)', () => {
+  it('answers a repeated parameter with an odd name with a sendable error body', () => {
+    const result = parseRevokeRequest({ token: 't', 'x"\n': ['1', '2'] });
+    expect(result).toMatchObject({ ok: false });
+    expect(oauthErrorSchema.safeParse(!result.ok && result.error).success).toBe(
+      true,
+    );
+  });
+
   it('returns the token, hint and client', () => {
     expect(
       parseRevokeRequest({

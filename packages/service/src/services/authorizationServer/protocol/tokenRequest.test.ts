@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { oauthErrorSchema } from './schemas.js';
 import { parseTokenRequest } from './tokenRequest.js';
 
 const clientId = 'https://claude.ai/oauth/claude-client.json';
@@ -18,6 +19,20 @@ const refreshBody = {
 };
 
 describe('parseTokenRequest', () => {
+  it.each(['a"b', 'a\\b', 'a\nb', 'é'])(
+    'answers a repeated parameter named %j with a sendable error body',
+    (name) => {
+      const result = parseTokenRequest({ ...codeBody, [name]: ['1', '2'] });
+      expect(result).toMatchObject({
+        ok: false,
+        error: { error: 'invalid_request' },
+      });
+      expect(
+        oauthErrorSchema.safeParse(!result.ok && result.error).success,
+      ).toBe(true);
+    },
+  );
+
   it('returns an authorization-code request', () => {
     expect(parseTokenRequest(codeBody)).toEqual({
       ok: true,

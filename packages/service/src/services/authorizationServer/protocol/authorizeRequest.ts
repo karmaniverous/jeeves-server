@@ -19,6 +19,7 @@ import {
   parseResource,
   parseScope,
   readParams,
+  repeatedParam,
 } from './requestParams.js';
 import type { OAuthErrorBody } from './schemas.js';
 
@@ -99,7 +100,7 @@ export function parseAuthorizeRequest(
     back(oauthError('invalid_request', description));
 
   const repeated = params.repeated.find((name) => name !== 'resource');
-  if (repeated !== undefined) return invalid(`${repeated} is repeated`);
+  if (repeated !== undefined) return invalid(repeatedParam(repeated));
 
   const responseType = params.values.get('response_type');
   if (responseType === undefined) return invalid('response_type is missing');

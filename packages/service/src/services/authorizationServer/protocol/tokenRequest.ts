@@ -17,6 +17,7 @@ import {
   oauthError,
   parseResource,
   readParams,
+  repeatedParam,
 } from './requestParams.js';
 import type { OAuthErrorBody } from './schemas.js';
 
@@ -67,7 +68,7 @@ export function parseTokenRequest(body: unknown): TokenParseResult {
     return fail(oauthError('invalid_request', 'the body is malformed'));
   const repeated = params.repeated.find((name) => name !== 'resource');
   if (repeated !== undefined)
-    return fail(oauthError('invalid_request', `${repeated} is repeated`));
+    return fail(oauthError('invalid_request', repeatedParam(repeated)));
 
   const grantType = params.values.get('grant_type');
   if (grantType === undefined)
