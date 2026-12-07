@@ -159,6 +159,30 @@ describe('fetchClientMetadata: the request', () => {
     expect(refusal(await fetchWith(fetch, { timeoutMs: 20 }))).toBe('timeout');
   });
 
+  it.each([
+    ['a redirect', 302, 'redirect'],
+    ['another status', 404, 'http_status'],
+    ['a late answer', 200, 'timeout'],
+  ])(
+    'refuses %s whose body never finishes cancelling',
+    async (_name, status, reason) => {
+      const fetch = vi.fn<FetchLike>(
+        () =>
+          new Promise((resolve) => {
+            const body = new ReadableStream({
+              cancel: () => new Promise<void>(() => undefined),
+            });
+            const respond = () => {
+              resolve(new Response(body, { status }));
+            };
+            if (reason === 'timeout') setTimeout(respond, 60);
+            else respond();
+          }),
+      );
+      expect(refusal(await fetchWith(fetch, { timeoutMs: 20 }))).toBe(reason);
+    },
+  );
+
   it('refuses a body that is still streaming after timeoutMs', async () => {
     // A transport whose body ignores the abort signal: the cap still holds.
     const endless = new ReadableStream<Uint8Array>({

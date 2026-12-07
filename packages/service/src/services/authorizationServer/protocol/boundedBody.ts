@@ -9,6 +9,20 @@
  */
 
 /**
+ * Cancel a body without waiting for it: a source whose cancel never settles
+ * must not hold a refusal or the time cap.
+ *
+ * @param body - The stream or its reader (nothing to do when absent).
+ * @param reason - Passed to the source's cancel.
+ */
+export function discardBody(
+  body: { cancel(reason?: unknown): Promise<void> } | null | undefined,
+  reason?: unknown,
+): void {
+  void body?.cancel(reason).catch(() => undefined);
+}
+
+/**
  * Read a body of at most `maxBytes`.
  *
  * @param response - The response to read.
@@ -24,18 +38,18 @@ export async function readBoundedBody(
 ): Promise<Uint8Array | undefined> {
   const declared = Number(response.headers.get('content-length') ?? NaN);
   if (declared > maxBytes) {
-    await response.body?.cancel();
+    discardBody(response.body);
     return undefined;
   }
   if (!response.body) return new Uint8Array();
   // A signal that has already fired never calls its listener: stop now.
   if (signal?.aborted) {
-    await response.body.cancel(signal.reason);
+    discardBody(response.body, signal.reason);
     signal.throwIfAborted();
   }
   const reader = response.body.getReader();
   const stop = () => {
-    void reader.cancel(signal?.reason);
+    discardBody(reader, signal?.reason);
   };
   signal?.addEventListener('abort', stop, { once: true });
   const chunks: Uint8Array[] = [];
@@ -48,7 +62,7 @@ export async function readBoundedBody(
       if (done) break;
       total += value.byteLength;
       if (total > maxBytes) {
-        await reader.cancel();
+        discardBody(reader);
         return undefined;
       }
       chunks.push(value);

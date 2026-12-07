@@ -14,7 +14,7 @@
 import { z } from 'zod';
 
 import { matchesAllowList, parsePlainHttpsUrl } from './allowList.js';
-import { readBoundedBody } from './boundedBody.js';
+import { discardBody, readBoundedBody } from './boundedBody.js';
 import {
   type ClientMetadataCache,
   createClientMetadataCache,
@@ -170,11 +170,11 @@ export async function fetchClientMetadata(
       signal,
     });
     if (response.status >= 300 && response.status < 400) {
-      await response.body?.cancel();
+      discardBody(response.body);
       return refuse('redirect', `redirect (${String(response.status)})`);
     }
     if (response.status !== 200) {
-      await response.body?.cancel();
+      discardBody(response.body);
       return refuse('http_status', `status ${String(response.status)}`);
     }
     body = await readBoundedBody(response, maxBytes, signal);
