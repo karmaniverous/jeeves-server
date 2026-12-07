@@ -66,6 +66,7 @@ describe('fetchClientMetadata: before any request', () => {
   it.each([
     ['http', 'http://claude.ai/oauth/claude-client.json'],
     ['no path', 'https://claude.ai'],
+    ['only the root path', 'https://claude.ai/'],
     ['a query', `${clientId}?x=1`],
     ['a fragment', `${clientId}#x`],
     ['user info', 'https://u@claude.ai/oauth/claude-client.json'],
@@ -108,12 +109,15 @@ describe('fetchClientMetadata: the request', () => {
     });
   });
 
-  it.each([301, 302, 307, 308])('refuses a %s redirect', async (status) => {
-    const fetch = fetchAnswering(
-      () => new Response(null, { status, headers: { location: '/x' } }),
-    );
-    expect(refusal(await fetchWith(fetch))).toBe('redirect');
-  });
+  it.each([300, 301, 302, 307, 308])(
+    'refuses a %s redirect',
+    async (status) => {
+      const fetch = fetchAnswering(
+        () => new Response(null, { status, headers: { location: '/x' } }),
+      );
+      expect(refusal(await fetchWith(fetch))).toBe('redirect');
+    },
+  );
 
   it.each([201, 204, 404, 500])('refuses status %s', async (status) => {
     const fetch = fetchAnswering(
@@ -138,6 +142,17 @@ describe('fetchClientMetadata: the request', () => {
           });
         }),
     );
+    expect(refusal(await fetchWith(fetch, { timeoutMs: 20 }))).toBe('timeout');
+  });
+
+  it('refuses a body that is still streaming after timeoutMs', async () => {
+    // A transport whose body ignores the abort signal: the cap still holds.
+    const endless = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"client_id":'));
+      },
+    });
+    const fetch = fetchAnswering(() => new Response(endless, { status: 200 }));
     expect(refusal(await fetchWith(fetch, { timeoutMs: 20 }))).toBe('timeout');
   });
 

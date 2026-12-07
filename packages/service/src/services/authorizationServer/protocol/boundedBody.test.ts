@@ -32,7 +32,8 @@ describe('readBoundedBody', () => {
   });
 
   it('stops and cancels once a streamed body passes the limit', async () => {
-    const { response, cancelled } = streamed(['ab', 'cd', 'e', 'never']);
+    // One byte over: the read must stop there, not at some later chunk.
+    const { response, cancelled } = streamed(['ab', 'cd', 'e']);
     expect(await readBoundedBody(response, 4)).toBeUndefined();
     expect(cancelled()).toBe(true);
   });
@@ -44,6 +45,18 @@ describe('readBoundedBody', () => {
     });
     expect(await readBoundedBody(response, 4)).toBeUndefined();
     expect(cancelled()).toBe(true);
+  });
+
+  it('throws the reason when the signal aborts mid-read', async () => {
+    const controller = new AbortController();
+    const body = new ReadableStream<Uint8Array>({
+      start(stream) {
+        stream.enqueue(new TextEncoder().encode('ab'));
+      },
+    });
+    const reading = readBoundedBody(new Response(body), 10, controller.signal);
+    controller.abort(new Error('time is up'));
+    await expect(reading).rejects.toThrow('time is up');
   });
 
   it('reads an empty body', async () => {

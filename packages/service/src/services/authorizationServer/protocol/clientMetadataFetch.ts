@@ -13,7 +13,7 @@
 
 import { z } from 'zod';
 
-import { matchesAllowList } from './allowList.js';
+import { matchesAllowList, parsePlainHttpsUrl } from './allowList.js';
 import { readBoundedBody } from './boundedBody.js';
 import {
   type ClientMetadataCache,
@@ -105,17 +105,8 @@ const refuse = (
  * @returns Whether it may be fetched.
  */
 function isCimdUrl(clientId: string): boolean {
-  if (!URL.canParse(clientId)) return false;
-  const url = new URL(clientId);
-  return (
-    url.href === clientId &&
-    url.protocol === 'https:' &&
-    url.pathname !== '/' &&
-    !url.username &&
-    !url.password &&
-    !clientId.includes('?') &&
-    !clientId.includes('#')
-  );
+  const url = parsePlainHttpsUrl(clientId);
+  return url !== undefined && url.href === clientId && url.pathname !== '/';
 }
 
 /**
@@ -186,7 +177,7 @@ export async function fetchClientMetadata(
       await response.body?.cancel();
       return refuse('http_status', `status ${String(response.status)}`);
     }
-    body = await readBoundedBody(response, maxBytes);
+    body = await readBoundedBody(response, maxBytes, signal);
   } catch (error) {
     return requestFailure(error, signal);
   }

@@ -2,7 +2,8 @@
  * `readBoundedBody`: read a `Response` body up to a byte limit, stopping (and cancelling the stream) as soon as it would pass the limit.
  *
  * Reads the stream only. A declared `Content-Length` over the limit is
- * refused before any byte is read.
+ * refused before any byte is read, and an abort signal stops the read even
+ * when the stream itself ignores it.
  *
  * @packageDocumentation
  */
@@ -12,11 +13,14 @@
  *
  * @param response - The response to read.
  * @param maxBytes - The most bytes accepted.
+ * @param signal - Stops the read: the stream is cancelled and the reason thrown.
  * @returns The body, or `undefined` when it is larger than `maxBytes`.
+ * @throws The signal's reason when it aborts before the body is read.
  */
 export async function readBoundedBody(
   response: Response,
   maxBytes: number,
+  signal?: AbortSignal,
 ): Promise<Uint8Array | undefined> {
   const declared = Number(response.headers.get('content-length') ?? NaN);
   if (declared > maxBytes) {
@@ -25,17 +29,27 @@ export async function readBoundedBody(
   }
   if (!response.body) return new Uint8Array();
   const reader = response.body.getReader();
+  const stop = () => {
+    void reader.cancel(signal?.reason);
+  };
+  signal?.addEventListener('abort', stop, { once: true });
   const chunks: Uint8Array[] = [];
   let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > maxBytes) {
-      await reader.cancel();
-      return undefined;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      // A cancel ends the read as `done`: tell it from a complete body.
+      signal?.throwIfAborted();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return undefined;
+      }
+      chunks.push(value);
     }
-    chunks.push(value);
+  } finally {
+    signal?.removeEventListener('abort', stop);
   }
   const body = new Uint8Array(total);
   let offset = 0;

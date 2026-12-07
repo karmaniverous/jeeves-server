@@ -17,7 +17,7 @@
  * @param value - The text to parse.
  * @returns The URL, or `undefined` when it is anything else.
  */
-function parsePlainHttpsUrl(value: string): URL | undefined {
+export function parsePlainHttpsUrl(value: string): URL | undefined {
   if (!URL.canParse(value)) return undefined;
   const url = new URL(value);
   if (url.protocol !== 'https:') return undefined;
