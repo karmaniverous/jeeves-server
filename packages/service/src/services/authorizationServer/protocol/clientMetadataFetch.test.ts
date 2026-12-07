@@ -145,6 +145,20 @@ describe('fetchClientMetadata: the request', () => {
     expect(refusal(await fetchWith(fetch, { timeoutMs: 20 }))).toBe('timeout');
   });
 
+  it('refuses a body whose response arrives after timeoutMs', async () => {
+    // The signal has fired before the body read starts, and the body never
+    // sends a byte.
+    const fetch = vi.fn<FetchLike>(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(() => {
+            resolve(new Response(new ReadableStream(), { status: 200 }));
+          }, 60);
+        }),
+    );
+    expect(refusal(await fetchWith(fetch, { timeoutMs: 20 }))).toBe('timeout');
+  });
+
   it('refuses a body that is still streaming after timeoutMs', async () => {
     // A transport whose body ignores the abort signal: the cap still holds.
     const endless = new ReadableStream<Uint8Array>({

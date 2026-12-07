@@ -28,6 +28,11 @@ export async function readBoundedBody(
     return undefined;
   }
   if (!response.body) return new Uint8Array();
+  // A signal that has already fired never calls its listener: stop now.
+  if (signal?.aborted) {
+    await response.body.cancel(signal.reason);
+    signal.throwIfAborted();
+  }
   const reader = response.body.getReader();
   const stop = () => {
     void reader.cancel(signal?.reason);

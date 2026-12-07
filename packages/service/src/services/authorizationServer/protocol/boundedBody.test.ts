@@ -59,6 +59,17 @@ describe('readBoundedBody', () => {
     await expect(reading).rejects.toThrow('time is up');
   });
 
+  it('throws at once when the signal has already aborted', async () => {
+    const { response, cancelled } = streamed(['ab']);
+    const reading = readBoundedBody(
+      response,
+      10,
+      AbortSignal.abort(new Error('too late')),
+    );
+    await expect(reading).rejects.toThrow('too late');
+    expect(cancelled()).toBe(true);
+  });
+
   it('reads an empty body', async () => {
     const body = await readBoundedBody(new Response(null), 4);
     expect(body).toEqual(new Uint8Array());
