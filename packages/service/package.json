@@ -158,5 +158,5 @@
     "wire:capture": "tsx scripts/capture-wire.ts"
   },
   "type": "module",
-  "version": "3.18.0"
+  "version": "3.18.1"
 }

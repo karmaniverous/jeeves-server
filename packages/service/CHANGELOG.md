@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.18.1] - 2026-12-07
+
+### 🚀 Features
+
+- *(client)* Folder listing toolbar on one row
 ## [3.18.0] - 2026-12-06
 
 ### 🚀 Features
@@ -72,6 +77,7 @@ All notable changes to this project will be documented in this file.
 ### ⚙️ Miscellaneous Tasks
 
 - Revise AGENTS.md for Version C and re-record the wire baseline
+- Release @karmaniverous/jeeves-server v3.18.0
 ## [3.17.0] - 2026-12-04
 
 ### 🚀 Features
