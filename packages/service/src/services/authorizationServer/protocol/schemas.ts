@@ -96,8 +96,9 @@ export const tokenResponseSchema = OAuthTokensSchema.omit({
 export type TokenResponse = z.infer<typeof tokenResponseSchema>;
 
 /**
- * The error codes this profile answers with: RFC 6749's, RFC 8707's
- * `invalid_target`, and RFC 6750's for the bearer challenge's endpoints.
+ * The error codes the authorization endpoints answer with: RFC 6749's and
+ * RFC 8707's `invalid_target`. A protected resource's RFC 6750 codes go in
+ * its bearer challenge instead (`bearerChallenge`).
  */
 export const oauthErrorCodeSchema = z.enum([
   'invalid_request',

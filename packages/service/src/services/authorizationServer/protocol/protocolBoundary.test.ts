@@ -18,11 +18,16 @@ const sources = readdirSync(here).filter(
 );
 const LIBRARIES = ['zod', 'fastify', '@modelcontextprotocol/core'];
 
-/** Every module specifier a source text imports or re-exports. */
+/**
+ * Every module specifier a source text names: `from '…'` (imports and
+ * re-exports), side-effect `import '…'` and dynamic `import('…')`.
+ */
 const specifiersIn = (text: string): string[] =>
-  [...text.matchAll(/(?:import|export)[^'"]*?from\s+'([^']+)'/g)].map(
-    (match) => match[1],
-  );
+  [
+    ...text.matchAll(
+      /(?:\bfrom\s+|\bimport\s*\(\s*|\bimport\s+)(['"])([^'"]+)\1/g,
+    ),
+  ].map((match) => match[2]);
 
 /** The specifiers that leave the module. */
 const outside = (specifiers: string[]): string[] =>
@@ -53,11 +58,17 @@ describe('the protocol module', () => {
       "import { readFile } from 'node:fs';",
       "import { z } from 'zod';",
       "import { McpServer } from '@modelcontextprotocol/server';",
+      "import '../../polyfill.js';",
+      "const later = await import('../../config/load.js');",
+      "export * from '../../util/all.js';",
     ].join('\n');
     expect(outside(specifiersIn(text))).toEqual([
       '../../config/index.js',
       '../../../auth/bearer.js',
       '@modelcontextprotocol/server',
+      '../../polyfill.js',
+      '../../config/load.js',
+      '../../util/all.js',
     ]);
   });
 
