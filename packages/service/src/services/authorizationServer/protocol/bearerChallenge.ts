@@ -11,8 +11,7 @@
 
 import { z } from 'zod';
 
-/** Characters RFC 6750 §3 allows in `error_description` and `scope`. */
-const quotable = /^[\x20-\x21\x23-\x5B\x5D-\x7E]+$/;
+import { OAUTH_TEXT as quotable } from './schemas.js';
 
 /** The input of {@link bearerChallenge}. */
 export const bearerChallengeInputSchema = z.strictObject({

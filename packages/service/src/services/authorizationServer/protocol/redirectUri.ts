@@ -24,11 +24,10 @@ function loopbackPortMatch(requested: string, registered: string): boolean {
   const want = new URL(registered);
   const got = new URL(requested);
   if (want.protocol !== 'http:' || got.protocol !== 'http:') return false;
-  if (!LOOPBACK_HOSTS.has(want.hostname) || want.hostname !== got.hostname)
-    return false;
+  if (!LOOPBACK_HOSTS.has(want.hostname)) return false;
   // The registered URI with the requested port must be exactly the requested
-  // string: any other difference (path, query, user info, fragment, spelling)
-  // is refused.
+  // string: any other difference (host, path, query, user info, fragment,
+  // spelling) is refused.
   want.port = got.port;
   return want.href === requested;
 }

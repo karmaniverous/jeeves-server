@@ -48,6 +48,16 @@ describe('parseAuthorizeRequest', () => {
   });
 
   it.each([
+    ['client_id', { ...query, client_id: ['a', 'b'] }],
+    ['redirect_uri', { ...query, redirect_uri: ['https://a/', 'https://b/'] }],
+  ])('names a repeated %s', (name, input) => {
+    expect(parseAuthorizeRequest(input)).toMatchObject({
+      redirectable: false,
+      error: { error_description: `${name} is repeated` },
+    });
+  });
+
+  it.each([
     ['the query is not an object', 'x'],
     ['client_id is missing', { ...query, client_id: undefined }],
     ['client_id is repeated', { ...query, client_id: ['a', 'b'] }],

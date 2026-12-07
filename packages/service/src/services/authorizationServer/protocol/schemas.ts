@@ -117,12 +117,14 @@ export const oauthErrorCodeSchema = z.enum([
 export type OAuthErrorCode = z.infer<typeof oauthErrorCodeSchema>;
 
 /**
- * RFC 6749 §5.2 error-description characters: printable ASCII without `"`
- * and `\`, so the text can also go in a header or a redirect unescaped.
+ * RFC 6749 §5.2 and RFC 6750 §3 text: printable ASCII without `"` and `\`,
+ * so it can go in a quoted header value or a redirect unescaped.
  */
+export const OAUTH_TEXT = /^[\x20-\x21\x23-\x5B\x5D-\x7E]+$/;
+
 const errorDescription = z
   .string()
-  .regex(/^[\x20-\x21\x23-\x5B\x5D-\x7E]+$/, 'error_description characters');
+  .regex(OAUTH_TEXT, 'error_description characters');
 
 /** An RFC 6749 error body (`{ error, error_description? }`). */
 export const oauthErrorSchema = OAuthErrorResponseSchema.extend({

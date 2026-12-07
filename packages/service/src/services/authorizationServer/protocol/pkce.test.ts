@@ -42,6 +42,15 @@ describe('verifyPkceS256', () => {
     expect(verifyPkceS256(v, c)).toBe(false);
   });
 
+  it.each([
+    ['42 characters', 'a'.repeat(42)],
+    ['129 characters', 'a'.repeat(129)],
+    ['a character outside the unreserved set', `${'a'.repeat(42)}+`],
+  ])('refuses a verifier of %s even with its own challenge', (_name, v) => {
+    const c = crypto.createHash('sha256').update(v).digest('base64url');
+    expect(verifyPkceS256(v, c)).toBe(false);
+  });
+
   it('accepts verifiers of 43 and 128 characters', () => {
     for (const v of ['a'.repeat(43), '~'.repeat(128)]) {
       const c = crypto.createHash('sha256').update(v).digest('base64url');
