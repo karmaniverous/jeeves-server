@@ -34,7 +34,7 @@ describe('fetchClientMetadata: the time cap', () => {
     expect(await refusal(fetch)).toBe('timeout');
   });
 
-  it('discards the body of an answer that arrives after the cap', async () => {
+  it('refuses an answer that arrives after the cap, discarding its body', async () => {
     let cancelled = false;
     const fetch = vi.fn<FetchLike>(
       () =>
@@ -61,20 +61,6 @@ describe('fetchClientMetadata: the time cap', () => {
           init.signal.addEventListener('abort', () => {
             reject(init.signal.reason as Error);
           });
-        }),
-    );
-    expect(await refusal(fetch)).toBe('timeout');
-  });
-
-  it('refuses a body whose response arrives after timeoutMs', async () => {
-    // The signal has fired before the body read starts, and the body never
-    // sends a byte.
-    const fetch = vi.fn<FetchLike>(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(() => {
-            resolve(new Response(new ReadableStream(), { status: 200 }));
-          }, 60);
         }),
     );
     expect(await refusal(fetch)).toBe('timeout');
