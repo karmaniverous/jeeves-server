@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Refresh at `POST /oauth2/token` through the real app (spec 3.19 §5.2, §6.5; Decision 141): a refresh token rotates its grant's tokens, keeping the level whatever `scope` it sends; `resource` may be omitted; a token of another client is `invalid_grant` and rotates nothing. Rotation, the grace, the restart case and replay end to end are in `oauth2Lifecycle.test.ts`.
+ * Refresh at `POST /oauth2/token` through the real app (spec 3.19 §5.2, §6.5; Decision 141): a refresh token rotates its grant's tokens, keeping the level whatever `scope` it sends, its reply's `scope` the level and `offline_access`; `resource` may be omitted; a token of another client is `invalid_grant` and rotates nothing. Rotation, the grace, the restart case and replay end to end are in `oauth2Lifecycle.test.ts`.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -35,7 +35,8 @@ describe('the refresh token', () => {
     expect(res.statusCode).toBe(200);
     expect(res.headers['cache-control']).toBe('no-store');
     const next = res.json<typeof first>();
-    expect(next.scope).toBe('read');
+    // A refresh token is offline access: the reply never narrows to less.
+    expect(next.scope).toBe('read offline_access');
     expect(next.refresh_token).not.toBe(first.refresh_token);
     expect(next.access_token).not.toBe(first.access_token);
     expect(fx.as.store.list()[0].permission).toBe('read');
