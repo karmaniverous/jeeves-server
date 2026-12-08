@@ -17,3 +17,11 @@ With the authorization server off (the default), these recorded replies change, 
 - **`config session`**: `GET /config`.
 - **`configApply unknown key`**: `POST /config/apply`, in the `config` it answers.
 - **`configApply valid patch (temp config)`**: the same.
+
+### `authStatus` gains `via`
+
+`via` names the kind of credential that identified the caller (`session`, `machineKey`, `loginSeedKey`, `mcpKey` or `grant`; for a grant, `client` and `permission` too). A reply with no identity, or for a share key, has none:
+
+- **`authStatus session`**: `"via": "session"`.
+- **`authStatus scoped session`**: the same.
+- **`authStatus machine key`**: `"via": "machineKey"`.

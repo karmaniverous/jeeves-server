@@ -80,6 +80,8 @@ Navigation and content entries also accept a share link's query parameters: `k` 
 | [`mcpKey`](#mcpkey) | `GET` | `/api/mcp-key` | insider |
 | [`mcpKeyCreate`](#mcpkeycreate) | `POST` | `/api/mcp-key` | insider |
 | [`mcpKeyRotate`](#mcpkeyrotate) | `POST` | `/api/mcp-key/rotate` | insider |
+| [`grants`](#grants) | `GET` | `/api/grants` | insider |
+| [`grantRevoke`](#grantrevoke) | `DELETE` | `/api/grants/:id` | insider |
 
 ### status
 
@@ -184,6 +186,9 @@ Check current authentication status. Returns whether authenticated, email, insid
 | `isAdmin` | `boolean` (optional) |  |
 | `keyCreatedAt` | `string \| null` (optional) |  |
 | `searchEnabled` | `boolean` (optional) |  |
+| `via` | `"session" \| "machineKey" \| "loginSeedKey" \| "mcpKey" \| "grant"` (optional) | The credential that identified the caller: session, machineKey, loginSeedKey, mcpKey or grant (an OAuth access token). |
+| `client` | `object` (optional) | The app an OAuth grant was given to (via grant only). |
+| `permission` | `"read" \| "write" \| "destructive"` (optional) | Permission level: read (see files), write (also create and change files, including overwriting them) or destructive (also delete and move files). |
 
 ### sendMagicLink
 
@@ -1383,3 +1388,33 @@ Rotate the MCP key of the calling insider: every MCP client using the old key st
 | `key` | `string` | The MCP key of the calling insider (send as Authorization: Bearer). |
 | `createdAt` | `string` | When the key was created or last rotated (ISO time). |
 | `url` | `string \| null` | The public URL of the MCP endpoint (public origin + /mcp), or null when this instance knows no public origin. |
+
+### grants
+
+`GET /api/grants`
+
+The calling insider's connected apps: the OAuth grants they allowed, each with its client, resource, permission level, when it was connected and last refreshed, and when it expires unless the app refreshes. An empty list when this instance's authorization server is off. Browser sessions only.
+
+**Access:** `insider`: a browser session only (the `jeeves_session` cookie); every other identity is refused.
+
+**Response:** `object[]` (JSON).
+
+### grantRevoke
+
+`DELETE /api/grants/:id`
+
+Disconnect one of the calling insider's apps: its grant ends at once, with its tokens. 404 for an unknown id, another insider's grant, or when this instance's authorization server is off. Browser sessions only.
+
+**Access:** `insider`: a browser session only (the `jeeves_session` cookie); every other identity is refused.
+
+**Request:**
+
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `id` | path | `string` | The id of the grant to revoke. |
+
+**Response** (JSON):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Grant id (22 base64url characters). |

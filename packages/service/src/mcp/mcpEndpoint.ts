@@ -1,5 +1,5 @@
 /**
- * The `/mcp` endpoint (Decisions 32, 34, 47, 53, 72, 81, 82): jeeves' `registerMcpEndpoint` on the root app, outside the catalog scope, over `MCP_TOOL_ENTRIES` with their settings from config at startup, admitting only an MCP key, from the browser origins `mcp.allowedOrigins` allows (any by default, Decision 149), forwarding only `authorization`, with the instructions and the skill resource evaluated at runtime. Registers routes; reads config once.
+ * The `/mcp` endpoint (Decisions 32, 34, 47, 53, 72, 81, 82): jeeves' `registerMcpEndpoint` on the root app, outside the catalog scope, over `MCP_TOOL_ENTRIES` with their settings from config at startup, admitting only an MCP key or an access token for it, from the browser origins `mcp.allowedOrigins` allows (any by default, Decision 149), forwarding only `authorization`, with the instructions and the skill resource evaluated at runtime. Registers routes; reads config once.
  *
  * @packageDocumentation
  */

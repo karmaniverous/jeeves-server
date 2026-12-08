@@ -85,6 +85,11 @@ export {
   pathRenameResponseSchema,
 } from './fileOperationSchemas.js';
 export {
+  GRANT_ENTRIES,
+  grantRevokeParamsSchema,
+  grantRevokeResponseSchema,
+} from './grantEntries.js';
+export {
   type Grant,
   grantIdSchema,
   grantSchema,

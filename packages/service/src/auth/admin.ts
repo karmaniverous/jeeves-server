@@ -10,6 +10,7 @@
 
 import { INTERNAL_KEY_NAME, type NormalizedScopes } from '../config/types.js';
 import type { Identity } from './credentials.js';
+import { isMcpIdentity } from './mcpIdentity.js';
 
 /**
  * Whether an identity is an admin.
@@ -28,14 +29,15 @@ export function isAdminScopes(
 
 /**
  * Whether a resolved identity is an admin: an identity with no scopes that
- * is neither the `_internal` machine key nor an MCP key, which is never an
- * admin (Decision 38) and always carries the MCP fence (Decision 71).
+ * is neither the `_internal` machine key nor an MCP key or a grant, which
+ * is never an admin (Decision 38) and always carries the MCP fence
+ * (Decision 71).
  *
  * @param identity - The identity.
  * @returns Whether it is.
  */
 export const isAdminIdentity = (identity: Identity): boolean =>
-  identity.kind !== 'mcpKey' &&
+  !isMcpIdentity(identity) &&
   identity.scopes.length === 0 &&
   isAdminScopes(
     null,

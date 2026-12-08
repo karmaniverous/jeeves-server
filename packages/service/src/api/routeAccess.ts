@@ -12,15 +12,21 @@
  * key (only `shareFor` and `rotateKey`); `contentPath` fixes the content
  * path of an entry without a `*` segment (`drives`); `noScopedMachineKey`
  * refuses machine keys with scopes on entries scopes can't limit (the
- * runner proxy and OAuth, Decisions 28 and 29). `mcpKey` admits an
- * insider's bearer MCP key (the MCP tools, `raw` and `fileUpload`, Decision 48; every
- * other entry refuses it); `sessionOnly` admits only a session cookie
- * (the MCP-key and revocation routes).
+ * runner proxy and OAuth, Decisions 28 and 29). `resource: 'mcp'` puts
+ * the entry in the `mcp` resource (Decision 127): it admits an insider's
+ * bearer MCP key (the MCP tools, `raw` and `fileUpload`, Decision 48; every
+ * other entry refuses it) and a grant's access token for `/mcp`, each held
+ * by the access hook to the level the entry's catalog `kind` needs
+ * (Decisions 128, 141; the MCP key holds all three, Decision 134); `sessionOnly` admits only a session
+ * cookie (the MCP-key, revocation and grant routes).
  *
  * @packageDocumentation
  */
 
-import type { ServerEntryName } from '@karmaniverous/jeeves-server-core';
+import type {
+  ResourceId,
+  ServerEntryName,
+} from '@karmaniverous/jeeves-server-core';
 
 /** An access class. */
 export type AccessClass =
@@ -41,7 +47,7 @@ export type RouteAccessValue =
       loginSeedKey?: true;
       contentPath?: '/';
       noScopedMachineKey?: true;
-      mcpKey?: true;
+      resource?: ResourceId;
       sessionOnly?: true;
     };
 
@@ -53,8 +59,12 @@ export interface RouteAccess {
   loginSeedKey: boolean;
   /** True when machine keys with scopes are refused (`SERVER_FORBIDDEN`). */
   noScopedMachineKey: boolean;
-  /** True when an MCP key is admitted; elsewhere it is `SERVER_FORBIDDEN`. */
-  mcpKey: boolean;
+  /**
+   * The resource the entry belongs to (Decision 127): a bearer credential
+   * for it (an MCP key, or a grant's access token) is admitted; elsewhere
+   * an MCP key is `SERVER_FORBIDDEN` and an access token isn't one.
+   */
+  resource?: ResourceId;
   /** True when only a session cookie is admitted (`SERVER_FORBIDDEN`). */
   sessionOnly: boolean;
   /** The fixed content path, for an entry without a `*` segment. */
@@ -68,14 +78,15 @@ const UNSCOPED_KEYS_ONLY = {
 } as const satisfies RouteAccessValue;
 
 /**
- * A content or navigation entry that is an MCP tool (or `raw`): it also
- * admits an insider's MCP key (Decision 48).
+ * An entry of the `mcp` resource: an MCP tool (or `raw`). It also admits an
+ * insider's MCP key (Decision 48) and an access token for `/mcp`
+ * (Decision 127).
  *
  * @param accessClass - The class.
  * @returns The entry's access.
  */
 const withMcpKey = (accessClass: AccessClass) =>
-  ({ class: accessClass, mcpKey: true }) as const satisfies RouteAccessValue;
+  ({ class: accessClass, resource: 'mcp' }) as const satisfies RouteAccessValue;
 
 /** The access class of every catalog entry. */
 export const ROUTE_ACCESS: Readonly<Record<ServerEntryName, RouteAccessValue>> =
@@ -90,7 +101,7 @@ export const ROUTE_ACCESS: Readonly<Record<ServerEntryName, RouteAccessValue>> =
     insiderKey: 'machineSeed',
     search: withMcpKey('insider'),
     searchFacets: withMcpKey('insider'),
-    drives: { class: 'navigation', contentPath: '/', mcpKey: true },
+    drives: { class: 'navigation', contentPath: '/', resource: 'mcp' },
     browse: withMcpKey('navigation'),
     fileContent: withMcpKey('content'),
     fileWrite: withMcpKey('content+insider'),
@@ -134,6 +145,8 @@ export const ROUTE_ACCESS: Readonly<Record<ServerEntryName, RouteAccessValue>> =
     mcpKey: { class: 'insider', sessionOnly: true },
     mcpKeyCreate: { class: 'insider', sessionOnly: true },
     mcpKeyRotate: { class: 'insider', sessionOnly: true },
+    grants: { class: 'insider', sessionOnly: true },
+    grantRevoke: { class: 'insider', sessionOnly: true },
     oauthStart: UNSCOPED_KEYS_ONLY,
     oauthStatus: UNSCOPED_KEYS_ONLY,
     oauthToken: UNSCOPED_KEYS_ONLY,
@@ -160,7 +173,7 @@ export function routeAccess(name: ServerEntryName): RouteAccess {
     class: options.class,
     loginSeedKey: options.loginSeedKey ?? false,
     noScopedMachineKey: options.noScopedMachineKey ?? false,
-    mcpKey: options.mcpKey ?? false,
+    ...(options.resource ? { resource: options.resource } : {}),
     sessionOnly: options.sessionOnly ?? false,
     ...(options.contentPath ? { contentPath: options.contentPath } : {}),
   };

@@ -21,7 +21,11 @@ import { encodeUrlPath, getRoots } from '../../util/platform.js';
 import { newEntry } from './fileCreate.js';
 import { REPLACED_FILE } from './fileReplace.js';
 import { requireExistingFile, sha256OfFile } from './fileVersion.js';
-import { expiryAfter, requireLinkOrigin } from './linkIssue.js';
+import {
+  expiryAfter,
+  requireLinkIssuer,
+  requireLinkOrigin,
+} from './linkIssue.js';
 import {
   actorOf,
   browseUrl,
@@ -110,6 +114,7 @@ export const uploadLinkHandlers: HandlersFor<'uploadLink'> = {
   uploadLink: async ({ params, body }, request) => {
     const reqPath = requirePath(params['*']);
     const config = getConfig();
+    requireLinkIssuer(request, 'an upload link');
     const origin = requireLinkOrigin(request, 'an upload link');
     const identity = request.access?.identity;
     const signer = identity && uploadLinkSignerOf(config, identity);

@@ -21,6 +21,7 @@ import {
   NotFound,
 } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
+import { isMcpIdentity } from '../../auth/mcpIdentity.js';
 import { getConfig } from '../../config/index.js';
 import { logDoneEvent } from '../../services/doneEvents.js';
 import { invalidateListing } from '../../services/listingDetails.js';
@@ -137,7 +138,7 @@ export const fileEditHandlers: HandlersFor<'fileEdit'> = {
       );
     if (
       body.expectedSha256 === undefined &&
-      request.access?.identity?.kind === 'mcpKey'
+      isMcpIdentity(request.access?.identity)
     )
       throw new InvalidRequest(
         'expectedSha256 is required with an MCP key: send the sha256 fileContent returned when you read the file',

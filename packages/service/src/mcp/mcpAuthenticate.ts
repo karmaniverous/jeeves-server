@@ -1,5 +1,5 @@
 /**
- * `/mcp`'s front door (Decisions 32, 47, 59): admits a request only on a valid MCP key sent as `Authorization: Bearer`, and refuses one that also carries the session cookie or `X-API-Key`, so a browser session or a machine key never runs tools. Reads the running config; throws `SERVER_UNAUTHORIZED`.
+ * `/mcp`'s front door (Decisions 32, 47, 59; spec 3.19 §5.3): admits a request only on a valid MCP key, or a live access token for the `mcp` resource, sent as `Authorization: Bearer`, and refuses one that also carries the session cookie or `X-API-Key`, so a browser session or a machine key never runs tools. Reads the running config; throws `SERVER_UNAUTHORIZED`.
  *
  * @packageDocumentation
  */
@@ -8,7 +8,7 @@ import type { FastifyRequest } from 'fastify';
 
 import { INVALID_BEARER_ERROR } from '../api/accessHook.js';
 import { Unauthorized } from '../api/errors.js';
-import { bearerToken, resolveMcpKeyIdentity } from '../auth/bearer.js';
+import { bearerToken, resolveBearerIdentity } from '../auth/bearer.js';
 import { COOKIE_NAME } from '../auth/session.js';
 import { getConfig } from '../config/index.js';
 
@@ -29,7 +29,8 @@ export const MCP_API_KEY_ERROR =
  *
  * @param request - The request (its cookies parsed by `@fastify/cookie`).
  * @throws `SERVER_UNAUTHORIZED` (401) for the session cookie, `X-API-Key`,
- *   no bearer header, or a bearer token that is no insider's MCP key.
+ *   no bearer header, or a bearer token that is neither an insider's MCP
+ *   key nor a live access token for `/mcp`.
  */
 export function authenticateMcp(request: FastifyRequest): void {
   const { headers } = request;
@@ -40,6 +41,6 @@ export function authenticateMcp(request: FastifyRequest): void {
     throw new Unauthorized(MCP_API_KEY_ERROR);
   const token = bearerToken(headers.authorization);
   if (token === undefined) throw new Unauthorized(MCP_KEY_REQUIRED_ERROR);
-  if (!resolveMcpKeyIdentity(getConfig(), token))
+  if (!resolveBearerIdentity(getConfig(), token, 'mcp'))
     throw new Unauthorized(INVALID_BEARER_ERROR);
 }

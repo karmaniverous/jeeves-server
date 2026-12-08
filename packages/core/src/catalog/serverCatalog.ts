@@ -3,8 +3,8 @@
  *
  * @remarks
  * jeeves' three standard entries (`status` public; `config` and
- * `configApply` admin), then the content, file operation, sharing, utility, event, OAuth and
- * runner entries. Entry names are the SDK method, the OpenAPI
+ * `configApply` admin), then the content, file operation, sharing, utility, event, OAuth,
+ * runner, system, session, MCP-key and grant entries. Entry names are the SDK method, the OpenAPI
  * `operationId` and the base of a catalog-built tool's name (a client's
  * prefix plus the name in snake_case). Browser
  * routes (the SPA, sign-in, `/oauth/callback`, `/go/:slug`) are not in it.
@@ -23,6 +23,7 @@ import type { z } from 'zod';
 import { CONTENT_ENTRIES } from './contentEntries.js';
 import { EVENT_ENTRIES } from './eventEntries.js';
 import { FILE_OPERATION_ENTRIES } from './fileOperationEntries.js';
+import { GRANT_ENTRIES } from './grantEntries.js';
 import { MCP_KEY_ENTRIES } from './mcpKeyEntries.js';
 import { OAUTH_ENTRIES } from './oauthEntries.js';
 import { READING_ENTRIES } from './readingEntries.js';
@@ -51,6 +52,7 @@ export const SERVER_CATALOG = defineCatalog([
   ...SYSTEM_ENTRIES,
   ...SESSION_ENTRIES,
   ...MCP_KEY_ENTRIES,
+  ...GRANT_ENTRIES,
 ]);
 
 /** The server endpoint catalog's type. */

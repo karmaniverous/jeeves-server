@@ -21,14 +21,16 @@ const names = Object.keys(ROUTE_ACCESS) as (keyof typeof ROUTE_ACCESS)[];
 it('admits an MCP key on every MCP tool, or needs no credential', () => {
   const refused = MCP_TOOL_ENTRIES.filter((name) => {
     const access = routeAccess(name);
-    return access.class !== 'public' && !access.mcpKey;
+    return access.class !== 'public' && access.resource !== 'mcp';
   });
   expect(refused).toEqual([]);
 });
 
 it('names in the guide every other route an MCP key may call', () => {
   const unnamed = names
-    .filter((name) => routeAccess(name).mcpKey && !tools.includes(name))
+    .filter(
+      (name) => routeAccess(name).resource === 'mcp' && !tools.includes(name),
+    )
     .map((name) => SERVER_CATALOG.byName(name).path.replace('*', ''))
     .filter((prefix) => !guideText.includes(`<server>${prefix}`));
   expect(unnamed).toEqual([]);

@@ -14,7 +14,7 @@ Shared workspace package consumed by the jeeves-server packages (the service, th
 
 ### Endpoint Catalog
 
-`SERVER_CATALOG` is built with `defineCatalog` from `@karmaniverous/jeeves/catalog`: jeeves' standard `status`, `config` and `configApply` entries, then one entry per machine-API route (39 in all), grouped in `src/catalog/*Entries.ts`. Each entry names its method, path, description, request schemas (`params`, `query`, `body`), response schema, `auth` and `kind`; binary entries (`raw`, `export`, `exportMermaid`, `exportPlantUml`, `diagram`) declare a `contentType`. The entry name is the SDK method, the OpenAPI `operationId` and the plugin tool's base name (`server_` + snake_case: `browse` is `server_browse`, `linkInfo` is `server_link_info`). Browser routes (the SPA, sign-in, `/oauth/callback`, `/go/:slug`) are not in the catalog.
+`SERVER_CATALOG` is built with `defineCatalog` from `@karmaniverous/jeeves/catalog`: jeeves' standard `status`, `config` and `configApply` entries, then one entry per machine-API route, grouped in `src/catalog/*Entries.ts`. Each entry names its method, path, description, request schemas (`params`, `query`, `body`), response schema, `auth` and `kind`; binary entries (`raw`, `export`, `exportMermaid`, `exportPlantUml`, `diagram`) declare a `contentType`. The entry name is the SDK method, the OpenAPI `operationId` and the plugin tool's base name (`server_` + snake_case: `browse` is `server_browse`, `linkInfo` is `server_link_info`). Browser routes (the SPA, sign-in, `/oauth/callback`, `/go/:slug`) are not in the catalog.
 
 | Export | Description |
 | --- | --- |
@@ -27,6 +27,7 @@ Shared workspace package consumed by the jeeves-server packages (the service, th
 | `PERMISSIONS`, `permissionSchema`, `permissionIncludes(level, needed)` | The permission levels in order (`read`, `write`, `destructive`; 3.19 Decision 141): a grant holds one, and `write` includes `read`, `destructive` both. They are the `kind` every entry declares |
 | `RESOURCES`, `resourceIdSchema` | The resources tokens are issued for, by id: `{ mcp: '/mcp' }` (Decision 127) |
 | `grantSchema`, `grantIdSchema`, `grantSummarySchema` | A stored grant (one file per grant in the service's `grantDir`), its id (22 base64url characters), and one row of `grants` |
+| `identityKindSchema` | The kinds of credential `authStatus` reports as `via`: `session`, `machineKey`, `loginSeedKey`, `mcpKey`, `grant` |
 | `entryNameProblem(name, windows?)` | Why a file or folder operation would refuse a new entry's name (a path separator, `.` or `..`, a Windows device name such as `CON` or `CONIN$`, a control character, a trailing dot or space, and with `windows` a `:`), or `null`. The service refuses such a name with `400 SERVER_INVALID_PATH`; the web client checks a new name by the same rule before sending it |
 
 `auth` is descriptive; the service enforces access itself. Content and navigation entries list the `k` query parameter and the `jeeves_session` cookie; insider and admin entries add `insiderOnly`; public entries are `'none'`; `pathKey` and `insiderKey` take the raw machine seed in `X-API-Key`; `receiveEvent` takes an event key as `k`.
@@ -85,7 +86,7 @@ Shared workspace package consumed by the jeeves-server packages (the service, th
 | --- | --- |
 | `ShareRequest` / `ShareResponse` | `POST /api/share` payloads (`ShareResponse.isDirectory`, optional: whether the shared path is an existing directory; sent by servers from 3.15.0) |
 | `ShareForRequest` / `ShareForResponse` | `POST /api/util/share-for` payloads (audience-based sharing) |
-| `AuthStatusResponse` | `GET /api/auth/status` response |
+| `AuthStatusResponse` | `GET /api/auth/status` response (from its schema; `via`, and for a grant `client` and `permission`, from 3.19) |
 | `RotateKeyResponse` | `POST /api/rotate-key` response |
 | `OAuthStartRequest` / `OAuthStartResponse` | `POST /api/oauth/start` payloads |
 | `ExportCacheClearResponse` | `DELETE /api/export-cache` response |

@@ -38,6 +38,12 @@ describe('uploadLinkSignerOf', () => {
     ).toEqual({ seed: 'login', cutoff: 'all/own' });
   });
 
+  it('signs nothing for a grant, until its links are bound to it (spec 3.19 §5.4)', () => {
+    expect(
+      uploadLinkSignerOf(config([insider]), identity('grant')),
+    ).toBeUndefined();
+  });
+
   it('signs a machine key with its own seed, whatever the insiders', () => {
     expect(
       uploadLinkSignerOf(config([]), {

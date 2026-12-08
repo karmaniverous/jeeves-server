@@ -1,11 +1,17 @@
 /**
- * What an entry's access options refuse of a resolved identity, before any scope check: an MCP key on an entry without `mcpKey` (Decision 48), any identity but a session on a `sessionOnly` entry, anything but an admin on an `admin` entry (Decisions 12, 38), and a scoped machine key on a `noScopedMachineKey` entry (Decisions 28, 29). Pure.
+ * What an entry's access options refuse of a resolved identity, before any scope check: a bearer credential (an MCP key, a grant's access token) on an entry of another resource or none (Decisions 48, 127), a grant below the level the entry's `kind` needs, naming the missing permission (Decisions 128, 141), any identity but a session on a `sessionOnly` entry, anything but an admin on an `admin` entry (Decisions 12, 38), and a scoped machine key on a `noScopedMachineKey` entry (Decisions 28, 29). Pure.
  *
  * @packageDocumentation
  */
 
+import {
+  type Permission,
+  permissionIncludes,
+} from '@karmaniverous/jeeves-server-core';
+
 import { isAdminIdentity } from '../auth/admin.js';
 import type { Identity } from '../auth/credentials.js';
+import { isMcpIdentity } from '../auth/mcpIdentity.js';
 import { Forbidden } from './errors.js';
 import type { RouteAccess } from './routeAccess.js';
 
@@ -17,8 +23,23 @@ export const UNSCOPED_INSIDER_REQUIRED_ERROR =
 export const SCOPED_MACHINE_KEY_ERROR =
   'Scoped machine keys may not call this route';
 
-/** Message of `SERVER_FORBIDDEN` for an MCP key on an entry without `mcpKey`. */
+/** Message of `SERVER_FORBIDDEN` for an MCP key on an entry of no resource. */
 export const MCP_KEY_ROUTE_ERROR = 'MCP keys may not call this route';
+
+/** Message of `SERVER_FORBIDDEN` for an access token on another resource's entry. */
+export const ACCESS_TOKEN_ROUTE_ERROR =
+  'This access token may not call this route';
+
+/**
+ * Message of `SERVER_FORBIDDEN` for a grant below the entry's level
+ * (Decisions 128, 141, 146): it names the missing permission.
+ *
+ * @param needed - The permission the entry needs.
+ * @param held - The grant's level.
+ * @returns The message.
+ */
+export const missingPermissionError = (needed: string, held: string): string =>
+  `This needs the ${needed} permission, and this connection was granted ${held}: reconnect the app and allow ${needed} to do this`;
 
 /** Message of `SERVER_FORBIDDEN` on `sessionOnly` entries. */
 export const SESSION_REQUIRED_ERROR = 'Browser session required';
@@ -45,11 +66,31 @@ export function requireSession(
  *
  * @param access - The entry's access.
  * @param identity - Who is calling.
+ * @param kind - The entry's catalog `kind`: the level a bearer credential
+ *   needs (default `read`, which every level includes).
  * @throws `SERVER_FORBIDDEN` (403), with the rule's message.
  */
-export function refuseIdentity(access: RouteAccess, identity: Identity): void {
-  if (identity.kind === 'mcpKey' && !access.mcpKey)
-    throw new Forbidden(MCP_KEY_ROUTE_ERROR);
+export function refuseIdentity(
+  access: RouteAccess,
+  identity: Identity,
+  kind: Permission = 'read',
+): void {
+  if (isMcpIdentity(identity)) {
+    // An MCP key is for `mcp` with every level (Decisions 127, 134); a grant
+    // without a level of its own holds the lowest (fail closed).
+    const resource = identity.resource ?? 'mcp';
+    const level =
+      identity.permission ??
+      (identity.kind === 'mcpKey' ? 'destructive' : 'read');
+    if (resource !== access.resource)
+      throw new Forbidden(
+        identity.kind === 'mcpKey'
+          ? MCP_KEY_ROUTE_ERROR
+          : ACCESS_TOKEN_ROUTE_ERROR,
+      );
+    if (!permissionIncludes(level, kind))
+      throw new Forbidden(missingPermissionError(kind, level));
+  }
   if (access.sessionOnly && identity.kind !== 'session')
     throw new Forbidden(SESSION_REQUIRED_ERROR);
   if (access.class === 'admin' && !isAdminIdentity(identity))
