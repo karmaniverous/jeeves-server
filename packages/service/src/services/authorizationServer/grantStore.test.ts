@@ -92,7 +92,7 @@ describe('grant files', () => {
       ]),
     ).toEqual([
       [`${'B'.repeat(22)}.json`, 'id is not the file name'],
-      [`${'D'.repeat(22)}.json`, expect.any(String)],
+      [`${'D'.repeat(22)}.json`, expect.stringMatching(/^SyntaxError: /)],
       [`${'E'.repeat(22)}.json`, 'not a grant'],
     ]);
   });
@@ -104,6 +104,12 @@ describe('grant files', () => {
 });
 
 describe('loadGrantStore', () => {
+  it('loads past a file that is no grant without being told of it', async () => {
+    fs.mkdirSync(grantDir);
+    fs.writeFileSync(path.join(grantDir, `${'A'.repeat(22)}.json`), '{}');
+    expect((await loadGrantStore(grantDir)).list()).toEqual([]);
+  });
+
   it('loads what an earlier store wrote', async () => {
     const first = await loadGrantStore(grantDir);
     await first.create(grant('A'));

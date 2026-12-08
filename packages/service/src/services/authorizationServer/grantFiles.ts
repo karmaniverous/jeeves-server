@@ -58,7 +58,7 @@ export async function readGrantFiles(
       else if (parsed.data.id !== id) onSkip(file, 'id is not the file name');
       else grants.push(parsed.data);
     } catch (error) {
-      onSkip(file, error instanceof Error ? error.message : String(error));
+      onSkip(file, String(error));
     }
   }
   return grants;
