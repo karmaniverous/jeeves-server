@@ -14,7 +14,7 @@ With `authorizationServer.enabled` ([Setup](./setup.md#authorization-server-apps
 - **Permission levels.** `read` (see files), `write` (also create and change files, including overwriting them) and `destructive` (also delete and move files), each including the ones before it: the `kind` every catalog entry declares. An app's access is the insider's scopes, within the MCP fence, within its level; an entry beyond the level answers `403 SERVER_FORBIDDEN` naming the missing permission. The MCP tool list is the same for every caller. An MCP key keeps all three levels.
 - **Which apps.** The release ships a list of known clients (`KNOWN_CLIENTS`); `authorizationServer.clients.allow` adds others, `clients.known: false` drops the list, and `clients.static` registers an app by hand. Every authorize request writes `OAuth client allowed: …` or `OAuth client refused: …` to the service log, so refused client IDs can be collected ([Deployment](./deployment.md#admitting-a-client)).
 - **Connected apps.** The MCP page lists the apps an insider connected (the `grants` entry, `GET /api/grants`) and disconnects one after a confirmation (`grantRevoke`, `DELETE /api/grants/:id`). It also gives the claude.ai and ChatGPT steps and Claude Code's command without a key. **Revoke all sessions** now also ends every grant of the insider (or every insider's, for the server-wide cut-off), with the upload and download links its apps were given.
-- **Events.** Four new kinds in the event log: `grant_issued`, `grant_revoked` (with its reason: `insider`, `client`, `sessions`, `replaced`, `reused`, `idle` or `insiderRemoved`), `grant_reused` (a refresh token replayed after its 30-second grace, which ends the grant) and `grant_refused` (`notAllowed`, `metadata` or `redirect`). No token, hash or code is logged.
+- **Events.** Four new kinds in the event log: `grant_issued`, `grant_revoked` (with its reason: `insider`, `client`, `sessions`, `replaced`, `reused`, `idle` or `insiderRemoved`), `grant_reused` (an authorization code used twice, or a refresh token replayed after its 30-second grace; either ends the grant) and `grant_refused` (`notAllowed`, `metadata` or `redirect`). No token, hash or code is logged.
 - **OpenAPI.** `openapi.json` carries an `oauth2` authorization-code scheme (`/oauth2/authorize`, `/oauth2/token`, relative to the server; the three levels as scopes), offered beside `bearer` on every entry that accepts a bearer credential with the level its `kind` needs. It works only where the authorization server is enabled.
 - **MCP clients.** The MCP instructions and guide (`@karmaniverous/jeeves-server-mcp` 0.3.0) tell a client that a `403` naming a missing permission means asking the user to reconnect with it, not retrying, and that `server_auth_status` reports `via`.
 
@@ -33,7 +33,7 @@ With `authorizationServer.enabled` ([Setup](./setup.md#authorization-server-apps
 
 ## Always there
 
-With the authorization server off, these four additions are the only differences:
+With the authorization server off, these four additions are the only differences in what the server answers, beside the `oauth2` scheme `openapi.json` now describes and the MCP page's new sections (Connect without a key, Connected apps, empty until an app is connected):
 
 - `authStatus` gains `via` ([Changed replies](#changed-replies)).
 - `/mcp` sends CORS headers without credentials (`Access-Control-Allow-Origin: *`, preflights answered `204`), so browser-based MCP clients can call it. No other route sends CORS headers.

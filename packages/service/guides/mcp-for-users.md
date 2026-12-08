@@ -61,7 +61,7 @@ The app sends you to this server's sign-in (Google or an emailed link, as you no
 | `write`       | Also create and change files, **including overwriting them** |
 | `destructive` | Also delete and move files                                   |
 
-`write` is enough to overwrite a file within your scopes, so "not destructive" doesn't mean "can't lose data": an overwritten file can be recovered from the archive's version history. A **read-only** connection still lists every tool; when the app tries one beyond its level, the server answers that the connection lacks that permission, and the app should ask you to reconnect with it. To change the level, connect the app again: the new consent replaces the old connection.
+`write` is enough to overwrite a file within your scopes, so "not destructive" doesn't mean "can't lose data": where the archive keeps versions (jeeves-watcher's version history, for the folders it tracks), an overwritten file can be recovered from there; elsewhere it can't. A **read-only** connection still lists every tool; when the app tries one beyond its level, the server answers that the connection lacks that permission, and the app should ask you to reconnect with it. To change the level, connect the app again: the new consent replaces the old connection.
 
 What the app can do is otherwise what your key can do (above): your scopes, within the MCP fence. It keeps working without asking again while it uses the connection: a connection unused for 30 days (unless the operator changed it) ends by itself.
 
