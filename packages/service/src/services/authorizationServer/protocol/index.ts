@@ -9,6 +9,7 @@
  * @packageDocumentation
  */
 
+export { matchesAllowList } from './allowList.js';
 export {
   type AuthorizeParseOptions,
   type AuthorizeParseResult,

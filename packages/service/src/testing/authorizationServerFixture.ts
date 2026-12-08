@@ -1,11 +1,13 @@
 /**
- * Test fixture: a running authorization server over a temp grant folder (store, token table, rotation memory, settings) and a runtime config whose insiders it serves, built without the app. Test-only.
+ * Test fixture: a running authorization server over a temp grant folder (store, token table, rotation memory, pending requests, codes, settings) and a runtime config whose insiders it serves, built without the app. Test-only.
  *
  * @packageDocumentation
  */
 
 import type { ResolvedInsider, RuntimeConfig } from '../config/types.js';
+import { createAuthorizationCodes } from '../services/authorizationServer/codes.js';
 import { loadGrantStore } from '../services/authorizationServer/grantStore.js';
+import { createPendingRequests } from '../services/authorizationServer/pendingRequests.js';
 import { createRecentRotations } from '../services/authorizationServer/rotations.js';
 import type { ActiveAuthorizationServer } from '../services/authorizationServer/runtime.js';
 import { createAccessTokenTable } from '../services/authorizationServer/tokens.js';
@@ -65,6 +67,8 @@ export async function activeFixture(
     store: await loadGrantStore(grantDir),
     tokens: createAccessTokenTable(),
     rotations: createRecentRotations(),
+    pending: createPendingRequests(),
+    codes: createAuthorizationCodes(),
     settings: {
       enabled: true,
       grantDir,
