@@ -23,10 +23,7 @@ import { refreshGrant } from '../../services/authorizationServer/refresh.js';
 import { resourceNamed } from '../../services/authorizationServer/resources.js';
 import { activeAuthorizationServer } from '../../services/authorizationServer/runtime.js';
 import { isFormEncoded } from './forms.js';
-
-/** Message of 404 while the authorization server isn't running. */
-export const NOT_RUNNING_ERROR =
-  'This server does not let apps connect through OAuth';
+import { NOT_RUNNING_ERROR } from './pages.js';
 
 /** The token endpoint's path. */
 export const TOKEN_PATH = '/oauth2/token';

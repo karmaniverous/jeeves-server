@@ -20,6 +20,20 @@
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', '[::1]', 'localhost']);
 
 /**
+ * Whether a redirect URI goes to this computer: `http` to a loopback host,
+ * the URIs whose port is relaxed. A consent page warns of them (the MCP
+ * authorization spec: any local program can claim to be such a client).
+ *
+ * @param uri - A redirect URI.
+ * @returns Whether it does.
+ */
+export function isLoopbackRedirect(uri: string): boolean {
+  if (!URL.canParse(uri)) return false;
+  const url = new URL(uri);
+  return url.protocol === 'http:' && LOOPBACK_HOSTS.has(url.hostname);
+}
+
+/**
  * The registered URI with the requested port, when the relaxation applies.
  *
  * @param requested - The requested redirect URI.
@@ -27,11 +41,11 @@ const LOOPBACK_HOSTS = new Set(['127.0.0.1', '[::1]', 'localhost']);
  * @returns Whether `requested` is `registered` with only its port changed.
  */
 function loopbackPortMatch(requested: string, registered: string): boolean {
-  if (!URL.canParse(requested) || !URL.canParse(registered)) return false;
+  if (!URL.canParse(requested)) return false;
+  if (!isLoopbackRedirect(registered)) return false;
   const want = new URL(registered);
   const got = new URL(requested);
-  if (want.protocol !== 'http:' || got.protocol !== 'http:') return false;
-  if (!LOOPBACK_HOSTS.has(want.hostname)) return false;
+  if (got.protocol !== 'http:') return false;
   // The registered URI with the requested port must be exactly the requested
   // string: any other difference (host, path, query, user info, fragment,
   // spelling) is refused.

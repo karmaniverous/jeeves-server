@@ -19,7 +19,7 @@ import {
   resourceById,
 } from '../../services/authorizationServer/resources.js';
 import { activeAuthorizationServer } from '../../services/authorizationServer/runtime.js';
-import { NOT_RUNNING_ERROR } from './token.js';
+import { NOT_RUNNING_ERROR } from './pages.js';
 
 /** Where the authorization-server metadata is served. */
 export const AS_METADATA_PATH = '/.well-known/oauth-authorization-server';

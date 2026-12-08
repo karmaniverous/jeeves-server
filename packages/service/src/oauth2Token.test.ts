@@ -1,63 +1,37 @@
 // @vitest-environment node
 /**
- * `POST /oauth2/token` through the real app (spec 3.19 §5.1 points 5-6, §5.2, §6.4, §6.5; Decisions 141, 155): every error of §6.5 as an RFC 6749 body with `Cache-Control: no-store` (`invalid_client` a 400); a code exchanged once, by its client, with its redirect URI and PKCE verifier, for its resource; a second use revoking the grant the first created; a refresh rotating the grant's tokens whatever `scope` it sends, refused to another client.
+ * `POST /oauth2/token` through the real app (spec 3.19 §5.1 points 5-6, §5.2, §6.4, §6.5; Decisions 141, 155): every error of §6.5 as an RFC 6749 body with `Cache-Control: no-store` (`invalid_client` a 400); a code exchanged once, by its client, with its redirect URI and PKCE verifier, for its resource; a second use revoking the grant the first created. Refresh is in `oauth2Refresh.test.ts`.
  */
 
 import fs from 'node:fs';
 
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { getConfig } from './config/index.js';
 import { CODE_TTL_MS } from './services/authorizationServer/codes.js';
-import type { ActiveAuthorizationServer } from './services/authorizationServer/runtime.js';
 import { WIRE_EMAILS } from './test/wire/wireFixture.js';
 import {
   disableAuthorizationServer,
   patchConfig,
   TEST_CLIENT_ID,
 } from './testing/grantWire.js';
-import { type McpWire, startMcpWire } from './testing/mcpWire.js';
 import {
   enableOAuth,
   eventsOf,
   MCP_RESOURCE,
-  type OAuthClient,
-  oauthClient,
   pkcePair,
   REDIRECT_URI,
+  useOAuthWire,
 } from './testing/oauth2Client.js';
+import {
+  oauthErrorOf as errorOf,
+  oauthFailure as failed,
+} from './testing/oauth2Replies.js';
 
-let mcp: McpWire;
-let as: ActiveAuthorizationServer;
-let client: OAuthClient;
-
-beforeAll(async () => {
-  mcp = await startMcpWire();
-  client = oauthClient(mcp);
-});
-
-beforeEach(async () => {
-  mcp.wire.reset();
-  mcp.apply();
-  as = await enableOAuth(mcp);
-});
+const fx = useOAuthWire();
 
 afterEach(() => {
   vi.useRealTimers();
-  disableAuthorizationServer(mcp);
-});
-
-afterAll(async () => {
-  await mcp.wire.close();
 });
 
 /** A code exchange's fields, with changes. */
@@ -82,31 +56,6 @@ const exchange = (
   );
 };
 
-/** What an error reply says: status, caching and the RFC 6749 body. */
-const errorOf = (res: {
-  statusCode: number;
-  headers: Record<string, unknown>;
-  json: () => unknown;
-}) => {
-  const body = res.json() as Record<string, unknown>;
-  return {
-    status: res.statusCode,
-    cache: res.headers['cache-control'],
-    error: body['error'],
-    described: typeof body['error_description'] === 'string',
-    keys: Object.keys(body).sort(),
-  };
-};
-
-/** The RFC 6749 error reply of a code. */
-const failed = (error: string) => ({
-  status: 400,
-  cache: 'no-store',
-  error,
-  described: true,
-  keys: ['error', 'error_description'],
-});
-
 describe('the token request itself', () => {
   it('must be form-encoded (invalid_request), JSON included', async () => {
     for (const [type, payload] of [
@@ -114,7 +63,7 @@ describe('the token request itself', () => {
       ['application/json', '{not json'],
       ['text/plain', 'grant_type=refresh_token'],
     ]) {
-      const res = await mcp.wire.app.inject({
+      const res = await fx.mcp.wire.app.inject({
         method: 'POST',
         url: '/oauth2/token',
         headers: { 'content-type': type },
@@ -122,7 +71,7 @@ describe('the token request itself', () => {
       });
       expect(errorOf(res)).toEqual(failed('invalid_request'));
     }
-    const empty = await mcp.wire.app.inject({
+    const empty = await fx.mcp.wire.app.inject({
       method: 'POST',
       url: '/oauth2/token',
     });
@@ -180,12 +129,12 @@ describe('the token request itself', () => {
       'invalid_grant',
     ],
   ])('answers %s', async (_name, fields, error) => {
-    expect(errorOf(await client.token(fields))).toEqual(failed(error));
+    expect(errorOf(await fx.client.token(fields))).toEqual(failed(error));
   });
 
   it('answers 404 while the authorization server is off', async () => {
-    disableAuthorizationServer(mcp);
-    const res = await client.token({ grant_type: 'refresh_token' });
+    disableAuthorizationServer(fx.mcp);
+    const res = await fx.client.token({ grant_type: 'refresh_token' });
     expect(res.statusCode).toBe(404);
     expect(res.json()).toMatchObject({ code: 'SERVER_NOT_FOUND' });
   });
@@ -193,8 +142,8 @@ describe('the token request itself', () => {
 
 describe('the authorization code', () => {
   it('is exchanged for a grant and its tokens (spec §6.4)', async () => {
-    const { code, verifier } = await client.codeFor({ permission: 'read' });
-    const res = await client.token(exchange(code, verifier));
+    const { code, verifier } = await fx.client.codeFor({ permission: 'read' });
+    const res = await fx.client.token(exchange(code, verifier));
     expect(res.statusCode).toBe(200);
     expect(res.headers['cache-control']).toBe('no-store');
     expect(res.json()).toEqual({
@@ -204,7 +153,7 @@ describe('the authorization code', () => {
       refresh_token: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) as unknown,
       scope: 'read offline_access',
     });
-    expect(as.store.listFor(WIRE_EMAILS.admin)).toEqual([
+    expect(fx.as.store.listFor(WIRE_EMAILS.admin)).toEqual([
       expect.objectContaining({
         clientId: TEST_CLIENT_ID,
         clientName: 'Test client',
@@ -212,14 +161,14 @@ describe('the authorization code', () => {
         permission: 'read',
       }),
     ]);
-    expect(await eventsOf(mcp, 'grant_issued')).toHaveLength(1);
+    expect(await eventsOf(fx.mcp, 'grant_issued')).toHaveLength(1);
   });
 
   it('names no offline_access when it was not asked for, and may omit resource', async () => {
-    const { code, verifier } = await client.codeFor({
+    const { code, verifier } = await fx.client.codeFor({
       query: { scope: 'write' },
     });
-    const res = await client.token(
+    const res = await fx.client.token(
       exchange(code, verifier, { resource: undefined }),
     );
     expect(res.json()).toMatchObject({ scope: 'write' });
@@ -243,15 +192,15 @@ describe('the authorization code', () => {
     ],
     ['an unknown code', { code: 'nope' }, 'invalid_grant'],
   ])('is refused with %s, and used up', async (_name, change, error) => {
-    const { code, verifier } = await client.codeFor();
+    const { code, verifier } = await fx.client.codeFor();
     expect(
-      errorOf(await client.token(exchange(code, verifier, change))),
+      errorOf(await fx.client.token(exchange(code, verifier, change))),
     ).toEqual(failed(error));
-    expect(as.store.list()).toEqual([]);
+    expect(fx.as.store.list()).toEqual([]);
   });
 
   it('presented by another allowed client is invalid_grant, and used up', async () => {
-    as = await enableOAuth(mcp, {
+    await enableOAuth(fx.mcp, {
       clients: {
         static: [
           {
@@ -263,65 +212,65 @@ describe('the authorization code', () => {
         ],
       },
     });
-    const { code, verifier } = await client.codeFor();
+    const { code, verifier } = await fx.client.codeFor();
     expect(
       errorOf(
-        await client.token(exchange(code, verifier, { client_id: 'other' })),
+        await fx.client.token(exchange(code, verifier, { client_id: 'other' })),
       ),
     ).toEqual(failed('invalid_grant'));
-    expect(errorOf(await client.token(exchange(code, verifier)))).toEqual(
+    expect(errorOf(await fx.client.token(exchange(code, verifier)))).toEqual(
       failed('invalid_grant'),
     );
   });
 
   it('is refused after 60 seconds', async () => {
-    const { code, verifier } = await client.codeFor();
+    const { code, verifier } = await fx.client.codeFor();
     vi.useFakeTimers({ now: Date.now() + CODE_TTL_MS, toFake: ['Date'] });
-    expect(errorOf(await client.token(exchange(code, verifier)))).toEqual(
+    expect(errorOf(await fx.client.token(exchange(code, verifier)))).toEqual(
       failed('invalid_grant'),
     );
   });
 
   it('presented again revokes the grant its first use created', async () => {
-    const { code, verifier } = await client.codeFor();
-    const first = await client.token(exchange(code, verifier));
+    const { code, verifier } = await fx.client.codeFor();
+    const first = await fx.client.token(exchange(code, verifier));
     expect(first.statusCode).toBe(200);
-    const [grant] = as.store.list();
-    expect(errorOf(await client.token(exchange(code, verifier)))).toEqual(
+    const [grant] = fx.as.store.list();
+    expect(errorOf(await fx.client.token(exchange(code, verifier)))).toEqual(
       failed('invalid_grant'),
     );
-    expect(as.store.list()).toEqual([]);
+    expect(fx.as.store.list()).toEqual([]);
     expect(
-      as.tokens.lookup(first.json<{ access_token: string }>().access_token),
+      fx.as.tokens.lookup(first.json<{ access_token: string }>().access_token),
     ).toBeUndefined();
-    expect(await eventsOf(mcp, 'grant_reused')).toEqual([
+    expect(await eventsOf(fx.mcp, 'grant_reused')).toEqual([
       expect.objectContaining({ grantId: grant.id, actor: WIRE_EMAILS.admin }),
     ]);
-    expect((await eventsOf(mcp, 'grant_revoked'))[0]).toMatchObject({
+    expect((await eventsOf(fx.mcp, 'grant_revoked'))[0]).toMatchObject({
       grantId: grant.id,
       reason: 'reused',
     });
   });
 
   it('presented twice at once ends with no grant and no tokens', async () => {
-    const { code, verifier } = await client.codeFor();
+    const { code, verifier } = await fx.client.codeFor();
     const answers = await Promise.all([
-      client.token(exchange(code, verifier)),
-      client.token(exchange(code, verifier)),
+      fx.client.token(exchange(code, verifier)),
+      fx.client.token(exchange(code, verifier)),
     ]);
     // The second arrives while the first creates its grant: the grant ends
     // at once and the first gets no tokens either.
     for (const res of answers)
       expect(errorOf(res)).toEqual(failed('invalid_grant'));
-    expect(as.store.list()).toEqual([]);
-    expect(as.tokens.size).toBe(0);
-    expect((await eventsOf(mcp, 'grant_revoked'))[0]).toMatchObject({
+    expect(fx.as.store.list()).toEqual([]);
+    expect(fx.as.tokens.size).toBe(0);
+    expect((await eventsOf(fx.mcp, 'grant_revoked'))[0]).toMatchObject({
       reason: 'reused',
     });
   });
 
   it('is invalid_grant once its insider is gone from config', async () => {
-    const { code, verifier } = await client.codeFor({ role: 'scoped' });
+    const { code, verifier } = await fx.client.codeFor({ role: 'scoped' });
     const { insiders } = JSON.parse(
       fs.readFileSync(getConfig().configPath, 'utf8'),
     ) as { insiders: Record<string, unknown> };
@@ -330,69 +279,16 @@ describe('the authorization code', () => {
         Object.entries(insiders).filter(([e]) => e !== WIRE_EMAILS.scoped),
       ),
     });
-    expect(errorOf(await client.token(exchange(code, verifier)))).toEqual(
+    expect(errorOf(await fx.client.token(exchange(code, verifier)))).toEqual(
       failed('invalid_grant'),
     );
   });
 
   it('is invalid_client once the client is no longer allowed', async () => {
-    const { code, verifier } = await client.codeFor();
-    as = await enableOAuth(mcp, { clients: { static: [] } });
-    expect(errorOf(await client.token(exchange(code, verifier)))).toEqual(
+    const { code, verifier } = await fx.client.codeFor();
+    await enableOAuth(fx.mcp, { clients: { static: [] } });
+    expect(errorOf(await fx.client.token(exchange(code, verifier)))).toEqual(
       failed('invalid_client'),
     );
-  });
-});
-
-describe('the refresh token', () => {
-  const refresh = (token: string, change: Record<string, string> = {}) =>
-    client.token({
-      grant_type: 'refresh_token',
-      refresh_token: token,
-      client_id: TEST_CLIENT_ID,
-      resource: MCP_RESOURCE,
-      ...change,
-    });
-
-  it('rotates, keeping the level whatever scope it sends', async () => {
-    const first = await client.connect({ permission: 'read' });
-    const res = await refresh(first.refresh_token, { scope: 'destructive' });
-    expect(res.statusCode).toBe(200);
-    expect(res.headers['cache-control']).toBe('no-store');
-    const next = res.json<typeof first>();
-    expect(next.scope).toBe('read');
-    expect(next.refresh_token).not.toBe(first.refresh_token);
-    expect(next.access_token).not.toBe(first.access_token);
-    expect(as.store.list()[0].permission).toBe('read');
-  });
-
-  it('may omit resource', async () => {
-    const first = await client.connect();
-    const res = await client.token({
-      grant_type: 'refresh_token',
-      refresh_token: first.refresh_token,
-      client_id: TEST_CLIENT_ID,
-    });
-    expect(res.statusCode).toBe(200);
-  });
-
-  it('of another client is invalid_grant and rotates nothing', async () => {
-    as = await enableOAuth(mcp, {
-      clients: {
-        static: [
-          {
-            clientId: TEST_CLIENT_ID,
-            name: 'Test client',
-            redirectUris: [REDIRECT_URI],
-          },
-          { clientId: 'other', name: 'Other', redirectUris: [REDIRECT_URI] },
-        ],
-      },
-    });
-    const first = await client.connect();
-    expect(
-      errorOf(await refresh(first.refresh_token, { client_id: 'other' })),
-    ).toEqual(failed('invalid_grant'));
-    expect((await refresh(first.refresh_token)).statusCode).toBe(200);
   });
 });

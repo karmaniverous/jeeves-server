@@ -9,6 +9,7 @@ import {
   PERMISSIONS,
 } from '@karmaniverous/jeeves-server-core';
 
+import { isLoopbackRedirect } from '../services/authorizationServer/protocol/index.js';
 import { RENDER_STATE } from '../util/renderState.js';
 import { escapeHtml, renderPageShell } from './pageShell.js';
 
@@ -18,9 +19,6 @@ export const PERMISSION_WORDS: Record<Permission, string> = {
   write: 'create and change files, including overwriting them',
   destructive: 'delete and move files',
 };
-
-/** The hosts an answer to this computer goes to. */
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 /** Page-specific CSS. */
 const CONSENT_CSS = `  .muted { font-size: 0.95rem; color: #666; line-height: 1.5; margin-bottom: 1rem; }
@@ -77,7 +75,7 @@ export const defaultLevel = (max: Permission): Permission =>
  */
 export function renderConsentPage(input: ConsentPageInput): string {
   const host = new URL(input.redirectUri).host;
-  const loopback = LOOPBACK_HOSTS.has(new URL(input.redirectUri).hostname);
+  const loopback = isLoopbackRedirect(input.redirectUri);
   const chosen = defaultLevel(input.maxPermission);
   const levels = levelsUpTo(input.maxPermission)
     .map(

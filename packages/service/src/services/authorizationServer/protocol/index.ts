@@ -37,7 +37,7 @@ export {
   registerOAuthMetadataRoutes,
 } from './metadataRoutes.js';
 export { verifyPkceS256 } from './pkce.js';
-export { matchRedirectUri } from './redirectUri.js';
+export { isLoopbackRedirect, matchRedirectUri } from './redirectUri.js';
 export { oauthErrorReply, tokenReply } from './replies.js';
 export { oauthError } from './requestParams.js';
 export {

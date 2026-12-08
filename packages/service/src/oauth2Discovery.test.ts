@@ -4,39 +4,12 @@
  */
 
 import type { FastifyInstance } from 'fastify';
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-} from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { disableAuthorizationServer } from './testing/grantWire.js';
-import { type McpWire, startMcpWire } from './testing/mcpWire.js';
-import { enableOAuth, ISSUER } from './testing/oauth2Client.js';
+import { ISSUER, useOAuthWire } from './testing/oauth2Client.js';
 
-let mcp: McpWire;
-
-beforeAll(async () => {
-  mcp = await startMcpWire();
-});
-
-beforeEach(async () => {
-  mcp.wire.reset();
-  mcp.apply();
-  await enableOAuth(mcp);
-});
-
-afterEach(() => {
-  disableAuthorizationServer(mcp);
-});
-
-afterAll(async () => {
-  await mcp.wire.close();
-});
+const fx = useOAuthWire();
 
 const ORIGIN = 'https://inspector.example';
 
@@ -61,7 +34,7 @@ const MCP_DOC = '/.well-known/oauth-protected-resource/mcp';
 
 describe('the discovery documents', () => {
   it('serve the authorization-server metadata, cached 300 s', async () => {
-    const res = await mcp.wire.app.inject({ url: AS_DOC });
+    const res = await fx.mcp.wire.app.inject({ url: AS_DOC });
     expect(res.statusCode).toBe(200);
     expect(res.headers['cache-control']).toBe('public, max-age=300');
     expect(res.headers['content-type']).toMatch(/^application\/json/);
@@ -76,7 +49,7 @@ describe('the discovery documents', () => {
   });
 
   it('serve /mcp’s protected-resource metadata', async () => {
-    const res = await mcp.wire.app.inject({ url: MCP_DOC });
+    const res = await fx.mcp.wire.app.inject({ url: MCP_DOC });
     expect(res.statusCode).toBe(200);
     expect(res.headers['cache-control']).toBe('public, max-age=300');
     expect(res.json()).toEqual({
@@ -89,9 +62,9 @@ describe('the discovery documents', () => {
   });
 
   it('answer 404 while the authorization server is off', async () => {
-    disableAuthorizationServer(mcp);
+    disableAuthorizationServer(fx.mcp);
     for (const url of [AS_DOC, MCP_DOC]) {
-      const res = await mcp.wire.app.inject({ url });
+      const res = await fx.mcp.wire.app.inject({ url });
       expect(res.statusCode).toBe(404);
     }
   });
@@ -106,7 +79,7 @@ describe('CORS on the OAuth endpoints', () => {
     // '' allows no header beyond the simple ones; an absent list would make
     // @fastify/cors reflect whatever the preflight asks for.
   ])('answers a preflight to %s', async (url, method, methods, allowed) => {
-    const res = await preflight(mcp.wire.app, url, method);
+    const res = await preflight(fx.mcp.wire.app, url, method);
     expect(res.statusCode).toBe(204);
     expect(res.headers['access-control-allow-origin']).toBe('*');
     expect(res.headers['access-control-allow-methods']).toBe(methods);
@@ -116,11 +89,11 @@ describe('CORS on the OAuth endpoints', () => {
   });
 
   it('sends allow-origin, never credentials, on a document and an error', async () => {
-    const doc = await mcp.wire.app.inject({
+    const doc = await fx.mcp.wire.app.inject({
       url: AS_DOC,
       headers: { origin: ORIGIN },
     });
-    const error = await mcp.wire.app.inject({
+    const error = await fx.mcp.wire.app.inject({
       method: 'POST',
       url: '/oauth2/token',
       headers: {
@@ -138,10 +111,10 @@ describe('CORS on the OAuth endpoints', () => {
 
   it('answers nothing on the authorize and consent pages', async () => {
     for (const url of ['/oauth2/authorize', '/oauth2/authorize/continue']) {
-      const res = await preflight(mcp.wire.app, url);
+      const res = await preflight(fx.mcp.wire.app, url);
       expect(res.statusCode).toBe(404);
       expect(corsHeaders(res.headers)).toEqual([]);
-      const page = await mcp.wire.app.inject({
+      const page = await fx.mcp.wire.app.inject({
         url,
         headers: { origin: ORIGIN },
       });
@@ -150,13 +123,13 @@ describe('CORS on the OAuth endpoints', () => {
   });
 
   it('answers nothing on the OAuth endpoints while the server is off', async () => {
-    disableAuthorizationServer(mcp);
+    disableAuthorizationServer(fx.mcp);
     for (const url of [AS_DOC, MCP_DOC, '/oauth2/token', '/oauth2/revoke']) {
-      const res = await preflight(mcp.wire.app, url);
+      const res = await preflight(fx.mcp.wire.app, url);
       expect(res.statusCode).toBe(404);
       expect(corsHeaders(res.headers)).toEqual([]);
     }
     // /mcp keeps its CORS (always on).
-    expect((await preflight(mcp.wire.app, '/mcp')).statusCode).toBe(204);
+    expect((await preflight(fx.mcp.wire.app, '/mcp')).statusCode).toBe(204);
   });
 });

@@ -16,7 +16,7 @@ import {
 import { revokeByToken } from '../../services/authorizationServer/revocation.js';
 import { activeAuthorizationServer } from '../../services/authorizationServer/runtime.js';
 import { isFormEncoded } from './forms.js';
-import { NOT_RUNNING_ERROR } from './token.js';
+import { NOT_RUNNING_ERROR } from './pages.js';
 
 /** The revocation endpoint's path. */
 export const REVOKE_PATH = '/oauth2/revoke';

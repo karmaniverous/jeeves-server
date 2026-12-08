@@ -8,13 +8,21 @@ import { createHash, randomBytes } from 'node:crypto';
 
 import type { Permission } from '@karmaniverous/jeeves-server-core';
 import type { LightMyRequestResponse } from 'fastify';
-import { expect } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, expect } from 'vitest';
 
 import { createSessionCookie } from '../auth/session.js';
-import type { ActiveAuthorizationServer } from '../services/authorizationServer/runtime.js';
+import { getConfig } from '../config/index.js';
+import {
+  type ActiveAuthorizationServer,
+  activeAuthorizationServer,
+} from '../services/authorizationServer/runtime.js';
 import { WIRE_EMAILS, WIRE_SESSION_SECRET } from '../test/wire/wireFixture.js';
-import { enableAuthorizationServer, TEST_CLIENT_ID } from './grantWire.js';
-import type { McpWire } from './mcpWire.js';
+import {
+  disableAuthorizationServer,
+  enableAuthorizationServer,
+  TEST_CLIENT_ID,
+} from './grantWire.js';
+import { type McpWire, startMcpWire } from './mcpWire.js';
 
 /** The wire's public origin: the issuer. */
 export const ISSUER = 'https://wire.test';
@@ -121,6 +129,10 @@ export async function eventsOf(
     .json<Record<string, unknown>[]>()
     .filter((e) => e['kind'] === kind);
 }
+
+/** The pending request a redirect to the continue URL names. */
+export const requestIdOf = (location: unknown): string =>
+  new URL(String(location), ISSUER).searchParams.get('request')!;
 
 /** The parameters of a redirect's `Location`. */
 export const locationParams = (res: LightMyRequestResponse): URLSearchParams =>
@@ -231,4 +243,51 @@ export function oauthClient(mcp: McpWire): OAuthClient {
     },
   };
   return client;
+}
+
+/** The wire, the running authorization server and a client, per test. */
+export interface OAuthFixture {
+  /** The MCP wire. */
+  readonly mcp: McpWire;
+  /** The authorization server running now. */
+  readonly as: ActiveAuthorizationServer;
+  /** The scripted client. */
+  readonly client: OAuthClient;
+}
+
+/**
+ * Start the MCP wire for a test file and, before each test, reset it and
+ * turn the authorization server on with the test client (off after each).
+ *
+ * @returns The fixture, read inside tests.
+ */
+export function useOAuthWire(): OAuthFixture {
+  let mcp: McpWire | undefined;
+  let client: OAuthClient | undefined;
+  beforeAll(async () => {
+    mcp = await startMcpWire();
+    client = oauthClient(mcp);
+  });
+  beforeEach(async () => {
+    mcp!.wire.reset();
+    mcp!.apply();
+    await enableOAuth(mcp!);
+  });
+  afterEach(() => {
+    disableAuthorizationServer(mcp!);
+  });
+  afterAll(async () => {
+    await mcp!.wire.close();
+  });
+  return {
+    get mcp() {
+      return mcp!;
+    },
+    get as() {
+      return activeAuthorizationServer(getConfig())!;
+    },
+    get client() {
+      return client!;
+    },
+  };
 }

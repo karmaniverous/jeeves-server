@@ -8,58 +8,24 @@ import { createHash } from 'node:crypto';
 import { toToolName } from '@karmaniverous/jeeves/catalog';
 import { INITIALIZE, rpcTo } from '@karmaniverous/jeeves/mcp/testing';
 import { MCP_TOOL_PREFIX } from '@karmaniverous/jeeves-server-mcp';
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-} from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { missingPermissionError } from './api/identityAccess.js';
 import { WIRE_EMAILS } from './test/wire/wireFixture.js';
-import {
-  disableAuthorizationServer,
-  TEST_CLIENT_ID,
-} from './testing/grantWire.js';
+import { TEST_CLIENT_ID } from './testing/grantWire.js';
 import { connectMcp, routeErrorOf } from './testing/mcpClient.js';
-import { type McpWire, startMcpWire } from './testing/mcpWire.js';
 import {
-  enableOAuth,
   form,
   FORM_HEADERS,
   ISSUER,
   locationParams,
-  type OAuthClient,
-  oauthClient,
   pkcePair,
   REDIRECT_URI,
   sessionOf,
+  useOAuthWire,
 } from './testing/oauth2Client.js';
 
-let mcp: McpWire;
-let client: OAuthClient;
-
-beforeAll(async () => {
-  mcp = await startMcpWire();
-  client = oauthClient(mcp);
-});
-
-beforeEach(async () => {
-  mcp.wire.reset();
-  mcp.apply();
-  await enableOAuth(mcp);
-});
-
-afterEach(() => {
-  disableAuthorizationServer(mcp);
-});
-
-afterAll(async () => {
-  await mcp.wire.close();
-});
+const fx = useOAuthWire();
 
 /** The path and query of an absolute URL on the issuer. */
 const local = (url: string): string => {
@@ -72,7 +38,7 @@ const sha = (text: string) => createHash('sha256').update(text).digest('hex');
 
 describe('a scripted client connects from nothing but /mcp', () => {
   it('discovers, signs in, consents with PKCE and uses /mcp at the level chosen', async () => {
-    const { app } = mcp.wire;
+    const { app } = fx.mcp.wire;
 
     // 1. /mcp without a token: 401 and the challenge.
     const first = await rpcTo(app, 'initialize', INITIALIZE, { headers: {} });
@@ -180,7 +146,7 @@ describe('a scripted client connects from nothing but /mcp', () => {
       const write = await mcpClient.callTool({
         name: toToolName(MCP_TOOL_PREFIX, 'fileWrite'),
         arguments: {
-          path: `${mcp.wire.rootUrl}/public/shared.md`,
+          path: `${fx.mcp.wire.rootUrl}/public/shared.md`,
           content: SHARED,
           expectedSha256: sha(SHARED),
         },
@@ -195,13 +161,13 @@ describe('a scripted client connects from nothing but /mcp', () => {
   });
 
   it('at write, a write tool runs', async () => {
-    const tokens = await client.connect({ permission: 'write' });
-    const mcpClient = await connectMcp(mcp.wire.app, tokens.access_token);
+    const tokens = await fx.client.connect({ permission: 'write' });
+    const mcpClient = await connectMcp(fx.mcp.wire.app, tokens.access_token);
     try {
       const write = await mcpClient.callTool({
         name: toToolName(MCP_TOOL_PREFIX, 'fileWrite'),
         arguments: {
-          path: `${mcp.wire.rootUrl}/public/shared.md`,
+          path: `${fx.mcp.wire.rootUrl}/public/shared.md`,
           content: 'changed\n',
           expectedSha256: sha(SHARED),
         },
@@ -218,7 +184,7 @@ describe('a browser-based client', () => {
 
   it('gets its preflights answered on the token endpoint and /mcp', async () => {
     for (const url of ['/oauth2/token', '/mcp']) {
-      const res = await mcp.wire.app.inject({
+      const res = await fx.mcp.wire.app.inject({
         method: 'OPTIONS',
         url,
         headers: {
@@ -233,8 +199,8 @@ describe('a browser-based client', () => {
   });
 
   it('is accepted on /mcp from a foreign Origin with an access token', async () => {
-    const tokens = await client.connect();
-    const res = await rpcTo(mcp.wire.app, 'initialize', INITIALIZE, {
+    const tokens = await fx.client.connect();
+    const res = await rpcTo(fx.mcp.wire.app, 'initialize', INITIALIZE, {
       headers: {
         authorization: `Bearer ${tokens.access_token}`,
         origin: ORIGIN,

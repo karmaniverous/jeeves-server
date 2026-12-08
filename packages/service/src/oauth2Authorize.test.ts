@@ -3,62 +3,30 @@
  * `/oauth2/authorize` and its continue page through the real app (spec 3.19 §5.1, §6.5): a client or redirect that can't be trusted gets an HTML page naming the `client_id` (logged as `grant_refused`), never a redirect; later errors go back to the redirect URI with `state` and `iss`; a valid request is held and the browser sent to the short continue URL, which shows the sign-in page without a session and the consent page (framing refused, one level, `write` by default) with one. Everything answers 404 while the authorization server is off.
  */
 
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-} from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import type { ActiveAuthorizationServer } from './services/authorizationServer/runtime.js';
 import { WIRE_EMAILS } from './test/wire/wireFixture.js';
 import {
   disableAuthorizationServer,
   TEST_CLIENT_ID,
 } from './testing/grantWire.js';
-import { type McpWire, startMcpWire } from './testing/mcpWire.js';
 import {
   authorizeQuery,
   enableOAuth,
   eventsOf,
   ISSUER,
   locationParams,
-  type OAuthClient,
-  oauthClient,
   pkcePair,
   REDIRECT_URI,
   sessionOf,
+  useOAuthWire,
 } from './testing/oauth2Client.js';
 
-let mcp: McpWire;
-let as: ActiveAuthorizationServer;
-let client: OAuthClient;
+const fx = useOAuthWire();
 const { challenge } = pkcePair();
 
-beforeAll(async () => {
-  mcp = await startMcpWire();
-  client = oauthClient(mcp);
-});
-
-beforeEach(async () => {
-  mcp.wire.reset();
-  mcp.apply();
-  as = await enableOAuth(mcp);
-});
-
-afterEach(() => {
-  disableAuthorizationServer(mcp);
-});
-
-afterAll(async () => {
-  await mcp.wire.close();
-});
-
 /** The admin's events of a kind, read through the API. */
-const events = (kind: string) => eventsOf(mcp, kind);
+const events = (kind: string) => eventsOf(fx.mcp, kind);
 
 /** The pending request a 302 to the continue URL names. */
 const requestIdOf = (location: unknown): string =>
@@ -70,7 +38,7 @@ describe('GET /oauth2/authorize: before any redirect', () => {
     ['a repeated client_id', '&client_id=a&client_id=b'],
   ])('answers %s with a 400 page and logs nothing', async (_name, extra) => {
     const query = `${new URLSearchParams(authorizeQuery(challenge, { client_id: undefined })).toString()}${extra}`;
-    const res = await mcp.wire.app.inject({
+    const res = await fx.mcp.wire.app.inject({
       url: `/oauth2/authorize?${query}`,
     });
     expect(res.statusCode).toBe(400);
@@ -81,7 +49,7 @@ describe('GET /oauth2/authorize: before any redirect', () => {
   });
 
   it('refuses an unlisted client by name without fetching, logging notAllowed', async () => {
-    const res = await client.authorize(
+    const res = await fx.client.authorize(
       authorizeQuery(challenge, {
         client_id: 'https://evil.example/c.json?<b>',
       }),
@@ -99,11 +67,11 @@ describe('GET /oauth2/authorize: before any redirect', () => {
   });
 
   it('refuses a CIMD client whose document cannot be fetched (metadata)', async () => {
-    as = await enableOAuth(mcp, {
+    await enableOAuth(fx.mcp, {
       clients: { allow: ['https://client.example/oauth/'] },
     });
     // The wire keeps fetch off the network: the fetch fails.
-    const res = await client.authorize(
+    const res = await fx.client.authorize(
       authorizeQuery(challenge, {
         client_id: 'https://client.example/oauth/other.json',
       }),
@@ -121,7 +89,7 @@ describe('GET /oauth2/authorize: before any redirect', () => {
   ])(
     'refuses a redirect_uri %s with a page, never a redirect (redirect)',
     async (_name, redirectUri) => {
-      const res = await client.authorize(
+      const res = await fx.client.authorize(
         authorizeQuery(challenge, {
           redirect_uri: redirectUri,
           response_type: 'token',
@@ -139,7 +107,7 @@ describe('GET /oauth2/authorize: before any redirect', () => {
 
   it('caps a long client_id at 300 characters in the event and the page', async () => {
     const long = `https://evil.example/${'a'.repeat(400)}`;
-    const res = await client.authorize(
+    const res = await fx.client.authorize(
       authorizeQuery(challenge, { client_id: long }),
     );
     expect(res.body).not.toContain(long);
@@ -170,7 +138,7 @@ describe('GET /oauth2/authorize: back to the client', () => {
   ])(
     'redirects %s with its error, state and iss',
     async (_name, change, error) => {
-      const res = await client.authorize(authorizeQuery(challenge, change));
+      const res = await fx.client.authorize(authorizeQuery(challenge, change));
       expect(res.statusCode).toBe(302);
       expect(String(res.headers.location)).toMatch(
         /^https:\/\/client\.example\/callback\?/,
@@ -180,12 +148,12 @@ describe('GET /oauth2/authorize: back to the client', () => {
       expect(params.get('state')).toBe('st-1');
       expect(params.get('iss')).toBe(ISSUER);
       expect(params.get('code')).toBeNull();
-      expect(as.pending.size).toBe(0);
+      expect(fx.as.pending.size).toBe(0);
     },
   );
 
   it('accepts a loopback redirect on any port (key-less Claude Code)', async () => {
-    const res = await client.authorize(
+    const res = await fx.client.authorize(
       authorizeQuery(challenge, {
         redirect_uri: 'http://localhost:3118/callback',
         response_type: 'token',
@@ -200,13 +168,13 @@ describe('GET /oauth2/authorize: back to the client', () => {
 
 describe('GET /oauth2/authorize: a valid request', () => {
   it('is held and the browser sent to the continue URL', async () => {
-    const res = await client.authorize(authorizeQuery(challenge));
+    const res = await fx.client.authorize(authorizeQuery(challenge));
     expect(res.statusCode).toBe(302);
     const location = String(res.headers.location);
     expect(location).toMatch(
       /^\/oauth2\/authorize\/continue\?request=[A-Za-z0-9_-]{22}$/,
     );
-    expect(as.pending.get(requestIdOf(location))).toEqual({
+    expect(fx.as.pending.get(requestIdOf(location))).toEqual({
       clientId: TEST_CLIENT_ID,
       clientName: 'Test client',
       redirectUri: REDIRECT_URI,
@@ -229,10 +197,10 @@ describe('GET /oauth2/authorize: a valid request', () => {
       true,
     ],
   ])('takes %s', async (_name, scope, max, offline) => {
-    const res = await client.authorize(
+    const res = await fx.client.authorize(
       authorizeQuery(challenge, { scope, state: undefined }),
     );
-    expect(as.pending.get(requestIdOf(res.headers.location))).toMatchObject({
+    expect(fx.as.pending.get(requestIdOf(res.headers.location))).toMatchObject({
       maxPermission: max,
       offlineAccess: offline,
       state: undefined,
@@ -242,7 +210,7 @@ describe('GET /oauth2/authorize: a valid request', () => {
 
 describe('GET /oauth2/authorize/continue', () => {
   const start = async () => {
-    const res = await client.authorize(authorizeQuery(challenge));
+    const res = await fx.client.authorize(authorizeQuery(challenge));
     return String(res.headers.location);
   };
 
@@ -251,7 +219,7 @@ describe('GET /oauth2/authorize/continue', () => {
       '/oauth2/authorize/continue?request=nope',
       '/oauth2/authorize/continue',
     ]) {
-      const res = await client.continueTo(url);
+      const res = await fx.client.continueTo(url);
       expect(res.statusCode).toBe(400);
       expect(res.body).toContain('Start again from your app');
     }
@@ -259,7 +227,7 @@ describe('GET /oauth2/authorize/continue', () => {
 
   it('shows the sign-in page without a session, returning here', async () => {
     const location = await start();
-    const res = await client.continueTo(location, {});
+    const res = await fx.client.continueTo(location, {});
     expect(res.statusCode).toBe(200);
     expect(res.body).toContain('Sign in to continue');
     expect(res.body).toContain(
@@ -271,7 +239,7 @@ describe('GET /oauth2/authorize/continue', () => {
   it('shows the consent page to an insider, bound to them', async () => {
     const location = await start();
     const id = requestIdOf(location);
-    const res = await client.continueTo(location, sessionOf('scoped'));
+    const res = await fx.client.continueTo(location, sessionOf('scoped'));
     expect(res.statusCode).toBe(200);
     expect(res.headers['x-frame-options']).toBe('DENY');
     expect(res.headers['content-security-policy']).toBe(
@@ -286,20 +254,20 @@ describe('GET /oauth2/authorize/continue', () => {
     expect(res.body).toMatch(/value="write" checked/);
     expect(res.body).toContain('value="destructive"');
     expect(res.body).toContain(`name="request" value="${id}"`);
-    expect(as.pending.get(id)?.insider).toBe(WIRE_EMAILS.scoped);
+    expect(fx.as.pending.get(id)?.insider).toBe(WIRE_EMAILS.scoped);
   });
 });
 
 describe('while the authorization server is off', () => {
   it('answers every page with 404', async () => {
-    const location = await client
+    const location = await fx.client
       .authorize(authorizeQuery(challenge))
       .then((r) => String(r.headers.location));
-    disableAuthorizationServer(mcp);
+    disableAuthorizationServer(fx.mcp);
     for (const res of [
-      await client.authorize(authorizeQuery(challenge)),
-      await client.continueTo(location),
-      await client.consent({ request: 'x', decision: 'deny' }),
+      await fx.client.authorize(authorizeQuery(challenge)),
+      await fx.client.continueTo(location),
+      await fx.client.consent({ request: 'x', decision: 'deny' }),
     ])
       expect(res.statusCode).toBe(404);
   });

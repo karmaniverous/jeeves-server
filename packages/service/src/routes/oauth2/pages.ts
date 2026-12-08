@@ -31,14 +31,13 @@ export function sendErrorPage(
     .send(renderErrorPage(escapeHtml(title), escapeHtml(message)));
 }
 
+/** What every route answers while the authorization server isn't running. */
+export const NOT_RUNNING_ERROR =
+  'This server does not let apps connect through OAuth';
+
 /** The page for a route of an authorization server that isn't running. */
 export const sendNotRunning = (reply: FastifyReply): FastifyReply =>
-  sendErrorPage(
-    reply,
-    404,
-    'Not found',
-    'This server does not let apps connect through OAuth.',
-  );
+  sendErrorPage(reply, 404, 'Not found', `${NOT_RUNNING_ERROR}.`);
 
 /**
  * A redirect URI with the answer's parameters added to its query (any it
