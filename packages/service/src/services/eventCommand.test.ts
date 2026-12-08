@@ -33,11 +33,27 @@ require('fs').writeFileSync(process.argv[2], String(child.pid));
 setInterval(() => {}, 1000);
 `;
 
+/**
+ * Whether a process is still running. A killed process whose parent has
+ * died is reparented to PID 1 and stays a zombie until PID 1 reaps it, which
+ * some container inits never do promptly; `kill(pid, 0)` still succeeds on a
+ * zombie, so on Linux its `/proc` state decides: `Z` (zombie) and `X` (dead)
+ * count as gone.
+ */
 const isAlive = (pid: number) => {
   try {
     process.kill(pid, 0);
-    return true;
   } catch {
+    return false;
+  }
+  if (process.platform !== 'linux') return true;
+  try {
+    // The state follows the command name, which may itself hold ") ".
+    const stat = fs.readFileSync(`/proc/${String(pid)}/stat`, 'utf8');
+    const state = stat.charAt(stat.lastIndexOf(') ') + 2);
+    return state !== 'Z' && state !== 'X';
+  } catch {
+    // Reaped between the two checks.
     return false;
   }
 };

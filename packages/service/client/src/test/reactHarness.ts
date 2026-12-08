@@ -17,16 +17,14 @@ import { createRoot } from 'react-dom/client';
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
 /**
- * React's `createElement`, for tests that build elements without JSX: a
- * test file importing it from here doesn't depend on `react` itself (the
- * service package's knip run, which also sees client tests, lists no
- * `react`).
+ * React's `createElement`, for tests that build elements without JSX, so
+ * the harness is their one place to get React helpers from.
  */
 export { createElement };
 
 /**
  * React Router's `MemoryRouter`, for components that read the location,
- * re-exported for the same reason as {@link createElement}.
+ * offered here alongside {@link createElement}.
  */
 export { MemoryRouter } from 'react-router-dom';
 
