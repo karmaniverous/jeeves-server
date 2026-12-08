@@ -1,5 +1,5 @@
 /**
- * Upload links (#359; Decisions 97, 105, 113): a key that lets one `fileUpload` request, with no other credential, write one browse path as spelt, until it expires. It is signed with a seed derived from the issuer's own for this purpose alone, over the path, the expiry, the mode (create or replace) and, for replace, the expected hash, so a link opens no other path, mode or version. The issuer's seed decides what ends the link: an MCP key signs with the insider's MCP seed (Rotate MCP key and "Revoke all sessions" end it), a machine key with its own, a browser session with the insider's login seed and its session cut-offs (Rotate share key and "Revoke all sessions", for the insider or for everyone). When the link is used it resolves to its issuer as that identity stands now: its current scopes, and for an MCP key the MCP fence, are checked again by the access hook. Pure apart from the fence's file system lookups.
+ * Upload links (#359; Decisions 97, 105, 113): a key that lets one `fileUpload` request, with no other credential, write one browse path as spelt, until it expires. It is signed with a seed derived from the issuer's own for this purpose alone, over the path, the expiry, the mode (create or replace) and, for replace, the expected hash, so a link opens no other path, mode or version. The issuer's seed decides what ends the link: an MCP key signs with the insider's MCP seed (Rotate MCP key and "Revoke all sessions" end it), a machine key with its own, a browser session with the insider's login seed and its session cut-offs (Rotate share key and "Revoke all sessions", for the insider or for everyone), and a grant as a session does, bound to the grant too, so the link ends with it (spec 3.19 §5.4). When the link is used it resolves to its issuer as that identity stands now: its current scopes, and for an MCP key the MCP fence, are checked again by the access hook. Pure apart from the fence's file system lookups.
  *
  * @packageDocumentation
  */
@@ -11,12 +11,16 @@ import { timingSafeEqual } from '../util/crypto.js';
 import { mcpKeyIdentityOf } from './bearer.js';
 import type { Identity } from './credentials.js';
 import { derivedLinkKey, exactLinkPath } from './derivedSeed.js';
+import { liveGrants } from './grantLinks.js';
 import { isLive } from './keys.js';
 import type { AuthQuery } from './resolve.js';
 import { scopeListOf } from './scopeAccess.js';
 
 /** The label the upload-link seed is derived under. */
 const UPLOAD_LINK_SEED_LABEL = 'jeeves-server:upload-link';
+
+/** The label a grant's upload-link seed is derived under. */
+const GRANT_UPLOAD_LINK_SEED_LABEL = 'jeeves-server:grant-upload-link';
 
 /** What an upload link permits: a new file, or one version replaced. */
 export type UploadLinkTerms = {
@@ -57,6 +61,8 @@ export interface UploadLinkSigner {
   seed: string;
   /** The session cut-offs (login-seed links only; else empty). */
   cutoff: string;
+  /** The grant a link minted through one is bound to (spec 3.19 §5.4). */
+  grantId?: string;
 }
 
 /**
@@ -84,11 +90,14 @@ export function computeUploadLinkKey(
   signer: UploadLinkSigner,
   terms: UploadLinkTerms,
 ): string {
-  return derivedLinkKey(
-    signer.seed,
-    UPLOAD_LINK_SEED_LABEL,
-    `${exactLinkPath(terms.path)}|${terms.exp}|${terms.mode}|${shaOf(terms)}|${signer.cutoff}`,
-  );
+  const signed = `${exactLinkPath(terms.path)}|${terms.exp}|${terms.mode}|${shaOf(terms)}|${signer.cutoff}`;
+  return signer.grantId === undefined
+    ? derivedLinkKey(signer.seed, UPLOAD_LINK_SEED_LABEL, signed)
+    : derivedLinkKey(
+        signer.seed,
+        GRANT_UPLOAD_LINK_SEED_LABEL,
+        `${signed}|${signer.grantId}`,
+      );
 }
 
 /**
@@ -134,7 +143,8 @@ function claimedTerms(
  * The identity an upload link resolves to: its issuer, with the scopes it
  * holds now. Machine keys first, then each insider's MCP seed (the insider
  * as an MCP key: its scopes and the MCP fence), then its login seed (the
- * insider, as a key signed with that seed).
+ * insider, as a key signed with that seed), then each grant that still
+ * counts (the grant: its insider's scopes, the MCP fence and its level).
  *
  * @param config - Runtime config.
  * @param contentPath - The decoded content path.
@@ -150,8 +160,11 @@ export function resolveUploadLinkIdentity(
   const key = getUrlKey(query);
   const terms = key ? claimedTerms(contentPath, query) : null;
   if (!key || !terms) return undefined;
-  const signs = (seed: string, cutoff = '') =>
-    timingSafeEqual(key, computeUploadLinkKey({ seed, cutoff }, terms));
+  const signs = (seed: string, cutoff = '', grantId?: string) =>
+    timingSafeEqual(
+      key,
+      computeUploadLinkKey({ seed, cutoff, grantId }, terms),
+    );
 
   const machine = config.resolvedKeys.find((rk) => signs(rk.seed));
   if (machine)
@@ -174,14 +187,19 @@ export function resolveUploadLinkIdentity(
         scopes: scopeListOf(ri.scopes),
       };
   }
-  return undefined;
+  // A link minted through a grant: that grant, while it still counts.
+  const bound = liveGrants(config, Date.now()).find(({ grant, insider }) =>
+    signs(insider.seed, sessionCutoff(config, insider), grant.id),
+  );
+  return bound && mcpKeyIdentityOf(config, bound.insider, bound.grant);
 }
 
 /**
  * What an identity signs its upload links with: an MCP key, the insider's
  * MCP seed (Decision 105); a browser session, the insider's login seed
  * and its session cut-offs (Decision 113); a machine key, its own seed; a
- * grant, nothing yet (its links must end with it, spec 3.19 §5.4).
+ * grant, the insider's login seed and session cut-offs, bound to the grant
+ * so its links end with it (spec 3.19 §5.4).
  *
  * @param config - Runtime config.
  * @param identity - The issuer.
@@ -193,9 +211,6 @@ export function uploadLinkSignerOf(
 ): UploadLinkSigner | undefined {
   if (identity.kind === 'machineKey')
     return { seed: identity.seed, cutoff: '' };
-  // A grant signs none until its links are bound to it, so they end with
-  // it (spec 3.19 §5.4, row S2; `uploadLink` refuses it first).
-  if (identity.kind === 'grant') return undefined;
   const insider = config.resolvedInsiders.find(
     (ri) => ri.email === identity.email,
   );
@@ -204,5 +219,9 @@ export function uploadLinkSignerOf(
     return insider.mcpSeed === undefined
       ? undefined
       : { seed: insider.mcpSeed, cutoff: '' };
-  return { seed: identity.seed, cutoff: sessionCutoff(config, insider) };
+  return {
+    seed: identity.seed,
+    cutoff: sessionCutoff(config, insider),
+    ...(identity.kind === 'grant' ? { grantId: identity.grantId } : {}),
+  };
 }

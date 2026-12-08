@@ -14,7 +14,9 @@
  * neither an insider's MCP key nor a live access token for the entry's
  * resource (`resolveBearerIdentity`; any resource on public entries, which
  * only report who is calling) is `SERVER_UNAUTHORIZED` (anonymous on public
- * entries), and there is no share-credential fallback. Every other entry
+ * entries; on an `mcp`-resource entry with the bearer challenge while the
+ * authorization server runs, Decision 153), and there is no
+ * share-credential fallback. Every other entry
  * rejects a `..` segment in its decoded content path (either separator),
  * then resolves an identity (an MCP key or access token under a bearer
  * header, else a session, a machine insider key, or the insider-seed insider key where
@@ -62,6 +64,7 @@ import {
   requireNoTraversal,
 } from '../routes/api/contentRoute.js';
 import { INSIDER_REQUIRED_ERROR } from '../routes/api/scopeGuard.js';
+import { unauthorizedFor } from '../services/authorizationServer/challenge.js';
 import { getRoots, type RootEntry } from '../util/platform.js';
 import { matchCatalogRequest, normalizeWildcard } from './catalogMatch.js';
 import { InsiderRequired, OutOfScope, Unauthorized } from './errors.js';
@@ -178,8 +181,12 @@ export function authorizeRequest(request: FastifyRequest): void {
   const contentPath = parseContentRoute(match, access)?.path;
   if (contentPath !== undefined) requireNoTraversal(contentPath);
 
+  // On an `mcp`-resource entry the 401 carries the bearer challenge while
+  // the authorization server runs (Decision 153).
   if (bearer !== undefined && !identity)
-    throw new Unauthorized(INVALID_BEARER_ERROR);
+    throw access.resource
+      ? unauthorizedFor(config, access.resource, true, INVALID_BEARER_ERROR)
+      : new Unauthorized(INVALID_BEARER_ERROR);
   // Without an identity, an upload may carry an upload link: its issuer,
   // as that identity stands now (Decisions 97, 105).
   const issuer =

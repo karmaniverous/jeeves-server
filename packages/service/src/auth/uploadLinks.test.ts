@@ -38,10 +38,13 @@ describe('uploadLinkSignerOf', () => {
     ).toEqual({ seed: 'login', cutoff: 'all/own' });
   });
 
-  it('signs nothing for a grant, until its links are bound to it (spec 3.19 §5.4)', () => {
+  it('signs a grant with the login seed and its cut-offs, bound to the grant (spec 3.19 §5.4)', () => {
     expect(
-      uploadLinkSignerOf(config([insider]), identity('grant')),
-    ).toBeUndefined();
+      uploadLinkSignerOf(config([insider], 'all'), {
+        ...(identity('grant') as object),
+        grantId: 'g-1',
+      } as never),
+    ).toEqual({ seed: 'login', cutoff: 'all/own', grantId: 'g-1' });
   });
 
   it('signs a machine key with its own seed, whatever the insiders', () => {
@@ -87,6 +90,20 @@ describe('the key and query of an upload link', () => {
         { path: 'd/a.bin/', exp: EXP, mode: 'replace', sha256: SHA },
       ),
     ).toBe('37f516ef968db8c38cc0f1bffe6ee266');
+  });
+
+  it("signs a grant's link under its own label, over the grant id", () => {
+    const terms = { path: '/d/a.bin', exp: EXP, mode: 'create' } as const;
+    const signer = { seed: 'seed', cutoff: 'all/own' };
+    expect(computeUploadLinkKey({ ...signer, grantId: 'g-1' }, terms)).toBe(
+      '024a1bf157abc9e1815a2e9d8319acd9',
+    );
+    expect(computeUploadLinkKey({ ...signer, grantId: 'g-2' }, terms)).not.toBe(
+      '024a1bf157abc9e1815a2e9d8319acd9',
+    );
+    expect(computeUploadLinkKey(signer, terms)).not.toBe(
+      '024a1bf157abc9e1815a2e9d8319acd9',
+    );
   });
 
   it('carries replace=1 and the hash only on a replace link', () => {

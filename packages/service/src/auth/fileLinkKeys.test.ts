@@ -93,3 +93,21 @@ describe('computeFileLinkKey', () => {
     expect(verify('/r/dir/a.pdf', folder, exp)[0].valid).toBe(true);
   });
 });
+
+describe('a download link bound to a grant (spec 3.19 §5.4)', () => {
+  const EXP = '4102444800000';
+
+  it('is signed under its own label, over the grant id', () => {
+    // Computed outside this code: HMAC-SHA256 under the seed derived for
+    // jeeves-server:grant-file-link, over "d/a.md|<exp>|g-1", cut to 32.
+    expect(computeFileLinkKey('seed', '/d/a.md', EXP, 'g-1')).toBe(
+      '46f154477c6124f1bdeae6540e17f58e',
+    );
+    expect(computeFileLinkKey('seed', '/d/a.md', EXP, 'g-2')).not.toBe(
+      '46f154477c6124f1bdeae6540e17f58e',
+    );
+    expect(computeFileLinkKey('seed', '/d/a.md', EXP)).not.toBe(
+      '46f154477c6124f1bdeae6540e17f58e',
+    );
+  });
+});
