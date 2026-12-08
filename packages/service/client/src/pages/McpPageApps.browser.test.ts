@@ -2,10 +2,12 @@
  * The MCP page's key-less connections and Connected apps card in real Chromium (spec 3.19 §8.2; Decisions 128, 144, 150, 163, 166): the support text names claude.ai and ChatGPT as supported, the OAuth section gives the `/mcp` URL and Claude Code's command without a key; each connected app is listed with its `client_id`'s host (or "configured on this server"), its level in plain words and its dates; Disconnect revokes only once confirmed, a failure keeps the dialog open with the reason, and an app already gone (404) leaves the list as the server now has it. The server is a set of mocks.
  */
 import { describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 
 import {
   byTestId,
   click,
+  control,
   dialog,
   dialogAlert,
   KEY,
@@ -189,5 +191,65 @@ describe('Connected apps', () => {
     await vi.waitFor(() => {
       expect(document.body.textContent).toContain('Boom');
     });
+  });
+
+  it('cannot be closed mid-disconnect, and shows the outcome', async () => {
+    let fail: (e: unknown) => void = () => undefined;
+    server.grantRevoke.mockReturnValue(
+      new Promise((_resolve, reject) => {
+        fail = reject;
+      }),
+    );
+    await mountWith([CLAUDE]);
+    await click('Disconnect Claude');
+    await confirmDisconnect();
+    await vi.waitFor(() => {
+      expect(control('Cancel')?.hasAttribute('disabled')).toBe(true);
+    });
+    await userEvent.keyboard('{Escape}');
+    expect(dialog()?.getAttribute('data-state')).toBe('open');
+    fail(serverError(500, 'SERVER_INTERNAL', 'The grant store is busy'));
+    await vi.waitFor(() => {
+      expect(dialogAlert()).toBe('The grant store is busy');
+    });
+  });
+
+  it('closes the dialog and says so when the list cannot be read again after a 404', async () => {
+    server.grantRevoke.mockRejectedValue(
+      serverError(404, 'SERVER_NOT_FOUND', 'Not found'),
+    );
+    await mountWith([CLAUDE]);
+    server.grants.mockRejectedValue(
+      serverError(500, 'SERVER_INTERNAL', 'List unavailable'),
+    );
+    await click('Disconnect Claude');
+    await confirmDisconnect();
+    await vi.waitFor(() => {
+      expect(document.body.textContent).toContain('List unavailable');
+    });
+    expect(dialog()).toBeNull();
+  });
+
+  it('shows a network failure in the dialog, the app kept', async () => {
+    server.grantRevoke.mockRejectedValue(new TypeError('Failed to fetch'));
+    await mountWith([CLAUDE]);
+    await click('Disconnect Claude');
+    await confirmDisconnect();
+    await vi.waitFor(() => {
+      expect(dialogAlert()).toBe('Failed to fetch');
+    });
+    expect(apps()).toHaveLength(1);
+  });
+});
+
+describe('copy buttons', () => {
+  it('give the two copies of the MCP URL different names', async () => {
+    await mountWith([]);
+    const labels = [
+      ...document.body.querySelectorAll<HTMLElement>('button[aria-label]'),
+    ]
+      .map((b) => b.getAttribute('aria-label'))
+      .filter((l) => l?.startsWith('Copy MCP URL'));
+    expect(labels).toEqual(['Copy MCP URL', 'Copy MCP URL for an app']);
   });
 });
