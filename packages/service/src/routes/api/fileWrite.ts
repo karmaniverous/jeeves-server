@@ -8,6 +8,7 @@
 
 import { InvalidRequest } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
+import { isMcpIdentity } from '../../auth/mcpIdentity.js';
 import { getConfig } from '../../config/index.js';
 import { invalidateListing } from '../../services/listingDetails.js';
 import { sha256Of } from '../../util/fileSha256.js';
@@ -37,10 +38,7 @@ export const fileWriteHandlers: HandlersFor<'fileWrite'> = {
     const resolved = fsPathOf(reqPath, getRoots(getConfig().roots));
 
     const { content, expectedSha256 } = body;
-    if (
-      expectedSha256 === undefined &&
-      request.access?.identity?.kind === 'mcpKey'
-    )
+    if (expectedSha256 === undefined && isMcpIdentity(request.access?.identity))
       throw new InvalidRequest(
         'expectedSha256 is required with an MCP key: send the sha256 fileContent returned when you read the file',
       );

@@ -149,13 +149,15 @@ function getSanitizer(): Sanitizer {
  *
  * @param html - The fragment.
  * @returns The fragment with everything outside the allow-list removed,
- *   serialized as HTML.
+ *   serialized as HTML; empty when DOMPurify can't parse it.
  */
 export function sanitizeHtml(html: string): string {
   const body = getSanitizer().purify.sanitize(html, {
     ...CONFIG,
     RETURN_DOM: true,
   });
+  // Input DOMPurify couldn't parse displays as nothing.
+  if (!body) return '';
   recheckStyles(body);
   return body.innerHTML;
 }
@@ -167,7 +169,7 @@ export function sanitizeHtml(html: string): string {
  *
  * @param svg - The SVG text (an XML prolog and comments are dropped).
  * @returns The sanitized SVG, or an empty string when there is no `svg`
- *   element.
+ *   element or DOMPurify can't parse the input.
  */
 export function sanitizeSvg(svg: string): string {
   const { purify, serializeXml } = getSanitizer();
@@ -175,6 +177,7 @@ export function sanitizeSvg(svg: string): string {
     ...CONFIG,
     RETURN_DOM_FRAGMENT: true,
   });
+  if (!fragment) return '';
   const root = [...fragment.children].find(
     (child) => child.nodeName.toLowerCase() === 'svg',
   );

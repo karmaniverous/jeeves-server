@@ -84,6 +84,27 @@ export {
   pathRenameBodySchema,
   pathRenameResponseSchema,
 } from './fileOperationSchemas.js';
+export {
+  GRANT_ENTRIES,
+  grantRevokeParamsSchema,
+  grantRevokeResponseSchema,
+} from './grantEntries.js';
+export {
+  type Grant,
+  grantIdSchema,
+  grantSchema,
+  type GrantSummary,
+  grantSummarySchema,
+  type IdentityKind,
+  identityKindSchema,
+  type Permission,
+  permissionIncludes,
+  PERMISSIONS,
+  permissionSchema,
+  type ResourceId,
+  resourceIdSchema,
+  RESOURCES,
+} from './grantSchemas.js';
 export { CONFIG_LIMIT_CEILINGS, CONFIG_LIMIT_DEFAULTS } from './limits.js';
 export {
   mcpKeyIssuedResponseSchema,

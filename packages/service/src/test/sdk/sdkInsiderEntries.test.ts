@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * The SDK's insider entries against the real app (split from `sdkRoundTrip.test.ts`): share-for, content links, resolve path and key rotation; events, search and OAuth; the runner proxy; session revocation and the MCP key routes, from a browser session only. Every entry of `INSIDER_ENTRIES` is called.
+ * The SDK's insider entries against the real app (split from `sdkRoundTrip.test.ts`): share-for, content links, resolve path and key rotation; events, search and OAuth; the runner proxy; session revocation, the MCP key routes and the grant routes, from a browser session only. Every entry of `INSIDER_ENTRIES` is called.
  */
 
 import path from 'node:path';
@@ -145,6 +145,19 @@ describe('SDK round trip: insider entries', () => {
     expect(rotated.key).not.toBe(created.key);
     // Session-only: a key client sends no credential at all.
     await expect(failure(admin.mcpKey())).resolves.toMatchObject({
+      status: 401,
+      code: 'SERVER_UNAUTHORIZED',
+    });
+  });
+
+  it('grants: an empty list and 404 while the authorization server is off, from a browser session only', async () => {
+    calls('grants', 'grantRevoke');
+    const session = sdkClient(wire.app, { session: true });
+    await expect(session.grants()).resolves.toEqual([]);
+    await expect(
+      failure(session.grantRevoke({ id: 'A'.repeat(22) })),
+    ).resolves.toMatchObject({ status: 404, code: 'SERVER_NOT_FOUND' });
+    await expect(failure(admin.grants())).resolves.toMatchObject({
       status: 401,
       code: 'SERVER_UNAUTHORIZED',
     });

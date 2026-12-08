@@ -4,6 +4,10 @@
  * @packageDocumentation
  */
 
+import type { z } from 'zod';
+
+import type { authStatusResponseSchema } from './catalog/utilitySchemas.js';
+
 /** POST /api/share request body. */
 export interface ShareRequest {
   path: string;
@@ -98,15 +102,8 @@ export interface RotateKeyResponse {
   invalidates: ('insiderKey' | 'outsiderLinks')[];
 }
 
-/** GET /api/auth/status response. */
-export interface AuthStatusResponse {
-  authenticated: boolean;
-  email?: string;
-  picture?: string;
-  isInsider: boolean;
-  keyCreatedAt?: string | null;
-  searchEnabled?: boolean;
-}
+/** GET /api/auth/status response, from its catalog schema. */
+export type AuthStatusResponse = z.output<typeof authStatusResponseSchema>;
 
 /** GET /api/drives response entry. */
 export interface DriveEntry {

@@ -36,7 +36,7 @@ describe('ROUTE_ACCESS', () => {
       class: 'navigation',
       loginSeedKey: false,
       noScopedMachineKey: false,
-      mcpKey: true,
+      resource: 'mcp',
       sessionOnly: false,
       contentPath: '/',
     });
@@ -59,13 +59,14 @@ describe('ROUTE_ACCESS', () => {
       class: 'insider',
       loginSeedKey: false,
       noScopedMachineKey: true,
-      mcpKey: false,
       sessionOnly: false,
     });
   });
 
-  it('admits only a browser session on revokeSessions and the MCP-key routes (next-api.md)', () => {
+  it('admits only a browser session on revokeSessions, the MCP-key routes and the grant routes (next-api.md; Decision 144)', () => {
     const sessionOnly = [
+      'grantRevoke',
+      'grants',
       'mcpKey',
       'mcpKeyCreate',
       'mcpKeyRotate',
@@ -77,7 +78,6 @@ describe('ROUTE_ACCESS', () => {
         class: 'insider',
         loginSeedKey: false,
         noScopedMachineKey: false,
-        mcpKey: false,
         sessionOnly: true,
       });
   });
@@ -86,12 +86,12 @@ describe('ROUTE_ACCESS', () => {
     expect(routeAccess('fileEdit')).toEqual(routeAccess('fileWrite'));
     expect(routeAccess('fileEdit')).toMatchObject({
       class: 'content+insider',
-      mcpKey: true,
+      resource: 'mcp',
     });
   });
 
   it('admits MCP keys only on the MCP tool entries, raw and fileUpload (Decision 48)', () => {
-    expect(where((n) => routeAccess(n).mcpKey)).toEqual([
+    expect(where((n) => routeAccess(n).resource === 'mcp')).toEqual([
       'browse',
       'directoryCreate',
       'downloadLink',
@@ -129,7 +129,7 @@ describe('ROUTE_ACCESS', () => {
       )
       .map((e) => e.name)
       .sort();
-    expect(bearer).toEqual(where((n) => routeAccess(n).mcpKey));
+    expect(bearer).toEqual(where((n) => routeAccess(n).resource === 'mcp'));
   });
 
   it('makes config, configApply, eventLink, listEvents and systemStatus the admin entries', () => {

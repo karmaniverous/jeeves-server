@@ -23,7 +23,11 @@ import { NOSNIFF } from '../../util/activeContent.js';
 import { readHead } from '../../util/fileHead.js';
 import { IMAGE_SIGNATURE_BYTES, imageTypeOf } from '../../util/imageType.js';
 import { getRoots } from '../../util/platform.js';
-import { expiryAfter, requireLinkOrigin } from './linkIssue.js';
+import {
+  expiryAfter,
+  requireLinkIssuer,
+  requireLinkOrigin,
+} from './linkIssue.js';
 import { actorOf } from './pathOperationContext.js';
 import { fsPathOf, NOT_FOUND_MESSAGE, requirePath } from './routePath.js';
 
@@ -75,6 +79,7 @@ export const readingEntryHandlers: HandlersFor<
       'downloadLink links one file, not a folder',
     );
     const config = getConfig();
+    requireLinkIssuer(request, 'a download link');
     const origin = requireLinkOrigin(request, 'a download link');
     // An MCP key signs with the insider's login seed, a machine key with
     // its own (Decision 50): the access hook resolved it.

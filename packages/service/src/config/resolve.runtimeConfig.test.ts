@@ -41,6 +41,30 @@ describe('buildRuntimeConfig', () => {
     expect(result.authModes).toEqual(['keys']);
   });
 
+  it('carries mcp.allowedOrigins, and the authorization server block only when set (spec 3.19 §7)', () => {
+    const without = buildRuntimeConfig(baseConfig, '/srv', '/srv/config.json');
+    expect(without.mcp.allowedOrigins).toBe('*');
+    expect(without).not.toHaveProperty('authorizationServer');
+    const block = {
+      enabled: true,
+      grantDir: '/srv/grants',
+      accessTokenTtlSeconds: 600,
+      grantIdleDays: 7,
+      clients: { allow: ['https://claude.ai/oauth/'], static: [] },
+    };
+    const withBlock = buildRuntimeConfig(
+      {
+        ...baseConfig,
+        mcp: { ...baseConfig.mcp, allowedOrigins: ['claude.ai'] },
+        authorizationServer: block,
+      },
+      '/srv',
+      '/srv/config.json',
+    );
+    expect(withBlock.mcp.allowedOrigins).toEqual(['claude.ai']);
+    expect(withBlock.authorizationServer).toEqual(block);
+  });
+
   it('falls back to rootDir/logs when eventQueue is not set', () => {
     const result = buildRuntimeConfig(
       baseConfig,

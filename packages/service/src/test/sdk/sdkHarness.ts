@@ -70,6 +70,8 @@ export const INSIDER_ENTRIES: ServerEntryName[] = [
   'mcpKey',
   'mcpKeyCreate',
   'mcpKeyRotate',
+  'grants',
+  'grantRevoke',
 ];
 
 /** Base URL the clients address (never contacted: requests are injected). */

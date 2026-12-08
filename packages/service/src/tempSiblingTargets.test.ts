@@ -123,7 +123,9 @@ describe('a temporary sibling as the target of a request', () => {
         BODIES[entry.name],
       );
       expect(outcome(bearer)).toEqual(
-        routeAccess(entry.name).mcpKey ? NOT_FOUND : [403, 'SERVER_FORBIDDEN'],
+        routeAccess(entry.name).resource === 'mcp'
+          ? NOT_FOUND
+          : [403, 'SERVER_FORBIDDEN'],
       );
     },
   );

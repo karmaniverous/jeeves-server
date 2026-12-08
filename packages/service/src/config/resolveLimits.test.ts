@@ -34,7 +34,12 @@ describe('runtime config: 3.17 blocks', () => {
       diagrams: config.diagrams,
       browse: config.browse,
     }).toEqual({
-      mcp: { maxImageBytes: 5 * MiB, maxTextBytes: MiB, scopes: null },
+      mcp: {
+        maxImageBytes: 5 * MiB,
+        maxTextBytes: MiB,
+        scopes: null,
+        allowedOrigins: '*',
+      },
       files: {
         createBase64MaxBytes: MiB,
         uploadMaxMb: 50,

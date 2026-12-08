@@ -1,7 +1,7 @@
 {
   "author": "Jeeves",
   "dependencies": {
-    "@karmaniverous/jeeves": "^0.13.0",
+    "@karmaniverous/jeeves": "^0.14.0",
     "zod": "^4.6.7"
   },
   "description": "Endpoint catalog, OpenAPI document, error codes, config schema and shared key utilities for jeeves-server packages.",

@@ -13,7 +13,7 @@ import {
   scopes,
 } from '../testing/authFixture.js';
 import { computeInsiderKey } from '../util/crypto.js';
-import { bearerToken, resolveMcpKeyIdentity } from './bearer.js';
+import { bearerToken, resolveBearerIdentity } from './bearer.js';
 import { mcpFence } from './mcpFence.js';
 
 describe('bearerToken', () => {
@@ -35,7 +35,11 @@ describe('bearerToken', () => {
   );
 });
 
-describe('resolveMcpKeyIdentity', () => {
+describe('resolveBearerIdentity with an MCP key', () => {
+  const resolveMcpKeyIdentity = (
+    config: Parameters<typeof resolveBearerIdentity>[0],
+    token: string,
+  ) => resolveBearerIdentity(config, token, 'mcp');
   const MCP_SEED = 'alice-mcp-seed';
   const SCOPED = scopes(['/r/in/**']);
   const config = makeRuntimeConfig({
@@ -66,6 +70,8 @@ describe('resolveMcpKeyIdentity', () => {
       email: INSIDER_EMAIL,
       seed: INSIDER_SEED,
       scopes: mcpFence(config),
+      resource: 'mcp',
+      permission: 'destructive',
     });
     expect(identity?.scopes.length).toBeGreaterThan(0);
   });

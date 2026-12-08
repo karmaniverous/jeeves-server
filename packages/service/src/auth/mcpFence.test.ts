@@ -1,5 +1,5 @@
 /**
- * The MCP fence (Decision 71): the built-in protected paths as browse-path patterns (folders with everything below them, literal names escaped, paths under no root kept in their file system spelling, symbolic links resolved, roots behind links) and the fence of a config (the protected paths, then `mcp.scopes`), computed once per config load.
+ * The MCP fence (Decision 71): the built-in protected paths (the grant folder among them, Decision 145) as browse-path patterns (folders with everything below them, literal names escaped, paths under no root kept in their file system spelling, symbolic links resolved, roots behind links) and the fence of a config (the protected paths, then `mcp.scopes`), computed once per config load.
  */
 
 import fs from 'node:fs';
@@ -139,6 +139,36 @@ describe('mcpFence', () => {
     ).toBe(true);
     expect(canNavigatePath(urlOf(path.join(dir, 'real')), fence)).toBe(true);
   });
+
+  it.each([
+    ['enabled', true],
+    ['configured but disabled', false],
+  ])(
+    'fences grantDir and everything in it while %s (Decisions 131, 145)',
+    (_name, enabled) => {
+      const grantDir = path.join(dir, 'grants');
+      const fence = mcpFence(
+        configFor({
+          authorizationServer: {
+            enabled,
+            grantDir,
+            accessTokenTtlSeconds: 3600,
+            grantIdleDays: 30,
+            clients: { allow: [], static: [] },
+          },
+        }),
+      );
+      expect(canNavigatePath(urlOf(grantDir), fence)).toBe(false);
+      expect(
+        canAccessPath(`${urlOf(grantDir)}/${'A'.repeat(22)}.json`, fence),
+      ).toBe(false);
+      expect(canAccessPath(`${urlOf(dir)}/grants-not.json`, fence)).toBe(true);
+      // Without one, nothing more is fenced.
+      expect(
+        canAccessPath(`${urlOf(grantDir)}/x.json`, mcpFence(configFor({}))),
+      ).toBe(true);
+    },
+  );
 
   it('fences the real path of a config loaded through a linked folder', () => {
     // A junction on Windows (no elevation needed), a symbolic link elsewhere.

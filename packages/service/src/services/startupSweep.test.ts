@@ -97,3 +97,30 @@ describe('sweepAtStartup', () => {
     for (const file of kept) expect(fs.existsSync(file)).toBe(true);
   });
 });
+
+describe('the grant folder (spec 3.19 §6.6)', () => {
+  const withGrants = () =>
+    ({
+      ...configOf(false),
+      authorizationServer: { grantDir: path.join(dir, 'grants') },
+    }) as unknown as RuntimeConfig;
+
+  it('is swept when configured, with no older temporary name', () => {
+    expect(serverFilesOf(withGrants()).folders[0]).toEqual({
+      folder: path.join(dir, 'grants'),
+    });
+  });
+
+  it("loses a crashed write's temporary file, never a grant", async () => {
+    const gone = oldFile(
+      'grants',
+      `.${'A'.repeat(22)}.json.jeeves-tmp-0123456789ab`,
+    );
+    const kept = [
+      oldFile('grants', `${'A'.repeat(22)}.json`),
+      oldFile('grants', `${'B'.repeat(22)}.json.tmp`),
+    ];
+    expect(await sweepAtStartup(withGrants())).toEqual([gone]);
+    for (const file of kept) expect(fs.existsSync(file)).toBe(true);
+  });
+});

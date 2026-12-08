@@ -1,5 +1,5 @@
 /**
- * `matchesAllowList`: whether a CIMD `client_id` is on `clients.allow`, comparing parsed URLs as spec §7 defines, never strings.
+ * `matchesAllowList`: whether a CIMD `client_id` is on `clients.allow`, comparing parsed URLs as spec §7 defines, never strings, with core's `parsePlainHttpsUrl` (the parser the config schema validates each entry with).
  *
  * Pure. Scheme (`https` only), host and port must be equal. An entry whose
  * path ends with `/` is a prefix of the `client_id`'s path; any other entry
@@ -11,21 +11,7 @@
  * @packageDocumentation
  */
 
-/**
- * Parse an `https` URL with no query, fragment or user info.
- *
- * @param value - The text to parse.
- * @returns The URL, or `undefined` when it is anything else.
- */
-export function parsePlainHttpsUrl(value: string): URL | undefined {
-  if (!URL.canParse(value)) return undefined;
-  const url = new URL(value);
-  if (url.protocol !== 'https:') return undefined;
-  if (url.username || url.password || url.search || url.hash) return undefined;
-  // `search` and `hash` are empty for a bare `?` or `#` too.
-  if (value.includes('?') || value.includes('#')) return undefined;
-  return url;
-}
+import { parsePlainHttpsUrl } from '@karmaniverous/jeeves-server-core';
 
 /**
  * Whether one allow-list entry admits a parsed `client_id`.

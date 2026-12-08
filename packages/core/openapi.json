@@ -644,6 +644,45 @@
                     },
                     "searchEnabled": {
                       "type": "boolean"
+                    },
+                    "via": {
+                      "type": "string",
+                      "enum": [
+                        "session",
+                        "machineKey",
+                        "loginSeedKey",
+                        "mcpKey",
+                        "grant"
+                      ],
+                      "description": "The credential that identified the caller: session, machineKey, loginSeedKey, mcpKey or grant (an OAuth access token)."
+                    },
+                    "client": {
+                      "description": "The app an OAuth grant was given to (via grant only).",
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "The client_id of the app."
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "The name of the app."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "permission": {
+                      "type": "string",
+                      "enum": [
+                        "read",
+                        "write",
+                        "destructive"
+                      ],
+                      "description": "Permission level: read (see files), write (also create and change files, including overwriting them) or destructive (also delete and move files)."
                     }
                   },
                   "required": [
@@ -6421,6 +6460,154 @@
                     "key",
                     "createdAt",
                     "url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/grants": {
+      "get": {
+        "operationId": "grants",
+        "description": "The calling insider's connected apps: the OAuth grants they allowed that still count (none idle past its expiry or ended by a session cut-off), each with its client, resource, permission level, when it was connected and last refreshed, and when it expires unless the app refreshes. An empty list when this instance's authorization server is off. Browser sessions only.",
+        "security": [
+          {
+            "cookie_jeeves_session": []
+          }
+        ],
+        "x-jeeves-insider-only": true,
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{22}$",
+                        "description": "Grant id (22 base64url characters)."
+                      },
+                      "clientId": {
+                        "type": "string",
+                        "description": "The client_id of the connected app."
+                      },
+                      "clientName": {
+                        "type": "string",
+                        "description": "Name of the connected app."
+                      },
+                      "resource": {
+                        "type": "string",
+                        "enum": [
+                          "mcp"
+                        ],
+                        "description": "The resource a grant is for (mcp: the /mcp endpoint)."
+                      },
+                      "permission": {
+                        "type": "string",
+                        "enum": [
+                          "read",
+                          "write",
+                          "destructive"
+                        ],
+                        "description": "Permission level: read (see files), write (also create and change files, including overwriting them) or destructive (also delete and move files)."
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "description": "When the app was connected (ISO time)."
+                      },
+                      "lastRefreshedAt": {
+                        "type": "string",
+                        "description": "When the app last refreshed its access (ISO time)."
+                      },
+                      "expiresAt": {
+                        "type": "string",
+                        "description": "When the grant expires unless the app refreshes before then (ISO time)."
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "clientId",
+                      "clientName",
+                      "resource",
+                      "permission",
+                      "createdAt",
+                      "lastRefreshedAt",
+                      "expiresAt"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/grants/{id}": {
+      "delete": {
+        "operationId": "grantRevoke",
+        "description": "Disconnect one of the calling insider's apps: its grant ends at once, with its tokens. 404 for an unknown id, another insider's grant, or when this instance's authorization server is off. Browser sessions only.",
+        "security": [
+          {
+            "cookie_jeeves_session": []
+          }
+        ],
+        "x-jeeves-insider-only": true,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "description": "The id of the grant to revoke."
+            },
+            "required": true,
+            "description": "The id of the grant to revoke."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{22}$",
+                      "description": "Grant id (22 base64url characters)."
+                    }
+                  },
+                  "required": [
+                    "id"
                   ],
                   "additionalProperties": false
                 }

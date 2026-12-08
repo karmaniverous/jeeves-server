@@ -1,10 +1,15 @@
 /**
- * Resolves the credentials a request carries, by kind (Decision 8): identities (session cookie, machine insider key, insider-seed insider key; the MCP key in `bearer.ts`) verified as identities, share credentials (path, expiring and deep keys) verified against a content path, and the machine seed of the key-exchange route (the webhook route's event keys are in `eventKeys.ts`). Pure apart from reading the request.
+ * Resolves the credentials a request carries, by kind (Decision 8): identities (session cookie, machine insider key, insider-seed insider key; the MCP key and a grant's access token in `bearer.ts`) verified as identities, share credentials (path, expiring and deep keys) verified against a content path, and the machine seed of the key-exchange route (the webhook route's event keys are in `eventKeys.ts`). Pure apart from reading the request.
  *
  * @packageDocumentation
  */
 
-import { getUrlKey } from '@karmaniverous/jeeves-server-core';
+import {
+  getUrlKey,
+  type IdentityKind,
+  type Permission,
+  type ResourceId,
+} from '@karmaniverous/jeeves-server-core';
 import type { FastifyRequest } from 'fastify';
 
 import { Unauthorized } from '../api/errors.js';
@@ -23,8 +28,11 @@ import {
 } from './resolve.js';
 import { type ScopeList, scopeListOf } from './scopeAccess.js';
 
-/** Kinds of identity credential (`mcpKey`: an insider's bearer MCP key). */
-export type IdentityKind = 'session' | 'machineKey' | 'loginSeedKey' | 'mcpKey';
+/**
+ * Kinds of identity credential (`mcpKey`: an insider's bearer MCP key;
+ * `grant`: a grant's access token), from core's `identityKindSchema`.
+ */
+export type { IdentityKind };
 
 /** Who is calling: a verified identity credential. */
 export interface Identity {
@@ -43,6 +51,18 @@ export interface Identity {
   scopes: ScopeList;
   /** Age of the insider's key (sessions only). */
   keyAge?: string | null;
+  /**
+   * The resource a bearer credential is for (an MCP key or a grant's access
+   * token: `mcp`); absent for every other identity.
+   */
+  resource?: ResourceId;
+  /**
+   * The permission level of a bearer credential (Decision 141): a grant's
+   * level; an MCP key holds all three (Decision 134).
+   */
+  permission?: Permission;
+  /** The grant a `grant` identity acts through. */
+  grantId?: string;
 }
 
 /** A share credential verified for a content path. */

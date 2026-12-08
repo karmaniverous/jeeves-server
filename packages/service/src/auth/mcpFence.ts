@@ -1,5 +1,5 @@
 /**
- * The MCP fence (Decision 71): what every MCP-key identity is kept away from, whatever the insider's own scopes. Built-in protected paths (the config file the service loaded with its companions, the export cache and the diagram cache; read and write alike) as one scope object, plus the `mcp.scopes` value of the instance as another. Each object must pass on its own, so neither an insider's explicit `allow` nor `mcp.scopes` can punch through the protected paths. Computed once per config load.
+ * The MCP fence (Decision 71): what every MCP-key or grant identity is kept away from, whatever the insider's own scopes. Built-in protected paths (the config file the service loaded with its companions, the export cache, the diagram cache and the grant folder; read and write alike) as one scope object, plus the `mcp.scopes` value of the instance as another. Each object must pass on its own, so neither an insider's explicit `allow` nor `mcp.scopes` can punch through the protected paths. Computed once per config load.
  *
  * @packageDocumentation
  */
@@ -106,14 +106,18 @@ const withRealPath = ({ fsPath, kind }: ProtectedPath): ProtectedPath[] => {
 };
 
 /**
- * The server's own files: the config file it was loaded from and its two
- * cache folders, each as given and as its real path. File and folder
- * operations refuse them for every caller (`services/pathGuards.ts`).
+ * The server's own files: the config file it was loaded from, its two
+ * cache folders and, when configured, the authorization server's
+ * `grantDir` (Decisions 131, 145; enabled or not), each as given and as its
+ * real path. File and folder operations refuse them for every caller
+ * (`services/pathGuards.ts`), and the MCP fence keeps every MCP identity
+ * away from them.
  *
  * @param config - Runtime config.
  * @returns The paths.
  */
 export function serverOwnPaths(config: RuntimeConfig): ProtectedPath[] {
+  const grantDir = config.authorizationServer?.grantDir;
   return [
     { fsPath: config.configPath, kind: 'file' as const },
     { fsPath: exportCacheDir(config.exportCachePath), kind: 'folder' as const },
@@ -121,6 +125,9 @@ export function serverOwnPaths(config: RuntimeConfig): ProtectedPath[] {
       fsPath: diagramCacheDir(config.diagramCachePath),
       kind: 'folder' as const,
     },
+    ...(grantDir === undefined
+      ? []
+      : [{ fsPath: grantDir, kind: 'folder' as const }]),
   ].flatMap(withRealPath);
 }
 

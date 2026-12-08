@@ -6,6 +6,11 @@
 
 export * from './catalog/index.js';
 export {
+  authorizationServerSchema,
+  clientAllowEntrySchema,
+  staticClientSchema,
+} from './configAuthorizationServer.js';
+export {
   type ConsumerConfigs,
   type ConsumerKey,
   consumerKeys,
@@ -48,6 +53,7 @@ export {
   MCP_KEY_LABEL,
   timingSafeEqual,
 } from './crypto.js';
+export { parsePlainHttpsUrl } from './httpsUrl.js';
 export { SERVER_OPENAPI_DOCUMENT } from './openapi.js';
 export {
   type AuthMode,

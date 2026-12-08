@@ -11,17 +11,19 @@
  * event key. When a request carries `Authorization: Bearer` (Decision 59),
  * that token alone decides who is calling: the session cookie and the URL
  * credentials are ignored (`credentialQuery` is emptied), a token that is
- * no insider's MCP key is `SERVER_UNAUTHORIZED` (anonymous on public
+ * neither an insider's MCP key nor a live access token for the entry's
+ * resource (`resolveBearerIdentity`; any resource on public entries, which
+ * only report who is calling) is `SERVER_UNAUTHORIZED` (anonymous on public
  * entries), and there is no share-credential fallback. Every other entry
  * rejects a `..` segment in its decoded content path (either separator),
- * then resolves an identity (an MCP key under a bearer header, else a
- * session, a machine insider key, or the insider-seed insider key where
+ * then resolves an identity (an MCP key or access token under a bearer
+ * header, else a session, a machine insider key, or the insider-seed insider key where
  * `loginSeedKey`) and refuses what the entry's options don't admit
- * (`refuseIdentity`: `mcpKey`, `sessionOnly`, `admin`,
- * `noScopedMachineKey`). On content and navigation entries an identity
+ * (`refuseIdentity`: `resource` and the level its `kind` needs,
+ * `sessionOnly`, `admin`, `noScopedMachineKey`). On content and navigation entries an identity
  * outside its scopes (every scope object must pass, the MCP fence included)
  * falls back to a valid share credential (as an outsider, with the signer's
- * scopes), else `SERVER_OUT_OF_SCOPE`; an MCP key never falls back. Without
+ * scopes), else `SERVER_OUT_OF_SCOPE`; an MCP key or a grant never falls back. Without
  * an identity, a `fileUpload` request may carry an upload link
  * (`auth/uploadLinks.ts`): it admits the link's issuer as that identity
  * stands now, scope-checked as any identity is and never falling back.
@@ -33,10 +35,11 @@
  * @packageDocumentation
  */
 
+import { SERVER_CATALOG } from '@karmaniverous/jeeves-server-core';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
 import { isAdminIdentity } from '../auth/admin.js';
-import { bearerToken, resolveMcpKeyIdentity } from '../auth/bearer.js';
+import { bearerToken, resolveBearerIdentity } from '../auth/bearer.js';
 import {
   type Identity,
   machineSeedFor,
@@ -45,6 +48,7 @@ import {
   verifyShareCredential,
 } from '../auth/credentials.js';
 import { eventKeyFor } from '../auth/eventKeys.js';
+import { isMcpIdentity } from '../auth/mcpIdentity.js';
 import type { AuthQuery } from '../auth/resolve.js';
 import {
   canAccessResolved,
@@ -64,7 +68,10 @@ import { InsiderRequired, OutOfScope, Unauthorized } from './errors.js';
 import { refuseIdentity } from './identityAccess.js';
 import { type RouteAccess, routeAccess } from './routeAccess.js';
 
-/** Message of `SERVER_UNAUTHORIZED` for a bearer token that is no MCP key. */
+/**
+ * Message of `SERVER_UNAUTHORIZED` for a bearer token that is no MCP key and
+ * no live access token for the entry's resource.
+ */
 export const INVALID_BEARER_ERROR = 'Invalid bearer token';
 
 /**
@@ -158,7 +165,11 @@ export function authorizeRequest(request: FastifyRequest): void {
   const identity =
     bearer === undefined
       ? resolveIdentity(config, request, query, access.loginSeedKey)
-      : resolveMcpKeyIdentity(config, bearer);
+      : resolveBearerIdentity(
+          config,
+          bearer,
+          access.class === 'public' ? 'any' : access.resource,
+        );
   if (access.class === 'public') {
     if (identity) admitIdentity(request, identity);
     return;
@@ -179,7 +190,7 @@ export function authorizeRequest(request: FastifyRequest): void {
       : undefined;
   const caller = identity ?? issuer;
   if (caller) {
-    refuseIdentity(access, caller);
+    refuseIdentity(access, caller, SERVER_CATALOG.byName(match.name).kind);
     if (
       contentPath === undefined ||
       scopesAllow(access, contentPath, caller, () => getRoots(config.roots))
@@ -187,7 +198,7 @@ export function authorizeRequest(request: FastifyRequest): void {
       admitIdentity(request, caller);
       return;
     }
-    if (caller.kind === 'mcpKey' || issuer) throw new OutOfScope();
+    if (isMcpIdentity(caller) || issuer) throw new OutOfScope();
     const grant = verifyShareCredential(config, contentPath, query);
     if (!grant) throw new OutOfScope();
     admitOutsider(request, access, grant);

@@ -31,7 +31,7 @@ describe('3.17 config blocks', () => {
       diagrams: config.diagrams,
       browse: config.browse,
     }).toEqual({
-      mcp: { maxImageBytes: 5 * MiB, maxTextBytes: MiB },
+      mcp: { maxImageBytes: 5 * MiB, maxTextBytes: MiB, allowedOrigins: '*' },
       files: {
         createBase64MaxBytes: MiB,
         uploadMaxMb: 50,

@@ -21,6 +21,7 @@ import { fileCreateHandlers } from './fileCreate.js';
 import { fileEditHandlers } from './fileEdit.js';
 import { fileMutationHandlers } from './fileMutations.js';
 import { fileWriteHandlers } from './fileWrite.js';
+import { grantHandlers } from './grants.js';
 import { linkInfoHandlers } from './linkInfo.js';
 import { magicLinkHandlers } from './magicLink.js';
 import { mcpKeyHandlers } from './mcpKey.js';
@@ -78,6 +79,7 @@ export function createServerHandlers(): ServerHandlers {
     ...resolvePathHandlers,
     ...revokeSessionsHandlers,
     ...mcpKeyHandlers,
+    ...grantHandlers,
     ...runnerHandlers,
     ...createSearchHandlers(),
     ...shareForHandlers,

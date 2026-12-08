@@ -82,6 +82,10 @@ export const ENTRY_DESCRIPTIONS = {
     'Create the MCP key of the calling insider on first use, or return the existing one. Browser sessions only; never cached.',
   mcpKeyRotate:
     'Rotate the MCP key of the calling insider: every MCP client using the old key stops working until it is given the new one. Sessions, the share key and share links are untouched. Browser sessions only; never cached.',
+  grants:
+    "The calling insider's connected apps: the OAuth grants they allowed that still count (none idle past its expiry or ended by a session cut-off), each with its client, resource, permission level, when it was connected and last refreshed, and when it expires unless the app refreshes. An empty list when this instance's authorization server is off. Browser sessions only.",
+  grantRevoke:
+    "Disconnect one of the calling insider's apps: its grant ends at once, with its tokens. 404 for an unknown id, another insider's grant, or when this instance's authorization server is off. Browser sessions only.",
   pathKey:
     'Compute the outsider path key for a path from the machine seed sent in X-API-Key.',
   insiderKey: 'Compute the insider key for the machine seed sent in X-API-Key.',

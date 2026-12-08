@@ -12,6 +12,7 @@ import Fastify from 'fastify';
 
 import { registerServerApp } from './app.js';
 import { getConfig, initConfig, isConfigInitialized } from './config/index.js';
+import { startGrants } from './services/authorizationServer/startup.js';
 import { initDiagramCache } from './services/diagramCache.js';
 import { initTransport } from './services/email.js';
 import { initExportCache } from './services/exportCache.js';
@@ -67,6 +68,16 @@ async function start() {
 
     // Remove temporary files a crash left beside the server's own files.
     void sweepAtStartup(config);
+
+    // The authorization server's grants, when enabled (spec 3.19 §6.6).
+    await startGrants(getConfig, {
+      warn: (message) => {
+        fastify.log.warn(message);
+      },
+      error: (message) => {
+        fastify.log.error(message);
+      },
+    });
 
     // Start queue processor
     startQueueProcessor();

@@ -14,6 +14,7 @@ const departure = (allowedBy: string): WireDeparture => ({
   allowedBy,
   status: 200,
   recordSha256: '0'.repeat(64),
+  guides: ['3.18'],
 });
 
 describe('mergeDepartures', () => {

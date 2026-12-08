@@ -100,6 +100,8 @@ const INVENTORY = [
   ['mcpKey', 'GET', '/api/mcp-key', 'read', 'session'],
   ['mcpKeyCreate', 'POST', '/api/mcp-key', 'write', 'session'],
   ['mcpKeyRotate', 'POST', '/api/mcp-key/rotate', 'destructive', 'session'],
+  ['grants', 'GET', '/api/grants', 'read', 'session'],
+  ['grantRevoke', 'DELETE', '/api/grants/:id', 'destructive', 'session'],
 ] as const satisfies readonly (readonly [
   string,
   string,

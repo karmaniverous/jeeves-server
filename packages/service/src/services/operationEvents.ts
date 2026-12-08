@@ -1,10 +1,15 @@
 /**
- * The operation and key events the server logs (Decision 66; next-api.md, Event log): one schema per kind, each with the acting identity (`actor`: an insider's email or a machine key's name; `email` for the 3.16 `insider_key_rotated`), written through {@link appendEvent} to the event log, which stamps the time (`ts`), lists them in `listEvents` and purges them after `eventLogPurgeMs`. An event is checked against its schema before it is written, so a malformed entry never reaches the log.
+ * The operation and key events the server logs (Decision 66; next-api.md, Event log): one schema per kind, each with the acting identity (`actor`: an insider's email or a machine key's name, or a `client_id` for a grant event before sign-in; `email` for the 3.16 `insider_key_rotated`), the 3.19 grant events among them, written through {@link appendEvent} to the event log, which stamps the time (`ts`), lists them in `listEvents` and purges them after `eventLogPurgeMs`. An event is checked against its schema before it is written, so a malformed entry never reaches the log.
  *
  * @packageDocumentation
  */
 
-import { revokeSessionsTargetSchema } from '@karmaniverous/jeeves-server-core';
+import {
+  grantIdSchema,
+  permissionSchema,
+  resourceIdSchema,
+  revokeSessionsTargetSchema,
+} from '@karmaniverous/jeeves-server-core';
 import { z } from 'zod';
 
 import { appendEvent } from './eventQueue.js';
@@ -44,6 +49,30 @@ const userConfirmed = z.boolean();
  * is complete.
  */
 const left = z.array(z.string().min(1)).optional();
+
+/**
+ * A grant event's fields (spec 3.19 §6.7): `actor` is the insider, or the
+ * `client_id` before anyone has signed in. No token, hash or code.
+ */
+const grantFields = {
+  actor,
+  grantId: grantIdSchema,
+  clientId: z.string().min(1),
+};
+
+/** Why a grant ended (spec 3.19 §6.7). */
+export const grantRevokedReasonSchema = z.enum([
+  'insider',
+  'client',
+  'sessions',
+  'replaced',
+  'reused',
+  'idle',
+  'insiderRemoved',
+]);
+
+/** Why an authorization request was refused (spec 3.19 §6.7). */
+const grantRefusedReason = z.enum(['notAllowed', 'metadata', 'redirect']);
 
 /** Every operation and key event, by `kind`. */
 const operationEventSchema = z.discriminatedUnion('kind', [
@@ -111,7 +140,29 @@ const operationEventSchema = z.discriminatedUnion('kind', [
     ...pathFields,
     userConfirmed,
   }),
+  // 3.19: the authorization server's grants (spec §6.7).
+  z.strictObject({
+    kind: z.literal('grant_issued'),
+    ...grantFields,
+    resource: resourceIdSchema,
+    permission: permissionSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('grant_revoked'),
+    ...grantFields,
+    reason: grantRevokedReasonSchema,
+  }),
+  z.strictObject({ kind: z.literal('grant_reused'), ...grantFields }),
+  z.strictObject({
+    kind: z.literal('grant_refused'),
+    actor,
+    clientId: z.string().min(1),
+    reason: grantRefusedReason,
+  }),
 ]);
+
+/** Why a grant ended. */
+export type GrantRevokedReason = z.infer<typeof grantRevokedReasonSchema>;
 
 /** An operation or key event. */
 export type OperationEvent = z.infer<typeof operationEventSchema>;

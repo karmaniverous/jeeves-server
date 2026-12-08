@@ -97,8 +97,8 @@ export function oldTempNameOf(filePath: string): NameTest {
 export interface ServerFiles {
   /** Files written through the write path: the config, the event log, the queue cursor. */
   files: readonly string[];
-  /** Folders of files written through it, each with what earlier versions named its temporary files. */
-  folders: readonly { folder: string; oldTemp: RegExp }[];
+  /** Folders of files written through it, each with what earlier versions named its temporary files (none for a folder new since). */
+  folders: readonly { folder: string; oldTemp?: RegExp }[];
 }
 
 /**
@@ -120,7 +120,11 @@ export async function sweepServerFolders(
     );
   for (const { folder, oldTemp } of own.folders)
     removed.push(
-      ...(await sweepFolder(folder, now, (name) => oldTemp.test(name))),
+      ...(await sweepFolder(
+        folder,
+        now,
+        (name) => oldTemp?.test(name) ?? false,
+      )),
     );
   return removed;
 }

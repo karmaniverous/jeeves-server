@@ -6,6 +6,7 @@
 
 import { z } from 'zod';
 
+import { identityKindSchema, permissionSchema } from './grantSchemas.js';
 import { shareQuerySchema } from './route.js';
 
 /** `health` response. */
@@ -42,6 +43,18 @@ export const authStatusResponseSchema = z.object({
   keyCreatedAt: z.string().nullable().optional(),
   /** Sessions and MCP keys only: search is available. */
   searchEnabled: z.boolean().optional(),
+  /** The credential that identified an insider or machine-key caller. */
+  via: identityKindSchema.optional(),
+  /** A grant only: the client it was given to. */
+  client: z
+    .object({
+      id: z.string().describe('The client_id of the app.'),
+      name: z.string().describe('The name of the app.'),
+    })
+    .optional()
+    .describe('The app an OAuth grant was given to (via grant only).'),
+  /** A grant only: its permission level. */
+  permission: permissionSchema.optional(),
 });
 
 /** `sendMagicLink` body. */

@@ -1,5 +1,5 @@
 /**
- * Everything jeeves-server registers on its Fastify app, in order: plugins, the response-header hook, the error handler, every route, `/mcp` and (when the client is built) the SPA. `server.ts` and the wire harness both build the app here.
+ * Everything jeeves-server registers on its Fastify app, in order: plugins, the response-header hook, the error handler, every route, `/mcp` (with its CORS) and (when the client is built) the SPA. `server.ts` and the wire harness both build the app here.
  *
  * @packageDocumentation
  */
@@ -12,6 +12,7 @@ import { registerApiRoutes } from './api/routes.js';
 import { getConfig } from './config/index.js';
 import { registerServerMcp } from './mcp/mcpEndpoint.js';
 import { createServerHandlers } from './routes/api/index.js';
+import { MCP_CORS, registerWithCors } from './routes/cors.js';
 import { goRoute } from './routes/go.js';
 import { googleSignInRoute } from './routes/googleSignIn.js';
 import { magicCallbackRoute } from './routes/magicCallback.js';
@@ -66,8 +67,9 @@ export async function registerServerApp(
 
   await registerApiRoutes(fastify, { handlers: createServerHandlers() });
   // On the root app, outside the catalog scope (its access hook fails
-  // closed on routes that are no catalog entry).
-  registerServerMcp(fastify);
+  // closed on routes that are no catalog entry), in a scope that answers
+  // CORS requests on /mcp only (spec 3.19 §6.8).
+  await registerWithCors(fastify, [MCP_CORS], registerServerMcp);
   await fastify.register(serviceProbe);
   await fastify.register(staticRoutes);
   // The server-rendered pages (sign-in, magic link, OAuth callback) refuse

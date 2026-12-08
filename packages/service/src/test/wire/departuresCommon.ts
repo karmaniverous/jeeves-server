@@ -1,5 +1,5 @@
 /**
- * The shape of an approved wire departure, which every `departures*.ts` module uses. The 3.17 departures and their decision-citation constants are gone with the 3.16.1 baseline they departed from (the baseline is 3.17.0 itself, re-recorded for 3.18); a 3.18 task that changes a reply adds its citation constant beside the departure it allows. Pure data.
+ * The shape of an approved wire departure, which every `departures*.ts` module uses. The 3.17 departures and their decision-citation constants are gone with the 3.16.1 baseline they departed from (the baseline is 3.17.0 itself, re-recorded for 3.18); a task that changes a reply adds its citation constant beside the departure it allows, and names the releases whose migration guides describe it. Pure data.
  *
  * @packageDocumentation
  */
@@ -20,4 +20,12 @@ export interface WireDeparture {
   recordSha256: string;
   /** The `code` of the new standard error body (error replies only). */
   code?: string;
+  /**
+   * The releases whose migration guide (`guides/migrating-to-<release>.md`)
+   * names the departure: each release that changed the reply.
+   */
+  guides: readonly MigrationGuide[];
 }
+
+/** A release with a migration guide that names departures. */
+export type MigrationGuide = '3.18' | '3.19';

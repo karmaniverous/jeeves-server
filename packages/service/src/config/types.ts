@@ -121,12 +121,22 @@ export interface RuntimeConfig {
    * time is refused (Decision 36); present only when set.
    */
   sessionsValidFrom?: string;
-  /** MCP limits and the resolved `mcp.scopes` fence (null: none set). */
+  /**
+   * MCP limits, the resolved `mcp.scopes` fence (null: none set) and the
+   * browser origins `/mcp` accepts (Decision 149).
+   */
   mcp: {
     maxImageBytes: number;
     maxTextBytes: number;
     scopes: NormalizedScopes | null;
+    allowedOrigins: JeevesConfig['mcp']['allowedOrigins'];
   };
+  /**
+   * The authorization server block as the schema parsed it (spec 3.19 §7);
+   * present only when set, so a config without it answers `GET /config` as
+   * before. Off unless `enabled` (`services/authorizationServer/settings.ts`).
+   */
+  authorizationServer?: NonNullable<JeevesConfig['authorizationServer']>;
   /** File operation limits; `copyMaxMb` defaults to `maxZipSizeMb`. */
   files: Required<JeevesConfig['files']>;
   /** Diagram render limits. */

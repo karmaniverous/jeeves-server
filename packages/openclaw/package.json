@@ -4,7 +4,7 @@
     "url": "https://github.com/karmaniverous/jeeves-server/issues"
   },
   "dependencies": {
-    "@karmaniverous/jeeves": "^0.13.0",
+    "@karmaniverous/jeeves": "^0.14.0",
     "@karmaniverous/jeeves-server-core": "^0.7.0",
     "@karmaniverous/jeeves-server-sdk": "^0.4.0",
     "zod": "^4.6.7"

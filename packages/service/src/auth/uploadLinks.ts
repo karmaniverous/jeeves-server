@@ -180,7 +180,8 @@ export function resolveUploadLinkIdentity(
 /**
  * What an identity signs its upload links with: an MCP key, the insider's
  * MCP seed (Decision 105); a browser session, the insider's login seed
- * and its session cut-offs (Decision 113); a machine key, its own seed.
+ * and its session cut-offs (Decision 113); a machine key, its own seed; a
+ * grant, nothing yet (its links must end with it, spec 3.19 §5.4).
  *
  * @param config - Runtime config.
  * @param identity - The issuer.
@@ -192,6 +193,9 @@ export function uploadLinkSignerOf(
 ): UploadLinkSigner | undefined {
   if (identity.kind === 'machineKey')
     return { seed: identity.seed, cutoff: '' };
+  // A grant signs none until its links are bound to it, so they end with
+  // it (spec 3.19 §5.4, row S2; `uploadLink` refuses it first).
+  if (identity.kind === 'grant') return undefined;
   const insider = config.resolvedInsiders.find(
     (ri) => ri.email === identity.email,
   );
