@@ -153,7 +153,13 @@ describe('authorizationServer', () => {
     ]);
   });
 
-  it.each(['https://claude.ai', 'https://claude.ai/', 'https://claude.ai:443'])(
+  it.each([
+    'https://claude.ai',
+    'https://claude.ai/',
+    'https://claude.ai:443',
+    'https://CLAUDE.AI/',
+    'https://claude.ai/oauth/..',
+  ])(
     'refuses the bare origin %s as a clients.allow entry: it would admit every client on the host',
     (entry) => {
       expect(
