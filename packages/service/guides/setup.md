@@ -130,6 +130,33 @@ Without `publicUrl` in a config that doesn't need it (key-only access):
 }
 ```
 
+### Authorization server (apps that connect without a key)
+
+`authorizationServer` makes the server an OAuth 2.1 authorization server for its MCP endpoint, so claude.ai and ChatGPT connectors, Claude Code without a key and other OAuth-capable MCP clients connect to `/mcp` as the insider who signs in, each at the permission level the insider allows (`read`, `write` or `destructive`). It is off by default; with it off nothing behaves differently ([Migrating to 3.19](./migrating-to-3.19.md)).
+
+```json
+{
+  "publicUrl": "https://docs.example.com",
+  "auth": { "sessionSecret": "${JEEVES_SESSION_SECRET}" },
+  "authorizationServer": {
+    "enabled": true,
+    "grantDir": "/var/state/jeeves-server/grants"
+  }
+}
+```
+
+Enabling it requires `publicUrl` as an origin with no path (`https://host[:port]`, the address apps reach), `auth.sessionSecret` and `grantDir`; the config fails validation otherwise. `grantDir` holds one file per connected app (a _grant_); no caller can reach it through the server, sessions included. The reverse proxy must pass the OAuth routes through ([Deployment](./deployment.md#the-authorization-server-behind-a-proxy)).
+
+**Which apps may connect.** An app names itself by a `client_id` URL that serves its metadata (a Client ID Metadata Document). The release ships a list of known clients (`KNOWN_CLIENTS` in `@karmaniverous/jeeves-server-core`: claude.ai, Claude Code, ChatGPT, Codex CLI, VS Code, GitHub Copilot, Cursor, Zed, Goose and others, each checked against the document it publishes), and an instance admits those plus its own `clients.allow`:
+
+- `clients.allow` **adds** to the known clients: list the `client_id` URLs of other apps you trust. An entry whose path ends with `/` is a prefix (`https://apps.example/oauth/` admits every `client_id` under that path on that host); any other entry matches only the identical URL. Entries are compared as parsed URLs, so `https://claude.ai/oauth/` never matches `https://claude.ai.evil.example/oauth/…`. An entry must be an `https` URL with a path and no query, fragment or user info; a bare origin fails validation.
+- `clients.known: false` drops the known clients, leaving only `clients.allow` and `clients.static`.
+- `clients.static` registers an app by hand: `{ "clientId", "name", "redirectUris" }`, its redirect URIs matched exactly. The consent page says it is configured on this server.
+
+An app that isn't admitted is refused before the server fetches anything, with a page naming its `client_id` and a line in the service log; [Deployment](./deployment.md#admitting-a-client) shows how to collect those IDs. Taking an app out of the allowed set (a later release, `clients.known: false`, or its entry removed) refuses it at its next refresh; its grant stays until the insider disconnects it or it expires.
+
+A grant expires `grantIdleDays` (default 30) after its last refresh, with no absolute limit; access tokens live `accessTokenTtlSeconds` (default 3600) and are kept in memory only, so a restart makes every app refresh.
+
 ### Event queue storage
 
 By default the event queue is stored inside the npm install directory, which is fragile across upgrades. Set `eventQueue` to a stable path:
@@ -581,6 +608,13 @@ jeeves:
 | `eventQueue` | string | `{installDir}/logs/event-queue.jsonl` | Absolute path to the durable event queue file. Cursor file is `eventQueue + '.cursor'`. |
 | `eventQueueConcurrency` | number | `3` | Maximum concurrent event queue entries per batch. |
 | `outsiderPolicy` | scopes | — | Global outsider sharing constraints |
+| `authorizationServer.enabled` | boolean | `false` | Run the authorization server, so apps connect to `/mcp` by OAuth ([Authorization server](#authorization-server-apps-that-connect-without-a-key)). Requires `grantDir`, `publicUrl` as an origin and `auth.sessionSecret` |
+| `authorizationServer.grantDir` | string | — | Folder of the grant files (one per connected app); refused to every caller. Required when enabled |
+| `authorizationServer.accessTokenTtlSeconds` | number | `3600` | Lifetime of an access token (seconds); 60 to 86400 |
+| `authorizationServer.grantIdleDays` | number | `30` | Days after its last refresh that a grant expires; at least 1 |
+| `authorizationServer.clients.known` | boolean | `true` | Admit the release's known clients (`KNOWN_CLIENTS`); `false` leaves only `clients.allow` and `clients.static` |
+| `authorizationServer.clients.allow` | string[] | `[]` | `client_id` URLs (or prefixes ending in `/`) admitted **in addition to** `KNOWN_CLIENTS`; each an `https` URL with a path |
+| `authorizationServer.clients.static` | object[] | `[]` | Apps registered by hand: `clientId`, `name`, `redirectUris` (matched exactly) |
 | `oauth` | object | — | OAuth2 credential management (credential directory and named providers). A provider may set `defaultExpiresIn` (seconds): the lifetime of a token whose response has no `expires_in` (Salesforce), so it is refreshed in time |
 | `go` | object | — | Shortlink redirects (`GET /go/:slug` → target URL) |
 | `mermaidCliPath` | string | — | **Deprecated.** Mermaid is bundled; the property is ignored, and the server logs a warning at start-up. |

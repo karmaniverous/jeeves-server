@@ -142,6 +142,38 @@ server {
 
 Behind a proxy, set `publicUrl` in the server config (e.g. `https://jeeves.example.com`); it's required whenever email, Google or OAuth login is configured, unless `trustProxyHeaders` is `true`. Login links, OAuth redirects, `share-for` links and the session cookie's `secure` flag use it; forwarding headers are ignored unless `trustProxyHeaders` is enabled. See [Public URL](./setup.md#public-url).
 
+### The authorization server behind a proxy
+
+With the [authorization server](./setup.md#authorization-server-apps-that-connect-without-a-key) on, apps such as claude.ai reach the server from the internet, so the proxy must pass these paths to it unchanged, along with `/mcp`:
+
+- `/oauth2/*` (authorize, consent, token, revoke);
+- `/.well-known/oauth-authorization-server` and `/.well-known/oauth-protected-resource/mcp` (the discovery documents).
+
+Pass `OPTIONS` requests through too, and the CORS headers the server sends on `/mcp`, the discovery documents and the token and revoke endpoints: the proxy must add no CORS headers of its own and must not answer preflights itself. The Caddy and nginx examples above proxy every path and method unchanged, so they need nothing more; a proxy that routes by path needs these routes added. `publicUrl` must be the origin apps reach (`https://host[:port]`, no path): it is the issuer the discovery documents name.
+
+### Admitting a client
+
+An app the server doesn't admit (one that is neither in the release's known clients nor in `authorizationServer.clients.allow`) is refused with a page naming its `client_id`, and every authorize request writes one line to the service log:
+
+```
+OAuth client refused: "https://apps.example/oauth/client.json" (notAllowed)
+OAuth client allowed: "https://claude.ai/oauth/mcp-oauth-client-metadata" (known)
+```
+
+To collect the IDs of refused apps, search the service log:
+
+```bash
+grep "OAuth client refused" /path/to/jeeves-server.log
+```
+
+and add those you trust to `authorizationServer.clients.allow` (they are added to the known clients). An allowed line names what admitted the app: `known`, `config` (`clients.allow`) or `static` (`clients.static`). A refused line's reason is:
+
+- `notAllowed`: the app is not admitted; nothing was fetched.
+- `redirect`: the app asked to send its answer to an address its metadata doesn't list.
+- `metadata: <why>`: the app is admitted, but its metadata document couldn't be used. `<why>` is the fetch's reason: `address_refused` (its host is, or resolves to, a private address), `redirect <status>` (the host answered with a redirect, which is never followed), `http_status <status>` (any other status but 200; `http_status 403` is often a bot challenge in front of the host, such as Cloudflare's, which no server can pass), `too_large`, `timeout`, `network` (DNS, TLS or the connection failed), `invalid_metadata` (not JSON, or not a client metadata document) or `client_id_mismatch` (the document names another `client_id`). Only the reason and the status are logged, never what the host sent.
+
+The `client_id` is written JSON-quoted and cut to 300 characters. A request with no usable `client_id` writes nothing.
+
 ## HTTPS
 
 **HTTPS is required** when using Google OAuth — Google will not redirect to an HTTP callback URL (except `localhost`).
