@@ -115,7 +115,12 @@ describe('fetchClientMetadata: the request', () => {
       const fetch = fetchAnswering(
         () => new Response(null, { status, headers: { location: '/x' } }),
       );
-      expect(refusal(await fetchWith(fetch))).toBe('redirect');
+      expect(await fetchWith(fetch)).toEqual({
+        ok: false,
+        reason: 'redirect',
+        message: `redirect (${String(status)})`,
+        status,
+      });
     },
   );
 
@@ -123,7 +128,12 @@ describe('fetchClientMetadata: the request', () => {
     const fetch = fetchAnswering(
       () => new Response(status === 204 ? null : '{}', { status }),
     );
-    expect(refusal(await fetchWith(fetch))).toBe('http_status');
+    expect(await fetchWith(fetch)).toEqual({
+      ok: false,
+      reason: 'http_status',
+      message: `status ${String(status)}`,
+      status,
+    });
   });
 
   it('refuses a body over maxBytes', async () => {

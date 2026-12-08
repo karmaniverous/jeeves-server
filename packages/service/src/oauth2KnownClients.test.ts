@@ -173,7 +173,13 @@ describe('a known client', () => {
         redirect_uri: ZED_REDIRECT,
       }),
     );
-    expect(logged).toEqual([{ clientId: missing, refused: 'metadata' }]);
+    expect(logged).toEqual([
+      {
+        clientId: missing,
+        refused: 'metadata',
+        failure: { reason: 'http_status', status: 404 },
+      },
+    ]);
   });
 
   it.each([

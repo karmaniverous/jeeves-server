@@ -21,6 +21,7 @@ import {
 } from '../../services/authorizationServer/clientLog.js';
 import {
   isClientAllowed,
+  type MetadataFailure,
   resolveClient,
 } from '../../services/authorizationServer/clients.js';
 import {
@@ -79,14 +80,21 @@ const refuseRequest = (
  * @param reply - The reply.
  * @param clientId - The `client_id`, sent once.
  * @param reason - Why (logged).
+ * @param failure - Why its metadata fetch failed: the service log only, never the event or the page (Decision 165).
  * @returns The sent reply.
  */
 function refuse(
   reply: FastifyReply,
   clientId: string,
   reason: ClientRefusalReason,
+  failure?: MetadataFailure,
 ): FastifyReply {
-  logClientOutcome(reply.log, { clientId, refused: reason });
+  logClientOutcome(
+    reply.log,
+    failure
+      ? { clientId, refused: reason, failure }
+      : { clientId, refused: reason },
+  );
   const named = capArg(clientId);
   logOperationEvent({
     kind: 'grant_refused',
@@ -149,7 +157,10 @@ export function registerAuthorizeRoutes(app: FastifyInstance): void {
     const { clientId, redirectUri } = parsed.ok ? parsed.request : parsed;
 
     const client = await resolveClient(as.settings, clientId);
-    if (!client.ok) return refuse(reply, clientId, client.reason);
+    if (!client.ok)
+      return client.reason === 'metadata'
+        ? refuse(reply, clientId, client.reason, client.failure)
+        : refuse(reply, clientId, client.reason);
     if (!matchRedirectUri(redirectUri, client.client.redirectUris))
       return refuse(reply, clientId, 'redirect');
     logClientOutcome(reply.log, { clientId, source: client.client.source });
