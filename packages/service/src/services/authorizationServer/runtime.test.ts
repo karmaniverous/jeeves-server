@@ -125,8 +125,8 @@ describe('startGrants', () => {
       resource: 'mcp',
       permission: 'read',
       refresh: { current: 'a'.repeat(64) },
-      createdAt: new Date().toISOString(),
-      lastRefreshedAt: new Date().toISOString(),
+      createdAt: new Date(Date.now()).toISOString(),
+      lastRefreshedAt: new Date(Date.now()).toISOString(),
     });
     // A config whose insiders can't be read: the sweep's check throws.
     const config = Object.defineProperty(

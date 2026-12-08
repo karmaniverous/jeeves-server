@@ -63,12 +63,15 @@ const list = (headers: Record<string, string> = session()) =>
 const revoke = (id: string, headers: Record<string, string> = session()) =>
   mcp.wire.app.inject({ method: 'DELETE', url: `/api/grants/${id}`, headers });
 
-const T0 = Date.parse('2026-12-07T12:00:00.000Z');
+/** A day, in milliseconds. */
+const DAY = 86_400_000;
 
 describe('grants', () => {
   it("lists the caller's grants with when each expires, never cached", async () => {
-    const { grant } = await grantFor(as, 'write', WIRE_EMAILS.admin, T0);
-    await grantFor(as, 'read', WIRE_EMAILS.scoped, T0);
+    // A day ago, by the clock the server reads: well inside grantIdleDays.
+    const at = Date.now() - DAY;
+    const { grant } = await grantFor(as, 'write', WIRE_EMAILS.admin, at);
+    await grantFor(as, 'read', WIRE_EMAILS.scoped, at);
     const res = await list();
     expect(res.statusCode).toBe(200);
     expect(res.headers['cache-control']).toBe('no-store');
@@ -79,16 +82,15 @@ describe('grants', () => {
         clientName: 'Test client',
         resource: 'mcp',
         permission: 'write',
-        createdAt: '2026-12-07T12:00:00.000Z',
-        lastRefreshedAt: '2026-12-07T12:00:00.000Z',
-        expiresAt: '2026-12-17T12:00:00.000Z',
+        createdAt: new Date(at).toISOString(),
+        lastRefreshedAt: new Date(at).toISOString(),
+        expiresAt: new Date(at + 10 * DAY).toISOString(),
       },
     ]);
   });
 
   it('leaves out a grant idle for grantIdleDays', async () => {
-    const day = 86_400_000;
-    await grantFor(as, 'write', WIRE_EMAILS.admin, Date.now() - 11 * day);
+    await grantFor(as, 'write', WIRE_EMAILS.admin, Date.now() - 11 * DAY);
     const live = await grantFor(as, 'read', WIRE_EMAILS.scoped);
     expect(as.store.list()).toHaveLength(2);
     expect((await list()).json()).toEqual([]);
