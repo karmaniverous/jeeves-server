@@ -1,5 +1,5 @@
 /**
- * Client policy (spec 3.19 §7; Decisions 133, 158): which clients may connect, what admitted each, and what each registered. A static client (`clients.static`) is matched by its exact `client_id`; any other `client_id` must be in the allowed set, `clients.allow` plus the release's `KNOWN_CLIENTS` unless `clients.known` is `false`, before its Client ID Metadata Document is fetched (through the protocol module's `fetchClientMetadata`, which checks the same set again before any request). A client's source is the first of `static`, `config` and `known` that admits it (spec §6.7). A refusal names the `grant_refused` reason it logs: `notAllowed` for an unlisted client, `metadata` for a document that can't be fetched or parsed. Network I/O through the CIMD fetch.
+ * Client policy (spec 3.19 §7; Decisions 133, 158): which clients may connect, what admitted each, and what each registered. A static client (`clients.static`) is matched by its exact `client_id`; any other `client_id` must be in the allowed set, `clients.allow` plus the release's `KNOWN_CLIENTS` unless `clients.known` is `false`, before its Client ID Metadata Document is fetched (through the protocol module's `fetchClientMetadata`, which checks the same set again before any request). A client's source is the first of `static`, `config` and `known` that admits it (spec §6.7). A refusal names the `grant_refused` reason it logs: `notAllowed` for an unlisted client, `metadata` for a document that can't be fetched or parsed, with the fetch's refusal code and HTTP status for the service log (Decision 165). Network I/O through the CIMD fetch.
  *
  * @packageDocumentation
  */
@@ -7,6 +7,7 @@
 import { KNOWN_CLIENTS } from '@karmaniverous/jeeves-server-core';
 
 import {
+  type ClientMetadataRefusal,
   fetchClientMetadata,
   type FetchClientMetadataOptions,
   matchesAllowList,
@@ -33,9 +34,24 @@ export interface Client {
 /** Why a client was refused (`grant_refused`'s reason). */
 export type ClientRefusal = 'notAllowed' | 'metadata';
 
+/**
+ * Why a client's metadata document was refused, for the service log
+ * (Decision 165): the CIMD fetch's closed refusal code and, for `redirect` and
+ * `http_status`, the HTTP status. Never the fetch's message, which may carry
+ * what the remote host sent.
+ */
+export interface MetadataFailure {
+  /** The CIMD fetch's refusal code. */
+  reason: ClientMetadataRefusal;
+  /** The HTTP status, for `redirect` and `http_status`. */
+  status?: number;
+}
+
 /** The result of {@link resolveClient}. */
 export type ClientResult =
-  { ok: true; client: Client } | { ok: false; reason: ClientRefusal };
+  | { ok: true; client: Client }
+  | { ok: false; reason: Exclude<ClientRefusal, 'metadata'> }
+  | { ok: false; reason: 'metadata'; failure: MetadataFailure };
 
 /** The CIMD fetch's collaborators (tests). */
 export type ClientFetchOptions = Pick<
@@ -143,7 +159,14 @@ export async function resolveClient(
     ...options,
     allow: allowedClientEntries(settings),
   });
-  if (!result.ok) return { ok: false, reason: 'metadata' };
+  if (!result.ok) {
+    const { reason, status } = result;
+    return {
+      ok: false,
+      reason: 'metadata',
+      failure: status === undefined ? { reason } : { reason, status },
+    };
+  }
   const { metadata } = result;
   const { host } = new URL(clientId);
   return {

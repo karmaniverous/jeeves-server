@@ -183,16 +183,32 @@ describe('resolveClient', () => {
   });
 
   it.each([
-    ['a status other than 200', answering({}, 404)],
+    [
+      'a status other than 200',
+      answering({}, 404),
+      { reason: 'http_status', status: 404 },
+    ],
     [
       'a document for another client_id',
       answering({
         client_id: 'https://claude.ai/oauth/other',
         redirect_uris: ['https://claude.ai/cb'],
       }),
+      { reason: 'client_id_mismatch' },
     ],
-    ['a document without redirect URIs', answering({ client_id: CLAUDE })],
-  ])('refuses %s as metadata', async (_name, fetch) => {
-    expect(await resolve(fetch)).toEqual({ ok: false, reason: 'metadata' });
-  });
+    [
+      'a document without redirect URIs',
+      answering({ client_id: CLAUDE }),
+      { reason: 'invalid_metadata' },
+    ],
+  ])(
+    'refuses %s as metadata, naming the fetch reason and no message (Decision 165)',
+    async (_name, fetch, failure) => {
+      expect(await resolve(fetch)).toEqual({
+        ok: false,
+        reason: 'metadata',
+        failure,
+      });
+    },
+  );
 });

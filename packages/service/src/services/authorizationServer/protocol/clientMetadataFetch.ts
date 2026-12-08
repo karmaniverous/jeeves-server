@@ -56,10 +56,18 @@ export const clientMetadataRefusalSchema = z.enum([
 /** Why a client's metadata was refused. */
 export type ClientMetadataRefusal = z.infer<typeof clientMetadataRefusalSchema>;
 
-/** The result of {@link fetchClientMetadata}. */
+/**
+ * The result of {@link fetchClientMetadata}. A refusal's `status` is the HTTP
+ * status the server answered, given for `redirect` and `http_status` only.
+ */
 export type ClientMetadataResult =
   | { ok: true; metadata: ClientMetadata }
-  | { ok: false; reason: ClientMetadataRefusal; message: string };
+  | {
+      ok: false;
+      reason: ClientMetadataRefusal;
+      message: string;
+      status?: number;
+    };
 
 /** The limits and collaborators of {@link fetchClientMetadata}. */
 export const fetchClientMetadataOptionsSchema = z.strictObject({
@@ -97,6 +105,26 @@ const refuse = (
   reason: ClientMetadataRefusal,
   message: string,
 ): ClientMetadataResult => ({ ok: false, reason, message });
+
+/**
+ * A refusal of the server's answer, naming its HTTP status.
+ *
+ * @param reason - `redirect` or `http_status`.
+ * @param status - The status the server answered.
+ * @returns The refusal.
+ */
+const refuseStatus = (
+  reason: 'redirect' | 'http_status',
+  status: number,
+): ClientMetadataResult => ({
+  ok: false,
+  reason,
+  message:
+    reason === 'redirect'
+      ? `redirect (${String(status)})`
+      : `status ${String(status)}`,
+  status,
+});
 
 /**
  * Whether a `client_id` is a CIMD URL: `https`, a path other than `/`, no
@@ -205,11 +233,11 @@ export async function fetchClientMetadata(
     );
     if (response.status >= 300 && response.status < 400) {
       discardBody(response.body);
-      return refuse('redirect', `redirect (${String(response.status)})`);
+      return refuseStatus('redirect', response.status);
     }
     if (response.status !== 200) {
       discardBody(response.body);
-      return refuse('http_status', `status ${String(response.status)}`);
+      return refuseStatus('http_status', response.status);
     }
     body = await readBoundedBody(response, maxBytes, signal);
   } catch (error) {

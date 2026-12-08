@@ -19,4 +19,27 @@ describe('revokeConsequences', () => {
       expect(untouched).toContain('Rotate share key');
     },
   );
+
+  it.each(['self', 'all'] as const)(
+    'says %s disconnects the apps connected without a key (spec 3.19 §5.4)',
+    (target) => {
+      expect(
+        revokeConsequences(target).some((line) =>
+          /connected .*without a key.* disconnected/.test(line),
+        ),
+      ).toBe(true);
+    },
+  );
+
+  it.each(['self', 'all'] as const)(
+    'says %s leaves only the MCP-key download links working, not those of the apps it disconnects',
+    (target) => {
+      const untouched = revokeConsequences(target).find((line) =>
+        line.includes('untouched'),
+      );
+      expect(untouched).toMatch(
+        /download links minted with (your )?MCP keys? are untouched/,
+      );
+    },
+  );
 });

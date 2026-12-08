@@ -23,7 +23,7 @@ describe('logClientOutcome', () => {
     },
   );
 
-  it.each(['notAllowed', 'metadata', 'redirect'] as const)(
+  it.each(['notAllowed', 'redirect'] as const)(
     'logs a refused client at warn with its reason (%s)',
     (refused) => {
       const log = logger();
@@ -32,6 +32,30 @@ describe('logClientOutcome', () => {
         `OAuth client refused: "https://a.example/c.json" (${refused})`,
       );
       expect(log.info).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    [{ reason: 'address_refused' }, 'metadata: address_refused'],
+    [{ reason: 'redirect', status: 302 }, 'metadata: redirect 302'],
+    [{ reason: 'http_status', status: 403 }, 'metadata: http_status 403'],
+    [{ reason: 'too_large' }, 'metadata: too_large'],
+    [{ reason: 'timeout' }, 'metadata: timeout'],
+    [{ reason: 'network' }, 'metadata: network'],
+    [{ reason: 'invalid_metadata' }, 'metadata: invalid_metadata'],
+    [{ reason: 'client_id_mismatch' }, 'metadata: client_id_mismatch'],
+  ] as const)(
+    'names why a metadata fetch failed (%o, Decision 165)',
+    (failure, reason) => {
+      const log = logger();
+      logClientOutcome(log, {
+        clientId: 'https://a.example/c.json',
+        refused: 'metadata',
+        failure,
+      });
+      expect(log.warn).toHaveBeenCalledExactlyOnceWith(
+        `OAuth client refused: "https://a.example/c.json" (${reason})`,
+      );
     },
   );
 

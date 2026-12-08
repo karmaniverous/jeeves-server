@@ -4,8 +4,8 @@ Every error is `{ statusCode, code?, error, message }`. Branch on `code`:
 
 | Code | Status | Meaning |
 | --- | --- | --- |
-| `SERVER_UNAUTHORIZED` | 401 | No valid MCP key (missing, wrong or ended), or an upload link that is changed, expired or ended |
-| `SERVER_OUT_OF_SCOPE` / `SERVER_FORBIDDEN` | 403 | Outside your scopes or the fence / not open to an MCP key |
+| `SERVER_UNAUTHORIZED` | 401 | No valid MCP key or access token (missing, wrong, expired or ended), or an upload link that is changed, expired or ended |
+| `SERVER_OUT_OF_SCOPE` / `SERVER_FORBIDDEN` | 403 | Outside your scopes or the fence / not open to an MCP key or app, or beyond the permission the app was granted (the message names it: ask the user to reconnect with it, don't retry) |
 | `SERVER_NOT_FOUND` | 404 | Nothing there (or a path under no root) |
 | `SERVER_INVALID_PATH`, `SERVER_INVALID_REQUEST`, `FST_ERR_VALIDATION` | 400 | Bad path, bad value, field failed the schema |
 | `SERVER_NOT_A_FILE` / `SERVER_NOT_A_DIRECTORY` | 400 | Wrong kind of path |

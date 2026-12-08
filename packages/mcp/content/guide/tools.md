@@ -3,7 +3,7 @@
 | Tool | Purpose |
 | --- | --- |
 | `server_status` | Version, uptime and health of the server |
-| `server_auth_status` | Who the server thinks you are (the insider behind your MCP key) |
+| `server_auth_status` | Who the server thinks you are: the insider behind your MCP key or app, and through what (`via`; an app's name and permission level) |
 | `server_guide` | This guide |
 | `server_drives` | The roots you can browse |
 | `server_browse` | A folder's listing (sort, filter, `limit` and `cursor` for batches) or a file's metadata |

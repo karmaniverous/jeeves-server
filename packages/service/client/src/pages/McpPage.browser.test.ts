@@ -27,6 +27,8 @@ const server = vi.hoisted(() => ({
   mcpKey: vi.fn(),
   mcpKeyCreate: vi.fn(),
   mcpKeyRotate: vi.fn(),
+  grants: vi.fn(() => Promise.resolve([])),
+  grantRevoke: vi.fn(),
   authStatus: vi.fn(),
 }));
 vi.mock('@/lib/server', () => ({ server, client: server }));
@@ -152,6 +154,8 @@ describe('laid out as the document pages are (#356)', () => {
       'MCP',
       'Your MCP key',
       'Connect your AI client',
+      'Connect without a key',
+      'Connected apps',
       'Using Jeeves from your AI client',
       'The tools your client gets',
     ]);
@@ -163,7 +167,7 @@ describe('laid out as the document pages are (#356)', () => {
       (tools as HTMLElement).getBoundingClientRect().top -
       main().getBoundingClientRect().top;
     expect(offset()).toBeGreaterThan(100);
-    await userEvent.click(entries[4]);
+    await userEvent.click(entries.at(-1) as HTMLElement);
     await vi.waitFor(() => {
       expect(Math.abs(offset() - 16)).toBeLessThan(2);
     });
@@ -194,6 +198,8 @@ describe('laid out as the document pages are (#356)', () => {
     expect(sections.map((x) => x.querySelector('h2')?.textContent)).toEqual([
       'Your MCP key',
       'Connect your AI client',
+      'Connect without a key',
+      'Connected apps',
       'Using Jeeves from your AI client',
       'The tools your client gets',
     ]);

@@ -1,6 +1,9 @@
 # Using Jeeves from your AI client (MCP)
 
-Your MCP key connects your own AI client (Claude Code, Cursor, Codex, VS Code, Gemini CLI, Windsurf, Claude Desktop, …) to this server's MCP endpoint, `YOUR_MCP_URL`. The client then works on the files you can see here, as you. The **MCP** page in the main menu shows your key and ready-made settings for each client, with your URL and key filled in.
+Your AI client connects to this server's MCP endpoint, `YOUR_MCP_URL`, in one of two ways, and then works on the files you can see here, as you:
+
+- **With your MCP key**: your own client (Claude Code, Cursor, Codex, VS Code, Gemini CLI, Windsurf, Claude Desktop, …) sends the key. The **MCP** page in the main menu shows your key and ready-made settings for each client, with your URL and key filled in.
+- **Without a key, by signing in** (OAuth): claude.ai and ChatGPT connectors, and Claude Code without a key. You sign in to this server and choose what the app may do ([Connecting an app without a key](#connecting-an-app-without-a-key)). This works where the server's operator has turned the authorization server on.
 
 ## What your key can do
 
@@ -40,6 +43,26 @@ curl -T report.pdf -H "Authorization: Bearer YOUR_MCP_KEY" YOUR_SERVER_URL/api/u
 
 - Put it in your client's **user-level** settings, an environment variable or the client's own prompt, never in a project file that gets committed (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`).
 - If it leaks, press **Rotate MCP key** on the MCP page: the old key stops working at once, and every client you connected needs the new one.
-- If your browser session may have leaked too, use **Revoke all sessions** in the key menu: it signs you out everywhere else and rotates your MCP key.
+- If your browser session may have leaked too, use **Revoke all sessions** in the key menu: it signs you out everywhere else, rotates your MCP key and disconnects the apps you connected without a key.
 
-claude.ai and ChatGPT web connectors are not supported: they need OAuth and connect from the vendor's cloud.
+## Connecting an app without a key
+
+claude.ai and ChatGPT connectors are supported, and so is Claude Code without a key. Each connects with only the MCP address, `YOUR_MCP_URL`:
+
+- **claude.ai** (and Claude Desktop and mobile): add a custom connector with the address. On a Team or Enterprise plan an Owner adds it once for the organization; each member then connects it and signs in as themselves, so everyone works within their own scopes.
+- **ChatGPT**: add a custom MCP server with the address and OAuth as its authentication; each person connects it and signs in as themselves.
+- **Claude Code**: `claude mcp add --transport http --scope user jeeves YOUR_MCP_URL`, then run `/mcp` in Claude Code and authenticate in your browser.
+
+The app sends you to this server's sign-in (Google or an emailed link, as you normally sign in), then to a consent page that names the app, the address its answer goes to and the permission it asks for. **You choose the level**, no higher than the app asked for (`write` unless you pick another):
+
+| Level         | The app may                                                  |
+| ------------- | ------------------------------------------------------------ |
+| `read`        | See files: browse, read, search, download                    |
+| `write`       | Also create and change files, **including overwriting them** |
+| `destructive` | Also delete and move files                                   |
+
+`write` is enough to overwrite a file within your scopes, so "not destructive" doesn't mean "can't lose data": an overwritten file can be recovered only from jeeves-watcher's version history, and only in the folders it tracks. It keeps versions in batches, so a change can be lost, and you can't open it from this server: ask the server's owner. Choose `read` for an app that only needs to look. A **read-only** connection still lists every tool; when the app tries one beyond its level, the server answers that the connection lacks that permission, and the app should ask you to reconnect with it. To change the level, connect the app again: the new consent replaces the old connection.
+
+What the app can do is otherwise what your key can do (above): your scopes, within the MCP fence. It keeps working without asking again while it uses the connection: a connection unused for 30 days (unless the operator changed it) ends by itself.
+
+**Disconnecting.** The MCP page's **Connected apps** lists every app you connected, with its level and when it last refreshed; **Disconnect** ends one at once, with the download and upload links it was given. **Revoke all sessions** (the key menu) also disconnects every app, as well as rotating your MCP key. Rotating your MCP key doesn't touch the apps.

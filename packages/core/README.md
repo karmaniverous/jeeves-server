@@ -25,6 +25,7 @@ Shared workspace package consumed by the jeeves-server packages (the service, th
 | `browseListingQuerySchema`, `BROWSE_LIMIT_MAX`, `BROWSE_SORTS`, `BROWSE_ORDERS` | `browse`'s listing parameters (`sort` one of `BROWSE_SORTS`, `order` one of `BROWSE_ORDERS`, `name`, `type`, `limit` up to `BROWSE_LIMIT_MAX` = 500, `cursor`; Decision 40); with any of them a listing answers one batch with `nextCursor`, `total` and `extensions`. The SDK re-exports the three values. `normalBrowseType(raw)` reads a `type` filter as the server does (`md`, `MD` and `.md` are `.md`; `files`, `folders`; blank is none), for the server and the web client alike |
 | `*Schema` | Every request and response schema, e.g. `fileContentResponseSchema`, `fileMutateBodySchema`, `shareResponseSchema` |
 | `PERMISSIONS`, `permissionSchema`, `permissionIncludes(level, needed)` | The permission levels in order (`read`, `write`, `destructive`; 3.19 Decision 141): a grant holds one, and `write` includes `read`, `destructive` both. They are the `kind` every entry declares |
+| `PERMISSION_WORDS` | Each level in plain words (`see files`; `create and change files, including overwriting them`; `delete and move files`; Decision 128), as the consent page, Connected apps and the OpenAPI scopes name them |
 | `RESOURCES`, `resourceIdSchema` | The resources tokens are issued for, by id: `{ mcp: '/mcp' }` (Decision 127) |
 | `grantSchema`, `grantIdSchema`, `grantSummarySchema` | A stored grant (one file per grant in the service's `grantDir`), its id (22 base64url characters), and one row of `grants` |
 | `identityKindSchema` | The kinds of credential `authStatus` reports as `via`: `session`, `machineKey`, `loginSeedKey`, `mcpKey`, `grant` |
@@ -41,7 +42,7 @@ Shared workspace package consumed by the jeeves-server packages (the service, th
 
 ### OpenAPI Document
 
-`openapi.json` is generated from `SERVER_CATALOG` with `buildOpenApiDocument` from `@karmaniverous/jeeves/openapi` and committed. After changing the catalog, run `npm run openapi` in `packages/core`: a test fails while the committed document differs (and checks it is valid OpenAPI 3.1). The document is also exported as `SERVER_OPENAPI_DOCUMENT`.
+`openapi.json` is generated from `SERVER_CATALOG` with `buildOpenApiDocument` from `@karmaniverous/jeeves/openapi` and committed. After changing the catalog, run `npm run openapi` in `packages/core`: a test fails while the committed document differs (and checks it is valid OpenAPI 3.1). The document is also exported as `SERVER_OPENAPI_DOCUMENT`. It carries an `oauth2` authorization-code scheme for the authorization server (3.19 Decision 148, through the generator's `oauth2` option, set in `scripts/openapiInfo.ts`): relative `/oauth2/authorize` and `/oauth2/token`, the three permission levels as scopes, and each entry that accepts a bearer credential offered the level its `kind` needs. It works only where the instance's authorization server is enabled.
 
 ### Crypto Functions
 
