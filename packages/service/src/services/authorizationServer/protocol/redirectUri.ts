@@ -45,7 +45,6 @@ function loopbackPortMatch(requested: string, registered: string): boolean {
   if (!isLoopbackRedirect(registered)) return false;
   const want = new URL(registered);
   const got = new URL(requested);
-  if (got.protocol !== 'http:') return false;
   // The registered URI with the requested port must be exactly the requested
   // string: any other difference (host, path, query, user info, fragment,
   // spelling) is refused.

@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   CODE_MEMORY_MS,
-  CODE_TTL_MS,
   type CodeBinding,
   createAuthorizationCodes,
 } from './codes.js';
@@ -41,9 +40,10 @@ describe('createAuthorizationCodes', () => {
     const codes = createAuthorizationCodes();
     const inTime = codes.issue(binding, 0);
     const late = codes.issue(binding, 0);
-    expect(codes.redeem(inTime, CODE_TTL_MS - 1).status).toBe('fresh');
-    expect(codes.redeem(late, CODE_TTL_MS).status).toBe('unknown');
-    expect(codes.redeem(late, CODE_TTL_MS).status).toBe('used');
+    // 60 seconds (spec §5.1 point 5), written out rather than read back.
+    expect(codes.redeem(inTime, 59_999).status).toBe('fresh');
+    expect(codes.redeem(late, 60_000).status).toBe('unknown');
+    expect(codes.redeem(late, 60_000).status).toBe('used');
   });
 
   it('names the grant a used code created', () => {

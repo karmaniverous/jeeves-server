@@ -31,6 +31,9 @@ describe('the token request itself', () => {
         payload,
       });
       expect(errorOf(res)).toEqual(failed('invalid_request'));
+      expect(res.json()).toMatchObject({
+        error_description: 'the body must be form-encoded',
+      });
     }
     const empty = await fx.mcp.wire.app.inject({
       method: 'POST',

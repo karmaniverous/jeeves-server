@@ -1,5 +1,5 @@
 /**
- * The consent `POST` (`POST /oauth2/authorize/continue`; spec 3.19 §5.1 points 4-5, §6.5): a form from the consent page is accepted only when `Origin` is the public origin, the session is the same insider the page was shown to, and the request id is still pending; anything else is a 403 page. The request is then consumed, so it is allowed or denied once. Deny goes back with `access_denied`; Allow, with a level no higher than the client asked for, goes back with a single-use code bound to the consent. Every answer to the client carries `state` and `iss`. Reads config.
+ * The consent `POST` (`POST /oauth2/authorize/continue`; spec 3.19 §5.1 points 4-5, §6.5): a form from the consent page (any other body reads as no fields) is accepted only when `Origin` is the public origin, the session is the same insider the page was shown to, and the request id is still pending; anything else is a 403 page. The request is then consumed, so it is allowed or denied once. Deny goes back with `access_denied`; Allow, with a level no higher than the client asked for, goes back with a single-use code bound to the consent. Every answer to the client carries `state` and `iss`. Reads config.
  *
  * @packageDocumentation
  */
@@ -18,7 +18,6 @@ import type { PendingRequest } from '../../services/authorizationServer/pendingR
 import type { ActiveAuthorizationServer } from '../../services/authorizationServer/runtime.js';
 import { activeAuthorizationServer } from '../../services/authorizationServer/runtime.js';
 import { CONTINUE_PATH } from './authorize.js';
-import { isFormEncoded } from './forms.js';
 import { redirectBack, sendErrorPage, sendNotRunning } from './pages.js';
 
 /** The 403 page's text. */
@@ -46,7 +45,6 @@ function consentedRequest(
   config: RuntimeConfig,
   request: FastifyRequest,
 ): { id: string; pending: PendingRequest; insider: string } | undefined {
-  if (!isFormEncoded(request)) return undefined;
   if (request.headers.origin !== issuerOf(config)) return undefined;
   const session = resolveSessionAuth(config, request);
   const id = field(request.body, 'request');

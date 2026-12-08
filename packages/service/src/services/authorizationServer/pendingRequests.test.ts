@@ -2,8 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   createPendingRequests,
-  PENDING_REQUEST_MAX,
-  PENDING_REQUEST_TTL_MS,
   type PendingRequest,
 } from './pendingRequests.js';
 
@@ -48,22 +46,23 @@ describe('createPendingRequests', () => {
     const pending = createPendingRequests();
     const a = pending.store(request());
     const b = pending.store(request());
-    vi.advanceTimersByTime(PENDING_REQUEST_TTL_MS - 1000);
+    // 15 minutes (spec §5.1 point 3), written out rather than read back.
+    vi.advanceTimersByTime(15 * 60_000 - 1000);
     pending.bind(b, 'ann@example.com');
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(1001);
     expect(pending.get(a)).toBeUndefined();
     expect(pending.get(b)).toBeDefined();
   });
 
   it('holds at most 1,000: storing another drops the oldest', () => {
-    expect(PENDING_REQUEST_MAX).toBe(1000);
     const pending = createPendingRequests();
     const first = pending.store(request('https://c.example/first.json'));
     const second = pending.store(request());
-    for (let i = 2; i < PENDING_REQUEST_MAX; i++) pending.store(request());
-    expect(pending.size).toBe(PENDING_REQUEST_MAX);
+    // 1,000 (spec §5.1 point 3), written out rather than read back.
+    for (let i = 2; i < 1000; i++) pending.store(request());
+    expect(pending.size).toBe(1000);
     pending.store(request());
-    expect(pending.size).toBe(PENDING_REQUEST_MAX);
+    expect(pending.size).toBe(1000);
     expect(pending.get(first)).toBeUndefined();
     expect(pending.get(second)).toBeDefined();
   });

@@ -19,6 +19,7 @@ import {
   disableAuthorizationServer,
   enableAuthorizationServer,
   grantFor,
+  patchConfig,
 } from './testing/grantWire.js';
 import { bearer } from './testing/mcpClient.js';
 import { type McpWire, startMcpWire } from './testing/mcpWire.js';
@@ -132,6 +133,14 @@ describe('a download link minted through a grant', () => {
     const link = await downloadLink(tokens.accessToken);
     expect((await use(link)).statusCode).toBe(200);
     await end(grant.id);
+    expect((await use(link)).statusCode).toBe(401);
+  });
+
+  it('is refused once its file is outside what the grant may read', async () => {
+    const { tokens } = await grantFor(as, 'read');
+    const link = await downloadLink(tokens.accessToken);
+    // The MCP fence now covers the file.
+    patchConfig({ mcp: { scopes: { deny: [`${root}/public/**`] } } });
     expect((await use(link)).statusCode).toBe(401);
   });
 
