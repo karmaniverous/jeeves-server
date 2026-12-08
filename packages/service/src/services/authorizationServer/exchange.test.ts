@@ -43,7 +43,6 @@ describe('exchangeCode', () => {
         resource: 'mcp',
         permission: 'read',
         insider: GRANT_INSIDER,
-        offlineAccess: false,
       },
       0,
     );

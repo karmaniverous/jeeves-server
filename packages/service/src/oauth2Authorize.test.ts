@@ -192,27 +192,20 @@ describe('GET /oauth2/authorize: a valid request', () => {
       codeChallenge: challenge,
       resource: 'mcp',
       maxPermission: 'destructive',
-      offlineAccess: true,
     });
   });
 
   it.each([
-    ['no scope: every level', undefined, 'destructive', false],
-    ['read only', 'read', 'read', false],
-    ['write and offline_access', 'offline_access write', 'write', true],
-    [
-      'offline_access alone: every level',
-      'offline_access',
-      'destructive',
-      true,
-    ],
-  ])('takes %s', async (_name, scope, max, offline) => {
+    ['no scope: every level', undefined, 'destructive'],
+    ['read only', 'read', 'read'],
+    ['write and offline_access', 'offline_access write', 'write'],
+    ['offline_access alone: every level', 'offline_access', 'destructive'],
+  ])('takes %s', async (_name, scope, max) => {
     const res = await fx.client.authorize(
       authorizeQuery(challenge, { scope, state: undefined }),
     );
     expect(fx.as.pending.get(requestIdOf(res.headers.location))).toMatchObject({
       maxPermission: max,
-      offlineAccess: offline,
       state: undefined,
     });
   });

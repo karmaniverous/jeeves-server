@@ -76,14 +76,22 @@ describe('the authorization code', () => {
     expect(await eventsOf(fx.mcp, 'grant_issued')).toHaveLength(1);
   });
 
-  it('names no offline_access when it was not asked for, and may omit resource', async () => {
+  it('names offline_access even when it was not asked for (a refresh token is always issued), and may omit resource', async () => {
     const { code, verifier } = await fx.client.codeFor({
       query: { scope: 'write' },
     });
     const res = await fx.client.token(
       exchange(code, verifier, { resource: undefined }),
     );
-    expect(res.json()).toMatchObject({ scope: 'write' });
+    const first = res.json<{ scope: string; refresh_token: string }>();
+    expect(first.scope).toBe('write offline_access');
+    // The refresh reply says the same: the scope never widens or narrows.
+    const next = await fx.client.token({
+      grant_type: 'refresh_token',
+      refresh_token: first.refresh_token,
+      client_id: TEST_CLIENT_ID,
+    });
+    expect(next.json()).toMatchObject({ scope: 'write offline_access' });
   });
 
   it.each([

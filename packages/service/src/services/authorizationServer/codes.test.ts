@@ -14,7 +14,6 @@ const binding: CodeBinding = {
   resource: 'mcp',
   permission: 'write',
   insider: 'ann@example.com',
-  offlineAccess: true,
 };
 
 describe('createAuthorizationCodes', () => {

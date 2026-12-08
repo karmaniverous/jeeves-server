@@ -11,7 +11,7 @@ import type { RuntimeConfig } from '../../config/types.js';
 import { logOperationEvent } from '../operationEvents.js';
 import { cutOffEnds } from './grantLife.js';
 import { createGrant, revokeGrant, type TokenPair } from './grants.js';
-import { OFFLINE_ACCESS } from './metadata.js';
+import { grantScope } from './metadata.js';
 import {
   oauthError,
   type OAuthErrorBody,
@@ -129,8 +129,6 @@ export async function exchangeCode(
   return {
     ok: true,
     tokens,
-    scope: binding.offlineAccess
-      ? `${grant.permission} ${OFFLINE_ACCESS}`
-      : grant.permission,
+    scope: grantScope(grant.permission),
   };
 }

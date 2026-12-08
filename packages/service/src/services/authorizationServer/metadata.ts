@@ -4,7 +4,10 @@
  * @packageDocumentation
  */
 
-import { PERMISSIONS } from '@karmaniverous/jeeves-server-core';
+import {
+  type Permission,
+  PERMISSIONS,
+} from '@karmaniverous/jeeves-server-core';
 
 import type { RuntimeConfig } from '../../config/types.js';
 import { getPublicOrigin } from '../../util/publicOrigin.js';
@@ -19,6 +22,18 @@ import type { Resource } from './resources.js';
 
 /** `offline_access`: accepted, never a permission (spec §4). */
 export const OFFLINE_ACCESS = 'offline_access';
+
+/**
+ * The `scope` of a token reply (spec §6.4): the grant's level and
+ * `offline_access`, which every grant holds, since a refresh token is
+ * always issued; the same for the code exchange and every refresh, so the
+ * scope a client is told never widens or narrows.
+ *
+ * @param permission - The grant's level.
+ * @returns The `scope`.
+ */
+export const grantScope = (permission: Permission): string =>
+  `${permission} ${OFFLINE_ACCESS}`;
 
 /** Every `scope` value an authorize request may carry. */
 export const SCOPES_SUPPORTED: readonly string[] = [

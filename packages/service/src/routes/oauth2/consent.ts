@@ -98,7 +98,6 @@ export function registerConsentRoute(app: FastifyInstance): void {
         resource: pending.resource,
         permission,
         insider,
-        offlineAccess: pending.offlineAccess,
       },
       Date.now(),
     );

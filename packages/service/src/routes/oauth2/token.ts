@@ -1,5 +1,5 @@
 /**
- * `POST /oauth2/token` (spec 3.19 §5.1 point 6, §5.2, §6.4, §6.5; Decisions 130, 141, 155): a form-encoded request for either grant type, from a client still allowed (else `invalid_client`, a 400), for a known resource (else `invalid_target`). An authorization code is exchanged for a new grant; a refresh token rotates its grant's tokens, ignoring any `scope` sent; its reply's `scope` is the grant's level and `offline_access`. Answers RFC 6749 bodies with `Cache-Control: no-store`. Reads config; writes the grant store.
+ * `POST /oauth2/token` (spec 3.19 §5.1 point 6, §5.2, §6.4, §6.5; Decisions 130, 141, 155): a form-encoded request for either grant type, from a client still allowed (else `invalid_client`, a 400), for a known resource (else `invalid_target`). An authorization code is exchanged for a new grant; a refresh token rotates its grant's tokens, ignoring any `scope` sent; every reply's `scope` is the grant's level and `offline_access` (`grantScope`). Answers RFC 6749 bodies with `Cache-Control: no-store`. Reads config; writes the grant store.
  *
  * @packageDocumentation
  */
@@ -13,7 +13,7 @@ import {
   exchangeCode,
   type TokenOutcome,
 } from '../../services/authorizationServer/exchange.js';
-import { OFFLINE_ACCESS } from '../../services/authorizationServer/metadata.js';
+import { grantScope } from '../../services/authorizationServer/metadata.js';
 import {
   oauthError,
   oauthErrorReply,
@@ -89,10 +89,7 @@ export function registerTokenRoute(app: FastifyInstance): void {
         ? {
             ok: true,
             tokens: refreshed.tokens,
-            // A refresh token is offline access, whatever the client asked
-            // for at consent (which the grant doesn't record): the reply
-            // names it rather than a scope narrower than the client holds.
-            scope: `${refreshed.tokens.permission} ${OFFLINE_ACCESS}`,
+            scope: grantScope(refreshed.tokens.permission),
           }
         : {
             ok: false,

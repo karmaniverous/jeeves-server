@@ -36,8 +36,6 @@ export const pendingRequestSchema = z.object({
   resource: resourceIdSchema,
   /** The highest level the client asked for (all three when it asked none). */
   maxPermission: permissionSchema,
-  /** Whether the client asked for `offline_access`. */
-  offlineAccess: z.boolean(),
   /** The insider the consent page was shown to, once it was. */
   insider: z.string().optional(),
 });

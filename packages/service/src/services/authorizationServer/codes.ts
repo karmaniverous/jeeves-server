@@ -38,8 +38,6 @@ export const codeBindingSchema = z.object({
   permission: permissionSchema,
   /** The insider who allowed it. */
   insider: z.string().min(1),
-  /** Whether the client asked for `offline_access`. */
-  offlineAccess: z.boolean(),
 });
 
 /** What a code is bound to. */

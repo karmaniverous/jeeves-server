@@ -169,7 +169,6 @@ export function registerAuthorizeRoutes(app: FastifyInstance): void {
       codeChallenge: parsed.request.codeChallenge,
       resource: resource.id,
       maxPermission: highestPermission(parsed.request.scopes),
-      offlineAccess: parsed.request.scopes.includes('offline_access'),
     });
     return reply
       .header('cache-control', 'no-store')

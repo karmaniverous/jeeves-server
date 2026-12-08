@@ -163,7 +163,6 @@ describe('the consent POST is answered once', () => {
         resource: 'mcp',
         permission: 'read',
         insider: WIRE_EMAILS.admin,
-        offlineAccess: false,
       },
       issuedAt: expect.any(Number) as unknown,
     });

@@ -12,7 +12,6 @@ const request = (clientId = 'https://c.example/c.json'): PendingRequest => ({
   codeChallenge: 'x'.repeat(43),
   resource: 'mcp',
   maxPermission: 'destructive',
-  offlineAccess: false,
 });
 
 describe('createPendingRequests', () => {
