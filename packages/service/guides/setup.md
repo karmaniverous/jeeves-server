@@ -145,6 +145,7 @@ By default the event queue is stored inside the npm install directory, which is 
 | --- | --- | --- | --- |
 | `mcp.maxImageBytes` | number | `5242880` (5 MiB) | Largest image returned to MCP clients; at most 5 MiB |
 | `mcp.maxTextBytes` | number | `1048576` (1 MiB) | Largest file returned as text to MCP clients; at most 5 MiB |
+| `mcp.allowedOrigins` | `'*'` or string[] | `'*'` | Browser origins `/mcp` accepts: `'*'` (any; `/mcp` takes only a bearer token), or hostnames as browsers send them (lower case, punycode; no scheme, port or path), extension ids as their origins spell them, and `<scheme>://*` for an extension scheme. An entry no `Origin` can match fails validation |
 | `mcp.scopes` | scopes | — | A scope value (name, list or `{ allow, deny }`) fencing every MCP key, beside the built-in protected paths (the server's config file with its lock folder and temporary files, export cache and diagram cache) |
 | `files.createBase64MaxBytes` | number | `1048576` (1 MiB) | Largest decoded `contentBase64` of a file create; at most 1 MiB |
 | `files.uploadMaxMb` | number | `50` | Largest upload (MiB); at most 100 |

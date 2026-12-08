@@ -26,21 +26,46 @@ function limit(ceiling: number, fallback: number, describe: string) {
 }
 
 /**
- * Whether the MCP origin check can ever match this allow-list entry: a
- * hostname exactly as a browser's `Origin` parses to it (`URL.hostname`:
- * lower case, punycode, IPv6 in brackets, no scheme, port or path), or
- * `<scheme>://*` for a scheme other than `http` and `https` (a browser
- * extension's, whose ids differ per install). Anything else never matches.
+ * Schemes a `<scheme>://*` entry can't use: the web ones, which the origin
+ * check doesn't honour as wildcards, and those whose origins browsers send
+ * as `null`, which it always denies.
+ */
+const UNMATCHABLE_WILDCARD_SCHEMES = new Set([
+  'http',
+  'https',
+  'file',
+  'data',
+  'blob',
+  'about',
+]);
+
+/**
+ * Whether the MCP origin check can ever match this allow-list entry. It
+ * compares `URL.hostname` exactly, so an entry is one of:
+ * - a web hostname as a browser's `Origin` parses to it (lower case,
+ *   punycode, IPv6 in brackets; no scheme, port or path);
+ * - an extension id exactly as its origin spells it (no dot; the case kept,
+ *   as a non-web scheme keeps it, e.g. Safari's upper-case UUIDs);
+ * - `<scheme>://*` for an extension scheme (not `http`, `https` or a scheme
+ *   whose origin is opaque).
+ * `*`, `null`, an empty entry and anything else never match.
  */
 function isMatchableOriginEntry(entry: string): boolean {
   const wildcard = /^([a-z][a-z0-9+.-]*):\/\/\*$/.exec(entry);
-  if (wildcard) return wildcard[1] !== 'http' && wildcard[1] !== 'https';
-  if (entry.includes('*')) return false; // no browser sends one; '*' alone means any
-  try {
-    return new URL(`https://${entry}`).hostname === entry;
-  } catch {
-    return false;
-  }
+  if (wildcard) return !UNMATCHABLE_WILDCARD_SCHEMES.has(wildcard[1]);
+  // No browser sends a `*` host; `'*'` alone (not in a list) means any.
+  if (!entry || entry.includes('*') || entry === 'null') return false;
+  const hostnameUnder = (scheme: string): string | undefined => {
+    try {
+      return new URL(`${scheme}://${entry}`).hostname;
+    } catch {
+      return undefined;
+    }
+  };
+  return (
+    hostnameUnder('https') === entry ||
+    (!entry.includes('.') && hostnameUnder('chrome-extension') === entry)
+  );
 }
 
 /** MCP limits, the MCP fence and the origins `/mcp` accepts (Decisions 63, 71, 149). */
@@ -66,7 +91,7 @@ export const mcpConfigSchema = z.object({
     ),
   /**
    * Browser origins `/mcp` accepts (Decision 149): `'*'` for any, or a list
-   * of hostnames (and `<scheme>://*` wildcards for extension schemes), passed
+   * of hostnames (extension ids and `<scheme>://*` for extension schemes), passed
    * to jeeves' `registerMcpEndpoint`. An entry that could never match an
    * `Origin` fails validation.
    */
@@ -76,13 +101,13 @@ export const mcpConfigSchema = z.object({
       z.array(
         z.string().refine(isMatchableOriginEntry, {
           error:
-            'Each mcp.allowedOrigins entry must be a hostname as browsers send it (lower case; no scheme, port or path; IPv6 in brackets), or <scheme>://* for a non-web scheme such as moz-extension://*',
+            'Each mcp.allowedOrigins entry must be a hostname as browsers send it (lower case, punycode; no scheme, port or path; IPv6 in brackets), an extension id exactly as its origin spells it, or <scheme>://* for an extension scheme such as moz-extension://*',
         }),
       ),
     ])
     .default('*')
     .describe(
-      "Browser origins /mcp accepts: '*' (any; the default, Decision 149) or a list of hostnames as browsers send them (lower case, no scheme or port), with <scheme>://* for an extension scheme such as moz-extension://*.",
+      "Browser origins /mcp accepts: '*' (any; the default, Decision 149) or a list of hostnames as browsers send them (lower case, punycode; no scheme, port or path), extension ids as their origins spell them, and <scheme>://* for an extension scheme such as moz-extension://*.",
     ),
 });
 

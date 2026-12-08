@@ -203,6 +203,8 @@ describe('mcp.allowedOrigins', () => {
       '127.0.0.1',
       '[::1]',
       'abcdefghijklmnopabcdefghijklmnop',
+      '9C6B7F4E-1A2B-4C3D-8E9F-0123456789AB',
+      'xn--bcher-kva.example',
       'moz-extension://*',
     ];
     expect(
@@ -218,12 +220,20 @@ describe('mcp.allowedOrigins', () => {
     'https://*',
     'http://*',
     'Moz-Extension://*',
+    'file://*',
+    'data://*',
+    'blob://*',
+    'about://*',
+    'a b',
     '*',
+    '*.example',
+    'null',
+    'bücher.example',
   ])('refuses %s in the list: it would never match an Origin', (entry) => {
     expect(issues({ mcp: { allowedOrigins: ['claude.ai', entry] } })).toEqual([
       [
         'mcp.allowedOrigins.1',
-        'Each mcp.allowedOrigins entry must be a hostname as browsers send it (lower case; no scheme, port or path; IPv6 in brackets), or <scheme>://* for a non-web scheme such as moz-extension://*',
+        'Each mcp.allowedOrigins entry must be a hostname as browsers send it (lower case, punycode; no scheme, port or path; IPv6 in brackets), an extension id exactly as its origin spells it, or <scheme>://* for an extension scheme such as moz-extension://*',
       ],
     ]);
   });
