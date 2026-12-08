@@ -185,6 +185,34 @@ describe('a known client', () => {
     );
     expect(logged).toEqual([{ clientId: missing, refused: 'metadata' }]);
   });
+
+  it.each([
+    ['allowed', CHATGPT_CLIENT_ID, 'redirect'],
+    ['unlisted', 'https://evil.example/c.json', 'notAllowed'],
+  ] as const)(
+    'is logged when its redirect_uri does not parse (%s client: %s)',
+    async (_name, clientId, refused) => {
+      logged.length = 0;
+      const { challenge } = pkcePair();
+      await fx.client.authorize(
+        authorizeQuery(challenge, {
+          client_id: clientId,
+          redirect_uri: 'nope',
+        }),
+      );
+      expect(logged).toEqual([{ clientId, refused }]);
+    },
+  );
+
+  it('logs nothing for a request with no client_id', async () => {
+    logged.length = 0;
+    const { challenge } = pkcePair();
+    const res = await fx.client.authorize(
+      authorizeQuery(challenge, { client_id: undefined }),
+    );
+    expect(res.statusCode).toBe(400);
+    expect(logged).toEqual([]);
+  });
 });
 
 describe("ChatGPT's token requests (Decision 161)", () => {
