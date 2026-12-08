@@ -1,6 +1,7 @@
 import { OAuthClientMetadataSchema } from '@modelcontextprotocol/core';
 import { describe, expect, it } from 'vitest';
 
+import { CHATGPT_CLIENT_DOCUMENT } from '../../../testing/chatgptClientDocument.js';
 import {
   authorizationServerMetadataSchema,
   clientMetadataSchema,
@@ -106,11 +107,51 @@ describe('clientMetadataSchema', () => {
     ['an http client_id', { client_id: 'http://claude.ai/client.json' }],
     ['no redirect URI', { redirect_uris: [] }],
     ['a client secret', { token_endpoint_auth_method: 'client_secret_post' }],
+    [
+      'another method with none not among those supported',
+      {
+        token_endpoint_auth_method: 'private_key_jwt',
+        token_endpoint_auth_methods_supported: ['private_key_jwt'],
+      },
+    ],
+    [
+      'another method with a supported list that is not an array',
+      {
+        token_endpoint_auth_method: 'private_key_jwt',
+        token_endpoint_auth_methods_supported: 'none',
+      },
+    ],
+    [
+      'another method with no supported list',
+      { token_endpoint_auth_method: 'private_key_jwt' },
+    ],
     ['a javascript: redirect URI', { redirect_uris: ['javascript:alert(1)'] }],
   ])('refuses %s', (_name, change) => {
     expect(clientMetadataSchema.safeParse({ ...cimd, ...change }).success).toBe(
       false,
     );
+  });
+
+  it('keeps none, and a document with no method, as they are', () => {
+    expect(clientMetadataSchema.parse(cimd).token_endpoint_auth_method).toBe(
+      'none',
+    );
+    expect(
+      clientMetadataSchema.parse({
+        ...cimd,
+        token_endpoint_auth_method: undefined,
+      }).token_endpoint_auth_method,
+    ).toBeUndefined();
+  });
+
+  it("accepts ChatGPT's document as fetched, as a public client (Decision 161)", () => {
+    const metadata = clientMetadataSchema.parse(CHATGPT_CLIENT_DOCUMENT);
+    expect(metadata.client_id).toBe(CHATGPT_CLIENT_DOCUMENT.client_id);
+    expect(metadata.client_name).toBe('ChatGPT');
+    expect(metadata.redirect_uris).toEqual(
+      CHATGPT_CLIENT_DOCUMENT.redirect_uris,
+    );
+    expect(metadata.token_endpoint_auth_method).toBe('none');
   });
 });
 
