@@ -5,7 +5,7 @@
   },
   "dependencies": {
     "@karmaniverous/jeeves": "^0.14.0",
-    "@karmaniverous/jeeves-server-core": "^0.7.0",
+    "@karmaniverous/jeeves-server-core": "^0.8.0",
     "@karmaniverous/jeeves-server-sdk": "^0.4.0",
     "zod": "^4.6.7"
   },
