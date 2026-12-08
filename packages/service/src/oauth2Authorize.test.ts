@@ -115,6 +115,23 @@ describe('GET /oauth2/authorize: before any redirect', () => {
     });
   });
 
+  it('names the client_id the parser accepted, an empty repeat aside', async () => {
+    const query = new URLSearchParams(
+      authorizeQuery(challenge, {
+        client_id: undefined,
+        redirect_uri: undefined,
+      }),
+    );
+    const res = await fx.mcp.wire.app.inject({
+      url: `/oauth2/authorize?${query.toString()}&client_id=https%3A%2F%2Fevil.example%2Fc.json&client_id=`,
+    });
+    expect(res.statusCode).toBe(400);
+    expect((await events('grant_refused'))[0]).toMatchObject({
+      clientId: 'https://evil.example/c.json',
+      reason: 'notAllowed',
+    });
+  });
+
   it('caps a long client_id at 300 characters in the event and the page', async () => {
     const long = `https://evil.example/${'a'.repeat(400)}`;
     const res = await fx.client.authorize(

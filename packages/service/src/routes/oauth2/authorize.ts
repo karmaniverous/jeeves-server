@@ -134,12 +134,10 @@ export function registerAuthorizeRoutes(app: FastifyInstance): void {
       scopesSupported: SCOPES_SUPPORTED,
     });
     if (!parsed.ok && !parsed.redirectable) {
-      // The parser checks client_id first: a client_id sent once means the
-      // redirect_uri failed, and the client is named and logged, as
-      // notAllowed when the allow-list doesn't admit it.
-      const { client_id: clientId } = request.query as Record<string, unknown>;
-      if (typeof clientId !== 'string' || clientId === '')
-        return refuseRequest(reply, parsed.error);
+      // A client_id sent once means the redirect_uri failed: the client is
+      // named and logged, as notAllowed when the allow-list doesn't admit it.
+      const { clientId } = parsed;
+      if (clientId === undefined) return refuseRequest(reply, parsed.error);
       return refuse(
         reply,
         clientId,
