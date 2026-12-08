@@ -1,5 +1,5 @@
 /**
- * The running authorization server: the grant store loaded from `grantDir` at startup, the in-memory access-token table and the rotation memory, held for the life of the process. It counts as active only while the running config still enables it (Decision 135), so turning it off by a config reload ends every token at once; turning it on takes a restart, which loads the store. Reads the grant folder at startup.
+ * The running authorization server: the grant store loaded from `grantDir` at startup, the in-memory access-token table and the rotation memory, held for the life of the process. It counts as active only while the running config still enables it over the same `grantDir` (Decision 135): turning it off by a config reload refuses every access token and grant while it stays off, and turning it back on over the same folder makes those not yet expired count again (the tables are kept); turning it on for the first time takes a restart, which loads the store. Reads the grant folder at startup.
  *
  * @packageDocumentation
  */
