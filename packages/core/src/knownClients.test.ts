@@ -5,19 +5,13 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { clientAllowEntrySchema } from './configAuthorizationServer.js';
 import { KNOWN_CLIENTS, knownClientSchema } from './knownClients.js';
 
 describe('KNOWN_CLIENTS', () => {
   it.each(KNOWN_CLIENTS.map((c) => [c.name, c] as const))(
-    '%s passes the clients.allow entry rule as an exact URL',
+    '%s is an exact URL that passes the clients.allow entry rule',
     (_name, client) => {
       expect(knownClientSchema.parse(client)).toEqual(client);
-      expect(clientAllowEntrySchema.safeParse(client.clientId).success).toBe(
-        true,
-      );
-      // Decision 164: no prefix; an entry ending in `/` would be one.
-      expect(new URL(client.clientId).pathname.endsWith('/')).toBe(false);
     },
   );
 
@@ -35,6 +29,17 @@ describe('KNOWN_CLIENTS', () => {
         'https://chatgpt.com/oauth/codex/client.json',
       ]),
     );
+  });
+
+  it.each([
+    ['not a URL', 'claude'],
+    ['a prefix (Decision 164)', 'https://chatgpt.com/oauth/'],
+    ['a bare origin', 'https://claude.ai'],
+    ['an http URL', 'http://claude.ai/oauth/client.json'],
+  ])('refuses a clientId that is %s', (_name, clientId) => {
+    expect(
+      knownClientSchema.safeParse({ ...KNOWN_CLIENTS[0], clientId }).success,
+    ).toBe(false);
   });
 
   it('refuses an entry with no evidence URL or a malformed date', () => {

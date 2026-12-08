@@ -8,10 +8,18 @@
 
 import { z } from 'zod';
 
+import { clientAllowEntrySchema } from './configAuthorizationServer.js';
+
 /** One known client. */
 export const knownClientSchema = z.object({
-  /** Its `client_id`: the URL of its Client ID Metadata Document. */
-  clientId: z.string(),
+  /**
+   * Its `client_id`: the URL of its Client ID Metadata Document, a valid
+   * `clients.allow` entry that is an exact URL, never a prefix (Decision 164).
+   */
+  clientId: clientAllowEntrySchema.refine(
+    (value) => !value.endsWith('/'),
+    'A known client is an exact client_id URL, not a prefix ending in /',
+  ),
   /** The client, as people know it. */
   name: z.string().min(1),
   /** The URL showing the document is the client's. */
