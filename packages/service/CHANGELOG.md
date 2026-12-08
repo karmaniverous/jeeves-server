@@ -2,11 +2,99 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.19.0] - 2026-12-08
+
+### 🚀 Features
+
+- *(service)* OAuth protocol module for the authorization server
+- *(core)* Authorization-server config, permission levels, resources and grant schema
+- *(service)* Grant store, opaque tokens, refresh rotation and the sweep
+- *(service)* /mcp accepts any origin by default and answers CORS
+- Access tokens as bearer identities, held to resource and level; grant entries and authStatus.via
+- *(service)* Relax the loopback port for localhost redirect URIs
+- *(service)* Pending requests, codes, clients, discovery and the challenge
+- *(service)* The authorization server's routes
+- *(service)* The challenge, session revocation and links bound to grants
+- *(core)* Ship KNOWN_CLIENTS and clients.known
+- *(service)* Accept a client document that lists none among its methods
+- *(service)* Admit known clients and log every authorize client
+- *(service)* Name why a client metadata fetch failed in the service log
+- *(client)* Connected apps and key-less connections on the MCP page
+
+### 🐛 Bug Fixes
+
+- *(service)* CIMD fetch's time cap also stops a stalled body read
+- *(service)* Never echo an odd parameter name into an OAuth error
+- *(service)* CIMD time cap holds when it fires before the body read
+- *(service)* Never wait on a body's cancel in the CIMD fetch
+- *(service)* CIMD time cap holds whatever the transport does
+- *(service)* Racing consents for one connection leave one grant
+- *(service)* Grants lists only grants that still count
+- *(core)* Refuse mcp.allowedOrigins entries no Origin can match
+- *(core)* Accept extension ids as spelled; refuse null and opaque-scheme wildcards
+- *(service)* A code issued before a session cut-off makes no grant
+- *(service)* A refresh reply's scope keeps offline_access
+- *(service)* An unlisted client is refused as notAllowed, whatever its redirect
+- *(service)* Every token reply names offline_access
+- *(service)* The authorize parser names the client_id it accepted
+- Say which links outlive Revoke all sessions and a rotated key
+
+### 💼 Other
+
+- *(service)* Add @modelcontextprotocol/core as a direct dependency
+- *(service)* Knip from a package directory uses the root config
+- Move every package to @karmaniverous/jeeves ^0.14.0
+- *(service)* Dompurify 3.5.1, failing closed on input it can't parse
+- Updated core
+- Updated sdk
+- Updated mcp
+
+### 🚜 Refactor
+
+- *(service)* One OAuth text pattern; simpler loopback match
+- *(service)* One form for a grant file skipped on a read error
+- *(service)* One OAuth test fixture, one loopback rule, one 404 text
+- *(service)* Share the code-exchange test helper and one refusal type
+- *(service)* One refusal type for the authorize log line
+
+### 📚 Documentation
+
+- *(client)* Drop the knip reason from the React harness comments
+- *(service)* What turning the authorization server off by a reload does
+- *(service)* Retire the comments that waited for row S2
+- *(service)* Say which sources reach resolveClient's source lookup
+- *(service)* Guides for the authorization server and connected apps
+- *(service)* Restore the generated API reference
+- *(service)* Qualify recovery, grant_reused and the always-there list
+- *(service)* No promise of recovery; the dialog line in the migration guide
+- *(service)* Fix the always-there sentence and shorten the recovery note
+- *(service)* Say which download links Revoke all sessions leaves
+
+### 🧪 Testing
+
+- *(service)* Boundary test sees side-effect and dynamic imports
+- *(service)* Pin repeatedParam's naming rule
+- *(service)* Fold a duplicate time-cap test into the discard test
+- *(service)* A zombie child counts as killed in the eventCommand test
+- *(service)* Cover refresh races, the sweep's count and a grant gone mid-request
+- *(service)* Grant listing and sweep tests take their times from the clock
+- *(service)* Correct when DOMPurify returns null for unparsable input
+- *(service)* The authorization server end to end, with a scripted client
+- *(service)* Cover the authorization server's last branches
+- *(service)* Kill the mutants the security checks let live
+- *(service)* Use the shared requestIdOf in the OAuth page tests
+- *(service)* The authorize parser names the client for a repeated redirect_uri
+- *(service)* Cover the client log line before parsing and with no client_id
+- *(service)* Build the grantDir browse path per platform
 ## [3.18.1] - 2026-12-07
 
 ### 🚀 Features
 
 - *(client)* Folder listing toolbar on one row
+
+### ⚙️ Miscellaneous Tasks
+
+- Release @karmaniverous/jeeves-server v3.18.1
 ## [3.18.0] - 2026-12-06
 
 ### 🚀 Features
