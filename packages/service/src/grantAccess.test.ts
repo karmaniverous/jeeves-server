@@ -20,6 +20,7 @@ import {
 import { INVALID_BEARER_ERROR } from './api/accessHook.js';
 import { missingPermissionError } from './api/identityAccess.js';
 import { createSessionCookie } from './auth/session.js';
+import { getConfig } from './config/index.js';
 import { authStatusHandlers } from './routes/api/auth-status.js';
 import { revokeGrant } from './services/authorizationServer/grants.js';
 import type { ActiveAuthorizationServer } from './services/authorizationServer/runtime.js';
@@ -32,6 +33,7 @@ import {
 } from './testing/grantWire.js';
 import { bearer } from './testing/mcpClient.js';
 import { jsonBody, type McpWire, startMcpWire } from './testing/mcpWire.js';
+import { getRoots, rootUrlOf } from './util/platform.js';
 
 let mcp: McpWire;
 let as: ActiveAuthorizationServer;
@@ -159,15 +161,21 @@ describe('scopes and the fence', () => {
     expect(fs.existsSync(grantDir)).toBe(false);
     const token = await tokenAt('destructive');
     const [file] = fs.readdirSync(grantDir);
-    // The MCP wire serves its temp dir, which holds grantDir, as `wirebase`.
-    const browse = `/api/file/wirebase/grants/${file}`;
+    // The grant file's browse path: under the `wirebase` root on Linux, under
+    // its drive letter on Windows (where configured roots don't apply).
+    const fileUrl = rootUrlOf(
+      path.join(grantDir, file),
+      getRoots(getConfig().roots),
+    );
+    if (fileUrl === null) throw new Error(`no root holds ${grantDir}`);
+    const browse = `/api/file${fileUrl}`;
     expect((await send(token, 'GET', browse)).status).toBe(403);
     const session = {
       cookie: `jeeves_session=${createSessionCookie(WIRE_EMAILS.admin, WIRE_SESSION_SECRET)}`,
     };
     const res = await mcp.wire.app.inject({
       method: 'POST',
-      url: `/api/delete/wirebase/grants/${file}`,
+      url: `/api/delete${fileUrl}`,
       headers: session,
       payload: { userConfirmed: true },
     });
