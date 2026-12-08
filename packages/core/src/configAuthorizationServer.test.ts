@@ -49,7 +49,10 @@ describe('authorizationServer', () => {
         authorizationServer: {
           ...enabled,
           clients: {
-            allow: ['https://claude.ai/oauth/', 'https://claude.ai'],
+            allow: [
+              'https://claude.ai/oauth/',
+              'https://claude.ai/oauth/claude-client.json',
+            ],
             static: [
               {
                 clientId: 'cli',
@@ -139,7 +142,7 @@ describe('authorizationServer', () => {
     expect(
       issues({
         authorizationServer: {
-          clients: { allow: ['https://ok.example/', entry] },
+          clients: { allow: ['https://ok.example/c/', entry] },
         },
       }),
     ).toEqual([
@@ -149,6 +152,20 @@ describe('authorizationServer', () => {
       ],
     ]);
   });
+
+  it.each(['https://claude.ai', 'https://claude.ai/', 'https://claude.ai:443'])(
+    'refuses the bare origin %s as a clients.allow entry: it would admit every client on the host',
+    (entry) => {
+      expect(
+        issues({ authorizationServer: { clients: { allow: [entry] } } }),
+      ).toEqual([
+        [
+          'authorizationServer.clients.allow.0',
+          'A clients.allow entry needs a path: a client_id URL, or a prefix ending in / (https://host/path/). A bare origin would admit every client document on that host',
+        ],
+      ]);
+    },
+  );
 
   it.each([
     ['a TTL under a minute', { accessTokenTtlSeconds: 59 }],

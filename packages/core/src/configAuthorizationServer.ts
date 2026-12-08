@@ -1,5 +1,5 @@
 /**
- * The `authorizationServer` config block (spec 3.19 §7; Decisions 130, 133, 135) and its cross-field rule: off by default; when enabled, a `grantDir`, a `publicUrl` that is an origin with no path, and `auth.sessionSecret` are required. Each `clients.allow` entry must parse as an `https` URL with no query, fragment or user info (`parsePlainHttpsUrl`, the parser the allow-list matches with). Pure.
+ * The `authorizationServer` config block (spec 3.19 §7; Decisions 130, 133, 135) and its cross-field rule: off by default; when enabled, a `grantDir`, a `publicUrl` that is an origin with no path, and `auth.sessionSecret` are required. Each `clients.allow` entry must parse as an `https` URL with no query, fragment or user info (`parsePlainHttpsUrl`, the parser the allow-list matches with), and have a path: a bare origin is refused. Pure.
  *
  * @packageDocumentation
  */
@@ -12,14 +12,25 @@ import type { JeevesConfigObject } from './schema.js';
 /**
  * One `clients.allow` entry: a CIMD `client_id` URL, or a prefix of one
  * when its path ends with `/` (spec §7, "How a `clients.allow` entry
- * matches").
+ * matches"). A bare origin (path `/`) is refused: as a prefix it would
+ * admit every client document on the host, which on a shared host means
+ * every user's.
  */
-export const clientAllowEntrySchema = z
-  .string()
-  .refine((entry) => parsePlainHttpsUrl(entry) !== undefined, {
-    error:
-      'Each clients.allow entry must be an https URL with no query, fragment or user info',
-  });
+export const clientAllowEntrySchema = z.string().superRefine((entry, ctx) => {
+  const url = parsePlainHttpsUrl(entry);
+  if (!url)
+    ctx.addIssue({
+      code: 'custom',
+      message:
+        'Each clients.allow entry must be an https URL with no query, fragment or user info',
+    });
+  else if (url.pathname === '/')
+    ctx.addIssue({
+      code: 'custom',
+      message:
+        'A clients.allow entry needs a path: a client_id URL, or a prefix ending in / (https://host/path/). A bare origin would admit every client document on that host',
+    });
+});
 
 /** A client registered in config (Decision 133). */
 export const staticClientSchema = z.object({
