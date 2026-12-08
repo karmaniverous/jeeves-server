@@ -16,6 +16,7 @@ import {
   locationParams,
   pkcePair,
   REDIRECT_URI,
+  requestIdOf,
   sessionOf,
   useOAuthWire,
 } from './testing/oauth2Client.js';
@@ -36,7 +37,7 @@ async function shown(
   const res = await fx.client.authorize(authorizeQuery(challenge, { scope }));
   const location = String(res.headers.location);
   await fx.client.continueTo(location, sessionOf(role));
-  return new URL(location, ISSUER).searchParams.get('request')!;
+  return requestIdOf(location);
 }
 
 const admin = { ...sessionOf('admin'), origin: ISSUER };
@@ -68,9 +69,7 @@ describe('the consent POST is refused (403, the request kept)', () => {
 
   it('for a request never shown on the consent page', async () => {
     const res = await fx.client.authorize(authorizeQuery(challenge));
-    const id = new URL(String(res.headers.location), ISSUER).searchParams.get(
-      'request',
-    )!;
+    const id = requestIdOf(res.headers.location);
     expect(
       (await fx.client.consent({ request: id, decision: 'deny' }, admin))
         .statusCode,
@@ -188,7 +187,7 @@ describe('the consent POST is answered once', () => {
     );
     const location = String(res.headers.location);
     await fx.client.continueTo(location);
-    const id = new URL(location, ISSUER).searchParams.get('request')!;
+    const id = requestIdOf(location);
     const answer = await fx.client.consent(
       { request: id, decision: 'deny' },
       admin,
@@ -213,7 +212,7 @@ describe('the consent POST is answered once', () => {
     );
     const location = String(res.headers.location);
     await fx.client.continueTo(location);
-    const id = new URL(location, ISSUER).searchParams.get('request')!;
+    const id = requestIdOf(location);
     const answer = await fx.client.consent(
       { request: id, decision: 'deny' },
       admin,

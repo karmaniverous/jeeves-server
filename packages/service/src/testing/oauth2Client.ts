@@ -214,7 +214,7 @@ export function oauthClient(mcp: McpWire): OAuthClient {
       const started = await client.authorize(authorizeQuery(challenge, query));
       expect(started.statusCode).toBe(302);
       const location = String(started.headers.location);
-      const requestId = new URL(location, ISSUER).searchParams.get('request')!;
+      const requestId = requestIdOf(location);
       const shown = await client.continueTo(location, sessionOf(role));
       expect(shown.body).toContain('Allow');
       const allowed = await client.consent(

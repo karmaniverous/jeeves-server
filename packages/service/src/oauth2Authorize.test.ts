@@ -18,6 +18,7 @@ import {
   locationParams,
   pkcePair,
   REDIRECT_URI,
+  requestIdOf,
   sessionOf,
   useOAuthWire,
 } from './testing/oauth2Client.js';
@@ -27,10 +28,6 @@ const { challenge } = pkcePair();
 
 /** The admin's events of a kind, read through the API. */
 const events = (kind: string) => eventsOf(fx.mcp, kind);
-
-/** The pending request a 302 to the continue URL names. */
-const requestIdOf = (location: unknown): string =>
-  new URL(String(location), ISSUER).searchParams.get('request')!;
 
 describe('GET /oauth2/authorize: before any redirect', () => {
   it.each([
