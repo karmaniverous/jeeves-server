@@ -2,6 +2,38 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.0] - 2026-12-08
+
+### 🚀 Features
+
+- *(core)* Authorization-server config, permission levels, resources and grant schema
+- Access tokens as bearer identities, held to resource and level; grant entries and authStatus.via
+- *(core)* A clients.allow entry needs a path; a bare origin is refused
+- *(core)* Ship KNOWN_CLIENTS and clients.known
+- *(client)* Connected apps and key-less connections on the MCP page
+- *(core)* Describe the OAuth flow in openapi.json
+
+### 🐛 Bug Fixes
+
+- *(service)* Grants lists only grants that still count
+- *(core)* Refuse mcp.allowedOrigins entries no Origin can match
+- *(core)* Accept extension ids as spelled; refuse null and opaque-scheme wildcards
+- *(core)* Enforce the known-client rule in knownClientSchema
+- *(core)* Refuse a known client that is a prefix once parsed
+
+### 💼 Other
+
+- Move every package to @karmaniverous/jeeves ^0.14.0
+
+### 📚 Documentation
+
+- *(core)* One comment per known client
+- *(core)* One comment rule for every known client
+- *(core)* PERMISSION_WORDS and the oauth2 scheme in the README
+
+### 🧪 Testing
+
+- *(core)* Refuse bare-origin spellings only the parsed path catches
 ## [0.7.0] - 2026-12-06
 
 ### 🚀 Features
@@ -24,6 +56,10 @@ All notable changes to this project will be documented in this file.
 ### 📚 Documentation
 
 - Find's paging keeps a lineCount window
+
+### ⚙️ Miscellaneous Tasks
+
+- Release @karmaniverous/jeeves-server-core v0.7.0
 ## [0.6.0] - 2026-12-04
 
 ### 🚀 Features
