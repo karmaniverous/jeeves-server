@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.0] - 2026-12-08
+
+### 🐛 Bug Fixes
+
+- Say which links outlive Revoke all sessions and a rotated key
+
+### 💼 Other
+
+- Move every package to @karmaniverous/jeeves ^0.14.0
+- Updated core
+
+### 📚 Documentation
+
+- *(mcp)* Tell clients about OAuth grants and their levels
 ## [0.2.0] - 2026-12-06
 
 ### 🚀 Features
@@ -24,6 +38,10 @@ All notable changes to this project will be documented in this file.
 
 - Upload replace and upload links in the guides (#359)
 - Find's paging keeps a lineCount window
+
+### ⚙️ Miscellaneous Tasks
+
+- Release @karmaniverous/jeeves-server-mcp v0.2.0
 ## [0.1.0] - 2026-12-04
 
 ### 🚀 Features
