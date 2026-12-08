@@ -15,7 +15,10 @@ import { renderConsentPage } from '../../auth/consentPage.js';
 import { resolveSessionAuth } from '../../auth/resolve.js';
 import { renderSignInPage } from '../../auth/signInPage.js';
 import { getConfig } from '../../config/index.js';
-import { resolveClient } from '../../services/authorizationServer/clients.js';
+import {
+  isClientAllowed,
+  resolveClient,
+} from '../../services/authorizationServer/clients.js';
 import {
   issuerOf,
   SCOPES_SUPPORTED,
@@ -131,15 +134,17 @@ export function registerAuthorizeRoutes(app: FastifyInstance): void {
       scopesSupported: SCOPES_SUPPORTED,
     });
     if (!parsed.ok && !parsed.redirectable) {
-      // A client_id sent once with a bad redirect_uri is named and logged
-      // (the parser checks client_id first, then redirect_uri).
+      // The parser checks client_id first: a client_id sent once means the
+      // redirect_uri failed, and the client is named and logged, as
+      // notAllowed when the allow-list doesn't admit it.
       const { client_id: clientId } = request.query as Record<string, unknown>;
-      const redirectBad =
-        typeof clientId === 'string' &&
-        parsed.error.error_description?.startsWith('redirect_uri') === true;
-      return redirectBad
-        ? refuse(reply, clientId, 'redirect')
-        : refuseRequest(reply, parsed.error);
+      if (typeof clientId !== 'string' || clientId === '')
+        return refuseRequest(reply, parsed.error);
+      return refuse(
+        reply,
+        clientId,
+        isClientAllowed(as.settings, clientId) ? 'redirect' : 'notAllowed',
+      );
     }
     const { clientId, redirectUri } = parsed.ok ? parsed.request : parsed;
 

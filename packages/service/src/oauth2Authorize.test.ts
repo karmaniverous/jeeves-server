@@ -102,6 +102,19 @@ describe('GET /oauth2/authorize: before any redirect', () => {
     },
   );
 
+  it('refuses an unlisted client as notAllowed, whatever its redirect_uri', async () => {
+    const res = await fx.client.authorize(
+      authorizeQuery(challenge, {
+        client_id: 'https://evil.example/c.json',
+        redirect_uri: undefined,
+      }),
+    );
+    expect(res.statusCode).toBe(400);
+    expect((await events('grant_refused'))[0]).toMatchObject({
+      reason: 'notAllowed',
+    });
+  });
+
   it('caps a long client_id at 300 characters in the event and the page', async () => {
     const long = `https://evil.example/${'a'.repeat(400)}`;
     const res = await fx.client.authorize(
