@@ -34,6 +34,12 @@ describe('KNOWN_CLIENTS', () => {
   it.each([
     ['not a URL', 'claude'],
     ['a prefix (Decision 164)', 'https://chatgpt.com/oauth/'],
+    ['a prefix written with a dot segment', 'https://chatgpt.com/oauth/.'],
+    ['a prefix written with an encoded dot', 'https://chatgpt.com/oauth/%2e'],
+    [
+      'a prefix written with a parent segment',
+      'https://chatgpt.com/oauth/x/..',
+    ],
     ['a bare origin', 'https://claude.ai'],
     ['an http URL', 'http://claude.ai/oauth/client.json'],
   ])('refuses a clientId that is %s', (_name, clientId) => {

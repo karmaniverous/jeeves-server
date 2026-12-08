@@ -9,6 +9,7 @@
 import { z } from 'zod';
 
 import { clientAllowEntrySchema } from './configAuthorizationServer.js';
+import { parsePlainHttpsUrl } from './httpsUrl.js';
 
 /** One known client. */
 export const knownClientSchema = z.object({
@@ -17,7 +18,8 @@ export const knownClientSchema = z.object({
    * `clients.allow` entry that is an exact URL, never a prefix (Decision 164).
    */
   clientId: clientAllowEntrySchema.refine(
-    (value) => !value.endsWith('/'),
+    // The parsed path, as the allow-list matches: `/oauth/.` is a prefix too.
+    (value) => parsePlainHttpsUrl(value)?.pathname.endsWith('/') !== true,
     'A known client is an exact client_id URL, not a prefix ending in /',
   ),
   /** The client, as people know it. */
@@ -155,7 +157,6 @@ export const KNOWN_CLIENTS: readonly KnownClient[] = [
     evidence: OAUTH_NET,
     checked: S2R,
   },
-  // The rest are on oauth.net's list only.
   // MCPJam: oauth.net's list; document fetched 2026-12-08.
   {
     clientId: 'https://www.mcpjam.com/.well-known/oauth/client-metadata.json',
