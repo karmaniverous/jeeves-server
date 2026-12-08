@@ -8,7 +8,11 @@ import { checkOpenApiDrift } from '@karmaniverous/jeeves/openapi';
 import { Validator } from '@seriousme/openapi-schema-validator';
 import { describe, expect, it } from 'vitest';
 
-import { OPENAPI_FILE, openApiInfo } from '../scripts/openapiInfo.js';
+import {
+  OPENAPI_FILE,
+  openApiInfo,
+  openApiOptions,
+} from '../scripts/openapiInfo.js';
 import { SERVER_CATALOG } from './catalog/serverCatalog.js';
 import * as root from './index.js';
 import { SERVER_OPENAPI_DOCUMENT } from './openapi.js';
@@ -22,6 +26,7 @@ interface Operation {
 interface Doc {
   openapi: string;
   info: { title: string; version: string };
+  components: { securitySchemes: Record<string, unknown> };
   paths: Record<string, Record<string, Operation>>;
 }
 
@@ -48,6 +53,7 @@ describe('openapi.json', () => {
       SERVER_CATALOG,
       openApiInfo(),
       OPENAPI_FILE,
+      openApiOptions(),
     );
     expect(result.diff).toBeUndefined();
     expect(result.ok).toBe(true);
@@ -91,10 +97,12 @@ describe('openapi.json', () => {
   it('documents the credentials of each access class', () => {
     expect(byId('status')?.security).toEqual([]);
     // MCP-key entries declare the bearer scheme (Decision 48); others don't.
+    // ...and the OAuth scheme beside it, at the level its kind needs.
     expect(byId('browse')?.security).toEqual([
       { query_k: [] },
       { cookie_jeeves_session: [] },
       { bearer: [] },
+      { oauth2: ['read'] },
     ]);
     expect(byId('export')?.security).toEqual([
       { query_k: [] },
@@ -108,6 +116,43 @@ describe('openapi.json', () => {
     expect(byId('config')?.['x-jeeves-insider-only']).toBe(true);
     expect(byId('pathKey')?.security).toEqual([{ header_X_API_Key: [] }]);
     expect(byId('receiveEvent')?.security).toEqual([{ query_k: [] }]);
+  });
+});
+
+describe('the oauth2 scheme (spec 3.19 §8.1, Decision 148)', () => {
+  it('is an authorization-code flow with relative URLs and the three levels', () => {
+    expect(doc.components.securitySchemes['oauth2']).toEqual({
+      type: 'oauth2',
+      description: expect.stringContaining(
+        "only where the instance's authorization server is enabled",
+      ) as string,
+      flows: {
+        authorizationCode: {
+          authorizationUrl: '/oauth2/authorize',
+          tokenUrl: '/oauth2/token',
+          scopes: {
+            read: 'see files.',
+            write:
+              'create and change files, including overwriting them; includes read.',
+            destructive: 'delete and move files; includes read and write.',
+          },
+        },
+      },
+    });
+  });
+
+  it('offers each bearer entry the level its kind needs, and no other entry', () => {
+    const oauth = (op: Operation) =>
+      op.security?.find((s) => 'oauth2' in s)?.['oauth2'];
+    for (const op of operations) {
+      const entry = SERVER_CATALOG.entries.find(
+        (e) => e.name === op.operationId,
+      )!;
+      const bearer = op.security?.some((s) => 'bearer' in s) ?? false;
+      expect(oauth(op)).toEqual(bearer ? [entry.kind] : undefined);
+    }
+    expect(oauth(byId('fileWrite')!)).toEqual(['write']);
+    expect(oauth(byId('pathDelete')!)).toEqual(['destructive']);
   });
 });
 

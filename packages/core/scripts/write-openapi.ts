@@ -7,7 +7,12 @@
 import { writeOpenApiDocument } from '@karmaniverous/jeeves/openapi';
 
 import { SERVER_CATALOG } from '../src/catalog/serverCatalog.js';
-import { OPENAPI_FILE, openApiInfo } from './openapiInfo.js';
+import { OPENAPI_FILE, openApiInfo, openApiOptions } from './openapiInfo.js';
 
-writeOpenApiDocument(SERVER_CATALOG, openApiInfo(), OPENAPI_FILE);
+writeOpenApiDocument(
+  SERVER_CATALOG,
+  openApiInfo(),
+  OPENAPI_FILE,
+  openApiOptions(),
+);
 console.log(`Wrote ${OPENAPI_FILE}`);

@@ -877,6 +877,11 @@
           },
           {
             "bearer": []
+          },
+          {
+            "oauth2": [
+              "read"
+            ]
           }
         ],
         "x-jeeves-insider-only": true,
@@ -1049,6 +1054,11 @@
           },
           {
             "bearer": []
+          },
+          {
+            "oauth2": [
+              "read"
+            ]
           }
         ],
         "x-jeeves-insider-only": true,
@@ -1087,6 +1097,11 @@
           },
           {
             "bearer": []
+          },
+          {
+            "oauth2": [
+              "read"
+            ]
           }
         ],
         "parameters": [
@@ -1189,6 +1204,11 @@
           },
           {
             "bearer": []
+          },
+          {
+            "oauth2": [
+              "read"
+            ]
           }
         ],
         "parameters": [
@@ -1493,6 +1513,11 @@
           },
           {
             "bearer": []
+          },
+          {
+            "oauth2": [
+              "read"
+            ]
           }
         ],
         "parameters": [
@@ -1836,6 +1861,11 @@
           },
           {
             "bearer": []
+          },
+          {
+            "oauth2": [
+              "write"
+            ]
           }
         ],
         "x-jeeves-insider-only": true,
@@ -2164,6 +2194,11 @@
           },
           {
             "bearer": []
+          },
+          {
+            "oauth2": [
+              "write"
+            ]
           }
         ],
         "x-jeeves-insider-only": true,
@@ -2342,6 +2377,11 @@
           },
           {
             "bearer": []
+          },
+          {
+            "oauth2": [
+              "read"
+            ]
           }
         ],
         "parameters": [
@@ -2879,6 +2919,11 @@
           },
           {
             "bearer": []
+          },
+          {
+            "oauth2": [
+              "read"
+            ]
           }
         ],
         "parameters": [
@@ -3077,6 +3122,11 @@
           },
           {
             "bearer": []
+          },
+          {
+            "oauth2": [
+              "read"
+            ]
           }
         ],
         "x-jeeves-insider-only": true,
@@ -3364,6 +3414,11 @@
           },
           {
             "bearer": []
+          },
+          {
+            "oauth2": [
+              "read"
+            ]
           }
         ],
         "parameters": [
@@ -3461,6 +3516,11 @@
           },
           {
             "bearer": []
+          },
+          {
+            "oauth2": [
+              "read"
+            ]
           }
         ],
         "x-jeeves-insider-only": true,
@@ -3571,6 +3631,11 @@
           },
           {
             "bearer": []
+          },
+          {
+            "oauth2": [
+              "read"
+            ]
           }
         ],
         "x-jeeves-insider-only": true,
@@ -3611,6 +3676,11 @@
           },
           {
             "bearer": []
+          },
+          {
+            "oauth2": [
+              "write"
+            ]
           }
         ],
         "x-jeeves-insider-only": true,
@@ -3747,6 +3817,11 @@
           },
           {
             "bearer": []
+          },
+          {
+            "oauth2": [
+              "write"
+            ]
           }
         ],
         "x-jeeves-insider-only": true,
@@ -3910,6 +3985,11 @@
           },
           {
             "bearer": []
+          },
+          {
+            "oauth2": [
+              "write"
+            ]
           }
         ],
         "x-jeeves-insider-only": true,
@@ -4058,6 +4138,11 @@
           },
           {
             "bearer": []
+          },
+          {
+            "oauth2": [
+              "write"
+            ]
           }
         ],
         "x-jeeves-insider-only": true,
@@ -4164,6 +4249,11 @@
           },
           {
             "bearer": []
+          },
+          {
+            "oauth2": [
+              "destructive"
+            ]
           }
         ],
         "x-jeeves-insider-only": true,
@@ -4332,6 +4422,11 @@
           },
           {
             "bearer": []
+          },
+          {
+            "oauth2": [
+              "write"
+            ]
           }
         ],
         "x-jeeves-insider-only": true,
@@ -4510,6 +4605,11 @@
           },
           {
             "bearer": []
+          },
+          {
+            "oauth2": [
+              "destructive"
+            ]
           }
         ],
         "x-jeeves-insider-only": true,
@@ -4692,6 +4792,11 @@
           },
           {
             "bearer": []
+          },
+          {
+            "oauth2": [
+              "destructive"
+            ]
           }
         ],
         "x-jeeves-insider-only": true,
@@ -5169,6 +5274,11 @@
           },
           {
             "bearer": []
+          },
+          {
+            "oauth2": [
+              "read"
+            ]
           }
         ],
         "x-jeeves-insider-only": true,
@@ -6675,6 +6785,21 @@
       "bearer": {
         "type": "http",
         "scheme": "bearer"
+      },
+      "oauth2": {
+        "type": "oauth2",
+        "description": "OAuth 2.1 authorization code with PKCE (S256), for public clients identified by a Client ID Metadata Document. Works only where the instance's authorization server is enabled (authorizationServer.enabled); elsewhere its endpoints answer 404. The access token is sent as Authorization: Bearer on the entries that accept a bearer credential. The scopes are levels: write includes read, and destructive includes both.",
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "/oauth2/authorize",
+            "tokenUrl": "/oauth2/token",
+            "scopes": {
+              "read": "see files.",
+              "write": "create and change files, including overwriting them; includes read.",
+              "destructive": "delete and move files; includes read and write."
+            }
+          }
+        }
       }
     }
   }
