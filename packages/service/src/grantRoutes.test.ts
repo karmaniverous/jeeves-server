@@ -1,7 +1,9 @@
 // @vitest-environment node
 /**
- * The grant entries through the real app (spec 3.19 §8.1, Decision 144): `grants` lists the calling insider's grants, with when each expires, and nobody else's; `grantRevoke` ends one of them at once (its tokens refused, `grant_revoked` reason `insider`) and answers 404 for an unknown id, another insider's grant, or while the authorization server is off, when `grants` is `[]`. Browser sessions only; never cached.
+ * The grant entries through the real app (spec 3.19 §8.1, Decision 144): `grants` lists the calling insider's grants that still count (not idle, not past a session cut-off), with when each expires, and nobody else's; `grantRevoke` ends one of them at once (its tokens refused, `grant_revoked` reason `insider`) and answers 404 for an unknown id, another insider's grant, or while the authorization server is off, when `grants` is `[]`. Browser sessions only; never cached.
  */
+
+import fs from 'node:fs';
 
 import {
   afterAll,
@@ -23,6 +25,7 @@ import {
   disableAuthorizationServer,
   enableAuthorizationServer,
   grantFor,
+  patchConfig,
   TEST_CLIENT_ID,
 } from './testing/grantWire.js';
 import { bearer } from './testing/mcpClient.js';
@@ -81,6 +84,34 @@ describe('grants', () => {
         expiresAt: '2026-12-17T12:00:00.000Z',
       },
     ]);
+  });
+
+  it('leaves out a grant idle for grantIdleDays', async () => {
+    const day = 86_400_000;
+    await grantFor(as, 'write', WIRE_EMAILS.admin, Date.now() - 11 * day);
+    const live = await grantFor(as, 'read', WIRE_EMAILS.scoped);
+    expect(as.store.list()).toHaveLength(2);
+    expect((await list()).json()).toEqual([]);
+    expect(
+      (await list(session(WIRE_EMAILS.scoped)))
+        .json<{ id: string }[]>()
+        .map(({ id }) => id),
+    ).toEqual([live.grant.id]);
+  });
+
+  it('leaves out a grant past a session cut-off', async () => {
+    await grantFor(as, 'write', WIRE_EMAILS.admin, Date.now() - 10_000);
+    const config = JSON.parse(
+      fs.readFileSync(getConfig().configPath, 'utf8'),
+    ) as { auth: Record<string, unknown> };
+    // After the grant, before the session that asks.
+    patchConfig({
+      auth: {
+        ...config.auth,
+        sessionsValidFrom: new Date(Date.now() - 5000).toISOString(),
+      },
+    });
+    expect((await list()).json()).toEqual([]);
   });
 
   it('answers [] while the authorization server is off', async () => {

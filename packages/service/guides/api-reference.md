@@ -1393,7 +1393,7 @@ Rotate the MCP key of the calling insider: every MCP client using the old key st
 
 `GET /api/grants`
 
-The calling insider's connected apps: the OAuth grants they allowed, each with its client, resource, permission level, when it was connected and last refreshed, and when it expires unless the app refreshes. An empty list when this instance's authorization server is off. Browser sessions only.
+The calling insider's connected apps: the OAuth grants they allowed that still count (none idle past its expiry or ended by a session cut-off), each with its client, resource, permission level, when it was connected and last refreshed, and when it expires unless the app refreshes. An empty list when this instance's authorization server is off. Browser sessions only.
 
 **Access:** `insider`: a browser session only (the `jeeves_session` cookie); every other identity is refused.
 

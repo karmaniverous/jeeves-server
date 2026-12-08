@@ -1,5 +1,5 @@
 /**
- * Grant API routes (spec 3.19 §8.1, Decision 144): `grants` (GET /api/grants) lists the calling insider's grants (Connected apps) with when each expires; `grantRevoke` (DELETE /api/grants/:id) ends one of them (`grant_revoked`, reason `insider`). Browser sessions only. Always registered: with the authorization server off, `grants` answers `[]` and `grantRevoke` 404, as it does for an unknown id or another insider's grant. Never cached. Reads and writes the grant store.
+ * Grant API routes (spec 3.19 §8.1, Decision 144): `grants` (GET /api/grants) lists the calling insider's grants that still count (Connected apps: not idle, not past a session cut-off) with when each expires; `grantRevoke` (DELETE /api/grants/:id) ends one of them (`grant_revoked`, reason `insider`). Browser sessions only. Always registered: with the authorization server off, `grants` answers `[]` and `grantRevoke` 404, as it does for an unknown id or another insider's grant. Never cached. Reads and writes the grant store.
  *
  * @packageDocumentation
  */
@@ -10,7 +10,10 @@ import { NotFound } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { requireSession } from '../../api/identityAccess.js';
 import { getConfig } from '../../config/index.js';
-import { grantExpiresAt } from '../../services/authorizationServer/grantLife.js';
+import {
+  grantExpiresAt,
+  grantRefusal,
+} from '../../services/authorizationServer/grantLife.js';
 import { revokeGrant } from '../../services/authorizationServer/grants.js';
 import { activeAuthorizationServer } from '../../services/authorizationServer/runtime.js';
 
@@ -24,10 +27,26 @@ export const GRANT_NOT_FOUND_ERROR = 'No such connected app';
 export const grantHandlers: HandlersFor<'grants' | 'grantRevoke'> = {
   grants: (_input, request) => {
     const { email } = requireSession(request.access?.identity);
-    const as = activeAuthorizationServer(getConfig());
+    const config = getConfig();
+    const as = activeAuthorizationServer(config);
     if (!as) return Promise.resolve(ok([], NO_STORE));
     const idleDays = as.settings.grantIdleDays;
-    const grants: GrantSummary[] = as.store.listFor(email).map((grant) => ({
+    const now = Date.now();
+    // Only grants that still count: an idle one waits for the sweep, and
+    // one past a session cut-off for its revocation (row S2).
+    const live = as.store
+      .listFor(email)
+      .filter(
+        (grant) =>
+          !grantRefusal(
+            config,
+            idleDays,
+            grant,
+            now,
+            Date.parse(grant.lastRefreshedAt),
+          ),
+      );
+    const grants: GrantSummary[] = live.map((grant) => ({
       id: grant.id,
       clientId: grant.clientId,
       clientName: grant.clientName,
