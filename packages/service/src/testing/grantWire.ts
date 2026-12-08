@@ -1,5 +1,5 @@
 /**
- * Test harness for the authorization server (spec 3.19 row S1b): the MCP wire app with `authorizationServer` enabled over a grant folder in the wire's temp dir, started, and grants with their tokens created directly (no `/oauth2/*` routes yet). Rewrites the wire config file and reloads it. Test-only.
+ * Test harness for the authorization server (spec 3.19 row S1b): the MCP wire app with `authorizationServer` enabled over a grant folder in the wire's temp dir, started, and grants with their tokens created directly, without the `/oauth2/*` routes (`oauth2Client.ts` drives those). Rewrites the wire config file and reloads it. Test-only.
  *
  * @packageDocumentation
  */
