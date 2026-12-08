@@ -18,7 +18,6 @@ import {
   authorizeQuery,
   enableOAuth,
   eventsOf,
-  MCP_RESOURCE,
   pkcePair,
   useOAuthWire,
 } from './testing/oauth2Client.js';
@@ -26,6 +25,7 @@ import {
   oauthErrorOf as errorOf,
   oauthFailure as failed,
 } from './testing/oauth2Replies.js';
+import { codeExchange } from './testing/oauth2Requests.js';
 
 /** The documents the stubbed CIMD fetch serves, by URL. */
 const served = vi.hoisted(() => new Map<string, unknown>());
@@ -101,22 +101,12 @@ const exchange = (
   code: string,
   verifier: string,
   change: Record<string, string | undefined> = {},
-): Record<string, string> => {
-  const fields: Record<string, string | undefined> = {
-    grant_type: 'authorization_code',
-    code,
-    redirect_uri: CHATGPT_REDIRECT_URI,
+): Record<string, string> =>
+  codeExchange(code, verifier, {
     client_id: CHATGPT_CLIENT_ID,
-    code_verifier: verifier,
-    resource: MCP_RESOURCE,
+    redirect_uri: CHATGPT_REDIRECT_URI,
     ...change,
-  };
-  return Object.fromEntries(
-    Object.entries(fields).filter(
-      (e): e is [string, string] => e[1] !== undefined,
-    ),
-  );
-};
+  });
 
 describe('a known client', () => {
   it('connects with clients.allow empty, logged as known, the consent page naming its host', async () => {

@@ -7,10 +7,13 @@
 import type { FastifyBaseLogger } from 'fastify';
 
 import { capArg } from '../../api/errors.js';
-import type { ClientSource } from './clients.js';
+import type { ClientRefusal, ClientSource } from './clients.js';
 
-/** Why an authorize request's client was refused (`grant_refused`'s reason). */
-export type ClientRefusalReason = 'notAllowed' | 'metadata' | 'redirect';
+/**
+ * Why an authorize request's client was refused (`grant_refused`'s reason):
+ * a refusal of the client itself, or a redirect URI it didn't register.
+ */
+export type ClientRefusalReason = ClientRefusal | 'redirect';
 
 /** What became of an authorize request's client. */
 export type ClientOutcome =
