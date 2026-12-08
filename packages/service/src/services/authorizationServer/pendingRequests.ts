@@ -26,6 +26,8 @@ export const pendingRequestSchema = z.object({
   clientId: z.string().min(1),
   /** The client's name, for the consent page and the grant. */
   clientName: z.string().min(1),
+  /** The host of its `client_id` (Decision 163); absent for a static client. */
+  clientHost: z.string().min(1).optional(),
   /** The redirect URI, validated against the client's registration. */
   redirectUri: z.string().min(1),
   /** The client's `state`, sent back with the answer. */
