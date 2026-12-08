@@ -10,7 +10,7 @@ import { Unauthorized } from '../../api/errors.js';
 import type { RuntimeConfig } from '../../config/types.js';
 import { resourceMetadataUrl } from './metadata.js';
 import { bearerChallenge } from './protocol/index.js';
-import { resourcesOf } from './resources.js';
+import { resourceById } from './resources.js';
 import { activeAuthorizationServer } from './runtime.js';
 
 /**
@@ -27,9 +27,7 @@ export function challengeHeaders(
   tokenSent: boolean,
 ): { 'www-authenticate': string } | undefined {
   if (!activeAuthorizationServer(config)) return undefined;
-  const found = new Map(resourcesOf(config).map((r) => [r.id, r])).get(
-    resource,
-  );
+  const found = resourceById(config, resource);
   if (!found) return undefined;
   return {
     'www-authenticate': bearerChallenge({

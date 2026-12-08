@@ -4,21 +4,30 @@
  * @packageDocumentation
  */
 
-import type { Grant } from '@karmaniverous/jeeves-server-core';
+import type { Grant, ResourceId } from '@karmaniverous/jeeves-server-core';
 
 import type { RuntimeConfig } from '../../config/types.js';
 import { logOperationEvent } from '../operationEvents.js';
 import { grantRefusal } from './grantLife.js';
 import { forgetGrant, pairFor, type TokenPair } from './grants.js';
 import type { GrantTransaction } from './grantStore.js';
+import { sameResource } from './resources.js';
 import { REFRESH_GRACE_MS } from './rotations.js';
 import type { ActiveAuthorizationServer } from './runtime.js';
 import { newOpaqueToken, tokenHash } from './tokens.js';
 
-/** A refresh's outcome: a pair, or `invalid_grant`. */
+/** A refresh's outcome: a pair, `invalid_grant`, or `invalid_target`. */
 export type RefreshResult =
   | { ok: true; tokens: TokenPair; grant: Grant }
-  | { ok: false; error: 'invalid_grant' };
+  | { ok: false; error: 'invalid_grant' | 'invalid_target' };
+
+/** Who presents the refresh token, and for what (the token endpoint). */
+export interface RefreshPresenter {
+  /** The `client_id` sent: a token of another client is `invalid_grant`. */
+  clientId: string;
+  /** The resource named: another than the grant's is `invalid_target`. */
+  resource: ResourceId;
+}
 
 /** The refusal every failed refresh answers (spec §6.5). */
 const INVALID_GRANT = { ok: false, error: 'invalid_grant' } as const;
@@ -65,13 +74,16 @@ async function rotate(
  * @param config - The running config (insiders and cut-offs).
  * @param refreshToken - The refresh token presented.
  * @param now - The time now (ms).
- * @returns The new pair, or `invalid_grant`.
+ * @param presenter - The client and resource the request names, checked
+ *   before anything rotates (spec §6.5).
+ * @returns The new pair, `invalid_grant`, or `invalid_target`.
  */
 export async function refreshGrant(
   as: ActiveAuthorizationServer,
   config: RuntimeConfig,
   refreshToken: string,
   now: number,
+  presenter?: RefreshPresenter,
 ): Promise<RefreshResult> {
   const presented = tokenHash(refreshToken);
   const found = as.store.findByRefreshHash(presented);
@@ -82,6 +94,10 @@ export async function refreshGrant(
     // rotated it, or a revocation deleted it, since it was found.
     const grant = tx.grant;
     if (!grant) return INVALID_GRANT;
+    if (presenter && presenter.clientId !== grant.clientId)
+      return INVALID_GRANT;
+    if (presenter && !sameResource(presenter.resource, grant.resource))
+      return { ok: false, error: 'invalid_target' } as const;
     const issuedAt = Date.parse(grant.lastRefreshedAt);
     if (grantRefusal(config, as.settings.grantIdleDays, grant, now, issuedAt))
       return INVALID_GRANT;

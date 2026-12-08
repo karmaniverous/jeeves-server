@@ -64,8 +64,13 @@ export interface AuthorizationCodes {
   issue(binding: CodeBinding, now: number): string;
   /** Present a code: its first presentation uses it up. */
   redeem(code: string, now: number): CodeRedemption;
-  /** Remember the grant a code's exchange created. */
-  recordGrant(code: string, grantId: string): void;
+  /**
+   * Remember the grant a code's exchange created.
+   *
+   * @returns Whether the code was presented again while the grant was being
+   *   created: the caller then revokes it at once.
+   */
+  recordGrant(code: string, grantId: string): boolean;
 }
 
 /** One remembered code. */
@@ -74,6 +79,8 @@ interface CodeEntry {
   issuedAt: number;
   used: boolean;
   grantId?: string;
+  /** Presented again before its grant was recorded. */
+  replayed?: boolean;
 }
 
 /**
@@ -92,7 +99,10 @@ export function createAuthorizationCodes(): AuthorizationCodes {
     redeem: (code, now) => {
       const entry = map.peek(tokenHash(code));
       if (!entry) return { status: 'unknown' };
-      if (entry.used) return { status: 'used', grantId: entry.grantId };
+      if (entry.used) {
+        entry.replayed = entry.grantId === undefined;
+        return { status: 'used', grantId: entry.grantId };
+      }
       // Used up now, before any check, so a racing second presentation
       // sees it used.
       entry.used = true;
@@ -101,7 +111,9 @@ export function createAuthorizationCodes(): AuthorizationCodes {
     },
     recordGrant: (code, grantId) => {
       const entry = map.peek(tokenHash(code));
-      if (entry) entry.grantId = grantId;
+      if (!entry) return false;
+      entry.grantId = grantId;
+      return entry.replayed === true;
     },
   };
 }

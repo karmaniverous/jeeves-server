@@ -50,12 +50,20 @@ describe('createAuthorizationCodes', () => {
     const codes = createAuthorizationCodes();
     const code = codes.issue(binding, 0);
     codes.redeem(code, 0);
-    codes.recordGrant(code, 'grant-1');
-    codes.recordGrant('unknown', 'grant-2');
+    expect(codes.recordGrant(code, 'grant-1')).toBe(false);
+    expect(codes.recordGrant('unknown', 'grant-2')).toBe(false);
     expect(codes.redeem(code, 0)).toEqual({
       status: 'used',
       grantId: 'grant-1',
     });
+  });
+
+  it('tells the exchange when its code was presented again meanwhile', () => {
+    const codes = createAuthorizationCodes();
+    const code = codes.issue(binding, 0);
+    codes.redeem(code, 0);
+    expect(codes.redeem(code, 0)).toEqual({ status: 'used' });
+    expect(codes.recordGrant(code, 'grant-1')).toBe(true);
   });
 
   it('forgets a code 10 minutes after it was issued', () => {

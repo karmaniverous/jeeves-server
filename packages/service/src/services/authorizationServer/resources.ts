@@ -64,3 +64,28 @@ export function resourceNamed(
   const href = new URL(requested).href;
   return resources.find((r) => new URL(r.url).href === href);
 }
+
+/**
+ * A resource by id, on the public origin.
+ *
+ * @param config - Runtime config.
+ * @param id - Its id.
+ * @returns It, or undefined without a public origin.
+ */
+export const resourceById = (
+  config: RuntimeConfig,
+  id: ResourceId,
+): Resource | undefined =>
+  new Map(resourcesOf(config).map((r) => [r.id, r])).get(id);
+
+/**
+ * Whether two resource ids are the same resource. While `/mcp` is the only
+ * resource they always are; the checks that ask (a code's or a grant's
+ * resource against the request's) stay for the resources to come.
+ *
+ * @param a - One id.
+ * @param b - The other.
+ * @returns Whether they are equal.
+ */
+export const sameResource = (a: ResourceId, b: ResourceId): boolean =>
+  (a as string) === b;
