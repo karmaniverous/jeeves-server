@@ -48,7 +48,7 @@ export const grantConfig = (
         grantDir,
         accessTokenTtlSeconds: 3600,
         grantIdleDays: 30,
-        clients: { allow: [], static: [] },
+        clients: { known: true, allow: [], static: [] },
       },
       ...overrides,
     },
@@ -74,7 +74,7 @@ export async function activeFixture(
       grantDir,
       accessTokenTtlSeconds: 3600,
       grantIdleDays: 30,
-      clients: { allow: [], static: [] },
+      clients: { known: true, allow: [], static: [] },
     },
   };
 }

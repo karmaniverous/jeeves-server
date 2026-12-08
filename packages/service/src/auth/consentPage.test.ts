@@ -69,6 +69,26 @@ describe('renderConsentPage', () => {
     expect(html).toContain('Allow it only if you started it yourself');
   });
 
+  it("names the host of a CIMD client's client_id beside its self-asserted name (Decision 163)", () => {
+    const html = renderConsentPage({
+      ...input,
+      clientName: 'Claude',
+      clientHost: 'evil.example',
+    });
+    expect(html).toContain(
+      '<strong>Claude</strong> (from <code>evil.example</code>, answer sent to <code>claude.ai</code>)',
+    );
+  });
+
+  it('says a static client is configured on this server, and escapes a host', () => {
+    expect(renderConsentPage(input)).toContain(
+      '<strong>Claude</strong> (configured on this server, answer sent to',
+    );
+    expect(renderConsentPage({ ...input, clientHost: '<b>x' })).toContain(
+      'from <code>&lt;b&gt;x</code>',
+    );
+  });
+
   it('gives no warning for a web redirect', () => {
     expect(renderConsentPage(input)).not.toContain('started it yourself');
   });

@@ -3,7 +3,8 @@
  *
  * Network I/O through `httpsFetch` (or an injected fetch). Order: the
  * `client_id` must be a canonical `https` URL with a path and be on
- * `clients.allow` (spec §7) before any request is made; then the cache; then
+ * the allow-list (the service's allowed set: `clients.allow` plus the known
+ * clients, spec §7) before any request is made; then the cache; then
  * one GET with no redirects followed, a time limit and a size limit; the body
  * must parse against `clientMetadataSchema` and name the URL fetched as its
  * `client_id`. Every failure is a typed refusal, never a throw.
@@ -62,7 +63,7 @@ export type ClientMetadataResult =
 
 /** The limits and collaborators of {@link fetchClientMetadata}. */
 export const fetchClientMetadataOptionsSchema = z.strictObject({
-  /** `clients.allow`: URLs and prefixes (spec §7). */
+  /** The allow-list: `client_id` URLs and prefixes (spec §7), the service's allowed set. */
   allow: z.array(z.string()).readonly(),
   /** The time limit for the whole fetch, body included. */
   timeoutMs: z.number().int().positive().default(5000),
@@ -181,7 +182,7 @@ export async function fetchClientMetadata(
   if (!isCimdUrl(clientId))
     return refuse('invalid_client_id', 'not a canonical https URL with a path');
   if (!matchesAllowList(clientId, allow))
-    return refuse('not_allowed', 'not on clients.allow');
+    return refuse('not_allowed', 'not on the allow-list');
 
   const cached = cache.get(clientId, now());
   if (cached) return { ok: true, metadata: cached };

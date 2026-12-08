@@ -39,7 +39,7 @@ describe('authorizationServer', () => {
       enabled: false,
       accessTokenTtlSeconds: 3600,
       grantIdleDays: 30,
-      clients: { allow: [], static: [] },
+      clients: { known: true, allow: [], static: [] },
     });
   });
 

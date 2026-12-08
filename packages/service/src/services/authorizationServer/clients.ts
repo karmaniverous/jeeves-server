@@ -1,8 +1,10 @@
 /**
- * Client policy (spec 3.19 §7, Decision 133): which clients may connect, and what each registered. A static client (`clients.static`) is matched by its exact `client_id`; any other `client_id` must match `clients.allow` before its Client ID Metadata Document is fetched (through the protocol module's `fetchClientMetadata`, which checks the allow-list again before any request). A refusal names the `grant_refused` reason it logs: `notAllowed` for an unlisted client, `metadata` for a document that can't be fetched or parsed. Network I/O through the CIMD fetch.
+ * Client policy (spec 3.19 §7; Decisions 133, 158): which clients may connect, what admitted each, and what each registered. A static client (`clients.static`) is matched by its exact `client_id`; any other `client_id` must be in the allowed set, `clients.allow` plus the release's `KNOWN_CLIENTS` unless `clients.known` is `false`, before its Client ID Metadata Document is fetched (through the protocol module's `fetchClientMetadata`, which checks the same set again before any request). A client's source is the first of `static`, `config` and `known` that admits it (spec §6.7). A refusal names the `grant_refused` reason it logs: `notAllowed` for an unlisted client, `metadata` for a document that can't be fetched or parsed. Network I/O through the CIMD fetch.
  *
  * @packageDocumentation
  */
+
+import { KNOWN_CLIENTS } from '@karmaniverous/jeeves-server-core';
 
 import {
   fetchClientMetadata,
@@ -11,12 +13,19 @@ import {
 } from './protocol/index.js';
 import type { AuthorizationServerSettings } from './settings.js';
 
+/** What admitted a client (spec §6.7): `clients.static`, `clients.allow` or `KNOWN_CLIENTS`. */
+export type ClientSource = 'static' | 'config' | 'known';
+
 /** A client allowed to connect. */
 export interface Client {
   /** Its `client_id`. */
   clientId: string;
+  /** What admitted it. */
+  source: ClientSource;
   /** Its name, for the consent page and the grant. */
   name: string;
+  /** The host of its `client_id` URL (Decision 163); none for a static client. */
+  host?: string;
   /** The redirect URIs it registered. */
   redirectUris: readonly string[];
 }
@@ -49,16 +58,56 @@ function staticClient(
   return (
     found && {
       clientId,
+      source: 'static',
       name: found.name,
       redirectUris: found.redirectUris,
     }
   );
 }
 
+/** The `client_id`s of the release's known clients. */
+const KNOWN_CLIENT_IDS: readonly string[] = KNOWN_CLIENTS.map(
+  (c) => c.clientId,
+);
+
 /**
- * Whether a `client_id` may still connect, without fetching anything: a
- * static client, or one `clients.allow` admits. The token endpoint asks
- * this of every request (spec §6.5, `invalid_client`).
+ * The allowed set of CIMD clients: `clients.allow`, plus `KNOWN_CLIENTS`
+ * unless `clients.known` is `false` (Decision 158).
+ *
+ * @param settings - The authorization server's settings.
+ * @returns The allow-list entries.
+ */
+export function allowedClientEntries(
+  settings: AuthorizationServerSettings,
+): readonly string[] {
+  return settings.clients.known
+    ? [...settings.clients.allow, ...KNOWN_CLIENT_IDS]
+    : settings.clients.allow;
+}
+
+/**
+ * What admits a `client_id`, without fetching anything: the first of
+ * `static`, `config` and `known` (spec §6.7).
+ *
+ * @param settings - The authorization server's settings.
+ * @param clientId - The `client_id`.
+ * @returns The source, or undefined when nothing admits it.
+ */
+export function clientSourceOf(
+  settings: AuthorizationServerSettings,
+  clientId: string,
+): ClientSource | undefined {
+  if (staticClient(settings, clientId)) return 'static';
+  if (matchesAllowList(clientId, settings.clients.allow)) return 'config';
+  if (settings.clients.known && matchesAllowList(clientId, KNOWN_CLIENT_IDS))
+    return 'known';
+  return undefined;
+}
+
+/**
+ * Whether a `client_id` may still connect, without fetching anything. The
+ * token endpoint asks this of every request (spec §6.5, `invalid_client`),
+ * so a client taken out of the allowed set is refused at its next refresh.
  *
  * @param settings - The authorization server's settings.
  * @param clientId - The `client_id`.
@@ -68,10 +117,7 @@ export function isClientAllowed(
   settings: AuthorizationServerSettings,
   clientId: string,
 ): boolean {
-  return (
-    staticClient(settings, clientId) !== undefined ||
-    matchesAllowList(clientId, settings.clients.allow)
-  );
+  return clientSourceOf(settings, clientId) !== undefined;
 }
 
 /**
@@ -88,21 +134,25 @@ export async function resolveClient(
   clientId: string,
   options: ClientFetchOptions = {},
 ): Promise<ClientResult> {
-  const known = staticClient(settings, clientId);
-  if (known) return { ok: true, client: known };
-  if (!matchesAllowList(clientId, settings.clients.allow))
-    return { ok: false, reason: 'notAllowed' };
+  const configured = staticClient(settings, clientId);
+  if (configured) return { ok: true, client: configured };
+  // A static client returned above, so the source here is config or known.
+  const source = clientSourceOf(settings, clientId);
+  if (!source) return { ok: false, reason: 'notAllowed' };
   const result = await fetchClientMetadata(clientId, {
     ...options,
-    allow: settings.clients.allow,
+    allow: allowedClientEntries(settings),
   });
   if (!result.ok) return { ok: false, reason: 'metadata' };
   const { metadata } = result;
+  const { host } = new URL(clientId);
   return {
     ok: true,
     client: {
       clientId,
-      name: metadata.client_name ?? new URL(clientId).host,
+      source,
+      name: metadata.client_name ?? host,
+      host,
       redirectUris: metadata.redirect_uris,
     },
   };

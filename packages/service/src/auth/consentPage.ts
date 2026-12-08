@@ -1,5 +1,5 @@
 /**
- * The authorization server's consent page (spec 3.19 §5.1 point 4; Decisions 128, 141): on the shared page shell, it names the client (with the host its answer goes to), the resource, the signed-in insider, and one choice of level no higher than the client asked for, each in plain words, `write` chosen by default (or the highest level offered, when that is lower). Allow and Deny post back the request id. A client whose answer goes to this computer (a loopback host) gets a warning, as the MCP authorization spec recommends: any local program can claim to be it. The route serves it with the frame-deny headers. Pure.
+ * The authorization server's consent page (spec 3.19 §5.1 point 4; Decisions 128, 141): on the shared page shell, it names the client (with the host of its `client_id`, or "configured on this server" for a static client, Decision 163, and the host its answer goes to), the resource, the signed-in insider, and one choice of level no higher than the client asked for, each in plain words, `write` chosen by default (or the highest level offered, when that is lower). Allow and Deny post back the request id. A client whose answer goes to this computer (a loopback host) gets a warning, as the MCP authorization spec recommends: any local program can claim to be it. The route serves it with the frame-deny headers. Pure.
  *
  * @packageDocumentation
  */
@@ -37,6 +37,8 @@ export interface ConsentPageInput {
   requestId: string;
   /** The client's name. */
   clientName: string;
+  /** The host of its `client_id` (Decision 163); absent for a static client. */
+  clientHost?: string;
   /** The redirect URI its answer goes to. */
   redirectUri: string;
   /** The resource's URL. */
@@ -76,6 +78,11 @@ export const defaultLevel = (max: Permission): Permission =>
 export function renderConsentPage(input: ConsentPageInput): string {
   const host = new URL(input.redirectUri).host;
   const loopback = isLoopbackRedirect(input.redirectUri);
+  // The name is self-asserted; the client_id's host is not (Decision 163).
+  const from =
+    input.clientHost === undefined
+      ? 'configured on this server'
+      : `from <code>${escapeHtml(input.clientHost)}</code>`;
   const chosen = defaultLevel(input.maxPermission);
   const levels = levelsUpTo(input.maxPermission)
     .map(
@@ -87,7 +94,7 @@ export function renderConsentPage(input: ConsentPageInput): string {
     ? `<p class="warning">This app runs on a computer: it gets the answer at ${escapeHtml(host)}. Allow it only if you started it yourself.</p>`
     : '';
   const bodyContent = `<h2>Connect ${escapeHtml(input.clientName)}?</h2>
-<p class="muted"><strong>${escapeHtml(input.clientName)}</strong> (answer sent to <code>${escapeHtml(host)}</code>) asks to use <code>${escapeHtml(input.resourceUrl)}</code> as <strong>${escapeHtml(input.insider)}</strong>, within the folders you may see.</p>
+<p class="muted"><strong>${escapeHtml(input.clientName)}</strong> (${from}, answer sent to <code>${escapeHtml(host)}</code>) asks to use <code>${escapeHtml(input.resourceUrl)}</code> as <strong>${escapeHtml(input.insider)}</strong>, within the folders you may see.</p>
 ${warning}<form method="post" action="/oauth2/authorize/continue">
 <input type="hidden" name="request" value="${escapeHtml(input.requestId)}">
 <fieldset class="levels"><legend>It may:</legend>

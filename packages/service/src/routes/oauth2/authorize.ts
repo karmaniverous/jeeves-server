@@ -1,5 +1,5 @@
 /**
- * `GET /oauth2/authorize` and `GET /oauth2/authorize/continue` (spec 3.19 §5.1, §6.5; Decisions 132, 133, 141): the authorize request is checked in the order that keeps the server from being misused. The `client_id` and `redirect_uri` must parse; the client must be static or on `clients.allow` before its metadata is fetched; the redirect URI must be one it registered. Until then every refusal is an HTML page naming the `client_id`, logged as `grant_refused`, never a redirect. After that, errors go back to the redirect URI with `state` and `iss`. A valid request is held as pending (15 minutes) and the browser is sent to the short continue URL, which shows the sign-in page to a browser without a session (sign-in returns there) and the consent page to a signed-in insider, binding the request to them. Reads config; network I/O through the client fetch; logs events.
+ * `GET /oauth2/authorize` and `GET /oauth2/authorize/continue` (spec 3.19 §5.1, §6.5; Decisions 132, 133, 141): the authorize request is checked in the order that keeps the server from being misused. The `client_id` and `redirect_uri` must parse; the client must be static or in the allowed set (`clients.allow` plus `KNOWN_CLIENTS`) before its metadata is fetched; the redirect URI must be one it registered. Until then every refusal is an HTML page naming the `client_id`, logged as `grant_refused` and to the service log (Decision 159), never a redirect; a client that passes is logged with what admitted it. After that, errors go back to the redirect URI with `state` and `iss`. A valid request is held as pending (15 minutes) and the browser is sent to the short continue URL, which shows the sign-in page to a browser without a session (sign-in returns there) and the consent page to a signed-in insider, binding the request to them. Reads config; network I/O through the client fetch; logs events.
  *
  * @packageDocumentation
  */
@@ -15,6 +15,10 @@ import { renderConsentPage } from '../../auth/consentPage.js';
 import { resolveSessionAuth } from '../../auth/resolve.js';
 import { renderSignInPage } from '../../auth/signInPage.js';
 import { getConfig } from '../../config/index.js';
+import {
+  type ClientRefusalReason,
+  logClientOutcome,
+} from '../../services/authorizationServer/clientLog.js';
 import {
   isClientAllowed,
   resolveClient,
@@ -40,11 +44,8 @@ import { redirectBack, sendErrorPage, sendNotRunning } from './pages.js';
 /** The continue URL, which sign-in returns to. */
 export const CONTINUE_PATH = '/oauth2/authorize/continue';
 
-/** Why an authorize request was refused before any redirect. */
-type Refusal = 'notAllowed' | 'metadata' | 'redirect';
-
 /** The refusal pages' text, by reason. */
-const REFUSALS: Record<Refusal, string> = {
+const REFUSALS: Record<ClientRefusalReason, string> = {
   notAllowed:
     'is not allowed to connect to this server. An administrator can add it to authorizationServer.clients.allow.',
   metadata:
@@ -73,7 +74,7 @@ const refuseRequest = (
 
 /**
  * Refuse a request whose client or redirect can't be trusted: an HTML page
- * naming the `client_id`, logged as `grant_refused`.
+ * naming the `client_id`, logged as `grant_refused` and to the service log.
  *
  * @param reply - The reply.
  * @param clientId - The `client_id`, sent once.
@@ -83,8 +84,9 @@ const refuseRequest = (
 function refuse(
   reply: FastifyReply,
   clientId: string,
-  reason: Refusal,
+  reason: ClientRefusalReason,
 ): FastifyReply {
+  logClientOutcome(reply.log, { clientId, refused: reason });
   const named = capArg(clientId);
   logOperationEvent({
     kind: 'grant_refused',
@@ -150,6 +152,7 @@ export function registerAuthorizeRoutes(app: FastifyInstance): void {
     if (!client.ok) return refuse(reply, clientId, client.reason);
     if (!matchRedirectUri(redirectUri, client.client.redirectUris))
       return refuse(reply, clientId, 'redirect');
+    logClientOutcome(reply.log, { clientId, source: client.client.source });
 
     const state = parsed.ok ? parsed.request.state : parsed.state;
     const back = (error: OAuthErrorBody) =>
@@ -162,6 +165,7 @@ export function registerAuthorizeRoutes(app: FastifyInstance): void {
     const id = as.pending.store({
       clientId,
       clientName: client.client.name,
+      clientHost: client.client.host,
       redirectUri,
       state,
       codeChallenge: parsed.request.codeChallenge,
@@ -197,6 +201,7 @@ export function registerAuthorizeRoutes(app: FastifyInstance): void {
       ? renderConsentPage({
           requestId: id,
           clientName: pending.clientName,
+          clientHost: pending.clientHost,
           redirectUri: pending.redirectUri,
           resourceUrl: resource.url,
           insider,

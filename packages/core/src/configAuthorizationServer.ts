@@ -55,7 +55,9 @@ export const authorizationServerSchema = z.object({
   /** Which clients may connect (Decision 133). */
   clients: z
     .object({
-      /** CIMD `client_id` URLs, or prefixes of them (ending in `/`). */
+      /** Whether the release's `KNOWN_CLIENTS` are admitted (Decision 158). */
+      known: z.boolean().default(true),
+      /** CIMD `client_id` URLs, or prefixes of them (ending in `/`), added to `KNOWN_CLIENTS`. */
       allow: z.array(clientAllowEntrySchema).default([]),
       /** Clients registered here, with exact redirect URIs. */
       static: z.array(staticClientSchema).default([]),

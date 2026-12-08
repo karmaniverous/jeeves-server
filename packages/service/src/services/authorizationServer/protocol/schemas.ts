@@ -66,19 +66,50 @@ export type ProtectedResourceMetadata = z.infer<
 >;
 
 /**
- * A Client ID Metadata Document: RFC 7591 client metadata plus the
- * `client_id` that core's schema strips. Public clients only, so a document
- * that names a token-endpoint authentication method other than `none` is
- * refused (§4).
+ * Whether a document's token-endpoint method makes it a public client: no
+ * method, `none`, or another method beside a non-standard
+ * `token_endpoint_auth_methods_supported` array that lists `none`
+ * (ChatGPT's document, Decision 161). Read from the raw document, since
+ * core's schema drops that field.
+ *
+ * @param document - The raw document.
+ * @returns Whether the client may be treated as public.
  */
-export const clientMetadataSchema = OAuthClientMetadataSchema.extend({
-  client_id: httpsUrl,
-  redirect_uris: OAuthClientMetadataSchema.shape.redirect_uris.min(1),
-  token_endpoint_auth_method: z.literal('none').optional(),
-});
+function isPublicClientDocument(document: Record<string, unknown>): boolean {
+  const method = document.token_endpoint_auth_method;
+  if (method === undefined || method === 'none') return true;
+  const supported = document.token_endpoint_auth_methods_supported;
+  return Array.isArray(supported) && supported.includes('none');
+}
+
+/**
+ * A Client ID Metadata Document: RFC 7591 client metadata plus the
+ * `client_id` that core's schema strips. Public clients only (§4): a
+ * document naming another token-endpoint method is refused unless it also
+ * lists `none` among `token_endpoint_auth_methods_supported` (Decision
+ * 161), and then its method is recorded as `none`, since the token endpoint
+ * authenticates no client.
+ */
+export const clientMetadataSchema = z
+  .looseObject({})
+  .refine(isPublicClientDocument, {
+    error:
+      'token_endpoint_auth_method must be none, or token_endpoint_auth_methods_supported must list none',
+    path: ['token_endpoint_auth_method'],
+  })
+  .pipe(
+    OAuthClientMetadataSchema.extend({
+      client_id: httpsUrl,
+      redirect_uris: OAuthClientMetadataSchema.shape.redirect_uris.min(1),
+      token_endpoint_auth_method: z
+        .string()
+        .transform(() => 'none' as const)
+        .optional(),
+    }),
+  );
 
 /** A Client ID Metadata Document. */
-export type ClientMetadata = z.infer<typeof clientMetadataSchema>;
+export type ClientMetadata = z.output<typeof clientMetadataSchema>;
 
 /** The token reply (§6.4): always a refresh token and the granted `scope`. */
 export const tokenResponseSchema = OAuthTokensSchema.omit({
