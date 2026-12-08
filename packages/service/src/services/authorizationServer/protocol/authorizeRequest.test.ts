@@ -90,6 +90,11 @@ describe('parseAuthorizeRequest', () => {
       query.client_id,
     ],
     [
+      'redirect_uri is repeated',
+      { ...query, redirect_uri: [query.redirect_uri, 'https://x.example/cb'] },
+      query.client_id,
+    ],
+    [
       'client_id is sent again empty',
       { ...query, client_id: [query.client_id, ''], redirect_uri: undefined },
       query.client_id,
