@@ -19,4 +19,15 @@ describe('revokeConsequences', () => {
       expect(untouched).toContain('Rotate share key');
     },
   );
+
+  it.each(['self', 'all'] as const)(
+    'says %s disconnects the apps connected without a key (spec 3.19 §5.4)',
+    (target) => {
+      expect(
+        revokeConsequences(target).some((line) =>
+          /connected .*without a key.* disconnected/.test(line),
+        ),
+      ).toBe(true);
+    },
+  );
 });

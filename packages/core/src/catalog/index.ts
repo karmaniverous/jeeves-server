@@ -98,6 +98,7 @@ export {
   type IdentityKind,
   identityKindSchema,
   type Permission,
+  PERMISSION_WORDS,
   permissionIncludes,
   PERMISSIONS,
   permissionSchema,

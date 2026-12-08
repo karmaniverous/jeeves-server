@@ -24,6 +24,17 @@ export const permissionSchema = z
 export type Permission = z.infer<typeof permissionSchema>;
 
 /**
+ * Each level in plain words (spec 3.19 §5.1 point 4, Decision 128), as the
+ * consent page and Connected apps name them: what the level adds to the
+ * ones before it.
+ */
+export const PERMISSION_WORDS: Readonly<Record<Permission, string>> = {
+  read: 'see files',
+  write: 'create and change files, including overwriting them',
+  destructive: 'delete and move files',
+};
+
+/**
  * Whether a level includes a permission: its own and every level before
  * it.
  *

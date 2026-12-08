@@ -41,8 +41,10 @@ export function McpConnections({ url, mcpKey, revealed }: McpConnectionsProps) {
         environment variable or the client&apos;s own prompt, never in a project
         file that gets committed (<code>.mcp.json</code>,{' '}
         <code>.cursor/mcp.json</code>, <code>.vscode/mcp.json</code>). claude.ai
-        and ChatGPT web connectors are not supported: they need OAuth and
-        connect from the vendor&apos;s cloud.
+        and ChatGPT connectors are supported too: they connect without a key,
+        each person signing in as themselves (
+        <a href={`#${MCP_SECTIONS.oauth.slug}`}>{MCP_SECTIONS.oauth.text}</a>
+        ).
       </p>
       <Tabs
         tabs={CLIENT_TABS}

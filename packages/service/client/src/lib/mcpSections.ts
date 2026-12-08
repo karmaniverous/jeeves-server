@@ -14,6 +14,11 @@ interface McpSection {
 export const MCP_SECTIONS = {
   key: { text: 'Your MCP key', slug: 'your-mcp-key' },
   connect: { text: 'Connect your AI client', slug: 'connect-your-ai-client' },
+  oauth: {
+    text: 'Connect without a key',
+    slug: 'connect-without-a-key',
+  },
+  apps: { text: 'Connected apps', slug: 'connected-apps' },
   guide: {
     text: 'Using Jeeves from your AI client',
     slug: 'using-jeeves-from-your-ai-client',

@@ -16,6 +16,8 @@ const server = vi.hoisted(() => ({
   mcpKey: vi.fn(),
   mcpKeyCreate: vi.fn(),
   mcpKeyRotate: vi.fn(),
+  grants: vi.fn(() => Promise.resolve([])),
+  grantRevoke: vi.fn(),
   authStatus: vi.fn(),
 }));
 vi.mock('@/lib/server', () => ({ server, client: server }));

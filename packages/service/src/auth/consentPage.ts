@@ -6,19 +6,13 @@
 
 import {
   type Permission,
+  PERMISSION_WORDS,
   PERMISSIONS,
 } from '@karmaniverous/jeeves-server-core';
 
 import { isLoopbackRedirect } from '../services/authorizationServer/protocol/index.js';
 import { RENDER_STATE } from '../util/renderState.js';
 import { escapeHtml, renderPageShell } from './pageShell.js';
-
-/** Each level in plain words (spec §5.1 point 4). */
-export const PERMISSION_WORDS: Record<Permission, string> = {
-  read: 'see files',
-  write: 'create and change files, including overwriting them',
-  destructive: 'delete and move files',
-};
 
 /** Page-specific CSS. */
 const CONSENT_CSS = `  .muted { font-size: 0.95rem; color: #666; line-height: 1.5; margin-bottom: 1rem; }
