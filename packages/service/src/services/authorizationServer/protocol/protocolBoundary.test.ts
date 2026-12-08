@@ -2,7 +2,7 @@
 /**
  * The protocol module's boundary (Decision 140, spec §8.2): it imports nothing
  * from the rest of the service, only Node built-ins and the libraries it is
- * built on, and its entry point exports what spec §8.2 lists.
+ * built on (jeeves-server-core among them, for the shared URL parser), and its entry point exports what spec §8.2 lists.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -16,7 +16,14 @@ const here = dirname(fileURLToPath(import.meta.url));
 const sources = readdirSync(here).filter(
   (name) => name.endsWith('.ts') && !name.endsWith('.test.ts'),
 );
-const LIBRARIES = ['zod', 'fastify', '@modelcontextprotocol/core'];
+// jeeves-server-core is a library here, not the service: it holds the one
+// `https` URL parser the config schema and the allow-list share.
+const LIBRARIES = [
+  'zod',
+  'fastify',
+  '@modelcontextprotocol/core',
+  '@karmaniverous/jeeves-server-core',
+];
 
 /**
  * Every module specifier a source text names: `from '…'` (imports and

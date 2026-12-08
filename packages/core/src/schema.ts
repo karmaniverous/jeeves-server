@@ -1,6 +1,7 @@
 import { SERVER_PORT } from '@karmaniverous/jeeves';
 import { z } from 'zod';
 
+import { authorizationServerSchema } from './configAuthorizationServer.js';
 import type { authModeSchema } from './configAuthSchema.js';
 import {
   authSchema,
@@ -157,7 +158,13 @@ const jeevesConfigObjectSchema = z.object({
    * requires none. Redacted by `GET /config`.
    */
   watcherApiKey: z.string().min(1).optional(),
-  /** MCP limits and the MCP fence (`mcp.scopes`), Decisions 63 and 71. */
+  /**
+   * The authorization server (incoming OAuth, spec 3.19 §7): off unless
+   * `enabled`, which needs `grantDir`, `publicUrl` as an origin and
+   * `auth.sessionSecret` (Decision 135).
+   */
+  authorizationServer: authorizationServerSchema.optional(),
+  /** MCP limits, the MCP fence (`mcp.scopes`) and `mcp.allowedOrigins`, Decisions 63, 71 and 149. */
   mcp: mcpConfigSchema.prefault({}),
   /** File operation limits: base64 create, upload, copy, download links. */
   files: filesConfigSchema.prefault({}),

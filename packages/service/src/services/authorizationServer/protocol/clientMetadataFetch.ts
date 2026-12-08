@@ -11,9 +11,10 @@
  * @packageDocumentation
  */
 
+import { parsePlainHttpsUrl } from '@karmaniverous/jeeves-server-core';
 import { z } from 'zod';
 
-import { matchesAllowList, parsePlainHttpsUrl } from './allowList.js';
+import { matchesAllowList } from './allowList.js';
 import { discardBody, readBoundedBody } from './boundedBody.js';
 import {
   type ClientMetadataCache,

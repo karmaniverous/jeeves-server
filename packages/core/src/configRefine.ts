@@ -1,11 +1,12 @@
 /**
- * The cross-field checks of the config (`jeevesConfigSchema`'s refinement): each sign-in mode's settings, a public origin for login flows, keys for keys mode, reserved keys without scopes, consumer slice keys (a string seed, never a `keys` name), and every named scope reference (insiders, keys, `outsiderPolicy`, `mcp.scopes`) defined.
+ * The cross-field checks of the config (`jeevesConfigSchema`'s refinement): each sign-in mode's settings, a public origin for login flows, keys for keys mode, reserved keys without scopes, consumer slice keys (a string seed, never a `keys` name), the authorization server's requirements (Decision 135), and every named scope reference (insiders, keys, `outsiderPolicy`, `mcp.scopes`) defined.
  *
  * @packageDocumentation
  */
 
 import type { z } from 'zod';
 
+import { refineAuthorizationServer } from './configAuthorizationServer.js';
 import { getScopeRefs } from './configAuthSchema.js';
 import { isKeySeed } from './configConsumers.js';
 import type { JeevesConfigObject } from './schema.js';
@@ -101,6 +102,7 @@ export function refineJeevesConfig(
   }
 
   refineConsumerKeys(config, ctx);
+  refineAuthorizationServer(config, ctx);
 
   // Validate all scope name references resolve to the top-level scopes map
   const scopeNames = new Set(Object.keys(config.scopes));

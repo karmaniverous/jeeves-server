@@ -1,5 +1,5 @@
 /**
- * Config schemas for the 3.17 limits and the MCP fence: `mcp`, `files`, `diagrams` and `browse`. Every key is optional with the default of the spec's next-api.md (Config keys); a limit with a ceiling refuses a higher value (Decision 53).
+ * Config schemas for the 3.17 limits, the MCP fence and `mcp.allowedOrigins` (3.19): `mcp`, `files`, `diagrams` and `browse`. Every key is optional with the default of the spec's next-api.md (Config keys); a limit with a ceiling refuses a higher value (Decision 53).
  *
  * @packageDocumentation
  */
@@ -25,7 +25,7 @@ function limit(ceiling: number, fallback: number, describe: string) {
     );
 }
 
-/** MCP limits and the MCP fence (Decisions 63, 71). */
+/** MCP limits, the MCP fence and the origins `/mcp` accepts (Decisions 63, 71, 149). */
 export const mcpConfigSchema = z.object({
   maxImageBytes: limit(
     CEILING.mcpMaxImageBytes,
@@ -45,6 +45,16 @@ export const mcpConfigSchema = z.object({
     .optional()
     .describe(
       'Scope applied to every MCP key as a fence (Decision 71); without it only the built-in protected paths apply.',
+    ),
+  /**
+   * Browser origins `/mcp` accepts (Decision 149): `'*'` for any, or a list
+   * of hostnames, passed to jeeves' `registerMcpEndpoint`.
+   */
+  allowedOrigins: z
+    .union([z.literal('*'), z.array(z.string().min(1))])
+    .default('*')
+    .describe(
+      "Browser origins /mcp accepts: '*' (any; the default, Decision 149) or a list of hostnames.",
     ),
 });
 
