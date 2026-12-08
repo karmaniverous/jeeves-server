@@ -228,6 +228,8 @@ describe('Connected apps', () => {
       expect(document.body.textContent).toContain('List unavailable');
     });
     expect(dialog()).toBeNull();
+    // The list is left as it was last read.
+    expect(apps()).toHaveLength(1);
   });
 
   it('shows a network failure in the dialog, the app kept', async () => {

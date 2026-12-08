@@ -4,7 +4,7 @@
 import { useState } from 'react';
 
 /** The dialog's state and its controls. */
-export interface ConfirmDialog<T> {
+export interface ConfirmDialogState<T> {
   /** What the dialog was opened for, or null while it is closed. */
   target: T | null;
   /** This opening tried the action. */
@@ -23,7 +23,7 @@ export interface ConfirmDialog<T> {
  * @param busy - A request is running.
  * @returns The state and its controls.
  */
-export function useConfirmDialog<T>(busy: boolean): ConfirmDialog<T> {
+export function useConfirmDialog<T>(busy: boolean): ConfirmDialogState<T> {
   const [target, setTarget] = useState<T | null>(null);
   const [tried, setTried] = useState(false);
 
@@ -35,7 +35,6 @@ export function useConfirmDialog<T>(busy: boolean): ConfirmDialog<T> {
   const onOpenChange = (isOpen: boolean) => {
     if (isOpen || busy) return;
     setTarget(null);
-    setTried(false);
   };
 
   const confirm = async (action: () => Promise<boolean>) => {
