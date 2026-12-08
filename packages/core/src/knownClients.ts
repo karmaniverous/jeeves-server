@@ -156,122 +156,140 @@ export const KNOWN_CLIENTS: readonly KnownClient[] = [
     checked: S2R,
   },
   // The rest are on oauth.net's list only.
+  // MCPJam: oauth.net's list; document fetched 2026-12-08.
   {
     clientId: 'https://www.mcpjam.com/.well-known/oauth/client-metadata.json',
     name: 'MCPJam',
     evidence: OAUTH_NET,
     checked: S2R,
   },
+  // Google Antigravity: oauth.net's list; document fetched 2026-12-08.
   {
     clientId: 'https://antigravity.google/oauth/client-metadata.json',
     name: 'Google Antigravity',
     evidence: OAUTH_NET,
     checked: S2R,
   },
+  // Amp: oauth.net's list; document fetched 2026-12-08.
   {
     clientId: 'https://ampcode.com/oauth/client-metadata.json',
     name: 'Amp',
     evidence: OAUTH_NET,
     checked: S2R,
   },
+  // Grok: oauth.net's list; document fetched 2026-12-08.
   {
     clientId: 'https://grok.com/oauth/mcp-client.json',
     name: 'Grok',
     evidence: OAUTH_NET,
     checked: S2R,
   },
+  // opencode: oauth.net's list; document fetched 2026-12-08.
   {
     clientId: 'https://opencode.ai/oauth/opencode/client.json',
     name: 'opencode',
     evidence: OAUTH_NET,
     checked: S2R,
   },
+  // Kilo Code: oauth.net's list; document fetched 2026-12-08.
   {
     clientId: 'https://kilo.ai/docs/oauth/kilo/client.json',
     name: 'Kilo Code',
     evidence: OAUTH_NET,
     checked: S2R,
   },
+  // Mastra Code: oauth.net's list; document fetched 2026-12-08.
   {
     clientId: 'https://code.mastra.ai/.well-known/oauth-client/mastracode.json',
     name: 'Mastra Code',
     evidence: OAUTH_NET,
     checked: S2R,
   },
+  // Factory Droid: oauth.net's list; document fetched 2026-12-08.
   {
     clientId: 'https://api.factory.ai/mcp/oauth-client',
     name: 'Factory Droid',
     evidence: OAUTH_NET,
     checked: S2R,
   },
+  // ToolHive: oauth.net's list; document fetched 2026-12-08.
   {
     clientId: 'https://toolhive.dev/oauth/client-metadata.json',
     name: 'ToolHive',
     evidence: OAUTH_NET,
     checked: S2R,
   },
+  // Replit: oauth.net's list; document fetched 2026-12-08.
   {
     clientId: 'https://replit.com/oauth/client.json',
     name: 'Replit',
     evidence: OAUTH_NET,
     checked: S2R,
   },
+  // Perplexity: oauth.net's list; document fetched 2026-12-08.
   {
     clientId: 'https://www.perplexity.ai/.well-known/mcp-client.json',
     name: 'Perplexity',
     evidence: OAUTH_NET,
     checked: S2R,
   },
+  // Devin: oauth.net's list; document fetched 2026-12-08.
   {
     clientId: 'https://api.devin.ai/mcp/oauth/client-metadata.json',
     name: 'Devin',
     evidence: OAUTH_NET,
     checked: S2R,
   },
+  // Dust: oauth.net's list; document fetched 2026-12-08.
   {
     clientId: 'https://dust.tt/.well-known/oauth-client.json',
     name: 'Dust',
     evidence: OAUTH_NET,
     checked: S2R,
   },
+  // Linear: oauth.net's list; document fetched 2026-12-08.
   {
     clientId: 'https://linear.app/.well-known/oauth-client-metadata/mcp.json',
     name: 'Linear',
     evidence: OAUTH_NET,
     checked: S2R,
   },
+  // Lovable: oauth.net's list; document fetched 2026-12-08.
   {
     clientId: 'https://api.lovable.dev/.well-known/oauth-client',
     name: 'Lovable',
     evidence: OAUTH_NET,
     checked: S2R,
   },
+  // LobeHub: oauth.net's list; document fetched 2026-12-08.
   {
     clientId: 'https://app.lobehub.com/oauth/connector/client-metadata.json',
     name: 'LobeHub',
     evidence: OAUTH_NET,
     checked: S2R,
   },
+  // HuggingChat: oauth.net's list; document fetched 2026-12-08.
   {
     clientId: 'https://huggingface.co/chat/api/mcp/oauth/client-metadata',
     name: 'HuggingChat',
     evidence: OAUTH_NET,
     checked: S2R,
   },
+  // Onyx: oauth.net's list; document fetched 2026-12-08.
   {
     clientId: 'https://cloud.onyx.app/api/mcp/oauth/client-metadata',
     name: 'Onyx',
     evidence: OAUTH_NET,
     checked: S2R,
   },
+  // Glama MCP Inspector: oauth.net's list; document fetched 2026-12-08.
   {
     clientId: 'https://glama.ai/mcp/inspector/oauth/client-metadata.json',
     name: 'Glama MCP Inspector',
     evidence: OAUTH_NET,
     checked: S2R,
   },
-  // oauth.net lists https://www.notion.so/…, which redirects here; this is
-  // the URL whose document's client_id matches.
+  // Notion: oauth.net lists www.notion.so/…, which redirects to this URL.
   {
     clientId: 'https://app.notion.com/oauth/mcp-client-metadata.json',
     name: 'Notion',
