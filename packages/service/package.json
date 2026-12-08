@@ -143,7 +143,7 @@
     "build": "rollup --config rollup.config.ts --configPlugin @rollup/plugin-typescript",
     "changelog": "git-cliff -o CHANGELOG.md",
     "dev": "tsx watch src/server.ts",
-    "knip": "knip",
+    "knip": "knip --directory ../.. --workspace packages/service",
     "lint": "eslint .",
     "lint:fix": "eslint --fix .",
     "measure-renders": "tsx scripts/measure-renders.ts",

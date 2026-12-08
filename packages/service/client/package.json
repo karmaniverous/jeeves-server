@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
+    "knip": "knip --directory ../../.. --workspace packages/service/client",
     "lint:fix": "eslint --fix .",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run"
