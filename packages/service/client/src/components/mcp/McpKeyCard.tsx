@@ -2,12 +2,12 @@
  * The MCP page's key card (Decision 35): the `/mcp` URL (or why there is none), the key masked with reveal and copy, when it was created, and **Rotate MCP key** behind a confirmation that every connected client stops working until it gets the new key.
  */
 import { Eye, EyeOff, RefreshCw } from 'lucide-react';
-import { useState } from 'react';
 
 import { ActionDialog } from '@/components/ActionDialog';
 import { CopyButton } from '@/components/CopyButton';
 import { AlertDialogDescription } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { useConfirmDialog } from '@/hooks/useConfirmDialog';
 import { maskKey } from '@/lib/mcpPage';
 import { MCP_SECTIONS } from '@/lib/mcpSections';
 
@@ -43,23 +43,7 @@ export function McpKeyCard({
   rotateError,
   busy,
 }: McpKeyCardProps) {
-  const [confirming, setConfirming] = useState(false);
-  // A rotation was tried in this opening of the dialog: only then does its
-  // error belong here (a reopened dialog starts clean).
-  const [tried, setTried] = useState(false);
-
-  const openConfirm = (open: boolean) => {
-    // Not closed mid-rotation: its outcome (or reason) belongs in this
-    // opening of the dialog.
-    if (!open && busy) return;
-    setConfirming(open);
-    setTried(false);
-  };
-
-  const rotate = async () => {
-    setTried(true);
-    if (await onRotate()) setConfirming(false);
-  };
+  const dialog = useConfirmDialog<true>(busy);
 
   return (
     <section id={MCP_SECTIONS.key.slug}>
@@ -103,7 +87,7 @@ export function McpKeyCard({
             size="sm"
             disabled={busy}
             onClick={() => {
-              openConfirm(true);
+              dialog.open(true);
             }}
           >
             <RefreshCw className="h-4 w-4" />
@@ -112,13 +96,13 @@ export function McpKeyCard({
         </div>
       </div>
       <ActionDialog
-        open={confirming}
-        onOpenChange={openConfirm}
+        open={dialog.target !== null}
+        onOpenChange={dialog.onOpenChange}
         title="Rotate your MCP key?"
-        error={tried ? rotateError : null}
+        error={dialog.tried ? rotateError : null}
         cancelDisabled={busy}
         actions={
-          <Button disabled={busy} onClick={() => void rotate()}>
+          <Button disabled={busy} onClick={() => void dialog.confirm(onRotate)}>
             Rotate MCP key
           </Button>
         }
