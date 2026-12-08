@@ -53,6 +53,23 @@ const before = (at: number, validFrom: string | undefined): boolean =>
   validFrom !== undefined && at < Date.parse(validFrom);
 
 /**
+ * Whether a credential an insider holds, issued at `issuedAt`, predates the
+ * server's or the insider's `sessionsValidFrom` (spec §5.4).
+ *
+ * @param config - Runtime config.
+ * @param insider - The insider.
+ * @param issuedAt - When it was issued (ms since the epoch).
+ * @returns Whether a cut-off ends it.
+ */
+export const cutOffEnds = (
+  config: RuntimeConfig,
+  insider: ResolvedInsider,
+  issuedAt: number,
+): boolean =>
+  before(issuedAt, config.sessionsValidFrom) ||
+  before(issuedAt, insider.sessionsValidFrom);
+
+/**
  * Why a grant, or a credential of it issued at `issuedAt`, no longer
  * counts.
  *
@@ -73,10 +90,6 @@ export function grantRefusal(
   if (now >= grantExpiresAt(grant, idleDays)) return 'idle';
   const insider = grantInsider(config, grant);
   if (!insider) return 'insiderRemoved';
-  if (
-    before(issuedAt, config.sessionsValidFrom) ||
-    before(issuedAt, insider.sessionsValidFrom)
-  )
-    return 'cutOff';
+  if (cutOffEnds(config, insider, issuedAt)) return 'cutOff';
   return undefined;
 }

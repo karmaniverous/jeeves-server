@@ -48,7 +48,7 @@ export type CodeBinding = z.infer<typeof codeBindingSchema>;
 /** A code presented at the token endpoint. */
 export type CodeRedemption =
   /** Its first presentation, in time: exchange it. */
-  | { status: 'fresh'; binding: CodeBinding }
+  | { status: 'fresh'; binding: CodeBinding; issuedAt: number }
   /** Presented before: revoke the grant its first use created, if any. */
   | { status: 'used'; grantId?: string }
   /** Never issued, forgotten, or presented too late. */
@@ -107,7 +107,11 @@ export function createAuthorizationCodes(): AuthorizationCodes {
       // sees it used.
       entry.used = true;
       if (now - entry.issuedAt >= CODE_TTL_MS) return { status: 'unknown' };
-      return { status: 'fresh', binding: entry.binding };
+      return {
+        status: 'fresh',
+        binding: entry.binding,
+        issuedAt: entry.issuedAt,
+      };
     },
     recordGrant: (code, grantId) => {
       const entry = map.peek(tokenHash(code));

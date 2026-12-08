@@ -1,5 +1,5 @@
 /**
- * The authorization-code exchange (spec 3.19 §5.1 points 5-6, §6.5): the code is used up on its first presentation; it must be fresh, presented by the client it was issued to with the same redirect URI, and pass PKCE; the resource named must be the code's (`invalid_target`); its insider must still be in config. Then the grant is created (replacing any grant of the same insider, client and resource). A code presented a second time revokes the grant its first exchange created (RFC 6749 §4.1.2), logging `grant_reused` and `grant_revoked` (`reused`). Writes the grant store; logs events.
+ * The authorization-code exchange (spec 3.19 §5.1 points 5-6, §6.5): the code is used up on its first presentation; it must be fresh, presented by the client it was issued to with the same redirect URI, and pass PKCE; the resource named must be the code's (`invalid_target`); its insider must still be in config, and no session revocation may have come since the consent. Then the grant is created (replacing any grant of the same insider, client and resource). A code presented a second time revokes the grant its first exchange created (RFC 6749 §4.1.2), logging `grant_reused` and `grant_revoked` (`reused`). Writes the grant store; logs events.
  *
  * @packageDocumentation
  */
@@ -9,6 +9,7 @@ import type { ResourceId } from '@karmaniverous/jeeves-server-core';
 import { findInsider } from '../../auth/resolve.js';
 import type { RuntimeConfig } from '../../config/types.js';
 import { logOperationEvent } from '../operationEvents.js';
+import { cutOffEnds } from './grantLife.js';
 import { createGrant, revokeGrant, type TokenPair } from './grants.js';
 import { OFFLINE_ACCESS } from './metadata.js';
 import {
@@ -102,8 +103,12 @@ export async function exchangeCode(
       ok: false,
       error: oauthError('invalid_target', 'the code is for another resource'),
     };
-  if (!findInsider(config.resolvedInsiders, binding.insider)?.seed)
+  const insider = findInsider(config.resolvedInsiders, binding.insider);
+  if (!insider?.seed)
     return invalidGrant('the insider who allowed it may no longer sign in');
+  // A session revocation since the consent ends its code too (spec §5.4).
+  if (cutOffEnds(config, insider, redeemed.issuedAt))
+    return invalidGrant('the code predates a session revocation');
 
   const { grant, tokens } = await createGrant(
     as,

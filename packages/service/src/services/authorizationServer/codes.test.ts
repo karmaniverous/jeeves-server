@@ -26,7 +26,11 @@ describe('createAuthorizationCodes', () => {
     const codes = createAuthorizationCodes();
     const code = codes.issue(binding, 1000);
     expect(code).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(codes.redeem(code, 1000)).toEqual({ status: 'fresh', binding });
+    expect(codes.redeem(code, 1000)).toEqual({
+      status: 'fresh',
+      binding,
+      issuedAt: 1000,
+    });
     expect(codes.redeem(code, 1000)).toEqual({ status: 'used' });
   });
 

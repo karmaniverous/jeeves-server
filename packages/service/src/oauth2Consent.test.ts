@@ -165,6 +165,7 @@ describe('the consent POST is answered once', () => {
         insider: WIRE_EMAILS.admin,
         offlineAccess: false,
       },
+      issuedAt: expect.any(Number) as unknown,
     });
     // Only the hash is kept.
     expect(JSON.stringify(fx.as.codes)).not.toContain(code);
