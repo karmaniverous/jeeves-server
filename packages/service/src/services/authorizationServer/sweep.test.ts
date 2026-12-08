@@ -92,6 +92,16 @@ describe('sweepGrants', () => {
     expect(appendEvent).toHaveBeenCalledTimes(2);
   });
 
+  it('counts only the grants it deleted itself', async () => {
+    const as = await activeFixture(grantDir);
+    await connect(as, GRANT_INSIDER, 'idle', T0);
+    // Another revocation took it first.
+    vi.spyOn(as.store, 'remove').mockResolvedValueOnce(undefined);
+    expect(
+      (await sweepGrants(as, grantConfig(grantDir), T0 + 30 * DAY)).grants,
+    ).toBe(0);
+  });
+
   it('forgets only the access tokens that expired', async () => {
     const as = await activeFixture(grantDir);
     const { tokens } = await connect(as, GRANT_INSIDER, 'a', T0);

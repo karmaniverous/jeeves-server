@@ -1,15 +1,12 @@
 // @vitest-environment node
 /**
- * A grant's access token through the real app (spec 3.19 §5.3, §5.4; Decisions 127, 128, 134, 141, 145, 146): admitted on the `mcp` resource's entries up to its level (403 naming the missing permission above it), never elsewhere (401: no access token is for another entry); held to the insider's scopes and the MCP fence without a share-credential fallback; never an admin; held to what an MCP caller may do (`expectedSha256`), minting no link yet; reported by `authStatus` with its client and level; admitted at `/mcp`, whose tool list is the same for every level; and refused once revoked or while the authorization server is off.
+ * A grant's access token through the real app (spec 3.19 §5.3, §5.4; Decisions 127, 128, 134, 141, 145, 146): admitted on the `mcp` resource's entries up to its level (403 naming the missing permission above it), never elsewhere (401: no access token is for another entry); held to the insider's scopes and the MCP fence without a share-credential fallback; never an admin; held to what an MCP caller may do (`expectedSha256`), minting no link yet; reported by `authStatus` with its client and level. `/mcp` is in `grantMcp.test.ts`.
  */
 
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { toToolName } from '@karmaniverous/jeeves/catalog';
-import { INITIALIZE, rpcTo } from '@karmaniverous/jeeves/mcp/testing';
-import { MCP_TOOL_PREFIX } from '@karmaniverous/jeeves-server-mcp';
 import {
   afterAll,
   afterEach,
@@ -23,6 +20,7 @@ import {
 import { INVALID_BEARER_ERROR } from './api/accessHook.js';
 import { missingPermissionError } from './api/identityAccess.js';
 import { createSessionCookie } from './auth/session.js';
+import { authStatusHandlers } from './routes/api/auth-status.js';
 import { GRANT_LINK_ERROR } from './routes/api/linkIssue.js';
 import { revokeGrant } from './services/authorizationServer/grants.js';
 import type { ActiveAuthorizationServer } from './services/authorizationServer/runtime.js';
@@ -33,7 +31,7 @@ import {
   grantFor,
   TEST_CLIENT_ID,
 } from './testing/grantWire.js';
-import { bearer, connectMcp, routeErrorOf } from './testing/mcpClient.js';
+import { bearer } from './testing/mcpClient.js';
 import { jsonBody, type McpWire, startMcpWire } from './testing/mcpWire.js';
 
 let mcp: McpWire;
@@ -198,6 +196,27 @@ describe('what an MCP caller may do', () => {
     });
   });
 
+  it('reports a grant revoked during the request without its client and level', async () => {
+    const { grant } = await grantFor(as, 'read');
+    await revokeGrant(as, grant.id, 'insider', WIRE_EMAILS.admin);
+    const identity = {
+      kind: 'grant' as const,
+      name: WIRE_EMAILS.admin,
+      email: WIRE_EMAILS.admin,
+      seed: 'seed',
+      scopes: [],
+      resource: 'mcp' as const,
+      permission: 'read' as const,
+      grantId: grant.id,
+    };
+    const reply = await authStatusHandlers.authStatus(
+      {} as never,
+      { access: { identity } } as never,
+    );
+    expect(reply).toMatchObject({ body: { via: 'grant' } });
+    expect(JSON.stringify(reply)).not.toContain('"client"');
+  });
+
   it('must send expectedSha256 to write', async () => {
     const token = await tokenAt('write');
     expect(
@@ -233,61 +252,4 @@ describe('what an MCP caller may do', () => {
       });
     },
   );
-});
-
-describe('/mcp', () => {
-  it('admits a live access token', async () => {
-    const token = await tokenAt('read');
-    const res = await rpcTo(mcp.wire.app, 'initialize', INITIALIZE, {
-      headers: bearer(token),
-    });
-    expect(res.statusCode).toBe(200);
-  });
-
-  it('lists every tool at every level, and a tool beyond the level answers 403 naming it (Decision 146)', async () => {
-    const token = await tokenAt('read');
-    const client = await connectMcp(mcp.wire.app, token);
-    try {
-      const { tools } = await client.listTools();
-      expect(tools.map((t) => t.name)).toContain(
-        toToolName(MCP_TOOL_PREFIX, 'pathDelete'),
-      );
-      const result = await client.callTool({
-        name: toToolName(MCP_TOOL_PREFIX, 'fileWrite'),
-        arguments: {
-          path: `${root}/public/shared.md`,
-          content: SHARED,
-          expectedSha256: sha(SHARED),
-        },
-      });
-      expect(routeErrorOf(result)).toMatchObject({
-        statusCode: 403,
-        code: 'SERVER_FORBIDDEN',
-        message: missingPermissionError('write', 'read'),
-      });
-    } finally {
-      await client.close();
-    }
-  });
-
-  it('refuses the token once the grant is revoked', async () => {
-    const { grant, tokens } = await grantFor(as, 'read');
-    await revokeGrant(as, grant.id, 'insider', WIRE_EMAILS.admin);
-    const res = await rpcTo(mcp.wire.app, 'initialize', INITIALIZE, {
-      headers: bearer(tokens.accessToken),
-    });
-    expect(res.statusCode).toBe(401);
-    const [method, url] = read();
-    expect((await send(tokens.accessToken, method, url)).status).toBe(401);
-  });
-
-  it('refuses every token while the authorization server is off', async () => {
-    const token = await tokenAt('read');
-    disableAuthorizationServer(mcp);
-    const res = await rpcTo(mcp.wire.app, 'initialize', INITIALIZE, {
-      headers: bearer(token),
-    });
-    expect(res.statusCode).toBe(401);
-    as = await enableAuthorizationServer(mcp);
-  });
 });

@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Starting, refreshing and ending grants (spec 3.19 §5.1, §5.2, §5.4; Decisions 130, 136, 141, 154): a new grant replaces the same connection's; a refresh rotates both tokens; the previous token within 30 seconds gets the same pair, or after a restart a fresh rotation; the previous token later is a replay that revokes the grant; an unknown token, or a grant idle, without its insider or past a cut-off, is `invalid_grant`; the level never changes; every event is logged without a token.
+ * Refreshing grants (spec 3.19 §5.2; Decisions 130, 141, 154): a refresh rotates both tokens; the previous token within 30 seconds gets the same pair, or after a restart a fresh rotation; the previous token later is a replay that revokes the grant; an unknown token, or a grant idle, without its insider or past a cut-off, is `invalid_grant`; the level never changes; every event is logged without a token.
  */
 
 import fs from 'node:fs';
@@ -50,89 +50,6 @@ const connect = (permission: 'read' | 'write' | 'destructive' = 'write') =>
     },
     T0,
   );
-
-/** The kinds of the events logged, in order. */
-const kinds = () =>
-  appendEvent.mock.calls.map(([e]) => (e as { kind: string }).kind);
-
-describe('createGrant', () => {
-  it('stores a grant with the hash of its refresh token and issues its first pair', async () => {
-    const { grant, tokens } = await connect('read');
-    expect(grant).toMatchObject({
-      insider: GRANT_INSIDER,
-      clientId: CLIENT,
-      permission: 'read',
-      refresh: { current: tokenHash(tokens.refreshToken) },
-      createdAt: new Date(T0).toISOString(),
-      lastRefreshedAt: new Date(T0).toISOString(),
-    });
-    expect(as.store.get(grant.id)).toEqual(grant);
-    expect(tokens).toMatchObject({ expiresIn: 3600, permission: 'read' });
-    expect(as.tokens.lookup(tokens.accessToken)).toMatchObject({
-      grantId: grant.id,
-      resource: 'mcp',
-      permission: 'read',
-      issuedAt: T0,
-    });
-    expect(appendEvent).toHaveBeenCalledExactlyOnceWith({
-      kind: 'grant_issued',
-      actor: GRANT_INSIDER,
-      grantId: grant.id,
-      clientId: CLIENT,
-      resource: 'mcp',
-      permission: 'read',
-    });
-  });
-
-  it('replaces the same connection, ending its tokens (Decision 136)', async () => {
-    const first = await connect();
-    const second = await connect('destructive');
-    expect(as.store.list()).toEqual([second.grant]);
-    expect(as.tokens.lookup(first.tokens.accessToken)).toBeUndefined();
-    expect(as.tokens.lookup(second.tokens.accessToken)).toBeDefined();
-    expect(kinds()).toEqual(['grant_issued', 'grant_revoked', 'grant_issued']);
-    expect(appendEvent.mock.calls[1]?.[0]).toEqual({
-      kind: 'grant_revoked',
-      actor: GRANT_INSIDER,
-      grantId: first.grant.id,
-      clientId: CLIENT,
-      reason: 'replaced',
-    });
-  });
-
-  it('never logs a token or a hash', async () => {
-    const { tokens } = await connect();
-    const logged = JSON.stringify(appendEvent.mock.calls);
-    expect(logged).not.toContain(tokens.accessToken);
-    expect(logged).not.toContain(tokens.refreshToken);
-    expect(logged).not.toContain(tokenHash(tokens.refreshToken));
-  });
-});
-
-describe('revokeGrant', () => {
-  it('deletes the grant, ends its tokens and logs why', async () => {
-    const { grant, tokens } = await connect();
-    expect(await revokeGrant(as, grant.id, 'insider', GRANT_INSIDER)).toEqual(
-      grant,
-    );
-    expect(as.store.get(grant.id)).toBeUndefined();
-    expect(as.tokens.lookup(tokens.accessToken)).toBeUndefined();
-    expect(appendEvent).toHaveBeenLastCalledWith({
-      kind: 'grant_revoked',
-      actor: GRANT_INSIDER,
-      grantId: grant.id,
-      clientId: CLIENT,
-      reason: 'insider',
-    });
-  });
-
-  it('does nothing for a grant already gone', async () => {
-    expect(
-      await revokeGrant(as, 'A'.repeat(22), 'insider', 'x'),
-    ).toBeUndefined();
-    expect(appendEvent).not.toHaveBeenCalled();
-  });
-});
 
 describe('refreshGrant', () => {
   it('rotates both tokens, keeping the presented one as the previous', async () => {
@@ -285,6 +202,43 @@ describe('refreshGrant', () => {
     expect(
       await refreshGrant(as, configNow(), tokens.refreshToken, T0 + 1000),
     ).toEqual({ ok: false, error: 'invalid_grant' });
+  });
+
+  it('refuses a refresh that waited for the lock while the grant was revoked', async () => {
+    const { grant, tokens } = await connect();
+    const [, refreshed] = await Promise.all([
+      revokeGrant(as, grant.id, 'insider', GRANT_INSIDER),
+      refreshGrant(as, config(), tokens.refreshToken, T0),
+    ]);
+    expect(refreshed).toEqual({ ok: false, error: 'invalid_grant' });
+  });
+
+  it('refuses, without revoking, the older token when the newer one rotated first meanwhile', async () => {
+    const { grant, tokens } = await connect();
+    const first = await refreshGrant(as, config(), tokens.refreshToken, T0);
+    if (!first.ok) throw new Error('refused');
+    const [newer, older] = await Promise.all([
+      refreshGrant(as, config(), first.tokens.refreshToken, T0 + 1000),
+      refreshGrant(as, config(), tokens.refreshToken, T0 + 1000),
+    ]);
+    expect(newer.ok).toBe(true);
+    expect(older).toEqual({ ok: false, error: 'invalid_grant' });
+    expect(as.store.get(grant.id)).toBeDefined();
+  });
+
+  it('treats a previous token with no rotation time on file as a replay (fail closed)', async () => {
+    const { grant } = await connect();
+    await as.store.transact(grant.id, (tx) =>
+      tx.save({
+        ...grant,
+        refresh: { ...grant.refresh, previous: tokenHash('old') },
+      }),
+    );
+    expect(await refreshGrant(as, config(), 'old', T0)).toEqual({
+      ok: false,
+      error: 'invalid_grant',
+    });
+    expect(as.store.get(grant.id)).toBeUndefined();
   });
 
   it('refuses a token whose grant was revoked meanwhile', async () => {
