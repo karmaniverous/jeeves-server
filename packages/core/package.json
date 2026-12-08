@@ -7,13 +7,13 @@
   "description": "Endpoint catalog, OpenAPI document, error codes, config schema and shared key utilities for jeeves-server packages.",
   "devDependencies": {
     "@dotenvx/dotenvx": "^2.38.2",
-    "@rollup/plugin-commonjs": "^29.0.3",
-    "@rollup/plugin-json": "^6.1.0",
+    "@rollup/plugin-commonjs": "^29.1.0",
+    "@rollup/plugin-json": "^6.2.0",
     "@rollup/plugin-node-resolve": "^16.0.3",
     "@rollup/plugin-typescript": "^12.3.1",
     "@seriousme/openapi-schema-validator": "^2.12.0",
-    "release-it": "^21.1.3",
-    "rollup": "^4.69.2",
+    "release-it": "^21.2.0",
+    "rollup": "^4.70.0",
     "tslib": "^2.9.1",
     "vitest": "^5.1.2",
     "zod-openapi": "^6.0.3"
