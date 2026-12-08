@@ -250,3 +250,39 @@ describe('refreshGrant', () => {
     });
   });
 });
+
+describe('refreshGrant: who presents it, for what (spec §6.5)', () => {
+  it('refuses another client with invalid_grant, rotating nothing', async () => {
+    const { grant, tokens } = await connect();
+    const result = await refreshGrant(as, config(), tokens.refreshToken, T0, {
+      clientId: 'https://other.example/c.json',
+      resource: 'mcp',
+    });
+    expect(result).toEqual({ ok: false, error: 'invalid_grant' });
+    expect(as.store.get(grant.id)?.refresh.current).toBe(
+      tokenHash(tokens.refreshToken),
+    );
+  });
+
+  it('refuses another resource with invalid_target, rotating nothing', async () => {
+    const { grant, tokens } = await connect();
+    const result = await refreshGrant(as, config(), tokens.refreshToken, T0, {
+      clientId: CLIENT,
+      // Only /mcp exists today; a second resource is what this guards.
+      resource: 'other' as 'mcp',
+    });
+    expect(result).toEqual({ ok: false, error: 'invalid_target' });
+    expect(as.store.get(grant.id)?.refresh.current).toBe(
+      tokenHash(tokens.refreshToken),
+    );
+  });
+
+  it('rotates for the grant own client and resource', async () => {
+    const { tokens } = await connect();
+    const result = await refreshGrant(as, config(), tokens.refreshToken, T0, {
+      clientId: CLIENT,
+      resource: 'mcp',
+    });
+    expect(result.ok).toBe(true);
+  });
+});

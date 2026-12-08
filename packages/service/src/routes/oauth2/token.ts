@@ -25,6 +25,12 @@ import { activeAuthorizationServer } from '../../services/authorizationServer/ru
 import { isFormEncoded } from './forms.js';
 import { NOT_RUNNING_ERROR } from './pages.js';
 
+/** What a refused refresh says, by error. */
+const REFRESH_REFUSALS = {
+  invalid_grant: 'the refresh token is not valid',
+  invalid_target: 'the grant is for another resource',
+} as const;
+
 /** The token endpoint's path. */
 export const TOKEN_PATH = '/oauth2/token';
 
@@ -88,9 +94,7 @@ export function registerTokenRoute(app: FastifyInstance): void {
             ok: false,
             error: oauthError(
               refreshed.error,
-              refreshed.error === 'invalid_target'
-                ? 'the grant is for another resource'
-                : 'the refresh token is not valid',
+              REFRESH_REFUSALS[refreshed.error],
             ),
           };
     }

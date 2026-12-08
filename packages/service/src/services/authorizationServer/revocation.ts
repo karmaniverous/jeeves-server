@@ -60,16 +60,13 @@ export async function revokeByToken(
  * @param as - The running authorization server.
  * @param target - `self` or `all`.
  * @param email - The insider revoking (the actor; `self`'s insider).
- * @returns How many grants ended.
  */
 export async function revokeSessionGrants(
   as: ActiveAuthorizationServer,
   target: 'self' | 'all',
   email: string,
-): Promise<number> {
+): Promise<void> {
   const grants = target === 'self' ? as.store.listFor(email) : as.store.list();
-  let ended = 0;
   for (const grant of grants)
-    if (await revokeGrant(as, grant.id, 'sessions', email)) ended++;
-  return ended;
+    await revokeGrant(as, grant.id, 'sessions', email);
 }

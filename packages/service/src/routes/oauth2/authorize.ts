@@ -50,29 +50,38 @@ const REFUSALS: Record<Refusal, string> = {
 };
 
 /**
- * Refuse a request whose client or redirect can't be trusted: an HTML page
- * naming the `client_id`, and `grant_refused` when there is one.
+ * Refuse a request that names no usable `client_id`: an HTML page with the
+ * parser's error, nothing logged (there is no client to name).
  *
  * @param reply - The reply.
- * @param clientId - The `client_id`, when one was sent once.
- * @param reason - Why (logged), or the parser's error when the request
- *   names no usable `client_id`.
+ * @param error - The parser's error.
+ * @returns The sent reply.
+ */
+const refuseRequest = (
+  reply: FastifyReply,
+  error: OAuthErrorBody,
+): FastifyReply =>
+  sendErrorPage(
+    reply,
+    400,
+    'This app could not connect',
+    `The request is not valid: ${[error.error, error.error_description].filter(Boolean).join(', ')}.`,
+  );
+
+/**
+ * Refuse a request whose client or redirect can't be trusted: an HTML page
+ * naming the `client_id`, logged as `grant_refused`.
+ *
+ * @param reply - The reply.
+ * @param clientId - The `client_id`, sent once.
+ * @param reason - Why (logged).
  * @returns The sent reply.
  */
 function refuse(
   reply: FastifyReply,
-  clientId: string | undefined,
-  reason: Refusal | OAuthErrorBody,
+  clientId: string,
+  reason: Refusal,
 ): FastifyReply {
-  if (typeof reason === 'object' || clientId === undefined)
-    return sendErrorPage(
-      reply,
-      400,
-      'This app could not connect',
-      typeof reason === 'object'
-        ? `The request is not valid: ${reason.error_description ?? reason.error}.`
-        : 'The request is not valid.',
-    );
   const named = capArg(clientId);
   logOperationEvent({
     kind: 'grant_refused',
@@ -130,7 +139,7 @@ export function registerAuthorizeRoutes(app: FastifyInstance): void {
         parsed.error.error_description?.startsWith('redirect_uri') === true;
       return redirectBad
         ? refuse(reply, clientId, 'redirect')
-        : refuse(reply, undefined, parsed.error);
+        : refuseRequest(reply, parsed.error);
     }
     const { clientId, redirectUri } = parsed.ok ? parsed.request : parsed;
 
@@ -168,7 +177,9 @@ export function registerAuthorizeRoutes(app: FastifyInstance): void {
     if (!as) return sendNotRunning(reply);
     const { request: id } = request.query as Record<string, unknown>;
     const pending = typeof id === 'string' ? as.pending.get(id) : undefined;
-    if (typeof id !== 'string' || !pending)
+    // The resource has a URL while the server runs (publicUrl is required).
+    const resource = pending && resourceById(config, pending.resource);
+    if (typeof id !== 'string' || !pending || !resource)
       return sendErrorPage(
         reply,
         400,
@@ -177,19 +188,20 @@ export function registerAuthorizeRoutes(app: FastifyInstance): void {
       );
 
     const session = resolveSessionAuth(config, request);
-    const page =
-      session.valid && session.email
-        ? renderConsentPage({
-            requestId: id,
-            clientName: pending.clientName,
-            redirectUri: pending.redirectUri,
-            resourceUrl: resourceById(config, pending.resource)?.url ?? '',
-            // Shown to this insider: the consent POST must be theirs.
-            insider: as.pending.bind(id, session.email)?.insider ?? '',
-            maxPermission: pending.maxPermission,
-            branding: config.branding,
-          })
-        : renderSignInPage(request.url, config.authModes, config.branding);
+    const insider = session.valid ? session.email : undefined;
+    // Shown to this insider: the consent POST must be theirs.
+    if (insider) as.pending.bind(id, insider);
+    const page = insider
+      ? renderConsentPage({
+          requestId: id,
+          clientName: pending.clientName,
+          redirectUri: pending.redirectUri,
+          resourceUrl: resource.url,
+          insider,
+          maxPermission: pending.maxPermission,
+          branding: config.branding,
+        })
+      : renderSignInPage(request.url, config.authModes, config.branding);
     return reply
       .header('cache-control', 'no-store')
       .type('text/html; charset=utf-8')
