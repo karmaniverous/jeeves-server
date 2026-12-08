@@ -54,6 +54,11 @@ export {
   timingSafeEqual,
 } from './crypto.js';
 export { parsePlainHttpsUrl } from './httpsUrl.js';
+export {
+  KNOWN_CLIENTS,
+  type KnownClient,
+  knownClientSchema,
+} from './knownClients.js';
 export { SERVER_OPENAPI_DOCUMENT } from './openapi.js';
 export {
   type AuthMode,

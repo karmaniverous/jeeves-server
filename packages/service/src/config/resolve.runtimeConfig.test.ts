@@ -50,7 +50,7 @@ describe('buildRuntimeConfig', () => {
       grantDir: '/srv/grants',
       accessTokenTtlSeconds: 600,
       grantIdleDays: 7,
-      clients: { allow: ['https://claude.ai/oauth/'], static: [] },
+      clients: { known: true, allow: ['https://claude.ai/oauth/'], static: [] },
     };
     const withBlock = buildRuntimeConfig(
       {
