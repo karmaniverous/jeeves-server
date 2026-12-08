@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.5.0] - 2026-12-08
+
+### 💼 Other
+
+- Move every package to @karmaniverous/jeeves ^0.14.0
+- Updated core
 ## [0.4.0] - 2026-12-06
 
 ### 🚀 Features
@@ -17,6 +23,10 @@ All notable changes to this project will be documented in this file.
 ### 📚 Documentation
 
 - Upload replace and upload links in the guides (#359)
+
+### ⚙️ Miscellaneous Tasks
+
+- Release @karmaniverous/jeeves-server-sdk v0.4.0
 ## [0.3.0] - 2026-12-04
 
 ### 🚀 Features
