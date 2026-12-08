@@ -135,6 +135,19 @@ describe('loadGrantStore', () => {
     expect(onDisk()).toEqual([`${'B'.repeat(22)}.json`]);
   });
 
+  it('keeps one grant per connection when consents race (Decision 136)', async () => {
+    const store = await loadGrantStore(grantDir);
+    const [first, second] = await Promise.all([
+      store.create(grant('A')),
+      store.create(grant('B')),
+    ]);
+    expect(store.list()).toEqual([grant('B')]);
+    expect([first, second]).toEqual([undefined, grant('A')]);
+    await Promise.all([store.create(grant('C')), store.create(grant('D'))]);
+    expect(store.list()).toEqual([grant('D')]);
+    expect(onDisk()).toEqual([`${'D'.repeat(22)}.json`]);
+  });
+
   it.each([
     ['another insider', { insider: 'bob@example.com' }],
     ['another client', { clientId: 'https://other.example/c.json' }],
@@ -252,5 +265,9 @@ describe('loadGrantStore', () => {
     fs.writeFileSync(grantDir, 'a file, not a folder');
     await expect(store.create(grant('A'))).rejects.toThrow();
     expect(store.list()).toEqual([]);
+    // A failed create doesn't hold up the next one.
+    fs.rmSync(grantDir);
+    await store.create(grant('B'));
+    expect(store.list()).toEqual([grant('B')]);
   });
 });

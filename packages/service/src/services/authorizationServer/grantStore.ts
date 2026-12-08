@@ -86,6 +86,8 @@ export async function loadGrantStore(
     (await readGrantFiles(grantDir, onSkip)).map((g) => [g.id, g]),
   );
   const fileOf = (id: string) => grantFilePath(grantDir, id);
+  /** The last create, which the next one waits for. */
+  let creating: Promise<unknown> = Promise.resolve();
 
   const transact = <T>(
     id: string,
@@ -128,21 +130,32 @@ export async function loadGrantStore(
       }
       return undefined;
     },
-    create: async (grant) => {
-      const connection = connectionOf(grant);
-      const old = [...grants.values()].find(
-        (g) => connectionOf(g) === connection,
-      );
-      const files = [fileOf(grant.id), ...(old ? [fileOf(old.id)] : [])];
-      return withFileLocks(files, async () => {
-        const replaced = old && grants.get(old.id);
-        await writeGrantFile(grantDir, grant);
-        grants.set(grant.id, grant);
-        if (!replaced) return undefined;
-        await deleteGrantFile(grantDir, replaced.id);
-        grants.delete(replaced.id);
-        return replaced;
+    create: (grant) => {
+      // Creates run one at a time, each finding the grant it replaces once
+      // the one before has stored its own, so racing consents for one
+      // connection leave one grant (Decision 136).
+      const created = creating.then(() => {
+        const connection = connectionOf(grant);
+        const old = [...grants.values()].find(
+          (g) => connectionOf(g) === connection,
+        );
+        const files = [fileOf(grant.id), ...(old ? [fileOf(old.id)] : [])];
+        return withFileLocks(files, async () => {
+          const replaced = old && grants.get(old.id);
+          await writeGrantFile(grantDir, grant);
+          grants.set(grant.id, grant);
+          if (!replaced) return undefined;
+          await deleteGrantFile(grantDir, replaced.id);
+          grants.delete(replaced.id);
+          return replaced;
+        });
       });
+      // The next create waits for this one, failed or not.
+      creating = created.then(
+        () => undefined,
+        () => undefined,
+      );
+      return created;
     },
     transact,
     remove: (id) =>
