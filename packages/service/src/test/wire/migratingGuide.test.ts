@@ -1,10 +1,11 @@
 // @vitest-environment node
 /**
  * Every {@link WIRE_DEPARTURES} key (the departing scenario's name) is named
- * in `guides/migrating-to-3.18.md`, so operators can find why a reply
- * changed from the `wire-baseline.json` recorded from the 3.18 branch base.
- * The guide must also say so when no recorded reply departs, and describe
- * the replies that change without a recorded scenario (Decision 118).
+ * in the migration guide of each release that changed its reply
+ * (`guides/migrating-to-<release>.md`, its `guides`), so operators can find
+ * why a reply changed from the `wire-baseline.json` recorded from the 3.18
+ * branch base. The 3.18 guide must also describe the replies that change
+ * without a recorded scenario (Decision 118).
  */
 
 import { readFileSync } from 'node:fs';
@@ -14,22 +15,47 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { WIRE_DEPARTURES } from './departures.js';
+import type { MigrationGuide } from './departuresCommon.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const guide = readFileSync(
-  path.resolve(here, '..', '..', '..', 'guides', 'migrating-to-3.18.md'),
-  'utf8',
-);
 
-describe('migrating-to-3.18 guide', () => {
-  it('names every wire departure as its bold key', () => {
+/** A release's migration guide. */
+const guideOf = (release: MigrationGuide): string =>
+  readFileSync(
+    path.resolve(
+      here,
+      '..',
+      '..',
+      '..',
+      'guides',
+      `migrating-to-${release}.md`,
+    ),
+    'utf8',
+  );
+
+describe('migration guides', () => {
+  it('name every wire departure as its bold key, in each guide it lists', () => {
     // The key as the guide writes it, not the word anywhere: a common
     // name such as `status` would otherwise pass without its entry.
-    const missing = Object.keys(WIRE_DEPARTURES).filter(
-      (name) => !guide.includes(`**\`${name}\`**`),
+    const missing = Object.entries(WIRE_DEPARTURES).flatMap(
+      ([name, departure]) =>
+        (departure?.guides ?? [])
+          .filter((release) => !guideOf(release).includes(`**\`${name}\`**`))
+          .map((release) => `${release}: ${name}`),
     );
     expect(missing).toEqual([]);
   });
+
+  it('give every departure a guide', () => {
+    const unguided = Object.entries(WIRE_DEPARTURES)
+      .filter(([, departure]) => !departure?.guides.length)
+      .map(([name]) => name);
+    expect(unguided).toEqual([]);
+  });
+});
+
+describe('migrating-to-3.18 guide', () => {
+  const guide = guideOf('3.18');
 
   it('says None only while no reply changes at all', () => {
     // Decision 118 changes replies no scenario records, so the section is

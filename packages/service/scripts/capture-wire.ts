@@ -16,7 +16,7 @@
  * `registerServerApp`, so the current harness is portable to it). The
  * baseline is recorded once per release, for 3.18.0 in Dev Plan row C2's
  * first commit, and never re-recorded in normal work: changes go in
- * `departures*.ts` and `guides/migrating-to-3.18.md`.
+ * `departures*.ts` and the migration guide of each release that changes a reply (`guides/migrating-to-<release>.md`).
  *
  * @packageDocumentation
  */

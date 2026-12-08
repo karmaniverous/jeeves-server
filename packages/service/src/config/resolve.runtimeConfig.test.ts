@@ -41,8 +41,9 @@ describe('buildRuntimeConfig', () => {
     expect(result.authModes).toEqual(['keys']);
   });
 
-  it('carries the authorization server block only when set (spec 3.19 §7)', () => {
+  it('carries mcp.allowedOrigins, and the authorization server block only when set (spec 3.19 §7)', () => {
     const without = buildRuntimeConfig(baseConfig, '/srv', '/srv/config.json');
+    expect(without.mcp.allowedOrigins).toBe('*');
     expect(without).not.toHaveProperty('authorizationServer');
     const block = {
       enabled: true,
@@ -54,11 +55,13 @@ describe('buildRuntimeConfig', () => {
     const withBlock = buildRuntimeConfig(
       {
         ...baseConfig,
+        mcp: { ...baseConfig.mcp, allowedOrigins: ['claude.ai'] },
         authorizationServer: block,
       },
       '/srv',
       '/srv/config.json',
     );
+    expect(withBlock.mcp.allowedOrigins).toEqual(['claude.ai']);
     expect(withBlock.authorizationServer).toEqual(block);
   });
 

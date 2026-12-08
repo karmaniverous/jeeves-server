@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * `/mcp`'s front door and startup settings (Decisions 47, 53, 59, 63; T27): only a valid MCP key as `Authorization: Bearer` gets in (no credential, an invalid or non-MCP key, the session cookie and `X-API-Key` are 401), browser origins other than localhost are 403, a tool call carries the caller's `authorization` and no other header, and the tool settings, image cap and body limit are the config's at startup.
+ * `/mcp`'s front door and startup settings (Decisions 47, 53, 59, 63; T27): only a valid MCP key as `Authorization: Bearer` gets in (no credential, an invalid or non-MCP key, the session cookie and `X-API-Key` are 401), any browser origin is admitted by default (Decision 149; `mcpOrigins.test.ts` narrows it), a tool call carries the caller's `authorization` and no other header, and the tool settings, image cap and body limit are the config's at startup.
  */
 
 import fs from 'node:fs';
@@ -115,9 +115,9 @@ describe('front door', () => {
     expect(res.statusCode).toBe(200);
   });
 
-  it('refuses a browser origin other than localhost with 403', async () => {
+  it('admits any browser origin by default (Decision 149)', async () => {
     const foreign = await initialize({ ...ADMIN, origin: 'https://evil.test' });
-    expect(foreign.statusCode).toBe(403);
+    expect(foreign.statusCode).toBe(200);
     const local = await initialize({
       ...ADMIN,
       origin: 'http://localhost:1934',
