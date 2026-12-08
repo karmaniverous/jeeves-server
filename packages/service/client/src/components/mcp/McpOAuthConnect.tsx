@@ -32,7 +32,7 @@ export function McpOAuthConnect({ url }: McpOAuthConnectProps) {
         <code className="break-all" data-testid="mcp-oauth-url">
           {url}
         </code>
-        <CopyButton text={url} label="Copy MCP URL" />
+        <CopyButton text={url} label="Copy MCP URL for an app" />
       </div>
       <ul>
         {MCP_OAUTH_APPS.map((a) => (
