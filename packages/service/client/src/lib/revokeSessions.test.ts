@@ -30,4 +30,16 @@ describe('revokeConsequences', () => {
       ).toBe(true);
     },
   );
+
+  it.each(['self', 'all'] as const)(
+    'says %s leaves only the MCP-key download links working, not those of the apps it disconnects',
+    (target) => {
+      const untouched = revokeConsequences(target).find((line) =>
+        line.includes('untouched'),
+      );
+      expect(untouched).toMatch(
+        /download links minted with (your )?MCP keys? are untouched/,
+      );
+    },
+  );
 });

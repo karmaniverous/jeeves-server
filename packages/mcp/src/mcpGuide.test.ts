@@ -207,7 +207,10 @@ describe('a caller connected by OAuth (spec 3.19 §8.3, Decisions 141, 146)', ()
     );
   });
 
-  it("the guide says a grant's download links end with it", () => {
+  it("the guide says a grant's download and upload links end with it, not with the MCP key", () => {
     expect(guideText).toContain('also ends when its grant does');
+    expect(guideText).toMatch(
+      /upload link[\s\S]*One minted with an MCP key ends when the key is rotated[^.]*; one minted by an app connected by OAuth ends when its grant does/,
+    );
   });
 });
