@@ -18,6 +18,8 @@ With the authorization server off (the default), these recorded replies change, 
 - **`configApply unknown key`**: `POST /config/apply`, in the `config` it answers.
 - **`configApply valid patch (temp config)`**: the same.
 
+To narrow it, list hostnames as browsers send them: lower case, with no scheme, port or path (`app.example`, `[::1]`), or `<scheme>://*` for an extension scheme such as `moz-extension://*`. An entry that could never match an `Origin`, such as `https://app.example` or `app.example:8443`, fails config validation.
+
 ### `authStatus` gains `via`
 
 `via` names the kind of credential that identified the caller (`session`, `machineKey`, `loginSeedKey`, `mcpKey` or `grant`; for a grant, `client` and `permission` too). A reply with no identity, or for a share key, has none:

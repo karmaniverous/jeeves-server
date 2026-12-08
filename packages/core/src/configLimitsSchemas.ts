@@ -25,6 +25,24 @@ function limit(ceiling: number, fallback: number, describe: string) {
     );
 }
 
+/**
+ * Whether the MCP origin check can ever match this allow-list entry: a
+ * hostname exactly as a browser's `Origin` parses to it (`URL.hostname`:
+ * lower case, punycode, IPv6 in brackets, no scheme, port or path), or
+ * `<scheme>://*` for a scheme other than `http` and `https` (a browser
+ * extension's, whose ids differ per install). Anything else never matches.
+ */
+function isMatchableOriginEntry(entry: string): boolean {
+  const wildcard = /^([a-z][a-z0-9+.-]*):\/\/\*$/.exec(entry);
+  if (wildcard) return wildcard[1] !== 'http' && wildcard[1] !== 'https';
+  if (entry.includes('*')) return false; // no browser sends one; '*' alone means any
+  try {
+    return new URL(`https://${entry}`).hostname === entry;
+  } catch {
+    return false;
+  }
+}
+
 /** MCP limits, the MCP fence and the origins `/mcp` accepts (Decisions 63, 71, 149). */
 export const mcpConfigSchema = z.object({
   maxImageBytes: limit(
@@ -48,13 +66,23 @@ export const mcpConfigSchema = z.object({
     ),
   /**
    * Browser origins `/mcp` accepts (Decision 149): `'*'` for any, or a list
-   * of hostnames, passed to jeeves' `registerMcpEndpoint`.
+   * of hostnames (and `<scheme>://*` wildcards for extension schemes), passed
+   * to jeeves' `registerMcpEndpoint`. An entry that could never match an
+   * `Origin` fails validation.
    */
   allowedOrigins: z
-    .union([z.literal('*'), z.array(z.string().min(1))])
+    .union([
+      z.literal('*'),
+      z.array(
+        z.string().refine(isMatchableOriginEntry, {
+          error:
+            'Each mcp.allowedOrigins entry must be a hostname as browsers send it (lower case; no scheme, port or path; IPv6 in brackets), or <scheme>://* for a non-web scheme such as moz-extension://*',
+        }),
+      ),
+    ])
     .default('*')
     .describe(
-      "Browser origins /mcp accepts: '*' (any; the default, Decision 149) or a list of hostnames.",
+      "Browser origins /mcp accepts: '*' (any; the default, Decision 149) or a list of hostnames as browsers send them (lower case, no scheme or port), with <scheme>://* for an extension scheme such as moz-extension://*.",
     ),
 });
 

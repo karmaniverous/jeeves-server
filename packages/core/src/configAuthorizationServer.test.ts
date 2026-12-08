@@ -196,4 +196,35 @@ describe('mcp.allowedOrigins', () => {
   it.each([['all'], [['']], [42]])('refuses %j', (value) => {
     expect(parse({ mcp: { allowedOrigins: value } }).success).toBe(false);
   });
+
+  it('accepts the hostnames and scheme wildcards the origin check can match', () => {
+    const value = [
+      'claude.ai',
+      '127.0.0.1',
+      '[::1]',
+      'abcdefghijklmnopabcdefghijklmnop',
+      'moz-extension://*',
+    ];
+    expect(
+      parse({ mcp: { allowedOrigins: value } }).data?.mcp.allowedOrigins,
+    ).toEqual(value);
+  });
+
+  it.each([
+    'https://app.example',
+    'app.example:8443',
+    'app.example/',
+    'App.Example',
+    'https://*',
+    'http://*',
+    'Moz-Extension://*',
+    '*',
+  ])('refuses %s in the list: it would never match an Origin', (entry) => {
+    expect(issues({ mcp: { allowedOrigins: ['claude.ai', entry] } })).toEqual([
+      [
+        'mcp.allowedOrigins.1',
+        'Each mcp.allowedOrigins entry must be a hostname as browsers send it (lower case; no scheme, port or path; IPv6 in brackets), or <scheme>://* for a non-web scheme such as moz-extension://*',
+      ],
+    ]);
+  });
 });
