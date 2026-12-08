@@ -1,7 +1,7 @@
 /**
- * The sanitizer fails closed when DOMPurify can't parse its input (from
- * 3.5.1 it returns `null` for that, e.g. malformed XHTML): nothing is
- * displayed, never the input.
+ * The sanitizer fails closed when DOMPurify can't parse its input: it then
+ * returns `null` (it already did at runtime; 3.5.1 adds `| null` to the
+ * types). Nothing is displayed, never the input.
  */
 
 import type * as DOMPurifyModule from 'dompurify';
