@@ -127,6 +127,12 @@ export interface RuntimeConfig {
     maxTextBytes: number;
     scopes: NormalizedScopes | null;
   };
+  /**
+   * The authorization server block as the schema parsed it (spec 3.19 §7);
+   * present only when set, so a config without it answers `GET /config` as
+   * before. Off unless `enabled` (`services/authorizationServer/settings.ts`).
+   */
+  authorizationServer?: NonNullable<JeevesConfig['authorizationServer']>;
   /** File operation limits; `copyMaxMb` defaults to `maxZipSizeMb`. */
   files: Required<JeevesConfig['files']>;
   /** Diagram render limits. */

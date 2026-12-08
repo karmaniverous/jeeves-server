@@ -18,6 +18,8 @@ beforeEach(() => {
 });
 
 const actor = 'ann@example.com';
+const GRANT_ID = 'AAAAAAAAAAAAAAAAAAAAAA';
+const CLIENT_ID = 'https://claude.ai/oauth/claude-client.json';
 
 const valid: Event[] = [
   { kind: 'insider_key_rotated', email: actor, at: '2026-11-30T10:00:00Z' },
@@ -68,6 +70,39 @@ const valid: Event[] = [
     entries: 1,
     userConfirmed: true,
   },
+  // 3.19 (spec §6.7).
+  {
+    kind: 'grant_issued',
+    actor,
+    grantId: GRANT_ID,
+    clientId: CLIENT_ID,
+    resource: 'mcp',
+    permission: 'write',
+  },
+  ...(
+    [
+      'insider',
+      'client',
+      'sessions',
+      'replaced',
+      'reused',
+      'idle',
+      'insiderRemoved',
+    ] as const
+  ).map((reason): Event => ({
+    kind: 'grant_revoked',
+    actor,
+    grantId: GRANT_ID,
+    clientId: CLIENT_ID,
+    reason,
+  })),
+  { kind: 'grant_reused', actor, grantId: GRANT_ID, clientId: CLIENT_ID },
+  ...(['notAllowed', 'metadata', 'redirect'] as const).map((reason): Event => ({
+    kind: 'grant_refused',
+    actor: CLIENT_ID,
+    clientId: CLIENT_ID,
+    reason,
+  })),
 ];
 
 describe('logOperationEvent', () => {
@@ -91,6 +126,10 @@ describe('logOperationEvent', () => {
         'path_copied',
         'path_moved',
         'path_renamed',
+        'grant_issued',
+        'grant_revoked',
+        'grant_reused',
+        'grant_refused',
       ]),
     );
   });
@@ -111,6 +150,45 @@ describe('logOperationEvent', () => {
       { kind: 'insider_sessions_revoked', actor, target: 'bob' },
     ],
     ['an extra field', { kind: 'mcp_key_rotated', actor, seed: 'secret' }],
+    [
+      'a grant event with a token in it',
+      {
+        kind: 'grant_reused',
+        actor,
+        grantId: GRANT_ID,
+        clientId: CLIENT_ID,
+        refreshToken: 'secret',
+      },
+    ],
+    [
+      'a grant id that is no grant id',
+      { kind: 'grant_reused', actor, grantId: '../x', clientId: CLIENT_ID },
+    ],
+    [
+      'an unknown revocation reason',
+      {
+        kind: 'grant_revoked',
+        actor,
+        grantId: GRANT_ID,
+        clientId: CLIENT_ID,
+        reason: 'bored',
+      },
+    ],
+    [
+      'an unknown refusal reason',
+      { kind: 'grant_refused', actor, clientId: CLIENT_ID, reason: 'bored' },
+    ],
+    [
+      'an unknown permission',
+      {
+        kind: 'grant_issued',
+        actor,
+        grantId: GRANT_ID,
+        clientId: CLIENT_ID,
+        resource: 'mcp',
+        permission: 'admin',
+      },
+    ],
     [
       'a negative count',
       { kind: 'path_copied', actor, paths: ['/a', '/b'], entries: -1 },

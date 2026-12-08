@@ -2,7 +2,8 @@
  * Config resolution — transforms raw validated config into runtime types.
  *
  * Handles: key resolution, insider resolution, PlantUML server defaults,
- * internal key derivation. Scope resolution is in resolveScopes.ts.
+ * internal key derivation, and the authorization server block (as parsed;
+ * Decision 135's rule is the schema's). Scope resolution is in resolveScopes.ts.
  */
 
 import fs from 'node:fs';
@@ -233,5 +234,9 @@ export function buildRuntimeConfig(
     ...resolveLimits(config),
     // Present only when set, so a 3.16.1 config's GET /config is unchanged.
     ...(config.consumers ? { consumers: config.consumers } : {}),
+    // Likewise for 3.18: the authorization server block (spec 3.19 §7).
+    ...(config.authorizationServer
+      ? { authorizationServer: config.authorizationServer }
+      : {}),
   };
 }
