@@ -136,6 +136,7 @@ export async function resolveClient(
 ): Promise<ClientResult> {
   const configured = staticClient(settings, clientId);
   if (configured) return { ok: true, client: configured };
+  // A static client returned above, so the source here is config or known.
   const source = clientSourceOf(settings, clientId);
   if (!source) return { ok: false, reason: 'notAllowed' };
   const result = await fetchClientMetadata(clientId, {
