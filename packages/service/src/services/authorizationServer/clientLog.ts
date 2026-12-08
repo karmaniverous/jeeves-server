@@ -20,34 +20,29 @@ import type {
 export type ClientRefusalReason = ClientRefusal | 'redirect';
 
 /**
- * What became of an authorize request's client. A `metadata` refusal may
- * carry why the fetch failed (Decision 165).
+ * A refused client: `grant_refused`'s reason, and for a `metadata` refusal
+ * why the fetch failed (Decision 165).
  */
+export type ClientRefusalOutcome =
+  | { clientId: string; refused: Exclude<ClientRefusalReason, 'metadata'> }
+  | { clientId: string; refused: 'metadata'; failure: MetadataFailure };
+
+/** What became of an authorize request's client. */
 export type ClientOutcome =
-  | {
-      clientId: string;
-      refused: ClientRefusalReason;
-      failure?: MetadataFailure;
-    }
-  | { clientId: string; source: ClientSource };
+  ClientRefusalOutcome | { clientId: string; source: ClientSource };
 
 /**
  * The reason in a refusal's line: `grant_refused`'s reason, and for a
  * `metadata` refusal the fetch's code and any HTTP status. Only the closed
  * code and the integer are written, never text the remote host sent.
  *
- * @param refused - `grant_refused`'s reason.
- * @param failure - Why the fetch failed, if it did.
+ * @param refusal - The refusal.
  * @returns The text between the parentheses.
  */
-function refusalText(
-  refused: ClientRefusalReason,
-  failure: MetadataFailure | undefined,
-): string {
-  if (refused !== 'metadata' || !failure) return refused;
-  const status =
-    failure.status === undefined ? '' : ` ${String(failure.status)}`;
-  return `${refused}: ${failure.reason}${status}`;
+function refusalText(refusal: ClientRefusalOutcome): string {
+  if (refusal.refused !== 'metadata') return refusal.refused;
+  const { reason, status } = refusal.failure;
+  return `metadata: ${reason}${status === undefined ? '' : ` ${String(status)}`}`;
 }
 
 /**
@@ -62,8 +57,6 @@ export function logClientOutcome(
 ): void {
   const named = JSON.stringify(capArg(outcome.clientId));
   if ('refused' in outcome)
-    log.warn(
-      `OAuth client refused: ${named} (${refusalText(outcome.refused, outcome.failure)})`,
-    );
+    log.warn(`OAuth client refused: ${named} (${refusalText(outcome)})`);
   else log.info(`OAuth client allowed: ${named} (${outcome.source})`);
 }

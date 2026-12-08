@@ -16,12 +16,12 @@ import { resolveSessionAuth } from '../../auth/resolve.js';
 import { renderSignInPage } from '../../auth/signInPage.js';
 import { getConfig } from '../../config/index.js';
 import {
+  type ClientRefusalOutcome,
   type ClientRefusalReason,
   logClientOutcome,
 } from '../../services/authorizationServer/clientLog.js';
 import {
   isClientAllowed,
-  type MetadataFailure,
   resolveClient,
 } from '../../services/authorizationServer/clients.js';
 import {
@@ -78,23 +78,15 @@ const refuseRequest = (
  * naming the `client_id`, logged as `grant_refused` and to the service log.
  *
  * @param reply - The reply.
- * @param clientId - The `client_id`, sent once.
- * @param reason - Why (logged).
- * @param failure - Why its metadata fetch failed: the service log only, never the event or the page (Decision 165).
+ * @param refusal - The `client_id` (sent once) and why; a `metadata` refusal's fetch failure reaches the service log only, never the event or the page (Decision 165).
  * @returns The sent reply.
  */
 function refuse(
   reply: FastifyReply,
-  clientId: string,
-  reason: ClientRefusalReason,
-  failure?: MetadataFailure,
+  refusal: ClientRefusalOutcome,
 ): FastifyReply {
-  logClientOutcome(
-    reply.log,
-    failure
-      ? { clientId, refused: reason, failure }
-      : { clientId, refused: reason },
-  );
+  logClientOutcome(reply.log, refusal);
+  const { clientId, refused: reason } = refusal;
   const named = capArg(clientId);
   logOperationEvent({
     kind: 'grant_refused',
@@ -148,21 +140,25 @@ export function registerAuthorizeRoutes(app: FastifyInstance): void {
       // named and logged, as notAllowed when the allow-list doesn't admit it.
       const { clientId } = parsed;
       if (clientId === undefined) return refuseRequest(reply, parsed.error);
-      return refuse(
-        reply,
+      return refuse(reply, {
         clientId,
-        isClientAllowed(as.settings, clientId) ? 'redirect' : 'notAllowed',
-      );
+        refused: isClientAllowed(as.settings, clientId)
+          ? 'redirect'
+          : 'notAllowed',
+      });
     }
     const { clientId, redirectUri } = parsed.ok ? parsed.request : parsed;
 
     const client = await resolveClient(as.settings, clientId);
     if (!client.ok)
-      return client.reason === 'metadata'
-        ? refuse(reply, clientId, client.reason, client.failure)
-        : refuse(reply, clientId, client.reason);
+      return refuse(
+        reply,
+        client.reason === 'metadata'
+          ? { clientId, refused: 'metadata', failure: client.failure }
+          : { clientId, refused: client.reason },
+      );
     if (!matchRedirectUri(redirectUri, client.client.redirectUris))
-      return refuse(reply, clientId, 'redirect');
+      return refuse(reply, { clientId, refused: 'redirect' });
     logClientOutcome(reply.log, { clientId, source: client.client.source });
 
     const state = parsed.ok ? parsed.request.state : parsed.state;

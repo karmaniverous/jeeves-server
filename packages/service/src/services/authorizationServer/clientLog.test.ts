@@ -23,7 +23,7 @@ describe('logClientOutcome', () => {
     },
   );
 
-  it.each(['notAllowed', 'metadata', 'redirect'] as const)(
+  it.each(['notAllowed', 'redirect'] as const)(
     'logs a refused client at warn with its reason (%s)',
     (refused) => {
       const log = logger();
@@ -55,21 +55,6 @@ describe('logClientOutcome', () => {
       });
       expect(log.warn).toHaveBeenCalledExactlyOnceWith(
         `OAuth client refused: "https://a.example/c.json" (${reason})`,
-      );
-    },
-  );
-
-  it.each(['notAllowed', 'redirect'] as const)(
-    'names no fetch failure on a %s refusal',
-    (refused) => {
-      const log = logger();
-      logClientOutcome(log, {
-        clientId: 'https://a.example/c.json',
-        refused,
-        failure: { reason: 'http_status', status: 403 },
-      });
-      expect(log.warn).toHaveBeenCalledExactlyOnceWith(
-        `OAuth client refused: "https://a.example/c.json" (${refused})`,
       );
     },
   );
