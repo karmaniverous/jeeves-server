@@ -33,7 +33,7 @@ With `authorizationServer.enabled` ([Setup](./setup.md#authorization-server-apps
 
 ## Always there
 
-With the authorization server off, these four additions are the only differences in what the server answers, beside the `oauth2` scheme `openapi.json` now describes the MCP page's new sections (Connect without a key, Connected apps, empty until an app is connected) and the Revoke all sessions dialog's line saying connected apps are disconnected:
+With the authorization server off, these four additions are the only differences in what the server answers, beside the `oauth2` scheme `openapi.json` now describes, the MCP page's new sections (Connect without a key, Connected apps, empty until an app is connected), and the Revoke all sessions dialog's lines (connected apps are disconnected; only the download links minted with an MCP key are untouched):
 
 - `authStatus` gains `via` ([Changed replies](#changed-replies)).
 - `/mcp` sends CORS headers without credentials (`Access-Control-Allow-Origin: *`, preflights answered `204`), so browser-based MCP clients can call it. No other route sends CORS headers.
