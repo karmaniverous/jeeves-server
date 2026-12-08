@@ -1,5 +1,5 @@
 /**
- * Session revocation (Decision 36; next-sessions.md): the config change behind `revokeSessions`. **Just for me** writes the insider's `sessionsValidFrom` and rotates their MCP seed (if they have one); **All insiders** writes the server-wide `auth.sessionsValidFrom` (which also covers insiders who never signed in) and rotates every existing MCP seed, creating none. Both happen in one locked config write that reloads the running config ({@link updateConfigFile}); the events are logged only after it succeeded.
+ * Session revocation (Decision 36; next-sessions.md; spec 3.19 §5.4): the config change behind `revokeSessions`, and the grants it ends. **Just for me** writes the insider's `sessionsValidFrom` and rotates their MCP seed (if they have one); **All insiders** writes the server-wide `auth.sessionsValidFrom` (which also covers insiders who never signed in) and rotates every existing MCP seed, creating none. Both happen in one locked config write that reloads the running config ({@link updateConfigFile}); the events are logged only after it succeeded.
  *
  * @packageDocumentation
  */
@@ -7,12 +7,15 @@
 import type { revokeSessionsTargetSchema } from '@karmaniverous/jeeves-server-core';
 import type { z } from 'zod';
 
+import { getConfig } from '../config/index.js';
 import {
   type ConfigChange,
   insiderEntriesOf,
   insiderEntryKey,
   updateConfigFile,
 } from '../util/configPersist.js';
+import { revokeSessionGrants } from './authorizationServer/revocation.js';
+import { activeAuthorizationServer } from './authorizationServer/runtime.js';
 import { newMcpSeed } from './mcpKeys.js';
 import { logOperationEvent } from './operationEvents.js';
 
@@ -64,7 +67,9 @@ export function revocationChange(
 
 /**
  * End sessions and rotate MCP seeds in one locked config write, then log
- * `insider_sessions_revoked` and one `mcp_key_rotated` per rotated key.
+ * `insider_sessions_revoked` and one `mcp_key_rotated` per rotated key,
+ * and delete the grants the cut-off covers (the insider's, or every
+ * grant; spec 3.19 §5.4), each logged as `grant_revoked` (`sessions`).
  *
  * @param target - `self` or `all`.
  * @param email - The insider revoking (the actor).
@@ -89,5 +94,7 @@ export async function revokeSessions(
         ? {}
         : { email: key.toLowerCase() }),
     });
+  const as = activeAuthorizationServer(getConfig());
+  if (as) await revokeSessionGrants(as, target, email);
   return revokedAt;
 }

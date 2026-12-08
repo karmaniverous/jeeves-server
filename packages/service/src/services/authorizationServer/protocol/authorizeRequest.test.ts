@@ -77,6 +77,39 @@ describe('parseAuthorizeRequest', () => {
   });
 
   it.each([
+    ['client_id is missing', { ...query, client_id: undefined }, undefined],
+    ['client_id is repeated', { ...query, client_id: ['a', 'b'] }, undefined],
+    [
+      'redirect_uri is missing',
+      { ...query, redirect_uri: '' },
+      query.client_id,
+    ],
+    [
+      'redirect_uri is not a URL',
+      { ...query, redirect_uri: '/callback' },
+      query.client_id,
+    ],
+    [
+      'redirect_uri is repeated',
+      { ...query, redirect_uri: [query.redirect_uri, 'https://x.example/cb'] },
+      query.client_id,
+    ],
+    [
+      'client_id is sent again empty',
+      { ...query, client_id: [query.client_id, ''], redirect_uri: undefined },
+      query.client_id,
+    ],
+  ])(
+    'names the client_id only when it was accepted: %s',
+    (_name, input, clientId) => {
+      const result = parseAuthorizeRequest(input);
+      expect(
+        result.ok || result.redirectable ? 'redirectable' : result.clientId,
+      ).toBe(clientId);
+    },
+  );
+
+  it.each([
     [
       'response_type is missing',
       { response_type: undefined },

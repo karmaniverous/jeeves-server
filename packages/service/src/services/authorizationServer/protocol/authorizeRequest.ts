@@ -2,7 +2,9 @@
  * `parseAuthorizeRequest`: validate an `/oauth2/authorize` query into a typed request, or an error that says whether it may go back to the client's `redirect_uri`.
  *
  * Pure. A `client_id` or `redirect_uri` that is missing, repeated or not a URL
- * can't be trusted as a destination, so its error is never redirectable
+ * can't be trusted as a destination, so its error is never redirectable; when
+ * only the `redirect_uri` failed, the error names the `client_id`, so the
+ * caller can name the client
  * (spec §5.1 point 2, §6.5). Every later error is redirectable once the caller
  * has checked the client and the redirect URI. Which scopes exist and which
  * resources are known are the caller's decisions.
@@ -43,8 +45,16 @@ export type AuthorizeRequest = z.infer<typeof authorizeRequestSchema>;
 /** The result of {@link parseAuthorizeRequest}. */
 export type AuthorizeParseResult =
   | { ok: true; request: AuthorizeRequest }
-  /** Show an error page; never redirect. */
-  | { ok: false; redirectable: false; error: OAuthErrorBody }
+  /**
+   * Show an error page; never redirect. `clientId` is the `client_id` sent
+   * once, when it was the `redirect_uri` that failed.
+   */
+  | {
+      ok: false;
+      redirectable: false;
+      error: OAuthErrorBody;
+      clientId?: string;
+    }
   /** Redirect with the error once `clientId` and `redirectUri` are validated. */
   | {
       ok: false;
@@ -73,19 +83,27 @@ export function parseAuthorizeRequest(
   options: AuthorizeParseOptions = {},
 ): AuthorizeParseResult {
   const params = readParams(query);
-  const fatal = (description: string): AuthorizeParseResult => ({
+  const fatal = (
+    description: string,
+    clientId?: string,
+  ): AuthorizeParseResult => ({
     ok: false,
     redirectable: false,
     error: oauthError('invalid_request', description),
+    ...(clientId === undefined ? {} : { clientId }),
   });
   if (!params) return fatal('the query is malformed');
-  for (const name of ['client_id', 'redirect_uri'] as const) {
-    if (params.repeated.includes(name)) return fatal(`${name} is repeated`);
-    if (!params.values.has(name)) return fatal(`${name} is missing`);
-  }
-  const clientId = params.values.get('client_id')!;
-  const redirectUri = params.values.get('redirect_uri')!;
-  if (!URL.canParse(redirectUri)) return fatal('redirect_uri is not a URL');
+  if (params.repeated.includes('client_id'))
+    return fatal('client_id is repeated');
+  const clientId = params.values.get('client_id');
+  if (clientId === undefined) return fatal('client_id is missing');
+  if (params.repeated.includes('redirect_uri'))
+    return fatal('redirect_uri is repeated', clientId);
+  const redirectUri = params.values.get('redirect_uri');
+  if (redirectUri === undefined)
+    return fatal('redirect_uri is missing', clientId);
+  if (!URL.canParse(redirectUri))
+    return fatal('redirect_uri is not a URL', clientId);
 
   const stateRepeated = params.repeated.includes('state');
   const back = (error: OAuthErrorBody): AuthorizeParseResult => ({

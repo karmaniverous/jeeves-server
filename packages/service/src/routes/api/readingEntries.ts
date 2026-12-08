@@ -23,11 +23,7 @@ import { NOSNIFF } from '../../util/activeContent.js';
 import { readHead } from '../../util/fileHead.js';
 import { IMAGE_SIGNATURE_BYTES, imageTypeOf } from '../../util/imageType.js';
 import { getRoots } from '../../util/platform.js';
-import {
-  expiryAfter,
-  requireLinkIssuer,
-  requireLinkOrigin,
-} from './linkIssue.js';
+import { expiryAfter, requireLinkOrigin } from './linkIssue.js';
 import { actorOf } from './pathOperationContext.js';
 import { fsPathOf, NOT_FOUND_MESSAGE, requirePath } from './routePath.js';
 
@@ -79,16 +75,22 @@ export const readingEntryHandlers: HandlersFor<
       'downloadLink links one file, not a folder',
     );
     const config = getConfig();
-    requireLinkIssuer(request, 'a download link');
     const origin = requireLinkOrigin(request, 'a download link');
-    // An MCP key signs with the insider's login seed, a machine key with
-    // its own (Decision 50): the access hook resolved it.
+    // An MCP key or a grant signs with the insider's login seed, a machine
+    // key with its own (Decision 50): the access hook resolved it. A
+    // grant's link is bound to the grant, so it ends with it (spec 3.19
+    // §5.4).
     const seed = request.authSeed;
     // The access hook admits no identity without one (as for `share`).
     if (!seed) throw new Unauthorized('An identity is required');
 
     const exp = expiryAfter(config.files.downloadLinkTtlMinutes);
-    const share = createFileLink(seed, urlPath, exp);
+    const share = createFileLink(
+      seed,
+      urlPath,
+      exp,
+      request.access?.identity?.grantId,
+    );
     const url = `${origin}${share.url.replace(/^\/browse/, '/api/raw')}&download=1`;
     logOperationEvent({
       kind: 'download_link_issued',

@@ -1,5 +1,5 @@
 /**
- * `/mcp`'s front door (Decisions 32, 47, 59; spec 3.19 §5.3): admits a request only on a valid MCP key, or a live access token for the `mcp` resource, sent as `Authorization: Bearer`, and refuses one that also carries the session cookie or `X-API-Key`, so a browser session or a machine key never runs tools. Reads the running config; throws `SERVER_UNAUTHORIZED`.
+ * `/mcp`'s front door (Decisions 32, 47, 59; spec 3.19 §5.3): admits a request only on a valid MCP key, or a live access token for the `mcp` resource, sent as `Authorization: Bearer`, and refuses one that also carries the session cookie or `X-API-Key`, so a browser session or a machine key never runs tools. Reads the running config; throws `SERVER_UNAUTHORIZED`, with the bearer challenge while the authorization server runs (spec 3.19 §6.3).
  *
  * @packageDocumentation
  */
@@ -7,10 +7,10 @@
 import type { FastifyRequest } from 'fastify';
 
 import { INVALID_BEARER_ERROR } from '../api/accessHook.js';
-import { Unauthorized } from '../api/errors.js';
 import { bearerToken, resolveBearerIdentity } from '../auth/bearer.js';
 import { COOKIE_NAME } from '../auth/session.js';
 import { getConfig } from '../config/index.js';
+import { unauthorizedFor } from '../services/authorizationServer/challenge.js';
 
 /** Message of 401 for a request with no bearer header. */
 export const MCP_KEY_REQUIRED_ERROR =
@@ -34,13 +34,16 @@ export const MCP_API_KEY_ERROR =
  */
 export function authenticateMcp(request: FastifyRequest): void {
   const { headers } = request;
-  const cookies = request.cookies as Record<string, string> | undefined;
-  if (cookies?.[COOKIE_NAME] !== undefined)
-    throw new Unauthorized(MCP_COOKIE_ERROR);
-  if (headers['x-api-key'] !== undefined)
-    throw new Unauthorized(MCP_API_KEY_ERROR);
+  const config = getConfig();
   const token = bearerToken(headers.authorization);
-  if (token === undefined) throw new Unauthorized(MCP_KEY_REQUIRED_ERROR);
-  if (!resolveBearerIdentity(getConfig(), token, 'mcp'))
-    throw new Unauthorized(INVALID_BEARER_ERROR);
+  // Every 401 carries the bearer challenge while the authorization server
+  // runs (spec 3.19 §6.3), naming invalid_token when a token was sent.
+  const refuse = (message: string) =>
+    unauthorizedFor(config, 'mcp', token !== undefined, message);
+  const cookies = request.cookies as Record<string, string> | undefined;
+  if (cookies?.[COOKIE_NAME] !== undefined) throw refuse(MCP_COOKIE_ERROR);
+  if (headers['x-api-key'] !== undefined) throw refuse(MCP_API_KEY_ERROR);
+  if (token === undefined) throw refuse(MCP_KEY_REQUIRED_ERROR);
+  if (!resolveBearerIdentity(config, token, 'mcp'))
+    throw refuse(INVALID_BEARER_ERROR);
 }

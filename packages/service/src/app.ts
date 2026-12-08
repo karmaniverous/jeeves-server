@@ -18,6 +18,11 @@ import { googleSignInRoute } from './routes/googleSignIn.js';
 import { magicCallbackRoute } from './routes/magicCallback.js';
 import { magicVerifyRoute } from './routes/magicVerify.js';
 import { oauthRoute } from './routes/oauth.js';
+import {
+  OAUTH2_CORS,
+  oauth2EndpointRoutes,
+  oauth2PageRoutes,
+} from './routes/oauth2/index.js';
 import { pathRoute } from './routes/path/index.js';
 import { registerSpa } from './routes/spa.js';
 import { staticRoutes } from './routes/static.js';
@@ -68,18 +73,25 @@ export async function registerServerApp(
   await registerApiRoutes(fastify, { handlers: createServerHandlers() });
   // On the root app, outside the catalog scope (its access hook fails
   // closed on routes that are no catalog entry), in a scope that answers
-  // CORS requests on /mcp only (spec 3.19 §6.8).
-  await registerWithCors(fastify, [MCP_CORS], registerServerMcp);
+  // CORS requests on /mcp, and on the OAuth discovery, token and revoke
+  // endpoints while the authorization server runs (spec 3.19 §6.8).
+  await registerWithCors(fastify, [MCP_CORS, ...OAUTH2_CORS], async (scope) => {
+    registerServerMcp(scope);
+    await scope.register(oauth2EndpointRoutes);
+  });
   await fastify.register(serviceProbe);
   await fastify.register(staticRoutes);
-  // The server-rendered pages (sign-in, magic link, OAuth callback) refuse
-  // framing (Decision 79); the hook is scoped to them.
+  // The server-rendered pages (sign-in, magic link, OAuth callback, and
+  // the authorization server's authorize and consent pages, after
+  // sign-in and before /go) refuse framing (Decision 79); the hook is
+  // scoped to them.
   await fastify.register(async (pages) => {
     pages.addHook('onSend', denyFramingOfPages);
     await pages.register(googleSignInRoute);
     await pages.register(magicCallbackRoute);
     await pages.register(magicVerifyRoute);
     await pages.register(oauthRoute);
+    await pages.register(oauth2PageRoutes);
   });
   await fastify.register(goRoute);
   await fastify.register(pathRoute);

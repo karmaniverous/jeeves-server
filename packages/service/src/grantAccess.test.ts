@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * A grant's access token through the real app (spec 3.19 §5.3, §5.4; Decisions 127, 128, 134, 141, 145, 146): admitted on the `mcp` resource's entries up to its level (403 naming the missing permission above it), never elsewhere (401: no access token is for another entry); held to the insider's scopes and the MCP fence without a share-credential fallback; never an admin; held to what an MCP caller may do (`expectedSha256`), minting no link yet; reported by `authStatus` with its client and level. `/mcp` is in `grantMcp.test.ts`.
+ * A grant's access token through the real app (spec 3.19 §5.3, §5.4; Decisions 127, 128, 134, 141, 145, 146): admitted on the `mcp` resource's entries up to its level (403 naming the missing permission above it), never elsewhere (401: no access token is for another entry); held to the insider's scopes and the MCP fence without a share-credential fallback; never an admin; held to what an MCP caller may do (`expectedSha256`); its links are in `grantLinks.test.ts`; reported by `authStatus` with its client and level. `/mcp` is in `grantMcp.test.ts`.
  */
 
 import { createHash } from 'node:crypto';
@@ -21,7 +21,6 @@ import { INVALID_BEARER_ERROR } from './api/accessHook.js';
 import { missingPermissionError } from './api/identityAccess.js';
 import { createSessionCookie } from './auth/session.js';
 import { authStatusHandlers } from './routes/api/auth-status.js';
-import { GRANT_LINK_ERROR } from './routes/api/linkIssue.js';
 import { revokeGrant } from './services/authorizationServer/grants.js';
 import type { ActiveAuthorizationServer } from './services/authorizationServer/runtime.js';
 import { WIRE_EMAILS, WIRE_SESSION_SECRET } from './test/wire/wireFixture.js';
@@ -225,31 +224,4 @@ describe('what an MCP caller may do', () => {
       }),
     ).toMatchObject({ status: 400, code: 'SERVER_INVALID_REQUEST' });
   });
-
-  it.each([
-    [
-      'a download link',
-      'GET',
-      `/api/download-link{root}/public/shared.md`,
-      undefined,
-    ],
-    [
-      'an upload link',
-      'POST',
-      `/api/upload-link{root}/public/new.md`,
-      { mode: 'create' },
-    ],
-  ] as const)(
-    'mints no %s yet (its links must end with it)',
-    async (link, method, url, payload) => {
-      const token = await tokenAt('destructive');
-      expect(
-        await send(token, method, url.replace('{root}', root), payload),
-      ).toEqual({
-        status: 403,
-        code: 'SERVER_FORBIDDEN',
-        message: `${GRANT_LINK_ERROR} ${link}`,
-      });
-    },
-  );
 });

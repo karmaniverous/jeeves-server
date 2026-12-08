@@ -43,14 +43,16 @@ export function createPathShare(
 
 /**
  * Download link for exactly one file (Decision 43): an expiring key that
- * opens that path as spelt, never a path beneath it or a case variant.
+ * opens that path as spelt, never a path beneath it or a case variant; one
+ * minted through a grant is bound to it (spec 3.19 §5.4).
  */
 export function createFileLink(
   seed: string,
   filePath: string,
   exp: string,
+  grantId?: string,
 ): ShareLink {
-  const key = computeFileLinkKey(seed, filePath, exp);
+  const key = computeFileLinkKey(seed, filePath, exp, grantId);
   return {
     key,
     url: `/browse${encodeUrlPath(filePath)}?${pathKeyQuery(key, exp)}`,

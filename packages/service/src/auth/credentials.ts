@@ -19,6 +19,7 @@ import type {
   RuntimeConfig,
 } from '../config/types.js';
 import { timingSafeEqual } from '../util/crypto.js';
+import { verifyGrantFileLink } from './grantLinks.js';
 import {
   type AuthQuery,
   extractDeepParams,
@@ -130,7 +131,8 @@ export function resolveIdentity(
 /**
  * The share credential in the query, verified for `contentPath`: a path,
  * expiring or deep key signed by a machine key or an insider, within the
- * signer's scopes.
+ * signer's scopes; else a download link minted through a grant that still
+ * counts (`grantLinks.ts`).
  *
  * @param config - Runtime config.
  * @param contentPath - The decoded content path.
@@ -151,7 +153,9 @@ export function verifyShareCredential(
     deepShareParams,
   );
   if (!result.valid || result.mode !== 'outsider' || !result.seed)
-    return undefined;
+    return deepShareParams
+      ? undefined
+      : verifyGrantFileLink(config, contentPath, query);
   return {
     seed: result.seed,
     scopes: result.scopes ?? null,

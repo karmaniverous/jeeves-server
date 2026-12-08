@@ -5,6 +5,8 @@ import { matchRedirectUri } from './redirectUri.js';
 const claude = 'https://claude.ai/api/mcp/auth_callback';
 const v4 = 'http://127.0.0.1/callback';
 const v6 = 'http://[::1]/callback';
+/** Claude Code's CIMD lists `http://localhost/callback` and `v4`. */
+const local = 'http://localhost/callback';
 
 describe('matchRedirectUri', () => {
   it.each([
@@ -25,6 +27,12 @@ describe('matchRedirectUri', () => {
       'http://127.0.0.1:9/callback',
       ['http://127.0.0.1:8080/callback'],
     ],
+    [
+      'localhost on another port (Claude Code)',
+      'http://localhost:3118/callback',
+      [local],
+    ],
+    ['localhost without a port', 'http://localhost/callback', [local]],
     [
       'a loopback URI with its query',
       'http://127.0.0.1:5/cb?x=1',
@@ -63,10 +71,18 @@ describe('matchRedirectUri', () => {
     ['another loopback address', 'http://127.0.0.2:5/callback', [v4]],
     ['IPv6 for an IPv4 registration', 'http://[::1]:5/callback', [v4]],
     [
-      'localhost (not an IP literal)',
+      'localhost for a 127.0.0.1 registration',
       'http://localhost:5/callback',
-      ['http://localhost/callback'],
+      [v4],
     ],
+    [
+      '127.0.0.1 for a localhost registration',
+      'http://127.0.0.1:5/callback',
+      [local],
+    ],
+    ['an upper-case LOCALHOST', 'http://LOCALHOST:5/callback', [local]],
+    ['a localhost subdomain', 'http://a.localhost:5/callback', [local]],
+    ['localhost with another path', 'http://localhost:5/other', [local]],
     [
       'https on loopback',
       'https://127.0.0.1:5/callback',

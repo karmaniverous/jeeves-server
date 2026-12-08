@@ -33,7 +33,7 @@ export const grantHandlers: HandlersFor<'grants' | 'grantRevoke'> = {
     const idleDays = as.settings.grantIdleDays;
     const now = Date.now();
     // Only grants that still count: an idle one waits for the sweep, and
-    // one past a session cut-off for its revocation (row S2).
+    // one past a session cut-off for session revocation, which deletes it.
     const live = as.store
       .listFor(email)
       .filter(

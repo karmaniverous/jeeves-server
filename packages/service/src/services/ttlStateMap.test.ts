@@ -41,6 +41,49 @@ describe('createTtlStateMap', () => {
     expect(map.consume('b')).toBeNull();
   });
 
+  it('peeks without consuming', () => {
+    const map = createTtlStateMap<string>(60_000);
+    map.store('k', 'v');
+    expect(map.peek('k')).toBe('v');
+    expect(map.peek('missing')).toBeNull();
+    expect(map.consume('k')).toBe('v');
+    expect(map.peek('k')).toBeNull();
+  });
+
+  describe('a capped map', () => {
+    it('drops the oldest entry to store a new key when full', () => {
+      const map = createTtlStateMap<string>(60_000, 2);
+      map.store('a', '1');
+      map.store('b', '2');
+      map.store('c', '3');
+      expect(map.size).toBe(2);
+      expect(map.peek('a')).toBeNull();
+      expect(map.peek('b')).toBe('2');
+      expect(map.peek('c')).toBe('3');
+    });
+
+    it('makes a key stored again the newest, dropping nothing', () => {
+      const map = createTtlStateMap<string>(60_000, 2);
+      map.store('a', '1');
+      map.store('b', '2');
+      map.store('a', '1 again');
+      expect(map.size).toBe(2);
+      map.store('c', '3');
+      expect(map.peek('b')).toBeNull();
+      expect(map.peek('a')).toBe('1 again');
+    });
+
+    it('frees a place when an entry is consumed', () => {
+      const map = createTtlStateMap<string>(60_000, 2);
+      map.store('a', '1');
+      map.store('b', '2');
+      map.consume('a');
+      map.store('c', '3');
+      expect(map.peek('b')).toBe('2');
+      expect(map.size).toBe(2);
+    });
+  });
+
   describe('TTL behavior', () => {
     beforeEach(() => {
       vi.useFakeTimers();
@@ -58,6 +101,16 @@ describe('createTtlStateMap', () => {
       map.store('timed', 'value');
       vi.advanceTimersByTime(10_001);
       expect(map.consume('timed')).toBeNull();
+    });
+
+    it('a dropped entry keeps no timer that could expire its successor', () => {
+      const map = createTtlStateMap<string>(10_000, 1);
+      map.store('a', 'v1');
+      vi.advanceTimersByTime(7_000);
+      map.store('b', 'v2');
+      map.store('a', 'v3');
+      vi.advanceTimersByTime(7_000);
+      expect(map.peek('a')).toBe('v3');
     });
 
     it('overwriting resets the TTL', () => {
