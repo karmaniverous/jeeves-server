@@ -183,3 +183,31 @@ describe('the MCP instructions', () => {
     expect(guideText).toContain('curl -T <file> "<url>"');
   });
 });
+
+describe('a caller connected by OAuth (spec 3.19 §8.3, Decisions 141, 146)', () => {
+  it.each([
+    ['instructions', () => rulesText],
+    ['guide', () => guideText],
+  ])(
+    'the %s name the three levels, say a 403 naming a permission means reconnect, not retry, and name via',
+    (_name, text) => {
+      for (const level of ['read', 'write', 'destructive'])
+        expect(text()).toContain(level);
+      expect(text()).toMatch(/403 `?SERVER_FORBIDDEN`? naming[^.]*permission/);
+      expect(text()).toMatch(/reconnect[^.]*(permission)[^.]*/);
+      expect(text()).toMatch(/not retry|Don't retry/);
+      expect(text()).toMatch(/via[^.]*grant/);
+    },
+  );
+
+  it('the guide says every tool is listed whatever the level, and a grant names its app and level', () => {
+    expect(guideText).toContain('The tool list is the same for every caller');
+    expect(guideText).toMatch(
+      /a grant names its app \(`client`\) and `permission`/,
+    );
+  });
+
+  it("the guide says a grant's download links end with it", () => {
+    expect(guideText).toContain('also ends when its grant does');
+  });
+});
