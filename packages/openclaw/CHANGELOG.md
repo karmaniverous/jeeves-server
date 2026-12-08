@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.19.0] - 2026-12-08
+
+### 💼 Other
+
+- Move every package to @karmaniverous/jeeves ^0.14.0
+- Updated core
+- Updated sdk
+## [0.18.1] - 2026-12-07
+
+### ⚙️ Miscellaneous Tasks
+
+- Release @karmaniverous/jeeves-server-openclaw v0.18.1
 ## [0.18.0] - 2026-12-06
 
 ### 💼 Other
