@@ -14,6 +14,7 @@ import access from '../content/guide/access.md';
 import errors from '../content/guide/errors.md';
 import intro from '../content/guide/intro.md';
 import pathsAndLinks from '../content/guide/paths-and-links.md';
+import search from '../content/guide/search.md';
 import tools from '../content/guide/tools.md';
 import workingWithFiles from '../content/guide/working-with-files.md';
 
@@ -21,6 +22,7 @@ import workingWithFiles from '../content/guide/working-with-files.md';
 export const MCP_GUIDE_SECTIONS = {
   intro,
   tools,
+  search,
   workingWithFiles,
   pathsAndLinks,
   access,
@@ -51,6 +53,7 @@ export const MCP_SKILL = {
 export const SERVER_GUIDE: ContentRecipe = [
   intro,
   tools,
+  search,
   workingWithFiles,
   DESTRUCTIVE_CONFIRMATION_PART,
   pathsAndLinks,
