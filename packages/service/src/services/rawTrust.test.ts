@@ -10,7 +10,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { RootEntry } from '../util/platform.js';
-import { isTrustedRawPath } from './rawTrust.js';
+import { rawTarget, type RawTargetOptions } from './rawTrust.js';
 
 let dir: string;
 let roots: RootEntry[];
@@ -33,17 +33,25 @@ afterAll(() => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-/** The file a request for `urlPath` under root `r` serves. */
-function fileAt(urlPath: string) {
-  const rel = urlPath.replace(/^\/?r\//i, '').split('/');
-  const lexical = at(...rel);
-  return { urlPath, real: fs.realpathSync.native(lexical) };
-}
+/** The lexical file system path of a browse path under root `r`. */
+const fsOf = (urlPath: string) =>
+  at(...urlPath.replace(/^\/?r\//i, '').split('/'));
 
-const trusted = (urlPath: string, globs: string[]) =>
-  isTrustedRawPath(fileAt(urlPath), globs, () => roots);
+/** Whether a request for `urlPath` is trusted. */
+const isTrusted = (
+  urlPath: string,
+  globs: string[],
+  options: Partial<RawTargetOptions> = {},
+) =>
+  rawTarget(urlPath, fsOf(urlPath), {
+    trustedPaths: globs,
+    rootsOf: () => roots,
+    ...options,
+  }).trusted;
 
-describe('isTrustedRawPath', () => {
+const trusted = (urlPath: string, globs: string[]) => isTrusted(urlPath, globs);
+
+describe('rawTarget', () => {
   it.each([
     ['/r/apps/demo/index.html', ['/r/apps/demo/**']],
     ['r/apps/demo/index.html', ['/r/apps/demo/**']],
@@ -54,11 +62,12 @@ describe('isTrustedRawPath', () => {
   });
 
   it('matches case-insensitively, as scopes do', () => {
-    const file = {
-      ...fileAt('/r/apps/demo/index.html'),
-      urlPath: '/R/Apps/Demo/INDEX.html',
-    };
-    expect(isTrustedRawPath(file, ['/r/apps/demo/**'], () => roots)).toBe(true);
+    const target = rawTarget(
+      '/R/Apps/Demo/INDEX.html',
+      fsOf('/r/apps/demo/index.html'),
+      { trustedPaths: ['/r/apps/demo/**'], rootsOf: () => roots },
+    );
+    expect(target.trusted).toBe(true);
   });
 
   it.each([
@@ -73,15 +82,59 @@ describe('isTrustedRawPath', () => {
     expect(trusted('/r/apps/demo/link.html', ['/r/apps/**'])).toBe(true);
   });
 
-  it('decides on the real path it is given', () => {
-    const file = fileAt('/r/apps/demo/index.html');
-    const globs = ['/r/apps/demo/**'];
+  it('reads and decides on the real path', () => {
+    const target = rawTarget(
+      '/r/apps/demo/link.html',
+      fsOf('/r/apps/demo/link.html'),
+      { trustedPaths: ['/r/apps/**'], rootsOf: () => roots },
+    );
+    expect(target).toEqual({ path: at('apps', 'outside.html'), trusted: true });
+    const swapped = isTrusted('/r/apps/demo/index.html', ['/r/apps/demo/**'], {
+      realpath: () => at('apps', 'outside.html'),
+    });
+    expect(swapped).toBe(false);
+  });
+
+  it('serves the lexical path, untrusted, when the real path cannot be resolved', () => {
+    const target = rawTarget(
+      '/r/apps/demo/index.html',
+      fsOf('/r/apps/demo/index.html'),
+      {
+        trustedPaths: ['/r/apps/demo/**'],
+        rootsOf: () => roots,
+        realpath: () => {
+          throw new Error('EIO');
+        },
+      },
+    );
+    expect(target).toEqual({
+      path: fsOf('/r/apps/demo/index.html'),
+      trusted: false,
+    });
+  });
+
+  it('never trusts a Windows stream path', () => {
+    const drive = [{ id: 'c', label: 'C:', fsPath: 'C:\\' }];
+    const options = {
+      rootsOf: () => drive,
+      platform: 'win32' as const,
+      trustedPaths: ['/c/apps/demo/**'],
+    };
     expect(
-      isTrustedRawPath(
-        { ...file, real: at('apps', 'outside.html') },
-        globs,
-        () => roots,
-      ),
+      rawTarget('/c/apps/demo/x.html', 'C:\\apps\\demo\\x.html', {
+        ...options,
+        realpath: (p) => p,
+      }).trusted,
+    ).toBe(true);
+    expect(
+      rawTarget(
+        '/c/apps/demo/x.txt:evil.html',
+        'C:\\apps\\demo\\x.txt:evil.html',
+        {
+          ...options,
+          realpath: (p) => p,
+        },
+      ).trusted,
     ).toBe(false);
   });
 
@@ -94,26 +147,29 @@ describe('isTrustedRawPath', () => {
     fs.writeFileSync(at('evil.html'), '');
     fs.symlinkSync(at('evil.html'), path.join(inner, 'apps', 'link.html'));
     const lexical = path.join(inner, 'apps', 'link.html');
-    const file = {
-      urlPath: `/${id}/apps/link.html`,
-      real: fs.realpathSync.native(lexical),
-    };
     expect(
-      isTrustedRawPath(file, [`/${id}/**`], () => [
-        { id, label: id, fsPath: inner },
-      ]),
+      rawTarget(`/${id}/apps/link.html`, lexical, {
+        trustedPaths: [`/${id}/**`],
+        rootsOf: () => [{ id, label: id, fsPath: inner }],
+      }).trusted,
     ).toBe(false);
   });
 
   it.each([
     ['no globs', []],
     ['a path outside them', ['/r/other/**']],
-  ])('reads no root and trusts nothing with %s', (_, globs) => {
+  ])('touches no file and trusts nothing with %s', (_, globs) => {
     const rootsOf = vi.fn(() => roots);
+    const realpath = vi.fn((p: string) => p);
     expect(
-      isTrustedRawPath(fileAt('/r/apps/demo/index.html'), globs, rootsOf),
-    ).toBe(false);
+      rawTarget('/r/apps/demo/index.html', fsOf('/r/apps/demo/index.html'), {
+        trustedPaths: globs,
+        rootsOf,
+        realpath,
+      }),
+    ).toEqual({ path: fsOf('/r/apps/demo/index.html'), trusted: false });
     expect(rootsOf).not.toHaveBeenCalled();
+    expect(realpath).not.toHaveBeenCalled();
   });
 
   it('needs every spelling of a file under overlapping roots', () => {
@@ -122,11 +178,9 @@ describe('isTrustedRawPath', () => {
       { id: 'apps', label: 'apps', fsPath: at('apps') },
     ];
     const check = (globs: string[]) =>
-      isTrustedRawPath(
-        fileAt('/r/apps/demo/index.html'),
-        globs,
-        () => overlapping,
-      );
+      isTrusted('/r/apps/demo/index.html', globs, {
+        rootsOf: () => overlapping,
+      });
     expect(check(['/r/apps/demo/**'])).toBe(false);
     expect(check(['/r/apps/demo/**', '/apps/demo/**'])).toBe(true);
   });

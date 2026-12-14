@@ -10,7 +10,7 @@ import path from 'node:path';
 import { NotAFile, NotFound } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { getConfig } from '../../config/index.js';
-import { isTrustedRawPath } from '../../services/rawTrust.js';
+import { rawTarget } from '../../services/rawTrust.js';
 import { NOSNIFF, sandboxHeaders } from '../../util/activeContent.js';
 import { attachmentDisposition } from '../../util/contentDisposition.js';
 import { getContentType, isInlineType } from '../../util/fileDetection.js';
@@ -43,19 +43,17 @@ export const rawHandlers: HandlersFor<'raw'> = {
     const attachment =
       DOWNLOAD_VALUES.has(query.download ?? '') || !isInlineType(contentType);
     // Trust is decided on the file the bytes come from (D187).
-    const real = fs.realpathSync.native(resolved);
-    const trusted = isTrustedRawPath(
-      { urlPath, real },
-      config.raw?.trustedPaths ?? [],
-      () => roots,
-    );
+    const target = rawTarget(urlPath, resolved, {
+      trustedPaths: config.raw?.trustedPaths ?? [],
+      rootsOf: () => roots,
+    });
     return Promise.resolve(
-      ok(fs.readFileSync(real), {
+      ok(fs.readFileSync(target.path), {
         'content-type': contentType,
         // Every raw reply: no sniffing; active types also sandboxed (D51)
         // unless under a trusted path (D187).
         ...NOSNIFF,
-        ...sandboxHeaders(contentType, trusted),
+        ...sandboxHeaders(contentType, target.trusted),
         ...(attachment
           ? {
               'content-disposition': attachmentDisposition(
