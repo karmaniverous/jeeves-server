@@ -163,8 +163,10 @@ describe('Claude', () => {
     server.claudeDashboard.mockRejectedValue(new Error('dashboard offline'));
     await mountPage();
     await vi.waitFor(() => {
-      expect(byTestId('instance-status')).not.toBeNull();
+      expect(server.claudeDashboard).toHaveBeenCalled();
     });
+    // Let the dashboard's rejection land before looking for its error.
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(byTestId('claude-load-error')).toBeNull();
     settle(reply(KEY));
     expect(await textOf('claude-load-error')).toBe('dashboard offline');

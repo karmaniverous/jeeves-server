@@ -95,8 +95,8 @@ describe('laid out as the document pages are (#356)', () => {
       'SERVER_FORBIDDEN',
       'Browser session required',
     );
+    // The key's refusal alone decides it: the dashboard keeps its default reply.
     server.mcpKey.mockRejectedValue(refused);
-    server.claudeDashboard.mockRejectedValue(refused);
     await mountPage();
     await vi.waitFor(() => {
       expect(pageAlert()).not.toBeNull();
