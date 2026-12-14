@@ -27,10 +27,10 @@ import {
 } from './queueCursor.js';
 import { noteCursorEvent, noteOffset, noteParseError } from './queueHealth.js';
 import {
-  MAX_RETRIES,
-  type RunEntry,
   dueRetries,
+  MAX_RETRIES,
   runEntries,
+  type RunEntry,
   runRetries,
 } from './queueRetry.js';
 
