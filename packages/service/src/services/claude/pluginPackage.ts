@@ -100,8 +100,19 @@ export function rangeRefusal(input: {
   serviceVersion: string;
 }): PluginRefusal | undefined {
   const { version, jeevesServer, peerRange, serviceVersion } = input;
-  const admits = (v: string, range: string) =>
-    semver.satisfies(v, range, { includePrerelease: true });
+  // A pre-release counts within a range, but a pre-release of the range's
+  // upper bound (0.2.0-rc.1 under <0.2.0) doesn't: its release must be in too.
+  const admits = (v: string, range: string) => {
+    const parsed = semver.parse(v);
+    return (
+      parsed !== null &&
+      semver.satisfies(parsed, range, { includePrerelease: true }) &&
+      semver.satisfies(
+        `${String(parsed.major)}.${String(parsed.minor)}.${String(parsed.patch)}`,
+        range,
+      )
+    );
+  };
   if (!admits(version, peerRange))
     return {
       reason: 'outOfRange',

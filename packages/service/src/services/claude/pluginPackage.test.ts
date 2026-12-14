@@ -47,6 +47,10 @@ describe('rangeRefusal', () => {
     // A later patch's pre-release: semver admits it only with includePrerelease.
     ['0.1.1-rc.1', '3.20.1-rc.1', undefined],
     ['0.0.0', '3.20.0', 'outOfRange'],
+    ['0.2.0-rc.1', '3.20.0', 'outOfRange'],
+    ['not-a-version', '3.20.0', 'outOfRange'],
+    ['0.1.0', '4.0.0-rc.0', 'serverOutOfRange'],
+    ['0.1.0', '3.21.0-rc.0', undefined],
     ['0.2.0', '3.20.0', 'outOfRange'],
     ['0.1.0', '3.19.0', 'serverOutOfRange'],
     ['0.1.0', '4.0.0', 'serverOutOfRange'],
