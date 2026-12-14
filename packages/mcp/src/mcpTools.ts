@@ -1,5 +1,5 @@
 /**
- * The catalog entries jeeves-server's MCP endpoint offers as tools (next-mcp.md, Tool set; Decisions 34, 39, 41, 43, 47, 72, 73; `uploadLink` from 3.18, Decision 97), in the guide's order. Pure data.
+ * The catalog entries jeeves-server's MCP endpoint offers as tools (next-mcp.md, Tool set; Decisions 34, 39, 41, 43, 47, 72, 73; `uploadLink` from 3.18, Decision 97; `record` from 3.20, Decision 179), in the guide's order. Pure data.
  *
  * @packageDocumentation
  */
@@ -37,4 +37,5 @@ export const MCP_TOOL_ENTRIES = [
   'pathMove',
   'pathRename',
   'pathDelete',
+  'record',
 ] as const satisfies readonly ServerEntryName[];

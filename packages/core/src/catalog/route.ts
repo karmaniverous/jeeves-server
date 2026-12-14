@@ -86,6 +86,16 @@ export const INSIDER_OR_BEARER = {
 } as const satisfies AuthSpec;
 
 /**
+ * `bearerOnly` entries (an `insider` class in the `mcp` resource): an
+ * insider's MCP key or a grant's access token only, through the MCP
+ * endpoint; the service refuses every other identity.
+ */
+export const BEARER_ONLY = {
+  schemes: [BEARER],
+  insiderOnly: true,
+} as const satisfies AuthSpec;
+
+/**
  * `sessionOnly` entries (an `insider` class): a browser session only; the
  * service refuses every other identity (next-api.md, Access model changes).
  */

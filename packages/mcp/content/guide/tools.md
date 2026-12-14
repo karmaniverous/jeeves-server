@@ -24,3 +24,4 @@
 | `server_path_move` | Move a file or folder into a folder (needs `userConfirmed`) |
 | `server_path_rename` | Rename a file or folder (needs `userConfirmed`) |
 | `server_path_delete` | Delete a file or folder (needs `userConfirmed`) |
+| `server_record` | File a record of what a conversation settled (decided, rejected, checked) under you; needs the write permission |

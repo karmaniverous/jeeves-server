@@ -65,6 +65,7 @@ Navigation and content entries also accept a share link's query parameters: `k` 
 | [`receiveEvent`](#receiveevent) | `POST` | `/event` | eventKey |
 | [`listEvents`](#listevents) | `GET` | `/api/events` | admin |
 | [`eventLink`](#eventlink) | `POST` | `/api/event-link` | admin |
+| [`record`](#record) | `POST` | `/api/record` | insider |
 | [`oauthStart`](#oauthstart) | `POST` | `/api/oauth/start` | insider |
 | [`oauthStatus`](#oauthstatus) | `GET` | `/api/oauth/status` | insider |
 | [`oauthToken`](#oauthtoken) | `GET` | `/api/oauth/token` | insider |
@@ -1124,6 +1125,37 @@ Sign an event gateway webhook URL (/event?k=...) with the calling admin's own ke
 | --- | --- | --- |
 | `url` | `string` |  |
 | `exp` | `string \| null` |  |
+
+### record
+
+`POST /api/record`
+
+File a record of what a working session settled: what was decided, rejected and checked, with an optional Markdown body (at most 64 KiB). It goes to this instance's insider event routes as you, stamped with when the server first saw its recordId; send the same recordId on a retry and the record keeps that time. Needs the write permission, through an MCP key or a connected app. Answers the route that took it (null: none did), the recordId and receivedAt.
+
+**Access:** `insider`: an identity (session or insider/machine key); every path the request addresses must be in its scopes; also an insider's MCP key (`Authorization: Bearer`).
+
+**Request:**
+
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `recordId` | body | `string` | A UUID you mint for this record; send the same one on a retry. |
+| `thread` | body | `string` | The session id, or an id you mint for a chat. |
+| `title` | body | `string` | What was settled, in a line. |
+| `decided` | body | `string[]` | What was decided. |
+| `rejected` | body | `string[]` | What was considered and rejected. |
+| `checked` | body | `string[]` | What was checked, and holds. |
+| `body` | body | `string` (optional) | Markdown: the reasoning, at most 64 KiB. |
+| `project` | body | `string` (optional) | The project, if any. |
+| `cwd` | body | `string` (optional) | The working folder, if any. |
+| `client` | body | `object` | The client filing it: its name and version. |
+
+**Response** (JSON):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `matched` | `string \| null` |  |
+| `recordId` | `string` |  |
+| `receivedAt` | `string` |  |
 
 ### oauthStart
 

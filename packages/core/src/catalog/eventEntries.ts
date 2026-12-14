@@ -1,12 +1,13 @@
 /**
- * The event entries of the server catalog: the webhook receiver (`receiveEvent`, any JSON object; Decision 14), the event log (`listEvents`) and the webhook URL an admin signs with their own key (`eventLink`, Decision 74). Pure.
+ * The event entries of the server catalog: the webhook receiver (`receiveEvent`, any JSON object; Decision 14), the event log (`listEvents`), the webhook URL an admin signs with their own key (`eventLink`, Decision 74) and a record an insider files through the MCP endpoint, sent to the insider routes (`record`, Decision 179). Pure.
  *
  * @packageDocumentation
  */
 
 import { z } from 'zod';
 
-import { EVENT_KEY, INSIDER_ONLY, route } from './route.js';
+import { recordBodySchema, recordResponseSchema } from './recordSchemas.js';
+import { BEARER_ONLY, EVENT_KEY, INSIDER_ONLY, route } from './route.js';
 
 /** `receiveEvent` response. */
 export const receiveEventResponseSchema = z.object({
@@ -104,5 +105,12 @@ export const EVENT_ENTRIES = [
     response: eventLinkResponseSchema,
     auth: INSIDER_ONLY,
     kind: 'read',
+  },
+  {
+    ...route('record', 'POST', '/api/record'),
+    body: recordBodySchema,
+    response: recordResponseSchema,
+    auth: BEARER_ONLY,
+    kind: 'write',
   },
 ] as const;
