@@ -93,6 +93,9 @@ describe('with a build served', () => {
       const res = await get(new URL(entry.source.url).pathname);
       expect(res.statusCode).toBe(200);
       expect(res.headers['content-type']).toBe('application/zip');
+      expect(res.headers['content-length']).toBe(
+        String(fs.statSync(plugin.zipPath(file) ?? '').size),
+      );
       expect(res.headers['cache-control']).toBe(
         'public, max-age=31536000, immutable',
       );
@@ -111,14 +114,20 @@ describe('with a build served', () => {
     expect(res.json()).toMatchObject({ code: 'SERVER_NOT_FOUND' });
   });
 
-  it('answers 404 for a zip pruned since it was named', async () => {
-    setClaudePlugin({
-      ...plugin,
-      zipPath: () => path.join(cacheDir, 'pruned.zip'),
-    });
+  it.each([
+    ['404 for a zip pruned since it was named', 'pruned.zip', 404],
+    ['500 for a zip it cannot open', 'not-a-folder/x.zip', 500],
+  ])('answers %s', async (_what, rel, status) => {
+    fs.writeFileSync(path.join(cacheDir, 'not-a-folder'), '');
+    setClaudePlugin({ ...plugin, zipPath: () => path.join(cacheDir, rel) });
     try {
       const res = await get('/claude/jeeves-skills-0.1.0.zip');
-      expect(res.statusCode).toBe(404);
+      expect(res.statusCode).toBe(status);
+      expect(res.json()).toMatchObject(
+        status === 404
+          ? { code: 'SERVER_NOT_FOUND' }
+          : { message: 'The server could not complete the request.' },
+      );
     } finally {
       setClaudePlugin(plugin);
     }

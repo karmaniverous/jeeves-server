@@ -41,11 +41,22 @@ export const claudeHandlers: HandlersFor<
     const file = claudePlugin()?.zipPath(params.file);
     if (!file) throw new NotFound(NO_PLUGIN);
     // Streamed: a zip may be large, and the route is public. Opened first, so
-    // a build pruned since zipPath answers 404 rather than a broken stream.
-    const handle = await fs.open(file).catch(() => {
-      throw new NotFound(NO_PLUGIN);
+    // a build pruned since zipPath answers 404 rather than a broken stream;
+    // any other failure is a server fault (500, logged).
+    const handle = await fs.open(file).catch((error: unknown) => {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT')
+        throw new NotFound(NO_PLUGIN);
+      throw error;
     });
+    let size: number;
+    try {
+      ({ size } = await handle.stat());
+    } catch (error) {
+      await handle.close();
+      throw error;
+    }
     return ok(handle.createReadStream(), {
+      'content-length': String(size),
       'content-type': 'application/zip',
       'cache-control': IMMUTABLE,
       'content-disposition': `attachment; filename="${params.file}"`,
