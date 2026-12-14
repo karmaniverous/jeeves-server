@@ -80,7 +80,7 @@ export const rawConfigSchema = z.object({
         .trim()
         .min(1)
         .refine((glob) => !glob.startsWith('!'), {
-          message:
+          error:
             'A trusted path cannot be an exclusion (!): list only the paths to trust',
         }),
     )
