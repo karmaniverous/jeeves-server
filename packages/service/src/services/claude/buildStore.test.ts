@@ -55,9 +55,12 @@ afterEach(() => {
 });
 
 describe('build store', () => {
-  it('sits beside the event queue', () => {
+  it('sits beside the event queue, one per queue file', () => {
     expect(claudeDirOf('/var/state/event-queue.jsonl')).toBe(
-      path.join('/var/state', 'claude'),
+      '/var/state/event-queue.jsonl.claude',
+    );
+    expect(claudeDirOf('/var/state/dev-queue.jsonl')).not.toBe(
+      claudeDirOf('/var/state/live-queue.jsonl'),
     );
   });
 

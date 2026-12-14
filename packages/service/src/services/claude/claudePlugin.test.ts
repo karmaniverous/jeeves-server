@@ -203,7 +203,7 @@ describe('startClaudePlugin', () => {
   });
 
   it('reports a failed write without serving a half build', async () => {
-    fs.writeFileSync(path.join(dir, 'claude'), 'not a folder');
+    fs.writeFileSync(claudeDirOf(queue), 'not a folder');
     const plugin = await startWith();
     expect(plugin.status()).toBeUndefined();
     expect(plugin.lastError()?.code).toBe('WRITE_FAILED');

@@ -1,5 +1,5 @@
 /**
- * The plugin build cache on disk (spec 3.20 Design 5): a `claude/` folder beside the event queue holding one folder per build (named by its input digest, with `build.json`, both zips and `marketplace.json`) and `state.json` naming the current and previous builds, so a restart serves the last good one; builds that are neither, and a previous one replaced over a day ago, are deleted. Reads and writes that folder.
+ * The plugin build cache on disk (spec 3.20 Design 5): a `<queue>.claude/` folder beside the event queue holding one folder per build (named by its input digest, with `build.json`, both zips and `marketplace.json`) and `state.json` naming the current and previous builds, so a restart serves the last good one; builds that are neither, and a previous one replaced over a day ago, are deleted. Reads and writes that folder.
  *
  * @packageDocumentation
  */
@@ -57,13 +57,14 @@ const BUILD_FILE = 'build.json';
 const STATE_FILE = 'state.json';
 
 /**
- * The cache folder beside an event queue.
+ * The cache folder beside an event queue, named after the queue file as its
+ * record-id and retry files are, so two instances whose queues share a
+ * folder never share a cache.
  *
  * @param queuePath - The event queue's path.
- * @returns `<queue folder>/claude`.
+ * @returns `<queue>.claude`.
  */
-export const claudeDirOf = (queuePath: string): string =>
-  path.join(path.dirname(queuePath), 'claude');
+export const claudeDirOf = (queuePath: string): string => `${queuePath}.claude`;
 
 /**
  * A JSON file parsed by a schema, or undefined when missing or invalid.
