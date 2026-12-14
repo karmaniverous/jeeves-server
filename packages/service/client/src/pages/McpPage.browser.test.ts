@@ -186,19 +186,43 @@ describe('laid out as the document pages are (#356)', () => {
     });
   });
 
-  it('lists only the title while there are no sections to go to', async () => {
-    server.mcpKey.mockRejectedValue(
-      serverError(403, 'SERVER_FORBIDDEN', 'Browser session required'),
+  /** The contents sidebar's entries. */
+  const contents = () =>
+    [...document.body.querySelectorAll('.toc-sidebar nav button')]
+      .map((b) => b.textContent.trim())
+      .filter(Boolean);
+
+  it('says a refusal for want of a session once, with only the title listed', async () => {
+    const refused = serverError(
+      403,
+      'SERVER_FORBIDDEN',
+      'Browser session required',
     );
+    server.mcpKey.mockRejectedValue(refused);
+    server.claudeDashboard.mockRejectedValue(refused);
     await mountPage();
     await vi.waitFor(() => {
       expect(pageAlert()).not.toBeNull();
+      expect(contents()).toEqual(['MCP']);
     });
     expect(
-      [...document.body.querySelectorAll('.toc-sidebar nav button')]
-        .map((b) => b.textContent.trim())
-        .filter(Boolean),
-    ).toEqual(['MCP']);
+      document.body.textContent.match(/Browser session required/g),
+    ).toHaveLength(1);
+    expect(document.getElementById('claude')).toBeNull();
+  });
+
+  it('lists the sections that load on their own when the key cannot load', async () => {
+    server.mcpKey.mockRejectedValue(new Error('key store offline'));
+    await mountPage();
+    await vi.waitFor(() => {
+      expect(pageAlert()).not.toBeNull();
+      expect(contents()).toEqual([
+        'MCP',
+        'Claude',
+        'Your transcripts',
+        'The instance',
+      ]);
+    });
   });
 
   it('is one reading card of document text: title and sections, no boxes', async () => {

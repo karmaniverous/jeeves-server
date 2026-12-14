@@ -21,17 +21,43 @@ import { useMcpKey } from '@/hooks/useMcpKey';
 import { useDocumentTitle } from '@/lib/documentTitle';
 import { mcpUrlOrPlaceholder } from '@/lib/mcpPage';
 import { MCP_PAGE_PATH } from '@/lib/mcpPagePath';
-import { MCP_PAGE_HEADINGS, MCP_PAGE_TITLE } from '@/lib/mcpSections';
+import {
+  MCP_PAGE_HEADINGS,
+  MCP_PAGE_TITLE,
+  MCP_SECTIONS,
+} from '@/lib/mcpSections';
 import { client } from '@/lib/server';
 import { PROSE_THEME_STYLE, proseCardClass } from '@/lib/proseStyle';
 
 const breadcrumbs = [{ label: 'MCP', path: MCP_PAGE_PATH }];
 
-/** The page's contents: its title, then its sections. */
-const TOC = buildTocTree(MCP_PAGE_HEADINGS);
+/** The sections that need the MCP key: the rest load on their own. */
+const KEY_SLUGS = new Set<string>(
+  (['key', 'connect', 'oauth', 'apps', 'guide', 'tools'] as const).map(
+    (name) => MCP_SECTIONS[name].slug,
+  ),
+);
 
-/** The contents before the sections show (loading, a failed load): the title alone. */
-const TITLE_ONLY = buildTocTree(MCP_PAGE_HEADINGS.slice(0, 1));
+/**
+ * The page's contents: its title, then the sections shown.
+ *
+ * @param withKey - Whether the sections that need the key show.
+ * @param withDashboard - Whether Claude, the transcripts and the instance show.
+ */
+const tocOf = (withKey: boolean, withDashboard: boolean) =>
+  buildTocTree(
+    MCP_PAGE_HEADINGS.filter(
+      (h) => h.level === 1 || (KEY_SLUGS.has(h.slug) ? withKey : withDashboard),
+    ),
+  );
+
+/** Each contents list the page can show, built once. */
+const TOCS = {
+  all: tocOf(true, true),
+  dashboard: tocOf(false, true),
+  key: tocOf(true, false),
+  title: tocOf(false, false),
+};
 
 /** The contents never collapse: the page has one level of sections. */
 const NONE_COLLAPSED = new Set<string>();
@@ -54,8 +80,20 @@ export function McpPage() {
   }, []);
 
   const key = reply?.key ?? null;
-  // One condition for the sections and the contents that lead to them.
+  // One condition for each group of sections and the contents that lead to
+  // them: the key's sections wait for the key; Claude, the transcripts and
+  // the instance load on their own, and stay hidden only when both the key
+  // and the dashboard were refused (no browser session), so the page says
+  // so once.
   const createdAt = key ? reply?.createdAt : null;
+  const dashboardShown = !(loadError && claude.loadError);
+  const toc = createdAt
+    ? dashboardShown
+      ? TOCS.all
+      : TOCS.key
+    : dashboardShown
+      ? TOCS.dashboard
+      : TOCS.title;
   const url = mcpUrlOrPlaceholder(reply?.url ?? null);
 
   return (
@@ -63,7 +101,7 @@ export function McpPage() {
       <main ref={mainRef} className="flex-1 overflow-y-auto">
         <div className="flex gap-6 px-4 md:px-6 pt-4 pb-32">
           <TocSidebar
-            tree={createdAt ? TOC : TITLE_ONLY}
+            tree={toc}
             collapsed={NONE_COLLAPSED}
             toggleCollapse={noToggle}
             scrollTo={scrollTo}
@@ -80,12 +118,12 @@ export function McpPage() {
                   {loadError}
                 </p>
               )}
-              {/* Claude, the transcripts and the instance load on their own, so
-                  a key that fails to load never hides the plugin install. */}
-              <ClaudeSection
-                dashboard={claude.value}
-                loadError={claude.loadError}
-              />
+              {dashboardShown && (
+                <ClaudeSection
+                  dashboard={claude.value}
+                  loadError={claude.loadError}
+                />
+              )}
               {busy && !reply && <Loading className="not-prose" />}
               {reply && key && createdAt && (
                 <>
@@ -106,10 +144,14 @@ export function McpPage() {
                   <ConnectedApps />
                 </>
               )}
-              <TranscriptsSection
-                transcripts={claude.value?.transcripts ?? null}
-              />
-              <InstanceSection />
+              {dashboardShown && (
+                <>
+                  <TranscriptsSection
+                    transcripts={claude.value?.transcripts ?? null}
+                  />
+                  <InstanceSection />
+                </>
+              )}
               {reply && key && createdAt && <McpTools />}
             </article>
           </div>
