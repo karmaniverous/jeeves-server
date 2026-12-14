@@ -39,7 +39,7 @@ declare module 'fastify' {
     deepShareParams?: { d: string; dirs: string; s: string };
     authMatchedPath?: string | null;
     /**
-     * At `/event`, the insider whose MCP key `X-Event-Key` carried
+     * At `/event`, the insider whose MCP key `X-Jeeves-Event-Key` carried
      * (Decision 174): their event reaches only insider routes.
      */
     eventInsider?: string;

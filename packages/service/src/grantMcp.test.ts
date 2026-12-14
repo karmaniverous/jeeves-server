@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * A grant's access token at `/mcp` (spec 3.19 §5.3, §5.4; Decision 146): admitted while live; the tool list the same at every level, a tool beyond the level answering 403 naming the missing permission; refused once the grant is revoked or while the authorization server is off; `server_record` filed with a write grant and refused with a read grant.
+ * A grant's access token at `/mcp` (spec 3.19 §5.3, §5.4; Decision 146): admitted while live; the tool list the same at every level, a tool beyond the level answering 403 naming the missing permission; refused once the grant is revoked or while the authorization server is off; `server_record` filed with a write grant and refused with a read grant or a browser session.
  */
 
 import { createHash } from 'node:crypto';
@@ -19,10 +19,14 @@ import {
   it,
 } from 'vitest';
 
-import { missingPermissionError } from './api/identityAccess.js';
+import {
+  bearerRequiredError,
+  missingPermissionError,
+} from './api/identityAccess.js';
+import { createSessionCookie } from './auth/session.js';
 import { revokeGrant } from './services/authorizationServer/grants.js';
 import type { ActiveAuthorizationServer } from './services/authorizationServer/runtime.js';
-import { WIRE_EMAILS } from './test/wire/wireFixture.js';
+import { WIRE_EMAILS, WIRE_SESSION_SECRET } from './test/wire/wireFixture.js';
 import {
   disableAuthorizationServer,
   enableAuthorizationServer,
@@ -133,6 +137,19 @@ describe('/mcp', () => {
       code: 'SERVER_FORBIDDEN',
       message: missingPermissionError('write', 'read'),
     });
+    // A browser session is no bearer: 403 naming write, through the hook.
+    const session = await mcp.wire.app.inject({
+      method: 'POST',
+      url: '/api/record',
+      headers: {
+        cookie: `jeeves_session=${createSessionCookie(WIRE_EMAILS.admin, WIRE_SESSION_SECRET)}`,
+      },
+      payload: recordInput.valid.minimal,
+    });
+    expect(session.statusCode).toBe(403);
+    expect(jsonBody<{ message: string }>(session).message).toBe(
+      bearerRequiredError('write'),
+    );
     const filed = await call('write');
     expect(filed.isError).toBeFalsy();
     // No insider route in the wire config: answered, not filed.

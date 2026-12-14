@@ -58,7 +58,7 @@ export const eventConfigSchema = z.object({
   timeoutMs: z.number().positive().optional(),
   /**
    * An insider route (Decision 171): it matches only an event an insider
-   * sent with their MCP key in `X-Event-Key`, or a record they file
+   * sent with their MCP key in `X-Jeeves-Event-Key`, or a record they file
    * through the MCP endpoint, and no other route matches those. Left out: `false`.
    */
   insiders: z.boolean().optional(),

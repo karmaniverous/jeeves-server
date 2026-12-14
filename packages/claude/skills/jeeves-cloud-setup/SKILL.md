@@ -33,7 +33,7 @@ It runs only when a container is built fresh.
 Tell the user what to set in the environment's settings:
 
 - each instance's host on the network allow list;
-- to share transcripts: the user's MCP key (from the instance's dashboard) as a network secret for that host, in the header `X-Event-Key`;
+- to share transcripts: the user's MCP key (from the instance's dashboard) as a network secret for that host, in the header `X-Jeeves-Event-Key`;
 - `JEEVES_SHARE_TRANSCRIPTS` (`true` to share) and `JEEVES_TRANSCRIPT_PROJECTS` (comma-separated folders or globs whose sessions may ship).
 
 On a shared environment, these variables apply to every member's sessions, and the network secret is its owner's key: say so.

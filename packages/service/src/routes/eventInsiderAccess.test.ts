@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * `/event` with an insider's MCP key in `X-Event-Key` (Decisions 171, 174):
+ * `/event` with an insider's MCP key in `X-Jeeves-Event-Key` (Decisions 171, 174):
  * the header alone decides who is sending (`k` ignored, no fallback to it),
  * any insider's MCP key counts whatever their scopes, their event reaches
  * only insider routes and carries their identity, and a webhook never
@@ -98,17 +98,19 @@ const { main } = transcriptChunk.valid;
 const machineKey = computeInsiderKey(MACHINE_SEED);
 const INVALID = serverError('SERVER_UNAUTHORIZED', INVALID_EVENT_KEY_ERROR);
 
-/** POST /event with optional `X-Event-Key` and `k`. */
+/** POST /event with optional `X-Jeeves-Event-Key` and `k`. */
 const send = (body: object, opts: { eventKey?: string; k?: string } = {}) =>
   app.inject({
     method: 'POST',
     url: opts.k === undefined ? '/event' : `/event?k=${opts.k}`,
     headers:
-      opts.eventKey === undefined ? {} : { 'x-event-key': opts.eventKey },
+      opts.eventKey === undefined
+        ? {}
+        : { 'x-jeeves-event-key': opts.eventKey },
     payload: body,
   });
 
-describe('X-Event-Key at /event', () => {
+describe('X-Jeeves-Event-Key at /event', () => {
   it.each([
     ['an insider', ANN_MCP_SEED, values.INSIDER],
     ['a scoped insider', BOB_MCP_SEED, values.PARTICIPANT],
@@ -156,7 +158,7 @@ describe('X-Event-Key at /event', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/event',
-      headers: { 'x-event-key': [key, key] },
+      headers: { 'x-jeeves-event-key': [key, key] },
       payload: main,
     });
     expect(res.statusCode).toBe(401);
@@ -172,6 +174,16 @@ describe('X-Event-Key at /event', () => {
 });
 
 describe('a webhook at /event', () => {
+  it("ignores another service's X-Event-Key (Bitbucket sends one): k decides", async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: `/event?k=${machineKey}`,
+      headers: { 'x-event-key': 'repo:push' },
+      payload: { kind: 'ping' },
+    });
+    expect(res.json()).toEqual({ matched: 'ping' });
+  });
+
   it('reaches its own routes as before', async () => {
     const res = await send({ kind: 'ping' }, { k: machineKey });
     expect(res.json()).toEqual({ matched: 'ping' });

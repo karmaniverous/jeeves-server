@@ -112,11 +112,11 @@ export const MACHINE_SEED = {
 /**
  * `eventKey` entries: a key valid for `/event`, as `k` (with `exp` when it
  * expires), signed by a machine key or an unscoped insider (Decision 74);
- * or an insider's MCP key in `X-Event-Key`, which names the insider and
+ * or an insider's MCP key in `X-Jeeves-Event-Key`, which names the insider and
  * reaches only insider routes (Decisions 171, 174).
  */
 export const EVENT_KEY = {
-  schemes: [URL_KEY, { in: 'header', name: 'X-Event-Key' }],
+  schemes: [URL_KEY, { in: 'header', name: 'X-Jeeves-Event-Key' }],
 } as const satisfies AuthSpec;
 
 /** `public` entries. */

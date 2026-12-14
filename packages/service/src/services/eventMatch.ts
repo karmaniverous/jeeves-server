@@ -62,7 +62,7 @@ function compiledEvents(events: EventsConfig): CompiledEvent[] {
 
 /**
  * The first route of the body's side whose schema accepts it: an insider's
- * event (an MCP key in `X-Event-Key`, or a record) matches only routes with
+ * event (an MCP key in `X-Jeeves-Event-Key`, or a record) matches only routes with
  * `insiders: true`, and a webhook only the others (Decision 171; plugin
  * spec Decision 49).
  *

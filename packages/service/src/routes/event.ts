@@ -10,7 +10,7 @@ import { dispatchEvent } from '../services/eventDispatch.js';
 /**
  * `receiveEvent` (`POST /event`, `eventKey`: the access hook verifies the
  * key). The body is a JSON object (an array or scalar is a 400, Decision
- * 14; a missing body is `{}`). With an insider's MCP key in `X-Event-Key`
+ * 14; a missing body is `{}`). With an insider's MCP key in `X-Jeeves-Event-Key`
  * (the access hook names the insider) it matches only insider routes and
  * is stamped with the insider; otherwise only the other routes (Decision
  * 171). A match is transformed and queued; an unmatched body is logged

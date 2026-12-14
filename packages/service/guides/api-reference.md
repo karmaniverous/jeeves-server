@@ -1079,7 +1079,7 @@ Rotate the key of the calling insider. The old insider key and every outsider li
 
 `POST /event`
 
-Event gateway webhook receiver: matches a JSON object against the configured event schemas and queues the matching command. A webhook signs with k; an insider sends their MCP key in X-Event-Key instead, which reaches only insider routes and stamps the insider on the event.
+Event gateway webhook receiver: matches a JSON object against the configured event schemas and queues the matching command. A webhook signs with k; an insider sends their MCP key in X-Jeeves-Event-Key instead, which reaches only insider routes and stamps the insider on the event.
 
 **Access:** `eventKey`: a machine key valid for `/event`, as `k`.
 

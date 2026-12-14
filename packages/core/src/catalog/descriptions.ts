@@ -93,7 +93,7 @@ export const ENTRY_DESCRIPTIONS = {
     'Semantic search through jeeves-watcher, grouped by file and filtered to the scopes of the caller.',
   searchFacets: 'Search facets from jeeves-watcher, passed through unchanged.',
   receiveEvent:
-    'Event gateway webhook receiver: matches a JSON object against the configured event schemas and queues the matching command. A webhook signs with k; an insider sends their MCP key in X-Event-Key instead, which reaches only insider routes and stamps the insider on the event.',
+    'Event gateway webhook receiver: matches a JSON object against the configured event schemas and queues the matching command. A webhook signs with k; an insider sends their MCP key in X-Jeeves-Event-Key instead, which reaches only insider routes and stamps the insider on the event.',
   record:
     "File a record of what a working session settled: what was decided, rejected and checked, with an optional Markdown body (at most 64 KiB). It goes to this instance's insider event routes as you, stamped with when the server first saw its recordId; send the same recordId on a retry and the record keeps that time. Needs the write permission, through an MCP key or a connected app. Answers the route that took it (null: none did), the recordId and receivedAt.",
   listEvents:

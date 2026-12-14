@@ -117,7 +117,7 @@ describe('openapi.json', () => {
     expect(byId('pathKey')?.security).toEqual([{ header_X_API_Key: [] }]);
     expect(byId('receiveEvent')?.security).toEqual([
       { query_k: [] },
-      { header_X_Event_Key: [] },
+      { header_X_Jeeves_Event_Key: [] },
     ]);
   });
 });

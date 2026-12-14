@@ -5399,13 +5399,13 @@
     "/event": {
       "post": {
         "operationId": "receiveEvent",
-        "description": "Event gateway webhook receiver: matches a JSON object against the configured event schemas and queues the matching command. A webhook signs with k; an insider sends their MCP key in X-Event-Key instead, which reaches only insider routes and stamps the insider on the event.",
+        "description": "Event gateway webhook receiver: matches a JSON object against the configured event schemas and queues the matching command. A webhook signs with k; an insider sends their MCP key in X-Jeeves-Event-Key instead, which reaches only insider routes and stamps the insider on the event.",
         "security": [
           {
             "query_k": []
           },
           {
-            "header_X_Event_Key": []
+            "header_X_Jeeves_Event_Key": []
           }
         ],
         "requestBody": {
@@ -6956,10 +6956,10 @@
         "type": "http",
         "scheme": "bearer"
       },
-      "header_X_Event_Key": {
+      "header_X_Jeeves_Event_Key": {
         "type": "apiKey",
         "in": "header",
-        "name": "X-Event-Key"
+        "name": "X-Jeeves-Event-Key"
       },
       "oauth2": {
         "type": "oauth2",

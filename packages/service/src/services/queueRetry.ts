@@ -1,5 +1,5 @@
 /**
- * Retries of failed commands on insider routes (Decision 175): an entry marked `insiders` whose command fails (a non-zero exit or a timeout) waits in `<queue>.retry.jsonl` with its `attempt` and `notBefore`, so its batch settles at once and nothing else waits. It is retried three times, after 30 seconds, 2 minutes and 10 minutes; each drain iteration first runs the retries that are due. The file survives a restart and isn't rotated. Reads and writes the retry file.
+ * Retries of failed commands on insider routes (Decision 175): an entry marked `insiders` whose command fails (a non-zero exit or a timeout) waits in `<queue>.retry.jsonl` with its `attempt` and `notBefore`, so its batch settles at once and nothing else waits. It is retried three times, after 30 seconds, 2 minutes and 10 minutes; each drain iteration first runs the retries that are due (so a retry that hangs holds that iteration's batch up to its own timeout, never 12 minutes). The file survives a restart and isn't rotated. Only the drain loop reads and writes it, one iteration at a time, so it takes no lock of its own: a second writer would need the queue lock (Decision 175). Reads and writes the retry file.
  *
  * @packageDocumentation
  */
@@ -51,6 +51,8 @@ function isRetryEntry(
   return (
     isQueueEntry(value) &&
     Number.isInteger(value.attempt) &&
+    (value.attempt as number) >= 1 &&
+    (value.attempt as number) <= MAX_RETRIES &&
     typeof value.notBefore === 'string' &&
     !Number.isNaN(Date.parse(value.notBefore))
   );
@@ -80,10 +82,9 @@ export function nextRetry(
 }
 
 /**
- * Run an entry and, when it is an insider route's and fails, queue its
- * next attempt in the retry file.
+ * Run an entry and, when it is an insider route's and fails, give its next
+ * attempt (the callers write it to the retry file).
  *
- * @param queuePath - The queue file.
  * @param run - The entry runner.
  * @param entry - The entry.
  * @param attempt - The attempt (0: its first run).

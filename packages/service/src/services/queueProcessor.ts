@@ -79,12 +79,8 @@ async function runEntry(entry: QueueEntry, attempt = 0): Promise<boolean> {
       entry.timeoutMs,
     );
     const succeeded = exitCode === 0 && !timedOut;
-    const failed =
-      !succeeded && entry.insiders === true && attempt >= MAX_RETRIES;
-    if (failed)
-      console.error(
-        `[event-queue] ${entry.event} failed after ${String(MAX_RETRIES)} retries`,
-      );
+    const failed = !succeeded && isLastRetry(entry, attempt);
+    if (failed) reportFailed(entry);
     logEvent({
       event: entry.event,
       matched: true,
@@ -98,8 +94,33 @@ async function runEntry(entry: QueueEntry, attempt = 0): Promise<boolean> {
     return succeeded;
   } catch (err) {
     console.error(`[event-queue] ${entry.event} failed:`, err);
+    if (isLastRetry(entry, attempt)) {
+      reportFailed(entry);
+      try {
+        logEvent({
+          event: entry.event,
+          matched: true,
+          ...(entry.insider === undefined ? {} : { insider: entry.insider }),
+          attempt,
+          failed: true,
+        });
+      } catch (logErr) {
+        console.error('[event-queue] could not log', entry.event, logErr);
+      }
+    }
     return false;
   }
+}
+
+/** Whether a failure at `attempt` spends an insider entry's retries. */
+const isLastRetry = (entry: QueueEntry, attempt: number): boolean =>
+  entry.insiders === true && attempt >= MAX_RETRIES;
+
+/** Say on the console that an insider entry's retries are spent. */
+function reportFailed(entry: QueueEntry): void {
+  console.error(
+    `[event-queue] ${entry.event} failed after ${String(MAX_RETRIES)} retries`,
+  );
 }
 
 /**

@@ -150,7 +150,7 @@ describe('retries on insider routes', () => {
     expect(waiting().map((r) => r.event)).toEqual(['b']);
   });
 
-  it('keeps its retries across a restart, and skips a damaged line or one with no attempt', async () => {
+  it('keeps its retries across a restart, and skips a damaged line or one with no attempt or one out of range', async () => {
     let { drainOnce } = await load();
     fs.writeFileSync(fx.eventQueuePath, line(entry('t', 'ann@example.com')));
     await drainOnce({ run: runner(new Set(['t'])).run });
@@ -162,6 +162,15 @@ describe('retries on insider routes', () => {
         notBefore: '2026-01-01T00:00:00.000Z',
       } as QueueEntry),
     );
+    for (const attempt of [0, 4])
+      fs.appendFileSync(
+        retryFile(),
+        line({
+          ...entry(`a${String(attempt)}`, 'ann@example.com'),
+          attempt,
+          notBefore: '2026-01-01T00:00:00.000Z',
+        } as QueueEntry),
+      );
     ({ drainOnce } = await load());
     vi.advanceTimersByTime(30_000);
     const { ran, run } = runner(new Set());
@@ -209,6 +218,35 @@ describe('the command runner', () => {
       vi.doUnmock('./eventCommand.js');
     }
     expect(waiting().map((r) => r.attempt)).toEqual([1]);
+  });
+
+  it('logs the last retry as failed when the runner throws, and drops it', async () => {
+    vi.doMock('./eventCommand.js', () => ({
+      runEventCommand: () => Promise.reject(new Error('spawn failed')),
+    }));
+    try {
+      const { drainOnce, getRecentEvents } = await load();
+      fs.writeFileSync(
+        retryFile(),
+        line({
+          ...entry('t', 'ann@example.com'),
+          attempt: 3,
+          notBefore: new Date(T0).toISOString(),
+        } as QueueEntry),
+      );
+      await drainOnce();
+      expect(getRecentEvents(10)).toEqual([
+        expect.objectContaining({
+          event: 't',
+          insider: 'ann@example.com',
+          attempt: 3,
+          failed: true,
+        }),
+      ]);
+    } finally {
+      vi.doUnmock('./eventCommand.js');
+    }
+    expect(waiting()).toEqual([]);
   });
 
   it('never retries a command that succeeds', async () => {

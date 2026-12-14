@@ -152,17 +152,27 @@ describe('dispatchEvent', () => {
     });
   });
 
-  it.each([
-    ['a webhook carrying a transcript', undefined],
-    [
-      "an insider's record no route takes",
-      { insider: values.INSIDER, via: 'grant' as const },
-    ],
-  ])('never logs the body of %s', async (_case, sender) => {
-    const body = sender ? { type: 'jeeves.claude.record' } : main;
-    await expect(dispatchEvent(body, sender)).resolves.toBeNull();
+  it('never logs the body of a webhook carrying a transcript', async () => {
+    await expect(dispatchEvent(main)).resolves.toBeNull();
     expect(logEvent).toHaveBeenCalledWith({ event: null, matched: false });
   });
+
+  it.each([
+    ['a record', { type: 'jeeves.claude.record' }],
+    ['a mistyped type', { type: 'jeeves-claude.transcript', lines: ['x'] }],
+    ['any other body', { other: 1 }],
+  ])(
+    "logs an insider's unmatched event (%s) with the insider, never the body",
+    async (_case, body) => {
+      const sender = { insider: values.INSIDER, via: 'grant' as const };
+      await expect(dispatchEvent(body, sender)).resolves.toBeNull();
+      expect(logEvent).toHaveBeenCalledWith({
+        event: null,
+        matched: false,
+        insider: values.INSIDER,
+      });
+    },
+  );
 
   it('logs the body of an unmatched event of another type', async () => {
     await dispatchEvent({ type: 'jeeves.other' });

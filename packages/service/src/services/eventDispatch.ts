@@ -1,5 +1,5 @@
 /**
- * Dispatching an event to its route (Decision 171, 182; plugin spec §4.7, §4.13): match the body on its side (an insider's or a webhook's), transform it with the route's map and queue it. An insider's event gets the server's top-level `identity` and `receivedAt` after the map, replacing any the body or the map produced, so the drain can trust them. An unmatched body is logged, capped, except one whose `type` begins `jeeves.claude.` (a transcript or a record), whose body is never logged. Writes the queue and the event log.
+ * Dispatching an event to its route (Decision 171, 182; plugin spec §4.7, §4.13): match the body on its side (an insider's or a webhook's), transform it with the route's map and queue it. An insider's event gets the server's top-level `identity` and `receivedAt` after the map, replacing any the body or the map produced, so the drain can trust them. An unmatched body is logged, capped, except an insider's (logged with the insider) and one whose `type` begins `jeeves.claude.` (a transcript or a record): their bodies are never logged. Writes the queue and the event log.
  *
  * @packageDocumentation
  */
@@ -26,17 +26,21 @@ export interface EventSender {
 }
 
 /**
- * Log an unmatched body, capped; a Claude plugin event's body is left out.
+ * Log an unmatched body, capped. An insider's event is logged with the
+ * insider and never its body, and so is a Claude plugin event's.
  *
  * @param body - The body.
+ * @param insider - The insider who sent it; absent for a webhook.
  */
-function logUnmatched(body: Record<string, unknown>): void {
+function logUnmatched(body: Record<string, unknown>, insider?: string): void {
   const { type } = body;
   const hidden =
-    typeof type === 'string' && type.startsWith(CLAUDE_EVENT_PREFIX);
+    insider !== undefined ||
+    (typeof type === 'string' && type.startsWith(CLAUDE_EVENT_PREFIX));
   logEvent({
     event: null,
     matched: false,
+    ...(insider === undefined ? {} : { insider }),
     ...(hidden ? {} : storedBody(JSON.stringify(body))),
   });
 }
@@ -54,7 +58,7 @@ export async function dispatchEvent(
 ): Promise<string | null> {
   const match = matchEvent(body, sender !== undefined);
   if (!match) {
-    logUnmatched(body);
+    logUnmatched(body, sender?.insider);
     return null;
   }
   const transformed = await transformBody(body, match.map);

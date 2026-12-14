@@ -8,7 +8,7 @@
  * a path not spelt plainly is `SERVER_INVALID_PATH` (`normalizeWildcard`),
  * so the scope check and the handler see one path. Public entries resolve an identity when one is
  * present and never fail on it. The key-exchange and webhook entries verify their machine seed or
- * event key; at `/event` an `X-Event-Key` header, when present, alone names the
+ * event key; at `/event` an `X-Jeeves-Event-Key` header, when present, alone names the
  * insider whose MCP key it is (Decision 174). When a request carries `Authorization: Bearer` (Decision 59),
  * that token alone decides who is calling: the session cookie and the URL
  * credentials are ignored (`credentialQuery` is emptied), a token that is
@@ -161,8 +161,8 @@ export function authorizeRequest(request: FastifyRequest): void {
     return;
   }
   if (access.class === 'eventKey') {
-    // An insider's MCP key in `X-Event-Key` decides alone: `k` is ignored
-    // and an unknown key is no fallback to it (Decision 174).
+    // An insider's MCP key in `X-Jeeves-Event-Key` decides alone: `k` is
+    // ignored and an unknown key is no fallback to it (Decision 174).
     const header = request.headers[EVENT_KEY_HEADER];
     if (header === undefined) {
       request.access.keyName = eventKeyFor(config, query);

@@ -1,5 +1,5 @@
 /**
- * `record`'s `receivedAt` per `recordId` (Decisions 66, 179, 182): the server's time when it first saw a record id, the same one for a retry within a day. Kept in memory and in `<eventQueuePath>.records.json` beside the queue, so a restart keeps it; an id older than a day no longer counts, and is pruned from the file with the next new id. Synchronous, so two calls can't both stamp one id. Reads and writes that file.
+ * `record`'s `receivedAt` per insider and `recordId` (Decisions 66, 179, 182): the server's time when it first saw an insider's record id, the same one for a retry within a day. Kept in memory and in `<eventQueuePath>.records.json` beside the queue, so a restart keeps it; an id older than a day no longer counts, and is pruned from the file with the next new id. Synchronous, so two calls can't both stamp one id. Reads and writes that file.
  *
  * @packageDocumentation
  */
@@ -13,12 +13,16 @@ import { replaceFileSync } from '../util/replaceFile.js';
 /** How long a record id keeps its `receivedAt` (ms). */
 export const RECORD_ID_TTL_MS = 24 * 60 * 60 * 1000;
 
-/** The file's shape: record id to `receivedAt`. */
+/** The file's shape: `<insider> <record id>` to `receivedAt`. */
 const recordIdsSchema = z.record(z.string(), z.iso.datetime({ precision: 3 }));
 
 /** The record-id file beside a queue. */
 export const recordIdsPathOf = (queuePath: string): string =>
   `${queuePath}.records.json`;
+
+/** The key of an insider's record id: neither part holds a space. */
+const keyOf = (insider: string, recordId: string): string =>
+  `${insider} ${recordId}`;
 
 /** The ids held, per file. */
 const stores = new Map<string, Map<string, string>>();
@@ -53,10 +57,12 @@ function prune(ids: Map<string, string>, now: number): void {
 }
 
 /**
- * The `receivedAt` of a record id: the one stamped within the last day, or
- * now, stamped and saved.
+ * The `receivedAt` of an insider's record id: the one stamped within the
+ * last day, or now, stamped and saved. Kept per insider, so one insider's
+ * id never answers another's.
  *
  * @param queuePath - The event queue the file sits beside.
+ * @param insider - Who files it.
  * @param recordId - The record id.
  * @param now - The time (ms); default now.
  * @returns When the server first saw the id (ISO, milliseconds).
@@ -64,27 +70,29 @@ function prune(ids: Map<string, string>, now: number): void {
  */
 export function receivedAtFor(
   queuePath: string,
+  insider: string,
   recordId: string,
   now: number = Date.now(),
 ): string {
+  const key = keyOf(insider, recordId);
   const file = recordIdsPathOf(queuePath);
   let ids = stores.get(file);
   if (!ids) {
     ids = readIds(file);
     stores.set(file, ids);
   }
-  const held = ids.get(recordId);
+  const held = ids.get(key);
   if (held !== undefined && now - Date.parse(held) < RECORD_ID_TTL_MS)
     return held;
   prune(ids, now);
   const receivedAt = new Date(now).toISOString();
-  ids.set(recordId, receivedAt);
+  ids.set(key, receivedAt);
   try {
     replaceFileSync(file, JSON.stringify(Object.fromEntries(ids)));
   } catch (error) {
     // Unsaved, so not held: a retry stamps it again rather than keep a
     // time a restart would lose.
-    ids.delete(recordId);
+    ids.delete(key);
     throw error;
   }
   return receivedAt;
