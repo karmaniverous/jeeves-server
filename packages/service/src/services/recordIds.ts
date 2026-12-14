@@ -1,5 +1,5 @@
 /**
- * `record`'s `receivedAt` per `recordId` (Decisions 66, 179, 182): the server's time when it first saw a record id, the same one for a retry within a day. Kept in memory and in `<eventQueuePath>.records.json` beside the queue, so a restart keeps it; an id older than a day is pruned when the file is loaded and on each new id. Synchronous, so two calls can't both stamp one id. Reads and writes that file.
+ * `record`'s `receivedAt` per `recordId` (Decisions 66, 179, 182): the server's time when it first saw a record id, the same one for a retry within a day. Kept in memory and in `<eventQueuePath>.records.json` beside the queue, so a restart keeps it; an id older than a day no longer counts, and is pruned from the file with the next new id. Synchronous, so two calls can't both stamp one id. Reads and writes that file.
  *
  * @packageDocumentation
  */
@@ -32,10 +32,10 @@ const stores = new Map<string, Map<string, string>>();
  */
 function readIds(file: string): Map<string, string> {
   try {
-    const parsed = recordIdsSchema.safeParse(
+    const { data } = recordIdsSchema.safeParse(
       JSON.parse(fs.readFileSync(file, 'utf8')),
     );
-    return new Map(parsed.success ? Object.entries(parsed.data) : []);
+    return new Map(Object.entries(data ?? {}));
   } catch {
     return new Map();
   }
@@ -71,7 +71,6 @@ export function receivedAtFor(
   let ids = stores.get(file);
   if (!ids) {
     ids = readIds(file);
-    prune(ids, now);
     stores.set(file, ids);
   }
   const held = ids.get(recordId);

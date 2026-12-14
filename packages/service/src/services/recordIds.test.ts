@@ -55,7 +55,7 @@ describe('receivedAtFor', () => {
     expect(receivedAtFor(queue, 'a', T0 + 1000)).toBe(iso(T0));
   });
 
-  it('prunes ids older than a day, on load and on a new id', () => {
+  it('prunes ids older than a day with the next new id, also after a restart', () => {
     receivedAtFor(queue, 'old', T0);
     receivedAtFor(queue, 'mid', T0 + RECORD_ID_TTL_MS / 2);
     receivedAtFor(queue, 'new', T0 + RECORD_ID_TTL_MS);

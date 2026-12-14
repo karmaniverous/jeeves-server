@@ -26,7 +26,8 @@ export const recordHandlers: HandlersFor<'record'> = {
       throw new Forbidden(bearerRequiredError('write'));
     const receivedAt = receivedAtFor(getConfig().eventQueuePath, body.recordId);
     const matched = await dispatchEvent(
-      { type: RECORD_EVENT_TYPE, v: 1, ...body, receivedAt },
+      // The stamp adds receivedAt to what the command reads.
+      { type: RECORD_EVENT_TYPE, v: 1, ...body },
       { insider: identity.email, via: identity.kind, receivedAt },
     );
     return ok({ matched, recordId: body.recordId, receivedAt });
