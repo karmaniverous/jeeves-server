@@ -31,7 +31,8 @@ describe('instanceLine', () => {
     ],
     [
       { branding: { name: 'Acme' }, publicUrl: 'https://acme.test:8443/j' },
-      'This connector is Acme (acme.test:8443).',
+      // The host without its port, as the plugin's publicHost.
+      'This connector is Acme (acme.test).',
     ],
     [{ branding: { name: 'Acme' } }, 'This connector is Acme.'],
     [{}, 'This connector is Jeeves Server.'],

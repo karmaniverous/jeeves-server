@@ -8,6 +8,7 @@ import { onConfigReload } from '../../config/index.js';
 import type { RuntimeConfig } from '../../config/types.js';
 import {
   type ClaudeLogger,
+  type ClaudePlugin,
   setClaudePlugin,
   startClaudePlugin,
 } from './claudePlugin.js';
@@ -24,13 +25,20 @@ export async function startClaude(
   config: RuntimeConfig,
   logger: ClaudeLogger,
 ): Promise<void> {
+  // Registered first: a reload during start is caught up below.
+  const held: { latest: RuntimeConfig; plugin?: ClaudePlugin } = {
+    latest: config,
+  };
+  onConfigReload((reloaded) => {
+    held.latest = reloaded;
+    void held.plugin?.regenerate(reloaded);
+  });
   const plugin = await startClaudePlugin({
     config,
     prepared: await prepare(config),
     logger,
   });
+  held.plugin = plugin;
   setClaudePlugin(plugin);
-  onConfigReload((reloaded) => {
-    void plugin.regenerate(reloaded);
-  });
+  if (held.latest !== config) await plugin.regenerate(held.latest);
 }

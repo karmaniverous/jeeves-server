@@ -19,7 +19,7 @@ All three are public: they carry no secret, and a plugin connects to the instanc
 ## What it needs
 
 1. **`publicUrl`**, an `https` URL with no query or fragment. The plugin's name comes from its host (`jeeves.example.com` gives `jeeves-example-com`) and its MCP server points at `<publicUrl>/mcp`. Without `publicUrl` nothing is generated. **`branding.name`** names the instance in every plugin (`Jeeves (jeeves.example.com)`); renaming it later keeps the plugin's name and tool names, while a new domain is a new plugin.
-2. **`@karmaniverous/jeeves-server-claude`**, installed globally beside the service (`npm install -g @karmaniverous/jeeves-server-claude`), in the range the service names (`>=0.1.0-0 <0.2.0` for 3.20). The service also checks its own version against the range the package names. A package that is missing or out of either range means no plugin, and the log says why.
+2. **`@karmaniverous/jeeves-server-claude`**, installed globally beside the service (`npm install -g @karmaniverous/jeeves-server-claude@0.1`), in the range the service names (`>=0.1.0-0 <0.2.0` for 3.20). The service also checks its own version against the range the package names. A package that is missing or out of either range means no plugin, and the log says why.
 3. **`@karmaniverous/jeeves`**, installed globally (`npm install -g @karmaniverous/jeeves`): its `skills/general/` skills go into `jeeves-skills`. The service looks beside its own package scope first (the global root, for a global install), then under `npm root -g`.
 4. **The `claude` block** (optional, every key in [Setup](./setup.md#event-queue-storage)'s table):
    - `description`: what the corpus holds, at most 600 characters, written into the instance's plugin. Left out, the plugin says a generic line naming the instance and pointing at `server_search_facets`; set it to say what your corpus is for.
@@ -39,7 +39,7 @@ All three are public: they carry no secret, and a plugin connects to the instanc
 What an instance serves runs on its insiders' machines: the plugin's hooks run Node with each person's privileges, and its skills steer Claude. So **administering the host means shipping code to every insider's machine**:
 
 - Anyone who can change the host's installed packages (`@karmaniverous/jeeves-server-claude`, `@karmaniverous/jeeves`) or the server's config, or who controls the instance's domain or its TLS certificate, changes what is served.
-- Config changes only names, the URL, the description and the privacy policy's URL, written into fixed places as text, never code.
+- The generator lets config change only names, the URL, the description and the privacy policy's URL in the plugins, written into fixed places as text, never code. Two `claude` keys are as sensitive as the global installs, though: `claude.pluginDir` chooses the package the service imports and runs at its next start, and `claude.jeevesDir` chooses the skills shipped to every insider. Whoever can write the config file, or apply config as an admin, can point either at a folder they control.
 - Everything is served over HTTPS, and the marketplace pins each zip's `sha256`. The pin comes from the same host, so it guards against a corrupted download, not a compromised host.
 - With auto-update on, a compromised host can push code to every machine within minutes. An organisation that wants to review each version leaves auto-update off and updates by hand.
 

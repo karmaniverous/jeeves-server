@@ -251,6 +251,20 @@ describe('startClaudePlugin', () => {
     );
   });
 
+  it('prunes record ids even when it cannot, and builds anyway', async () => {
+    receivedAtFor(queue, 'ann@example.com', 'r1', T0 - DAY);
+    // Held in memory, but its file can no longer be replaced.
+    fs.rmSync(recordIdsPathOf(queue));
+    fs.mkdirSync(path.join(recordIdsPathOf(queue), 'blocked'), {
+      recursive: true,
+    });
+    const plugin = await startWith();
+    expect(plugin.status()).toBeDefined();
+    expect(
+      logged.some((m) => m.startsWith('warn Record id prune failed')),
+    ).toBe(true);
+  });
+
   it('is held for the routes once set', async () => {
     const plugin = await startWith();
     setClaudePlugin(plugin);

@@ -101,9 +101,13 @@ export async function startClaudePlugin(options: {
     try {
       state = pruneBuilds(dir, state, now());
       if (!state.previous) previous = undefined;
-      pruneRecordIds(queuePath, now());
     } catch (err) {
       logger.warn(`Claude plugin cache prune failed: ${errorText(err)}`);
+    }
+    try {
+      pruneRecordIds(queuePath, now());
+    } catch (err) {
+      logger.warn(`Record id prune failed: ${errorText(err)}`);
     }
   };
 

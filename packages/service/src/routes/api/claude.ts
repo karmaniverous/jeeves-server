@@ -4,7 +4,7 @@
  * @packageDocumentation
  */
 
-import fs from 'node:fs';
+import fs from 'node:fs/promises';
 
 import type { ServerResponse } from '@karmaniverous/jeeves-server-core';
 
@@ -37,15 +37,14 @@ export const claudeHandlers: HandlersFor<
       ),
     );
   },
-  claudeArchive: ({ params }) => {
+  claudeArchive: async ({ params }) => {
     const file = claudePlugin()?.zipPath(params.file);
     if (!file) throw new NotFound(NO_PLUGIN);
-    return Promise.resolve(
-      ok(new Uint8Array(fs.readFileSync(file)), {
-        'content-type': 'application/zip',
-        'cache-control': IMMUTABLE,
-        'content-disposition': `attachment; filename="${params.file}"`,
-      }),
-    );
+    // Read off the event loop: a zip may be large, and the route is public.
+    return ok(new Uint8Array(await fs.readFile(file)), {
+      'content-type': 'application/zip',
+      'cache-control': IMMUTABLE,
+      'content-disposition': `attachment; filename="${params.file}"`,
+    });
   },
 };

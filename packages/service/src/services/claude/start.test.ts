@@ -1,14 +1,11 @@
 /**
- * `startClaude`: the service starts with what start prepared, is held for the routes, and regenerates on each config reload.
+ * `startClaude`: the reload listener is registered before start, a reload during start is caught up once start finishes, the service is held for the routes, and each later reload regenerates.
  */
-
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { RuntimeConfig } from '../../config/types.js';
+import type { ClaudePlugin } from './claudePlugin.js';
 
 const listeners: ((config: RuntimeConfig) => void)[] = [];
 vi.mock('../../config/index.js', () => ({
@@ -17,43 +14,60 @@ vi.mock('../../config/index.js', () => ({
     return () => undefined;
   },
 }));
+
+/** What happens while start reads its inputs (a reload, or nothing). */
+let duringPrepare: () => void = () => undefined;
 vi.mock('./prepare.js', () => ({
-  prepare: () =>
-    Promise.resolve({
-      refusal: { reason: 'missing', message: 'not installed' },
-    }),
+  prepare: () => {
+    duringPrepare();
+    return Promise.resolve({ refusal: { reason: 'missing', message: 'x' } });
+  },
+}));
+
+const regenerate = vi.fn<(config: RuntimeConfig) => Promise<void>>(() =>
+  Promise.resolve(),
+);
+const fake = { regenerate } as unknown as ClaudePlugin;
+const started: RuntimeConfig[] = [];
+vi.mock('./claudePlugin.js', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  startClaudePlugin: (options: { config: RuntimeConfig }) => {
+    started.push(options.config);
+    return Promise.resolve(fake);
+  },
 }));
 
 const { claudePlugin, setClaudePlugin } = await import('./claudePlugin.js');
 const { startClaude } = await import('./start.js');
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'claude-start-'));
+const logger = { info() {}, warn() {} };
+const AT_START = { port: 1 } as RuntimeConfig;
+const RELOADED = { port: 2 } as RuntimeConfig;
+
 afterEach(() => {
   setClaudePlugin(undefined);
-  fs.rmSync(dir, { recursive: true, force: true });
+  listeners.length = 0;
+  started.length = 0;
+  regenerate.mockClear();
+  duringPrepare = () => undefined;
 });
 
 describe('startClaude', () => {
-  it('starts the service, holds it, and regenerates on reload', async () => {
-    const warned: string[] = [];
-    const config = {
-      eventQueuePath: path.join(dir, 'event-queue.jsonl'),
-    } as RuntimeConfig;
-    await startClaude(config, {
-      info() {},
-      warn: (m) => warned.push(m),
-    });
-    const plugin = claudePlugin();
-    expect(plugin?.lastError()?.code).toBe('missing');
-    expect(warned).toEqual([
-      'Claude plugin not generated (missing): not installed',
-    ]);
+  it('starts with the config at start, holds the service and regenerates on reload', async () => {
+    await startClaude(AT_START, logger);
+    expect(started).toEqual([AT_START]);
+    expect(claudePlugin()).toBe(fake);
+    expect(regenerate).not.toHaveBeenCalled();
     expect(listeners).toHaveLength(1);
-    const regenerate = vi.spyOn(
-      plugin as NonNullable<typeof plugin>,
-      'regenerate',
-    );
-    listeners[0](config);
-    expect(regenerate).toHaveBeenCalledWith(config);
+    listeners[0](RELOADED);
+    expect(regenerate).toHaveBeenCalledWith(RELOADED);
+  });
+
+  it('catches up a reload that came during start', async () => {
+    duringPrepare = () => {
+      listeners[0](RELOADED);
+    };
+    await startClaude(AT_START, logger);
+    expect(regenerate).toHaveBeenCalledExactlyOnceWith(RELOADED);
   });
 });

@@ -9,7 +9,11 @@ import { createHash } from 'node:crypto';
 import type { GenerateInputs } from '@karmaniverous/jeeves-server-claude';
 
 import type { RuntimeConfig } from '../../config/types.js';
-import { brandingName } from '../mcpInstance.js';
+import {
+  brandingName,
+  instanceLabel,
+  type McpInstance,
+} from '../mcpInstance.js';
 
 /** A file tree: bytes by path. */
 export type FileTree = Record<string, Uint8Array>;
@@ -38,15 +42,11 @@ export interface ConfigFacts {
  * The generic description (Decision 184): the instance by name and host,
  * and what to do with it; no facets are read.
  *
- * @param name - `branding.name`.
- * @param publicUrl - `publicUrl`, if set.
+ * @param config - The config (`branding.name`, `publicUrl`).
  * @returns The line.
  */
-export function genericDescription(name: string, publicUrl?: string): string {
-  const host = publicUrl ? URL.parse(publicUrl)?.hostname : undefined;
-  const instance = host ? `${name} (${host})` : name;
-  return `${instance}: the organisation's shared context. Search it before deciding; server_search_facets shows what it holds.`;
-}
+export const genericDescription = (config: McpInstance): string =>
+  `${instanceLabel(config)}: the organisation's shared context. Search it before deciding; server_search_facets shows what it holds.`;
 
 /**
  * The config facts of a build.
@@ -55,12 +55,10 @@ export function genericDescription(name: string, publicUrl?: string): string {
  * @returns The facts.
  */
 export function configFacts(config: RuntimeConfig): ConfigFacts {
-  const name = brandingName(config);
   return {
     ...(config.publicUrl ? { publicUrl: config.publicUrl } : {}),
-    brandingName: name,
-    description:
-      config.claude?.description ?? genericDescription(name, config.publicUrl),
+    brandingName: brandingName(config),
+    description: config.claude?.description ?? genericDescription(config),
     ...(config.claude?.privacyPolicyUrl
       ? { privacyPolicyUrl: config.claude.privacyPolicyUrl }
       : {}),

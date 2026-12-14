@@ -30,10 +30,17 @@ const config = (over: Partial<RuntimeConfig> = {}) =>
 
 describe('genericDescription', () => {
   it('names the instance by name and host, or by name alone', () => {
-    expect(genericDescription('Acme', 'https://jeeves.example.com/')).toBe(
+    expect(
+      genericDescription({
+        branding: { name: 'Acme' },
+        publicUrl: 'https://jeeves.example.com:8443/',
+      }),
+    ).toBe(
       "Acme (jeeves.example.com): the organisation's shared context. Search it before deciding; server_search_facets shows what it holds.",
     );
-    expect(genericDescription('Acme')).toMatch(/^Acme: the organisation/);
+    expect(genericDescription({ branding: { name: 'Acme' } })).toMatch(
+      /^Acme: the organisation/,
+    );
   });
 });
 
@@ -42,10 +49,9 @@ describe('configFacts', () => {
     expect(configFacts(config({ branding: undefined }))).toEqual({
       publicUrl: 'https://jeeves.example.com',
       brandingName: DEFAULT_BRANDING.name,
-      description: genericDescription(
-        DEFAULT_BRANDING.name,
-        'https://jeeves.example.com',
-      ),
+      description: genericDescription({
+        publicUrl: 'https://jeeves.example.com',
+      }),
     });
   });
 

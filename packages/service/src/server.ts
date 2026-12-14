@@ -19,6 +19,7 @@ import { initTransport } from './services/email.js';
 import { initExportCache } from './services/exportCache.js';
 import { startQueueProcessor } from './services/queueProcessor.js';
 import { sweepAtStartup } from './services/startupSweep.js';
+import { errorText } from './util/errorText.js';
 import { redirectUriLogLines } from './util/redirectUris.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -84,13 +85,16 @@ async function start() {
     startQueueProcessor();
 
     // Generate and serve the Claude plugin, in the background (spec 3.20 §5).
-    void startClaude(config, {
+    // An optional feature: nothing it throws may stop the server.
+    startClaude(config, {
       info: (message) => {
         fastify.log.info(message);
       },
       warn: (message) => {
         fastify.log.warn(message);
       },
+    }).catch((err: unknown) => {
+      fastify.log.warn(`Claude plugin not started: ${errorText(err)}`);
     });
 
     const bindAddress = getBindAddress('server');

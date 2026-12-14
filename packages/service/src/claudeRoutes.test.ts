@@ -87,7 +87,9 @@ describe('with a build served', () => {
     );
     for (const entry of market.plugins) {
       const file = entry.source.url.split('/').at(-1) ?? '';
-      const res = await get(`/claude/${encodeURIComponent(file)}`);
+      // As clients fetch it: the URL's path, its version's `+` unencoded.
+      expect(file).toContain('+');
+      const res = await get(new URL(entry.source.url).pathname);
       expect(res.statusCode).toBe(200);
       expect(res.headers['content-type']).toBe('application/zip');
       expect(res.headers['cache-control']).toBe(

@@ -27,7 +27,7 @@ npm install -g @karmaniverous/jeeves-server
 To serve the instance's Claude plugin, install its package and `@karmaniverous/jeeves` globally beside it, and set `publicUrl` ([The Claude plugin](claude-plugin.md)):
 
 ```bash
-npm install -g @karmaniverous/jeeves-server-claude @karmaniverous/jeeves
+npm install -g @karmaniverous/jeeves-server-claude@0.1 @karmaniverous/jeeves
 ```
 
 Create your config file (see [Setup & Configuration](setup.md)):
@@ -203,7 +203,7 @@ The `/status` endpoint returns version, uptime, connected services, export capab
 ```bash
 # Update the global package (and, if installed, the Claude plugin's packages)
 npm install -g @karmaniverous/jeeves-server@latest
-npm install -g @karmaniverous/jeeves-server-claude @karmaniverous/jeeves
+npm install -g @karmaniverous/jeeves-server-claude@0.1 @karmaniverous/jeeves
 
 # Restart the service
 jeeves-server service restart    # or: nssm restart JeevesServer / systemctl restart jeeves-server

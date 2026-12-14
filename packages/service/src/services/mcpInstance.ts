@@ -34,16 +34,29 @@ export const brandingName = (instance: McpInstance): string =>
   instance.branding?.name ?? DEFAULT_BRANDING.name;
 
 /**
+ * The instance as people see it: its name and public host (without a
+ * port, as the plugin's `publicHost`), or its name alone without
+ * `publicUrl`.
+ *
+ * @param instance - The config.
+ * @returns For example `Jeeves (jeeves.example.com)`.
+ */
+export function instanceLabel(instance: McpInstance): string {
+  const name = brandingName(instance);
+  const host = instance.publicUrl
+    ? URL.parse(instance.publicUrl)?.hostname
+    : undefined;
+  return host ? `${name} (${host})` : name;
+}
+
+/**
  * The instructions' first line: the instance's name and public host.
  *
  * @param instance - The config.
  * @returns For example `This connector is Jeeves (jeeves.example.com).`
  */
-export function instanceLine(instance: McpInstance): string {
-  const name = brandingName(instance);
-  const host = instance.publicUrl ? new URL(instance.publicUrl).host : '';
-  return `This connector is ${name}${host ? ` (${host})` : ''}.`;
-}
+export const instanceLine = (instance: McpInstance): string =>
+  `This connector is ${instanceLabel(instance)}.`;
 
 /**
  * `server_guide`'s **This instance** section, from the orientation file.

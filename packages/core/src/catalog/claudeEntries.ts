@@ -23,8 +23,9 @@ const servedPluginSchema = z.object({
 
 /**
  * The `claude` object of `GET /status`: the versions of both plugins the
- * instance serves now. Absent when it serves none (no `publicUrl`, no plugin
- * package, or no good build yet).
+ * instance serves now. Absent until a first good build (which needs
+ * `publicUrl`), and while the plugin package is missing or refused; a later
+ * failed build, even for a removed `publicUrl`, keeps the last good one.
  */
 export const claudeStatusSchema = z.object({
   /** The instance's public host. */
