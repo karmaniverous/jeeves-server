@@ -4,7 +4,7 @@ title: Migrating to 3.20
 
 # Migrating to 3.20
 
-jeeves-server 3.20.0 is additive: with no `claude` block, no plugin package installed and no insider event routes, an existing caller, config or document keeps working unchanged. It is released together with `@karmaniverous/jeeves-server-core` 0.9.0, `@karmaniverous/jeeves-server-mcp` 0.4.0, `@karmaniverous/jeeves-server-sdk` 0.6.0 and the OpenClaw plugin 0.20.0 (dependency updates only).
+jeeves-server 3.20.0 is additive: with no `claude` block, no plugin package installed and no insider event routes, an existing caller, config or document keeps working unchanged. It is released together with `@karmaniverous/jeeves-server-core` 0.9.0, `@karmaniverous/jeeves-server-mcp` 0.4.0, `@karmaniverous/jeeves-server-sdk` 0.6.0 and the OpenClaw plugin 0.20.0 (dependency updates only), and every package moves to `@karmaniverous/jeeves` `^0.17.0`.
 
 ## Changed replies
 
