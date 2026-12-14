@@ -104,6 +104,8 @@ const INVENTORY = [
   ['mcpKeyRotate', 'POST', '/api/mcp-key/rotate', 'destructive', 'session'],
   ['grants', 'GET', '/api/grants', 'read', 'session'],
   ['grantRevoke', 'DELETE', '/api/grants/:id', 'destructive', 'session'],
+  ['claudeMarketplace', 'GET', '/claude/marketplace.json', 'read', 'public'],
+  ['claudeArchive', 'GET', '/claude/:file', 'read', 'public'],
 ] as const satisfies readonly (readonly [
   string,
   string,
@@ -249,6 +251,7 @@ describe('SERVER_CATALOG', () => {
       ['renderDiagram', 'image/*'],
       ['fileImage', 'image/*'],
       ['guide', 'text/markdown'],
+      ['claudeArchive', 'application/zip'],
     ]);
     expect(SERVER_CATALOG.byName('guide').response.parse('# Guide')).toBe(
       '# Guide',

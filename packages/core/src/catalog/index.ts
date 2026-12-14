@@ -20,6 +20,10 @@ export {
   normalBrowseType,
 } from './browseSchemas.js';
 export {
+  claudeMarketplaceResponseSchema,
+  claudeStatusSchema,
+} from './claudeEntries.js';
+export {
   breadcrumbSchema,
   browseResponseSchema,
   directoryEntrySchema,

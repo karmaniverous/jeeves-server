@@ -334,6 +334,56 @@
                         "branding"
                       ],
                       "additionalProperties": false
+                    },
+                    "claude": {
+                      "type": "object",
+                      "properties": {
+                        "publicHost": {
+                          "type": "string"
+                        },
+                        "marketplaceUrl": {
+                          "type": "string"
+                        },
+                        "plugin": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "version"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "skills": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "version"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "publicHost",
+                        "marketplaceUrl",
+                        "plugin",
+                        "skills"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -6890,6 +6940,141 @@
                     "id"
                   ],
                   "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/claude/marketplace.json": {
+      "get": {
+        "operationId": "claudeMarketplace",
+        "description": "The instance's Claude Code marketplace: its plugin and jeeves-skills, each a version-named zip with its sha256. 404 while the instance serves no plugin.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "owner": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "plugins": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "object",
+                            "properties": {
+                              "source": {
+                                "type": "string",
+                                "const": "archive"
+                              },
+                              "url": {
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "source",
+                              "url",
+                              "sha256"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "source"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "description",
+                    "owner",
+                    "plugins"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/claude/{file}": {
+      "get": {
+        "operationId": "claudeArchive",
+        "description": "A plugin zip the marketplace names, served immutable; the previous build stays served for a day after a new one. 404 for any other name.",
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file",
+            "schema": {
+              "type": "string",
+              "description": "A zip the marketplace names: jeeves-<instance>-<version>.zip or jeeves-skills-<version>.zip."
+            },
+            "required": true,
+            "description": "A zip the marketplace names: jeeves-<instance>-<version>.zip or jeeves-skills-<version>.zip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
                 }
               }
             }

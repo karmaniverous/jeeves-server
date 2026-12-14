@@ -118,4 +118,8 @@ export const ENTRY_DESCRIPTIONS = {
   runnerDisableJob:
     'Disable a jeeves-runner job (runner PATCH /jobs/:id/disable).',
   runnerStatus: 'jeeves-runner status (runner GET /status).',
+  claudeMarketplace:
+    "The instance's Claude Code marketplace: its plugin and jeeves-skills, each a version-named zip with its sha256. 404 while the instance serves no plugin.",
+  claudeArchive:
+    'A plugin zip the marketplace names, served immutable; the previous build stays served for a day after a new one. 404 for any other name.',
 } as const;
