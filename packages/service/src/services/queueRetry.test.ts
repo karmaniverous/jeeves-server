@@ -16,6 +16,7 @@ import {
   makeQueueFixture,
   type QueueFixture,
 } from '../testing/queueFixture.js';
+import type * as EventLog from './eventLog.js';
 
 let fx: QueueFixture;
 vi.mock('../config/index.js', () => ({ getConfig: () => fx }));
@@ -29,6 +30,9 @@ async function load() {
     ...(await import('./eventLog.js')),
   };
 }
+
+/** The event log module, for a partial mock. */
+type EventLogModule = typeof EventLog;
 
 const T0 = Date.parse('2026-12-14T05:30:00.000Z');
 const FAIL = 'node -e "process.exit(3)"';
@@ -247,6 +251,30 @@ describe('the command runner', () => {
       vi.doUnmock('./eventCommand.js');
     }
     expect(waiting()).toEqual([]);
+  });
+
+  it('retries by the command alone when the event log cannot be written', async () => {
+    vi.doMock('./eventLog.js', async (importOriginal) => ({
+      ...(await importOriginal<EventLogModule>()),
+      logEvent: () => {
+        throw new Error('disk full');
+      },
+    }));
+    try {
+      const { drainOnce } = await load();
+      const due = (event: string, cmd: string) =>
+        line({
+          ...entry(event, 'ann@example.com', cmd),
+          attempt: 1,
+          notBefore: new Date(T0).toISOString(),
+        } as QueueEntry);
+      fs.writeFileSync(retryFile(), due('ok', 'node -e ""') + due('bad', FAIL));
+      await drainOnce();
+    } finally {
+      vi.doUnmock('./eventLog.js');
+    }
+    // The one that succeeded is done; the one that failed waits for attempt 2.
+    expect(waiting().map((r) => [r.event, r.attempt])).toEqual([['bad', 2]]);
   });
 
   it('never retries a command that succeeds', async () => {

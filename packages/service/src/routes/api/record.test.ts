@@ -37,6 +37,8 @@ import { serverError, testApp } from '../../testing/testApp.js';
 import { computeInsiderKey } from '../../util/crypto.js';
 
 const MCP_SEED = 'ann-mcp-seed-0123456789';
+const BOB = 'bob@example.com';
+const BOB_MCP_SEED = 'bob-mcp-seed-0123456789';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'record-'));
 const RECORD_ROUTE = {
   cmd: 'drain',
@@ -55,6 +57,13 @@ const config = makeRuntimeConfig({
       scopes: null,
       keyCreatedAt: null,
       mcpSeed: MCP_SEED,
+    },
+    {
+      email: BOB,
+      seed: 'bob-seed-0123456789',
+      scopes: null,
+      keyCreatedAt: null,
+      mcpSeed: BOB_MCP_SEED,
     },
   ],
   overrides: { eventQueuePath: path.join(dir, 'queue.jsonl') },
@@ -146,6 +155,16 @@ describe('record with an MCP key', () => {
     expect(other.json()).toMatchObject({
       receivedAt: '2026-12-14T05:31:00.123Z',
     });
+  });
+
+  it("keeps each insider's record ids apart", async () => {
+    await post(input, mcpKey);
+    vi.setSystemTime(new Date(Date.parse(values.RECEIVED_AT) + 60_000));
+    const bob = await post(input, { bearer: computeMcpKey(BOB_MCP_SEED) });
+    expect(bob.json()).toMatchObject({
+      receivedAt: '2026-12-14T05:31:00.123Z',
+    });
+    expect((enqueue.mock.calls[1] as unknown[])[4]).toBe(BOB);
   });
 
   it('answers matched: null, unfiled, when no insider route takes it', async () => {

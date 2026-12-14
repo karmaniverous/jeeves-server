@@ -1,5 +1,5 @@
 /**
- * The configured insider whose MCP key a credential is (Decisions 48, 174): the one lookup behind an MCP-key bearer and `X-Event-Key`, so a change to how MCP keys are checked reaches both. Compared in constant time. Pure, over the configured insiders.
+ * The configured insider whose MCP key a credential is (Decisions 48, 174): the one lookup behind an MCP-key bearer and `X-Jeeves-Event-Key`, so a change to how MCP keys are checked reaches both. Compared in constant time. Pure, over the configured insiders.
  *
  * @packageDocumentation
  */

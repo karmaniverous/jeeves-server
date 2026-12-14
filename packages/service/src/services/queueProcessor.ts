@@ -65,50 +65,57 @@ function recordIncident(event: KindEntry): void {
 /**
  * Run an entry's command and log the result to the event log: a retry
  * with its `attempt`, and the last retry of an insider entry that fails
- * again as `failed`.
+ * again (or whose runner throws) as `failed`.
  *
  * @param entry - The entry.
  * @param attempt - The attempt (0: its first run).
  * @returns Whether the command succeeded (exit 0, no timeout).
  */
 async function runEntry(entry: QueueEntry, attempt = 0): Promise<boolean> {
+  const failed = (succeeded: boolean): boolean => {
+    const spent = !succeeded && isLastRetry(entry, attempt);
+    if (spent) reportFailed(entry);
+    return spent;
+  };
+  const base = {
+    event: entry.event,
+    matched: true,
+    ...(entry.insider === undefined ? {} : { insider: entry.insider }),
+    ...(attempt > 0 ? { attempt } : {}),
+  };
+  let result: Awaited<ReturnType<typeof runEventCommand>>;
   try {
-    const { exitCode, durationMs, timedOut } = await runEventCommand(
-      entry.cmd,
-      entry.body,
-      entry.timeoutMs,
-    );
-    const succeeded = exitCode === 0 && !timedOut;
-    const failed = !succeeded && isLastRetry(entry, attempt);
-    if (failed) reportFailed(entry);
-    logEvent({
-      event: entry.event,
-      matched: true,
-      exitCode,
-      durationMs,
-      ...(timedOut ? { timedOut } : {}),
-      ...(entry.insider === undefined ? {} : { insider: entry.insider }),
-      ...(attempt > 0 ? { attempt } : {}),
-      ...(failed ? { failed } : {}),
-    });
-    return succeeded;
+    result = await runEventCommand(entry.cmd, entry.body, entry.timeoutMs);
   } catch (err) {
     console.error(`[event-queue] ${entry.event} failed:`, err);
-    if (isLastRetry(entry, attempt)) {
-      reportFailed(entry);
-      try {
-        logEvent({
-          event: entry.event,
-          matched: true,
-          ...(entry.insider === undefined ? {} : { insider: entry.insider }),
-          attempt,
-          failed: true,
-        });
-      } catch (logErr) {
-        console.error('[event-queue] could not log', entry.event, logErr);
-      }
-    }
+    if (failed(false)) logRun({ ...base, failed: true });
     return false;
+  }
+  const { exitCode, durationMs, timedOut } = result;
+  const succeeded = exitCode === 0 && !timedOut;
+  const spent = failed(succeeded);
+  logRun({
+    ...base,
+    exitCode,
+    durationMs,
+    ...(timedOut ? { timedOut } : {}),
+    ...(spent ? { failed: spent } : {}),
+  });
+  return succeeded;
+}
+
+/**
+ * Log a run in the event log; a failure to log (a full disk) is reported
+ * on the console and never turns the run into a failure, so a command that
+ * succeeded is never retried for it.
+ *
+ * @param entry - The event log entry.
+ */
+function logRun(entry: Parameters<typeof logEvent>[0]): void {
+  try {
+    logEvent(entry);
+  } catch (err) {
+    console.error('[event-queue] could not log', entry.event, err);
   }
 }
 
