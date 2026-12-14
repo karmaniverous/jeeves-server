@@ -79,16 +79,12 @@ export const instanceUrl = (publicUrl: string | undefined): InstanceUrl => {
       'Set publicUrl: the plugin is generated only for an instance with a public URL.',
     );
   const url = URL.parse(publicUrl);
-  if (
-    url?.protocol !== 'https:' ||
-    url.username ||
-    url.password ||
-    /[?#]/.test(publicUrl)
-  )
-    throw new GenerateError(
-      'NO_PUBLIC_URL',
-      'publicUrl must be an HTTPS URL with no credentials, query or fragment.',
-    );
+  const refuse = (reason: string): never => {
+    throw new GenerateError('NO_PUBLIC_URL', `publicUrl ${reason}.`);
+  };
+  if (url?.protocol !== 'https:') return refuse('is not an HTTPS URL');
+  if (url.username || url.password) return refuse('has credentials');
+  if (/[?#]/.test(publicUrl)) return refuse('has a query or fragment');
   return {
     publicUrl: `${url.origin}${url.pathname}`.replace(/\/+$/, ''),
     publicHost: url.hostname,
