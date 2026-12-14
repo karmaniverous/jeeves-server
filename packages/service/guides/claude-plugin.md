@@ -34,6 +34,10 @@ All three are public: they carry no secret, and a plugin connects to the instanc
 - Each build is kept on disk in a folder beside the event queue named after it (`event-queue.jsonl.claude/` for `event-queue.jsonl`, so two instances whose queues share a folder keep separate caches), so a restart serves the last good one at once. A new build replaces it; the previous build's zips stay served for a day, so someone who read the marketplace just before can still download. Older builds are deleted at start and on each generation.
 - A failed generation (no `publicUrl`, no global `@karmaniverous/jeeves`, two skills of one name, a plugin over claude.ai's limits of 5,000 files and 200 MB) leaves the last good build served, and the log names the error.
 
+## Transcripts and records
+
+The plugin sends each insider's Claude transcripts (`claude-transcript`) and records (`claude-record`, also from `server_record`) to `/event` as that insider ([Event Gateway](./event-gateway.md#insider-routes)). Nothing files them until the instance has insider routes of those names: [jeeves-scripts-core](https://github.com/karmaniverous/jeeves-scripts-core)'s route config block adds both, with the drain that files them under its root, one folder per insider. Set `claude.transcriptRoot` to that root's browse path so the dashboard can link each insider's folder, and give insiders scopes so that each one's folder is readable only by whoever should read it: an insider whose scopes cover the root can read every transcript through `server_search` and `server_browse`.
+
 ## The dashboard
 
 Every insider's **MCP** page opens with **Claude**: both zips to download, the marketplace URL and Claude Code's commands, the versions served, and the last generation error or why no plugin is served (a missing or refused package says how to install one). Its **Your transcripts** section says when the insider's last Claude transcript arrived, from the event log's `claude-transcript` entries, and links their folder when `claude.transcriptRoot` names the drain's root (the folder is `<transcriptRoot>/<email>/`). The page reads `GET /api/claude`, which only a browser session can call.
@@ -45,6 +49,7 @@ What an instance serves runs on its insiders' machines: the plugin's hooks run N
 - Anyone who can change the host's installed packages (`@karmaniverous/jeeves-server-claude`, `@karmaniverous/jeeves`) or the server's config, or who controls the instance's domain or its TLS certificate, changes what is served.
 - The generator lets config change only names, the URL, the description and the privacy policy's URL in the plugins, written into fixed places as text, never code. Two `claude` keys are as sensitive as the global installs, though: `claude.pluginDir` chooses the package the service imports and runs at its next start, and `claude.jeevesDir` chooses the skills shipped to every insider. Whoever can write the config file, or apply config as an admin, can point either at a folder they control.
 - Everything is served over HTTPS, and the marketplace pins each zip's `sha256`. The pin comes from the same host, so it guards against a corrupted download, not a compromised host.
+- A shared cloud environment sends events with its owner's MCP key as its network secret (`X-Jeeves-Event-Key`), so whatever runs in it posts as the owner. When the owner leaves, or their key is rotated, replace the secret with another insider's key.
 - With auto-update on, a compromised host can push code to every machine within minutes. An organisation that wants to review each version leaves auto-update off and updates by hand.
 
 The control on the package is its release review; the control on the host is who can administer it.
