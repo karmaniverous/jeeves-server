@@ -8,7 +8,7 @@ jeeves-server 3.20.0 is additive: with no `claude` block, no plugin package inst
 
 ## New: insider routes
 
-An event route marked `"insiders": true` takes only events insiders send as themselves: with their MCP key in the `X-Event-Key` header at `/event`. The server stamps the insider on each one (a top-level `identity` and `receivedAt` in what the command reads), and webhooks never reach such a route ([Event Gateway](./event-gateway.md#insider-routes)). Without an insider route, `/event` answers as before; a request with `X-Event-Key` that is no insider's MCP key is refused with `401`.
+An event route marked `"insiders": true` takes only events insiders send as themselves: with their MCP key in the `X-Event-Key` header at `/event`. The server stamps the insider on each one (a top-level `identity` and `receivedAt` in what the command reads), and webhooks never reach such a route. A failed command on one is retried three times from `<eventQueue>.retry.jsonl` ([Event Gateway](./event-gateway.md#insider-routes)). Without an insider route, `/event` answers as before; a request with `X-Event-Key` that is no insider's MCP key is refused with `401`.
 
 ## Changed replies
 

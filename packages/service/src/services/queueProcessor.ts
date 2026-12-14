@@ -1,5 +1,5 @@
 /**
- * The event queue processor: each iteration resolves the cursor, reads one bounded batch of complete lines, skips malformed lines, runs the entries in a pool of `eventQueueConcurrency`, and advances the cursor once the whole batch has settled (at-least-once delivery: a crash mid-batch re-runs the batch). When caught up on a queue over `ROTATE_BYTES`, it rotates the queue under the queue mutex.
+ * The event queue processor: each iteration first runs the insider routes' retries that are due (`queueRetry.ts`), then resolves the cursor, reads one bounded batch of complete lines, skips malformed lines, runs the entries in a pool of `eventQueueConcurrency`, and advances the cursor once the whole batch has settled (at-least-once delivery: a crash mid-batch re-runs the batch); a failed insider entry waits in the retry file instead of holding the batch. When caught up on a queue over `ROTATE_BYTES`, it rotates the queue under the queue mutex.
  *
  * @packageDocumentation
  */
@@ -26,16 +26,19 @@ import {
   writeCursor,
 } from './queueCursor.js';
 import { noteCursorEvent, noteOffset, noteParseError } from './queueHealth.js';
-import { runPool } from './queuePool.js';
+import {
+  MAX_RETRIES,
+  type RunEntry,
+  dueRetries,
+  runEntries,
+  runRetries,
+} from './queueRetry.js';
 
 /** A caught-up queue larger than this is rotated to `<queue>.1`. */
 export const ROTATE_BYTES = 64 * 1024 * 1024;
 
 /** Idle sleep between iterations. */
 const POLL_MS = 5000;
-
-/** Runs one queue entry; never rejects. */
-type RunEntry = (entry: QueueEntry) => Promise<void>;
 
 /** Options of {@link drainOnce} (tests). */
 export interface DrainOptions {
@@ -60,17 +63,28 @@ function recordIncident(event: KindEntry): void {
 }
 
 /**
- * Run an entry's command and log the result to the event log.
+ * Run an entry's command and log the result to the event log: a retry
+ * with its `attempt`, and the last retry of an insider entry that fails
+ * again as `failed`.
  *
  * @param entry - The entry.
+ * @param attempt - The attempt (0: its first run).
+ * @returns Whether the command succeeded (exit 0, no timeout).
  */
-async function runEntry(entry: QueueEntry): Promise<void> {
+async function runEntry(entry: QueueEntry, attempt = 0): Promise<boolean> {
   try {
     const { exitCode, durationMs, timedOut } = await runEventCommand(
       entry.cmd,
       entry.body,
       entry.timeoutMs,
     );
+    const succeeded = exitCode === 0 && !timedOut;
+    const failed =
+      !succeeded && entry.insiders === true && attempt >= MAX_RETRIES;
+    if (failed)
+      console.error(
+        `[event-queue] ${entry.event} failed after ${String(MAX_RETRIES)} retries`,
+      );
     logEvent({
       event: entry.event,
       matched: true,
@@ -78,9 +92,13 @@ async function runEntry(entry: QueueEntry): Promise<void> {
       durationMs,
       ...(timedOut ? { timedOut } : {}),
       ...(entry.insider === undefined ? {} : { insider: entry.insider }),
+      ...(attempt > 0 ? { attempt } : {}),
+      ...(failed ? { failed } : {}),
     });
+    return succeeded;
   } catch (err) {
     console.error(`[event-queue] ${entry.event} failed:`, err);
+    return false;
   }
 }
 
@@ -174,13 +192,20 @@ export async function drainOnce(options: DrainOptions = {}): Promise<boolean> {
     eventQueueCursorPath: cursorPath,
     eventQueueConcurrency,
   } = getConfig();
+  const retries = dueRetries(queuePath);
+  if (retries) await runRetries(queuePath, retries, eventQueueConcurrency, run);
   const offset = startOffset(queuePath, cursorPath);
   const batch = readBatch(queuePath, offset);
   if (batch.lines.length === 0) {
     await maybeRotate(queuePath, cursorPath, offset, rotateBytes);
     return false;
   }
-  await runPool(parseEntries(batch.lines), eventQueueConcurrency, run);
+  await runEntries(
+    queuePath,
+    parseEntries(batch.lines),
+    eventQueueConcurrency,
+    run,
+  );
   writeCursor(cursorPath, cursorAt(queuePath, batch.end));
   noteOffset(batch.end);
   return true;

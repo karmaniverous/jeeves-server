@@ -201,6 +201,10 @@ export interface EventLogEntry {
   timedOut?: boolean;
   /** The insider who sent it, on an insider route's entry (never its body). */
   insider?: string;
+  /** The retry this run was, on an insider route (1 to 3; Decision 175). */
+  attempt?: number;
+  /** True when the last retry failed too: the event is given up. */
+  failed?: true;
   /** Unmatched body as JSON, capped at {@link MAX_STORED_BODY_BYTES}. */
   bodyPreview?: string;
   /** True when `bodyPreview` was cut at the cap. */
