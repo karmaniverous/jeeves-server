@@ -1,5 +1,5 @@
 /**
- * The shape of an approved wire departure, which every `departures*.ts` module uses. The 3.17 departures and their decision-citation constants are gone with the 3.16.1 baseline they departed from (the baseline is 3.17.0 itself, re-recorded for 3.18); a task that changes a reply adds its citation constant beside the departure it allows, and names the releases whose migration guides describe it. Pure data.
+ * The shape of an approved wire departure, which every `departures*.ts` module uses. The 3.19 departures are gone with the baseline they departed from, recorded from `981f6a8` (service 3.17.0 plus #357): the baseline is 3.19.0 itself, re-recorded for 3.20; a task that changes a reply adds its citation constant beside the departure it allows, and names the releases whose migration guides describe it. Pure data.
  *
  * @packageDocumentation
  */
@@ -28,4 +28,4 @@ export interface WireDeparture {
 }
 
 /** A release with a migration guide that names departures. */
-export type MigrationGuide = '3.18' | '3.19';
+export type MigrationGuide = '3.20';
