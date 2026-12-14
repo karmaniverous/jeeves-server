@@ -17,6 +17,8 @@ import {
   FILE_EDIT_BODY_LIMIT,
   FIND_MAX_MATCHES,
   FIND_TEXT_MAX_CHARS,
+  searchBodySchema,
+  searchResultSchema,
   SERVER_CATALOG,
 } from '@karmaniverous/jeeves-server-core/catalog';
 import { describe, expect, it } from 'vitest';
@@ -77,6 +79,57 @@ describe('the MCP guide', () => {
       '## Setup',
     ])
       expect(guideText).not.toContain(other);
+  });
+});
+
+describe("the guide's search section", () => {
+  const section = MCP_GUIDE_SECTIONS.search;
+
+  /** The `code` words of the section. */
+  const coded = new Set(
+    [...section.matchAll(/`([A-Za-z_]+)`/g)].map((m) => m[1]),
+  );
+
+  it('comes after the tool table and before the file work', () => {
+    expect(SERVER_GUIDE.indexOf(section)).toBe(
+      SERVER_GUIDE.indexOf(MCP_GUIDE_SECTIONS.tools) + 1,
+    );
+    expect(SERVER_GUIDE.indexOf(MCP_GUIDE_SECTIONS.workingWithFiles)).toBe(
+      SERVER_GUIDE.indexOf(section) + 1,
+    );
+  });
+
+  it('names the search inputs and result fields the catalog declares', () => {
+    for (const input of ['limit', 'filter'])
+      expect(Object.keys(searchBodySchema.shape)).toContain(input);
+    for (const field of ['browsePath', 'chunks', 'mtime', 'metadata'])
+      expect(Object.keys(searchResultSchema.shape)).toContain(field);
+    for (const word of [
+      'limit',
+      'filter',
+      'browsePath',
+      'chunks',
+      'mtime',
+      'metadata',
+      'score',
+    ])
+      expect(coded).toContain(word);
+    expect(
+      Object.keys(searchResultSchema.shape.chunks.element.shape),
+    ).toContain('score');
+  });
+
+  it("gives the limit's default as the catalog describes it", () => {
+    expect(searchBodySchema.shape.limit.description).toContain('default 20');
+    expect(section).toContain('`limit` counts files (default 20)');
+  });
+
+  it('names both search tools and the error of a search that is down', () => {
+    expect(toolNamesIn(section)).toEqual(
+      expect.arrayContaining(['server_search', 'server_search_facets']),
+    );
+    expect(MCP_GUIDE_SECTIONS.errors).toContain('SERVER_WATCHER_UNAVAILABLE');
+    expect(section).toContain('502 `SERVER_WATCHER_UNAVAILABLE`');
   });
 });
 
