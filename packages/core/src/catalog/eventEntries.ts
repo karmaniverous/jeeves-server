@@ -48,6 +48,10 @@ export const eventLogEntrySchema = z.looseObject({
   durationMs: z.number().optional(),
   /** The insider who sent it, on an insider route's entry (never its body). */
   insider: z.string().optional(),
+  /** The retry this run was, on an insider route (1 to 3). */
+  attempt: z.number().optional(),
+  /** True when an insider route's last retry failed too: the event is given up. */
+  failed: z.boolean().optional(),
   /** Unmatched body as JSON, capped at 256 KiB. */
   bodyPreview: z.string().optional(),
   /** True when `bodyPreview` was cut at the cap. */

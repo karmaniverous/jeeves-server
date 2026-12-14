@@ -122,7 +122,7 @@ const AUTH: Record<Access, AuthSpec> = {
   insider: { schemes: [URL_KEY, SESSION], insiderOnly: true },
   insiderOrBearer: { schemes: [URL_KEY, SESSION, BEARER], insiderOnly: true },
   machineSeed: { schemes: [{ in: 'header', name: 'X-API-Key' }] },
-  eventKey: { schemes: [URL_KEY] },
+  eventKey: { schemes: [URL_KEY, { in: 'header', name: 'X-Event-Key' }] },
   session: { schemes: [SESSION], insiderOnly: true },
 };
 
