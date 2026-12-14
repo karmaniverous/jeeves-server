@@ -79,6 +79,8 @@ export {
   loggingConfigSchema,
   oauthProviderSchema,
   oauthSchema,
+  type RawConfig,
+  rawConfigSchema,
   scopesObjectSchema,
   scopesSchema,
   themeOverridesSchema,
