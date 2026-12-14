@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Jeeves">
+  <rect width="64" height="64" rx="14" fill="#1f2a44"/>
+  <path d="M38 14v24a10 10 0 0 1-20 0" fill="none" stroke="#f4f1ea" stroke-width="7" stroke-linecap="round"/>
+</svg>

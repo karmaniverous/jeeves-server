@@ -1,0 +1,43 @@
+---
+name: jeeves-cloud-setup
+description: Draft a Claude Code cloud environment's setup script and settings for the connected Jeeves instances, so their plugins load in every session on that environment. Use in a cloud session when the user asks to set Jeeves up for a cloud environment.
+---
+
+# Setting Jeeves up for a cloud environment
+
+Run this in a cloud session a person started, when the user asks to set Jeeves up for a cloud environment. Propose everything for the user's approval; change nothing without it.
+
+## What the setup adds
+
+The claude.ai upload of the instance's plugin and of `jeeves-skills` stays required: only the upload brings the connector (the instance's MCP). The setup script adds the hooks, the researcher and the skills to the sessions the upload doesn't reach, such as sessions another session starts. Recommend a personal environment for the repository over the Default one.
+
+## 1. Learn the instances
+
+Call `server_status` on each connected Jeeves server (tools whose names end in `server_status`). Each `claude` object gives the instance's `publicHost`, its `marketplaceUrl` and its plugin's name (`claude.plugin.name`, `jeeves-<instance>`). A server without a `claude` object serves no plugin: leave it out and say why.
+
+## 2. Draft the script
+
+Start from [the reference script](references/setup.sh). With several instances: one `marketplace add` and one install of its `jeeves-<instance>` per instance, all inside the one block, and `jeeves-skills` from the first instance only.
+
+The script must keep to the environment's limits:
+
+- at most 100 lines, each at most 200 bytes;
+- no step that can fail, since a failing setup script stops sessions from starting: every command's output goes to a log inside one block that ends `|| true`;
+- only commands you have seen work in this session;
+- no secrets and no `--config`: cloud hooks read the environment's variables.
+
+It runs only when a container is built fresh.
+
+## 3. List the settings
+
+Tell the user what to set in the environment's settings:
+
+- each instance's host on the network allow list;
+- to share transcripts: the user's MCP key (from the instance's dashboard) as a network secret for that host, in the header `X-Event-Key`;
+- `JEEVES_SHARE_TRANSCRIPTS` (`true` to share) and `JEEVES_TRANSCRIPT_PROJECTS` (comma-separated folders or globs whose sessions may ship).
+
+On a shared environment, these variables apply to every member's sessions, and the network secret is its owner's key: say so.
+
+## 4. Propose it
+
+Where this session has tools for the cloud environment, read the environment and propose the script and settings through them. Otherwise print the script and the settings for the user to enter.
