@@ -39,4 +39,11 @@ describe('sandboxHeaders', () => {
     });
     expect(sandboxHeaders('image/png')).toEqual({});
   });
+
+  it('keeps only nosniff for a trusted active type (Decision 187)', () => {
+    expect(sandboxHeaders('text/html; charset=utf-8', true)).toEqual({
+      'x-content-type-options': 'nosniff',
+    });
+    expect(sandboxHeaders('image/png', true)).toEqual({});
+  });
 });

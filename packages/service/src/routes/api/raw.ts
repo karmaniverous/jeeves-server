@@ -10,6 +10,7 @@ import path from 'node:path';
 import { NotAFile, NotFound } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { getConfig } from '../../config/index.js';
+import { isTrustedRawPath } from '../../services/rawTrust.js';
 import { NOSNIFF, sandboxHeaders } from '../../util/activeContent.js';
 import { attachmentDisposition } from '../../util/contentDisposition.js';
 import { getContentType, isInlineType } from '../../util/fileDetection.js';
@@ -23,14 +24,15 @@ const DOWNLOAD_VALUES = new Set(['1', 'true']);
  * `raw`: a file's bytes, typed by extension. Non-inline types, and any type
  * with `?download=1` (or `true`), download as an attachment (#316). Every
  * reply carries `nosniff`; HTML, SVG and XML are also sandboxed by a
- * content security policy (Decision 51).
+ * content security policy (Decision 51), unless the file is under a path in
+ * `raw.trustedPaths` (Decision 187).
  */
 export const rawHandlers: HandlersFor<'raw'> = {
   raw: ({ params, query }) => {
-    const resolved = fsPathOf(
-      requirePath(params['*']),
-      getRoots(getConfig().roots),
-    );
+    const config = getConfig();
+    const urlPath = requirePath(params['*']);
+    const roots = getRoots(config.roots);
+    const resolved = fsPathOf(urlPath, roots);
     if (!fs.existsSync(resolved)) throw new NotFound(NOT_FOUND_MESSAGE);
     if (fs.statSync(resolved).isDirectory())
       throw new NotAFile(
@@ -43,9 +45,17 @@ export const rawHandlers: HandlersFor<'raw'> = {
     return Promise.resolve(
       ok(fs.readFileSync(resolved), {
         'content-type': contentType,
-        // Every raw reply: no sniffing; active types also sandboxed (D51).
+        // Every raw reply: no sniffing; active types also sandboxed (D51)
+        // unless under a trusted path (D187).
         ...NOSNIFF,
-        ...sandboxHeaders(contentType),
+        ...sandboxHeaders(
+          contentType,
+          isTrustedRawPath(
+            urlPath,
+            config.raw?.trustedPaths ?? [],
+            () => roots,
+          ),
+        ),
         ...(attachment
           ? {
               'content-disposition': attachmentDisposition(
