@@ -28,12 +28,10 @@ export const claudeHandlers: HandlersFor<
   claudeDashboard: (_input, request) => {
     const { email } = requireSession(request.access?.identity);
     const plugin = claudePlugin();
-    const status = plugin?.status();
-    const urls = plugin?.zipUrls();
     return Promise.resolve(
       ok(
         {
-          served: status && urls ? { ...status, ...urls } : null,
+          served: plugin?.served() ?? null,
           error: plugin?.lastError() ?? null,
           transcripts: transcriptFacts(
             email,

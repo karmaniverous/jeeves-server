@@ -4,21 +4,20 @@
  * @packageDocumentation
  */
 
+import type { ServerResponse } from '@karmaniverous/jeeves-server-core';
+
 import type { EventLogEntry } from '../../config/types.js';
 import { getRecentEvents, type LogEntry } from '../eventLog.js';
 
 /** The drain's transcript route (Claude plugin spec §4.8). */
 export const TRANSCRIPT_ROUTE = 'claude-transcript';
 
-/** An insider's transcript facts. */
-export interface TranscriptFacts {
-  /** `<transcriptRoot>/<insider>/`, or null without a root. */
-  folder: string | null;
-  /** When their newest transcript event ran (ISO), or null. */
-  lastAt: string | null;
-  /** Whether that run failed. */
-  lastFailed: boolean;
-}
+/**
+ * An insider's transcript facts: `folder` is `<transcriptRoot>/<insider>/`
+ * (null without a root); `lastAt` and `lastFailed` describe their newest
+ * transcript run.
+ */
+export type TranscriptFacts = ServerResponse<'claudeDashboard'>['transcripts'];
 
 /** A webhook or command entry, not an operation entry. */
 const isRun = (entry: LogEntry): entry is EventLogEntry => 'matched' in entry;

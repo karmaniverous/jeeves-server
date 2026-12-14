@@ -31,6 +31,11 @@ import type { Prepared } from './prepare.js';
 /** The `claude` object of `GET /status`. */
 export type ClaudeStatus = NonNullable<ServerResponse<'status'>['claude']>;
 
+/** What the dashboard says is served: the status plus both zips' URLs. */
+export type ClaudeServed = NonNullable<
+  ServerResponse<'claudeDashboard'>['served']
+>;
+
 /** Where generation reports. */
 export interface ClaudeLogger {
   info(message: string): void;
@@ -57,8 +62,8 @@ export interface ClaudePlugin {
   marketplace(): Buffer | undefined;
   /** A served zip's path: the current build's, or the previous one's for a day. */
   zipPath(file: string): string | undefined;
-  /** Both zips' URLs, while a build is served. */
-  zipUrls(): { pluginUrl: string; skillsUrl: string } | undefined;
+  /** The status with both zips' URLs, while a build is served. */
+  served(): ClaudeServed | undefined;
   /** The last generation error, cleared by a good build. */
   lastError(): GenerationError | undefined;
 }
@@ -202,15 +207,16 @@ export async function startClaudePlugin(options: {
       (b): b is Build => b !== undefined,
     );
 
+  const statusOf = (b: Build): ClaudeStatus => ({
+    publicHost: b.publicHost,
+    marketplaceUrl: claudeFileUrl(b.publicUrl, MARKETPLACE_FILE),
+    plugin: { name: b.plugin.name, version: b.plugin.version },
+    skills: { name: b.skills.name, version: b.skills.version },
+  });
+
   return {
     regenerate,
-    status: () =>
-      current && {
-        publicHost: current.publicHost,
-        marketplaceUrl: claudeFileUrl(current.publicUrl, MARKETPLACE_FILE),
-        plugin: { name: current.plugin.name, version: current.plugin.version },
-        skills: { name: current.skills.name, version: current.skills.version },
-      },
+    status: () => current && statusOf(current),
     marketplace: () =>
       current && fs.readFileSync(buildFilePath(dir, current, MARKETPLACE_FILE)),
     zipPath: (file) => {
@@ -219,8 +225,9 @@ export async function startClaudePlugin(options: {
       );
       return owner && buildFilePath(dir, owner, file);
     },
-    zipUrls: () =>
+    served: () =>
       current && {
+        ...statusOf(current),
         pluginUrl: claudeFileUrl(current.publicUrl, current.plugin.file),
         skillsUrl: claudeFileUrl(current.publicUrl, current.skills.file),
       },

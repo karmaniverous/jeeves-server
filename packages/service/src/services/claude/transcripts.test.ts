@@ -47,6 +47,7 @@ describe('transcriptFacts', () => {
       run('2026-12-14T03:00:00.000Z', { insider: 'bob@example.com' }),
       run('2026-12-14T04:00:00.000Z', { event: 'claude-record' }),
       run('2026-12-14T05:00:00.000Z', { event: null, matched: false }),
+      run('2026-12-14T05:30:00.000Z', { matched: false }),
       { ts: '2026-12-14T06:00:00.000Z', kind: 'path_deleted' },
     ];
     expect(transcriptFacts(ANN, undefined)).toEqual({
@@ -60,7 +61,7 @@ describe('transcriptFacts', () => {
     [{ exitCode: 1 }, true],
     [{ exitCode: null }, true],
     [{ timedOut: true }, true],
-    [{ failed: true as const, exitCode: 1 }, true],
+    [{ failed: true as const, exitCode: undefined }, true],
     [{ exitCode: undefined }, false],
     [{ exitCode: 0 }, false],
   ])('says whether that run failed (%o)', (extra, failed) => {

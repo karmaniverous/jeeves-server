@@ -150,13 +150,19 @@ describe('with a build served', () => {
     expect(res.statusCode).toBe(200);
     expect(res.headers['cache-control']).toBe('no-store');
     const status = plugin.status();
+    const base = String(status?.marketplaceUrl).replace(
+      /marketplace\.json$/,
+      '',
+    );
     expect(res.json()).toEqual({
-      served: { ...status, ...plugin.zipUrls() },
+      served: {
+        ...status,
+        pluginUrl: `${base}jeeves-example-com-${String(status?.plugin.version)}.zip`,
+        skillsUrl: `${base}jeeves-skills-${String(status?.skills.version)}.zip`,
+      },
       error: null,
       transcripts: { folder: null, lastAt: null, lastFailed: false },
     });
-    const { served } = res.json<{ served: { pluginUrl: string } }>();
-    expect(served.pluginUrl).toMatch(/\/claude\/jeeves-example-com-.*\.zip$/);
   });
 
   it('refuses the dashboard to an MCP key', async () => {
@@ -196,6 +202,28 @@ describe('with no plugin', () => {
       served: null,
       error: null,
     });
+  });
+
+  it('tells the dashboard why no plugin is served', async () => {
+    const error = {
+      code: 'missing',
+      message: 'No Claude plugin package is installed.',
+      at: '2026-12-14T00:00:00.000Z',
+    };
+    const refused: ClaudePlugin = {
+      regenerate: () => Promise.resolve(),
+      status: () => undefined,
+      marketplace: () => undefined,
+      zipPath: () => undefined,
+      served: () => undefined,
+      lastError: () => error,
+    };
+    setClaudePlugin(refused);
+    try {
+      expect((await dashboard()).json()).toMatchObject({ served: null, error });
+    } finally {
+      setClaudePlugin(undefined);
+    }
   });
 
   it('carries no claude object', async () => {
