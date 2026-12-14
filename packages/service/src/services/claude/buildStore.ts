@@ -154,7 +154,10 @@ export function writeBuild(
  * @param now - The time (ms).
  * @returns True within a day of its replacement.
  */
-export const previousServed = (state: StoreState, now: number): boolean =>
+export const previousServed = (
+  state: StoreState,
+  now: number,
+): state is StoreState & { previous: string } =>
   state.previous !== undefined &&
   state.replacedAt !== undefined &&
   now - Date.parse(state.replacedAt) < PREVIOUS_BUILD_TTL_MS;
@@ -174,9 +177,7 @@ export function pruneBuilds(
   now: number,
 ): StoreState {
   const expired = state.previous !== undefined && !previousServed(state, now);
-  const kept: StoreState = expired
-    ? { ...(state.current ? { current: state.current } : {}) }
-    : state;
+  const kept: StoreState = expired ? { current: state.current } : state;
   const keep = new Set([STATE_FILE, kept.current, kept.previous]);
   if (fs.existsSync(dir))
     for (const name of fs.readdirSync(dir))

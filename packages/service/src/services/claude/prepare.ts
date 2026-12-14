@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { packageDirectorySync } from 'package-directory';
 
 import type { RuntimeConfig } from '../../config/types.js';
+import { errorText } from '../../util/errorText.js';
 import { packageVersion } from '../../util/packageVersion.js';
 import { startDigest, type StartInputs } from './buildInputs.js';
 import { findGeneralSkills } from './generalSkills.js';
@@ -87,7 +88,7 @@ export async function prepare(
   } catch (error) {
     return {
       module,
-      error: error instanceof Error ? error.message : String(error),
+      error: errorText(error),
     };
   }
 }

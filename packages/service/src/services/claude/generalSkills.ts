@@ -9,6 +9,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
 
+import { errorText } from '../../util/errorText.js';
+
 /** The package holding the general skills. */
 const JEEVES_PACKAGE = path.join('@karmaniverous', 'jeeves');
 
@@ -63,9 +65,7 @@ export async function findGeneralSkills(options: {
     if (fs.existsSync(global)) return global;
     tried.push(global);
   } catch (error) {
-    tried.push(
-      `npm root -g (${error instanceof Error ? error.message : String(error)})`,
-    );
+    tried.push(`npm root -g (${errorText(error)})`);
   }
   throw new Error(
     `No global @karmaniverous/jeeves with ${GENERAL}: looked in ${tried.join(' and ')}. Install it globally (npm install -g @karmaniverous/jeeves), or set claude.jeevesDir, and restart the service.`,

@@ -44,6 +44,8 @@ describe('rangeRefusal', () => {
   it.each([
     ['0.1.0', '3.20.0', undefined],
     ['0.1.0-rc.1', '3.20.0-rc.2', undefined],
+    // A later patch's pre-release: semver admits it only with includePrerelease.
+    ['0.1.1-rc.1', '3.20.1-rc.1', undefined],
     ['0.0.0', '3.20.0', 'outOfRange'],
     ['0.2.0', '3.20.0', 'outOfRange'],
     ['0.1.0', '3.19.0', 'serverOutOfRange'],
@@ -126,6 +128,22 @@ describe('loadPlugin', () => {
     });
     expect(imported).toEqual([PLUGIN_PACKAGE]);
     expect(load.ok && load.plugin.version).toBe('0.1.5');
+  });
+
+  it('refuses a package without a version', async () => {
+    writePackage('0.1.0');
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(dir, 'package.json'), 'utf8'),
+    ) as Record<string, unknown>;
+    delete manifest['version'];
+    fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify(manifest));
+    const load = await loadPlugin({
+      pluginDir: dir,
+      peerRange: PEER,
+      serviceVersion: '3.20.0',
+      importer: () => Promise.resolve(module),
+    });
+    expect(!load.ok && load.refusal.reason).toBe('outOfRange');
   });
 
   it('refuses a package out of range', async () => {

@@ -9,6 +9,8 @@ import fs from 'node:fs/promises';
 import type { ContentLogger } from '@karmaniverous/jeeves';
 import { DEFAULT_BRANDING } from '@karmaniverous/jeeves-server-core';
 
+import { errorText } from '../util/errorText.js';
+
 /** The parts of the runtime config the MCP text reads. */
 export interface McpInstance {
   /** `branding.name`. */
@@ -61,7 +63,7 @@ export async function orientationSection(
     text = (await fs.readFile(file, 'utf8')).trim();
   } catch (err) {
     logger.warn(
-      `claude.orientationFile ${file} is unreadable (${err instanceof Error ? err.message : String(err)}); server_guide has no This instance section`,
+      `claude.orientationFile ${file} is unreadable (${errorText(err)}); server_guide has no This instance section`,
     );
     return undefined;
   }

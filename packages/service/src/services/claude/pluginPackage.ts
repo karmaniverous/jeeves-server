@@ -11,6 +11,8 @@ import { pathToFileURL } from 'node:url';
 import type * as ClaudePackage from '@karmaniverous/jeeves-server-claude';
 import semver from 'semver';
 
+import { errorText } from '../../util/errorText.js';
+
 /** The plugin package's name. */
 export const PLUGIN_PACKAGE = '@karmaniverous/jeeves-server-claude';
 
@@ -148,7 +150,7 @@ export async function loadPlugin(options: {
       ok: false,
       refusal: {
         reason: 'missing',
-        message: `${PLUGIN_PACKAGE} could not be loaded from ${where} (${error instanceof Error ? error.message : String(error)}): install it globally beside the service, or set claude.pluginDir, and restart the service.`,
+        message: `${PLUGIN_PACKAGE} could not be loaded from ${where} (${errorText(error)}): install it globally beside the service, or set claude.pluginDir, and restart the service.`,
       },
     };
   }

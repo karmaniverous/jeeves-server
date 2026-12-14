@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import type { ServerResponse } from '@karmaniverous/jeeves-server-core';
 
 import type { RuntimeConfig } from '../../config/types.js';
+import { errorText } from '../../util/errorText.js';
 import { pruneRecordIds } from '../recordIds.js';
 import { buildDigest, configFacts, generateInputs } from './buildInputs.js';
 import {
@@ -102,9 +103,7 @@ export async function startClaudePlugin(options: {
       if (!state.previous) previous = undefined;
       pruneRecordIds(queuePath, now());
     } catch (err) {
-      logger.warn(
-        `Claude plugin cache prune failed: ${err instanceof Error ? err.message : String(err)}`,
-      );
+      logger.warn(`Claude plugin cache prune failed: ${errorText(err)}`);
     }
   };
 
@@ -164,17 +163,16 @@ export async function startClaudePlugin(options: {
         `Claude plugin generated: ${next.plugin.name} ${next.plugin.version}, ${next.skills.name} ${next.skills.version}`,
       );
     } catch (err) {
-      fail(codeOf(err), err instanceof Error ? err.message : String(err));
+      fail(codeOf(err), errorText(err));
     }
   };
 
   // The last good build, served from the start.
   state = readState(dir);
   current = state.current ? readBuild(dir, state.current) : undefined;
-  previous =
-    state.previous && previousServed(state, now())
-      ? readBuild(dir, state.previous)
-      : undefined;
+  previous = previousServed(state, now())
+    ? readBuild(dir, state.previous)
+    : undefined;
   if (!current) state = {};
   if ('refusal' in prepared) {
     // Missing or out of range: no plugin at all (Decision 177).

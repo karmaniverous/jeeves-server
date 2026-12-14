@@ -88,10 +88,11 @@ describe('digests', () => {
     ['a general skill', { generalSkills: { 'jeeves-x/SKILL.md': bytes('X') } }],
     ['the version', { packageVersion: '0.1.1' }],
     [
+      // b.md still sorts between a.md and jeeves-x/: only its tree differs.
       'a file moved between trees',
       {
-        packageFiles: { 'b.md': bytes('b') },
-        generalSkills: { ...trees.generalSkills, 'a.md': bytes('a') },
+        packageFiles: { 'a.md': bytes('a') },
+        generalSkills: { ...trees.generalSkills, 'b.md': bytes('b') },
       },
     ],
   ])('follow %s', (_name, change) => {

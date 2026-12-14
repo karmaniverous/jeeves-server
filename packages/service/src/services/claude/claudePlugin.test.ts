@@ -223,6 +223,16 @@ describe('startClaudePlugin', () => {
     });
   });
 
+  it("serves the previous build's zips after a restart, within the day", async () => {
+    const first = await startWith();
+    const [oldPlugin] = zipFiles(first);
+    const described = configWith({ claude: { description: 'Held.' } });
+    await first.regenerate(described);
+    const again = await startWith(described);
+    expect(again.zipPath(oldPlugin)).toBeDefined();
+    expect(again.status()).toEqual(first.status());
+  });
+
   it('serves nothing when the package is refused', async () => {
     await startWith();
     const refused = await startWith(configWith(), {
