@@ -40,7 +40,7 @@ The plugin sends each insider's Claude transcripts (`claude-transcript`) and rec
 
 ## The dashboard
 
-Every insider's **MCP** page opens with **Claude**: both zips to download, the marketplace URL and Claude Code's commands, the versions served, and the last generation error or why no plugin is served (a missing or refused package says how to install one). Its **Your transcripts** section says when the insider's last Claude transcript arrived, from the event log's `claude-transcript` entries, and links their folder when `claude.transcriptRoot` names the drain's root (the folder is `<transcriptRoot>/<email>/`). The page reads `GET /api/claude`, which only a browser session can call.
+Every insider's **MCP** page opens with **Claude**: both zips to download, the marketplace URL and Claude Code's commands, the versions served, and the last generation error or why no plugin is served (a missing or refused package says how to install one). Everyone sees what went wrong in plain words; only an admin sees the error's own message, since it can name the host's paths. Its **Your transcripts** section says when the insider's last Claude transcript arrived, from the event log's `claude-transcript` entries (filing it counts as failed only once its retries are spent), and links their folder when `claude.transcriptRoot` names the drain's root (the folder is `<transcriptRoot>/<email>/`). The page reads `GET /api/claude`, which only a browser session can call.
 
 ## Security
 

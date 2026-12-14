@@ -45,7 +45,7 @@ With `publicUrl` set and `@karmaniverous/jeeves-server-claude` and `@karmanivero
 The web UI's **MCP** page now opens with **Claude**: both zips to download for claude.ai (each person, or an organisation Owner once for everyone), the marketplace URL and Claude Code's commands, the versions served and the last generation error. Then **Other MCP clients** (the endpoint, the MCP key and each client's settings, and connecting without a key), **Connected apps**, **Your transcripts** (when your last Claude transcript arrived, and a link to your folder under `claude.transcriptRoot`) and **The instance** (version, health and uptime).
 
 - Claude's apps connect through the plugin: the page and [Using Jeeves from your AI client](./mcp-for-users.md) no longer show a hand-added claude.ai connector, Claude Code's commands with or without a key, or Claude Desktop through `mcp-remote`.
-- New route `GET /api/claude` (`claudeDashboard`, browser sessions only, never cached): what is served with both zip URLs, the last generation error, and the caller's transcript folder and newest `claude-transcript` run, read from the event log.
+- New route `GET /api/claude` (`claudeDashboard`, browser sessions only, never cached): what is served with both zip URLs, the last generation error (its message to admins only), and the caller's transcript folder and newest `claude-transcript` run, read from the event log.
 
 ## Changed replies
 
