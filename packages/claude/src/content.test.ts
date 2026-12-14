@@ -88,8 +88,9 @@ describe('shipped text', () => {
         .map((match) => match[1]),
     );
     const missing = [...named].filter((name) => !skillNames.includes(name));
-    // jeeves-github and jeeves-scripts exist only on a Jeeves instance, in its
-    // scripts repository; jeeves-cli is jeeves' OpenClaw skill (jeeves 0.17).
+    // The general skills point at these for other contexts; none belongs in
+    // the Claude plugin. jeeves-cli is jeeves' OpenClaw skill; jeeves-github
+    // and jeeves-scripts ship with jeeves-scripts-core, for its runnables.
     expect(missing.sort()).toEqual([
       'jeeves-cli',
       'jeeves-github',
