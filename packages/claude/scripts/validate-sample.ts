@@ -1,5 +1,5 @@
 /**
- * Generates a sample of both plugins from this package and the installed `@karmaniverous/jeeves` general skills, unzips each into a temporary folder and runs `claude plugin validate --strict --profile directory` on it. Exits non-zero when either fails. Writes only under the OS temp folder.
+ * Generates a sample of both plugins from this package and the installed `@karmaniverous/jeeves` general skills (plus one skill a grouping folder down), unzips each into a temporary folder and runs `claude plugin validate --strict --profile directory` on it. Exits non-zero when either fails. Writes only under the OS temp folder.
  *
  * @packageDocumentation
  */
@@ -22,7 +22,13 @@ const jeevesRoot = dirname(
 const result = generate({
   packageVersion: '0.0.0',
   packageFiles: await readPackageFiles(),
-  generalSkills: await readTree(join(jeevesRoot, 'skills', 'general')),
+  generalSkills: {
+    ...(await readTree(join(jeevesRoot, 'skills', 'general'))),
+    // One skill a grouping folder down, so validation sees one written in.
+    'group/jeeves-sample/SKILL.md': new TextEncoder().encode(
+      '---\nname: jeeves-sample\ndescription: A sample skill one grouping folder down, written in at skills/jeeves-sample/.\n---\n\nA sample.\n',
+    ),
+  },
   publicUrl: 'https://jeeves.example.com',
   brandingName: 'Jeeves',
   description:

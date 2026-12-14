@@ -140,6 +140,12 @@ describe('generate refuses', () => {
   it.each([
     ['no publicUrl', { publicUrl: undefined }, 'NO_PUBLIC_URL'],
     ['an http publicUrl', { publicUrl: 'http://a.example' }, 'NO_PUBLIC_URL'],
+    [
+      'a publicUrl with credentials',
+      { publicUrl: 'https://user:pw@a.example' },
+      'NO_PUBLIC_URL',
+    ],
+    ['an empty query', { publicUrl: 'https://a.example/?' }, 'NO_PUBLIC_URL'],
     ['a long description', { description: 'x'.repeat(601) }, 'INVALID_INPUTS'],
     [
       'a duplicate skill',

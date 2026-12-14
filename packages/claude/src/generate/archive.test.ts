@@ -25,6 +25,22 @@ describe('zipTree', () => {
     expect(zipTree(reversed)).toEqual(zipTree(tree));
   });
 
+  it('is the same bytes in every time zone', () => {
+    const zone = process.env.TZ;
+    const zipIn = (tz: string): Uint8Array => {
+      process.env.TZ = tz;
+      return zipTree(tree);
+    };
+    try {
+      const utc = zipIn('UTC');
+      expect(zipIn('America/New_York')).toEqual(utc);
+      expect(zipIn('Asia/Kolkata')).toEqual(utc);
+    } finally {
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
+  });
+
   it('fixes each entry to 1980-01-01 and -rw-r--r-- on Unix', () => {
     const zip = zipTree({ 'a.txt': utf8('a') });
     const view = new DataView(zip.buffer, zip.byteOffset);

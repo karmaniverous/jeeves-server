@@ -17,8 +17,14 @@ export const MAX_UPLOAD_FILES = 5000;
 /** claude.ai's plugin upload takes a zip of at most this many bytes. */
 export const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
 
-/** Every entry's time: the zip format's earliest, in UTC. */
-const ZIP_EPOCH = new Date(Date.UTC(1980, 0, 1, 0, 0, 0));
+/**
+ * Every entry's time: the zip format's earliest. fflate writes the date's
+ * local fields, so local midnight, made when zipping (the zone can change),
+ * gives the same bytes in every zone.
+ *
+ * @returns 1980-01-01 00:00:00, local time.
+ */
+const zipEpoch = (): Date => new Date(1980, 0, 1, 0, 0, 0);
 
 /** Unix `-rw-r--r--`, in the external attributes' high 16 bits. */
 const FILE_ATTRS = (0o100644 << 16) >>> 0;
@@ -72,10 +78,11 @@ export const pluginVersion = (packageVersion: string, tree: FileTree): string =>
  */
 export const zipTree = (tree: FileTree): Uint8Array => {
   const entries: Zippable = {};
+  const mtime = zipEpoch();
   for (const path of sortedPaths(tree))
     entries[path] = [
       tree[path],
-      { mtime: ZIP_EPOCH, os: OS_UNIX, attrs: FILE_ATTRS, level: 9 },
+      { mtime, os: OS_UNIX, attrs: FILE_ATTRS, level: 9 },
     ];
   return zipSync(entries);
 };

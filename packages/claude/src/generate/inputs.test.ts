@@ -23,6 +23,10 @@ describe('instanceUrl', () => {
     'http://jeeves.johngalt.id',
     'https://jeeves.johngalt.id/?x=1',
     'https://jeeves.johngalt.id/#top',
+    'https://jeeves.johngalt.id/?',
+    'https://jeeves.johngalt.id/#',
+    'https://user:pw@jeeves.johngalt.id',
+    'https://user@jeeves.johngalt.id',
   ])('refuses %s', (url) => {
     expect(() => instanceUrl(url)).toThrow(
       expect.objectContaining({ code: 'NO_PUBLIC_URL' }),

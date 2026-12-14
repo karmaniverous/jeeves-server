@@ -4,7 +4,12 @@ import { join } from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { readPackageFiles, readTree } from './files.js';
+import {
+  findPackageRoot,
+  packageRoot,
+  readPackageFiles,
+  readTree,
+} from './files.js';
 import { text } from './generate/tree.js';
 
 describe('readTree', () => {
@@ -35,5 +40,19 @@ describe('readPackageFiles', () => {
     expect(paths).toContain('plugin/instance/agents/researcher.md');
     expect(paths).toContain('skills/jeeves-status/SKILL.md');
     expect(paths.filter((path) => path.startsWith('src/'))).toEqual([]);
+  });
+});
+
+describe('findPackageRoot', () => {
+  it('finds this package from any folder inside it', () => {
+    const root = packageRoot();
+    expect(findPackageRoot(join(root, 'dist', 'chunks'))).toBe(root);
+    expect(findPackageRoot(join(root, 'src', 'generate'))).toBe(root);
+  });
+
+  it("passes over another package's package.json, and fails above every one", () => {
+    expect(() => findPackageRoot(join(packageRoot(), '..'))).toThrow(
+      /No @karmaniverous\/jeeves-server-claude package.json/,
+    );
   });
 });

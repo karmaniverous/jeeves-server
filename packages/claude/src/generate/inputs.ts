@@ -70,7 +70,7 @@ export const parseInputs = (
  * @param publicUrl - The configured `publicUrl`, if any.
  * @returns The URL without a trailing slash, and its host.
  * @throws GenerateError (`NO_PUBLIC_URL`) when it is missing, not HTTPS, or
- *   carries a query or fragment.
+ *   carries credentials, a query or a fragment (even an empty one).
  */
 export const instanceUrl = (publicUrl: string | undefined): InstanceUrl => {
   if (!publicUrl)
@@ -79,13 +79,18 @@ export const instanceUrl = (publicUrl: string | undefined): InstanceUrl => {
       'Set publicUrl: the plugin is generated only for an instance with a public URL.',
     );
   const url = URL.parse(publicUrl);
-  if (url?.protocol !== 'https:' || url.search || url.hash)
+  if (
+    url?.protocol !== 'https:' ||
+    url.username ||
+    url.password ||
+    /[?#]/.test(publicUrl)
+  )
     throw new GenerateError(
       'NO_PUBLIC_URL',
-      `publicUrl must be an HTTPS URL with no query or fragment: ${publicUrl}`,
+      'publicUrl must be an HTTPS URL with no credentials, query or fragment.',
     );
   return {
-    publicUrl: url.href.replace(/\/+$/, ''),
+    publicUrl: `${url.origin}${url.pathname}`.replace(/\/+$/, ''),
     publicHost: url.hostname,
   };
 };

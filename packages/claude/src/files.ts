@@ -4,8 +4,9 @@
  * @packageDocumentation
  */
 
+import { existsSync, readFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
-import { join, relative, sep } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { type FileTree, prefixed } from './generate/tree.js';
@@ -33,13 +34,40 @@ export const readTree = async (dir: string): Promise<FileTree> => {
   return Object.fromEntries(contents);
 };
 
+/** This package's name, which marks its root. */
+const PACKAGE_NAME = '@karmaniverous/jeeves-server-claude';
+
 /**
- * This package's root: the folder above `dist/` (or `src/` in tests).
+ * The nearest folder at or above `start` whose `package.json` is this
+ * package's, wherever the bundler put the calling module.
+ *
+ * @param start - The folder to start from.
+ * @returns The absolute path.
+ * @throws Error when no such folder is found.
+ */
+export const findPackageRoot = (start: string): string => {
+  for (let dir = start; ;) {
+    const manifest = join(dir, 'package.json');
+    if (
+      existsSync(manifest) &&
+      (JSON.parse(readFileSync(manifest, 'utf8')) as { name?: unknown })
+        .name === PACKAGE_NAME
+    )
+      return dir;
+    const parent = dirname(dir);
+    if (parent === dir)
+      throw new Error(`No ${PACKAGE_NAME} package.json above ${start}.`);
+    dir = parent;
+  }
+};
+
+/**
+ * This installed package's root.
  *
  * @returns The absolute path.
  */
 export const packageRoot = (): string =>
-  fileURLToPath(new URL('..', import.meta.url));
+  findPackageRoot(dirname(fileURLToPath(import.meta.url)));
 
 /**
  * This package's files that `generate()` takes as `packageFiles`.
