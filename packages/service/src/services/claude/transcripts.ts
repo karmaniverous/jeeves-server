@@ -1,16 +1,18 @@
 /**
- * An insider's Claude transcripts, for the dashboard (spec 3.20 Design 6; Decisions 172, 180): their folder under `claude.transcriptRoot`, and when their newest `claude-transcript` event ran, read from the event log's matched entries (which carry the insider, never the body). Reads the event log.
- *
- * @packageDocumentation
+ * An insider's Claude transcripts, for the dashboard (spec 3.20 Design 6; Decisions 172, 180): their folder under `claude.transcriptRoot`, and when their newest `claude-transcript` event ran, from the event log's index of matched runs (which carry the insider, never the body). Reads the event log.
  */
 
+import type { DRAIN_ROUTES } from '@karmaniverous/jeeves-server-claude/contracts';
 import type { ServerResponse } from '@karmaniverous/jeeves-server-core';
 
-import type { EventLogEntry } from '../../config/types.js';
-import { getRecentEvents, type LogEntry } from '../eventLog.js';
+import { newestInsiderRun } from '../eventLog.js';
 
-/** The drain's transcript route (Claude plugin spec §4.8). */
-export const TRANSCRIPT_ROUTE = 'claude-transcript';
+/**
+ * The drain's transcript route (Claude plugin spec §4.8), tied by type to the
+ * plugin's contracts without importing the optional package at run time.
+ */
+const TRANSCRIPT_ROUTE: (typeof DRAIN_ROUTES)['transcript'] =
+  'claude-transcript';
 
 /**
  * An insider's transcript facts: `folder` is `<transcriptRoot>/<insider>/`
@@ -19,15 +21,14 @@ export const TRANSCRIPT_ROUTE = 'claude-transcript';
  */
 export type TranscriptFacts = ServerResponse<'claudeDashboard'>['transcripts'];
 
-/** A webhook or command entry, not an operation entry. */
-const isRun = (entry: LogEntry): entry is EventLogEntry => 'matched' in entry;
-
 /**
- * An insider's transcript folder and their newest transcript run.
+ * The insider's transcript folder and newest transcript run. A run counts as
+ * failed only once its retries are spent (`failed`, Decision 175): an earlier
+ * attempt that failed is still to be retried.
  *
  * @param insider - The insider's email.
  * @param transcriptRoot - `claude.transcriptRoot`, if set.
- * @returns Their transcript facts.
+ * @returns Their facts.
  */
 export function transcriptFacts(
   insider: string,
@@ -36,22 +37,10 @@ export function transcriptFacts(
   const folder = transcriptRoot
     ? `${transcriptRoot.replace(/\/+$/, '')}/${insider}/`
     : null;
-  // Newest first.
-  const last = getRecentEvents(Number.POSITIVE_INFINITY)
-    .filter(isRun)
-    .find(
-      (entry) =>
-        entry.matched &&
-        entry.event === TRANSCRIPT_ROUTE &&
-        entry.insider === insider,
-    );
-  if (!last) return { folder, lastAt: null, lastFailed: false };
+  const last = newestInsiderRun(TRANSCRIPT_ROUTE, insider);
   return {
     folder,
-    lastAt: last.ts,
-    lastFailed:
-      last.failed === true ||
-      last.timedOut === true ||
-      (last.exitCode !== undefined && last.exitCode !== 0),
+    lastAt: last?.ts ?? null,
+    lastFailed: last?.failed === true,
   };
 }

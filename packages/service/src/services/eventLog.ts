@@ -5,7 +5,9 @@
  * `webhook-events.jsonl` that nothing read or purged. Each entry is
  * appended (one line, #294), not a rewrite of the whole log; entries older
  * than `eventLogPurgeMs` are purged at most once per
- * {@link PURGE_INTERVAL_MS}, by an atomic rewrite. `listEvents` reads it.
+ * {@link PURGE_INTERVAL_MS}, by an atomic rewrite. `listEvents` reads it;
+ * `newestInsiderRun` answers from an index of each insider's newest run per
+ * route, built from the file once and kept current by appends.
  */
 
 import fs from 'node:fs';
@@ -21,6 +23,24 @@ export const PURGE_INTERVAL_MS = 60 * 60 * 1000;
 
 /** When the log was last purged, per log path (Unix ms). */
 const lastPurgeAt = new Map<string, number>();
+
+/**
+ * Each insider's newest matched run per route, per log path: built from the
+ * file on first use, kept current by {@link logEvent}, dropped by a purge.
+ */
+const newestRuns = new Map<string, Map<string, EventLogEntry>>();
+
+const runKey = (event: string, insider: string): string =>
+  `${event}\n${insider}`;
+
+/** A webhook or command entry, not an operation entry. */
+const isRun = (entry: LogEntry): entry is EventLogEntry => 'matched' in entry;
+
+/** Index a matched run that carries its insider. */
+function indexRun(index: Map<string, EventLogEntry>, entry: LogEntry): void {
+  if (isRun(entry) && entry.matched && entry.event && entry.insider)
+    index.set(runKey(entry.event, entry.insider), entry);
+}
 
 /**
  * Parse the JSONL file line by line; a malformed line (torn by a full disk
@@ -49,6 +69,7 @@ function purgeOldEntries(filePath: string, retentionMs: number): void {
   const entries = parseJsonl(filePath);
   const kept = entries.filter((entry) => new Date(entry.ts) >= cutoff);
   if (kept.length === entries.length) return;
+  newestRuns.delete(filePath);
   replaceFileSync(
     filePath,
     kept.map((entry) => JSON.stringify(entry) + '\n').join(''),
@@ -62,17 +83,20 @@ function purgeOldEntries(filePath: string, retentionMs: number): void {
  * first, so the new entry stays readable.
  *
  * @param entry - The entry, without `ts`.
+ * @returns The `ts` it was stamped with.
  */
-export function appendLogEntry(entry: Record<string, unknown>): void {
+export function appendLogEntry(entry: Record<string, unknown>): string {
   const { eventLogPath, eventLogPurgeMs } = getConfig();
 
-  appendJsonlLine(eventLogPath, { ts: nowIso(), ...entry });
+  const ts = nowIso();
+  appendJsonlLine(eventLogPath, { ts, ...entry });
 
   const now = Date.now();
   if (now - (lastPurgeAt.get(eventLogPath) ?? 0) >= PURGE_INTERVAL_MS) {
     lastPurgeAt.set(eventLogPath, now);
     purgeOldEntries(eventLogPath, eventLogPurgeMs);
   }
+  return ts;
 }
 
 /**
@@ -81,7 +105,31 @@ export function appendLogEntry(entry: Record<string, unknown>): void {
  * @param entry - The entry, without `ts`.
  */
 export function logEvent(entry: Omit<EventLogEntry, 'ts'>): void {
-  appendLogEntry({ ...entry });
+  const ts = appendLogEntry({ ...entry });
+  const index = newestRuns.get(getConfig().eventLogPath);
+  if (index) indexRun(index, { ts, ...entry });
+}
+
+/**
+ * An insider's newest matched run of a route, without reading the log
+ * again once its index is built.
+ *
+ * @param event - The route.
+ * @param insider - The insider's email.
+ * @returns The entry, or undefined when the log holds none.
+ */
+export function newestInsiderRun(
+  event: string,
+  insider: string,
+): EventLogEntry | undefined {
+  const { eventLogPath } = getConfig();
+  let index = newestRuns.get(eventLogPath);
+  if (!index) {
+    index = new Map();
+    for (const entry of parseJsonl(eventLogPath)) indexRun(index, entry);
+    newestRuns.set(eventLogPath, index);
+  }
+  return index.get(runKey(event, insider));
 }
 
 /**

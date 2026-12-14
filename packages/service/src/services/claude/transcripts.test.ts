@@ -1,21 +1,27 @@
 /**
- * `transcriptFacts`: the insider's folder under `claude.transcriptRoot`, and their newest `claude-transcript` run from the event log, with whether it failed; other insiders, other routes, unmatched bodies and operation entries never count.
+ * `transcriptFacts`: the insider's folder under `claude.transcriptRoot`, and their newest `claude-transcript` run from the event log's index, failed only once its retries are spent.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { LogEntry } from '../eventLog.js';
+import type { EventLogEntry } from '../../config/types.js';
 import { transcriptFacts } from './transcripts.js';
 
-const log = vi.hoisted(() => ({ entries: [] as LogEntry[] }));
+const log = vi.hoisted(() => ({
+  newest: undefined as EventLogEntry | undefined,
+  asked: [] as [string, string][],
+}));
 vi.mock('../eventLog.js', () => ({
-  // Newest first, as the real one.
-  getRecentEvents: () => [...log.entries].reverse(),
+  newestInsiderRun: (event: string, insider: string) => {
+    log.asked.push([event, insider]);
+    return log.newest;
+  },
 }));
 
 const ANN = 'ann@example.com';
-const run = (ts: string, extra: Partial<LogEntry> = {}): LogEntry => ({
-  ts,
+const TS = '2026-12-14T01:00:00.000Z';
+const run = (extra: Partial<EventLogEntry> = {}): EventLogEntry => ({
+  ts: TS,
   event: 'claude-transcript',
   matched: true,
   insider: ANN,
@@ -24,7 +30,8 @@ const run = (ts: string, extra: Partial<LogEntry> = {}): LogEntry => ({
 });
 
 beforeEach(() => {
-  log.entries = [];
+  log.newest = undefined;
+  log.asked = [];
 });
 
 describe('transcriptFacts', () => {
@@ -40,32 +47,24 @@ describe('transcriptFacts', () => {
     });
   });
 
-  it("takes the insider's newest transcript run, skipping everything else", () => {
-    log.entries = [
-      run('2026-12-14T01:00:00.000Z'),
-      run('2026-12-14T02:00:00.000Z'),
-      run('2026-12-14T03:00:00.000Z', { insider: 'bob@example.com' }),
-      run('2026-12-14T04:00:00.000Z', { event: 'claude-record' }),
-      run('2026-12-14T05:00:00.000Z', { event: null, matched: false }),
-      run('2026-12-14T05:30:00.000Z', { matched: false }),
-      { ts: '2026-12-14T06:00:00.000Z', kind: 'path_deleted' },
-    ];
+  it("asks for the insider's newest transcript run", () => {
+    log.newest = run();
     expect(transcriptFacts(ANN, undefined)).toEqual({
       folder: null,
-      lastAt: '2026-12-14T02:00:00.000Z',
+      lastAt: TS,
       lastFailed: false,
     });
+    expect(log.asked).toEqual([['claude-transcript', ANN]]);
   });
 
   it.each([
-    [{ exitCode: 1 }, true],
-    [{ exitCode: null }, true],
-    [{ timedOut: true }, true],
+    [{ failed: true as const, exitCode: 1, attempt: 3 }, true],
     [{ failed: true as const, exitCode: undefined }, true],
-    [{ exitCode: undefined }, false],
+    [{ exitCode: 1, attempt: 1 }, false],
+    [{ timedOut: true }, false],
     [{ exitCode: 0 }, false],
-  ])('says whether that run failed (%o)', (extra, failed) => {
-    log.entries = [run('2026-12-14T01:00:00.000Z', extra)];
+  ])('fails only once its retries are spent (%o)', (extra, failed) => {
+    log.newest = run(extra);
     expect(transcriptFacts(ANN, undefined).lastFailed).toBe(failed);
   });
 });
