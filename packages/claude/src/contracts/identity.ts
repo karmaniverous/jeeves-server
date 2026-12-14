@@ -6,7 +6,7 @@
 
 import { z } from 'zod';
 
-import { clientSchema } from './common.js';
+import { copiedClientSchema } from './common.js';
 
 /** The queued event's identity (server Decisions 171, 179, 181). */
 export const identitySchema = z.strictObject({
@@ -14,8 +14,8 @@ export const identitySchema = z.strictObject({
   insider: z.string().min(1),
   /** The credential: an MCP key (`X-Event-Key`, or an MCP-key bearer) or a grant. */
   via: z.enum(['mcpKey', 'grant']),
-  /** The body's `client`, when it has the contract's shape: a claim. */
-  client: clientSchema.optional(),
+  /** The body's `client`, when it has the shape `{ name, version }`: a claim. */
+  client: copiedClientSchema.optional(),
   /** The insider whose email the body's `participant` gives. */
   participant: z.string().min(1).optional(),
 });

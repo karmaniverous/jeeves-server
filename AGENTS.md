@@ -57,7 +57,7 @@ npm run docs        # repo root only
 - Content (skills, guides, agent and instruction text) lives in `.md` files, never in TypeScript.
 - **Contracts:** `@karmaniverous/jeeves-server-claude/contracts` imports `zod` alone. Its shared fixtures are `@karmaniverous/jeeves-server-claude/contracts/fixtures`. The service and jeeves-scripts-core test against the same fixtures (server Decision 183).
 - New dependencies go in at their latest version and are listed in the PR description.
-- `packages/claude/test/e2e/` holds the on-demand local-stack script (Qdrant, jeeves-watcher with its mock embedding provider, one or two servers from the branch on a fixture folder). It runs outside CI and the npm pack, and knip and coverage ignore it (server Decision 186).
+- `packages/claude/test/e2e/` will hold the on-demand local-stack script (Qdrant, jeeves-watcher with its mock embedding provider, one or two servers from the branch on a fixture folder). It runs outside CI and the npm pack, and the PR that adds it makes knip and coverage ignore it (server Decision 186).
 
 ## Wire baseline
 

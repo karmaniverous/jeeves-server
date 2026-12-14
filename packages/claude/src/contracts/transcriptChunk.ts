@@ -6,7 +6,7 @@
 
 import { z } from 'zod';
 
-import { clientSchema, utf8Bytes } from './common.js';
+import { clientSchema, instancePluginNameSchema, utf8Bytes } from './common.js';
 
 /** The event type of a transcript chunk. */
 export const TRANSCRIPT_TYPE = 'jeeves.claude.transcript';
@@ -39,23 +39,43 @@ export const transcriptChunkFields = z.strictObject({
   part: partSchema.nullable(),
   /** A claim the hook makes; kept in metadata only. */
   keyVia: z.enum(['local', 'networkSecret']),
-  client: clientSchema,
+  client: clientSchema.extend({ name: instancePluginNameSchema }),
   final: z.boolean(),
 });
 
+/** The fields the chunk rules read. */
+type ChunkShape = z.ZodType<{
+  offset: number;
+  endOffset: number;
+  part: unknown;
+  lines: string[];
+}>;
+
+/**
+ * Adds a chunk's rules other than size: `endOffset` is not below `offset`,
+ * and a part carries one fragment. The hook's body and the drain's stdin
+ * share them.
+ *
+ * @param schema - A schema with the chunk's fields.
+ * @returns The schema with the rules.
+ */
+export const withChunkRules = <T extends ChunkShape>(schema: T) =>
+  schema
+    .refine(({ offset, endOffset }) => endOffset >= offset, {
+      error: 'endOffset is not below offset',
+      path: ['endOffset'],
+    })
+    .refine(({ part, lines }) => part === null || lines.length === 1, {
+      error: 'a part carries one fragment',
+      path: ['lines'],
+    });
+
 /** A transcript chunk (Claude plugin spec §4.7, §4.13). */
-export const transcriptChunkSchema = transcriptChunkFields
-  .refine(({ offset, endOffset }) => endOffset >= offset, {
-    error: 'endOffset is not below offset',
-    path: ['endOffset'],
-  })
-  .refine(({ part, lines }) => part === null || lines.length === 1, {
-    error: 'a part carries one fragment',
-    path: ['lines'],
-  })
-  .refine((chunk) => utf8Bytes(JSON.stringify(chunk)) < MAX_CHUNK_BYTES, {
-    error: 'the body is under 900 KiB',
-  });
+export const transcriptChunkSchema = withChunkRules(
+  transcriptChunkFields,
+).refine((chunk) => utf8Bytes(JSON.stringify(chunk)) < MAX_CHUNK_BYTES, {
+  error: 'the body is under 900 KiB',
+});
 
 /** A transcript chunk. */
 export type TranscriptChunk = z.infer<typeof transcriptChunkSchema>;

@@ -14,9 +14,13 @@ export { type ClaudeStatus, claudeStatusSchema } from './claudeStatus.js';
 export {
   type Client,
   clientSchema,
+  type CopiedClient,
+  copiedClientSchema,
+  instancePluginNameSchema,
   isoMillisSchema,
   type PluginName,
   pluginNameSchema,
+  SKILLS_PLUGIN,
 } from './common.js';
 export { type FiledEnvelope, filedEnvelopeSchema } from './envelope.js';
 export { type Identity, identitySchema } from './identity.js';

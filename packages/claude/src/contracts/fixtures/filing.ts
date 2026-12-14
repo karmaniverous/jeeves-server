@@ -128,6 +128,13 @@ export const stdinEvent = {
       ...recordEvent,
       identity: { insider: INSIDER, via: 'mcpKey', client: SKILLS_CLIENT },
     } satisfies StdinEvent,
+    foreignClient: {
+      ...transcript,
+      identity: {
+        ...transcript.identity,
+        client: { name: 'my-tool', version: '1' },
+      },
+    } satisfies StdinEvent,
   },
   invalid: {
     withoutIdentity: { ...main, receivedAt: RECEIVED_AT },
@@ -135,26 +142,36 @@ export const stdinEvent = {
     unknownVia: { ...transcript, identity: { insider: INSIDER, via: 'url' } },
     unknownType: { ...transcript, type: 'jeeves.claude.other' },
     unknownVersion: { ...transcript, v: 2 },
+    partWithTwoLines: { ...transcript, ...part, lines: ['a', 'b'] },
   },
 };
 
 const message = JSON.parse(LOG_LINE) as Record<string, unknown>;
 
+const byKey = {
+  v: 1,
+  metadata: {
+    thread: SESSION_ID,
+    agentId: null,
+    participant: INSIDER,
+    participantRule: 'key',
+    credential: { insider: INSIDER, via: 'mcpKey', keyVia: 'local' },
+    client: PLUGIN_CLIENT,
+    receivedAt: RECEIVED_AT,
+  },
+  message,
+} satisfies FiledEnvelope;
+
 /** Filed envelopes. */
 export const filedEnvelope = {
   valid: {
-    byKey: {
-      v: 1,
+    byKey,
+    foreignClient: {
+      ...byKey,
       metadata: {
-        thread: SESSION_ID,
-        agentId: null,
-        participant: INSIDER,
-        participantRule: 'key',
-        credential: { insider: INSIDER, via: 'mcpKey', keyVia: 'local' },
-        client: PLUGIN_CLIENT,
-        receivedAt: RECEIVED_AT,
+        ...byKey.metadata,
+        client: { name: 'my-tool', version: '1' },
       },
-      message,
     } satisfies FiledEnvelope,
     byEmail: {
       v: 1,
@@ -188,11 +205,7 @@ export const filedEnvelope = {
     } satisfies FiledEnvelope,
   },
   invalid: {
-    unknownVersion: {
-      v: 2,
-      metadata: {},
-      message,
-    },
+    unknownVersion: { ...byKey, v: 2 },
     unknownRule: {
       v: 1,
       metadata: {

@@ -25,6 +25,9 @@ export const instanceFile = {
     unknownVersion: { ...instance, v: 2 },
     trailingSlash: { ...instance, publicUrl: `${PUBLIC_URL}/` },
     httpUrl: { ...instance, publicUrl: 'http://jeeves.johngalt.id' },
+    queryUrl: { ...instance, publicUrl: `${PUBLIC_URL}?x=1` },
+    fragmentUrl: { ...instance, publicUrl: `${PUBLIC_URL}#top` },
+    skillsAsPlugin: { ...instance, plugin: 'jeeves-skills' },
     badPluginName: { ...instance, plugin: 'claude-johngalt-id' },
     longDescription: { ...instance, description: 'x'.repeat(601) },
   },
@@ -46,11 +49,12 @@ export const claudeStatus = {
       skills: { name: 'jeeves-other', version: '0.1.0' },
     },
     missingPlugin: { ...status, plugin: undefined },
+    skillsAsPlugin: { ...status, plugin: status.skills },
   },
 };
 
 const PLUGIN_SHA = 'a'.repeat(64);
-const SKILLS_SHA = 'B'.repeat(64);
+const SKILLS_SHA = 'b'.repeat(64);
 
 const marketplace = {
   name: PLUGIN,
@@ -103,7 +107,22 @@ export const marketplaceFile = {
         skillsEntry,
       ],
     },
+    upperCaseSha: {
+      ...marketplace,
+      plugins: [
+        {
+          ...pluginEntry,
+          source: { ...pluginEntry.source, sha256: 'A'.repeat(64) },
+        },
+        skillsEntry,
+      ],
+    },
     nameMismatch: { ...marketplace, name: 'jeeves-other-host' },
+    namedSkills: {
+      ...marketplace,
+      name: 'jeeves-skills',
+      plugins: [skillsEntry, skillsEntry],
+    },
     skillsMissing: { ...marketplace, plugins: [pluginEntry, pluginEntry] },
   },
 };

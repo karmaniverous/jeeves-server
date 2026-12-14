@@ -6,7 +6,13 @@
 
 import { z } from 'zod';
 
-import { clientSchema, isoMillisSchema, utf8Bytes } from './common.js';
+import { DRAIN_ROUTES } from './acknowledgement.js';
+import {
+  clientSchema,
+  isoMillisSchema,
+  SKILLS_PLUGIN,
+  utf8Bytes,
+} from './common.js';
 
 /** The event type of a record. */
 export const RECORD_TYPE = 'jeeves.claude.record';
@@ -32,7 +38,7 @@ export const recordInputSchema = z.strictObject({
     .optional(),
   project: z.string().min(1).optional(),
   cwd: z.string().min(1).optional(),
-  client: clientSchema.extend({ name: z.literal('jeeves-skills') }),
+  client: clientSchema.extend({ name: z.literal(SKILLS_PLUGIN) }),
 });
 
 /** `server_record`'s input. */
@@ -51,7 +57,7 @@ export type RecordEvent = z.infer<typeof recordEventSchema>;
 
 /** `server_record`'s answer; on `matched: null` the record wasn't filed. */
 export const recordAnswerSchema = z.strictObject({
-  matched: z.literal('claude-record').nullable(),
+  matched: z.literal(DRAIN_ROUTES.record).nullable(),
   recordId: z.uuid(),
   receivedAt: isoMillisSchema,
 });

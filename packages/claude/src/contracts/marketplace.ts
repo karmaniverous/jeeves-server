@@ -6,7 +6,12 @@
 
 import { z } from 'zod';
 
-import { pluginNameSchema, sha256Schema } from './common.js';
+import {
+  instancePluginNameSchema,
+  pluginNameSchema,
+  sha256Schema,
+  SKILLS_PLUGIN,
+} from './common.js';
 
 /** Claude Code's `archive` plugin source: an HTTPS zip and its digest. */
 export const archiveSourceSchema = z.strictObject({
@@ -32,14 +37,14 @@ export type MarketplaceEntry = z.infer<typeof marketplaceEntrySchema>;
  */
 export const marketplaceSchema = z
   .strictObject({
-    name: pluginNameSchema,
+    name: instancePluginNameSchema,
     description: z.string().min(1),
     owner: z.strictObject({ name: z.string().min(1) }),
     plugins: z.tuple([marketplaceEntrySchema, marketplaceEntrySchema]),
   })
   .refine(
     ({ name, plugins: [plugin, skills] }) =>
-      plugin.name === name && skills.name === 'jeeves-skills',
+      plugin.name === name && skills.name === SKILLS_PLUGIN,
     'lists the instance plugin (named as the marketplace), then jeeves-skills',
   );
 

@@ -17,6 +17,15 @@ export const pluginNameSchema = z
 /** A plugin name. */
 export type PluginName = z.infer<typeof pluginNameSchema>;
 
+/** The plugin every instance ships beside its own. */
+export const SKILLS_PLUGIN = 'jeeves-skills';
+
+/** An instance's own plugin, `jeeves-<instance>`: any plugin name but `jeeves-skills`. */
+export const instancePluginNameSchema = pluginNameSchema.refine(
+  (name) => name !== SKILLS_PLUGIN,
+  'an instance plugin name, not jeeves-skills',
+);
+
 /**
  * The client a hook or skill names itself as: the plugin and its version.
  * A claim of the sender, which the server copies only in this shape (server
@@ -30,14 +39,27 @@ export const clientSchema = z.strictObject({
 /** A client claim. */
 export type Client = z.infer<typeof clientSchema>;
 
+/**
+ * The client the server copies into `identity` (and the drain into the filed
+ * envelope): any `{ name: string, version: string }` the body sent (server
+ * Decision 181). Looser than {@link clientSchema}, which a sender meets.
+ */
+export const copiedClientSchema = z.strictObject({
+  name: z.string(),
+  version: z.string(),
+});
+
+/** A copied client claim. */
+export type CopiedClient = z.infer<typeof copiedClientSchema>;
+
 /** An ISO 8601 UTC timestamp with milliseconds (`2026-12-14T05:30:00.000Z`). */
 export const isoMillisSchema = z.iso.datetime({ precision: 3 });
 
 /** An ISO 8601 UTC timestamp, any precision. */
 export const isoSchema = z.iso.datetime();
 
-/** A lowercase or uppercase SHA-256 digest in hex. */
-export const sha256Schema = z.string().regex(/^[0-9a-fA-F]{64}$/, 'a sha256');
+/** A SHA-256 digest in lowercase hex, as Node's `digest('hex')` writes it. */
+export const sha256Schema = z.string().regex(/^[0-9a-f]{64}$/, 'a sha256');
 
 /**
  * The UTF-8 length of a string in bytes.

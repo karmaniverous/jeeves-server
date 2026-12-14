@@ -6,7 +6,7 @@
 
 import { z } from 'zod';
 
-import { clientSchema, isoMillisSchema } from './common.js';
+import { copiedClientSchema, isoMillisSchema } from './common.js';
 
 /** The filed envelope, version 1 (Claude plugin spec §4.13). */
 export const filedEnvelopeSchema = z.strictObject({
@@ -24,7 +24,7 @@ export const filedEnvelopeSchema = z.strictObject({
       via: z.enum(['mcpKey', 'grant']),
       keyVia: z.enum(['local', 'networkSecret']).optional(),
     }),
-    client: clientSchema.optional(),
+    client: copiedClientSchema.optional(),
     receivedAt: isoMillisSchema,
   }),
   /** The log record exactly as Claude Code wrote it (secrets masked), or the record Claude wrote. */

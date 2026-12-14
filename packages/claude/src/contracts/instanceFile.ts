@@ -6,15 +6,18 @@
 
 import { z } from 'zod';
 
-import { pluginNameSchema } from './common.js';
+import { instancePluginNameSchema } from './common.js';
 
 /** The instance file, version 1 (Claude plugin spec §4.13). */
 export const instanceFileSchema = z.strictObject({
   v: z.literal(1),
   /** `jeeves-<instance>`; the hooks derive their tool prefixes from it. */
-  plugin: pluginNameSchema,
-  /** The instance's `publicUrl`, without a trailing slash. */
-  publicUrl: z.url({ protocol: /^https$/ }).regex(/[^/]$/, 'no trailing slash'),
+  plugin: instancePluginNameSchema,
+  /** The instance's `publicUrl`: HTTPS, no trailing slash, query or fragment (the hooks append paths). */
+  publicUrl: z
+    .url({ protocol: /^https$/ })
+    .regex(/[^/]$/, 'no trailing slash')
+    .refine((url) => !/[?#]/.test(url), 'no query or fragment'),
   publicHost: z.string().min(1),
   /** `<branding.name> (<public host>)`. */
   displayName: z.string().min(1),

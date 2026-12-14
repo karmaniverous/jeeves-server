@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { isoMillisSchema } from './common.js';
 import { identitySchema } from './identity.js';
 import { recordEventSchema } from './record.js';
-import { transcriptChunkFields } from './transcriptChunk.js';
+import { transcriptChunkFields, withChunkRules } from './transcriptChunk.js';
 
 /** The fields the server stamps on every insider-route event. */
 const stampSchema = {
@@ -21,12 +21,9 @@ const stampSchema = {
  * A transcript chunk as the drain receives it: the chunk's fields and the
  * stamp. No size rule (the server already took it).
  */
-export const transcriptStdinSchema = transcriptChunkFields
-  .extend(stampSchema)
-  .refine(({ offset, endOffset }) => endOffset >= offset, {
-    error: 'endOffset is not below offset',
-    path: ['endOffset'],
-  });
+export const transcriptStdinSchema = withChunkRules(
+  transcriptChunkFields.extend(stampSchema),
+);
 
 /** A record event as the drain receives it. */
 export const recordStdinSchema = recordEventSchema.extend(stampSchema);

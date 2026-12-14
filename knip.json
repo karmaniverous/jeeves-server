@@ -23,9 +23,7 @@
     "packages/core": {},
     "packages/mcp": {},
     "packages/sdk": {},
-    "packages/claude": {
-      "ignore": ["test/e2e/**"]
-    }
+    "packages/claude": {}
   },
   "ignoreExportsUsedInFile": true
 }

@@ -22,6 +22,83 @@ interface FixtureSet {
   invalid: Record<string, unknown>;
 }
 
+/**
+ * The path of the issue each invalid fixture must raise (dot-joined; `''` is
+ * the object itself), so a fixture can't pass for another reason.
+ */
+const reasons: Record<string, Record<string, string>> = {
+  'instance file': {
+    unknownVersion: 'v',
+    trailingSlash: 'publicUrl',
+    httpUrl: 'publicUrl',
+    queryUrl: 'publicUrl',
+    fragmentUrl: 'publicUrl',
+    skillsAsPlugin: 'plugin',
+    badPluginName: 'plugin',
+    longDescription: 'description',
+  },
+  'claude status': {
+    wrongSkillsName: 'skills.name',
+    missingPlugin: 'plugin',
+    skillsAsPlugin: 'plugin.name',
+  },
+  marketplace: {
+    entryWithVersion: 'plugins.0',
+    httpArchive: 'plugins.0.source.url',
+    shortSha: 'plugins.0.source.sha256',
+    upperCaseSha: 'plugins.0.source.sha256',
+    nameMismatch: '',
+    namedSkills: 'name',
+    skillsMissing: '',
+  },
+  'state file': {
+    unknownVersion: 'v',
+    negativeOffset: 'logs.main.acked',
+    unknownField: '',
+  },
+  'transcript chunk': {
+    unknownVersion: 'v',
+    unknownType: 'type',
+    backwards: 'endOffset',
+    partWithTwoLines: 'lines',
+    partIndexOutOfRange: 'part',
+    badKeyVia: 'keyVia',
+    skillsClient: 'client.name',
+    identityInBody: '',
+    tooLarge: '',
+  },
+  'event answer': { missing: 'matched', emptyName: 'matched' },
+  'record input': {
+    notUuid: 'recordId',
+    longTitle: 'title',
+    largeBody: 'body',
+    wrongClient: 'client.name',
+  },
+  'record event': { unknownVersion: 'v', secondsOnly: 'receivedAt' },
+  'record answer': { otherRoute: 'matched' },
+  'stdin event': {
+    withoutIdentity: 'identity',
+    withoutReceivedAt: 'receivedAt',
+    unknownVia: 'identity.via',
+    unknownType: 'type',
+    unknownVersion: 'v',
+    partWithTwoLines: 'lines',
+  },
+  'filed envelope': {
+    unknownVersion: 'v',
+    unknownRule: 'metadata.participantRule',
+  },
+};
+
+/** Every issue's path, a union's branches included. */
+const issuePaths = (issues: readonly z.core.$ZodIssue[]): string[] =>
+  issues.flatMap((issue) => [
+    issue.path.join('.'),
+    ...(issue.code === 'invalid_union'
+      ? issue.errors.flatMap((branch) => issuePaths(branch))
+      : []),
+  ]);
+
 const contracts: [string, z.ZodType, FixtureSet][] = [
   ['instance file', instanceFileSchema, fixtures.instanceFile],
   ['claude status', claudeStatusSchema, fixtures.claudeStatus],
@@ -36,13 +113,15 @@ const contracts: [string, z.ZodType, FixtureSet][] = [
   ['filed envelope', filedEnvelopeSchema, fixtures.filedEnvelope],
 ];
 
-describe.each(contracts)('%s', (_name, schema, set) => {
+describe.each(contracts)('%s', (contract, schema, set) => {
   it.each(Object.entries(set.valid))('accepts %s', (_case, value) => {
     expect(schema.safeParse(value).error).toBeUndefined();
   });
 
-  it.each(Object.entries(set.invalid))('refuses %s', (_case, value) => {
-    expect(schema.safeParse(value).success).toBe(false);
+  it.each(Object.entries(set.invalid))('refuses %s', (name, value) => {
+    const { error } = schema.safeParse(value);
+    expect(error).toBeDefined();
+    expect(issuePaths(error?.issues ?? [])).toContain(reasons[contract][name]);
   });
 });
 

@@ -6,7 +6,11 @@
 
 import { z } from 'zod';
 
-import { pluginNameSchema } from './common.js';
+import {
+  instancePluginNameSchema,
+  pluginNameSchema,
+  SKILLS_PLUGIN,
+} from './common.js';
 
 /** A plugin and the version the instance serves. */
 const servedPluginSchema = z.strictObject({
@@ -22,8 +26,8 @@ export const claudeStatusSchema = z.strictObject({
   publicHost: z.string().min(1),
   /** `<publicUrl>/claude/marketplace.json` (server Decision 170). */
   marketplaceUrl: z.url({ protocol: /^https$/ }),
-  plugin: servedPluginSchema,
-  skills: servedPluginSchema.extend({ name: z.literal('jeeves-skills') }),
+  plugin: servedPluginSchema.extend({ name: instancePluginNameSchema }),
+  skills: servedPluginSchema.extend({ name: z.literal(SKILLS_PLUGIN) }),
 });
 
 /** The `claude` status object. */

@@ -11,6 +11,7 @@ import {
   PARTICIPANT,
   PLUGIN_CLIENT,
   SESSION_ID,
+  SKILLS_CLIENT,
 } from './values.js';
 
 const state = {
@@ -119,6 +120,7 @@ export const transcriptChunk = {
     partWithTwoLines: { ...main, part: { index: 0, of: 2 }, lines: ['a', 'b'] },
     partIndexOutOfRange: { ...main, lines: ['a'], part: { index: 2, of: 2 } },
     badKeyVia: { ...main, keyVia: 'url' },
+    skillsClient: { ...main, client: SKILLS_CLIENT },
     identityInBody: { ...main, identity: { insider: 'x', via: 'mcpKey' } },
     tooLarge: { ...main, lines: ['x'.repeat(900 * 1024)] },
   },
