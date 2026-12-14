@@ -128,6 +128,10 @@ export const stdinEvent = {
       ...recordEvent,
       identity: { insider: INSIDER, via: 'mcpKey', client: SKILLS_CLIENT },
     } satisfies StdinEvent,
+    emptyClientVersion: {
+      ...transcript,
+      identity: { ...transcript.identity, client: { name: 'x', version: '' } },
+    } satisfies StdinEvent,
     foreignClient: {
       ...transcript,
       identity: {
@@ -143,6 +147,13 @@ export const stdinEvent = {
     unknownType: { ...transcript, type: 'jeeves.claude.other' },
     unknownVersion: { ...transcript, v: 2 },
     partWithTwoLines: { ...transcript, ...part, lines: ['a', 'b'] },
+    clientWithExtraKey: {
+      ...transcript,
+      identity: {
+        ...transcript.identity,
+        client: { ...PLUGIN_CLIENT, build: '1' },
+      },
+    },
   },
 };
 

@@ -83,6 +83,7 @@ const reasons: Record<string, Record<string, string>> = {
     unknownType: 'type',
     unknownVersion: 'v',
     partWithTwoLines: 'lines',
+    clientWithExtraKey: 'identity.client',
   },
   'filed envelope': {
     unknownVersion: 'v',

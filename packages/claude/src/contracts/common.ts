@@ -42,7 +42,11 @@ export type Client = z.infer<typeof clientSchema>;
 /**
  * The client the server copies into `identity` (and the drain into the filed
  * envelope): any `{ name: string, version: string }` the body sent (server
- * Decision 181). Looser than {@link clientSchema}, which a sender meets.
+ * Decision 181), empty strings included. Looser than {@link clientSchema},
+ * which a sender meets. The server decides with this schema itself: it copies
+ * the parsed `data` of `copiedClientSchema.safeParse(body.client)` and leaves
+ * out a client that fails, one with another key included, so no reader meets
+ * a client it would refuse.
  */
 export const copiedClientSchema = z.strictObject({
   name: z.string(),
