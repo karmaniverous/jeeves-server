@@ -65,13 +65,14 @@ describe('front door', () => {
   it('admits a valid MCP key, with the server instructions', async () => {
     const res = await initialize(ADMIN);
     expect(res.statusCode).toBe(200);
-    // The rules recipe, evaluated here on its own: not the guide.
+    // The instance line, then the rules recipe evaluated here on its own: not the guide.
     expect(resultOf(res)['instructions']).toBe(
-      await composeContent(SERVER_RULES, {
-        context: 'runtime',
-        from: import.meta.url,
-        logger: { info() {}, warn() {} },
-      }),
+      'This connector is Wire (wire.test).\n\n' +
+        (await composeContent(SERVER_RULES, {
+          context: 'runtime',
+          from: import.meta.url,
+          logger: { info() {}, warn() {} },
+        })),
     );
   });
 

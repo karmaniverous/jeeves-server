@@ -24,6 +24,13 @@ Since 3.17.0, every HTML, XHTML, SVG and XML file served by `/api/raw` carries `
 
 Under a listed path those files keep `X-Content-Type-Options: nosniff` and lose only the sandbox, whatever credential opens them (a session, a key or a share link); `download=1` still downloads, and the diagram routes' SVG stays sandboxed. A browser doesn't carry a page's query (a share link's `k`) to the files the page loads by relative URL, so an app opened through a share link loads its own scripts and data only if it adds that query itself; opened in a signed-in session it works as is. Listing a path says that whoever can write there is trusted to publish script on the server's origin, which runs as whoever opens it; write access stays governed by scopes. With no `raw` block nothing changes. `GET /config` shows the block only when it is set.
 
+## New: the `claude` block and the MCP text
+
+An optional `claude` block configures the Claude plugin the instance generates and serves ([Setup](./setup.md)): `description`, `orientationFile`, `privacyPolicyUrl`, `jeevesDir`, `pluginDir` and `transcriptRoot`. `GET /config` shows it only when it is set.
+
+- `/mcp`'s instructions now open with a line naming the instance, `This connector is <branding.name> (<public host>).`, so a client connected to two instances can tell their tools apart.
+- `server_guide` (the `guide` route and `/mcp`'s skill resource too) gains a section on searching, and ends with a **This instance** section holding `claude.orientationFile`, read on every call.
+
 ## Changed replies
 
 None. Every reply a request got from 3.19.0 is the reply it gets from 3.20.0; the wire baseline, recorded from 3.19.0, holds for every recorded request. A reply that ever has to change is listed here by the name of the test scenario that records it.

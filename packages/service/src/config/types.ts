@@ -149,6 +149,11 @@ export interface RuntimeConfig {
    */
   raw?: NonNullable<JeevesConfig['raw']>;
   /**
+   * The Claude plugin block (spec 3.20 Design 2); present only when set, so
+   * a config without it answers `GET /config` as before.
+   */
+  claude?: NonNullable<JeevesConfig['claude']>;
+  /**
    * Consumer slices as written (Decision 83); each slice's `key` is also in
    * {@link RuntimeConfig.resolvedKeys}. Present only when set.
    */

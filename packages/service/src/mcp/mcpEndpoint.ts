@@ -48,7 +48,8 @@ export function registerServerMcp(app: FastifyInstance): void {
     // Any browser origin by default: /mcp takes only a bearer token, never
     // the session cookie (Decision 149).
     allowedOrigins: config.mcp.allowedOrigins,
-    instructions: () => serverRules(app.log),
-    skill: { ...MCP_SKILL, text: () => serverGuide(app.log) },
+    // Read per call, so a config reload reaches the next client.
+    instructions: () => serverRules(app.log, getConfig()),
+    skill: { ...MCP_SKILL, text: () => serverGuide(app.log, getConfig()) },
   });
 }
