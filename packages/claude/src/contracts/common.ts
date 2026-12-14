@@ -1,0 +1,49 @@
+/**
+ * Building blocks the contract schemas share: the plugin-name pattern, the client claim, ISO timestamps with milliseconds, and byte length. Pure Zod; no I/O.
+ *
+ * @packageDocumentation
+ */
+
+import { z } from 'zod';
+
+/**
+ * A generated plugin's name: `jeeves-` and kebab-case segments of lowercase
+ * letters and digits (`jeeves-johngalt-id`, `jeeves-skills`).
+ */
+export const pluginNameSchema = z
+  .string()
+  .regex(/^jeeves-[a-z0-9]+(?:-[a-z0-9]+)*$/, 'a jeeves-<name> plugin name');
+
+/** A plugin name. */
+export type PluginName = z.infer<typeof pluginNameSchema>;
+
+/**
+ * The client a hook or skill names itself as: the plugin and its version.
+ * A claim of the sender, which the server copies only in this shape (server
+ * Decision 181).
+ */
+export const clientSchema = z.strictObject({
+  name: pluginNameSchema,
+  version: z.string().min(1),
+});
+
+/** A client claim. */
+export type Client = z.infer<typeof clientSchema>;
+
+/** An ISO 8601 UTC timestamp with milliseconds (`2026-12-14T05:30:00.000Z`). */
+export const isoMillisSchema = z.iso.datetime({ precision: 3 });
+
+/** An ISO 8601 UTC timestamp, any precision. */
+export const isoSchema = z.iso.datetime();
+
+/** A lowercase or uppercase SHA-256 digest in hex. */
+export const sha256Schema = z.string().regex(/^[0-9a-fA-F]{64}$/, 'a sha256');
+
+/**
+ * The UTF-8 length of a string in bytes.
+ *
+ * @param text - The string.
+ * @returns Its byte length.
+ */
+export const utf8Bytes = (text: string): number =>
+  new TextEncoder().encode(text).length;

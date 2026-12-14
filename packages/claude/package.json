@@ -1,0 +1,108 @@
+{
+  "author": "Jeeves",
+  "bugs": {
+    "url": "https://github.com/karmaniverous/jeeves-server/issues"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "description": "The Claude plugin a jeeves-server instance generates and serves: the contracts its hooks, the server and the transcript drain share, the generator, skills, researcher and hooks.",
+  "devDependencies": {
+    "@dotenvx/dotenvx": "^2.38.2",
+    "@rollup/plugin-typescript": "^12.3.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "release-it": "^21.2.0",
+    "rollup": "^4.70.0",
+    "tslib": "^2.9.1",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=24.22.2"
+  },
+  "exports": {
+    "./contracts": {
+      "import": {
+        "types": "./dist/contracts/index.d.ts",
+        "default": "./dist/contracts.js"
+      }
+    },
+    "./contracts/fixtures": {
+      "import": {
+        "types": "./dist/contracts/fixtures/index.d.ts",
+        "default": "./dist/fixtures.js"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "homepage": "https://github.com/karmaniverous/jeeves-server/tree/main/packages/claude#readme",
+  "jeevesServer": ">=3.20.0-0 <4.0.0",
+  "keywords": [
+    "jeeves-server",
+    "claude",
+    "claude-code",
+    "plugin",
+    "mcp"
+  ],
+  "license": "BSD-3-Clause",
+  "name": "@karmaniverous/jeeves-server-claude",
+  "publishConfig": {
+    "access": "public"
+  },
+  "release-it": {
+    "git": {
+      "changelog": "npx git-cliff --unreleased --strip header",
+      "commitMessage": "chore: release @karmaniverous/jeeves-server-claude v${version}",
+      "requireBranch": "main",
+      "tagName": "claude/${version}"
+    },
+    "github": {
+      "release": true,
+      "releaseName": "${name.split('/').pop()}@${version}",
+      "releaseNotes": "npx git-cliff --tag claude/${version} --unreleased --strip header"
+    },
+    "hooks": {
+      "after:bump": [
+        "npx git-cliff --tag claude/${version} -o CHANGELOG.md",
+        "npm install --package-lock-only --ignore-scripts",
+        "git add ../../package-lock.json"
+      ],
+      "after:init": [
+        "npm run lint",
+        "npm run typecheck",
+        "npm run test",
+        "npm run build"
+      ],
+      "after:release": [
+        "git switch -c release/claude/${version}",
+        "git push -u origin release/claude/${version}",
+        "git switch ${branchName}"
+      ],
+      "before:npm:release": [
+        "git add -A"
+      ]
+    },
+    "npm": {
+      "publish": true
+    }
+  },
+  "repository": {
+    "directory": "packages/claude",
+    "type": "git",
+    "url": "git+https://github.com/karmaniverous/jeeves-server.git"
+  },
+  "scripts": {
+    "build": "rollup --config rollup.config.ts --configPlugin @rollup/plugin-typescript",
+    "changelog": "git-cliff -o CHANGELOG.md",
+    "lint": "eslint .",
+    "lint:fix": "eslint --fix .",
+    "prebuild": "npx rimraf dist",
+    "release": "dotenvx run -f ../../.env.local -- release-it",
+    "release:pre": "dotenvx run -f ../../.env.local -- release-it --no-git.requireBranch --github.preRelease --preRelease",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "type": "module",
+  "version": "0.0.0"
+}

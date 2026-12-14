@@ -22,7 +22,10 @@
     "packages/openclaw": {},
     "packages/core": {},
     "packages/mcp": {},
-    "packages/sdk": {}
+    "packages/sdk": {},
+    "packages/claude": {
+      "ignore": ["test/e2e/**"]
+    }
   },
   "ignoreExportsUsedInFile": true
 }
