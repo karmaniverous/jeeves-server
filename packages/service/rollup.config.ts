@@ -8,13 +8,16 @@ import type { RollupOptions } from 'rollup';
 
 const pkg = JSON.parse(
   fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
-) as { dependencies?: Record<string, string> };
+) as {
+  dependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+};
 
-// A dependency stays external with its subpath exports too
+// A dependency or peer stays external with its subpath exports too
 // (`@karmaniverous/jeeves/catalog`).
 const external = [
   /^node:/,
-  ...Object.keys(pkg.dependencies ?? {}).map(
+  ...Object.keys({ ...pkg.dependencies, ...pkg.peerDependencies }).map(
     (name) =>
       new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(/|$)`),
   ),

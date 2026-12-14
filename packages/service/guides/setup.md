@@ -117,6 +117,8 @@ The OpenClaw plugin reads this value from the server config to rewrite tool resp
 
 **`publicUrl` is required** when email login (`auth.modes` includes `"email"`), Google login (`"google"`) or OAuth credential management (`oauth`) is configured, unless `trustProxyHeaders` is `true`. Without it the config fails validation and the server won't start; the error names `publicUrl`.
 
+The instance generates and serves its Claude plugin only when `publicUrl` is set, as an `https` URL with no query or fragment: the plugin's name and its MCP server come from it ([The Claude plugin](./claude-plugin.md)).
+
 Without `publicUrl` in a config that doesn't need it (key-only access):
 
 - `share-for` returns relative URLs;
@@ -186,7 +188,7 @@ By default the event queue is stored inside the npm install directory, which is 
 | `consumers.<consumerId>` | object | — | A consumer plugin's slice, written by `jeeves install` (jeeves 0.13). A slice's string `key` is an unscoped machine key named by the consumer id (`jeeves-server-openclaw` for the OpenClaw plugin); the fields its `$secrets` lists are redacted by `GET /config`. A consumer id with a `key` can't also be a name under `keys`, `_internal` or `_plugin`; the slice's `key` is redacted whether or not `$secrets` names it |
 | `browse.sortCacheSeconds` | number | `30` | How long a folder's list sorted by size or date is cached |
 | `raw.trustedPaths` | string[] | — (none) | Globs on browse paths, written and matched as scopes are (`/j/apps/my-app/**`; case-insensitive, so a case variant of a listed folder is trusted too; exclusions with `!` are refused): HTML, XHTML, SVG and XML under them are served by `/api/raw` without `Content-Security-Policy: sandbox`, so a static app served from the corpus runs its script. **Whoever can write under a listed path (or a case variant of it, on a case-sensitive file system) can publish script on the server's origin**, which runs as whoever opens it; list only paths whose writers you trust that far (write access stays governed by scopes). A file is trusted only when the file it names on disk is under a root and matches there too, so a link out of the folder gains nothing. The diagram routes' SVG stays sandboxed |
-| `claude.description` | string | — | What the corpus holds, at most 600 characters, written into the instance's Claude plugin. Left out, the plugin says a generic line naming the instance |
+| `claude.description` | string | — | What the corpus holds, at most 600 characters, written into the instance's Claude plugin ([The Claude plugin](./claude-plugin.md)). Left out, the plugin says a generic line naming the instance |
 | `claude.orientationFile` | string | — | Absolute path of a Markdown file served as `server_guide`'s **This instance** section (and the end of `/mcp`'s skill resource), read on every call; a missing or unreadable file leaves the section out, with a warning in the log |
 | `claude.privacyPolicyUrl` | string | — | Written into the instance plugin's manifest |
 | `claude.jeevesDir` | string | — | Absolute path of the `@karmaniverous/jeeves` package whose skills the plugin carries, instead of the one installed beside the service |

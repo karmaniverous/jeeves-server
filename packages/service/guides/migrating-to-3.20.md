@@ -31,6 +31,15 @@ An optional `claude` block configures the Claude plugin the instance generates a
 - `/mcp`'s instructions now open with a line naming the instance, `This connector is <branding.name> (<public host>).`, so a client connected to two instances can tell their tools apart.
 - `server_guide` (the `guide` route and `/mcp`'s skill resource too) gains a section on searching, and ends with a **This instance** section holding `claude.orientationFile`, read on every call.
 
+## New: the Claude plugin, generated and served
+
+With `publicUrl` set and `@karmaniverous/jeeves-server-claude` and `@karmaniverous/jeeves` installed globally, the instance generates its Claude plugin and `jeeves-skills` at start and on each config reload, and serves them ([The Claude plugin](./claude-plugin.md)). Nothing changes for an instance without them.
+
+- New public routes: `GET /claude/marketplace.json` and the version-named zips it names, `GET /claude/<plugin>-<version>.zip`. Both answer 404 while no plugin is served.
+- `GET /status` and `server_status` gain a top-level `claude` object (`publicHost`, `marketplaceUrl`, and the name and version of both plugins) while a plugin is served; otherwise it is absent.
+- The service declares `@karmaniverous/jeeves-server-claude` as an optional peer dependency (`>=0.1.0-0 <0.2.0`). An update to it, or to the global `@karmaniverous/jeeves`, takes a service restart.
+- The builds live in a `claude/` folder beside the event queue.
+
 ## Changed replies
 
 None. Every reply a request got from 3.19.0 is the reply it gets from 3.20.0; the wire baseline, recorded from 3.19.0, holds for every recorded request. A reply that ever has to change is listed here by the name of the test scenario that records it.

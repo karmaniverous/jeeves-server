@@ -24,6 +24,12 @@ How to run Jeeves Server in production.
 npm install -g @karmaniverous/jeeves-server
 ```
 
+To serve the instance's Claude plugin, install its package and `@karmaniverous/jeeves` globally beside it, and set `publicUrl` ([The Claude plugin](claude-plugin.md)):
+
+```bash
+npm install -g @karmaniverous/jeeves-server-claude @karmaniverous/jeeves
+```
+
 Create your config file (see [Setup & Configuration](setup.md)):
 
 ```bash
@@ -195,12 +201,15 @@ The `/status` endpoint returns version, uptime, connected services, export capab
 ## Updating
 
 ```bash
-# Update the global package
+# Update the global package (and, if installed, the Claude plugin's packages)
 npm install -g @karmaniverous/jeeves-server@latest
+npm install -g @karmaniverous/jeeves-server-claude @karmaniverous/jeeves
 
 # Restart the service
 jeeves-server service restart    # or: nssm restart JeevesServer / systemctl restart jeeves-server
 ```
+
+The service reads the Claude plugin's packages at start, so an update to either takes this restart too.
 
 ## File Permissions
 

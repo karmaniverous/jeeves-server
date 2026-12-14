@@ -3,7 +3,8 @@
  *
  * Config loading and singleton management.
  * Loads config from a JSON file, validates with Zod, applies env var substitution,
- * resolves runtime types via resolve.ts, and exposes getConfig()/resetConfig().
+ * resolves runtime types via resolve.ts, and exposes getConfig()/resetConfig()
+ * and onConfigReload().
  */
 
 import fs from 'node:fs';
@@ -133,6 +134,26 @@ export function initConfig(configPath?: string): RuntimeConfig {
  */
 export function resetConfig(): void {
   configInstance = loadConfig(lastConfigPath);
+  for (const listener of reloadListeners) listener(configInstance);
+}
+
+/** What runs after each {@link resetConfig}. */
+const reloadListeners = new Set<(config: RuntimeConfig) => void>();
+
+/**
+ * Run a listener after each config reload ({@link resetConfig}): a config
+ * apply, a key rotation or any other change written to the file.
+ *
+ * @param listener - Called with the reloaded config; must not throw.
+ * @returns A function that removes the listener.
+ */
+export function onConfigReload(
+  listener: (config: RuntimeConfig) => void,
+): () => void {
+  reloadListeners.add(listener);
+  return () => {
+    reloadListeners.delete(listener);
+  };
 }
 
 /**

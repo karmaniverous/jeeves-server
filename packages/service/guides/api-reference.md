@@ -83,6 +83,8 @@ Navigation and content entries also accept a share link's query parameters: `k` 
 | [`mcpKeyRotate`](#mcpkeyrotate) | `POST` | `/api/mcp-key/rotate` | insider |
 | [`grants`](#grants) | `GET` | `/api/grants` | insider |
 | [`grantRevoke`](#grantrevoke) | `DELETE` | `/api/grants/:id` | insider |
+| [`claudeMarketplace`](#claudemarketplace) | `GET` | `/claude/marketplace.json` | public |
+| [`claudeArchive`](#claudearchive) | `GET` | `/claude/:file` | public |
 
 ### status
 
@@ -101,6 +103,7 @@ Get server service health, version, and uptime.
 | `uptime` | `number` |  |
 | `status` | `"healthy" \| "degraded" \| "unhealthy"` |  |
 | `health` | `object` |  |
+| `claude` | `object` (optional) |  |
 
 ### config
 
@@ -1450,3 +1453,36 @@ Disconnect one of the calling insider's apps: its grant ends at once, with its t
 | Field | Type | Description |
 | --- | --- | --- |
 | `id` | `string` | Grant id (22 base64url characters). |
+
+### claudeMarketplace
+
+`GET /claude/marketplace.json`
+
+The instance's Claude Code marketplace: its plugin and jeeves-skills, each a version-named zip with its sha256. 404 while the instance serves no plugin.
+
+**Access:** `public`: anyone (a credential, when sent, is resolved but never refused).
+
+**Response** (JSON):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | `string` |  |
+| `description` | `string` |  |
+| `owner` | `object` |  |
+| `plugins` | `object[]` |  |
+
+### claudeArchive
+
+`GET /claude/:file`
+
+A plugin zip the marketplace names, served immutable; the previous build stays served for a day after a new one. 404 for any other name.
+
+**Access:** `public`: anyone (a credential, when sent, is resolved but never refused).
+
+**Request:**
+
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `file` | path | `string` | A zip the marketplace names: jeeves-<instance>-<version>.zip or jeeves-skills-<version>.zip. |
+
+**Response:** `application/zip` bytes.

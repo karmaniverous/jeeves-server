@@ -1,0 +1,138 @@
+/**
+ * The Claude plugin routes through the real app (spec 3.20 Design 5, Decision 170): with a build served, the marketplace and both zips without a credential (the zips immutable), `/status` and `server_status` carrying the `claude` object; an unknown zip 404; and with no plugin, both routes 404 and no `claude` object anywhere.
+ */
+
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+import { textOf } from '@karmaniverous/jeeves/mcp/testing';
+import * as claudePackage from '@karmaniverous/jeeves-server-claude';
+import {
+  claudeStatusSchema,
+  marketplaceSchema,
+} from '@karmaniverous/jeeves-server-claude/contracts';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { getConfig } from './config/index.js';
+import { startDigest } from './services/claude/buildInputs.js';
+import {
+  type ClaudePlugin,
+  setClaudePlugin,
+  startClaudePlugin,
+} from './services/claude/claudePlugin.js';
+import { connectMcp } from './testing/mcpClient.js';
+import { MCP_KEYS, type McpWire, startMcpWire } from './testing/mcpWire.js';
+
+let mcp: McpWire;
+let plugin: ClaudePlugin;
+let cacheDir: string;
+
+beforeAll(async () => {
+  mcp = await startMcpWire();
+  cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), 'claude-routes-'));
+  const inputs = {
+    packageVersion: '0.1.0',
+    packageFiles: await claudePackage.readPackageFiles(),
+    generalSkills: {},
+  };
+  plugin = await startClaudePlugin({
+    config: {
+      ...getConfig(),
+      eventQueuePath: path.join(cacheDir, 'event-queue.jsonl'),
+      publicUrl: 'https://jeeves.example.com',
+    },
+    prepared: {
+      module: claudePackage,
+      start: { ...inputs, digest: startDigest(inputs) },
+    },
+    logger: { info() {}, warn() {} },
+  });
+});
+afterAll(async () => {
+  setClaudePlugin(undefined);
+  await mcp.wire.close();
+  fs.rmSync(cacheDir, { recursive: true, force: true });
+});
+
+const get = (url: string) => mcp.wire.app.inject({ method: 'GET', url });
+
+/** `server_status`'s reply, through an MCP key. */
+const serverStatus = async (): Promise<Record<string, unknown>> => {
+  const client = await connectMcp(mcp.wire.app, MCP_KEYS.admin);
+  try {
+    const result = await client.callTool({ name: 'server_status' });
+    return JSON.parse(textOf(result)) as Record<string, unknown>;
+  } finally {
+    await client.close();
+  }
+};
+
+describe('with a build served', () => {
+  beforeAll(() => {
+    setClaudePlugin(plugin);
+  });
+
+  it('serves the marketplace without a credential, never cached', async () => {
+    const res = await get('/claude/marketplace.json');
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['cache-control']).toBe('no-cache');
+    const market = marketplaceSchema.parse(res.json());
+    expect(market.name).toBe('jeeves-example-com');
+  });
+
+  it('serves each zip it names, immutable, as the pinned bytes', async () => {
+    const market = marketplaceSchema.parse(
+      (await get('/claude/marketplace.json')).json(),
+    );
+    for (const entry of market.plugins) {
+      const file = entry.source.url.split('/').at(-1) ?? '';
+      const res = await get(`/claude/${encodeURIComponent(file)}`);
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['content-type']).toBe('application/zip');
+      expect(res.headers['cache-control']).toBe(
+        'public, max-age=31536000, immutable',
+      );
+      expect(res.headers['content-disposition']).toBe(
+        `attachment; filename="${file}"`,
+      );
+      expect(res.rawPayload).toEqual(
+        fs.readFileSync(plugin.zipPath(file) ?? ''),
+      );
+    }
+  });
+
+  it('answers 404 for a zip it does not name', async () => {
+    const res = await get('/claude/jeeves-skills-0.0.1.zip');
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toMatchObject({ code: 'SERVER_NOT_FOUND' });
+  });
+
+  it('carries the claude object in /status and server_status', async () => {
+    const status = (await get('/status')).json<{ claude: unknown }>();
+    expect(claudeStatusSchema.parse(status.claude)).toEqual(plugin.status());
+    expect((await serverStatus())['claude']).toEqual(plugin.status());
+  });
+});
+
+describe('with no plugin', () => {
+  beforeAll(() => {
+    setClaudePlugin(undefined);
+  });
+
+  it.each(['/claude/marketplace.json', '/claude/jeeves-skills-0.1.0.zip'])(
+    'answers 404 at %s',
+    async (url) => {
+      const res = await get(url);
+      expect(res.statusCode).toBe(404);
+      expect(res.json()).toMatchObject({
+        message: 'This instance serves no Claude plugin.',
+      });
+    },
+  );
+
+  it('carries no claude object', async () => {
+    expect((await get('/status')).json()).not.toHaveProperty('claude');
+    expect(await serverStatus()).not.toHaveProperty('claude');
+  });
+});

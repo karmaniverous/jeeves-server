@@ -23,13 +23,22 @@ export interface McpInstance {
 export const ORIENTATION_HEADING = '## This instance';
 
 /**
+ * The instance's name: `branding.name`, or the default.
+ *
+ * @param instance - The config.
+ * @returns The name.
+ */
+export const brandingName = (instance: McpInstance): string =>
+  instance.branding?.name ?? DEFAULT_BRANDING.name;
+
+/**
  * The instructions' first line: the instance's name and public host.
  *
  * @param instance - The config.
  * @returns For example `This connector is Jeeves (jeeves.example.com).`
  */
 export function instanceLine(instance: McpInstance): string {
-  const name = instance.branding?.name ?? DEFAULT_BRANDING.name;
+  const name = brandingName(instance);
   const host = instance.publicUrl ? new URL(instance.publicUrl).host : '';
   return `This connector is ${name}${host ? ` (${host})` : ''}.`;
 }

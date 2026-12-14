@@ -1,0 +1,51 @@
+/**
+ * The Claude plugin routes (spec 3.20 Design 5, Decision 170), public and credential-free: `claudeMarketplace` serves the current build's `marketplace.json`, `claudeArchive` the version-named zips it names (immutable), the previous build's for a day after a new one. 404 while no build is served, and for any other name. Reads the build cache.
+ *
+ * @packageDocumentation
+ */
+
+import fs from 'node:fs';
+
+import type { ServerResponse } from '@karmaniverous/jeeves-server-core';
+
+import { NotFound } from '../../api/errors.js';
+import { type HandlersFor, ok } from '../../api/handlerTypes.js';
+import { claudePlugin } from '../../services/claude/claudePlugin.js';
+
+/** Why there is nothing to serve. */
+const NO_PLUGIN = 'This instance serves no Claude plugin.';
+
+/** A zip's name never changes its bytes: cache it for a year. */
+const IMMUTABLE = 'public, max-age=31536000, immutable';
+
+/** The plugin routes' handlers. */
+export const claudeHandlers: HandlersFor<
+  'claudeMarketplace' | 'claudeArchive'
+> = {
+  claudeMarketplace: () => {
+    const bytes = claudePlugin()?.marketplace();
+    if (!bytes) throw new NotFound(NO_PLUGIN);
+    // Re-read on every install or update check: the build may have changed.
+    return Promise.resolve(
+      ok(
+        JSON.parse(
+          bytes.toString('utf8'),
+        ) as ServerResponse<'claudeMarketplace'>,
+        {
+          'cache-control': 'no-cache',
+        },
+      ),
+    );
+  },
+  claudeArchive: ({ params }) => {
+    const file = claudePlugin()?.zipPath(params.file);
+    if (!file) throw new NotFound(NO_PLUGIN);
+    return Promise.resolve(
+      ok(new Uint8Array(fs.readFileSync(file)), {
+        'content-type': 'application/zip',
+        'cache-control': IMMUTABLE,
+        'content-disposition': `attachment; filename="${params.file}"`,
+      }),
+    );
+  },
+};

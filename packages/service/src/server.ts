@@ -13,6 +13,7 @@ import Fastify from 'fastify';
 import { registerServerApp } from './app.js';
 import { getConfig, initConfig, isConfigInitialized } from './config/index.js';
 import { startGrants } from './services/authorizationServer/startup.js';
+import { startClaude } from './services/claude/start.js';
 import { initDiagramCache } from './services/diagramCache.js';
 import { initTransport } from './services/email.js';
 import { initExportCache } from './services/exportCache.js';
@@ -81,6 +82,16 @@ async function start() {
 
     // Start queue processor
     startQueueProcessor();
+
+    // Generate and serve the Claude plugin, in the background (spec 3.20 §5).
+    void startClaude(config, {
+      info: (message) => {
+        fastify.log.info(message);
+      },
+      warn: (message) => {
+        fastify.log.warn(message);
+      },
+    });
 
     const bindAddress = getBindAddress('server');
     await fastify.listen({ port: config.port, host: bindAddress });

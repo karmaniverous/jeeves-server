@@ -1,0 +1,46 @@
+---
+title: The Claude Plugin (Operators)
+---
+
+# The Claude plugin: for operators
+
+From 3.20.0 an instance generates and serves its own Claude plugin, `jeeves-<instance>`, and `jeeves-skills`, the skills every instance serves alike. This guide is for whoever runs the instance: what it needs, where the plugin comes from, and what administering the host means. People who use the plugin follow the user guide that ships with it.
+
+## What the instance serves
+
+| Route | What it is |
+| --- | --- |
+| `GET /claude/marketplace.json` | A Claude Code marketplace named `jeeves-<instance>`, listing `jeeves-<instance>` and `jeeves-skills`, each with a version-named zip and its `sha256`. People add it with `/plugin marketplace add <publicUrl>/claude/marketplace.json`. |
+| `GET /claude/jeeves-<instance>-<version>.zip` | The instance's plugin, for claude.ai's plugin upload or the marketplace. |
+| `GET /claude/jeeves-skills-<version>.zip` | `jeeves-skills`, the same bytes from every instance on the same versions. |
+
+All three are public: they carry no secret, and a plugin connects to the instance's `/mcp`, where the person signs in. `GET /status` and the MCP tool `server_status` carry a `claude` object, `{ publicHost, marketplaceUrl, plugin: { name, version }, skills: { name, version } }`: the versions served now, which the plugin compares with its own to tell people when an update is out. While no plugin is served, the routes answer 404 and the object is absent.
+
+## What it needs
+
+1. **`publicUrl`**, an `https` URL with no query or fragment. The plugin's name comes from its host (`jeeves.example.com` gives `jeeves-example-com`) and its MCP server points at `<publicUrl>/mcp`. Without `publicUrl` nothing is generated. **`branding.name`** names the instance in every plugin (`Jeeves (jeeves.example.com)`); renaming it later keeps the plugin's name and tool names, while a new domain is a new plugin.
+2. **`@karmaniverous/jeeves-server-claude`**, installed globally beside the service (`npm install -g @karmaniverous/jeeves-server-claude`), in the range the service names (`>=0.1.0-0 <0.2.0` for 3.20). The service also checks its own version against the range the package names. A package that is missing or out of either range means no plugin, and the log says why.
+3. **`@karmaniverous/jeeves`**, installed globally (`npm install -g @karmaniverous/jeeves`): its `skills/general/` skills go into `jeeves-skills`. The service looks beside its own package scope first (the global root, for a global install), then under `npm root -g`.
+4. **The `claude` block** (optional, every key in [Setup](./setup.md#event-queue-storage)'s table):
+   - `description`: what the corpus holds, at most 600 characters, written into the instance's plugin. Left out, the plugin says a generic line naming the instance and pointing at `server_search_facets`; set it to say what your corpus is for.
+   - `orientationFile`: a Markdown file served as the **This instance** section of `server_guide`, read on every call, so a change reaches Claude at once without a new plugin.
+   - `privacyPolicyUrl`: written into the instance plugin's manifest.
+   - `pluginDir` and `jeevesDir`: load either package from that folder instead (a test instance on a shared host, so its packages stay out of the host's global installs).
+
+## When it generates
+
+- At start and on each config reload (a config apply, a key rotation), from the package's files, the general skills, `publicUrl`, `branding.name`, the description and the privacy policy's URL. A build whose inputs haven't changed is skipped, so `/status` always reports what is served.
+- **Updating either package takes a service restart**: the service reads both at start.
+- Each build is kept on disk in a `claude/` folder beside the event queue, so a restart serves the last good one at once. A new build replaces it; the previous build's zips stay served for a day, so someone who read the marketplace just before can still download. Older builds are deleted at start and on each generation.
+- A failed generation (no `publicUrl`, no global `@karmaniverous/jeeves`, two skills of one name, a plugin over claude.ai's limits of 5,000 files and 200 MB) leaves the last good build served, and the log names the error.
+
+## Security
+
+What an instance serves runs on its insiders' machines: the plugin's hooks run Node with each person's privileges, and its skills steer Claude. So **administering the host means shipping code to every insider's machine**:
+
+- Anyone who can change the host's installed packages (`@karmaniverous/jeeves-server-claude`, `@karmaniverous/jeeves`) or the server's config, or who controls the instance's domain or its TLS certificate, changes what is served.
+- Config changes only names, the URL, the description and the privacy policy's URL, written into fixed places as text, never code.
+- Everything is served over HTTPS, and the marketplace pins each zip's `sha256`. The pin comes from the same host, so it guards against a corrupted download, not a compromised host.
+- With auto-update on, a compromised host can push code to every machine within minutes. An organisation that wants to review each version leaves auto-update off and updates by hand.
+
+The control on the package is its release review; the control on the host is who can administer it.

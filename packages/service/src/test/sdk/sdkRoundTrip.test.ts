@@ -167,6 +167,20 @@ describe('SDK round trip: content entries', () => {
   });
 });
 
+describe('SDK round trip: Claude plugin entries', () => {
+  it('claudeMarketplace and claudeArchive, 404 without a plugin', async () => {
+    calls('claudeMarketplace', 'claudeArchive');
+    // The wire app starts no plugin service (claudeRoutes.test.ts serves one).
+    const anonymous = sdkClient(wire.app);
+    await expect(failure(anonymous.claudeMarketplace())).resolves.toMatchObject(
+      { status: 404, code: 'SERVER_NOT_FOUND' },
+    );
+    await expect(
+      failure(anonymous.claudeArchive({ file: 'jeeves-skills-0.1.0.zip' })),
+    ).resolves.toMatchObject({ status: 404, code: 'SERVER_NOT_FOUND' });
+  });
+});
+
 describe('SDK round trip: credentials', () => {
   it('reads through a share credential, and its raw URL', async () => {
     calls('share');

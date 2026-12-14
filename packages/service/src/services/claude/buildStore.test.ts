@@ -1,0 +1,120 @@
+/**
+ * The build cache on disk (spec 3.20 Design 5): a build counts only when whole, a bad `state.json` reads as empty, a build is written whole or kept when already there, and pruning keeps the current build and a previous one for a day only.
+ */
+
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import {
+  type Build,
+  claudeDirOf,
+  MARKETPLACE_FILE,
+  PREVIOUS_BUILD_TTL_MS,
+  previousServed,
+  pruneBuilds,
+  readBuild,
+  readState,
+  saveState,
+  writeBuild,
+} from './buildStore.js';
+
+const T0 = Date.parse('2026-12-14T06:00:00.000Z');
+let dir: string;
+
+const buildOf = (digest: string): Build => ({
+  digest,
+  generatedAt: new Date(T0).toISOString(),
+  publicUrl: 'https://jeeves.example.com',
+  publicHost: 'jeeves.example.com',
+  plugin: {
+    name: 'jeeves-example-com',
+    version: '0.1.0+aaaa',
+    file: 'p.zip',
+    sha256: 'a',
+  },
+  skills: {
+    name: 'jeeves-skills',
+    version: '0.1.0+bbbb',
+    file: 's.zip',
+    sha256: 'b',
+  },
+});
+const files = { 'p.zip': 'P', 's.zip': 'S', [MARKETPLACE_FILE]: '{}' };
+
+beforeEach(() => {
+  dir = path.join(
+    fs.mkdtempSync(path.join(os.tmpdir(), 'build-store-')),
+    'claude',
+  );
+});
+afterEach(() => {
+  fs.rmSync(path.dirname(dir), { recursive: true, force: true });
+});
+
+describe('build store', () => {
+  it('sits beside the event queue', () => {
+    expect(claudeDirOf('/var/state/event-queue.jsonl')).toBe(
+      path.join('/var/state', 'claude'),
+    );
+  });
+
+  it('writes a build whole, and keeps one already there', () => {
+    writeBuild(dir, buildOf('d1'), files);
+    expect(readBuild(dir, 'd1')).toEqual(buildOf('d1'));
+    writeBuild(dir, { ...buildOf('d1'), generatedAt: 'later' }, files);
+    expect(readBuild(dir, 'd1')?.generatedAt).toBe(buildOf('d1').generatedAt);
+    expect(fs.readdirSync(dir)).toEqual(['d1']);
+  });
+
+  it('counts a build only when whole and named as its folder', () => {
+    writeBuild(dir, buildOf('d1'), files);
+    fs.rmSync(path.join(dir, 'd1', 's.zip'));
+    expect(readBuild(dir, 'd1')).toBeUndefined();
+    writeBuild(dir, buildOf('d2'), files);
+    fs.renameSync(path.join(dir, 'd2'), path.join(dir, 'd3'));
+    expect(readBuild(dir, 'd3')).toBeUndefined();
+    expect(readBuild(dir, 'none')).toBeUndefined();
+  });
+
+  it('reads a missing or malformed state as empty', () => {
+    expect(readState(dir)).toEqual({});
+    saveState(dir, { current: 'd1' });
+    expect(readState(dir)).toEqual({ current: 'd1' });
+    fs.writeFileSync(path.join(dir, 'state.json'), '{"current": 1}');
+    expect(readState(dir)).toEqual({});
+  });
+
+  it('serves the previous build for a day after its replacement', () => {
+    const state = {
+      current: 'd2',
+      previous: 'd1',
+      replacedAt: new Date(T0).toISOString(),
+    };
+    expect(previousServed(state, T0 + PREVIOUS_BUILD_TTL_MS - 1)).toBe(true);
+    expect(previousServed(state, T0 + PREVIOUS_BUILD_TTL_MS)).toBe(false);
+    expect(previousServed({ current: 'd2' }, T0)).toBe(false);
+  });
+
+  it('prunes all but the served builds, and an expired previous one', () => {
+    for (const d of ['d1', 'd2', 'd3']) writeBuild(dir, buildOf(d), files);
+    fs.mkdirSync(path.join(dir, 'd4.tmp-1'));
+    const state = {
+      current: 'd3',
+      previous: 'd2',
+      replacedAt: new Date(T0).toISOString(),
+    };
+    saveState(dir, state);
+    expect(pruneBuilds(dir, state, T0)).toBe(state);
+    expect(fs.readdirSync(dir).sort()).toEqual(['d2', 'd3', 'state.json']);
+    expect(pruneBuilds(dir, state, T0 + PREVIOUS_BUILD_TTL_MS)).toEqual({
+      current: 'd3',
+    });
+    expect(fs.readdirSync(dir).sort()).toEqual(['d3', 'state.json']);
+    expect(readState(dir)).toEqual({ current: 'd3' });
+    // An empty state with nothing on disk prunes nothing.
+    expect(pruneBuilds(path.join(dir, 'none'), {}, T0)).toEqual({});
+  });
+});

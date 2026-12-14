@@ -143,8 +143,8 @@ describe('catalog response schemas against the wire baseline', () => {
     // downloadLink and the file and folder operations are new in 3.17
     // (Decisions 74, 76, 36, 35, 47, 39), so 3.16.1 recorded none; fileEdit
     // and uploadLink are new in 3.18 (#358, #359), so 3.17.0 recorded none;
-    // grants and grantRevoke are new in 3.19 (Decision 144); record is new
-    // in 3.20 (Decision 179).
+    // grants and grantRevoke are new in 3.19 (Decision 144); record and
+    // claudeMarketplace are new in 3.20 (Decisions 179, 170).
     expect(uncovered).toEqual([
       'search',
       'searchFacets',
@@ -174,6 +174,7 @@ describe('catalog response schemas against the wire baseline', () => {
       'mcpKeyRotate',
       'grants',
       'grantRevoke',
+      'claudeMarketplace',
     ]);
   });
 
