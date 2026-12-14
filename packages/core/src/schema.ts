@@ -16,6 +16,7 @@ import {
   brandingSchema,
   loggingConfigSchema,
   oauthSchema,
+  rawConfigSchema,
 } from './configFeatureSchemas.js';
 import {
   browseConfigSchema,
@@ -38,12 +39,13 @@ export {
   scopesObjectSchema,
   scopesSchema,
 } from './configAuthSchema.js';
-export type { LoggingConfig } from './configFeatureSchemas.js';
+export type { LoggingConfig, RawConfig } from './configFeatureSchemas.js';
 export {
   brandingSchema,
   loggingConfigSchema,
   oauthProviderSchema,
   oauthSchema,
+  rawConfigSchema,
   themeOverridesSchema,
 } from './configFeatureSchemas.js';
 
@@ -172,6 +174,12 @@ const jeevesConfigObjectSchema = z.object({
   diagrams: diagramsConfigSchema.prefault({}),
   /** Folder listing settings. */
   browse: browseConfigSchema.prefault({}),
+  /**
+   * Raw file settings: `raw.trustedPaths`, the paths whose active content
+   * is served unsandboxed (Decision 187). Optional, so a config without it
+   * answers `GET /config` as before.
+   */
+  raw: rawConfigSchema.optional(),
   /**
    * Consumer plugins' slices, written by `jeeves install` (Decision 83). A
    * slice's string `key` is an unscoped machine key named by the consumer

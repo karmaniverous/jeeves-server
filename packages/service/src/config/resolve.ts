@@ -238,5 +238,7 @@ export function buildRuntimeConfig(
     ...(config.authorizationServer
       ? { authorizationServer: config.authorizationServer }
       : {}),
+    // Likewise for 3.20: raw file trust (Decision 187).
+    ...(config.raw ? { raw: config.raw } : {}),
   };
 }

@@ -79,9 +79,32 @@ function underFolder(
 }
 
 /**
- * Every browse path of a file system path: one per root whose configured
- * or real folder holds it (roots may overlap or sit behind links), or its
- * own spelling under no root (as the MCP fence spells such a path).
+ * The browse paths of a file system path under the roots that hold it: one
+ * per root whose configured or real folder holds it (roots may overlap or
+ * sit behind links); none when no root does.
+ *
+ * @param fsPath - The file system path.
+ * @param roots - The roots.
+ * @param platform - The platform.
+ * @returns The browse paths.
+ */
+export function rootBrowsePathsOf(
+  fsPath: string,
+  roots: RootEntry[],
+  platform: NodeJS.Platform,
+): string[] {
+  const urls = new Set<string>();
+  for (const root of roots)
+    for (const folder of [root.fsPath, rootRealPath(root)]) {
+      const url = underFolder(fsPath, root.id, folder, platform);
+      if (url !== null) urls.add(url);
+    }
+  return [...urls];
+}
+
+/**
+ * Every browse path of a file system path: {@link rootBrowsePathsOf}, or
+ * its own spelling under no root (as the MCP fence spells such a path).
  *
  * @param fsPath - The file system path.
  * @param roots - The roots.
@@ -93,14 +116,8 @@ export function browsePathsOf(
   roots: RootEntry[],
   platform: NodeJS.Platform,
 ): string[] {
-  const urls = new Set<string>();
-  for (const root of roots)
-    for (const folder of [root.fsPath, rootRealPath(root)]) {
-      const url = underFolder(fsPath, root.id, folder, platform);
-      if (url !== null) urls.add(url);
-    }
-  if (urls.size === 0) urls.add(fsPathToUrl(fsPath, roots, platform));
-  return [...urls];
+  const urls = rootBrowsePathsOf(fsPath, roots, platform);
+  return urls.length > 0 ? urls : [fsPathToUrl(fsPath, roots, platform)];
 }
 
 /**

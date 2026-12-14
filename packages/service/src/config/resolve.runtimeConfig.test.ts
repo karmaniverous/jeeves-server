@@ -65,6 +65,16 @@ describe('buildRuntimeConfig', () => {
     expect(withBlock.authorizationServer).toEqual(block);
   });
 
+  it('carries the raw block only when set (Decision 187)', () => {
+    const without = buildRuntimeConfig(baseConfig, '/srv', '/srv/config.json');
+    expect(without).not.toHaveProperty('raw');
+    const raw = { trustedPaths: ['/j/apps/**'] };
+    expect(
+      buildRuntimeConfig({ ...baseConfig, raw }, '/srv', '/srv/config.json')
+        .raw,
+    ).toEqual(raw);
+  });
+
   it('falls back to rootDir/logs when eventQueue is not set', () => {
     const result = buildRuntimeConfig(
       baseConfig,

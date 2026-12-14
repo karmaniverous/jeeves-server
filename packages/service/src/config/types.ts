@@ -144,6 +144,11 @@ export interface RuntimeConfig {
   /** Folder listing settings. */
   browse: JeevesConfig['browse'];
   /**
+   * Raw file settings (`raw.trustedPaths`, Decision 187); present only when
+   * set, so a config without it answers `GET /config` as before.
+   */
+  raw?: NonNullable<JeevesConfig['raw']>;
+  /**
    * Consumer slices as written (Decision 83); each slice's `key` is also in
    * {@link RuntimeConfig.resolvedKeys}. Present only when set.
    */

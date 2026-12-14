@@ -1,6 +1,6 @@
 /**
  * Config schemas for optional features: logging, OAuth credential
- * management and branding.
+ * management, branding and raw file trust (`raw.trustedPaths`).
  *
  * @packageDocumentation
  */
@@ -64,3 +64,31 @@ export const brandingSchema = z.object({
   /** Handlebars template for magic link emails. Supports \{\{magicLink\}\}, \{\{branding.name\}\}, \{\{branding.emoji\}\} */
   emailTemplate: z.string().optional(),
 });
+
+/**
+ * Raw file settings (Decision 187): `trustedPaths` lists the browse paths
+ * whose active-type `raw` replies (HTML, XHTML, SVG, XML) are served without
+ * `Content-Security-Policy: sandbox`, so a static app served from the corpus
+ * runs. Listing a path trusts whoever can write there to publish script on
+ * the server's origin.
+ */
+export const rawConfigSchema = z.object({
+  trustedPaths: z
+    .array(
+      z
+        .string()
+        .trim()
+        .min(1)
+        .refine((glob) => !glob.startsWith('!'), {
+          error:
+            'A trusted path cannot be an exclusion (!): list only the paths to trust',
+        }),
+    )
+    .default([])
+    .describe(
+      'Picomatch globs on browse paths (as scopes are written, e.g. "/j/apps/**"), matched case-insensitively as scopes are; exclusions (!) are refused. Active-type raw replies under them are not sandboxed. Whoever can write under a listed path, or a case variant of it, can publish script on the server\'s origin. Default: none.',
+    ),
+});
+
+/** Inferred raw config type. */
+export type RawConfig = z.infer<typeof rawConfigSchema>;

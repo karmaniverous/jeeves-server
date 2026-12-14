@@ -17,6 +17,7 @@ The work ships as PRs into `main`, strictly in this order, each on its own branc
 
 - **S1** (`packages/claude`): the scaffold, the contracts, the generator, the skills and the researcher. It may split at the contracts: S1a (scaffold and contracts), then S1b (generator, skills, researcher and static files). After S1 (or S1a) merges, the owner publishes a pre-release of `@karmaniverous/jeeves-server-claude`.
 - **S2**: `/event` identity, insider routes and `server_record`. The first commit re-records the wire baseline; the second moves every package to the current `@karmaniverous/jeeves` range.
+- **S2c**: trusted paths for raw active content (`raw.trustedPaths`, issue #378, Decision 187). Independent of S2-S4, so it may branch and merge beside them; it lands before the pre-release after S3.
 - **S3**: the `claude` config block, the MCP text, and plugin generation and serving. After S3, the owner pre-releases the service and its libraries.
 - **S4**: the dashboard.
 - **S5** (`packages/claude`): the hook foundation, grounding and guards.
