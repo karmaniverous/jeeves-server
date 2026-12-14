@@ -22,7 +22,8 @@
     "packages/openclaw": {},
     "packages/core": {},
     "packages/mcp": {},
-    "packages/sdk": {}
+    "packages/sdk": {},
+    "packages/claude": {}
   },
   "ignoreExportsUsedInFile": true
 }

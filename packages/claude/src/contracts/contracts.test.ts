@@ -1,0 +1,180 @@
+import { describe, expect, it } from 'vitest';
+import type { z } from 'zod';
+
+import * as fixtures from './fixtures/index.js';
+import {
+  claudeStatusSchema,
+  eventAnswerSchema,
+  filedEnvelopeSchema,
+  instanceFileSchema,
+  isTranscriptAck,
+  marketplaceSchema,
+  recordAnswerSchema,
+  recordEventSchema,
+  recordInputSchema,
+  stateFileSchema,
+  stdinEventSchema,
+  transcriptChunkSchema,
+} from './index.js';
+
+interface FixtureSet {
+  valid: Record<string, unknown>;
+  invalid: Record<string, unknown>;
+}
+
+/**
+ * The path of the issue each invalid fixture must raise (dot-joined; `''` is
+ * the object itself), so a fixture can't pass for another reason.
+ */
+const reasons: Record<string, Record<string, string>> = {
+  'instance file': {
+    unknownVersion: 'v',
+    trailingSlash: 'publicUrl',
+    httpUrl: 'publicUrl',
+    queryUrl: 'publicUrl',
+    fragmentUrl: 'publicUrl',
+    skillsAsPlugin: 'plugin',
+    badPluginName: 'plugin',
+    longDescription: 'description',
+  },
+  'claude status': {
+    wrongSkillsName: 'skills.name',
+    missingPlugin: 'plugin',
+    skillsAsPlugin: 'plugin.name',
+  },
+  marketplace: {
+    entryWithVersion: 'plugins.0',
+    httpArchive: 'plugins.0.source.url',
+    shortSha: 'plugins.0.source.sha256',
+    upperCaseSha: 'plugins.0.source.sha256',
+    nameMismatch: '',
+    namedSkills: 'name',
+    skillsMissing: '',
+  },
+  'state file': {
+    unknownVersion: 'v',
+    negativeOffset: 'logs.main.acked',
+    unknownField: '',
+  },
+  'transcript chunk': {
+    unknownVersion: 'v',
+    unknownType: 'type',
+    backwards: 'endOffset',
+    partWithTwoLines: 'lines',
+    partIndexOutOfRange: 'part',
+    badKeyVia: 'keyVia',
+    skillsClient: 'client.name',
+    identityInBody: '',
+    tooLarge: '',
+  },
+  'event answer': { missing: 'matched', emptyName: 'matched' },
+  'record input': {
+    notUuid: 'recordId',
+    longTitle: 'title',
+    largeBody: 'body',
+    wrongClient: 'client.name',
+  },
+  'record event': { unknownVersion: 'v', secondsOnly: 'receivedAt' },
+  'record answer': { otherRoute: 'matched' },
+  'stdin event': {
+    withoutIdentity: 'identity',
+    withoutReceivedAt: 'receivedAt',
+    unknownVia: 'identity.via',
+    unknownType: 'type',
+    unknownVersion: 'v',
+    partWithTwoLines: 'lines',
+    clientWithExtraKey: 'identity.client',
+  },
+  'filed envelope': {
+    unknownVersion: 'v',
+    unknownRule: 'metadata.participantRule',
+  },
+};
+
+/** Every issue's path, a union's branches included. */
+const issuePaths = (issues: readonly z.core.$ZodIssue[]): string[] =>
+  issues.flatMap((issue) => [
+    issue.path.join('.'),
+    ...(issue.code === 'invalid_union'
+      ? issue.errors.flatMap((branch) => issuePaths(branch))
+      : []),
+  ]);
+
+const contracts: [string, z.ZodType, FixtureSet][] = [
+  ['instance file', instanceFileSchema, fixtures.instanceFile],
+  ['claude status', claudeStatusSchema, fixtures.claudeStatus],
+  ['marketplace', marketplaceSchema, fixtures.marketplace],
+  ['state file', stateFileSchema, fixtures.stateFile],
+  ['transcript chunk', transcriptChunkSchema, fixtures.transcriptChunk],
+  ['event answer', eventAnswerSchema, fixtures.eventAnswer],
+  ['record input', recordInputSchema, fixtures.recordInput],
+  ['record event', recordEventSchema, fixtures.recordEvent],
+  ['record answer', recordAnswerSchema, fixtures.recordAnswer],
+  ['stdin event', stdinEventSchema, fixtures.stdinEvent],
+  ['filed envelope', filedEnvelopeSchema, fixtures.filedEnvelope],
+];
+
+describe.each(contracts)('%s', (contract, schema, set) => {
+  it.each(Object.entries(set.valid))('accepts %s', (_case, value) => {
+    expect(schema.safeParse(value).error).toBeUndefined();
+  });
+
+  it.each(Object.entries(set.invalid))('refuses %s', (name, value) => {
+    const { error } = schema.safeParse(value);
+    expect(error).toBeDefined();
+    expect(issuePaths(error?.issues ?? [])).toContain(reasons[contract][name]);
+  });
+});
+
+describe('isTranscriptAck', () => {
+  it.each([
+    [{ matched: 'claude-transcript' }, true],
+    [{ matched: 'claude-record' }, false],
+    [{ matched: 'jira' }, false],
+    [{ matched: null }, false],
+  ])('%j acknowledges: %s', (answer, acked) => {
+    expect(isTranscriptAck(answer)).toBe(acked);
+  });
+});
+
+describe('stdin events', () => {
+  it('keeps a record a record and a chunk a chunk', () => {
+    const record = stdinEventSchema.parse(
+      fixtures.stdinEvent.valid.recordByMcpKey,
+    );
+    const chunk = stdinEventSchema.parse(fixtures.stdinEvent.valid.transcript);
+    expect(record.type).toBe('jeeves.claude.record');
+    expect(chunk.type).toBe('jeeves.claude.transcript');
+  });
+
+  it('takes a chunk the server accepted whatever its size', () => {
+    const { tooLarge } = fixtures.transcriptChunk.invalid;
+    const { identity, receivedAt } = fixtures.stdinEvent.valid.transcript;
+    expect(
+      stdinEventSchema.safeParse({ ...tooLarge, identity, receivedAt }).success,
+    ).toBe(true);
+  });
+});
+
+describe('fixture values', () => {
+  it('describe one instance across the fixtures', () => {
+    const { instance } = fixtures.instanceFile.valid;
+    const { status } = fixtures.claudeStatus.valid;
+    const { marketplace } = fixtures.marketplace.valid;
+    expect(status.publicHost).toBe(instance.publicHost);
+    expect(marketplace.name).toBe(instance.plugin);
+    expect(status.marketplaceUrl).toBe(
+      `${instance.publicUrl}/claude/marketplace.json`,
+    );
+    for (const entry of marketplace.plugins)
+      expect(entry.source.url.startsWith(`${instance.publicUrl}/claude/`)).toBe(
+        true,
+      );
+  });
+
+  it('count a chunk from its offset to the end of its last line', () => {
+    const { main } = fixtures.transcriptChunk.valid;
+    const bytes = new TextEncoder().encode(`${main.lines.join('\n')}\n`).length;
+    expect(main.endOffset - main.offset).toBe(bytes);
+  });
+});
