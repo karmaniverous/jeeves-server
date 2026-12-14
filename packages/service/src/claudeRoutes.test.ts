@@ -116,9 +116,9 @@ describe('with a build served', () => {
 
   it.each([
     ['404 for a zip pruned since it was named', 'pruned.zip', 404],
-    ['500 for a zip it cannot open', 'not-a-folder/x.zip', 500],
+    // A NUL byte fails the open the same way on every platform.
+    ['500 for a zip it cannot open', 'bad\0.zip', 500],
   ])('answers %s', async (_what, rel, status) => {
-    fs.writeFileSync(path.join(cacheDir, 'not-a-folder'), '');
     setClaudePlugin({ ...plugin, zipPath: () => path.join(cacheDir, rel) });
     try {
       const res = await get('/claude/jeeves-skills-0.1.0.zip');
