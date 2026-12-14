@@ -3,6 +3,11 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["src/**/*", "rollup.config.ts", "vitest.config.ts"],
+  "include": [
+    "src/**/*",
+    "scripts/**/*",
+    "rollup.config.ts",
+    "vitest.config.ts"
+  ],
   "exclude": ["dist", "node_modules"]
 }

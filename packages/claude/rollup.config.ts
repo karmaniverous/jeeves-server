@@ -1,5 +1,5 @@
 /**
- * Rollup configuration for the jeeves-server-claude package: the contracts and their fixtures as separate ESM entries with declarations; dependencies stay external.
+ * Rollup configuration for the jeeves-server-claude package: the generator, the contracts and their fixtures as separate ESM entries with declarations; dependencies and Node built-ins stay external.
  *
  * @packageDocumentation
  */
@@ -15,13 +15,17 @@ const pkg = JSON.parse(
 
 const config: RollupOptions = {
   input: {
+    index: 'src/index.ts',
     contracts: 'src/contracts/index.ts',
     fixtures: 'src/contracts/fixtures/index.ts',
   },
-  external: Object.keys(pkg.dependencies ?? {}).flatMap((dep) => [
-    dep,
-    new RegExp(`^${dep}/`),
-  ]),
+  external: [
+    /^node:/,
+    ...Object.keys(pkg.dependencies ?? {}).flatMap((dep) => [
+      dep,
+      new RegExp(`^${dep}/`),
+    ]),
+  ],
   output: {
     dir: 'dist',
     format: 'esm',

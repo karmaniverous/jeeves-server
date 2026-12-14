@@ -1,0 +1,107 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`generate > writes jeeves-skills (golden) 1`] = `
+{
+  "manifest": {
+    "author": {
+      "name": "Jeeves",
+    },
+    "description": "Skills for working with Jeeves: the corpus gateway, status, records, cloud setup, and engineering and spec practice.",
+    "displayName": "Jeeves skills",
+    "engines": {
+      "claude-code": ">=2.1.337",
+    },
+    "icon": "icon.svg",
+    "license": "BSD-3-Clause",
+    "name": "jeeves-skills",
+    "version": "0.1.0+3eb0727d",
+  },
+  "name": "jeeves-skills",
+  "paths": [
+    ".claude-plugin/plugin.json",
+    "README.md",
+    "icon.svg",
+    "skills/jeeves-cloud-setup/SKILL.md",
+    "skills/jeeves-cloud-setup/references/setup.sh",
+    "skills/jeeves-coding/SKILL.md",
+    "skills/jeeves-coding/references/deps.md",
+    "skills/jeeves-corpus-gateway/SKILL.md",
+    "skills/jeeves-record/SKILL.md",
+    "skills/jeeves-specs/SKILL.md",
+    "skills/jeeves-status/SKILL.md",
+  ],
+  "version": "0.1.0+3eb0727d",
+}
+`;
+
+exports[`generate > writes the instance plugin (golden) 1`] = `
+{
+  "instance": {
+    "description": "Jeeves (jeeves.johngalt.id): the organisation's shared context. Search it before deciding; server_search_facets shows what it holds.",
+    "displayName": "Jeeves (jeeves.johngalt.id)",
+    "plugin": "jeeves-johngalt-id",
+    "publicHost": "jeeves.johngalt.id",
+    "publicUrl": "https://jeeves.johngalt.id",
+    "serverRange": ">=3.20.0-0 <4.0.0",
+    "v": 1,
+  },
+  "manifest": {
+    "author": {
+      "name": "Jeeves",
+    },
+    "description": "Jeeves for Claude: the MCP server of Jeeves (jeeves.johngalt.id) and its read-only researcher.",
+    "displayName": "Jeeves (jeeves.johngalt.id)",
+    "engines": {
+      "claude-code": ">=2.1.337",
+    },
+    "icon": "icon.svg",
+    "license": "BSD-3-Clause",
+    "name": "jeeves-johngalt-id",
+    "network": {
+      "hosts": [
+        "jeeves.johngalt.id",
+      ],
+    },
+    "privacyPolicyUrl": "https://jeeves.johngalt.id/privacy",
+    "userConfig": {
+      "mcp_key": {
+        "description": "Your MCP key from the instance's dashboard. Signs transcript events; needed only with share_transcripts.",
+        "sensitive": true,
+        "title": "MCP key",
+        "type": "string",
+      },
+      "share_transcripts": {
+        "default": false,
+        "description": "Ship the logs of sessions in transcript_projects to the instance.",
+        "title": "Share transcripts",
+        "type": "boolean",
+      },
+      "transcript_projects": {
+        "description": "Absolute project folders, or globs with * and **, whose sessions may be shipped. Empty means none.",
+        "multiple": true,
+        "title": "Transcript projects",
+        "type": "string",
+      },
+    },
+    "version": "0.1.0+04f9e7ad",
+  },
+  "mcp": {
+    "mcpServers": {
+      "jeeves-johngalt-id": {
+        "type": "http",
+        "url": "https://jeeves.johngalt.id/mcp",
+      },
+    },
+  },
+  "name": "jeeves-johngalt-id",
+  "paths": [
+    ".claude-plugin/plugin.json",
+    ".mcp.json",
+    "README.md",
+    "agents/researcher.md",
+    "hooks/instance.json",
+    "icon.svg",
+  ],
+  "version": "0.1.0+04f9e7ad",
+}
+`;

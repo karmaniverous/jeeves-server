@@ -4,11 +4,13 @@
     "url": "https://github.com/karmaniverous/jeeves-server/issues"
   },
   "dependencies": {
+    "fflate": "^0.8.4",
     "zod": "^4.6.7"
   },
-  "description": "The Claude plugin a jeeves-server instance generates and serves: the contracts its hooks, the server and the transcript drain share, the generator, skills, researcher and hooks.",
+  "description": "The Claude plugin a jeeves-server instance generates and serves: generate(), which builds the instance's plugin and jeeves-skills, their skills and researcher, and the contracts its hooks, the server and the transcript drain share.",
   "devDependencies": {
     "@dotenvx/dotenvx": "^2.38.2",
+    "@karmaniverous/jeeves": "^0.17.0",
     "@rollup/plugin-typescript": "^12.3.1",
     "@vitest/coverage-v8": "^5.1.2",
     "release-it": "^21.2.0",
@@ -20,6 +22,12 @@
     "node": ">=24.22.2"
   },
   "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    },
     "./contracts": {
       "import": {
         "types": "./dist/contracts/index.d.ts",
@@ -34,7 +42,10 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "assets",
+    "plugin",
+    "skills"
   ],
   "homepage": "https://github.com/karmaniverous/jeeves-server/tree/main/packages/claude#readme",
   "jeevesServer": ">=3.20.0-0 <4.0.0",
@@ -101,7 +112,8 @@
     "release": "dotenvx run -f ../../.env.local -- release-it",
     "release:pre": "dotenvx run -f ../../.env.local -- release-it --no-git.requireBranch --github.preRelease --preRelease",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "validate:plugin": "tsx scripts/validate-sample.ts"
   },
   "type": "module",
   "version": "0.0.0"

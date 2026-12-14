@@ -54,6 +54,29 @@ jobs:
       - name: Knip
         run: npm run knip
 
+  # packages/claude: validate a generated sample of both plugins with the
+  # latest Claude Code, as the plugin directory would (AGENTS.md, Gates).
+  claude-plugin:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js 24.22.2
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.2'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Claude Code
+        run: npm install --global @anthropic-ai/claude-code@latest
+
+      - name: Validate a generated sample plugin
+        run: npm run validate:plugin --workspace=packages/claude
+
   smoke-tests:
     needs: linux-compat
     runs-on: ubuntu-latest

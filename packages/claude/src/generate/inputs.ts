@@ -1,0 +1,91 @@
+/**
+ * What `generate()` takes (Claude plugin spec §4.13): the package's files and version, the host's general skills, and the instance's URL, names, description and privacy policy. A Zod schema and its parser; no I/O.
+ *
+ * @packageDocumentation
+ */
+
+import { z } from 'zod';
+
+import { GenerateError } from './errors.js';
+
+const fileTreeSchema = z.record(
+  z.string().min(1),
+  z.custom<Uint8Array>((value) => value instanceof Uint8Array, 'bytes'),
+);
+
+/** `generate()`'s inputs. */
+export const generateInputsSchema = z.strictObject({
+  /** This package's version (`package.json`'s `version`). */
+  packageVersion: z.string().min(1),
+  /**
+   * This package's files by path inside the package: `package.json` (its
+   * `jeevesServer` is the supported server range), `assets/`, `plugin/` and
+   * `skills/`. `readPackageFiles()` reads them.
+   */
+  packageFiles: fileTreeSchema,
+  /** The host's `@karmaniverous/jeeves` `skills/general/`, by path inside it. */
+  generalSkills: fileTreeSchema,
+  /** The instance's `publicUrl`; generation refuses without one. */
+  publicUrl: z.string().optional(),
+  /** `branding.name`. */
+  brandingName: z.string().min(1),
+  /** `claude.description`, or the server's generic line (server Decision 184). */
+  description: z.string().min(1).max(600),
+  /** `claude.privacyPolicyUrl`, written into the instance plugin only. */
+  privacyPolicyUrl: z.url({ protocol: /^https?$/ }).optional(),
+});
+
+/** `generate()`'s inputs. */
+export type GenerateInputs = z.input<typeof generateInputsSchema>;
+
+/** The instance's URL, split as the generator uses it. */
+export interface InstanceUrl {
+  /** The URL without a trailing slash. */
+  publicUrl: string;
+  /** Its host, lowercase. */
+  publicHost: string;
+}
+
+/**
+ * Checks the inputs.
+ *
+ * @param inputs - What the server passed.
+ * @returns The parsed inputs.
+ * @throws GenerateError (`INVALID_INPUTS`) naming the problems.
+ */
+export const parseInputs = (
+  inputs: GenerateInputs,
+): z.output<typeof generateInputsSchema> => {
+  const parsed = generateInputsSchema.safeParse(inputs);
+  if (parsed.success) return parsed.data;
+  throw new GenerateError(
+    'INVALID_INPUTS',
+    `Invalid generate() inputs: ${z.prettifyError(parsed.error)}`,
+  );
+};
+
+/**
+ * The instance's URL and host, from `publicUrl`.
+ *
+ * @param publicUrl - The configured `publicUrl`, if any.
+ * @returns The URL without a trailing slash, and its host.
+ * @throws GenerateError (`NO_PUBLIC_URL`) when it is missing, not HTTPS, or
+ *   carries a query or fragment.
+ */
+export const instanceUrl = (publicUrl: string | undefined): InstanceUrl => {
+  if (!publicUrl)
+    throw new GenerateError(
+      'NO_PUBLIC_URL',
+      'Set publicUrl: the plugin is generated only for an instance with a public URL.',
+    );
+  const url = URL.parse(publicUrl);
+  if (url?.protocol !== 'https:' || url.search || url.hash)
+    throw new GenerateError(
+      'NO_PUBLIC_URL',
+      `publicUrl must be an HTTPS URL with no query or fragment: ${publicUrl}`,
+    );
+  return {
+    publicUrl: url.href.replace(/\/+$/, ''),
+    publicHost: url.hostname,
+  };
+};

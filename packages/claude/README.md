@@ -2,7 +2,41 @@
 
 The Claude plugin that a [jeeves-server](https://github.com/karmaniverous/jeeves-server) instance generates and serves. The instance writes in its own name, URL and description, then serves the result as `jeeves-<instance>` (its MCP entry, hooks and researcher). It also serves `jeeves-skills` (every skill), both as zips for claude.ai and as a hosted marketplace for Claude Code. Users never install this package directly: it is installed beside the server, which generates from it.
 
-This release carries the **contracts**. The generator, skills, researcher and hooks follow in later releases of the same line.
+This release carries the **contracts**, the **generator**, the skills and the researcher. The hooks follow in later releases of the same line.
+
+## Generator
+
+`generate(inputs)` (the package's main export) builds both plugins as byte-reproducible zips, with no I/O of its own (Claude plugin spec §4.2, §4.13):
+
+```ts
+import {
+  generate,
+  readPackageFiles,
+  readTree,
+} from '@karmaniverous/jeeves-server-claude';
+
+const { plugin, skills, instance } = generate({
+  packageVersion, // this package's version
+  packageFiles: await readPackageFiles(), // package.json, assets/, plugin/, skills/
+  generalSkills: await readTree(`${jeevesRoot}/skills/general`), // the host's @karmaniverous/jeeves
+  publicUrl: 'https://jeeves.example.com',
+  brandingName: 'Jeeves',
+  description, // claude.description, or the server's generic line
+  privacyPolicyUrl, // optional
+});
+// plugin, skills: { name, version, zip, sha256 }; instance: the hooks' instance file
+```
+
+| Plugin | Name | Holds |
+| --- | --- | --- |
+| The instance's | `jeeves-` and the public host without a leading `jeeves` (`jeeves.example.com` gives `jeeves-example-com`) | `plugin.json` (display name, author, `network.hosts`, `userConfig`, privacy policy), `.mcp.json` (one HTTP server at `<publicUrl>/mcp`), `hooks/instance.json`, `agents/researcher.md`, README and icon. No skills |
+| `jeeves-skills` | `jeeves-skills` | This package's skills (`jeeves-corpus-gateway`, `jeeves-status`, `jeeves-record`, `jeeves-cloud-setup`) and every skill folder of the host's `skills/general/`, one grouping folder down written in at `skills/<skill>/`. Nothing that differs by instance |
+
+Each version is `<package version>+<first 8 hex of the sha256 of the plugin's files>` (the manifest's `version` left out), so any change in what an instance serves is a new version. `generate()` throws a `GenerateError` whose `code` says why it refused: `NO_PUBLIC_URL`, `DUPLICATE_SKILL`, `OVER_LIMITS` (claude.ai's 5,000 files or 200 MB), `MISSING_PACKAGE_FILE` or `INVALID_INPUTS`.
+
+`npm run validate:plugin` generates a sample of both plugins and runs `claude plugin validate --strict --profile directory` on each; CI runs it with the latest Claude Code.
+
+The [user guide](guides/user-guide.md) covers installing, updating and removing the plugins.
 
 ## Contracts
 
