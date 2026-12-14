@@ -1,5 +1,5 @@
 /**
- * The Claude plugin routes through the real app (spec 3.20 Design 5, Decision 170): with a build served, the marketplace and both zips without a credential (the zips immutable), `/status` and `server_status` carrying the `claude` object; an unknown zip 404; and with no plugin, both routes 404 and no `claude` object anywhere.
+ * The Claude plugin routes through the real app (spec 3.20 Design 5, Decision 170): with a build served, the marketplace and both zips without a credential (the zips immutable and streamed), `/status` and `server_status` carrying the `claude` object; an unknown or since-pruned zip 404; and with no plugin, both routes 404 and no `claude` object anywhere.
  */
 
 import fs from 'node:fs';
@@ -109,6 +109,19 @@ describe('with a build served', () => {
     const res = await get('/claude/jeeves-skills-0.0.1.zip');
     expect(res.statusCode).toBe(404);
     expect(res.json()).toMatchObject({ code: 'SERVER_NOT_FOUND' });
+  });
+
+  it('answers 404 for a zip pruned since it was named', async () => {
+    setClaudePlugin({
+      ...plugin,
+      zipPath: () => path.join(cacheDir, 'pruned.zip'),
+    });
+    try {
+      const res = await get('/claude/jeeves-skills-0.1.0.zip');
+      expect(res.statusCode).toBe(404);
+    } finally {
+      setClaudePlugin(plugin);
+    }
   });
 
   it('carries the claude object in /status and server_status', async () => {
