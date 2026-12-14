@@ -3,9 +3,9 @@
  * Every {@link WIRE_DEPARTURES} key (the departing scenario's name) is named
  * in the migration guide of each release that changed its reply
  * (`guides/migrating-to-<release>.md`, its `guides`), so operators can find
- * why a reply changed from the `wire-baseline.json` recorded from the 3.18
- * branch base. The 3.18 guide must also describe the replies that change
- * without a recorded scenario (Decision 118).
+ * why a reply changed from the `wire-baseline.json` recorded from 3.19.0,
+ * the 3.20 branch base. The 3.20 guide must also say so while nothing
+ * departs.
  */
 
 import { readFileSync } from 'node:fs';
@@ -54,22 +54,10 @@ describe('migration guides', () => {
   });
 });
 
-describe('migrating-to-3.18 guide', () => {
-  const guide = guideOf('3.18');
-
-  it('says None only while no reply changes at all', () => {
-    // Decision 118 changes replies no scenario records, so the section is
-    // never just "None." in 3.18.
-    expect(guide.includes('## Changed replies\n\nNone.')).toBe(false);
-  });
-
-  it('describes the replies Decision 118 changes, which no scenario records', () => {
-    const section = guide.slice(guide.indexOf('## Changed replies'));
-    for (const reply of [
-      '### Temporary files are unreachable',
-      '`404 SERVER_NOT_FOUND`',
-      '`400 SERVER_INVALID_REQUEST`',
-    ])
-      expect(section).toContain(reply);
+describe('migrating-to-3.20 guide', () => {
+  it('says None only while no reply departs', () => {
+    expect(guideOf('3.20').includes('## Changed replies\n\nNone.')).toBe(
+      Object.keys(WIRE_DEPARTURES).length === 0,
+    );
   });
 });
