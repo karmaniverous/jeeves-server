@@ -42,20 +42,20 @@ export const rawHandlers: HandlersFor<'raw'> = {
     const contentType = getContentType(path.extname(resolved).toLowerCase());
     const attachment =
       DOWNLOAD_VALUES.has(query.download ?? '') || !isInlineType(contentType);
+    // Trust is decided on the file the bytes come from (D187).
+    const real = fs.realpathSync.native(resolved);
+    const trusted = isTrustedRawPath(
+      { urlPath, real },
+      config.raw?.trustedPaths ?? [],
+      () => roots,
+    );
     return Promise.resolve(
-      ok(fs.readFileSync(resolved), {
+      ok(fs.readFileSync(real), {
         'content-type': contentType,
         // Every raw reply: no sniffing; active types also sandboxed (D51)
         // unless under a trusted path (D187).
         ...NOSNIFF,
-        ...sandboxHeaders(
-          contentType,
-          isTrustedRawPath(
-            urlPath,
-            config.raw?.trustedPaths ?? [],
-            () => roots,
-          ),
-        ),
+        ...sandboxHeaders(contentType, trusted),
         ...(attachment
           ? {
               'content-disposition': attachmentDisposition(
