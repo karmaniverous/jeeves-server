@@ -74,10 +74,19 @@ export const brandingSchema = z.object({
  */
 export const rawConfigSchema = z.object({
   trustedPaths: z
-    .array(z.string().trim().min(1))
+    .array(
+      z
+        .string()
+        .trim()
+        .min(1)
+        .refine((glob) => !glob.startsWith('!'), {
+          message:
+            'A trusted path cannot be an exclusion (!): list only the paths to trust',
+        }),
+    )
     .default([])
     .describe(
-      'Picomatch globs on browse paths (as scopes are written, e.g. "/j/apps/**"): active-type raw replies under them are not sandboxed. Whoever can write under a listed path can publish script on the server\'s origin. Default: none.',
+      'Picomatch globs on browse paths (as scopes are written, e.g. "/j/apps/**"), matched case-insensitively as scopes are; exclusions (!) are refused. Active-type raw replies under them are not sandboxed. Whoever can write under a listed path, or a case variant of it, can publish script on the server\'s origin. Default: none.',
     ),
 });
 

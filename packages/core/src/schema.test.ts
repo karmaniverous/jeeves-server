@@ -48,7 +48,7 @@ describe('jeevesConfigSchema raw (Decision 187)', () => {
     ).toEqual({ trustedPaths: ['/j/apps/**', 'j/site/*.html'] });
   });
 
-  it.each([[['']], [['  ']], ['/j/apps/**'], [[7]]])(
+  it.each([[['']], [['  ']], ['/j/apps/**'], [[7]], [['!/j/apps/private/**']]])(
     'refuses trustedPaths %j',
     (trustedPaths) => {
       expect(

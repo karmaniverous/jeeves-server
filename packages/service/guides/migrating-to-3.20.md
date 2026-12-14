@@ -16,7 +16,7 @@ An event route marked `"insiders": true` takes only events insiders send as them
 
 ## New: trusted paths for static apps
 
-Since 3.17.0, every HTML, XHTML, SVG and XML file served by `/api/raw` carries `Content-Security-Policy: sandbox`, so a static app served from the corpus (an `index.html` that loads its own `app.js` and fetches its data) shows its markup and runs nothing. `raw.trustedPaths` restores such apps: list the folders they live in, as globs written like scopes.
+Since 3.17.0, every HTML, XHTML, SVG and XML file served by `/api/raw` carries `Content-Security-Policy: sandbox`, so a static app served from the corpus (an `index.html` that loads its own `app.js` and fetches its data) shows its markup and runs nothing. `raw.trustedPaths` restores such apps: list the folders they live in, as globs written and matched like scopes (case-insensitively; exclusions with `!` are refused).
 
 ```json
 { "raw": { "trustedPaths": ["/j/apps/my-app/**"] } }
