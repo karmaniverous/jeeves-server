@@ -58,3 +58,44 @@ describe('jeevesConfigSchema raw (Decision 187)', () => {
     },
   );
 });
+
+describe('jeevesConfigSchema claude (spec 3.20 Design 2)', () => {
+  it('leaves claude out when the config does', () => {
+    expect(jeevesConfigSchema.parse(minimal).claude).toBeUndefined();
+  });
+
+  it('accepts every key', () => {
+    const claude = {
+      description: 'Project notes and specs.',
+      orientationFile: '/srv/jeeves/orientation.md',
+      privacyPolicyUrl: 'https://example.com/privacy',
+      jeevesDir: '/usr/lib/node_modules/@karmaniverous/jeeves',
+      pluginDir: '/srv/plugin',
+      transcriptRoot: '/j/domains/claude',
+    };
+    expect(jeevesConfigSchema.parse({ ...minimal, claude }).claude).toEqual(
+      claude,
+    );
+  });
+
+  it('takes a description of at most 600 characters', () => {
+    const parse = (description: string) =>
+      jeevesConfigSchema.safeParse({ ...minimal, claude: { description } })
+        .success;
+    expect(parse('x'.repeat(600))).toBe(true);
+    expect(parse('x'.repeat(601))).toBe(false);
+    expect(parse('  ')).toBe(false);
+  });
+
+  it.each([
+    { orientationFile: 'orientation.md' },
+    { jeevesDir: 'relative/jeeves' },
+    { pluginDir: './plugin' },
+    { privacyPolicyUrl: 'not a url' },
+    { transcriptRoot: '' },
+  ])('refuses %j', (claude) => {
+    expect(jeevesConfigSchema.safeParse({ ...minimal, claude }).success).toBe(
+      false,
+    );
+  });
+});

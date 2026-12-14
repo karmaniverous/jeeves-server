@@ -11,6 +11,11 @@ export {
   staticClientSchema,
 } from './configAuthorizationServer.js';
 export {
+  CLAUDE_DESCRIPTION_MAX,
+  type ClaudeConfig,
+  claudeConfigSchema,
+} from './configClaude.js';
+export {
   type ConsumerConfigs,
   type ConsumerKey,
   consumerKeys,
