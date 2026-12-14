@@ -1,5 +1,7 @@
 /**
  * An insider's Claude transcripts, for the dashboard (spec 3.20 Design 6; Decisions 172, 180): their folder under `claude.transcriptRoot`, and when their newest `claude-transcript` event ran, from the event log's index of matched runs (which carry the insider, never the body). Reads the event log.
+ *
+ * @packageDocumentation
  */
 
 import type { DRAIN_ROUTES } from '@karmaniverous/jeeves-server-claude/contracts';

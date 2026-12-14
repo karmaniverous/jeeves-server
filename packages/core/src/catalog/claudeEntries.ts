@@ -123,7 +123,7 @@ export const claudeDashboardResponseSchema = z.object({
         ),
     })
     .describe(
-      "The calling insider's Claude transcripts: their folder and when the newest arrived.",
+      "The calling insider's Claude transcripts: their folder, when their newest transcript event ran, and whether filing it failed.",
     ),
 });
 

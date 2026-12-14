@@ -7236,7 +7236,7 @@
                         "lastFailed"
                       ],
                       "additionalProperties": false,
-                      "description": "The calling insider's Claude transcripts: their folder and when the newest arrived."
+                      "description": "The calling insider's Claude transcripts: their folder, when their newest transcript event ran, and whether filing it failed."
                     }
                   },
                   "required": [

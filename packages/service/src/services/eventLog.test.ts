@@ -158,4 +158,16 @@ describe('newestInsiderRun', () => {
     logEvent({ event: 'a', matched: true });
     expect(newestInsiderRun('t', ANN)).toBeUndefined();
   });
+
+  it('is rebuilt when the configured log path changes', () => {
+    logEvent({ event: 't', matched: true, insider: ANN, exitCode: 0 });
+    expect(newestInsiderRun('t', ANN)).toBeDefined();
+    const first = config.eventLogPath;
+    config.eventLogPath = path.join(dir, 'other.jsonl');
+    expect(newestInsiderRun('t', ANN)).toBeUndefined();
+    // Written meanwhile by something other than this log's appends.
+    fs.appendFileSync(first, `${line(now, { event: 't', insider: BOB })}\n`);
+    config.eventLogPath = first;
+    expect(newestInsiderRun('t', BOB)).toBeDefined();
+  });
 });

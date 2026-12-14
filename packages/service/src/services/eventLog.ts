@@ -25,10 +25,11 @@ export const PURGE_INTERVAL_MS = 60 * 60 * 1000;
 const lastPurgeAt = new Map<string, number>();
 
 /**
- * Each insider's newest matched run per route, per log path: built from the
- * file on first use, kept current by {@link logEvent}, dropped by a purge.
+ * Each insider's newest matched run per route, for the log path it was built
+ * from: built from the file on first use (and again when the configured path
+ * changes), kept current by {@link logEvent}, dropped by a purge.
  */
-const newestRuns = new Map<string, Map<string, EventLogEntry>>();
+let newestRuns: { path: string; runs: Map<string, EventLogEntry> } | undefined;
 
 const runKey = (event: string, insider: string): string =>
   `${event}\n${insider}`;
@@ -69,7 +70,7 @@ function purgeOldEntries(filePath: string, retentionMs: number): void {
   const entries = parseJsonl(filePath);
   const kept = entries.filter((entry) => new Date(entry.ts) >= cutoff);
   if (kept.length === entries.length) return;
-  newestRuns.delete(filePath);
+  if (newestRuns?.path === filePath) newestRuns = undefined;
   replaceFileSync(
     filePath,
     kept.map((entry) => JSON.stringify(entry) + '\n').join(''),
@@ -106,8 +107,8 @@ export function appendLogEntry(entry: Record<string, unknown>): string {
  */
 export function logEvent(entry: Omit<EventLogEntry, 'ts'>): void {
   const ts = appendLogEntry({ ...entry });
-  const index = newestRuns.get(getConfig().eventLogPath);
-  if (index) indexRun(index, { ts, ...entry });
+  if (newestRuns?.path === getConfig().eventLogPath)
+    indexRun(newestRuns.runs, { ts, ...entry });
 }
 
 /**
@@ -123,13 +124,12 @@ export function newestInsiderRun(
   insider: string,
 ): EventLogEntry | undefined {
   const { eventLogPath } = getConfig();
-  let index = newestRuns.get(eventLogPath);
-  if (!index) {
-    index = new Map();
-    for (const entry of parseJsonl(eventLogPath)) indexRun(index, entry);
-    newestRuns.set(eventLogPath, index);
+  if (newestRuns?.path !== eventLogPath) {
+    const runs = new Map<string, EventLogEntry>();
+    for (const entry of parseJsonl(eventLogPath)) indexRun(runs, entry);
+    newestRuns = { path: eventLogPath, runs };
   }
-  return index.get(runKey(event, insider));
+  return newestRuns.runs.get(runKey(event, insider));
 }
 
 /**
