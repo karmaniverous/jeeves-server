@@ -40,6 +40,13 @@ With `publicUrl` set and `@karmaniverous/jeeves-server-claude` and `@karmanivero
 - The service declares `@karmaniverous/jeeves-server-claude` as an optional peer dependency (`>=0.1.0-0 <0.2.0`). An update to it, or to the global `@karmaniverous/jeeves`, takes a service restart.
 - The builds live in a folder beside the event queue, named after it (`<eventQueue>.claude/`).
 
+## New: the MCP page is a dashboard
+
+The web UI's **MCP** page now opens with **Claude**: both zips to download for claude.ai (each person, or an organisation Owner once for everyone), the marketplace URL and Claude Code's commands, the versions served and the last generation error. Then **Other MCP clients** (the endpoint, the MCP key and each client's settings, and connecting without a key), **Connected apps**, **Your transcripts** (when your last Claude transcript arrived, and a link to your folder under `claude.transcriptRoot`) and **The instance** (version, health and uptime).
+
+- Claude's apps connect through the plugin: the page and [Using Jeeves from your AI client](./mcp-for-users.md) no longer show a hand-added claude.ai connector, Claude Code's commands with or without a key, or Claude Desktop through `mcp-remote`.
+- New route `GET /api/claude` (`claudeDashboard`, browser sessions only, never cached): what is served with both zip URLs, the last generation error, and the caller's transcript folder and newest `claude-transcript` run, read from the event log.
+
 ## Changed replies
 
 None. Every reply a request got from 3.19.0 is the reply it gets from 3.20.0; the wire baseline, recorded from 3.19.0, holds for every recorded request. A reply that ever has to change is listed here by the name of the test scenario that records it.

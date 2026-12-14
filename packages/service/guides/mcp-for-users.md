@@ -1,9 +1,13 @@
 # Using Jeeves from your AI client (MCP)
 
-Your AI client connects to this server's MCP endpoint, `YOUR_MCP_URL`, in one of two ways, and then works on the files you can see here, as you:
+Your AI client connects to this server's MCP endpoint, `YOUR_MCP_URL`, and then works on the files you can see here, as you.
 
-- **With your MCP key**: your own client (Claude Code, Cursor, Codex, VS Code, Gemini CLI, Windsurf, Claude Desktop, …) sends the key. The **MCP** page in the main menu shows your key and ready-made settings for each client, with your URL and key filled in.
-- **Without a key, by signing in** (OAuth): claude.ai and ChatGPT connectors, and Claude Code without a key. You sign in to this server and choose what the app may do ([Connecting an app without a key](#connecting-an-app-without-a-key)). This works where the server's operator has turned the authorization server on.
+**Claude** (claude.ai, Claude Desktop and mobile, Claude Code) connects through this instance's Claude plugin: install it from the **MCP** page in the main menu, under **Claude**, and don't add a connector by hand, since the plugin brings its own (remove one you added before). Install one `jeeves-<instance>` plugin for each Jeeves instance you use, and one `jeeves-skills` plugin for all of them. The plugin's user guide covers installing, updating and removing it.
+
+Other clients connect in one of two ways:
+
+- **With your MCP key**: your own client (Cursor, Codex, VS Code, Gemini CLI, Windsurf, …) sends the key. The **MCP** page shows your key and ready-made settings for each client, with your URL and key filled in.
+- **Without a key, by signing in** (OAuth): ChatGPT connectors. You sign in to this server and choose what the app may do ([Connecting an app without a key](#connecting-an-app-without-a-key)). This works where the server's operator has turned the authorization server on. The Claude plugin signs in the same way.
 
 ## What your key can do
 
@@ -47,11 +51,7 @@ curl -T report.pdf -H "Authorization: Bearer YOUR_MCP_KEY" YOUR_SERVER_URL/api/u
 
 ## Connecting an app without a key
 
-claude.ai and ChatGPT connectors are supported, and so is Claude Code without a key. Each connects with only the MCP address, `YOUR_MCP_URL`:
-
-- **claude.ai** (and Claude Desktop and mobile): add a custom connector with the address. On a Team or Enterprise plan an Owner adds it once for the organization; each member then connects it and signs in as themselves, so everyone works within their own scopes.
-- **ChatGPT**: add a custom MCP server with the address and OAuth as its authentication; each person connects it and signs in as themselves.
-- **Claude Code**: `claude mcp add --transport http --scope user jeeves YOUR_MCP_URL`, then run `/mcp` in Claude Code and authenticate in your browser.
+ChatGPT connectors are supported: add a custom MCP server with the address, `YOUR_MCP_URL`, and OAuth as its authentication; each person connects it and signs in as themselves, so everyone works within their own scopes. The Claude plugin's connection works the same way once installed.
 
 The app sends you to this server's sign-in (Google or an emailed link, as you normally sign in), then to a consent page that names the app, the address its answer goes to and the permission it asks for. **You choose the level**, no higher than the app asked for (`write` unless you pick another):
 

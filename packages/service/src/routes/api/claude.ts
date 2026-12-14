@@ -10,7 +10,10 @@ import type { ServerResponse } from '@karmaniverous/jeeves-server-core';
 
 import { NotFound } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
+import { requireSession } from '../../api/identityAccess.js';
+import { getConfig } from '../../config/index.js';
 import { claudePlugin } from '../../services/claude/claudePlugin.js';
+import { transcriptFacts } from '../../services/claude/transcripts.js';
 
 /** Why there is nothing to serve. */
 const NO_PLUGIN = 'This instance serves no Claude plugin.';
@@ -20,8 +23,27 @@ const IMMUTABLE = 'public, max-age=31536000, immutable';
 
 /** The plugin routes' handlers. */
 export const claudeHandlers: HandlersFor<
-  'claudeMarketplace' | 'claudeArchive'
+  'claudeMarketplace' | 'claudeArchive' | 'claudeDashboard'
 > = {
+  claudeDashboard: (_input, request) => {
+    const { email } = requireSession(request.access?.identity);
+    const plugin = claudePlugin();
+    const status = plugin?.status();
+    const urls = plugin?.zipUrls();
+    return Promise.resolve(
+      ok(
+        {
+          served: status && urls ? { ...status, ...urls } : null,
+          error: plugin?.lastError() ?? null,
+          transcripts: transcriptFacts(
+            email,
+            getConfig().claude?.transcriptRoot,
+          ),
+        },
+        { 'cache-control': 'no-store' },
+      ),
+    );
+  },
   claudeMarketplace: () => {
     const bytes = claudePlugin()?.marketplace();
     if (!bytes) throw new NotFound(NO_PLUGIN);

@@ -19,6 +19,22 @@ const server = vi.hoisted(() => ({
   grants: vi.fn(() => Promise.resolve([])),
   grantRevoke: vi.fn(),
   authStatus: vi.fn(),
+  claudeDashboard: vi.fn(() =>
+    Promise.resolve({
+      served: null,
+      error: null,
+      transcripts: { folder: null, lastAt: null, lastFailed: false },
+    }),
+  ),
+  status: vi.fn(() =>
+    Promise.resolve({
+      name: 'jeeves-server',
+      version: '3.20.0',
+      uptime: 120,
+      status: 'healthy',
+      health: {},
+    }),
+  ),
 }));
 vi.mock('@/lib/server', () => ({ server, client: server }));
 

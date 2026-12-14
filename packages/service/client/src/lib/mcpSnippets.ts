@@ -118,17 +118,6 @@ export const MCP_SNIPPETS: readonly McpSnippet[] = [
         .join('\n\n'),
   },
   {
-    id: 'claude-code',
-    client: 'Claude Code',
-    where:
-      'A terminal. `--scope user` keeps the key in your own ~/.claude.json, not in the project.',
-    language: 'bash',
-    docs: 'https://code.claude.com/docs/en/mcp',
-    note: 'Then run /mcp in Claude Code to check the connection.',
-    text: ({ url, key }) =>
-      `claude mcp add --transport http --scope user ${MCP_SERVER_NAME} ${url} --header "Authorization: Bearer ${key}"`,
-  },
-  {
     id: 'cursor',
     client: 'Cursor',
     where:
@@ -217,31 +206,6 @@ export const MCP_SNIPPETS: readonly McpSnippet[] = [
           [MCP_SERVER_NAME]: {
             serverUrl: url,
             headers: { Authorization: `Bearer ${key}` },
-          },
-        },
-      }),
-  },
-  {
-    id: 'claude-desktop',
-    client: 'Claude Desktop (through mcp-remote)',
-    where:
-      'claude_desktop_config.json (Settings → Developer → Edit Config). Needs Node.js for npx.',
-    language: 'json',
-    docs: 'https://github.com/geelen/mcp-remote',
-    note: 'The header is passed through AUTH_HEADER, with no space after “Authorization:”, because Claude Desktop on Windows does not escape spaces in args.',
-    text: ({ url, key }) =>
-      json({
-        mcpServers: {
-          [MCP_SERVER_NAME]: {
-            command: 'npx',
-            args: [
-              '-y',
-              'mcp-remote',
-              url,
-              '--header',
-              'Authorization:${AUTH_HEADER}',
-            ],
-            env: { AUTH_HEADER: `Bearer ${key}` },
           },
         },
       }),

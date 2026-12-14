@@ -122,4 +122,6 @@ export const ENTRY_DESCRIPTIONS = {
     "The instance's Claude Code marketplace: its plugin and jeeves-skills, each a version-named zip with its sha256. 404 while the instance serves no plugin.",
   claudeArchive:
     'A plugin zip the marketplace names, served immutable; the previous build stays served for a day after a new one. 404 for any other name.',
+  claudeDashboard:
+    'What the MCP page shows the calling insider about Claude: the plugins this instance serves with both zip URLs, the last generation error (or why no plugin is served), and their own transcripts: their folder under claude.transcriptRoot and when their newest claude-transcript event ran. Browser sessions only; never cached.',
 } as const;

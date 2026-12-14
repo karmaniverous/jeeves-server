@@ -19,7 +19,7 @@ All three are public: they carry no secret, and a plugin connects to the instanc
 ## What it needs
 
 1. **`publicUrl`**, an `https` URL with no query or fragment. The plugin's name comes from its host (`jeeves.example.com` gives `jeeves-example-com`) and its MCP server points at `<publicUrl>/mcp`. Without `publicUrl` nothing is generated. **`branding.name`** names the instance in every plugin (`Jeeves (jeeves.example.com)`); renaming it later keeps the plugin's name and tool names, while a new domain is a new plugin.
-2. **`@karmaniverous/jeeves-server-claude`**, installed globally beside the service (`npm install -g @karmaniverous/jeeves-server-claude@0.1`), in the range the service names (`>=0.1.0-0 <0.2.0` for 3.20). The service also checks its own version against the range the package names. A package that is missing or out of either range means no plugin, and the log says why. A source checkout serving its own `packages/claude` skips both checks, since the two come from one commit, and logs that it did.
+2. **`@karmaniverous/jeeves-server-claude`**, installed globally beside the service (`npm install -g @karmaniverous/jeeves-server-claude@0.1`), in the range the service names (`>=0.1.0-0 <0.2.0` for 3.20). The service also checks its own version against the range the package names. A package that is missing or out of either range means no plugin, and the log and the dashboard say why. A source checkout serving its own `packages/claude` skips both checks, since the two come from one commit, and logs that it did.
 3. **`@karmaniverous/jeeves`**, installed globally (`npm install -g @karmaniverous/jeeves`): its `skills/general/` skills go into `jeeves-skills`. The service looks beside its own package scope first (the global root, for a global install), then under `npm root -g`.
 4. **The `claude` block** (optional, every key in [Setup](./setup.md#event-queue-storage)'s table):
    - `description`: what the corpus holds, at most 600 characters, written into the instance's plugin. Left out, the plugin says a generic line naming the instance and pointing at `server_search_facets`; set it to say what your corpus is for.
@@ -33,6 +33,10 @@ All three are public: they carry no secret, and a plugin connects to the instanc
 - **Updating either package takes a service restart**: the service reads both at start.
 - Each build is kept on disk in a folder beside the event queue named after it (`event-queue.jsonl.claude/` for `event-queue.jsonl`, so two instances whose queues share a folder keep separate caches), so a restart serves the last good one at once. A new build replaces it; the previous build's zips stay served for a day, so someone who read the marketplace just before can still download. Older builds are deleted at start and on each generation.
 - A failed generation (no `publicUrl`, no global `@karmaniverous/jeeves`, two skills of one name, a plugin over claude.ai's limits of 5,000 files and 200 MB) leaves the last good build served, and the log names the error.
+
+## The dashboard
+
+Every insider's **MCP** page opens with **Claude**: both zips to download, the marketplace URL and Claude Code's commands, the versions served, and the last generation error or why no plugin is served (a missing or refused package says how to install one). Its **Your transcripts** section says when the insider's last Claude transcript arrived, from the event log's `claude-transcript` entries, and links their folder when `claude.transcriptRoot` names the drain's root (the folder is `<transcriptRoot>/<email>/`). The page reads `GET /api/claude`, which only a browser session can call.
 
 ## Security
 

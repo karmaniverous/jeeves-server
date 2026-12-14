@@ -1,14 +1,8 @@
 /**
- * The MCP page's key-less connections (spec 3.19 §8.2; Decisions 150, 166): claude.ai and ChatGPT connectors, and Claude Code without a key, each person signing in to this server and choosing what the app may do. Works only where this server's operator turned the authorization server on.
+ * The MCP page's key-less connections (spec 3.19 §8.2; Decisions 150, 166): connectors other than Claude's (ChatGPT), each person signing in to this server and choosing what the app may do. Works only where this server's operator turned the authorization server on.
  */
-import { CodeViewer } from '@/components/CodeViewer';
 import { CopyButton } from '@/components/CopyButton';
-import {
-  CLAUDE_CODE_OAUTH_DOCS,
-  claudeCodeOAuthCommand,
-  MCP_OAUTH_APPS,
-  MCP_OAUTH_CHECKED,
-} from '@/lib/mcpOAuthConnect';
+import { MCP_OAUTH_APPS, MCP_OAUTH_CHECKED } from '@/lib/mcpOAuthConnect';
 import { MCP_SECTIONS } from '@/lib/mcpSections';
 
 interface McpOAuthConnectProps {
@@ -45,23 +39,8 @@ export function McpOAuthConnect({ url }: McpOAuthConnectProps) {
           </li>
         ))}
       </ul>
-      <p>
-        <strong>Claude Code without a key</strong>, in a terminal; then run{' '}
-        <code>/mcp</code> in Claude Code and authenticate in your browser:
-      </p>
-      <div className="not-prose my-4" data-testid="mcp-oauth-claude-code">
-        <CodeViewer
-          content={claudeCodeOAuthCommand(url)}
-          fileName="snippet.sh"
-          copyText={claudeCodeOAuthCommand(url)}
-        />
-      </div>
       <p className="text-xs text-muted-foreground">
-        Checked against the vendors&apos; documentation (
-        <a href={CLAUDE_CODE_OAUTH_DOCS} target="_blank" rel="noreferrer">
-          Claude Code
-        </a>
-        ) on {MCP_OAUTH_CHECKED}.
+        Checked against the vendors&apos; documentation on {MCP_OAUTH_CHECKED}.
       </p>
     </section>
   );

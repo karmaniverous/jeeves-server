@@ -139,6 +139,7 @@ export const ROUTE_ACCESS: Readonly<Record<ServerEntryName, RouteAccessValue>> =
     publicContent: 'public',
     claudeMarketplace: 'public',
     claudeArchive: 'public',
+    claudeDashboard: { class: 'insider', sessionOnly: true },
     share: 'insider',
     shareFor: { class: 'insider', loginSeedKey: true },
     contentLink: 'public',

@@ -1,5 +1,5 @@
 /**
- * The Claude plugin entries of the server catalog (spec 3.20 Design 5, Decision 170): the generated `marketplace.json` and the version-named zips it points at, public and credential-free; and the `claude` object of `GET /status`. Pure.
+ * The Claude plugin entries of the server catalog (spec 3.20 Design 5, 6; Decision 170): the generated `marketplace.json` and the version-named zips it points at, public and credential-free; the `claude` object of `GET /status`; and the dashboard's Claude and transcript facts for the calling insider (`claudeDashboard`, browser sessions only). Pure.
  *
  * @remarks
  * The plugin package's contracts (`@karmaniverous/jeeves-server-claude/contracts`)
@@ -11,7 +11,7 @@
 
 import { z } from 'zod';
 
-import { PUBLIC, route } from './route.js';
+import { PUBLIC, route, SESSION_ONLY } from './route.js';
 
 /** A plugin and the version the instance serves. */
 const servedPluginSchema = z.object({
@@ -65,6 +65,57 @@ export const claudeMarketplaceResponseSchema = z.object({
   plugins: z.array(marketplaceEntrySchema),
 });
 
+/** `claudeDashboard` response: what the MCP page's Claude and transcript sections show. */
+export const claudeDashboardResponseSchema = z.object({
+  /** What is served now, or null while no plugin is. */
+  served: claudeStatusSchema
+    .extend({
+      /** The instance plugin's zip, for claude.ai's upload. */
+      pluginUrl: z.string(),
+      /** `jeeves-skills`'s zip. */
+      skillsUrl: z.string(),
+    })
+    .nullable()
+    .describe(
+      'The plugins served now, with both zip URLs, or null while this instance serves no plugin.',
+    ),
+  /** The last generation error, or why no plugin is served; null after a good build. */
+  error: z
+    .object({
+      /** `missing`, `outOfRange`, `serverOutOfRange`, `NO_INPUTS`, a generator code or `WRITE_FAILED`. */
+      code: z.string(),
+      /** What went wrong, for the operator. */
+      message: z.string(),
+      /** When (ISO). */
+      at: z.string(),
+    })
+    .nullable()
+    .describe(
+      'Why the last generation failed (the last good build stays served), or why no plugin is served; null when the last build succeeded.',
+    ),
+  /** The calling insider's Claude transcripts. */
+  transcripts: z.object({
+    /** `<claude.transcriptRoot>/<insider>/`, or null without `claude.transcriptRoot`. */
+    folder: z
+      .string()
+      .nullable()
+      .describe(
+        "The browse path of the calling insider's transcript folder, or null when claude.transcriptRoot isn't set.",
+      ),
+    /** When the newest `claude-transcript` event of the caller ran (ISO), or null. */
+    lastAt: z
+      .string()
+      .nullable()
+      .describe(
+        "When the calling insider's newest claude-transcript event ran, from the event log (ISO time), or null when none is logged.",
+      ),
+    /** Whether that run failed. */
+    lastFailed: z
+      .boolean()
+      .describe('Whether the command of that newest event failed.'),
+  }),
+});
+
 /** The Claude plugin entries. */
 export const CLAUDE_ENTRIES = [
   {
@@ -85,6 +136,12 @@ export const CLAUDE_ENTRIES = [
     response: z.instanceof(Uint8Array),
     contentType: 'application/zip',
     auth: PUBLIC,
+    kind: 'read',
+  },
+  {
+    ...route('claudeDashboard', 'GET', '/api/claude'),
+    response: claudeDashboardResponseSchema,
+    auth: SESSION_ONLY,
     kind: 'read',
   },
 ] as const;

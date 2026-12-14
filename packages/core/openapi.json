@@ -7091,6 +7091,171 @@
           }
         }
       }
+    },
+    "/api/claude": {
+      "get": {
+        "operationId": "claudeDashboard",
+        "description": "What the MCP page shows the calling insider about Claude: the plugins this instance serves with both zip URLs, the last generation error (or why no plugin is served), and their own transcripts: their folder under claude.transcriptRoot and when their newest claude-transcript event ran. Browser sessions only; never cached.",
+        "security": [
+          {
+            "cookie_jeeves_session": []
+          }
+        ],
+        "x-jeeves-insider-only": true,
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "served": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "publicHost": {
+                              "type": "string"
+                            },
+                            "marketplaceUrl": {
+                              "type": "string"
+                            },
+                            "plugin": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "version": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "version"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "skills": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "version": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "version"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "pluginUrl": {
+                              "type": "string"
+                            },
+                            "skillsUrl": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "publicHost",
+                            "marketplaceUrl",
+                            "plugin",
+                            "skills",
+                            "pluginUrl",
+                            "skillsUrl"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The plugins served now, with both zip URLs, or null while this instance serves no plugin."
+                    },
+                    "error": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "message": {
+                              "type": "string"
+                            },
+                            "at": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "message",
+                            "at"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Why the last generation failed (the last good build stays served), or why no plugin is served; null when the last build succeeded."
+                    },
+                    "transcripts": {
+                      "type": "object",
+                      "properties": {
+                        "folder": {
+                          "description": "The browse path of the calling insider's transcript folder, or null when claude.transcriptRoot isn't set.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "lastAt": {
+                          "description": "When the calling insider's newest claude-transcript event ran, from the event log (ISO time), or null when none is logged.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "lastFailed": {
+                          "type": "boolean",
+                          "description": "Whether the command of that newest event failed."
+                        }
+                      },
+                      "required": [
+                        "folder",
+                        "lastAt",
+                        "lastFailed"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "served",
+                    "error",
+                    "transcripts"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

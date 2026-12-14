@@ -30,6 +30,22 @@ const server = vi.hoisted(() => ({
   grants: vi.fn(() => Promise.resolve([])),
   grantRevoke: vi.fn(),
   authStatus: vi.fn(),
+  claudeDashboard: vi.fn(() =>
+    Promise.resolve({
+      served: null,
+      error: null,
+      transcripts: { folder: null, lastAt: null, lastFailed: false },
+    }),
+  ),
+  status: vi.fn(() =>
+    Promise.resolve({
+      name: 'jeeves-server',
+      version: '3.20.0',
+      uptime: 120,
+      status: 'healthy',
+      health: {},
+    }),
+  ),
 }));
 vi.mock('@/lib/server', () => ({ server, client: server }));
 
@@ -91,12 +107,20 @@ describe('reveal and copy', () => {
     await mountPage();
     await keyShown();
     await click('Copy MCP key');
-    await click('Claude Code');
-    await copySnippet('claude mcp add');
+    await click('Cursor');
+    await copySnippet('mcpServers');
     expect(writeText.mock.calls).toEqual([
       [KEY],
       [
-        `claude mcp add --transport http --scope user jeeves ${URL} --header "Authorization: Bearer ${KEY}"`,
+        JSON.stringify(
+          {
+            mcpServers: {
+              jeeves: { url: URL, headers: { Authorization: `Bearer ${KEY}` } },
+            },
+          },
+          null,
+          2,
+        ),
       ],
     ]);
     await vi.waitFor(() => {
@@ -152,10 +176,13 @@ describe('laid out as the document pages are (#356)', () => {
     ].filter((b) => b.textContent.trim() !== '');
     expect(entries.map((b) => b.textContent.trim())).toEqual([
       'MCP',
-      'Your MCP key',
+      'Claude',
+      'Other MCP clients',
       'Connect your AI client',
       'Connect without a key',
       'Connected apps',
+      'Your transcripts',
+      'The instance',
       'Using Jeeves from your AI client',
       'The tools your client gets',
     ]);
@@ -196,10 +223,13 @@ describe('laid out as the document pages are (#356)', () => {
     expect(card.querySelector('h1')?.textContent).toBe('MCP');
     const sections = [...card.querySelectorAll('section')];
     expect(sections.map((x) => x.querySelector('h2')?.textContent)).toEqual([
-      'Your MCP key',
+      'Claude',
+      'Other MCP clients',
       'Connect your AI client',
       'Connect without a key',
       'Connected apps',
+      'Your transcripts',
+      'The instance',
       'Using Jeeves from your AI client',
       'The tools your client gets',
     ]);

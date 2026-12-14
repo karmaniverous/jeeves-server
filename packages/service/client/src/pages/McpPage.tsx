@@ -1,23 +1,28 @@
 /**
- * The MCP page (Decision 35; next-mcp.md, MCP page; spec 3.19 §8.2): the insider's MCP key, created on first use from this page, with reveal, copy and rotate; connection settings for each client; the apps that connect without a key (claude.ai, ChatGPT, Claude Code by OAuth) and the Connected apps card; a link to the user guide (its own document page, `McpGuidePage`) and the tool list. Laid out as the document pages are (#356): a contents sidebar beside one reading card that holds the title and the sections as document text, scrolling at the window's edge. Browser sessions only: the server refuses every other credential, and the page says so.
+ * The MCP page, the insider's dashboard (Decision 35; next-mcp.md, MCP page; spec 3.19 §8.2; spec 3.20 Design 6): **Claude** (installing the instance's plugin and `jeeves-skills`); **other MCP clients** (the MCP key, created on first use from this page, with reveal, copy and rotate; connection settings for each client; the apps that connect without a key); **connected apps**; **your transcripts**; **the instance** (version and health); then a link to the user guide (its own document page, `McpGuidePage`) and the tool list. Laid out as the document pages are (#356): a contents sidebar beside one reading card that holds the title and the sections as document text, scrolling at the window's edge. Browser sessions only: the server refuses every other credential, and the page says so.
  */
 import { useCallback, useRef, useState } from 'react';
 
 import { Loading } from '@/components/Loading';
 import { StandalonePage } from '@/components/layout/StandalonePage';
+import { ClaudeSection } from '@/components/mcp/ClaudeSection';
 import { ConnectedApps } from '@/components/mcp/ConnectedApps';
+import { InstanceSection } from '@/components/mcp/InstanceSection';
 import { McpConnections } from '@/components/mcp/McpConnections';
 import { McpKeyCard } from '@/components/mcp/McpKeyCard';
 import { McpOAuthConnect } from '@/components/mcp/McpOAuthConnect';
 import { McpTools } from '@/components/mcp/McpTools';
+import { TranscriptsSection } from '@/components/mcp/TranscriptsSection';
 import { scrollToIdInContainer } from '@/components/scrollUtils';
 import { TocSidebar } from '@/components/TocSidebar';
 import { buildTocTree } from '@/components/tocUtils';
+import { useLoaded } from '@/hooks/useLoaded';
 import { useMcpKey } from '@/hooks/useMcpKey';
 import { useDocumentTitle } from '@/lib/documentTitle';
 import { mcpUrlOrPlaceholder } from '@/lib/mcpPage';
 import { MCP_PAGE_PATH } from '@/lib/mcpPagePath';
 import { MCP_PAGE_HEADINGS, MCP_PAGE_TITLE } from '@/lib/mcpSections';
+import { client } from '@/lib/server';
 import { PROSE_THEME_STYLE, proseCardClass } from '@/lib/proseStyle';
 
 const breadcrumbs = [{ label: 'MCP', path: MCP_PAGE_PATH }];
@@ -32,12 +37,16 @@ const TITLE_ONLY = buildTocTree(MCP_PAGE_HEADINGS.slice(0, 1));
 const NONE_COLLAPSED = new Set<string>();
 const noToggle = () => undefined;
 
+/** The dashboard call (stable, for the hook). */
+const loadDashboard = () => client.claudeDashboard();
+
 /** Height of the header above the page's scrolling area (px). */
 const TOP_BAR_HEIGHT = 52;
 
 export function McpPage() {
   useDocumentTitle(null);
   const { reply, loadError, rotateError, busy, rotate } = useMcpKey();
+  const claude = useLoaded(loadDashboard, 'Could not load the Claude plugin.');
   const [revealed, setRevealed] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
   const scrollTo = useCallback((slug: string) => {
@@ -74,6 +83,10 @@ export function McpPage() {
               {busy && !reply && <Loading className="not-prose" />}
               {reply && key && createdAt && (
                 <>
+                  <ClaudeSection
+                    dashboard={claude.value}
+                    loadError={claude.loadError}
+                  />
                   <McpKeyCard
                     mcpKey={key}
                     createdAt={createdAt}
@@ -89,6 +102,10 @@ export function McpPage() {
                   <McpConnections url={url} mcpKey={key} revealed={revealed} />
                   <McpOAuthConnect url={url} />
                   <ConnectedApps />
+                  <TranscriptsSection
+                    transcripts={claude.value?.transcripts ?? null}
+                  />
+                  <InstanceSection />
                   <McpTools />
                 </>
               )}

@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * The SDK's insider entries against the real app (split from `sdkRoundTrip.test.ts`): share-for, content links, resolve path and key rotation; events, search and OAuth; the runner proxy; session revocation, the MCP key routes and the grant routes, from a browser session only; record, with an MCP key. Every entry of `INSIDER_ENTRIES` is called.
+ * The SDK's insider entries against the real app (split from `sdkRoundTrip.test.ts`): share-for, content links, resolve path and key rotation; events, search and OAuth; the runner proxy; session revocation, the MCP key routes, the grant routes and the Claude dashboard, from a browser session only; record, with an MCP key. Every entry of `INSIDER_ENTRIES` is called.
  */
 
 import path from 'node:path';
@@ -146,6 +146,21 @@ describe('SDK round trip: insider entries', () => {
     expect(rotated.key).not.toBe(created.key);
     // Session-only: a key client sends no credential at all.
     await expect(failure(admin.mcpKey())).resolves.toMatchObject({
+      status: 401,
+      code: 'SERVER_UNAUTHORIZED',
+    });
+  });
+
+  it('claudeDashboard: nothing served, from a browser session only', async () => {
+    calls('claudeDashboard');
+    const session = sdkClient(wire.app, { session: true });
+    // The wire app starts no plugin service.
+    await expect(session.claudeDashboard()).resolves.toMatchObject({
+      served: null,
+      error: null,
+      transcripts: { lastAt: null, lastFailed: false },
+    });
+    await expect(failure(admin.claudeDashboard())).resolves.toMatchObject({
       status: 401,
       code: 'SERVER_UNAUTHORIZED',
     });

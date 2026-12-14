@@ -106,6 +106,7 @@ const INVENTORY = [
   ['grantRevoke', 'DELETE', '/api/grants/:id', 'destructive', 'session'],
   ['claudeMarketplace', 'GET', '/claude/marketplace.json', 'read', 'public'],
   ['claudeArchive', 'GET', '/claude/:file', 'read', 'public'],
+  ['claudeDashboard', 'GET', '/api/claude', 'read', 'session'],
 ] as const satisfies readonly (readonly [
   string,
   string,

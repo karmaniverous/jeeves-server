@@ -85,6 +85,7 @@ Navigation and content entries also accept a share link's query parameters: `k` 
 | [`grantRevoke`](#grantrevoke) | `DELETE` | `/api/grants/:id` | insider |
 | [`claudeMarketplace`](#claudemarketplace) | `GET` | `/claude/marketplace.json` | public |
 | [`claudeArchive`](#claudearchive) | `GET` | `/claude/:file` | public |
+| [`claudeDashboard`](#claudedashboard) | `GET` | `/api/claude` | insider |
 
 ### status
 
@@ -1486,3 +1487,19 @@ A plugin zip the marketplace names, served immutable; the previous build stays s
 | `file` | path | `string` | A zip the marketplace names: jeeves-<instance>-<version>.zip or jeeves-skills-<version>.zip. |
 
 **Response:** `application/zip` bytes.
+
+### claudeDashboard
+
+`GET /api/claude`
+
+What the MCP page shows the calling insider about Claude: the plugins this instance serves with both zip URLs, the last generation error (or why no plugin is served), and their own transcripts: their folder under claude.transcriptRoot and when their newest claude-transcript event ran. Browser sessions only; never cached.
+
+**Access:** `insider`: a browser session only (the `jeeves_session` cookie); every other identity is refused.
+
+**Response** (JSON):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `served` | `object \| null` | The plugins served now, with both zip URLs, or null while this instance serves no plugin. |
+| `error` | `object \| null` | Why the last generation failed (the last good build stays served), or why no plugin is served; null when the last build succeeded. |
+| `transcripts` | `object` |  |

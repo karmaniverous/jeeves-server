@@ -14,6 +14,7 @@ import {
 } from '@karmaniverous/jeeves-server-claude/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { createSessionCookie } from './auth/session.js';
 import { getConfig } from './config/index.js';
 import { startDigest } from './services/claude/buildInputs.js';
 import {
@@ -21,6 +22,7 @@ import {
   setClaudePlugin,
   startClaudePlugin,
 } from './services/claude/claudePlugin.js';
+import { WIRE_EMAILS, WIRE_SESSION_SECRET } from './test/wire/wireFixture.js';
 import { connectMcp } from './testing/mcpClient.js';
 import { MCP_KEYS, type McpWire, startMcpWire } from './testing/mcpWire.js';
 
@@ -57,6 +59,16 @@ afterAll(async () => {
 });
 
 const get = (url: string) => mcp.wire.app.inject({ method: 'GET', url });
+
+/** `claudeDashboard` as the admin's browser session. */
+const dashboard = () =>
+  mcp.wire.app.inject({
+    method: 'GET',
+    url: '/api/claude',
+    headers: {
+      cookie: `jeeves_session=${createSessionCookie(WIRE_EMAILS.admin, WIRE_SESSION_SECRET)}`,
+    },
+  });
 
 /** `server_status`'s reply, through an MCP key. */
 const serverStatus = async (): Promise<Record<string, unknown>> => {
@@ -133,6 +145,29 @@ describe('with a build served', () => {
     }
   });
 
+  it('tells the dashboard what is served, with both zips', async () => {
+    const res = await dashboard();
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['cache-control']).toBe('no-store');
+    const status = plugin.status();
+    expect(res.json()).toEqual({
+      served: { ...status, ...plugin.zipUrls() },
+      error: null,
+      transcripts: { folder: null, lastAt: null, lastFailed: false },
+    });
+    const { served } = res.json<{ served: { pluginUrl: string } }>();
+    expect(served.pluginUrl).toMatch(/\/claude\/jeeves-example-com-.*\.zip$/);
+  });
+
+  it('refuses the dashboard to an MCP key', async () => {
+    const res = await mcp.wire.app.inject({
+      method: 'GET',
+      url: '/api/claude',
+      headers: { authorization: `Bearer ${MCP_KEYS.admin}` },
+    });
+    expect(res.statusCode).toBe(403);
+  });
+
   it('carries the claude object in /status and server_status', async () => {
     const status = (await get('/status')).json<{ claude: unknown }>();
     expect(claudeStatusSchema.parse(status.claude)).toEqual(plugin.status());
@@ -155,6 +190,13 @@ describe('with no plugin', () => {
       });
     },
   );
+
+  it('tells the dashboard nothing is served', async () => {
+    expect((await dashboard()).json()).toMatchObject({
+      served: null,
+      error: null,
+    });
+  });
 
   it('carries no claude object', async () => {
     expect((await get('/status')).json()).not.toHaveProperty('claude');

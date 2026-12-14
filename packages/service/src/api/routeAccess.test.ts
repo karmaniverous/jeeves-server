@@ -65,8 +65,9 @@ describe('ROUTE_ACCESS', () => {
     });
   });
 
-  it('admits only a browser session on revokeSessions, the MCP-key routes and the grant routes (next-api.md; Decision 144)', () => {
+  it('admits only a browser session on revokeSessions, the MCP-key routes, the grant routes and the Claude dashboard (next-api.md; Decision 144)', () => {
     const sessionOnly = [
+      'claudeDashboard',
       'grantRevoke',
       'grants',
       'mcpKey',

@@ -144,7 +144,8 @@ describe('catalog response schemas against the wire baseline', () => {
     // (Decisions 74, 76, 36, 35, 47, 39), so 3.16.1 recorded none; fileEdit
     // and uploadLink are new in 3.18 (#358, #359), so 3.17.0 recorded none;
     // grants and grantRevoke are new in 3.19 (Decision 144); record and
-    // claudeMarketplace are new in 3.20 (Decisions 179, 170).
+    // claudeMarketplace are new in 3.20 (Decisions 179, 170), and so is
+    // claudeDashboard (spec 3.20 Design 6).
     expect(uncovered).toEqual([
       'search',
       'searchFacets',
@@ -175,6 +176,7 @@ describe('catalog response schemas against the wire baseline', () => {
       'grants',
       'grantRevoke',
       'claudeMarketplace',
+      'claudeDashboard',
     ]);
   });
 

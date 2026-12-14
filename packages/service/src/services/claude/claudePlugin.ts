@@ -57,6 +57,8 @@ export interface ClaudePlugin {
   marketplace(): Buffer | undefined;
   /** A served zip's path: the current build's, or the previous one's for a day. */
   zipPath(file: string): string | undefined;
+  /** Both zips' URLs, while a build is served. */
+  zipUrls(): { pluginUrl: string; skillsUrl: string } | undefined;
   /** The last generation error, cleared by a good build. */
   lastError(): GenerationError | undefined;
 }
@@ -217,6 +219,11 @@ export async function startClaudePlugin(options: {
       );
       return owner && buildFilePath(dir, owner, file);
     },
+    zipUrls: () =>
+      current && {
+        pluginUrl: claudeFileUrl(current.publicUrl, current.plugin.file),
+        skillsUrl: claudeFileUrl(current.publicUrl, current.skills.file),
+      },
     lastError: () => error,
   };
 }

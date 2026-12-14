@@ -72,6 +72,7 @@ export const INSIDER_ENTRIES: ServerEntryName[] = [
   'mcpKeyRotate',
   'grants',
   'grantRevoke',
+  'claudeDashboard',
   'record',
 ];
 
