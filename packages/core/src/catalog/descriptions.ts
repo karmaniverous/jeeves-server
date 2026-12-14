@@ -93,7 +93,7 @@ export const ENTRY_DESCRIPTIONS = {
     'Semantic search through jeeves-watcher, grouped by file and filtered to the scopes of the caller.',
   searchFacets: 'Search facets from jeeves-watcher, passed through unchanged.',
   receiveEvent:
-    'Event gateway webhook receiver: matches a JSON object against the configured event schemas and queues the matching command.',
+    'Event gateway webhook receiver: matches a JSON object against the configured event schemas and queues the matching command. A webhook signs with k; an insider sends their MCP key in X-Event-Key instead, which reaches only insider routes and stamps the insider on the event.',
   listEvents:
     'Recent event log entries, newest first: webhook bodies and command results, and the server operation and incident entries (`kind`: key rotations, file operations, export errors, queue incidents). Insiders with no scopes configured; limit capped at 100.',
   systemStatus:

@@ -6,6 +6,10 @@ title: Migrating to 3.20
 
 jeeves-server 3.20.0 is additive: with no `claude` block, no plugin package installed and no insider event routes, an existing caller, config or document keeps working unchanged. It is released together with `@karmaniverous/jeeves-server-core` 0.9.0, `@karmaniverous/jeeves-server-mcp` 0.4.0, `@karmaniverous/jeeves-server-sdk` 0.6.0 and the OpenClaw plugin 0.20.0 (dependency updates only), and every package moves to `@karmaniverous/jeeves` `^0.17.0`.
 
+## New: insider routes
+
+An event route marked `"insiders": true` takes only events insiders send as themselves: with their MCP key in the `X-Event-Key` header at `/event`. The server stamps the insider on each one (a top-level `identity` and `receivedAt` in what the command reads), and webhooks never reach such a route ([Event Gateway](./event-gateway.md#insider-routes)). Without an insider route, `/event` answers as before; a request with `X-Event-Key` that is no insider's MCP key is refused with `401`.
+
 ## Changed replies
 
 None. Every reply a request got from 3.19.0 is the reply it gets from 3.20.0; the wire baseline, recorded from 3.19.0, holds for every recorded request. A reply that ever has to change is listed here by the name of the test scenario that records it.

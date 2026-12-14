@@ -12,6 +12,12 @@
     "target": "ES2022",
     "types": ["node", "vitest/globals", "@karmaniverous/jeeves/markdown"],
     "paths": {
+      "@karmaniverous/jeeves-server-claude/contracts": [
+        "../claude/src/contracts/index.ts"
+      ],
+      "@karmaniverous/jeeves-server-claude/contracts/fixtures": [
+        "../claude/src/contracts/fixtures/index.ts"
+      ],
       "@karmaniverous/jeeves-server-core": ["../core/src/index.ts"],
       "@karmaniverous/jeeves-server-core/catalog": [
         "../core/src/catalog/index.ts"

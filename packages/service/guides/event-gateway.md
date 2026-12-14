@@ -117,6 +117,17 @@ Admins (insiders with no scopes configured) can also copy an event URL from the 
 
 See the [Insiders, Outsiders & Sharing](sharing.md) guide for full details on the key model.
 
+## Insider routes
+
+An event route with `"insiders": true` takes events that insiders send as themselves, such as the Claude plugin's transcripts and records, and nothing else. Without the flag a route is a webhook route, as before.
+
+- **Sending.** An insider sends to `/event` with their MCP key in the `X-Event-Key` header, never in the URL: any insider's MCP key counts, whatever their scopes. With the header present, `k` is ignored. A header that is no insider's MCP key is refused with `401 SERVER_UNAUTHORIZED` and never falls back to `k`. Other routes ignore the header.
+- **Matching.** An event sent with `X-Event-Key` is matched only against insider routes, and an insider route only matches such an event (or a record from `server_record`). A webhook never reaches an insider route, even one signed with an insider's own event link. The answer is still `200 { "matched": "<route>" }`, or `{ "matched": null }`.
+- **The stamp.** After the route's `map`, the server writes two top-level fields into the JSON the command reads on stdin, replacing any the body or the map produced, so a command can trust them:
+  - `identity`: `{ insider, via, client?, participant? }`. `insider` is the sender's email, and `via` is `mcpKey` (or, for a record, the kind of credential `server_record` was called with). `client` is the body's `client` when it is exactly `{ "name": <string>, "version": <string> }`: the client's own claim, copied as is. `participant` is the insider whose email the body's `participant` gives, compared without case.
+  - `receivedAt`: when the server accepted the event (ISO 8601 UTC, with milliseconds), fixed in the queue entry.
+- **Logging.** An insider route's entry in the event log carries `insider`, never the body. A body whose `type` begins `jeeves.claude.` is never logged, matched or not.
+
 ## Queue Processing
 
 Events are processed through a **durable JSONL queue**:
@@ -150,6 +161,8 @@ The drain loop sleeps 5 seconds when there is nothing to do and continues at onc
   "timeoutMs": 60000
 }
 ```
+
+An insider route's entry also carries `"insiders": true` and `"insider": "<email>"`, and its `body` carries the server's `identity` and `receivedAt` ([Insider routes](#insider-routes)).
 
 ### Delivery: at least once
 
@@ -214,6 +227,7 @@ All events — matched and unmatched — are logged to the event log file (co-lo
 ```jsonl
 {"ts":"2026-02-15T05:00:00Z","event":"notion-page-update","matched":true,"exitCode":0,"durationMs":1234}
 {"ts":"2026-02-15T05:00:01Z","event":null,"matched":false,"bodyPreview":"..."}
+{"ts":"2026-02-15T05:00:03Z","event":"claude-transcript","matched":true,"exitCode":0,"durationMs":210,"insider":"ann@example.com"}
 {"ts":"2026-02-15T05:00:02Z","kind":"insider_key_rotated","email":"ann@example.com","at":"2026-02-15T05:00:02Z"}
 ```
 

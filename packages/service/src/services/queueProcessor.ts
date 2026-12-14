@@ -77,6 +77,7 @@ async function runEntry(entry: QueueEntry): Promise<void> {
       exitCode,
       durationMs,
       ...(timedOut ? { timedOut } : {}),
+      ...(entry.insider === undefined ? {} : { insider: entry.insider }),
     });
   } catch (err) {
     console.error(`[event-queue] ${entry.event} failed:`, err);

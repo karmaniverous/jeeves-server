@@ -46,6 +46,8 @@ export const eventLogEntrySchema = z.looseObject({
   timedOut: z.boolean().optional(),
   /** Command duration. */
   durationMs: z.number().optional(),
+  /** The insider who sent it, on an insider route's entry (never its body). */
+  insider: z.string().optional(),
   /** Unmatched body as JSON, capped at 256 KiB. */
   bodyPreview: z.string().optional(),
   /** True when `bodyPreview` was cut at the cap. */

@@ -58,7 +58,16 @@ describe('enqueue', () => {
     expect(entry.cmd).toBe('node handler.js');
     expect(entry.body).toEqual({ key: 'value' });
     expect(entry.timeoutMs).toBe(30000);
+    expect(entry).not.toHaveProperty('insiders');
     expect(entry.ts).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+  });
+
+  it("marks an insider route's entry and names the insider", async () => {
+    await enqueue('claude-record', 'file', {}, 1000, 'ann@example.com');
+    const entry = JSON.parse(
+      fs.readFileSync(path.join(tmpDir, 'event-queue.jsonl'), 'utf-8'),
+    ) as QueueEntry;
+    expect(entry).toMatchObject({ insiders: true, insider: 'ann@example.com' });
   });
 
   it('appends multiple entries as separate JSONL lines', async () => {
@@ -131,6 +140,12 @@ describe('isQueueEntry', () => {
     expect(isQueueEntry(entry)).toBe(true);
   });
 
+  it("accepts an insider route's entry", () => {
+    expect(
+      isQueueEntry({ ...entry, insiders: true, insider: 'ann@example.com' }),
+    ).toBe(true);
+  });
+
   it.each([
     ['event', { ...entry, event: 1 }],
     ['cmd', { ...entry, cmd: null }],
@@ -139,6 +154,8 @@ describe('isQueueEntry', () => {
     // POST /event accepts objects only (Decision 14, T5).
     ['body array', { ...entry, body: [{}] }],
     ['timeoutMs', { ...entry, timeoutMs: '1' }],
+    ['insiders', { ...entry, insiders: false }],
+    ['insider', { ...entry, insiders: true, insider: 1 }],
   ])('rejects a bad %s', (_field, value) => {
     expect(isQueueEntry(value)).toBe(false);
   });

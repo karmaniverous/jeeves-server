@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { authSchema, getScopeRefs } from './configAuthSchema.js';
+import {
+  authSchema,
+  eventConfigSchema,
+  getScopeRefs,
+} from './configAuthSchema.js';
 
 describe('authSchema: accessContact (#304)', () => {
   it('is optional', () => {
@@ -37,5 +41,25 @@ describe('getScopeRefs', () => {
     [undefined, []],
   ])('%j refers to named scopes %j', (scopes, refs) => {
     expect(getScopeRefs(scopes)).toEqual(refs);
+  });
+});
+
+describe('eventConfigSchema: insiders (Decision 171)', () => {
+  const route = { schema: { type: 'object' }, cmd: 'drain' };
+
+  it('leaves a route a webhook route when left out, adding nothing', () => {
+    expect(eventConfigSchema.parse(route)).toEqual(route);
+  });
+
+  it.each([true, false])('takes %j', (insiders) => {
+    expect(eventConfigSchema.parse({ ...route, insiders }).insiders).toBe(
+      insiders,
+    );
+  });
+
+  it('refuses a value that is no boolean', () => {
+    expect(
+      eventConfigSchema.safeParse({ ...route, insiders: 'yes' }).success,
+    ).toBe(false);
   });
 });
