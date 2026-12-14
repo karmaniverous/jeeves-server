@@ -60,6 +60,23 @@ describe('rangeRefusal', () => {
     );
   });
 
+  it.each([
+    // A plain lower bound refuses its own pre-releases.
+    ['>=3.20.0 <4.0.0', '3.20.0-rc.1', 'serverOutOfRange'],
+    // A range with pre-release bounds admits the pre-releases it names.
+    ['3.20.0-rc.1', '3.20.0-rc.1', undefined],
+    ['>=3.20.0-rc.1 <=3.20.0-rc.9', '3.20.0-rc.5', undefined],
+    ['>=3.20.0-rc.1 <=3.20.0-rc.9', '3.20.0-rc.10', 'serverOutOfRange'],
+  ])(
+    'jeevesServer %s on service %s: %s',
+    (jeevesServer, serviceVersion, reason) => {
+      expect(
+        rangeRefusal({ ...ok, jeevesServer, version: '0.1.0', serviceVersion })
+          ?.reason,
+      ).toBe(reason);
+    },
+  );
+
   it('refuses a package without a jeevesServer range, naming both', () => {
     expect(
       rangeRefusal({

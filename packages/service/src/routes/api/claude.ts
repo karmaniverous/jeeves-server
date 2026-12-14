@@ -41,7 +41,7 @@ export const claudeHandlers: HandlersFor<
     const file = claudePlugin()?.zipPath(params.file);
     if (!file) throw new NotFound(NO_PLUGIN);
     // Read off the event loop: a zip may be large, and the route is public.
-    return ok(new Uint8Array(await fs.readFile(file)), {
+    return ok(await fs.readFile(file), {
       'content-type': 'application/zip',
       'cache-control': IMMUTABLE,
       'content-disposition': `attachment; filename="${params.file}"`,

@@ -264,7 +264,7 @@ describe('startClaudePlugin', () => {
     );
   });
 
-  it('prunes record ids even when it cannot, and builds anyway', async () => {
+  it('warns when the record-id prune fails, and still builds', async () => {
     receivedAtFor(queue, 'ann@example.com', 'r1', T0 - DAY);
     // Held in memory, but its file can no longer be replaced.
     fs.rmSync(recordIdsPathOf(queue));
@@ -276,6 +276,19 @@ describe('startClaudePlugin', () => {
     expect(
       logged.some((m) => m.startsWith('warn Record id prune failed')),
     ).toBe(true);
+  });
+
+  it('prunes record ids even when the build prune fails', async () => {
+    receivedAtFor(queue, 'ann@example.com', 'r1', T0 - DAY);
+    // A file where the cache folder goes: the build prune can't list it.
+    fs.writeFileSync(claudeDirOf(queue), '');
+    await startWith();
+    expect(
+      logged.some((m) => m.startsWith('warn Claude plugin cache prune failed')),
+    ).toBe(true);
+    expect(JSON.parse(fs.readFileSync(recordIdsPathOf(queue), 'utf8'))).toEqual(
+      {},
+    );
   });
 
   it('is held for the routes once set', async () => {
