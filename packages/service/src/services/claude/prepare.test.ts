@@ -109,14 +109,24 @@ describe('prepare', () => {
     });
   });
 
-  it('loads the package beside the service without claude.pluginDir', async () => {
-    serviceWith('*');
-    // The workspace package names jeeves-server >=3.20.0-0; the checkout is
-    // whatever version it is, so either it loads or the range refuses it.
-    const prepared = await prepare(config({}), root);
-    expect('refusal' in prepared ? prepared.refusal.reason : 'loaded').toMatch(
-      /^(serverOutOfRange|loaded)$/,
+  it("loads a checkout's own packages/claude without checking its ranges", async () => {
+    const prepared = await prepare(
+      config({ jeevesDir: jeevesDir() }),
+      serviceRoot(),
     );
+    expect(prepared).toMatchObject({ workspace: true });
+    expect('start' in prepared && prepared.start.packageFiles).toHaveProperty([
+      'package.json',
+    ]);
+  });
+
+  it("checks the ranges of a package that is not the checkout's own", async () => {
+    serviceWith('*');
+    const prepared = await prepare(
+      config({ pluginDir: pluginDir(true), jeevesDir: jeevesDir() }),
+      root,
+    );
+    expect(prepared).toMatchObject({ workspace: false });
   });
 
   it('finds the general skills beside the service scope without claude.jeevesDir', async () => {

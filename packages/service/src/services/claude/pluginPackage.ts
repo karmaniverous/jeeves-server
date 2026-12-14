@@ -30,6 +30,8 @@ export interface LoadedPlugin {
   root: string;
   /** Its version. */
   version: string;
+  /** It is this repository's own `packages/claude`: the ranges went unchecked. */
+  workspace: boolean;
 }
 
 /** Why no plugin is served, for the dashboard. */
@@ -130,16 +132,35 @@ export function rangeRefusal(input: {
 export type Importer = (specifier: string) => Promise<unknown>;
 
 /**
- * Loads the plugin package and checks both ranges.
+ * Whether two paths name the same folder.
+ *
+ * @param a - A path.
+ * @param b - Another.
+ * @returns True when both resolve to one real path.
+ */
+function samePath(a: string, b: string): boolean {
+  try {
+    return fs.realpathSync.native(a) === fs.realpathSync.native(b);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Loads the plugin package and checks both ranges, unless it is the
+ * workspace's own package: a checkout's service and plugin come from one
+ * commit, whatever their unreleased versions say (owner, 2026-12-14).
  *
  * @param options - `pluginDir` (`claude.pluginDir`), the service's peer range
- *   on the package and its own version; `importer` for tests.
+ *   on the package and its own version, `workspaceDir` (where a checkout's
+ *   own plugin package is); `importer` for tests.
  * @returns The package, or why none is served.
  */
 export async function loadPlugin(options: {
   pluginDir?: string;
   peerRange: string;
   serviceVersion: string;
+  workspaceDir?: string;
   importer?: Importer;
 }): Promise<PluginLoad> {
   const importer: Importer =
@@ -167,13 +188,17 @@ export async function loadPlugin(options: {
   }
   const manifest = manifestOf(root);
   const version = typeof manifest.version === 'string' ? manifest.version : '';
-  const refusal = rangeRefusal({
-    version,
-    jeevesServer: manifest.jeevesServer,
-    peerRange: options.peerRange,
-    serviceVersion: options.serviceVersion,
-  });
+  const workspace =
+    options.workspaceDir !== undefined && samePath(root, options.workspaceDir);
+  const refusal = workspace
+    ? undefined
+    : rangeRefusal({
+        version,
+        jeevesServer: manifest.jeevesServer,
+        peerRange: options.peerRange,
+        serviceVersion: options.serviceVersion,
+      });
   return refusal
     ? { ok: false, refusal }
-    : { ok: true, plugin: { module, root, version } };
+    : { ok: true, plugin: { module, root, version, workspace } };
 }

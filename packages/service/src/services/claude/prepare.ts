@@ -28,8 +28,8 @@ export type Prepared =
   | { refusal: PluginRefusal }
   /** The package is usable, but its inputs couldn't be read. */
   | { module: PluginModule; error: string }
-  /** Ready to generate. */
-  | { module: PluginModule; start: StartInputs };
+  /** Ready to generate; `workspace` when the ranges went unchecked. */
+  | { module: PluginModule; start: StartInputs; workspace: boolean };
 
 /**
  * This service's package root.
@@ -69,6 +69,8 @@ export async function prepare(
     ...(config.claude?.pluginDir ? { pluginDir: config.claude.pluginDir } : {}),
     peerRange: peerRangeOf(root),
     serviceVersion: packageVersion,
+    // A checkout's own packages/claude, beside packages/service.
+    workspaceDir: path.join(root, '..', 'claude'),
   });
   if (!load.ok) return { refusal: load.refusal };
   const { module, version } = load.plugin;
@@ -84,7 +86,11 @@ export async function prepare(
       packageFiles: await module.readPackageFiles(load.plugin.root),
       generalSkills: await module.readTree(general),
     };
-    return { module, start: { ...inputs, digest: startDigest(inputs) } };
+    return {
+      module,
+      start: { ...inputs, digest: startDigest(inputs) },
+      workspace: load.plugin.workspace,
+    };
   } catch (error) {
     return {
       module,

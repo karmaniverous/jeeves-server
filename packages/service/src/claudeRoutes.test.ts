@@ -45,6 +45,7 @@ beforeAll(async () => {
     prepared: {
       module: claudePackage,
       start: { ...inputs, digest: startDigest(inputs) },
+      workspace: false,
     },
     logger: { info() {}, warn() {} },
   });

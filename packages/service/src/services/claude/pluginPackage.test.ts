@@ -115,8 +115,41 @@ describe('loadPlugin', () => {
     ]);
     expect(load).toEqual({
       ok: true,
-      plugin: { module, root: dir, version: '0.1.0' },
+      plugin: { module, root: dir, version: '0.1.0', workspace: false },
     });
+  });
+
+  it("skips both ranges for the checkout's own package, by its real path", async () => {
+    writePackage('0.0.0');
+    const link = `${dir}-link`;
+    fs.symlinkSync(dir, link);
+    try {
+      const load = await loadPlugin({
+        pluginDir: dir,
+        peerRange: PEER,
+        serviceVersion: '3.19.0',
+        workspaceDir: link,
+        importer: () => Promise.resolve(module),
+      });
+      expect(load).toEqual({
+        ok: true,
+        plugin: { module, root: dir, version: '0.0.0', workspace: true },
+      });
+    } finally {
+      fs.rmSync(link);
+    }
+  });
+
+  it('checks the ranges when the workspace folder is elsewhere or absent', async () => {
+    writePackage('0.0.0');
+    const load = await loadPlugin({
+      pluginDir: dir,
+      peerRange: PEER,
+      serviceVersion: '3.20.0',
+      workspaceDir: path.join(dir, 'none'),
+      importer: () => Promise.resolve(module),
+    });
+    expect(!load.ok && load.refusal.reason).toBe('outOfRange');
   });
 
   it('resolves the package by name and takes its root from packageRoot()', async () => {

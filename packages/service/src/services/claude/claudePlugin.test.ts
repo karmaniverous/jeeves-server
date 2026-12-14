@@ -83,7 +83,7 @@ beforeEach(async () => {
   clock = T0;
   logged.length = 0;
   forgetRecordIds();
-  ready = { module: claudePackage, start: await start() };
+  ready = { module: claudePackage, start: await start(), workspace: false };
 });
 afterEach(() => {
   setClaudePlugin(undefined);
@@ -154,6 +154,19 @@ describe('startClaudePlugin', () => {
       ),
     ).toEqual(marketplaceFixtures.valid.marketplace);
   });
+
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])(
+    'says when the ranges went unchecked (workspace %s)',
+    async (workspace, n) => {
+      await startWith(configWith(), { ...ready, workspace });
+      expect(
+        logged.filter((m) => m.includes('version ranges are not checked')),
+      ).toHaveLength(n);
+    },
+  );
 
   it('skips a reload whose inputs are unchanged', async () => {
     const plugin = await startWith();

@@ -183,6 +183,10 @@ export async function startClaudePlugin(options: {
     current = previous = undefined;
     fail(prepared.refusal.reason, prepared.refusal.message);
   } else if ('error' in prepared) fail('NO_INPUTS', prepared.error);
+  else if (prepared.workspace)
+    logger.info(
+      "Claude plugin package is this checkout's own packages/claude: its version ranges are not checked.",
+    );
 
   const regenerate = (config: RuntimeConfig): Promise<void> =>
     (queue = queue.then(() => {
