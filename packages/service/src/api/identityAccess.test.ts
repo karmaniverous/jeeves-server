@@ -8,6 +8,7 @@ import type { Identity, IdentityKind } from '../auth/credentials.js';
 import { scopes } from '../testing/authFixture.js';
 import {
   ACCESS_TOKEN_ROUTE_ERROR,
+  bearerRequiredError,
   MCP_KEY_ROUTE_ERROR,
   missingPermissionError,
   refuseIdentity,
@@ -30,6 +31,7 @@ const access = (options: Partial<RouteAccess> = {}): RouteAccess => ({
   loginSeedKey: false,
   noScopedMachineKey: false,
   sessionOnly: false,
+  bearerOnly: false,
   ...options,
 });
 
@@ -70,6 +72,20 @@ describe('refuseIdentity', () => {
       SESSION_REQUIRED_ERROR,
       SESSION_REQUIRED_ERROR,
     ]);
+  });
+
+  it('admits only an mcp bearer on a bearerOnly entry, naming the level', () => {
+    const bearerOnly = access({ bearerOnly: true, resource: 'mcp' });
+    expect(KINDS.map((k) => refusal(bearerOnly, identity(k)))).toEqual([
+      bearerRequiredError('read'),
+      bearerRequiredError('read'),
+      bearerRequiredError('read'),
+      null,
+    ]);
+    expect(() => {
+      refuseIdentity(bearerOnly, identity('session'), 'write');
+    }).toThrow(bearerRequiredError('write'));
+    expect(bearerRequiredError('write')).toContain('write permission');
   });
 
   it('refuses scoped identities and every MCP key on admin entries', () => {

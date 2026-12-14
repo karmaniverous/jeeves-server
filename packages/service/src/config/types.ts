@@ -178,6 +178,10 @@ export interface QueueEntry {
   cmd: string;
   body: Record<string, unknown>;
   timeoutMs: number;
+  /** An insider route's entry (Decision 175): a failed command is retried. */
+  insiders?: true;
+  /** The insider who sent it, for the event log (insider routes only). */
+  insider?: string;
 }
 
 /** An operation or incident entry of the event log (3.17), from core's schema. */
@@ -195,6 +199,12 @@ export interface EventLogEntry {
   durationMs?: number;
   /** True when the command timed out (it and its process tree were killed). */
   timedOut?: boolean;
+  /** The insider who sent it, on an insider route's entry (never its body). */
+  insider?: string;
+  /** The retry this run was, on an insider route (1 to 3; Decision 175). */
+  attempt?: number;
+  /** True when the last retry failed too: the event is given up. */
+  failed?: true;
   /** Unmatched body as JSON, capped at {@link MAX_STORED_BODY_BYTES}. */
   bodyPreview?: string;
   /** True when `bodyPreview` was cut at the cap. */

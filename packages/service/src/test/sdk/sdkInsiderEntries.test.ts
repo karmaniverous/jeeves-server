@@ -1,10 +1,11 @@
 // @vitest-environment node
 /**
- * The SDK's insider entries against the real app (split from `sdkRoundTrip.test.ts`): share-for, content links, resolve path and key rotation; events, search and OAuth; the runner proxy; session revocation, the MCP key routes and the grant routes, from a browser session only. Every entry of `INSIDER_ENTRIES` is called.
+ * The SDK's insider entries against the real app (split from `sdkRoundTrip.test.ts`): share-for, content links, resolve path and key rotation; events, search and OAuth; the runner proxy; session revocation, the MCP key routes and the grant routes, from a browser session only; record, with an MCP key. Every entry of `INSIDER_ENTRIES` is called.
  */
 
 import path from 'node:path';
 
+import { recordInput } from '@karmaniverous/jeeves-server-claude/contracts/fixtures';
 import {
   type ServerClient,
   type ServerEntryName,
@@ -158,6 +159,22 @@ describe('SDK round trip: insider entries', () => {
       failure(session.grantRevoke({ id: 'A'.repeat(22) })),
     ).resolves.toMatchObject({ status: 404, code: 'SERVER_NOT_FOUND' });
     await expect(failure(admin.grants())).resolves.toMatchObject({
+      status: 401,
+      code: 'SERVER_UNAUTHORIZED',
+    });
+  });
+
+  it('record: with an MCP key as the bearer, and nothing else', async () => {
+    calls('record');
+    const session = sdkClient(wire.app, { session: true });
+    const { key } = await session.mcpKeyCreate();
+    const input = recordInput.valid.minimal;
+    // No insider route in the wire config: answered, not filed.
+    await expect(
+      sdkClient(wire.app, { bearer: key }).record(input),
+    ).resolves.toMatchObject({ matched: null, recordId: input.recordId });
+    // Bearer-only: a key client sends no credential at all.
+    await expect(failure(admin.record(input))).resolves.toMatchObject({
       status: 401,
       code: 'SERVER_UNAUTHORIZED',
     });

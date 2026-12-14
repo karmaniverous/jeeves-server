@@ -1,5 +1,5 @@
 /**
- * What an entry's access options refuse of a resolved identity, before any scope check: a bearer credential (an MCP key, a grant's access token) on an entry of another resource or none (Decisions 48, 127), a grant below the level the entry's `kind` needs, naming the missing permission (Decisions 128, 141), any identity but a session on a `sessionOnly` entry, anything but an admin on an `admin` entry (Decisions 12, 38), and a scoped machine key on a `noScopedMachineKey` entry (Decisions 28, 29). Pure.
+ * What an entry's access options refuse of a resolved identity, before any scope check: a bearer credential (an MCP key, a grant's access token) on an entry of another resource or none (Decisions 48, 127), a grant below the level the entry's `kind` needs, naming the missing permission (Decisions 128, 141), any identity but a session on a `sessionOnly` entry, any identity but a bearer on a `bearerOnly` entry (Decision 179), naming the level it needs, anything but an admin on an `admin` entry (Decisions 12, 38), and a scoped machine key on a `noScopedMachineKey` entry (Decisions 28, 29). Pure.
  *
  * @packageDocumentation
  */
@@ -40,6 +40,16 @@ export const ACCESS_TOKEN_ROUTE_ERROR =
  */
 export const missingPermissionError = (needed: string, held: string): string =>
   `This needs the ${needed} permission, and this connection was granted ${held}: reconnect the app and allow ${needed} to do this`;
+
+/**
+ * Message of `SERVER_FORBIDDEN` for a credential that is no bearer on a
+ * `bearerOnly` entry: it names the permission the entry needs.
+ *
+ * @param needed - The permission the entry needs.
+ * @returns The message.
+ */
+export const bearerRequiredError = (needed: string): string =>
+  `This needs the ${needed} permission through /mcp: call it from an app connected with ${needed}, or with an MCP key`;
 
 /** Message of `SERVER_FORBIDDEN` on `sessionOnly` entries. */
 export const SESSION_REQUIRED_ERROR = 'Browser session required';
@@ -90,7 +100,7 @@ export function refuseIdentity(
       );
     if (!permissionIncludes(level, kind))
       throw new Forbidden(missingPermissionError(kind, level));
-  }
+  } else if (access.bearerOnly) throw new Forbidden(bearerRequiredError(kind));
   if (access.sessionOnly && identity.kind !== 'session')
     throw new Forbidden(SESSION_REQUIRED_ERROR);
   if (access.class === 'admin' && !isAdminIdentity(identity))

@@ -51,9 +51,9 @@ const tableTools = (text: string): string[] =>
   [...text.matchAll(/^\| `(server_[a-z_]+)` \|/gm)].map((m) => m[1]);
 
 describe('the MCP guide', () => {
-  it('is twenty-two tools, each a catalog entry', () => {
-    expect(MCP_TOOL_ENTRIES).toHaveLength(22);
-    expect(new Set(MCP_TOOL_NAMES).size).toBe(22);
+  it('is twenty-three tools, each a catalog entry', () => {
+    expect(MCP_TOOL_ENTRIES).toHaveLength(23);
+    expect(new Set(MCP_TOOL_NAMES).size).toBe(23);
   });
 
   it('lists exactly the MCP tools in its tool table, in order', () => {

@@ -86,6 +86,16 @@ export const INSIDER_OR_BEARER = {
 } as const satisfies AuthSpec;
 
 /**
+ * `bearerOnly` entries (an `insider` class in the `mcp` resource): an
+ * insider's MCP key or a grant's access token only, through the MCP
+ * endpoint; the service refuses every other identity.
+ */
+export const BEARER_ONLY = {
+  schemes: [BEARER],
+  insiderOnly: true,
+} as const satisfies AuthSpec;
+
+/**
  * `sessionOnly` entries (an `insider` class): a browser session only; the
  * service refuses every other identity (next-api.md, Access model changes).
  */
@@ -101,9 +111,13 @@ export const MACHINE_SEED = {
 
 /**
  * `eventKey` entries: a key valid for `/event`, as `k` (with `exp` when it
- * expires), signed by a machine key or an unscoped insider (Decision 74).
+ * expires), signed by a machine key or an unscoped insider (Decision 74);
+ * or an insider's MCP key in `X-Jeeves-Event-Key`, which names the insider and
+ * reaches only insider routes (Decisions 171, 174).
  */
-export const EVENT_KEY = { schemes: [URL_KEY] } as const satisfies AuthSpec;
+export const EVENT_KEY = {
+  schemes: [URL_KEY, { in: 'header', name: 'X-Jeeves-Event-Key' }],
+} as const satisfies AuthSpec;
 
 /** `public` entries. */
 export const PUBLIC = 'none' as const satisfies AuthSpec;

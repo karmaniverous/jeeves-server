@@ -1,12 +1,13 @@
 /**
- * The event entries of the server catalog: the webhook receiver (`receiveEvent`, any JSON object; Decision 14), the event log (`listEvents`) and the webhook URL an admin signs with their own key (`eventLink`, Decision 74). Pure.
+ * The event entries of the server catalog: the webhook receiver (`receiveEvent`, any JSON object; Decision 14), the event log (`listEvents`), the webhook URL an admin signs with their own key (`eventLink`, Decision 74) and a record an insider files through the MCP endpoint, sent to the insider routes (`record`, Decision 179). Pure.
  *
  * @packageDocumentation
  */
 
 import { z } from 'zod';
 
-import { EVENT_KEY, INSIDER_ONLY, route } from './route.js';
+import { recordBodySchema, recordResponseSchema } from './recordSchemas.js';
+import { BEARER_ONLY, EVENT_KEY, INSIDER_ONLY, route } from './route.js';
 
 /** `receiveEvent` response. */
 export const receiveEventResponseSchema = z.object({
@@ -46,6 +47,12 @@ export const eventLogEntrySchema = z.looseObject({
   timedOut: z.boolean().optional(),
   /** Command duration. */
   durationMs: z.number().optional(),
+  /** The insider who sent it, on an insider route's entry (never its body). */
+  insider: z.string().optional(),
+  /** The retry this run was, on an insider route (1 to 3). */
+  attempt: z.number().optional(),
+  /** True when an insider route's last retry failed too: the event is given up. */
+  failed: z.boolean().optional(),
   /** Unmatched body as JSON, capped at 256 KiB. */
   bodyPreview: z.string().optional(),
   /** True when `bodyPreview` was cut at the cap. */
@@ -98,5 +105,12 @@ export const EVENT_ENTRIES = [
     response: eventLinkResponseSchema,
     auth: INSIDER_ONLY,
     kind: 'read',
+  },
+  {
+    ...route('record', 'POST', '/api/record'),
+    body: recordBodySchema,
+    response: recordResponseSchema,
+    auth: BEARER_ONLY,
+    kind: 'write',
   },
 ] as const;

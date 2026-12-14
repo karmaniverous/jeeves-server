@@ -1,5 +1,5 @@
 /**
- * The event queue processor: each iteration resolves the cursor, reads one bounded batch of complete lines, skips malformed lines, runs the entries in a pool of `eventQueueConcurrency`, and advances the cursor once the whole batch has settled (at-least-once delivery: a crash mid-batch re-runs the batch). When caught up on a queue over `ROTATE_BYTES`, it rotates the queue under the queue mutex.
+ * The event queue processor: each iteration first runs the insider routes' retries that are due (`queueRetry.ts`), then resolves the cursor, reads one bounded batch of complete lines, skips malformed lines, runs the entries in a pool of `eventQueueConcurrency`, and advances the cursor once the whole batch has settled (at-least-once delivery: a crash mid-batch re-runs the batch); a failed insider entry waits in the retry file instead of holding the batch. When caught up on a queue over `ROTATE_BYTES`, it rotates the queue under the queue mutex.
  *
  * @packageDocumentation
  */
@@ -26,16 +26,19 @@ import {
   writeCursor,
 } from './queueCursor.js';
 import { noteCursorEvent, noteOffset, noteParseError } from './queueHealth.js';
-import { runPool } from './queuePool.js';
+import {
+  dueRetries,
+  MAX_RETRIES,
+  runEntries,
+  type RunEntry,
+  runRetries,
+} from './queueRetry.js';
 
 /** A caught-up queue larger than this is rotated to `<queue>.1`. */
 export const ROTATE_BYTES = 64 * 1024 * 1024;
 
 /** Idle sleep between iterations. */
 const POLL_MS = 5000;
-
-/** Runs one queue entry; never rejects. */
-type RunEntry = (entry: QueueEntry) => Promise<void>;
 
 /** Options of {@link drainOnce} (tests). */
 export interface DrainOptions {
@@ -60,27 +63,71 @@ function recordIncident(event: KindEntry): void {
 }
 
 /**
- * Run an entry's command and log the result to the event log.
+ * Run an entry's command and log the result to the event log: a retry
+ * with its `attempt`, and the last retry of an insider entry that fails
+ * again (or whose runner throws) as `failed`.
  *
  * @param entry - The entry.
+ * @param attempt - The attempt (0: its first run).
+ * @returns Whether the command succeeded (exit 0, no timeout).
  */
-async function runEntry(entry: QueueEntry): Promise<void> {
+async function runEntry(entry: QueueEntry, attempt = 0): Promise<boolean> {
+  const failed = (succeeded: boolean): boolean => {
+    const spent = !succeeded && isLastRetry(entry, attempt);
+    if (spent) reportFailed(entry);
+    return spent;
+  };
+  const base = {
+    event: entry.event,
+    matched: true,
+    ...(entry.insider === undefined ? {} : { insider: entry.insider }),
+    ...(attempt > 0 ? { attempt } : {}),
+  };
+  let result: Awaited<ReturnType<typeof runEventCommand>>;
   try {
-    const { exitCode, durationMs, timedOut } = await runEventCommand(
-      entry.cmd,
-      entry.body,
-      entry.timeoutMs,
-    );
-    logEvent({
-      event: entry.event,
-      matched: true,
-      exitCode,
-      durationMs,
-      ...(timedOut ? { timedOut } : {}),
-    });
+    result = await runEventCommand(entry.cmd, entry.body, entry.timeoutMs);
   } catch (err) {
     console.error(`[event-queue] ${entry.event} failed:`, err);
+    if (failed(false)) logRun({ ...base, failed: true });
+    return false;
   }
+  const { exitCode, durationMs, timedOut } = result;
+  const succeeded = exitCode === 0 && !timedOut;
+  const spent = failed(succeeded);
+  logRun({
+    ...base,
+    exitCode,
+    durationMs,
+    ...(timedOut ? { timedOut } : {}),
+    ...(spent ? { failed: spent } : {}),
+  });
+  return succeeded;
+}
+
+/**
+ * Log a run in the event log; a failure to log (a full disk) is reported
+ * on the console and never turns the run into a failure, so a command that
+ * succeeded is never retried for it.
+ *
+ * @param entry - The event log entry.
+ */
+function logRun(entry: Parameters<typeof logEvent>[0]): void {
+  try {
+    logEvent(entry);
+  } catch (err) {
+    console.error('[event-queue] could not log', entry.event, err);
+  }
+}
+
+/** Whether a failure at `attempt` spends an insider entry's retries. */
+const isLastRetry = (entry: QueueEntry, attempt: number): boolean =>
+  entry.insiders === true && attempt >= MAX_RETRIES;
+
+/** Say on the console that an insider entry's retries are spent. */
+function reportFailed(entry: QueueEntry): void {
+  console.error(
+    `[event-queue] ${entry.event} failed after ${String(MAX_RETRIES)} retries`,
+  );
 }
 
 /**
@@ -173,13 +220,20 @@ export async function drainOnce(options: DrainOptions = {}): Promise<boolean> {
     eventQueueCursorPath: cursorPath,
     eventQueueConcurrency,
   } = getConfig();
+  const retries = dueRetries(queuePath);
+  if (retries) await runRetries(queuePath, retries, eventQueueConcurrency, run);
   const offset = startOffset(queuePath, cursorPath);
   const batch = readBatch(queuePath, offset);
   if (batch.lines.length === 0) {
     await maybeRotate(queuePath, cursorPath, offset, rotateBytes);
     return false;
   }
-  await runPool(parseEntries(batch.lines), eventQueueConcurrency, run);
+  await runEntries(
+    queuePath,
+    parseEntries(batch.lines),
+    eventQueueConcurrency,
+    run,
+  );
   writeCursor(cursorPath, cursorAt(queuePath, batch.end));
   noteOffset(batch.end);
   return true;

@@ -38,6 +38,7 @@ describe('ROUTE_ACCESS', () => {
       noScopedMachineKey: false,
       resource: 'mcp',
       sessionOnly: false,
+      bearerOnly: false,
       contentPath: '/',
     });
   });
@@ -60,6 +61,7 @@ describe('ROUTE_ACCESS', () => {
       loginSeedKey: false,
       noScopedMachineKey: true,
       sessionOnly: false,
+      bearerOnly: false,
     });
   });
 
@@ -79,7 +81,20 @@ describe('ROUTE_ACCESS', () => {
         loginSeedKey: false,
         noScopedMachineKey: false,
         sessionOnly: true,
+        bearerOnly: false,
       });
+  });
+
+  it('admits only an mcp bearer on record (Decision 179)', () => {
+    expect(where((n) => routeAccess(n).bearerOnly)).toEqual(['record']);
+    expect(routeAccess('record')).toEqual({
+      class: 'insider',
+      loginSeedKey: false,
+      noScopedMachineKey: false,
+      resource: 'mcp',
+      sessionOnly: false,
+      bearerOnly: true,
+    });
   });
 
   it('gives fileEdit the access fileWrite has: identities only, MCP keys included', () => {
@@ -109,6 +124,7 @@ describe('ROUTE_ACCESS', () => {
       'pathMove',
       'pathRename',
       'raw',
+      'record',
       'renderDiagram',
       'resolvePath',
       'search',

@@ -4,11 +4,7 @@
  * @packageDocumentation
  */
 
-import {
-  computeMcpKey,
-  type Grant,
-  type ResourceId,
-} from '@karmaniverous/jeeves-server-core';
+import type { Grant, ResourceId } from '@karmaniverous/jeeves-server-core';
 
 import type { ResolvedInsider, RuntimeConfig } from '../config/types.js';
 import {
@@ -16,8 +12,8 @@ import {
   grantRefusal,
 } from '../services/authorizationServer/grantLife.js';
 import { activeAuthorizationServer } from '../services/authorizationServer/runtime.js';
-import { timingSafeEqual } from '../util/crypto.js';
 import type { Identity } from './credentials.js';
+import { insiderByMcpKey } from './insiderByMcpKey.js';
 import { mcpFence } from './mcpFence.js';
 import { scopeListOf } from './scopeAccess.js';
 
@@ -64,11 +60,7 @@ export function resolveBearerIdentity(
   resource: BearerResource | undefined,
   now: number = Date.now(),
 ): Identity | undefined {
-  const insider = config.resolvedInsiders.find(
-    (ri) =>
-      ri.mcpSeed !== undefined &&
-      timingSafeEqual(token, computeMcpKey(ri.mcpSeed)),
-  );
+  const insider = insiderByMcpKey(config, token);
   if (insider) return mcpKeyIdentityOf(config, insider);
   return accessTokenIdentity(config, token, resource, now);
 }

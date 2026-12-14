@@ -176,9 +176,13 @@ describe('drainOnce', () => {
     const { drainOnce } = await load();
     fs.writeFileSync(fx.eventQueuePath, queueLine('a') + queueLine('b'));
     let finish = () => {};
-    const slow = new Promise<void>((r) => (finish = r));
+    const slow = new Promise<boolean>((r) => {
+      finish = () => {
+        r(true);
+      };
+    });
     const done = drainOnce({
-      run: (e) => (e.event === 'b' ? slow : Promise.resolve()),
+      run: (e) => (e.event === 'b' ? slow : Promise.resolve(true)),
     });
     await new Promise((r) => setTimeout(r, 20));
     expect(fs.existsSync(fx.eventQueueCursorPath)).toBe(false);

@@ -18,7 +18,8 @@
  * other entry refuses it) and a grant's access token for `/mcp`, each held
  * by the access hook to the level the entry's catalog `kind` needs
  * (Decisions 128, 141; the MCP key holds all three, Decision 134); `sessionOnly` admits only a session
- * cookie (the MCP-key, revocation and grant routes).
+ * cookie (the MCP-key, revocation and grant routes); `bearerOnly` admits
+ * only an `mcp` bearer, a grant or an MCP key (`record`, Decision 179).
  *
  * @packageDocumentation
  */
@@ -49,6 +50,7 @@ export type RouteAccessValue =
       noScopedMachineKey?: true;
       resource?: ResourceId;
       sessionOnly?: true;
+      bearerOnly?: true;
     };
 
 /** An entry's access with every option resolved. */
@@ -67,6 +69,11 @@ export interface RouteAccess {
   resource?: ResourceId;
   /** True when only a session cookie is admitted (`SERVER_FORBIDDEN`). */
   sessionOnly: boolean;
+  /**
+   * True when only a bearer of the entry's resource is admitted (a grant
+   * or an MCP key; anything else is `SERVER_FORBIDDEN` naming the level).
+   */
+  bearerOnly: boolean;
   /** The fixed content path, for an entry without a `*` segment. */
   contentPath?: '/';
 }
@@ -139,6 +146,8 @@ export const ROUTE_ACCESS: Readonly<Record<ServerEntryName, RouteAccessValue>> =
     receiveEvent: 'eventKey',
     listEvents: 'admin',
     eventLink: 'admin',
+    // Filed as the bearer's insider: a grant or an MCP key (Decision 179).
+    record: { class: 'insider', resource: 'mcp', bearerOnly: true },
     systemStatus: 'admin',
     // `target: 'all'` is also the admin rule, checked by the handler.
     revokeSessions: { class: 'insider', sessionOnly: true },
@@ -175,6 +184,7 @@ export function routeAccess(name: ServerEntryName): RouteAccess {
     noScopedMachineKey: options.noScopedMachineKey ?? false,
     ...(options.resource ? { resource: options.resource } : {}),
     sessionOnly: options.sessionOnly ?? false,
+    bearerOnly: options.bearerOnly ?? false,
     ...(options.contentPath ? { contentPath: options.contentPath } : {}),
   };
 }

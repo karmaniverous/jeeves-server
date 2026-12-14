@@ -18,7 +18,8 @@ type Access =
   | 'insiderOrBearer'
   | 'machineSeed'
   | 'eventKey'
-  | 'session';
+  | 'session'
+  | 'bearer';
 
 /** The inventory: name, method, path, kind and access, in catalog order. */
 const INVENTORY = [
@@ -73,6 +74,7 @@ const INVENTORY = [
   ['receiveEvent', 'POST', '/event', 'write', 'eventKey'],
   ['listEvents', 'GET', '/api/events', 'read', 'insider'],
   ['eventLink', 'POST', '/api/event-link', 'read', 'insider'],
+  ['record', 'POST', '/api/record', 'write', 'bearer'],
   ['oauthStart', 'POST', '/api/oauth/start', 'write', 'insider'],
   ['oauthStatus', 'GET', '/api/oauth/status', 'read', 'insider'],
   ['oauthToken', 'GET', '/api/oauth/token', 'read', 'insider'],
@@ -122,8 +124,11 @@ const AUTH: Record<Access, AuthSpec> = {
   insider: { schemes: [URL_KEY, SESSION], insiderOnly: true },
   insiderOrBearer: { schemes: [URL_KEY, SESSION, BEARER], insiderOnly: true },
   machineSeed: { schemes: [{ in: 'header', name: 'X-API-Key' }] },
-  eventKey: { schemes: [URL_KEY] },
+  eventKey: {
+    schemes: [URL_KEY, { in: 'header', name: 'X-Jeeves-Event-Key' }],
+  },
   session: { schemes: [SESSION], insiderOnly: true },
+  bearer: { schemes: [BEARER], insiderOnly: true },
 };
 
 /** Content and navigation entries: they take the share parameters. */

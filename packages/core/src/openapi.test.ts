@@ -115,7 +115,10 @@ describe('openapi.json', () => {
     expect(byId('browse')).not.toHaveProperty('x-jeeves-insider-only');
     expect(byId('config')?.['x-jeeves-insider-only']).toBe(true);
     expect(byId('pathKey')?.security).toEqual([{ header_X_API_Key: [] }]);
-    expect(byId('receiveEvent')?.security).toEqual([{ query_k: [] }]);
+    expect(byId('receiveEvent')?.security).toEqual([
+      { query_k: [] },
+      { header_X_Jeeves_Event_Key: [] },
+    ]);
   });
 });
 

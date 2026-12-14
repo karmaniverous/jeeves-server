@@ -42,14 +42,24 @@ export function withQueueLock<T>(fn: () => Promise<T>): Promise<T> {
  * @param cmd - Command to run.
  * @param body - Body piped to the command.
  * @param timeoutMs - Command timeout.
+ * @param insider - The insider who sent it, on an insider route: the entry
+ *   is then marked `insiders`, so a failed command is retried.
  */
 export async function enqueue(
   event: string,
   cmd: string,
   body: Record<string, unknown>,
   timeoutMs: number,
+  insider?: string,
 ): Promise<void> {
-  const entry: QueueEntry = { ts: nowIso(), event, cmd, body, timeoutMs };
+  const entry: QueueEntry = {
+    ts: nowIso(),
+    event,
+    cmd,
+    body,
+    timeoutMs,
+    ...(insider === undefined ? {} : { insiders: true, insider }),
+  };
   await withQueueLock(() => {
     appendJsonlLine(getConfig().eventQueuePath, entry);
     return Promise.resolve();
@@ -72,6 +82,8 @@ export function isQueueEntry(
     typeof value.body === 'object' &&
     // An object, as POST /event accepts: never an array (Decision 14).
     !Array.isArray(value.body) &&
-    typeof value.timeoutMs === 'number'
+    typeof value.timeoutMs === 'number' &&
+    (value.insiders === undefined || value.insiders === true) &&
+    (value.insider === undefined || typeof value.insider === 'string')
   );
 }

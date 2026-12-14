@@ -43,6 +43,7 @@
   "description": "Secure file browser, markdown viewer, and webhook gateway with PDF/DOCX export and expiring share links",
   "devDependencies": {
     "@dotenvx/dotenvx": "^2.38.2",
+    "@karmaniverous/jeeves-server-claude": "*",
     "@modelcontextprotocol/client": "^2.4.0",
     "@rollup/plugin-commonjs": "^29.1.0",
     "@rollup/plugin-json": "^6.2.0",

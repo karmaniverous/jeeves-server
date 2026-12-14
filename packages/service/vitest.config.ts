@@ -10,6 +10,12 @@ export default defineConfig({
     // Test against workspace source, never build output (dist/).
     // More specific keys first: an alias also matches its sub-paths.
     alias: {
+      '@karmaniverous/jeeves-server-claude/contracts/fixtures': fileURLToPath(
+        new URL('../claude/src/contracts/fixtures/index.ts', import.meta.url),
+      ),
+      '@karmaniverous/jeeves-server-claude/contracts': fileURLToPath(
+        new URL('../claude/src/contracts/index.ts', import.meta.url),
+      ),
       '@karmaniverous/jeeves-server-core/catalog': fileURLToPath(
         new URL('../core/src/catalog/index.ts', import.meta.url),
       ),

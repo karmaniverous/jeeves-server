@@ -74,20 +74,20 @@ export function incidents(
 }
 
 /**
- * An entry runner that records the event names it ran.
+ * An entry runner that records the event names it ran, each succeeding.
  *
  * @returns The names, and the runner.
  */
 export function recordingRunner(): {
   ran: string[];
-  run: (entry: QueueEntry) => Promise<void>;
+  run: (entry: QueueEntry) => Promise<boolean>;
 } {
   const ran: string[] = [];
   return {
     ran,
     run: (entry) => {
       ran.push(entry.event);
-      return Promise.resolve();
+      return Promise.resolve(true);
     },
   };
 }

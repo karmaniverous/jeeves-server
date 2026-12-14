@@ -128,6 +128,14 @@ export {
   FIND_MAX_MATCHES,
   FIND_TEXT_MAX_CHARS,
 } from './readingSchemas.js';
+export {
+  MAX_RECORD_BODY_BYTES,
+  RECORD_CLIENT_NAME,
+  type RecordBody,
+  recordBodySchema,
+  type RecordResponse,
+  recordResponseSchema,
+} from './recordSchemas.js';
 export { shareQuerySchema } from './route.js';
 export {
   SERVER_CATALOG,
