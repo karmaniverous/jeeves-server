@@ -84,8 +84,13 @@ export const claudeDashboardResponseSchema = z.object({
     .object({
       /** `missing`, `outOfRange`, `serverOutOfRange`, `NO_INPUTS`, a generator code or `WRITE_FAILED`. */
       code: z.string(),
-      /** What went wrong, for the operator. */
-      message: z.string(),
+      /** What went wrong, for the operator: null unless the caller is an admin, since it can name the host's paths. */
+      message: z
+        .string()
+        .nullable()
+        .describe(
+          "What went wrong, for the operator (it can name the host's paths): null unless the caller is an admin.",
+        ),
       /** When (ISO). */
       at: z.string(),
     })
@@ -94,26 +99,32 @@ export const claudeDashboardResponseSchema = z.object({
       'Why the last generation failed (the last good build stays served), or why no plugin is served; null when the last build succeeded.',
     ),
   /** The calling insider's Claude transcripts. */
-  transcripts: z.object({
-    /** `<claude.transcriptRoot>/<insider>/`, or null without `claude.transcriptRoot`. */
-    folder: z
-      .string()
-      .nullable()
-      .describe(
-        "The browse path of the calling insider's transcript folder, or null when claude.transcriptRoot isn't set.",
-      ),
-    /** When the newest `claude-transcript` event of the caller ran (ISO), or null. */
-    lastAt: z
-      .string()
-      .nullable()
-      .describe(
-        "When the calling insider's newest claude-transcript event ran, from the event log (ISO time), or null when none is logged.",
-      ),
-    /** Whether that run failed. */
-    lastFailed: z
-      .boolean()
-      .describe('Whether the command of that newest event failed.'),
-  }),
+  transcripts: z
+    .object({
+      /** `<claude.transcriptRoot>/<insider>/`, or null without `claude.transcriptRoot`. */
+      folder: z
+        .string()
+        .nullable()
+        .describe(
+          "The browse path of the calling insider's transcript folder, or null when claude.transcriptRoot isn't set.",
+        ),
+      /** When the newest `claude-transcript` event of the caller ran (ISO), or null. */
+      lastAt: z
+        .string()
+        .nullable()
+        .describe(
+          "When the calling insider's newest claude-transcript event ran, from the event log (ISO time), or null when none is logged.",
+        ),
+      /** Whether that run failed. */
+      lastFailed: z
+        .boolean()
+        .describe(
+          'Whether filing that newest event failed for good: its command failed and its retries are spent.',
+        ),
+    })
+    .describe(
+      "The calling insider's Claude transcripts: their folder and when the newest arrived.",
+    ),
 });
 
 /** The Claude plugin entries. */

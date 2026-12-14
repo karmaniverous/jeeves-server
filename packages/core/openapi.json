@@ -7185,7 +7185,11 @@
                               "type": "string"
                             },
                             "message": {
-                              "type": "string"
+                              "description": "What went wrong, for the operator (it can name the host's paths): null unless the caller is an admin.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "at": {
                               "type": "string"
@@ -7223,7 +7227,7 @@
                         },
                         "lastFailed": {
                           "type": "boolean",
-                          "description": "Whether the command of that newest event failed."
+                          "description": "Whether filing that newest event failed for good: its command failed and its retries are spent."
                         }
                       },
                       "required": [
@@ -7231,7 +7235,8 @@
                         "lastAt",
                         "lastFailed"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": false,
+                      "description": "The calling insider's Claude transcripts: their folder and when the newest arrived."
                     }
                   },
                   "required": [

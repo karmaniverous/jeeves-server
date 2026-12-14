@@ -1502,4 +1502,4 @@ What the MCP page shows the calling insider about Claude: the plugins this insta
 | --- | --- | --- |
 | `served` | `object \| null` | The plugins served now, with both zip URLs, or null while this instance serves no plugin. |
 | `error` | `object \| null` | Why the last generation failed (the last good build stays served), or why no plugin is served; null when the last build succeeded. |
-| `transcripts` | `object` |  |
+| `transcripts` | `object` | The calling insider's Claude transcripts: their folder and when the newest arrived. |

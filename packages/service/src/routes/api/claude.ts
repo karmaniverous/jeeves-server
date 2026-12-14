@@ -1,5 +1,5 @@
 /**
- * The Claude plugin routes (spec 3.20 Design 5, Decision 170), public and credential-free: `claudeMarketplace` serves the current build's `marketplace.json`, `claudeArchive` the version-named zips it names (immutable), the previous build's for a day after a new one. 404 while no build is served, and for any other name. Reads the build cache.
+ * The Claude plugin routes (spec 3.20 Designs 5 and 6, Decision 170): `claudeMarketplace` serves the current build's `marketplace.json` and `claudeArchive` the version-named zips it names (immutable, the previous build's for a day after a new one), both public and credential-free, 404 while no build is served and for any other name; `claudeDashboard` tells a browser session what is served, the last generation error (its message to admins only) and the caller's own transcripts. Reads the build cache and the event log's index.
  *
  * @packageDocumentation
  */
@@ -11,6 +11,7 @@ import type { ServerResponse } from '@karmaniverous/jeeves-server-core';
 import { NotFound } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { requireSession } from '../../api/identityAccess.js';
+import { isAdminIdentity } from '../../auth/admin.js';
 import { getConfig } from '../../config/index.js';
 import { claudePlugin } from '../../services/claude/claudePlugin.js';
 import { transcriptFacts } from '../../services/claude/transcripts.js';
@@ -26,15 +27,22 @@ export const claudeHandlers: HandlersFor<
   'claudeMarketplace' | 'claudeArchive' | 'claudeDashboard'
 > = {
   claudeDashboard: (_input, request) => {
-    const { email } = requireSession(request.access?.identity);
+    const identity = requireSession(request.access?.identity);
     const plugin = claudePlugin();
+    const error = plugin?.lastError();
     return Promise.resolve(
       ok(
         {
           served: plugin?.served() ?? null,
-          error: plugin?.lastError() ?? null,
+          // The message can name the host's paths: an admin's to read.
+          error: error
+            ? {
+                ...error,
+                message: isAdminIdentity(identity) ? error.message : null,
+              }
+            : null,
           transcripts: transcriptFacts(
-            email,
+            identity.email,
             getConfig().claude?.transcriptRoot,
           ),
         },

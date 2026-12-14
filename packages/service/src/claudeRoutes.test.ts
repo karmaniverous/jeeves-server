@@ -22,6 +22,7 @@ import {
   setClaudePlugin,
   startClaudePlugin,
 } from './services/claude/claudePlugin.js';
+import { logEvent } from './services/eventLog.js';
 import { WIRE_EMAILS, WIRE_SESSION_SECRET } from './test/wire/wireFixture.js';
 import { connectMcp } from './testing/mcpClient.js';
 import { MCP_KEYS, type McpWire, startMcpWire } from './testing/mcpWire.js';
@@ -60,13 +61,13 @@ afterAll(async () => {
 
 const get = (url: string) => mcp.wire.app.inject({ method: 'GET', url });
 
-/** `claudeDashboard` as the admin's browser session. */
-const dashboard = () =>
+/** `claudeDashboard` as an insider's browser session (the admin's by default). */
+const dashboard = (email: string = WIRE_EMAILS.admin) =>
   mcp.wire.app.inject({
     method: 'GET',
     url: '/api/claude',
     headers: {
-      cookie: `jeeves_session=${createSessionCookie(WIRE_EMAILS.admin, WIRE_SESSION_SECRET)}`,
+      cookie: `jeeves_session=${createSessionCookie(email, WIRE_SESSION_SECRET)}`,
     },
   });
 
@@ -165,6 +166,42 @@ describe('with a build served', () => {
     });
   });
 
+  it('tells each insider only their own transcripts', async () => {
+    const config = getConfig();
+    const prior = config.claude;
+    config.claude = { ...prior, transcriptRoot: '/j/claude/' };
+    try {
+      logEvent({
+        event: 'claude-transcript',
+        matched: true,
+        insider: WIRE_EMAILS.scoped,
+        exitCode: 0,
+      });
+      logEvent({
+        event: 'claude-transcript',
+        matched: true,
+        insider: WIRE_EMAILS.admin,
+        exitCode: 1,
+        attempt: 3,
+        failed: true,
+      });
+      const facts = async (email: string) =>
+        (await dashboard(email)).json<{ transcripts: unknown }>().transcripts;
+      expect(await facts(WIRE_EMAILS.scoped)).toEqual({
+        folder: `/j/claude/${WIRE_EMAILS.scoped}/`,
+        lastAt: expect.any(String) as unknown,
+        lastFailed: false,
+      });
+      expect(await facts(WIRE_EMAILS.admin)).toEqual({
+        folder: `/j/claude/${WIRE_EMAILS.admin}/`,
+        lastAt: expect.any(String) as unknown,
+        lastFailed: true,
+      });
+    } finally {
+      config.claude = prior;
+    }
+  });
+
   it('refuses the dashboard to an MCP key', async () => {
     const res = await mcp.wire.app.inject({
       method: 'GET',
@@ -221,6 +258,10 @@ describe('with no plugin', () => {
     setClaudePlugin(refused);
     try {
       expect((await dashboard()).json()).toMatchObject({ served: null, error });
+      // Its message can name the host's paths: an admin's only.
+      expect((await dashboard(WIRE_EMAILS.scoped)).json()).toMatchObject({
+        error: { ...error, message: null },
+      });
     } finally {
       setClaudePlugin(undefined);
     }
