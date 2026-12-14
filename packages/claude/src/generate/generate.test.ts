@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest';
 
 import { claudeStatusSchema } from '../contracts/claudeStatus.js';
 import { generalSkills, packageFiles, sampleInputs } from '../test/sample.js';
-import { sha256 } from './archive.js';
+import { pluginVersion, sha256 } from './archive.js';
 import { GenerateError } from './errors.js';
 import { generate, type GeneratedPlugin } from './generate.js';
-import { type FileTree, text, utf8 } from './tree.js';
+import { type FileTree, jsonFile, text, utf8 } from './tree.js';
 
 /** A plugin's files, unzipped. */
 const files = (plugin: GeneratedPlugin): FileTree => unzipSync(plugin.zip);
@@ -59,6 +59,19 @@ describe('generate', () => {
   it('pins each zip by its sha256', () => {
     expect(result.plugin.sha256).toBe(sha256(result.plugin.zip));
     expect(result.skills.sha256).toBe(sha256(result.skills.zip));
+  });
+
+  it('versions each plugin by its files, the manifest without version', () => {
+    for (const generated of [result.plugin, result.skills]) {
+      const tree = { ...files(generated) };
+      const manifest = json(generated, '.claude-plugin/plugin.json') as Record<
+        string,
+        unknown
+      >;
+      delete manifest.version;
+      tree['.claude-plugin/plugin.json'] = jsonFile(manifest);
+      expect(generated.version).toBe(pluginVersion('0.1.0', tree));
+    }
   });
 
   it('writes the version into the manifest, from the tree without it', () => {
