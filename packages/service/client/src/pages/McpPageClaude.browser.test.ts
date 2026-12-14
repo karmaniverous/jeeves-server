@@ -153,6 +153,23 @@ describe('Claude', () => {
     expect(byTestId('claude-downloads')).toBeNull();
   });
 
+  it("holds the dashboard's error back until the key has loaded", async () => {
+    let settle: (value: unknown) => void = () => undefined;
+    server.mcpKey.mockReturnValue(
+      new Promise((resolve) => {
+        settle = resolve;
+      }),
+    );
+    server.claudeDashboard.mockRejectedValue(new Error('dashboard offline'));
+    await mountPage();
+    await vi.waitFor(() => {
+      expect(byTestId('instance-status')).not.toBeNull();
+    });
+    expect(byTestId('claude-load-error')).toBeNull();
+    settle(reply(KEY));
+    expect(await textOf('claude-load-error')).toBe('dashboard offline');
+  });
+
   it('says plainly when the dashboard cannot be loaded', async () => {
     server.mcpKey.mockResolvedValue(reply(KEY));
     server.claudeDashboard.mockRejectedValue(

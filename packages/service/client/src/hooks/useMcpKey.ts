@@ -18,6 +18,8 @@ export interface McpKeyState {
   reply: McpKeyReply | null;
   /** Why loading failed, if it did. */
   loadError: string | null;
+  /** The load was refused for want of a browser session. */
+  noSession: boolean;
   /** Why the last rotation failed, if it did. */
   rotateError: string | null;
   /** A request is running. */
@@ -69,11 +71,13 @@ export async function loadOrCreateMcpKey(
  */
 function loadErrorMessage(e: unknown): string {
   const message = errorMessage(e, 'Could not load your MCP key.');
-  const noSession =
-    isServerError(e) &&
-    ['SERVER_UNAUTHORIZED', 'SERVER_FORBIDDEN'].includes(e.code);
-  return noSession ? `${message}. ${SESSION_HINT}` : message;
+  return isNoSession(e) ? `${message}. ${SESSION_HINT}` : message;
 }
+
+/** Whether the server refused the caller for want of a browser session. */
+const isNoSession = (e: unknown): boolean =>
+  isServerError(e) &&
+  ['SERVER_UNAUTHORIZED', 'SERVER_FORBIDDEN'].includes(e.code);
 
 /**
  * Load the caller's MCP key, creating it on first use.
@@ -83,6 +87,7 @@ function loadErrorMessage(e: unknown): string {
 export function useMcpKey(): McpKeyState {
   const [reply, setReply] = useState<McpKeyReply | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [noSession, setNoSession] = useState(false);
   const [rotateError, setRotateError] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
 
@@ -93,7 +98,9 @@ export function useMcpKey(): McpKeyState {
         if (active) setReply(loaded);
       })
       .catch((e: unknown) => {
-        if (active) setLoadError(loadErrorMessage(e));
+        if (!active) return;
+        setLoadError(loadErrorMessage(e));
+        setNoSession(isNoSession(e));
       })
       .finally(() => {
         if (active) setBusy(false);
@@ -117,5 +124,5 @@ export function useMcpKey(): McpKeyState {
     }
   }, []);
 
-  return { reply, loadError, rotateError, busy, rotate };
+  return { reply, loadError, noSession, rotateError, busy, rotate };
 }

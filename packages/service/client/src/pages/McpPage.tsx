@@ -55,7 +55,6 @@ const tocOf = (withKey: boolean, withDashboard: boolean) =>
 const TOCS = {
   all: tocOf(true, true),
   dashboard: tocOf(false, true),
-  key: tocOf(true, false),
   title: tocOf(false, false),
 };
 
@@ -71,7 +70,8 @@ const TOP_BAR_HEIGHT = 52;
 
 export function McpPage() {
   useDocumentTitle(null);
-  const { reply, loadError, rotateError, busy, rotate } = useMcpKey();
+  const { reply, loadError, noSession, rotateError, busy, rotate } =
+    useMcpKey();
   const claude = useLoaded(loadDashboard, 'Could not load the Claude plugin.');
   const [revealed, setRevealed] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
@@ -82,18 +82,17 @@ export function McpPage() {
   const key = reply?.key ?? null;
   // One condition for each group of sections and the contents that lead to
   // them: the key's sections wait for the key; Claude, the transcripts and
-  // the instance load on their own, and stay hidden only when both the key
-  // and the dashboard were refused (no browser session), so the page says
-  // so once.
+  // the instance load on their own, and stay hidden only when the server
+  // refused the caller for want of a browser session, so the page says so
+  // once. A dashboard error waits for the key's load, for the same reason.
   const createdAt = key ? reply?.createdAt : null;
-  const dashboardShown = !(loadError && claude.loadError);
+  const dashboardShown = !noSession;
   const toc = createdAt
-    ? dashboardShown
-      ? TOCS.all
-      : TOCS.key
+    ? TOCS.all
     : dashboardShown
       ? TOCS.dashboard
       : TOCS.title;
+  const keyLoading = busy && !reply && !loadError;
   const url = mcpUrlOrPlaceholder(reply?.url ?? null);
 
   return (
@@ -121,7 +120,7 @@ export function McpPage() {
               {dashboardShown && (
                 <ClaudeSection
                   dashboard={claude.value}
-                  loadError={claude.loadError}
+                  loadError={keyLoading ? null : claude.loadError}
                 />
               )}
               {busy && !reply && <Loading className="not-prose" />}
