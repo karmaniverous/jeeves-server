@@ -2,7 +2,7 @@
  * Browser-test harness of the MCP page and its user guide page (Decision 35): mounts a page in the document (inside a router and the undo provider, as the app does), finds what the tests click and read (dialogs render in portals), and the replies and texts the mocked server answers. The caller mocks `@/lib/server` and calls {@link setUpMcpPageTests}. Test-only.
  */
 import { ServerError } from '@karmaniverous/jeeves-server-sdk';
-import { afterEach, expect, vi } from 'vitest';
+import { afterEach, beforeEach, expect, type Mock, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 import { UndoProvider } from '@/lib/UndoContext';
@@ -46,11 +46,42 @@ export const serverError = (status: number, code: string, message: string) =>
 
 let unmount: () => Promise<void> = () => Promise.resolve();
 
+/** The dashboard of an instance that serves no plugin and has no transcripts. */
+export const NO_PLUGIN_DASHBOARD = {
+  served: null,
+  error: null,
+  transcripts: { folder: null, lastAt: null, lastFailed: false },
+};
+
+/** A healthy instance's status. */
+export const HEALTHY_STATUS = {
+  name: 'jeeves-server',
+  version: '3.20.0',
+  uptime: 120,
+  status: 'healthy',
+  health: {},
+};
+
+/** The mocked server's dashboard and status calls. */
+export interface DashboardMocks {
+  claudeDashboard: Mock;
+  status: Mock;
+}
+
 /**
- * Register the page tests' hooks: the page unmounted and the mocks reset
- * after each test.
+ * Register the page tests' hooks: the dashboard and status replies set to
+ * {@link NO_PLUGIN_DASHBOARD} and {@link HEALTHY_STATUS} before each test (a
+ * test may set its own), and the page unmounted and the mocks reset after
+ * each.
+ *
+ * @param server - The mocked server, for a page that loads the dashboard.
  */
-export function setUpMcpPageTests(): void {
+export function setUpMcpPageTests(server?: DashboardMocks): void {
+  if (server)
+    beforeEach(() => {
+      server.claudeDashboard.mockResolvedValue(NO_PLUGIN_DASHBOARD);
+      server.status.mockResolvedValue(HEALTHY_STATUS);
+    });
   afterEach(async () => {
     await unmount();
     vi.clearAllMocks();

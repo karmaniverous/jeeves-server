@@ -25,7 +25,7 @@ const server = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/server', () => ({ server, client: server }));
 
-setUpMcpPageTests();
+setUpMcpPageTests(server);
 
 const MARKET = 'https://jeeves.test/claude/marketplace.json';
 const SERVED = {
@@ -110,6 +110,30 @@ describe('Claude', () => {
     const error = await textOf('claude-error');
     expect(error).toContain('the plugin served is the previous build');
     expect(error).toContain('Two skills are named jeeves-x.');
+  });
+
+  it("gives a non-admin the headline without the operator's message", async () => {
+    await mountWith({
+      served: SERVED,
+      error: { ...ERROR, message: null },
+      transcripts: NO_TRANSCRIPTS,
+    });
+    const error = await textOf('claude-error');
+    expect(error).toBe(
+      `The last generation failed, so the plugin served is the previous build. (${new Date(ERROR.at).toLocaleString()})`,
+    );
+  });
+
+  it('still offers the plugin when the MCP key cannot be loaded', async () => {
+    server.mcpKey.mockRejectedValue(new Error('key store offline'));
+    server.claudeDashboard.mockResolvedValue({
+      served: SERVED,
+      error: null,
+      transcripts: NO_TRANSCRIPTS,
+    });
+    await mountPage();
+    expect(await textOf('claude-downloads')).toContain('jeeves-skills');
+    expect(await textOf('instance-status')).toContain('healthy');
   });
 
   it('says why no plugin is served', async () => {

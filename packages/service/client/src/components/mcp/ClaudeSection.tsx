@@ -38,9 +38,10 @@ function Served({
         sessions): download both zips and upload each as a plugin. On a Team or
         Enterprise plan an Owner can upload them once for everyone, in
         Organization settings, <strong>Plugins &amp; skills</strong>,{' '}
-        <strong>Add</strong>, <strong>Upload a plugin</strong> (
+        <strong>Add</strong>, <strong>Upload a plugin</strong> (see{' '}
         <a href={CLAUDE_ORG_PLUGINS_DOCS} target="_blank" rel="noreferrer">
-          how
+          how to upload a plugin for your organization
+          <span className="sr-only"> (opens in a new tab)</span>
         </a>
         ). To update, upload the new zip as an update to the plugin you have.
       </p>
@@ -102,6 +103,7 @@ export function ClaudeSection({ dashboard, loadError }: ClaudeSectionProps) {
         added before. The{' '}
         <a href={CLAUDE_USER_GUIDE} target="_blank" rel="noreferrer">
           user guide
+          <span className="sr-only"> (opens in a new tab)</span>
         </a>{' '}
         covers installing, updating and removing them.
       </p>
@@ -114,7 +116,8 @@ export function ClaudeSection({ dashboard, loadError }: ClaudeSectionProps) {
       )}
       {error && (
         <p data-testid="claude-error">
-          {errorHeadline(error.code, served !== null)} {error.message} (
+          {errorHeadline(error.code, served !== null)}
+          {error.message && ` ${error.message}`} (
           {new Date(error.at).toLocaleString()})
         </p>
       )}

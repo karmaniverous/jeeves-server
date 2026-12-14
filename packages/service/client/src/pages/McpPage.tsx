@@ -80,13 +80,15 @@ export function McpPage() {
                   {loadError}
                 </p>
               )}
+              {/* Claude, the transcripts and the instance load on their own, so
+                  a key that fails to load never hides the plugin install. */}
+              <ClaudeSection
+                dashboard={claude.value}
+                loadError={claude.loadError}
+              />
               {busy && !reply && <Loading className="not-prose" />}
               {reply && key && createdAt && (
                 <>
-                  <ClaudeSection
-                    dashboard={claude.value}
-                    loadError={claude.loadError}
-                  />
                   <McpKeyCard
                     mcpKey={key}
                     createdAt={createdAt}
@@ -102,13 +104,13 @@ export function McpPage() {
                   <McpConnections url={url} mcpKey={key} revealed={revealed} />
                   <McpOAuthConnect url={url} />
                   <ConnectedApps />
-                  <TranscriptsSection
-                    transcripts={claude.value?.transcripts ?? null}
-                  />
-                  <InstanceSection />
-                  <McpTools />
                 </>
               )}
+              <TranscriptsSection
+                transcripts={claude.value?.transcripts ?? null}
+              />
+              <InstanceSection />
+              {reply && key && createdAt && <McpTools />}
             </article>
           </div>
         </div>
