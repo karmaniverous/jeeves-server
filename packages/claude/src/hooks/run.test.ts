@@ -1,43 +1,28 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { stateFileSchema } from '../contracts/stateFile.js';
 import { hookInputs, SESSION_ID, stdinOf } from '../test/hookInputs.js';
-import { type TempPlugin, tempPlugin, VERSION } from '../test/hookPlugin.js';
-import type { HookRun } from './context.js';
+import {
+  hookRun,
+  stateOf,
+  T0,
+  type TempPlugin,
+  tempPlugin,
+  VERSION,
+} from '../test/hookPlugin.js';
 import { HOOKS, runHook } from './run.js';
 
 let plugin: TempPlugin | undefined;
 afterEach(async () => {
+  vi.unstubAllGlobals();
   await plugin?.remove();
   plugin = undefined;
 });
 
-const T0 = new Date('2026-12-15T01:00:00.000Z');
 const T1 = new Date('2026-12-15T02:00:00.000Z');
-
-/** A run of the temporary plugin's hook. */
-const run = (
-  p: TempPlugin,
-  stdin: string,
-  overrides: Partial<HookRun> = {},
-): HookRun => ({
-  stdin,
-  env: {},
-  hooksDir: p.hooksDir,
-  home: p.home,
-  now: () => T0,
-  nodeVersion: 'v24.22.2',
-  ...overrides,
-});
-
-/** The session's state file, parsed. */
-const stateOf = async (p: TempPlugin) =>
-  stateFileSchema.parse(
-    JSON.parse(await readFile(join(p.stateDir, `${SESSION_ID}.json`), 'utf8')),
-  );
+const run = hookRun;
 
 describe('runHook: session-start', () => {
   it("creates the session's state and claims it for this copy", async () => {
@@ -47,7 +32,9 @@ describe('runHook: session-start', () => {
         'session-start',
         run(plugin, stdinOf(hookInputs.sessionStart)),
       ),
-    ).toBeNull();
+    ).toMatchObject({
+      hookSpecificOutput: { hookEventName: 'SessionStart' },
+    });
     expect(await stateOf(plugin)).toMatchObject({
       sessionId: SESSION_ID,
       cwd: '/home/ann/work',
@@ -160,8 +147,10 @@ describe('runHook: failing open', () => {
     expect(await readFile(file, 'utf8')).toBe('corrupt');
   });
 
-  it('uses the real clock, Node and home by default', async () => {
+  it('uses the real clock, Node, home and fetch by default', async () => {
     plugin = await tempPlugin();
+    const fetch = vi.fn(() => Promise.reject(new Error('offline')));
+    vi.stubGlobal('fetch', fetch);
     const before = Date.now();
     await runHook('session-start', {
       stdin: stdinOf(hookInputs.sessionStart),
@@ -171,6 +160,10 @@ describe('runHook: failing open', () => {
     expect(
       Date.parse((await stateOf(plugin)).createdAt),
     ).toBeGreaterThanOrEqual(before);
+    expect(fetch).toHaveBeenCalledWith(
+      'https://jeeves.example.com/status',
+      expect.anything(),
+    );
   });
 });
 

@@ -8,6 +8,13 @@ Each Jeeves instance serves two Claude plugins: its own, `jeeves-<instance>` (th
 
 <!-- The sections below are filled in as the plugin's work lands; the numbers follow the plugin spec's list (§4.15). -->
 
+## Signing in
+
+- **Claude Code:** run `/mcp` and sign in to the instance's server. In the desktop app, sign in with `/mcp`, then start a new session, which picks the sign-in up.
+- **claude.ai** (chat, Cowork and cloud sessions): the upload brings a connector to the instance; sign in to it in claude.ai's connectors.
+- **Both:** each is its own grant, so someone who uses Claude Code and claude.ai signs in twice.
+- **A connector to the instance you added by hand** duplicates the plugin's: remove it, so that Claude sees the instance's tools once.
+
 ## Settings
 
 The instance's plugin has three settings. Claude Code asks for them when you enable the plugin, and `/plugin` changes them. A setting you leave unset takes its default.
@@ -22,6 +29,18 @@ The instance's plugin has three settings. Claude Code asks for them when you ena
 - **In a cloud session,** the hooks read only the cloud environment's variables, set in the environment's settings: a claude.ai upload carries no plugin settings. `JEEVES_SHARE_TRANSCRIPTS` is on when it is `true` (or `1`, `yes`, `on`), and `JEEVES_TRANSCRIPT_PROJECTS` is a comma-separated list, so a folder whose path holds a comma can't be listed. The key is never a variable there: add it as a network secret for the instance's host, sent in the header `X-Jeeves-Event-Key`, so that the environment's proxy adds it and it never enters the container.
 - **A shared cloud environment's** variables and network secret apply to every member's sessions. With sharing on there, each member's sessions in the listed folders are sent, each filed under its own member.
 
+## What the hooks do
+
+The instance's plugin runs its hooks on Node 24.14.0 or later; on an older Node it says so once, at the session's start, and the hooks stay off. They send their requests through `HTTPS_PROXY` when it is set.
+
+- **At a session's start** (and again after compaction or a resume), they tell Claude what the instance's corpus holds, to search it first, and the session's thread id for `jeeves-record`. At the start only, they check the instance's `/status`: Claude learns when its server is outside the range the plugin supports, and tells you when it serves a different version of the plugin.
+- **Subagents** get the same note about the corpus.
+- **A link to the instance** in your prompt is given to Claude as its browse path and the tool that reads it.
+- **Before a search** of files or the web, Claude is reminded to search the corpus first, at most three times for each kind, until it searches the corpus after a reminder of that kind.
+- **A delete, move or rename** on the instance asks you first, naming the path. A preview (a dry run) doesn't.
+- **The instance's pages** are read through its tools: fetching them with WebFetch, `curl`, `wget` or PowerShell's web commands is refused. A download or upload link the instance gives out still works.
+- **The `researcher`** may use only the instance's read tools.
+
 ## Updates
 
 An installed plugin is a copy. Its version is the package's version with a hash of what the instance serves, so any change on the instance (a new plugin release, a new description, new skills) is a new version. At the start of a session, the instance's plugin compares its version with the one the instance serves and says how to update. `jeeves-status` does the same for `jeeves-skills`.
@@ -30,8 +49,6 @@ An installed plugin is a copy. Its version is the package's version with a hash 
 - **claude.ai:** download the new zip from the instance's dashboard and upload it as an update to the existing plugin, not as a new one. The plugin keeps its connector, the connector's name and its sign-in.
 - **A cloud environment's setup script:** update the claude.ai upload and the setup script together, so the two copies stay at one version.
 - **Mid-session:** after an update installed during a session, the hooks run the old copy until you run `/reload-plugins` or start a new session.
-
-Renaming the instance (`branding.name`) changes only what people read. The plugin's name, its tool names and any permission rules written for them come from the instance's host, so they stay. A new domain is a new plugin: uninstall the old one and install the new.
 
 ## Removing
 
@@ -51,3 +68,9 @@ Renaming the instance (`branding.name`) changes only what people read. The plugi
 
 - **Chat** gets the skills and the instance's MCP, as a connector. It runs no hooks and no agents, so nothing of a chat reaches the corpus except a record you ask for (`jeeves-record`).
 - **Cowork** loads the plugin from the claude.ai upload, hooks included, but nothing there has been verified.
+
+## Limits and changes
+
+- **A headless run** (`claude -p`) can't delete, move or rename on the instance: those ask you first, and a headless run has no one to ask.
+- **In a cloud session** with the network secret set, the environment's proxy adds the key to every request to the instance, so any code that runs in the session can post as the environment's owner.
+- **Renaming the instance** (`branding.name`) changes only what people read. The plugin's name, its tool names and any permission rules written for them come from the instance's host, so they stay. A new domain is a new plugin: uninstall the old one and install the new.

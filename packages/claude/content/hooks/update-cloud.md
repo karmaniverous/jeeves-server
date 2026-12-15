@@ -1,0 +1,1 @@
+Tell the user, once: an update to the `{{plugin}}` plugin is available ({{installed}} installed, {{served}} on {{name}}). Download the new zip from the instance's dashboard ({{url}}) and upload it on claude.ai as an update to the existing plugin; a cloud environment's setup script that installs it gets the new version in its next session.

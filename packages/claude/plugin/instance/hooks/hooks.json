@@ -1,5 +1,5 @@
 {
-  "description": "Jeeves hooks: the Node check and the session's state.",
+  "description": "Jeeves hooks: the Node check, grounding in the corpus, and guards for the instance's tools.",
   "hooks": {
     "SessionStart": [
       {
@@ -11,7 +11,53 @@
           },
           {
             "type": "command",
-            "command": "node --use-env-proxy \"${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs\" session-start",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs\" session-start",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs\" subagent-start",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs\" user-prompt-submit",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^(Grep|Glob|Bash|PowerShell|WebSearch|WebFetch|Agent|mcp__.*)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs\" pre-tool-use",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "__server_[a-z_]+$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs\" post-tool-use",
             "timeout": 10
           }
         ]

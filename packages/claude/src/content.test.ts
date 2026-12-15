@@ -55,8 +55,11 @@ const skillNames = [
 
 describe('shipped text', () => {
   it('names MCP tools bare, never with a prefix (Decision 14)', () => {
+    // A hook's matcher selects tools by their full names; it isn't text.
     const prefixed = Object.entries(shippedText)
-      .filter(([, content]) => /mcp__/.test(content))
+      .filter(([, content]) =>
+        /mcp__/.test(content.replaceAll(/"matcher": "[^"]*"/g, '')),
+      )
       .map(([path]) => path);
     expect(prefixed).toEqual([]);
   });
