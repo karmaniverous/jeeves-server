@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-
 import { describe, expect, it } from 'vitest';
 
 import { hookInputs, stdinOf } from '../test/hookInputs.js';
@@ -7,13 +5,14 @@ import { meetsMinimum, MIN_NODE, nodeCheck } from './nodeVersion.js';
 
 describe('meetsMinimum', () => {
   it.each([
+    ['v24.5.0', true],
+    ['v24.5.1', true],
     ['v24.22.2', true],
-    ['v24.22.3', true],
-    ['v24.23.0', true],
     ['v25.0.0', true],
-    ['24.22.2', true],
-    ['v24.22.1', false],
-    ['v24.21.9', false],
+    ['24.5.0', true],
+    ['v24.4.1', false],
+    ['v23.11.0', false],
+    ['v22.21.0', false],
     ['v22.11.0', false],
     ['vX', false],
   ])('%s: %s', (version, meets) => {
@@ -24,18 +23,11 @@ describe('meetsMinimum', () => {
     expect(meetsMinimum('v24', '24.0.0')).toBe(true);
     expect(meetsMinimum('v24.1.0', '24')).toBe(true);
   });
-
-  it("is the package's engines minimum", () => {
-    const pkg = JSON.parse(
-      readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
-    ) as { engines: { node: string } };
-    expect(pkg.engines.node).toBe(`>=${MIN_NODE}`);
-  });
 });
 
 describe('nodeCheck', () => {
   it('says nothing on a new enough Node', () => {
-    expect(nodeCheck('v24.22.2', stdinOf(hookInputs.sessionStart))).toBeNull();
+    expect(nodeCheck('v24.5.0', stdinOf(hookInputs.sessionStart))).toBeNull();
   });
 
   it.each([

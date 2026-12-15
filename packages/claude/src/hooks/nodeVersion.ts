@@ -1,5 +1,5 @@
 /**
- * The Node check (Claude plugin spec §4.6, Decision 66): with Node older than the package's `engines` minimum, `SessionStart` says once that the hooks need a newer Node. Pure, and free of dependencies, so that its script runs on an old Node.
+ * The Node check (Claude plugin spec §4.6, Decision 66): with Node older than the hooks need, `SessionStart` says once that the hooks need a newer Node. Pure, and free of dependencies, so that its script runs on an old Node.
  *
  * @packageDocumentation
  */
@@ -8,8 +8,13 @@ import { parseJson } from './json.js';
 import { contextOutput, type HookOutput } from './output.js';
 import { continuesSession } from './sessionStart.js';
 
-/** The oldest Node the hooks run on: the package's `engines.node` minimum. */
-export const MIN_NODE = '24.22.2';
+/**
+ * The oldest Node the hooks run on: Node 24 (Claude plugin spec §4.6), from
+ * the first release that accepts the hook command's `--use-env-proxy`. It
+ * concerns the user's machine, not the server's, whose minimum is the
+ * package's `engines`.
+ */
+export const MIN_NODE = '24.5.0';
 
 /**
  * A version's numbers.

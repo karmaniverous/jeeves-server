@@ -5,7 +5,7 @@ This plugin connects Claude to one Jeeves instance: the organisation's shared co
 It brings:
 
 - **The instance's MCP server**, which signs in by OAuth (`/mcp` in Claude Code, or the claude.ai connector). Every file tool works within the scopes of the insider who signs in.
-- **Hooks**, which need Node 24.22.2 or later and keep each session's state under `~/.claude/jeeves/<plugin name>/`.
+- **Hooks**, which need Node 24.5.0 or later and keep each session's state under `~/.claude/jeeves/<plugin name>/`.
 - **The `researcher` subagent**, which answers a question from the corpus with page links and keeps long searches out of the conversation. It is read-only.
 
 Install `jeeves-skills` beside it, once for all your instances: it holds the skills (`jeeves-corpus-gateway`, `jeeves-status`, `jeeves-record`, `jeeves-cloud-setup` and the engineering skills).
