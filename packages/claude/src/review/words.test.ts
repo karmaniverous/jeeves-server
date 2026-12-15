@@ -151,3 +151,42 @@ describe('commandWordLists', () => {
     expect(commandWordLists(command, true)).toEqual(lists);
   });
 });
+
+describe('commandWordLists, dollar forms and blocks', () => {
+  it.each([
+    ['x=$((true) ); y', [['true'], ['x='], ['y']]],
+    ['echo $(( (1+2)))', [['echo', '$(( (1+2)))']]],
+    ['echo $((1', [['echo', '$((1']]],
+    ['echo ${x/<<EOF/}\ny', [['echo', '${x/<<EOF/}'], ['y']]],
+    ['echo ${x', [['echo', '${x']]],
+    ["$'gh' pr", [['gh', 'pr']]],
+    ["echo $'it\\'s'; y #'", [['echo', "it's"], ['y']]],
+    ["echo $'a\\", [['echo', 'a']]],
+    [`echo "$'x'"`, [['echo', "$'x'"]]],
+    ['echo $"hi"', [['echo', 'hi']]],
+    ['echo $', [['echo', '$']]],
+    ['cat <<E"OF"\nEOF\ny', [['cat'], ['y']]],
+    ['cat <<EOF!\nEOF!\ny', [['cat'], ['y']]],
+    ['cat <<-EOF\n\t EOF\nEOF\ny', [['cat'], ['y']]],
+    ['cat <<A <<B\nbody\nB\ny', [['cat']]],
+    ['cat <<\ny', [['cat', '<<'], ['y']]],
+  ])('reads %j', (command, lists) => {
+    expect(commandWordLists(command)).toEqual(lists);
+  });
+
+  it.each([
+    [
+      '1 | ForEach-Object { gh pr ready 1 }',
+      [['1'], ['ForEach-Object'], ['gh', 'pr', 'ready', '1']],
+    ],
+    ['echo ${env:X}', [['echo', '${env:X}']]],
+    ["echo $'x'", [['echo', '$x']]],
+    ['echo a<<EOF', [['echo', 'a<<EOF']]],
+  ])('reads PowerShell %j', (command, lists) => {
+    expect(commandWordLists(command, true)).toEqual(lists);
+  });
+
+  it('reads { as part of a word in Bash', () => {
+    expect(commandWordLists('echo {a,b}')).toEqual([['echo', '{a,b}']]);
+  });
+});

@@ -8,51 +8,20 @@
  * @packageDocumentation
  */
 
-import { newReader, type Reader, skipHeredocBodies } from './reader.js';
+import {
+  endCommand,
+  endWord,
+  newReader,
+  type Reader,
+  skipHeredocBodies,
+  take,
+} from './reader.js';
 
 /** The characters that end a simple command outside quotes. */
 const SEPARATORS = new Set([';', '&', '|', '\n']);
 
-/** A heredoc opener, or a here-string (`<<<`). */
-const HEREDOC = /^<<(<?)(-?)[ \t]*(['"]?)\\?([A-Za-z_][\w.-]*)\3/;
-
 /** A PowerShell here-string opener: `@'` or `@"` at the end of its line. */
 const HERE_STRING = /^@(['"])[ \t]*\r?\n/;
-
-/**
- * Ends the current word.
- *
- * @param reader - The reader.
- */
-const endWord = (reader: Reader): void => {
-  if (reader.started) reader.words.push(reader.word);
-  reader.word = '';
-  reader.started = false;
-};
-
-/**
- * Ends the current simple command.
- *
- * @param reader - The reader.
- */
-const endCommand = (reader: Reader): void => {
-  endWord(reader);
-  if (reader.words.length > 0) reader.commands.push(reader.words);
-  reader.words = [];
-};
-
-/**
- * Adds text to the current word and moves past it.
- *
- * @param reader - The reader.
- * @param text - The text.
- * @param length - How many characters it takes in the command.
- */
-const take = (reader: Reader, text: string, length = text.length): void => {
-  reader.word += text;
-  reader.started = true;
-  reader.at += length;
-};
 
 /**
  * Reads an escape: before a line break (LF or CRLF) it continues the line;
@@ -68,14 +37,47 @@ const readEscape = (reader: Reader): void => {
 };
 
 /**
- * Reads `$((…))` arithmetic as text, up to its `))`.
+ * Where `$((` ends as arithmetic: past the `))` that closes both its
+ * parentheses together. When they close apart (`$((true) )`) it is a
+ * subshell in a substitution, and `null` says so.
+ *
+ * @param text - The command.
+ * @param at - The position of the `$`.
+ * @returns The end, or `null` when it isn't arithmetic.
+ */
+const arithmeticEnd = (text: string, at: number): number | null => {
+  let depth = 0;
+  for (let index = at + 1; index < text.length; index++) {
+    if (text[index] === '(') depth++;
+    else if (text[index] === ')' && --depth === 1)
+      return text[index + 1] === ')' ? index + 2 : null;
+  }
+  return text.length;
+};
+
+/**
+ * Reads `${…}` as text, up to its `}`.
  *
  * @param reader - The reader, at the `$`.
  */
-const readArithmetic = (reader: Reader): void => {
-  const end = reader.text.indexOf('))', reader.at);
-  const stop = end === -1 ? reader.text.length : end + 2;
-  take(reader, reader.text.slice(reader.at, stop));
+const readBraced = (reader: Reader): void => {
+  const end = reader.text.indexOf('}', reader.at);
+  take(reader, reader.text.slice(reader.at, end === -1 ? undefined : end + 1));
+};
+
+/**
+ * Reads Bash's `$'…'`: `\` escapes any character, and the `$` goes.
+ *
+ * @param reader - The reader, at the `$`.
+ */
+const readAnsiQuoted = (reader: Reader): void => {
+  const { text } = reader;
+  take(reader, '', 2);
+  while (reader.at < text.length && text[reader.at] !== "'") {
+    if (text[reader.at] === '\\') take(reader, text[reader.at + 1] ?? '', 2);
+    else take(reader, text[reader.at]);
+  }
+  reader.at += 1;
 };
 
 /**
@@ -104,15 +106,23 @@ const readSubstitution = (
 };
 
 /**
- * Reads a `$`-led form: `$((…))` arithmetic is text, `$(…)` is commands,
- * anything else an ordinary `$`.
+ * Reads a `$`-led form: `$((…))` arithmetic and `${…}` are text, `$(…)` is
+ * commands; outside quotes in Bash, `$'…'` and `$"…"` are quotes. Anything
+ * else is an ordinary `$`.
  *
  * @param reader - The reader, at the `$`.
+ * @param quoted - It is inside double quotes.
  */
-const readDollar = (reader: Reader): void => {
+const readDollar = (reader: Reader, quoted: boolean): void => {
   const { text, at } = reader;
-  if (text.startsWith('$((', at)) readArithmetic(reader);
-  else if (text[at + 1] === '(') readSubstitution(reader, 2, ')');
+  const next = text[at + 1];
+  const end = text.startsWith('$((', at) ? arithmeticEnd(text, at) : null;
+  const bashQuote = !quoted && !reader.powershell;
+  if (end !== null) take(reader, text.slice(at, end));
+  else if (next === '(') readSubstitution(reader, 2, ')');
+  else if (next === '{') readBraced(reader);
+  else if (bashQuote && next === "'") readAnsiQuoted(reader);
+  else if (bashQuote && next === '"') take(reader, '', 1);
   else take(reader, '$');
 };
 
@@ -129,7 +139,7 @@ const readDoubleQuoted = (reader: Reader): void => {
   const next = text[at + 1] ?? '';
   if (char === escape && (escape === '`' || /^["$`\\\r\n]?$/.test(next)))
     readEscape(reader);
-  else if (char === '$') readDollar(reader);
+  else if (char === '$') readDollar(reader, true);
   else if (char === '`') readSubstitution(reader, 1, '`');
   else take(reader, char);
 };
@@ -167,21 +177,31 @@ const readHereString = (reader: Reader): boolean => {
 };
 
 /**
- * Reads a heredoc opener (`<<WORD`, `<<-'WORD'`, `<<\WORD`), whose body is
- * skipped from the next line. A here-string (`<<<`) is an ordinary word.
+ * Reads a heredoc opener (`<<WORD`, `<<-'WORD'`, `<<E"OF"`, `<<\WORD`),
+ * whose body is skipped from the next line; the delimiter is the whole word
+ * without its quotes and escapes. A here-string (`<<<`) and a `<<` whose
+ * word doesn't start with a letter or `_` (`1<<2`) are ordinary text.
  *
  * @param reader - The reader, at the first `<`.
  */
 const readHeredoc = (reader: Reader): void => {
   const { text, at } = reader;
-  const match = HEREDOC.exec(text.slice(at, at + 140));
-  if (match === null || match[1] === '<') {
-    take(reader, match === null ? '<<' : '<<<');
+  if (text[at + 2] === '<') {
+    take(reader, '<<<');
+    return;
+  }
+  const tabs = text[at + 2] === '-';
+  const start = at + (tabs ? 3 : 2);
+  const after = text.slice(start).replace(/^[ \t]*/, '');
+  const word = after.split(/[\s;&|()<>]/, 1)[0];
+  const delimiter = word.replace(/['"\\]/g, '');
+  if (!/^[A-Za-z_]/.test(delimiter)) {
+    take(reader, '<<');
     return;
   }
   endWord(reader);
-  reader.heredocs.push({ delimiter: match[4], tabs: match[2] === '-' });
-  reader.at += match[0].length;
+  reader.heredocs.push({ delimiter, tabs });
+  reader.at = text.length - after.length + word.length;
 };
 
 /**
@@ -197,13 +217,16 @@ const readBare = (reader: Reader): number => {
   if (char === escape) readEscape(reader);
   else if (char === '@' && readHereString(reader)) return 0;
   else if (char === "'" || char === '"') readQuoted(reader);
-  else if (char === '$') readDollar(reader);
+  else if (char === '$') readDollar(reader, false);
   else if (char === '`') readSubstitution(reader, 1, '`');
   else if (char === '<' && next === '<' && !reader.powershell)
     readHeredoc(reader);
   else if (char === '#' && !reader.started) {
     const end = text.indexOf('\n', at);
     reader.at = end === -1 ? text.length : end;
+  } else if (reader.powershell && (char === '{' || char === '}')) {
+    endCommand(reader);
+    reader.at += 1;
   } else if (char === '(' || char === ')') {
     endCommand(reader);
     reader.at += 1;

@@ -1,5 +1,5 @@
 /**
- * The state of the shell word reader ({@link commandWordLists}) as it walks a command, and the skipping of heredoc bodies once the line that opens them ends. Pure.
+ * The state of the shell word reader (`commandWordLists`) as it walks a command: words and commands as they end, and heredoc bodies skipped once the line that opens them ends. Pure.
  *
  * @packageDocumentation
  */
@@ -52,6 +52,45 @@ export const newReader = (text: string, powershell: boolean): Reader => ({
   started: false,
   heredocs: [],
 });
+
+/**
+ * Ends the current word.
+ *
+ * @param reader - The reader.
+ */
+export const endWord = (reader: Reader): void => {
+  if (reader.started) reader.words.push(reader.word);
+  reader.word = '';
+  reader.started = false;
+};
+
+/**
+ * Ends the current simple command.
+ *
+ * @param reader - The reader.
+ */
+export const endCommand = (reader: Reader): void => {
+  endWord(reader);
+  if (reader.words.length > 0) reader.commands.push(reader.words);
+  reader.words = [];
+};
+
+/**
+ * Adds text to the current word and moves past it.
+ *
+ * @param reader - The reader.
+ * @param text - The text.
+ * @param length - How many characters it takes in the command.
+ */
+export const take = (
+  reader: Reader,
+  text: string,
+  length = text.length,
+): void => {
+  reader.word += text;
+  reader.started = true;
+  reader.at += length;
+};
 
 /**
  * Skips the bodies of the heredocs opened on the line just ended, each up

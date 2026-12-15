@@ -10,6 +10,7 @@
  * @packageDocumentation
  */
 
+import { innerCommand, program } from './programs.js';
 import { commandWordLists } from './words.js';
 
 /** What a command does, as far as the hooks care. */
@@ -32,40 +33,6 @@ export const NO_ACTIONS: PullRequestActions = {
   pushes: false,
 };
 
-/** Shell keywords that may come before a program. */
-const LEADERS = new Set([
-  '!',
-  '{',
-  'if',
-  'then',
-  'else',
-  'elif',
-  'while',
-  'until',
-  'do',
-]);
-
-/** Programs that run the program after them (and their own options). */
-const WRAPPERS = new Set([
-  'command',
-  'env',
-  'exec',
-  'nice',
-  'nohup',
-  'sudo',
-  'time',
-  'xargs',
-]);
-
-/** Shells whose `-c` (or `-lc`, `-ec`…) argument is a command. */
-const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh']);
-
-/** PowerShells whose `-c`/`-Command` arguments are a command. */
-const POWERSHELLS = new Set(['pwsh', 'powershell']);
-
-/** Programs whose arguments, joined, are a command in the same shell. */
-const EVALUATORS = new Set(['eval', 'iex', 'invoke-expression']);
-
 /** `git` options whose value is the next word. */
 const GIT_VALUE_OPTIONS = new Set([
   '-C',
@@ -75,9 +42,6 @@ const GIT_VALUE_OPTIONS = new Set([
   '--namespace',
   '--config-env',
 ]);
-
-/** A `NAME=value` assignment before a program. */
-const ASSIGNMENT = /^\w+=/;
 
 /** A REST path or URL that lists or opens a repository's pull requests. */
 const PULLS_PATH =
@@ -100,40 +64,6 @@ const CURL_DATA = /^(?:-d|--data(?:-[\w-]+)?|--json)$/;
 
 /** Options that name the method. */
 const METHODS = new Set(['-X', '--method', '--request']);
-
-/**
- * A program's name from its word: the base name, without `.exe`, lowercase.
- *
- * @param word - The first word.
- * @returns The name.
- */
-const programName = (word: string): string =>
-  word
-    .replace(/^.*[\\/]/, '')
-    .replace(/\.exe$/i, '')
-    .toLowerCase();
-
-/**
- * A command's words from its program on.
- *
- * @param words - The simple command's words.
- * @returns The program's name and its arguments.
- */
-const program = (words: string[]): { name: string; args: string[] } => {
-  let at = 0;
-  let wrapped = false;
-  while (
-    at < words.length &&
-    (LEADERS.has(words[at]) ||
-      ASSIGNMENT.test(words[at]) ||
-      WRAPPERS.has(programName(words[at])) ||
-      (wrapped && words[at].startsWith('-')))
-  ) {
-    wrapped ||= WRAPPERS.has(programName(words[at]));
-    at++;
-  }
-  return { name: programName(words[at] ?? ''), args: words.slice(at + 1) };
-};
 
 /**
  * The values given to options: the word after each one, or what follows
@@ -200,46 +130,22 @@ const gitPushes = (args: string[]): boolean => {
 };
 
 /**
- * The command a shell, PowerShell or `eval` runs from its arguments.
- *
- * @param name - The program's name.
- * @param args - Its arguments.
- * @param powershell - The outer command is PowerShell.
- * @returns The command and its shell, or `null` when it runs none.
- */
-const innerCommand = (
-  name: string,
-  args: string[],
-  powershell: boolean,
-): { command: string; powershell: boolean } | null => {
-  if (EVALUATORS.has(name)) return { command: args.join(' '), powershell };
-  if (SHELLS.has(name)) {
-    const at = args.findIndex((word) => /^-[a-z]*c[a-z]*$/.test(word));
-    return at === -1 || at + 1 >= args.length
-      ? null
-      : { command: args[at + 1], powershell: false };
-  }
-  if (!POWERSHELLS.has(name)) return null;
-  const at = args.findIndex((word) => /^-c(?:ommand)?$/i.test(word));
-  return at === -1
-    ? null
-    : { command: args.slice(at + 1).join(' '), powershell: true };
-};
-
-/**
  * What one simple command does.
  *
  * @param words - Its words.
  * @param powershell - It is PowerShell.
+ * @param depth - How many shells and `eval`s it is inside.
  * @returns Its actions.
  */
 const simpleActions = (
   words: string[],
   powershell: boolean,
+  depth: number,
 ): PullRequestActions => {
   const { name, args } = program(words);
   const inner = innerCommand(name, args, powershell);
-  if (inner !== null) return commandActions(inner.command, inner.powershell);
+  if (inner !== null)
+    return commandActions(inner.command, inner.powershell, depth + 1);
   if (name === 'git') return { ...NO_ACTIONS, pushes: gitPushes(args) };
   if (name === 'curl') return apiActions(args, true);
   if (name !== 'gh') return NO_ACTIONS;
@@ -258,19 +164,48 @@ const simpleActions = (
 };
 
 /**
+ * Text that names marking a pull request ready: `pr ready` (not undone on
+ * the same line), the REST path or the GraphQL mutation.
+ */
+const READY_TEXT =
+  /ready_for_review|markPullRequestReadyForReview|\bpr\s+ready\b(?![^\n]*--undo)/;
+
+/** How deep shells and `eval`s may nest before a command can't be read. */
+const MAX_DEPTH = 16;
+
+/** What a command the reader can't follow is taken to do. */
+const UNREADABLE: PullRequestActions = {
+  ...NO_ACTIONS,
+  marksReady: true,
+  pushes: true,
+};
+
+/**
  * What a shell command does: each action, if any simple command in it does
- * it.
+ * it. At the top, a command whose text names marking ready (`READY_TEXT`)
+ * counts as marking ready however it is written, since no reader follows
+ * every shell form; a command nested past {@link MAX_DEPTH}, or too deep to read, counts as
+ * pushing and marking ready.
  *
  * @param command - The command, as Claude sent it.
  * @param powershell - It is a PowerShell command.
+ * @param depth - How many shells and `eval`s it is inside.
  * @returns Its actions.
  */
 export function commandActions(
   command: string,
   powershell = false,
+  depth = 0,
 ): PullRequestActions {
-  return commandWordLists(command, powershell)
-    .map((words) => simpleActions(words, powershell))
+  if (depth > MAX_DEPTH) return UNREADABLE;
+  let lists: string[][];
+  try {
+    lists = commandWordLists(command, powershell);
+  } catch {
+    return UNREADABLE;
+  }
+  const actions = lists
+    .map((words) => simpleActions(words, powershell, depth))
     .reduce(
       (all, part) => ({
         creates: all.creates || part.creates,
@@ -280,4 +215,7 @@ export function commandActions(
       }),
       NO_ACTIONS,
     );
+  return depth === 0 && READY_TEXT.test(command)
+    ? { ...actions, marksReady: true }
+    : actions;
 }

@@ -60,9 +60,8 @@ describe('commandActions', () => {
 
   it.each([
     'gh pr ready 12 --undo',
-    'gh api repos/o/r/pulls/12/ccr/ready_for_review',
     'gh api -X POST repos/o/r/pulls/12/ccr/convert_to_draft',
-    'echo ready_for_review',
+    'gh pr comment 3 --body "mark the PR ready"',
   ])('reads %s as not marking one ready', (command) => {
     expect(commandActions(command).marksReady).toBe(false);
   });
@@ -119,15 +118,25 @@ describe('commandActions, the first word', () => {
 
 describe('commandActions, text that is not a command', () => {
   it.each([
-    `gh pr comment 3 --body "run gh pr ready 3; then git push"`,
-    `git commit -m 'fix: gh pr ready; git push'`,
-    `git commit -F - <<'EOF'\nfix\n\ngh pr ready 3\ngit push\nEOF`,
+    `gh pr comment 3 --body "run git push; then git push"`,
+    `git commit -m 'fix: git push; git push'`,
+    `git commit -F - <<'EOF'\nfix\n\ngit push\nEOF`,
     `cat > notes.md <<EOF\n(cd x && git push)\nEOF\necho done`,
     `echo ok # git push`,
   ])('reads %s as nothing it gates', (command) => {
-    expect(commandActions(command)).toMatchObject({
-      marksReady: false,
-      pushes: false,
+    expect(commandActions(command)).toEqual(NO_ACTIONS);
+  });
+
+  it.each([
+    `gh pr comment 3 --body "run gh pr ready 3"`,
+    `git commit -m 'fix: gh pr ready'`,
+    'gh api repos/o/r/pulls/12/ccr/ready_for_review',
+    'echo markPullRequestReadyForReview',
+    'gh pr ready 3 --undo; gh pr ready 3',
+  ])('reads %s as marking ready, by its text', (command) => {
+    expect(commandActions(command)).toEqual({
+      ...NO_ACTIONS,
+      marksReady: true,
     });
   });
 
@@ -156,12 +165,12 @@ describe('commandActions, PowerShell', () => {
 
   it('reads a backtick-escaped quote as text', () => {
     expect(
-      commandActions('git commit -m "say `"gh pr ready`""', true).marksReady,
+      commandActions('git commit -m "say `"git push`""', true).pushes,
     ).toBe(false);
   });
 });
 
-describe('commandActions, the second review', () => {
+describe('commandActions, nested commands and wrappers', () => {
   it.each([
     [
       'git commit -m "docs: read <<EOF bodies"\ngit push\ngh pr ready 3',
@@ -211,8 +220,52 @@ describe('commandActions, the second review', () => {
   });
 
   it('reads a heredoc body as text', () => {
-    expect(commandActions('cat <<\\EOF\ngh pr ready 3\nEOF')).toEqual(
-      NO_ACTIONS,
-    );
+    expect(commandActions('cat <<\\EOF\ngit push\nEOF')).toEqual(NO_ACTIONS);
   });
+});
+
+describe('commandActions, wrappers with values and other shells', () => {
+  it.each([
+    'sudo -u root git push',
+    'nice -n 5 git push',
+    'echo x | xargs -n 1 git push',
+    'timeout 60 git push',
+    'env -u VAR git push',
+    'function f { git push; }; f',
+    'coproc git push',
+    'echo "$(echo $(( (1+2))) ; git push )"',
+  ])('reads %j as a push', (command) => {
+    expect(commandActions(command).pushes).toBe(true);
+  });
+
+  it.each([
+    "Invoke-Expression -Command 'git push'",
+    "pwsh -Com 'git push'",
+    'cmd /c "git push"',
+    'CMD /K git push',
+    '1 | ForEach-Object { git push }',
+  ])('reads PowerShell %j as a push', (command) => {
+    expect(commandActions(command, true).pushes).toBe(true);
+  });
+
+  it.each(['sudo apt install git', 'cmd /c', 'cmd dir', 'timeout 5'])(
+    'reads %j as no push',
+    (command) => {
+      expect(commandActions(command, true).pushes).toBe(false);
+    },
+  );
+
+  it.each([
+    ['eval '.repeat(20) + 'true'],
+    ['eval '.repeat(2000) + 'true'],
+    ['$('.repeat(5000) + 'true' + ')'.repeat(5000)],
+  ])(
+    'reads a command nested too deep as pushing and marking ready',
+    (command) => {
+      expect(commandActions(command)).toMatchObject({
+        marksReady: true,
+        pushes: true,
+      });
+    },
+  );
 });
