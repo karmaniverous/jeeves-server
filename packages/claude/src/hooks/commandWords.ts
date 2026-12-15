@@ -1,5 +1,5 @@
 /**
- * Matches a program run in a shell command (`curl`, `rg`, …): as a word of its own, after a separator, by name or by path (quoted too), with or without `.exe`. It reads the whole command, so a name in a quoted argument, or a path whose last part is the name (`scripts/find`), matches too, which the hooks accept: a reminder is capped and a denial needs an instance URL as well. Pure.
+ * Matches a program run in a shell command (`curl`, `rg`, …): as a word of its own, after a separator, by name or by path (quoted too), with or without `.exe`. It reads the whole command, so a name in a quoted argument (`"bump curl"`), or a path whose last part is the name (`scripts/find`), matches too, which the hooks accept: a reminder is capped and a denial needs an instance URL as well. Pure.
  *
  * @packageDocumentation
  */
@@ -7,9 +7,11 @@
 /**
  * An optional path before the name: unquoted, or opened by a quote, where a
  * folder may hold spaces (`"C:\\Program Files\\curl.exe"`); a quote alone
- * (`'curl'`) has no folder. Bounded, so a long command scans in linear time.
+ * (`'curl'`) has no folder. A quoted folder stops at its own quote, so runs
+ * from different starts never overlap and a long command scans in linear
+ * time.
  */
-const PATH = `(?:"[^"\\n]{0,260}[\\\\/]|'[^'\\n]{0,260}[\\\\/]|["']|[^\\s;&|(\`$'"]*[\\\\/])?`;
+const PATH = `(?:"[^"\\n]*[\\\\/]|'[^'\\n]*[\\\\/]|["']|[^\\s;&|(\`$'"]*[\\\\/])?`;
 
 /**
  * An expression for a command that runs one of the programs.

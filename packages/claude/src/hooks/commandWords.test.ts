@@ -28,6 +28,9 @@ describe('commandWords', () => {
     'npm run lint',
     'cat ~/.curlrc',
     'CURL https://x',
+    '"curlish" https://x',
+    '"/usr/bin/curlx" https://x',
+    'x"/usr/bin/curl" https://x',
   ])('leaves %s alone', (command) => {
     expect(curl.test(command)).toBe(false);
   });
@@ -36,17 +39,21 @@ describe('commandWords', () => {
     expect(commandWords(['iwr'], 'i').test('IWR https://x')).toBe(true);
   });
 
-  it.each(['gh pr create --body "run curl https://x"', 'cat tools/curl'])(
-    'matches a name in an argument, as accepted: %s',
-    (command) => {
-      expect(curl.test(command)).toBe(true);
+  it.each([
+    'gh pr create --body "run curl https://x"',
+    'git commit -m "bump curl"',
+    'cat tools/curl',
+  ])('matches a name in an argument, as accepted: %s', (command) => {
+    expect(curl.test(command)).toBe(true);
+  });
+
+  it.each([' "a/', " 'a/", ' a/'])(
+    'scans a long command of %j starts quickly',
+    (start) => {
+      const command = start.repeat(300_000);
+      const started = performance.now();
+      expect(curl.test(command)).toBe(false);
+      expect(performance.now() - started).toBeLessThan(1000);
     },
   );
-
-  it('scans a long command quickly', () => {
-    const command = `"${'a/'.repeat(200_000)}`;
-    const started = performance.now();
-    expect(curl.test(command)).toBe(false);
-    expect(performance.now() - started).toBeLessThan(1000);
-  });
 });
