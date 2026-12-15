@@ -12,15 +12,14 @@ import {
   T0,
   type TempPlugin,
   tempPlugin,
-  writeStateOf,
+  writeNewStateOf,
 } from '../test/hookPlugin.js';
 import type { HookRun } from './context.js';
 import { runHook } from './run.js';
 import { MAX_REMINDERS } from './searchFirst.js';
-import { newState } from './state/store.js';
+import { toolPrefixes } from './toolNames.js';
 
-const LOCAL = `mcp__plugin_${INSTANCE.plugin}_${INSTANCE.plugin}__`;
-const CONNECTOR = `mcp__${INSTANCE.plugin}__`;
+const { local: LOCAL, connector: CONNECTOR } = toolPrefixes(INSTANCE.plugin);
 const OTHER = 'mcp__plugin_jeeves-other-org_jeeves-other-org__';
 const CLOUD = { env: { CLAUDE_CODE_REMOTE: 'true' } };
 
@@ -48,13 +47,7 @@ const post = (tool_name: string | undefined, overrides?: Partial<HookRun>) =>
 
 const withState = async (changes: Partial<StateFile>) => {
   plugin ??= await tempPlugin();
-  await writeStateOf(plugin, {
-    ...newState(
-      { sessionId: SESSION_ID, cwd: '/w', decideShare: () => false },
-      T0.toISOString(),
-    ),
-    ...changes,
-  });
+  await writeNewStateOf(plugin, changes);
 };
 
 describe('the PreToolUse hook', () => {
@@ -200,6 +193,21 @@ describe('the PostToolUse hook', () => {
     const state = await stateOf(plugin!);
     expect(state.searched).toBe(true);
     expect(state.ownNameSeen).toBe(false);
+  });
+
+  it("writes nothing once the connector's name is known and no search ran", async () => {
+    await withState({ ownNameSeen: true });
+    await post(`${CONNECTOR}server_browse`, {
+      ...CLOUD,
+      now: () => new Date('2026-12-15T02:00:00.000Z'),
+    });
+    expect((await stateOf(plugin!)).updatedAt).toBe(T0.toISOString());
+  });
+
+  it("takes only a Jeeves tool as the connector's own name", async () => {
+    await withState({});
+    await post(`${CONNECTOR}other_tool`, CLOUD);
+    expect((await stateOf(plugin!)).ownNameSeen).toBe(false);
   });
 
   it("doesn't take the local plugin's name as the connector's", async () => {

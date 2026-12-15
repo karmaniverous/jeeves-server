@@ -4,28 +4,18 @@
  * @packageDocumentation
  */
 
-import { type HookContext, type HookHandler, nameContext } from './context.js';
+import { type HookHandler, nameContext, stateNameContext } from './context.js';
 import { reminderText } from './grounding.js';
 import { fetchGuard, pathGuard, researcherGuard } from './guards.js';
 import { contextOutput, decisionOutput } from './output.js';
 import { markSearched, reminderGroup, takeReminder } from './searchFirst.js';
-import { readState, updateState } from './state/store.js';
+import { updateState } from './state/store.js';
 import {
   endAnchored,
   isOwnTool,
   matchesTool,
   toolPrefixes,
 } from './toolNames.js';
-
-/**
- * Whether the session has seen a tool under the plugin's own name, as the
- * state file says.
- *
- * @param context - The hook's context.
- * @returns Whether it has; `false` without a state file.
- */
-const ownNameSeen = async (context: HookContext): Promise<boolean> =>
-  (await readState(context.paths.file))?.ownNameSeen ?? false;
 
 /**
  * Guards a tool call, or reminds Claude of the corpus after it.
@@ -35,7 +25,7 @@ const ownNameSeen = async (context: HookContext): Promise<boolean> =>
  */
 export const preToolUseHook: HookHandler = async (context) => {
   const { input, instance } = context;
-  const names = nameContext(context, await ownNameSeen(context));
+  const names = await stateNameContext(context);
   const guarded =
     researcherGuard(input, instance, names) ??
     fetchGuard(input, instance, names) ??

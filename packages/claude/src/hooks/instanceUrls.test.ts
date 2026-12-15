@@ -31,6 +31,15 @@ describe('instanceUrls', () => {
     expect(hrefs('no links here')).toEqual([]);
   });
 
+  it('matches an instance host written in capitals', () => {
+    expect(
+      instanceUrls('https://jeeves.example.com/a', {
+        ...INSTANCE,
+        publicHost: 'Jeeves.Example.com',
+      }),
+    ).toHaveLength(1);
+  });
+
   it('compares the host with its port', () => {
     expect(hrefs('https://jeeves.example.com:8443/a')).toEqual([]);
   });

@@ -1,20 +1,18 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { hookInputs, SESSION_ID, stdinOf } from '../test/hookInputs.js';
+import { hookInputs, stdinOf } from '../test/hookInputs.js';
 import {
   hookRun,
   INSTANCE,
-  T0,
   type TempPlugin,
   tempPlugin,
-  writeStateOf,
+  writeNewStateOf,
 } from '../test/hookPlugin.js';
 import type { HookRun } from './context.js';
 import { runHook } from './run.js';
-import { newState } from './state/store.js';
+import { toolPrefixes } from './toolNames.js';
 
-const LOCAL = `mcp__plugin_${INSTANCE.plugin}_${INSTANCE.plugin}__`;
-const CONNECTOR = `mcp__${INSTANCE.plugin}__`;
+const { local: LOCAL, connector: CONNECTOR } = toolPrefixes(INSTANCE.plugin);
 const CLOUD = { env: { CLAUDE_CODE_REMOTE: 'true' } };
 
 let plugin: TempPlugin | undefined;
@@ -35,13 +33,7 @@ const run = async (
 
 const seenOwnName = async () => {
   plugin ??= await tempPlugin();
-  await writeStateOf(plugin, {
-    ...newState(
-      { sessionId: SESSION_ID, cwd: '/w', decideShare: () => false },
-      T0.toISOString(),
-    ),
-    ownNameSeen: true,
-  });
+  await writeNewStateOf(plugin, { ownNameSeen: true });
 };
 
 const prompt = (text: string | undefined, overrides?: Partial<HookRun>) =>

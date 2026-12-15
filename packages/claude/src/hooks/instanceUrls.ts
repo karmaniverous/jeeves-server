@@ -10,7 +10,8 @@ import type { InstanceFile } from '../contracts/instanceFile.js';
 const URL_IN_TEXT = /https?:\/\/[^\s'"`<>()[\]{}]+/gi;
 
 /**
- * The URLs on the instance's host in a text.
+ * The URLs on the instance's host in a text. `URL` gives the host in lower
+ * case; the instance's is lowered to match.
  *
  * @param text - The text.
  * @param instance - The instance file.
@@ -19,8 +20,7 @@ const URL_IN_TEXT = /https?:\/\/[^\s'"`<>()[\]{}]+/gi;
 export const instanceUrls = (text: string, instance: InstanceFile): URL[] =>
   [...text.matchAll(URL_IN_TEXT)].flatMap((match) => {
     const url = URL.parse(match[0].replace(/[.,;:!?]+$/, ''));
-    return url !== null &&
-      url.host.toLowerCase() === instance.publicHost.toLowerCase()
+    return url !== null && url.host === instance.publicHost.toLowerCase()
       ? [url]
       : [];
   });

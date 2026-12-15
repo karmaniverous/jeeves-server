@@ -1,5 +1,5 @@
 /**
- * What every hook works from: its parsed input, settings, the instance file, the plugin's version and the session's state files. Builds it from the hook's stdin, environment and folder; reads the instance file and manifest.
+ * What every hook works from: its parsed input, settings, the instance file, the plugin's version and the session's state files. Builds it from the hook's stdin, environment and folder; reads the instance file and manifest, and the state file for the own-name rule.
  *
  * @packageDocumentation
  */
@@ -10,7 +10,7 @@ import { readInstance, readPluginVersion } from './instance.js';
 import type { HookOutput } from './output.js';
 import { type HookEnv, type HookSettings, readSettings } from './settings.js';
 import { stateFolder, type StatePaths, statePaths } from './state/paths.js';
-import type { NewSession } from './state/store.js';
+import { type NewSession, readState } from './state/store.js';
 import type { ToolNameContext } from './toolNames.js';
 
 /** The `fetch` the hooks send requests with. */
@@ -109,3 +109,18 @@ export const nameContext = (
   remote: context.settings.remote,
   ownNameSeen,
 });
+
+/**
+ * What the own-name rule needs, given what the session's state file says
+ * it has seen.
+ *
+ * @param context - The hook's context.
+ * @returns The rule's context; nothing seen without a state file.
+ */
+export const stateNameContext = async (
+  context: HookContext,
+): Promise<ToolNameContext> =>
+  nameContext(
+    context,
+    (await readState(context.paths.file))?.ownNameSeen ?? false,
+  );

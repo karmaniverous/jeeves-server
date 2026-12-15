@@ -8,15 +8,13 @@ import {
   hookRun,
   INSTANCE,
   stateOf,
-  T0,
   type TempPlugin,
   tempPlugin,
-  writeStateOf,
+  writeNewStateOf,
 } from '../test/hookPlugin.js';
 import type { HookFetch } from './context.js';
 import type { HookOutput } from './output.js';
 import { runHook } from './run.js';
-import { newState } from './state/store.js';
 
 let plugin: TempPlugin | undefined;
 afterEach(async () => {
@@ -101,13 +99,7 @@ describe('the SessionStart hook', () => {
 
   it("names the connector's search tool in a cloud session that has seen it", async () => {
     plugin = await tempPlugin();
-    await writeStateOf(plugin, {
-      ...newState(
-        { sessionId: SESSION_ID, cwd: '/w', decideShare: () => false },
-        T0.toISOString(),
-      ),
-      ownNameSeen: true,
-    });
+    await writeNewStateOf(plugin, { ownNameSeen: true });
     const text = contextOf(
       await start(hookInputs.sessionStart, {
         env: { CLAUDE_CODE_REMOTE: 'true' },

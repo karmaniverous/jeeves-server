@@ -4,11 +4,10 @@
  * @packageDocumentation
  */
 
-import { type HookHandler, nameContext } from './context.js';
+import { type HookHandler, stateNameContext } from './context.js';
 import { corpusNote } from './grounding.js';
 import { browsePathOf, instanceUrls } from './instanceUrls.js';
 import { contextOutput } from './output.js';
-import { readState } from './state/store.js';
 import { fill } from './text.js';
 import { toolMention } from './toolNames.js';
 
@@ -19,13 +18,9 @@ import { toolMention } from './toolNames.js';
  * @returns The corpus note.
  */
 export const subagentStartHook: HookHandler = async (context) => {
-  const state = await readState(context.paths.file);
   return contextOutput(
     'SubagentStart',
-    corpusNote(
-      context.instance,
-      nameContext(context, state?.ownNameSeen ?? false),
-    ),
+    corpusNote(context.instance, await stateNameContext(context)),
   );
 };
 
@@ -44,10 +39,9 @@ export const userPromptSubmitHook: HookHandler = async (context) => {
     if (path !== null) links.set(url.href, path);
   }
   if (links.size === 0) return null;
-  const state = await readState(context.paths.file);
   const tool = toolMention(
     'server_file_content',
-    nameContext(context, state?.ownNameSeen ?? false),
+    await stateNameContext(context),
     instance.displayName,
   );
   return contextOutput(

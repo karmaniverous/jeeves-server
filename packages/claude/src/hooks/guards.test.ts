@@ -5,10 +5,9 @@ import { hookInputs } from '../test/hookInputs.js';
 import { INSTANCE } from '../test/hookPlugin.js';
 import { fetchGuard, pathGuard, researcherGuard } from './guards.js';
 import type { HookInput } from './input.js';
-import type { ToolNameContext } from './toolNames.js';
+import { type ToolNameContext, toolPrefixes } from './toolNames.js';
 
-const LOCAL = 'mcp__plugin_jeeves-example-com_jeeves-example-com__';
-const CONNECTOR = 'mcp__jeeves-example-com__';
+const { local: LOCAL, connector: CONNECTOR } = toolPrefixes(INSTANCE.plugin);
 const OTHER = 'mcp__plugin_jeeves-other-org_jeeves-other-org__';
 
 const local: ToolNameContext = {
