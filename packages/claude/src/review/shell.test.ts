@@ -160,3 +160,59 @@ describe('commandActions, PowerShell', () => {
     ).toBe(false);
   });
 });
+
+describe('commandActions, the second review', () => {
+  it.each([
+    [
+      'git commit -m "docs: read <<EOF bodies"\ngit push\ngh pr ready 3',
+      'marksReady',
+    ],
+    ['# example: cat <<EOF\ngh pr ready 3', 'marksReady'],
+    ['grep x <<<hi\ngit push && gh pr ready 3', 'pushes'],
+    ['echo $((1<<2))\ngh pr ready 3', 'marksReady'],
+    ['echo "$(gh pr ready 3)"', 'marksReady'],
+    ['out=`gh pr ready 3`', 'marksReady'],
+    ['`gh pr ready 3`', 'marksReady'],
+    ["bash -c 'git push'", 'pushes'],
+    ["bash -c 'echo `gh pr ready 3`'", 'marksReady'],
+    ["sh -lc 'gh pr ready 3'", 'marksReady'],
+    ["eval 'gh pr ready 3'", 'marksReady'],
+    ["pwsh -NoProfile -Command 'git push'", 'pushes'],
+    ['env GH_TOKEN=x gh pr ready 3', 'marksReady'],
+    ['sudo -E git push', 'pushes'],
+    ['echo 3 | xargs gh pr ready', 'marksReady'],
+    ['git --git-dir .git push', 'pushes'],
+    ['git --work-tree w --namespace n push', 'pushes'],
+    [
+      'curl -X POST https://ghe.example.com/api/v3/repos/o/r/pulls -d x',
+      'creates',
+    ],
+  ] as const)('reads %j', (command, action) => {
+    expect(commandActions(command)[action]).toBe(true);
+  });
+
+  it.each([
+    ["$b = @'\nDon't merge yet\n'@\ngit push; gh pr ready 3", 'marksReady'],
+    ['$b = @"\nA 5" screen\n"@\ngit push', 'pushes'],
+    ["iex 'gh pr ready 3'", 'marksReady'],
+    ["powershell -c 'git push'", 'pushes'],
+    ["iex 'C:\\bin\\gh.exe pr ready 3'", 'marksReady'],
+  ] as const)('reads PowerShell %j', (command, action) => {
+    expect(commandActions(command, true)[action]).toBe(true);
+  });
+
+  it.each([
+    'gh api repos/o/r/issues/3/comments -f body=https://api.github.com/repos/o/r/pulls',
+    'bash -c',
+    'bash script.sh',
+    'pwsh -File x.ps1',
+  ])('reads %j as opening nothing', (command) => {
+    expect(commandActions(command)).toEqual(NO_ACTIONS);
+  });
+
+  it('reads a heredoc body as text', () => {
+    expect(commandActions('cat <<\\EOF\ngh pr ready 3\nEOF')).toEqual(
+      NO_ACTIONS,
+    );
+  });
+});

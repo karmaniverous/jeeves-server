@@ -32,7 +32,7 @@ export const NO_ACTIONS: PullRequestActions = {
   pushes: false,
 };
 
-/** Words that may come before a program: shell keywords and wrappers. */
+/** Shell keywords that may come before a program. */
 const LEADERS = new Set([
   '!',
   '{',
@@ -43,17 +43,45 @@ const LEADERS = new Set([
   'while',
   'until',
   'do',
-  'time',
+]);
+
+/** Programs that run the program after them (and their own options). */
+const WRAPPERS = new Set([
   'command',
+  'env',
   'exec',
+  'nice',
   'nohup',
+  'sudo',
+  'time',
+  'xargs',
+]);
+
+/** Shells whose `-c` (or `-lc`, `-ec`…) argument is a command. */
+const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh']);
+
+/** PowerShells whose `-c`/`-Command` arguments are a command. */
+const POWERSHELLS = new Set(['pwsh', 'powershell']);
+
+/** Programs whose arguments, joined, are a command in the same shell. */
+const EVALUATORS = new Set(['eval', 'iex', 'invoke-expression']);
+
+/** `git` options whose value is the next word. */
+const GIT_VALUE_OPTIONS = new Set([
+  '-C',
+  '-c',
+  '--git-dir',
+  '--work-tree',
+  '--namespace',
+  '--config-env',
 ]);
 
 /** A `NAME=value` assignment before a program. */
 const ASSIGNMENT = /^\w+=/;
 
 /** A REST path or URL that lists or opens a repository's pull requests. */
-const PULLS_PATH = /(?:^|\/)repos\/[^/]+\/[^/]+\/pulls(?:[?#].*)?$/;
+const PULLS_PATH =
+  /^(?:https?:\/\/\S*?\/|\/)?repos\/[^/]+\/[^/]+\/pulls(?:[?#].*)?$/;
 
 /** The REST path that marks a pull request ready. */
 const READY_PATH = /\/ready_for_review(?:[/?#].*)?$/;
@@ -93,11 +121,17 @@ const programName = (word: string): string =>
  */
 const program = (words: string[]): { name: string; args: string[] } => {
   let at = 0;
+  let wrapped = false;
   while (
     at < words.length &&
-    (LEADERS.has(words[at]) || ASSIGNMENT.test(words[at]))
-  )
+    (LEADERS.has(words[at]) ||
+      ASSIGNMENT.test(words[at]) ||
+      WRAPPERS.has(programName(words[at])) ||
+      (wrapped && words[at].startsWith('-')))
+  ) {
+    wrapped ||= WRAPPERS.has(programName(words[at]));
     at++;
+  }
   return { name: programName(words[at] ?? ''), args: words.slice(at + 1) };
 };
 
@@ -161,18 +195,51 @@ const apiActions = (args: string[], curl: boolean): PullRequestActions => {
 const gitPushes = (args: string[]): boolean => {
   let at = 0;
   while (at < args.length && args[at].startsWith('-'))
-    at += /^-[Cc]$/.test(args[at]) ? 2 : 1;
+    at += GIT_VALUE_OPTIONS.has(args[at]) ? 2 : 1;
   return args[at] === 'push';
+};
+
+/**
+ * The command a shell, PowerShell or `eval` runs from its arguments.
+ *
+ * @param name - The program's name.
+ * @param args - Its arguments.
+ * @param powershell - The outer command is PowerShell.
+ * @returns The command and its shell, or `null` when it runs none.
+ */
+const innerCommand = (
+  name: string,
+  args: string[],
+  powershell: boolean,
+): { command: string; powershell: boolean } | null => {
+  if (EVALUATORS.has(name)) return { command: args.join(' '), powershell };
+  if (SHELLS.has(name)) {
+    const at = args.findIndex((word) => /^-[a-z]*c[a-z]*$/.test(word));
+    return at === -1 || at + 1 >= args.length
+      ? null
+      : { command: args[at + 1], powershell: false };
+  }
+  if (!POWERSHELLS.has(name)) return null;
+  const at = args.findIndex((word) => /^-c(?:ommand)?$/i.test(word));
+  return at === -1
+    ? null
+    : { command: args.slice(at + 1).join(' '), powershell: true };
 };
 
 /**
  * What one simple command does.
  *
  * @param words - Its words.
+ * @param powershell - It is PowerShell.
  * @returns Its actions.
  */
-const simpleActions = (words: string[]): PullRequestActions => {
+const simpleActions = (
+  words: string[],
+  powershell: boolean,
+): PullRequestActions => {
   const { name, args } = program(words);
+  const inner = innerCommand(name, args, powershell);
+  if (inner !== null) return commandActions(inner.command, inner.powershell);
   if (name === 'git') return { ...NO_ACTIONS, pushes: gitPushes(args) };
   if (name === 'curl') return apiActions(args, true);
   if (name !== 'gh') return NO_ACTIONS;
@@ -198,12 +265,12 @@ const simpleActions = (words: string[]): PullRequestActions => {
  * @param powershell - It is a PowerShell command.
  * @returns Its actions.
  */
-export const commandActions = (
+export function commandActions(
   command: string,
   powershell = false,
-): PullRequestActions =>
-  commandWordLists(command, powershell)
-    .map(simpleActions)
+): PullRequestActions {
+  return commandWordLists(command, powershell)
+    .map((words) => simpleActions(words, powershell))
     .reduce(
       (all, part) => ({
         creates: all.creates || part.creates,
@@ -213,3 +280,4 @@ export const commandActions = (
       }),
       NO_ACTIONS,
     );
+}

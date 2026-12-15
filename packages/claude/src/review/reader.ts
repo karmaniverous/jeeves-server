@@ -1,0 +1,74 @@
+/**
+ * The state of the shell word reader ({@link commandWordLists}) as it walks a command, and the skipping of heredoc bodies once the line that opens them ends. Pure.
+ *
+ * @packageDocumentation
+ */
+
+/** A heredoc whose body starts on the next line. */
+interface Heredoc {
+  /** The line that ends the body. */
+  delimiter: string;
+  /** Leading tabs are stripped from body lines (`<<-`). */
+  tabs: boolean;
+}
+
+/** The reader's state while it walks a command. */
+export interface Reader {
+  /** The command. */
+  text: string;
+  /** The next character to read. */
+  at: number;
+  /** It is a PowerShell command. */
+  powershell: boolean;
+  /** The escape character: `\` in Bash, a backtick in PowerShell. */
+  escape: string;
+  /** The simple commands read so far. */
+  commands: string[][];
+  /** The current command's words. */
+  words: string[];
+  /** The current word. */
+  word: string;
+  /** A word has started, so an empty quoted word (`""`) still counts. */
+  started: boolean;
+  /** Heredocs opened on the current line. */
+  heredocs: Heredoc[];
+}
+
+/**
+ * A reader at the start of a command.
+ *
+ * @param text - The command.
+ * @param powershell - It is a PowerShell command.
+ * @returns The reader.
+ */
+export const newReader = (text: string, powershell: boolean): Reader => ({
+  text,
+  at: 0,
+  powershell,
+  escape: powershell ? '`' : '\\',
+  commands: [],
+  words: [],
+  word: '',
+  started: false,
+  heredocs: [],
+});
+
+/**
+ * Skips the bodies of the heredocs opened on the line just ended, each up
+ * to its delimiter line (or the end of the command).
+ *
+ * @param reader - The reader, at the start of the next line.
+ */
+export const skipHeredocBodies = (reader: Reader): void => {
+  const { text } = reader;
+  for (const { delimiter, tabs } of reader.heredocs) {
+    while (reader.at < text.length) {
+      const end = text.indexOf('\n', reader.at);
+      const stop = end === -1 ? text.length : end;
+      const line = text.slice(reader.at, stop).replace(/\r$/, '');
+      reader.at = stop + 1;
+      if ((tabs ? line.replace(/^\t+/, '') : line) === delimiter) break;
+    }
+  }
+  reader.heredocs = [];
+};
