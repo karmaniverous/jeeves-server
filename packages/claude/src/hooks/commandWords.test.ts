@@ -15,6 +15,9 @@ describe('commandWords', () => {
     'C:\\Tools\\curl.exe https://x',
     'curl.exe https://x',
     'curl',
+    '& "C:\\Program Files\\curl.exe" https://x',
+    '"/usr/bin/curl" https://x',
+    "'curl' https://x",
   ])('matches %s', (command) => {
     expect(curl.test(command)).toBe(true);
   });
@@ -33,7 +36,17 @@ describe('commandWords', () => {
     expect(commandWords(['iwr'], 'i').test('IWR https://x')).toBe(true);
   });
 
-  it('matches a name in a quoted argument, as accepted', () => {
-    expect(curl.test('gh pr create --body "run curl https://x"')).toBe(true);
+  it.each(['gh pr create --body "run curl https://x"', 'cat tools/curl'])(
+    'matches a name in an argument, as accepted: %s',
+    (command) => {
+      expect(curl.test(command)).toBe(true);
+    },
+  );
+
+  it('scans a long command quickly', () => {
+    const command = `"${'a/'.repeat(200_000)}`;
+    const started = performance.now();
+    expect(curl.test(command)).toBe(false);
+    expect(performance.now() - started).toBeLessThan(1000);
   });
 });
