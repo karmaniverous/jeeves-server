@@ -33,11 +33,11 @@ The instance's plugin has three settings. Claude Code asks for them when you ena
 
 The instance's plugin runs its hooks on Node 24.14.0 or later; on an older Node it says so once, at the session's start, and the hooks stay off. They send their requests through `HTTPS_PROXY` when it is set.
 
-- **At a session's start** (and again after compaction or a resume), they tell Claude what the instance's corpus holds, to search it first, and the session's thread id for `jeeves-record`. At the start only, they check the instance's `/status`: Claude learns when its server is outside the range the plugin supports, and tells you when it serves a newer plugin.
+- **At a session's start** (and again after compaction or a resume), they tell Claude what the instance's corpus holds, to search it first, and the session's thread id for `jeeves-record`. At the start only, they check the instance's `/status`: Claude learns when its server is outside the range the plugin supports, and tells you when it serves a different version of the plugin.
 - **Subagents** get the same note about the corpus.
 - **A link to the instance** in your prompt is given to Claude as its browse path and the tool that reads it.
-- **Before a search** of files or the web, until the session has searched the corpus, Claude is reminded to search it first, at most three times for each kind.
-- **A delete, move or rename** on the instance asks you first, naming the path.
+- **Before a search** of files or the web, Claude is reminded to search the corpus first, at most three times for each kind, until it searches the corpus after a reminder of that kind.
+- **A delete, move or rename** on the instance asks you first, naming the path. A preview (a dry run) doesn't.
 - **The instance's pages** are read through its tools: fetching them with WebFetch, `curl`, `wget` or PowerShell's web commands is refused. A download or upload link the instance gives out still works.
 - **The `researcher`** may use only the instance's read tools.
 
