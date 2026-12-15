@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { linkFolder } from '../../testing/folderLink.js';
 import {
   entryOf,
   loadPlugin,
@@ -139,7 +140,7 @@ describe('loadPlugin', () => {
   it("skips both ranges for the checkout's own package, by its real path", async () => {
     writePackage('0.0.0');
     const link = `${dir}-link`;
-    fs.symlinkSync(dir, link);
+    linkFolder(dir, link);
     try {
       const load = await loadPlugin({
         pluginDir: dir,

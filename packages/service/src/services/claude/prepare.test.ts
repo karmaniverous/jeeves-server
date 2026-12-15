@@ -9,6 +9,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type { RuntimeConfig } from '../../config/types.js';
+import { linkFolder } from '../../testing/folderLink.js';
 import { packageVersion } from '../../util/packageVersion.js';
 import { startDigest } from './buildInputs.js';
 import { peerRangeOf, prepare, serviceRoot } from './prepare.js';
@@ -42,7 +43,7 @@ const pluginDir = (withFiles: boolean) => {
   );
   if (withFiles)
     for (const folder of ['assets', 'dist', 'plugin', 'skills'])
-      fs.symlinkSync(path.join(CLAUDE_ROOT, folder), path.join(plugin, folder));
+      linkFolder(path.join(CLAUDE_ROOT, folder), path.join(plugin, folder));
   return plugin;
 };
 const jeevesDir = () => {
