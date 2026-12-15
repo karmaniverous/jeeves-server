@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.20.0] - 2026-12-15
+
+### 💼 Other
+
+- Updated core
+- Updated sdk
+- Merge remote-tracking branch 'origin/main' into feature/s5-hook-foundation
+
+# Conflicts:
+#	package-lock.json
+
+### ⚙️ Miscellaneous Tasks
+
+- Move every package to @karmaniverous/jeeves ^0.17.0
 ## [0.19.0] - 2026-12-08
 
 ### 💼 Other
@@ -9,6 +23,10 @@ All notable changes to this project will be documented in this file.
 - Move every package to @karmaniverous/jeeves ^0.14.0
 - Updated core
 - Updated sdk
+
+### ⚙️ Miscellaneous Tasks
+
+- Release @karmaniverous/jeeves-server-openclaw v0.19.0
 ## [0.18.1] - 2026-12-07
 
 ### ⚙️ Miscellaneous Tasks
