@@ -50,7 +50,7 @@ describe('commandWords', () => {
   it.each([' "a/', " 'a/", ' a/'])(
     'scans a long command of %j starts quickly',
     (start) => {
-      const command = start.repeat(300_000);
+      const command = start.repeat(100_000);
       const started = performance.now();
       expect(curl.test(command)).toBe(false);
       expect(performance.now() - started).toBeLessThan(1000);

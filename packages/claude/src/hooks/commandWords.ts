@@ -7,9 +7,9 @@
 /**
  * An optional path before the name: unquoted, or opened by a quote, where a
  * folder may hold spaces (`"C:\\Program Files\\curl.exe"`); a quote alone
- * (`'curl'`) has no folder. A quoted folder stops at its own quote, so runs
- * from different starts never overlap and a long command scans in linear
- * time.
+ * (`'curl'`) has no folder. A quoted folder stops at the next quote of its
+ * kind, and an unquoted one at the next separator, so runs of one kind never
+ * overlap and a long command scans in linear time.
  */
 const PATH = `(?:"[^"\\n]*[\\\\/]|'[^'\\n]*[\\\\/]|["']|[^\\s;&|(\`$'"]*[\\\\/])?`;
 
