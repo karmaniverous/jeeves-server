@@ -1,5 +1,13 @@
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  utimes,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -99,6 +107,29 @@ describe('withLock', () => {
     );
     expect(results.every((r) => r.locked)).toBe(true);
     expect(most).toBe(1);
+  });
+
+  it('releases only its own lock, not one another holder took over', async () => {
+    await withLock(lock, () => writeFile(lock, 'another holder'));
+    expect(await readFile(lock, 'utf8')).toBe('another holder');
+  });
+
+  it('lets one waiter at a time in when several find a stale lock', async () => {
+    await heldLock(31_000);
+    let inside = 0;
+    let most = 0;
+    const work = async (): Promise<void> => {
+      inside++;
+      most = Math.max(most, inside);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      inside--;
+    };
+    const results = await Promise.all(
+      Array.from({ length: 8 }, () => withLock(lock, work)),
+    );
+    expect(results.every((r) => r.locked)).toBe(true);
+    expect(most).toBe(1);
+    expect(await readdir(join(dir, 'state'))).toEqual([]);
   });
 
   it('passes on an error other than an existing lock', async () => {

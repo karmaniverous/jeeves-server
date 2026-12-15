@@ -1,10 +1,19 @@
 /**
- * The session lock (Claude plugin spec §4.13): `<session_id>.lock`, created exclusively; a hook waits up to one second for it and removes a lock older than 30 seconds as stale. Creates and removes files.
+ * The session lock (Claude plugin spec §4.13): `<session_id>.lock`, created exclusively and holding its holder's token; a hook waits up to one second for it and breaks a lock older than 30 seconds as stale, and releases only its own. Creates, moves and removes files.
  *
  * @packageDocumentation
  */
 
-import { mkdir, open, rm, stat } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import {
+  link,
+  mkdir,
+  open,
+  readFile,
+  rename,
+  rm,
+  stat,
+} from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
@@ -39,15 +48,20 @@ export const isFsError = (error: unknown, code: string): boolean =>
   error instanceof Error && 'code' in error && error.code === code;
 
 /**
- * Creates the lock file if none exists.
+ * Creates the lock file, holding this holder's token, if none exists.
  *
  * @param path - The lock file.
+ * @param token - This holder's token.
  * @returns Whether this call created it.
  */
-const tryCreate = async (path: string): Promise<boolean> => {
+const tryCreate = async (path: string, token: string): Promise<boolean> => {
   try {
     const handle = await open(path, 'wx');
-    await handle.close();
+    try {
+      await handle.writeFile(token);
+    } finally {
+      await handle.close();
+    }
     return true;
   } catch (error) {
     if (isFsError(error, 'EEXIST')) return false;
@@ -56,24 +70,59 @@ const tryCreate = async (path: string): Promise<boolean> => {
 };
 
 /**
- * Removes the lock file when it is stale.
+ * Whether a file was last changed longer ago than `staleMs`.
+ *
+ * @param path - The file.
+ * @param staleMs - When it is stale.
+ * @returns Whether it is stale.
+ */
+const isStale = async (path: string, staleMs: number): Promise<boolean> =>
+  Date.now() - (await stat(path)).mtimeMs > staleMs;
+
+/**
+ * Breaks the lock when it is stale. It is moved aside under a name of its
+ * own first, so that of several waiters only one breaks it; if what it moved
+ * turns out to be a fresh lock another waiter just took, it puts that back.
  *
  * @param path - The lock file.
  * @param staleMs - When a lock is stale.
- * @returns Whether it is gone: removed, or already released.
+ * @returns Whether the lock is gone: broken, or already released.
  */
-const removeIfStale = async (
+const breakIfStale = async (
   path: string,
   staleMs: number,
 ): Promise<boolean> => {
+  const aside = `${path}.${randomUUID()}.stale`;
   try {
-    const { mtimeMs } = await stat(path);
-    if (Date.now() - mtimeMs <= staleMs) return false;
-    await rm(path, { force: true });
-    return true;
+    if (!(await isStale(path, staleMs))) return false;
+    await rename(path, aside);
   } catch (error) {
     if (isFsError(error, 'ENOENT')) return true;
     throw error;
+  }
+  try {
+    if (await isStale(aside, staleMs)) return true;
+    await link(aside, path).catch((error: unknown) => {
+      if (!isFsError(error, 'EEXIST')) throw error;
+    });
+    return false;
+  } finally {
+    await rm(aside, { force: true });
+  }
+};
+
+/**
+ * Releases the lock if it still holds this holder's token.
+ *
+ * @param path - The lock file.
+ * @param token - This holder's token.
+ */
+const release = async (path: string, token: string): Promise<void> => {
+  try {
+    if ((await readFile(path, 'utf8')) === token)
+      await rm(path, { force: true });
+  } catch (error) {
+    if (!isFsError(error, 'ENOENT')) throw error;
   }
 };
 
@@ -92,16 +141,17 @@ export const withLock = async <T>(
   { waitMs = LOCK_WAIT_MS, staleMs = STALE_LOCK_MS }: LockTimings = {},
 ): Promise<Locked<T>> => {
   await mkdir(dirname(path), { recursive: true });
+  const token = randomUUID();
   const deadline = Date.now() + waitMs;
   for (;;) {
-    if (await tryCreate(path)) break;
-    if (await removeIfStale(path, staleMs)) continue;
+    if (await tryCreate(path, token)) break;
+    if (await breakIfStale(path, staleMs)) continue;
     if (Date.now() >= deadline) return { locked: false };
     await sleep(RETRY_MS);
   }
   try {
     return { locked: true, value: await fn() };
   } finally {
-    await rm(path, { force: true });
+    await release(path, token);
   }
 };
