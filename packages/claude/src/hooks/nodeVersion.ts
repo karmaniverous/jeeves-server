@@ -10,11 +10,12 @@ import { continuesSession } from './sessionStart.js';
 
 /**
  * The oldest Node the hooks run on: Node 24 (Claude plugin spec §4.6), from
- * the first release that accepts the hook command's `--use-env-proxy`. It
+ * the first release with `http.setGlobalProxyFromEnv()`, which the hook
+ * script calls to send its requests through the environment's proxy. It
  * concerns the user's machine, not the server's, whose minimum is the
  * package's `engines`.
  */
-export const MIN_NODE = '24.5.0';
+export const MIN_NODE = '24.14.0';
 
 /**
  * A version's numbers.

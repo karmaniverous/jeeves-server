@@ -1,5 +1,5 @@
 /**
- * The bundled Node check (`hooks/node-check.mjs`), run at `SessionStart` without `--use-env-proxy`, which an older Node refuses before any script runs. Reads stdin; writes stdout.
+ * The bundled Node check (`hooks/node-check.mjs`), run first at `SessionStart` and written to run on any Node, so that an older one is reported rather than failing silently. Reads stdin; writes stdout.
  *
  * @packageDocumentation
  */

@@ -5,12 +5,13 @@ import { meetsMinimum, MIN_NODE, nodeCheck } from './nodeVersion.js';
 
 describe('meetsMinimum', () => {
   it.each([
-    ['v24.5.0', true],
-    ['v24.5.1', true],
+    ['v24.14.0', true],
+    ['v24.14.1', true],
     ['v24.22.2', true],
     ['v25.0.0', true],
-    ['24.5.0', true],
-    ['v24.4.1', false],
+    ['24.14.0', true],
+    ['v24.13.1', false],
+    ['v24.5.0', false],
     ['v23.11.0', false],
     ['v22.21.0', false],
     ['v22.11.0', false],
@@ -27,7 +28,7 @@ describe('meetsMinimum', () => {
 
 describe('nodeCheck', () => {
   it('says nothing on a new enough Node', () => {
-    expect(nodeCheck('v24.5.0', stdinOf(hookInputs.sessionStart))).toBeNull();
+    expect(nodeCheck('v24.14.0', stdinOf(hookInputs.sessionStart))).toBeNull();
   });
 
   it.each([
