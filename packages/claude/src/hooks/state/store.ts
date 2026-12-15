@@ -79,7 +79,7 @@ const renameOver = async (from: string, to: string): Promise<void> => {
  */
 export const writeState = async (
   file: string,
-  state: StateFile,
+  state: object,
 ): Promise<void> => {
   const temp = `${file}.${randomUUID()}.tmp`;
   try {
