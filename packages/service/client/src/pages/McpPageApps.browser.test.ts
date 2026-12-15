@@ -1,5 +1,5 @@
 /**
- * The MCP page's key-less connections and Connected apps card in real Chromium (spec 3.19 §8.2; Decisions 128, 144, 150, 163, 166): the support text names claude.ai and ChatGPT as supported, the OAuth section gives the `/mcp` URL and Claude Code's command without a key; each connected app is listed with its `client_id`'s host (or "configured on this server"), its level in plain words and its dates; Disconnect revokes only once confirmed, a failure keeps the dialog open with the reason, and an app already gone (404) leaves the list as the server now has it. The server is a set of mocks.
+ * The MCP page's key-less connections and Connected apps card in real Chromium (spec 3.19 §8.2; Decisions 128, 144, 150, 163, 166): the support text names ChatGPT as supported, the OAuth section gives the `/mcp` URL and no Claude connector (Claude's apps get theirs from the plugin, spec 3.20 Design 6); each connected app is listed with its `client_id`'s host (or "configured on this server"), its level in plain words and its dates; Disconnect revokes only once confirmed, a failure keeps the dialog open with the reason, and an app already gone (404) leaves the list as the server now has it. The server is a set of mocks.
  */
 import { describe, expect, it, vi } from 'vitest';
 
@@ -24,10 +24,12 @@ const server = vi.hoisted(() => ({
   grants: vi.fn(),
   grantRevoke: vi.fn(),
   authStatus: vi.fn(),
+  claudeDashboard: vi.fn(),
+  status: vi.fn(),
 }));
 vi.mock('@/lib/server', () => ({ server, client: server }));
 
-setUpMcpPageTests();
+setUpMcpPageTests(server);
 
 /** A grant as `grants` lists it. */
 const grant = (
@@ -80,24 +82,16 @@ async function confirmDisconnect(): Promise<void> {
 }
 
 describe('connecting without a key', () => {
-  it('says claude.ai and ChatGPT are supported and how to connect them and Claude Code', async () => {
+  it('says ChatGPT is supported and how to connect it, and leaves Claude to the plugin', async () => {
     await mountWith([]);
     const text = document.body.textContent;
-    expect(text).toContain('claude.ai and ChatGPT connectors are supported');
+    expect(text).toContain('ChatGPT connectors are supported');
     expect(text).not.toContain('not supported');
     expect(byTestId('mcp-oauth-url')?.textContent).toBe(URL);
-    expect(byTestId('mcp-oauth-claude-ai')?.textContent).toContain(
-      'custom connector',
-    );
     expect(byTestId('mcp-oauth-chatgpt')?.textContent).toContain('OAuth');
-    await vi.waitFor(() => {
-      expect(byTestId('mcp-oauth-claude-code')?.textContent).toContain(
-        `claude mcp add --transport http --scope user jeeves ${URL}`,
-      );
-    });
-    expect(byTestId('mcp-oauth-claude-code')?.textContent).not.toContain(
-      'Authorization',
-    );
+    expect(byTestId('mcp-oauth-claude-ai')).toBeNull();
+    expect(byTestId('mcp-oauth-claude-code')).toBeNull();
+    expect(text).not.toContain('custom connector');
   });
 });
 

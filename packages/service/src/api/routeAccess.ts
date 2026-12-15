@@ -137,6 +137,9 @@ export const ROUTE_ACCESS: Readonly<Record<ServerEntryName, RouteAccessValue>> =
     // The handler checks a `path` against the caller's scopes.
     renderDiagram: withMcpKey('insider'),
     publicContent: 'public',
+    claudeMarketplace: 'public',
+    claudeArchive: 'public',
+    claudeDashboard: { class: 'insider', sessionOnly: true },
     share: 'insider',
     shareFor: { class: 'insider', loginSeedKey: true },
     contentLink: 'public',

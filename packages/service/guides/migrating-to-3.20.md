@@ -24,6 +24,29 @@ Since 3.17.0, every HTML, XHTML, SVG and XML file served by `/api/raw` carries `
 
 Under a listed path those files keep `X-Content-Type-Options: nosniff` and lose only the sandbox, whatever credential opens them (a session, a key or a share link); `download=1` still downloads, and the diagram routes' SVG stays sandboxed. A browser doesn't carry a page's query (a share link's `k`) to the files the page loads by relative URL, so an app opened through a share link loads its own scripts and data only if it adds that query itself; opened in a signed-in session it works as is. Listing a path says that whoever can write there is trusted to publish script on the server's origin, which runs as whoever opens it; write access stays governed by scopes. With no `raw` block nothing changes. `GET /config` shows the block only when it is set.
 
+## New: the `claude` block and the MCP text
+
+An optional `claude` block configures the Claude plugin the instance generates and serves ([Setup](./setup.md)): `description`, `orientationFile`, `privacyPolicyUrl`, `jeevesDir`, `pluginDir` and `transcriptRoot`. `GET /config` shows it only when it is set.
+
+- `/mcp`'s instructions now open with a line naming the instance, `This connector is <branding.name> (<public host>).`, so a client connected to two instances can tell their tools apart.
+- `server_guide` (the `guide` route and `/mcp`'s skill resource too) gains a section on searching, and ends with a **This instance** section holding `claude.orientationFile`, read on every call.
+
+## New: the Claude plugin, generated and served
+
+With `publicUrl` set and `@karmaniverous/jeeves-server-claude` and `@karmaniverous/jeeves` installed globally, the instance generates its Claude plugin and `jeeves-skills` at start and on each config reload, and serves them ([The Claude plugin](./claude-plugin.md)). Nothing changes for an instance without them.
+
+- New public routes: `GET /claude/marketplace.json` and the version-named zips it names, `GET /claude/<plugin>-<version>.zip`. Both answer 404 while no plugin is served.
+- `GET /status` and `server_status` gain a top-level `claude` object (`publicHost`, `marketplaceUrl`, and the name and version of both plugins) while a plugin is served; otherwise it is absent.
+- The service declares `@karmaniverous/jeeves-server-claude` as an optional peer dependency (`>=0.1.0-0 <0.2.0`). An update to it, or to the global `@karmaniverous/jeeves`, takes a service restart.
+- The builds live in a folder beside the event queue, named after it (`<eventQueue>.claude/`).
+
+## New: the MCP page is a dashboard
+
+The web UI's **MCP** page now opens with **Claude**: both zips to download for claude.ai (each person, or an organisation Owner once for everyone), the marketplace URL and Claude Code's commands, the versions served and the last generation error. Then **Other MCP clients** (the endpoint, the MCP key and each client's settings, and connecting without a key), **Connected apps**, **Your transcripts** (when your last Claude transcript arrived, and a link to your folder under `claude.transcriptRoot`) and **The instance** (version, health and uptime).
+
+- Claude's apps connect through the plugin: the page and [Using Jeeves from your AI client](./mcp-for-users.md) no longer show a hand-added claude.ai connector, Claude Code's commands with or without a key, or Claude Desktop through `mcp-remote`.
+- New route `GET /api/claude` (`claudeDashboard`, browser sessions only, never cached): what is served with both zip URLs, the last generation error (its message to admins only), and the caller's transcript folder and newest `claude-transcript` run, read from the event log.
+
 ## Changed replies
 
 None. Every reply a request got from 3.19.0 is the reply it gets from 3.20.0; the wire baseline, recorded from 3.19.0, holds for every recorded request. A reply that ever has to change is listed here by the name of the test scenario that records it.

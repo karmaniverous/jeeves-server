@@ -4,7 +4,8 @@
  * @remarks
  * jeeves' three standard entries (`status` public; `config` and
  * `configApply` admin), then the content, file operation, sharing, utility, event, OAuth,
- * runner, system, session, MCP-key and grant entries. Entry names are the SDK method, the OpenAPI
+ * runner, system, session, MCP-key, grant and Claude plugin entries; `status`
+ * also carries the Claude plugin's `claude` object. Entry names are the SDK method, the OpenAPI
  * `operationId` and the base of a catalog-built tool's name (a client's
  * prefix plus the name in snake_case). Browser
  * routes (the SPA, sign-in, `/oauth/callback`, `/go/:slug`) are not in it.
@@ -20,6 +21,7 @@ import {
 } from '@karmaniverous/jeeves/catalog';
 import type { z } from 'zod';
 
+import { CLAUDE_ENTRIES, claudeStatusSchema } from './claudeEntries.js';
 import { CONTENT_ENTRIES } from './contentEntries.js';
 import { EVENT_ENTRIES } from './eventEntries.js';
 import { FILE_OPERATION_ENTRIES } from './fileOperationEntries.js';
@@ -35,12 +37,22 @@ import { serverHealthSchema } from './statusSchemas.js';
 import { SYSTEM_ENTRIES } from './systemEntries.js';
 import { UTILITY_ENTRIES } from './utilityEntries.js';
 
+const [statusEntry, configEntry, configApplyEntry] = standardEntries('server', {
+  auth: { config: INSIDER_ONLY },
+  healthSchema: serverHealthSchema,
+});
+
 /** The jeeves-server endpoint catalog. */
 export const SERVER_CATALOG = defineCatalog([
-  ...standardEntries('server', {
-    auth: { config: INSIDER_ONLY },
-    healthSchema: serverHealthSchema,
-  }),
+  // `status` also carries the Claude plugin's versions (spec 3.20 Design 5).
+  {
+    ...statusEntry,
+    response: statusEntry.response.extend({
+      claude: claudeStatusSchema.optional(),
+    }),
+  },
+  configEntry,
+  configApplyEntry,
   ...UTILITY_ENTRIES,
   ...CONTENT_ENTRIES,
   ...READING_ENTRIES,
@@ -53,6 +65,7 @@ export const SERVER_CATALOG = defineCatalog([
   ...SESSION_ENTRIES,
   ...MCP_KEY_ENTRIES,
   ...GRANT_ENTRIES,
+  ...CLAUDE_ENTRIES,
 ]);
 
 /** The server endpoint catalog's type. */

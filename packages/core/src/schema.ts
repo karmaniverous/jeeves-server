@@ -11,6 +11,7 @@ import {
   scopesObjectSchema,
   scopesSchema,
 } from './configAuthSchema.js';
+import { claudeConfigSchema } from './configClaude.js';
 import { consumersSchema } from './configConsumers.js';
 import {
   brandingSchema,
@@ -180,6 +181,11 @@ const jeevesConfigObjectSchema = z.object({
    * answers `GET /config` as before.
    */
   raw: rawConfigSchema.optional(),
+  /**
+   * The Claude plugin this instance generates and serves (spec 3.20 Design
+   * 2): optional, so a config without it answers `GET /config` as before.
+   */
+  claude: claudeConfigSchema.optional(),
   /**
    * Consumer plugins' slices, written by `jeeves install` (Decision 83). A
    * slice's string `key` is an unscoped machine key named by the consumer

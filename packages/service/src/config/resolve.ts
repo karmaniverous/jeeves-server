@@ -240,5 +240,6 @@ export function buildRuntimeConfig(
       : {}),
     // Likewise for 3.20: raw file trust (Decision 187).
     ...(config.raw ? { raw: config.raw } : {}),
+    ...(config.claude ? { claude: config.claude } : {}),
   };
 }

@@ -10,6 +10,7 @@ import { keysHandlers } from '../keys.js';
 import { standardServerHandlers } from '../standard.js';
 import { healthHandlers } from '../status.js';
 import { authStatusHandlers } from './auth-status.js';
+import { claudeHandlers } from './claude.js';
 import { diagramExportHandlers } from './diagramExport.js';
 import { diagramsHandlers } from './diagrams.js';
 import { directoryHandlers } from './directory.js';
@@ -55,6 +56,7 @@ export function createServerHandlers(): ServerHandlers {
     ...keysHandlers,
     ...eventHandlers,
     ...authStatusHandlers,
+    ...claudeHandlers,
     ...diagramExportHandlers,
     ...diagramsHandlers,
     ...renderDiagramHandlers,

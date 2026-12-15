@@ -1,8 +1,8 @@
 /**
- * The MCP page in real Chromium (Decision 35; next-mcp.md, MCP page; T12a): the key is created on first use from the page (never when one exists, and read again after another create's 409), shown masked with reveal and copy (copy always the full key); the connection settings follow the reveal; the user guide is linked, not embedded (#356; its page is in `McpGuidePage.browser.test.ts`); the tool list is the code's selection; the page has the document pages' layout (contents sidebar, scrolling at the window's edge); a missing public origin and a failed load are said plainly. Rotation is in `McpPageRotate.browser.test.ts`. The server is a set of mocks.
+ * The MCP page in real Chromium (Decision 35; next-mcp.md, MCP page; T12a): the key is created on first use from the page (never when one exists, and read again after another create's 409), shown masked with reveal and copy (copy always the full key); the connection settings follow the reveal; the user guide is linked, not embedded (#356; its page is in `McpGuidePage.browser.test.ts`); the tool list is the code's selection; a missing public origin and a failed load are said plainly. Rotation is in `McpPageRotate.browser.test.ts`, the layout and contents in `McpPageLayout.browser.test.ts`. The server is a set of mocks.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { userEvent } from 'vitest/browser';
 
 import {
   byTestId,
@@ -30,10 +30,12 @@ const server = vi.hoisted(() => ({
   grants: vi.fn(() => Promise.resolve([])),
   grantRevoke: vi.fn(),
   authStatus: vi.fn(),
+  claudeDashboard: vi.fn(),
+  status: vi.fn(),
 }));
 vi.mock('@/lib/server', () => ({ server, client: server }));
 
-setUpMcpPageTests();
+setUpMcpPageTests(server);
 
 describe('key on first use', () => {
   it('creates the key from the page when there is none', async () => {
@@ -91,12 +93,20 @@ describe('reveal and copy', () => {
     await mountPage();
     await keyShown();
     await click('Copy MCP key');
-    await click('Claude Code');
-    await copySnippet('claude mcp add');
+    await click('Cursor');
+    await copySnippet('mcpServers');
     expect(writeText.mock.calls).toEqual([
       [KEY],
       [
-        `claude mcp add --transport http --scope user jeeves ${URL} --header "Authorization: Bearer ${KEY}"`,
+        JSON.stringify(
+          {
+            mcpServers: {
+              jeeves: { url: URL, headers: { Authorization: `Bearer ${KEY}` } },
+            },
+          },
+          null,
+          2,
+        ),
       ],
     ]);
     await vi.waitFor(() => {
@@ -135,99 +145,6 @@ describe('the connection settings’ copy button', () => {
     await vi.waitFor(() => {
       expect(opacity()).toBe('1');
     });
-  });
-});
-
-describe('laid out as the document pages are (#356)', () => {
-  /** The page's scrolling area. */
-  const main = () => document.body.querySelector('main') as HTMLElement;
-
-  it('lists its title and sections in a contents sidebar that scrolls to them', async () => {
-    await page.viewport(1280, 600);
-    server.mcpKey.mockResolvedValue(reply(KEY));
-    await mountPage();
-    await keyShown();
-    const entries = [
-      ...document.body.querySelectorAll<HTMLElement>('.toc-sidebar nav button'),
-    ].filter((b) => b.textContent.trim() !== '');
-    expect(entries.map((b) => b.textContent.trim())).toEqual([
-      'MCP',
-      'Your MCP key',
-      'Connect your AI client',
-      'Connect without a key',
-      'Connected apps',
-      'Using Jeeves from your AI client',
-      'The tools your client gets',
-    ]);
-    expect(
-      getComputedStyle(entries[0].closest('aside') as Element).display,
-    ).toBe('block');
-    const tools = document.getElementById('the-tools-your-client-gets');
-    const offset = () =>
-      (tools as HTMLElement).getBoundingClientRect().top -
-      main().getBoundingClientRect().top;
-    expect(offset()).toBeGreaterThan(100);
-    await userEvent.click(entries.at(-1) as HTMLElement);
-    await vi.waitFor(() => {
-      expect(Math.abs(offset() - 16)).toBeLessThan(2);
-    });
-  });
-
-  it('lists only the title while there are no sections to go to', async () => {
-    server.mcpKey.mockRejectedValue(
-      serverError(403, 'SERVER_FORBIDDEN', 'Browser session required'),
-    );
-    await mountPage();
-    await vi.waitFor(() => {
-      expect(pageAlert()).not.toBeNull();
-    });
-    expect(
-      [...document.body.querySelectorAll('.toc-sidebar nav button')]
-        .map((b) => b.textContent.trim())
-        .filter(Boolean),
-    ).toEqual(['MCP']);
-  });
-
-  it('is one reading card of document text: title and sections, no boxes', async () => {
-    server.mcpKey.mockResolvedValue(reply(KEY));
-    await mountPage();
-    await keyShown();
-    const card = document.body.querySelector('article.prose') as HTMLElement;
-    expect(card.querySelector('h1')?.textContent).toBe('MCP');
-    const sections = [...card.querySelectorAll('section')];
-    expect(sections.map((x) => x.querySelector('h2')?.textContent)).toEqual([
-      'Your MCP key',
-      'Connect your AI client',
-      'Connect without a key',
-      'Connected apps',
-      'Using Jeeves from your AI client',
-      'The tools your client gets',
-    ]);
-    for (const section of sections)
-      expect(getComputedStyle(section).borderTopWidth).toBe('0px');
-    const size = (selector: string) =>
-      parseFloat(
-        getComputedStyle(card.querySelector(selector) as Element).fontSize,
-      );
-    expect(size('h1')).toBeGreaterThan(size('h2'));
-    expect(size('h2')).toBeGreaterThan(size('section p'));
-    expect(
-      getComputedStyle(card.querySelector('section p') as Element).color,
-    ).toBe(
-      getComputedStyle(
-        document.body.querySelector('.text-foreground') as Element,
-      ).color,
-    );
-  });
-
-  it('scrolls at the window’s edge, not beside a centred column', async () => {
-    await page.viewport(1280, 600);
-    server.mcpKey.mockResolvedValue(reply(KEY));
-    await mountPage();
-    await keyShown();
-    expect(main().scrollHeight).toBeGreaterThan(main().clientHeight);
-    expect(main().getBoundingClientRect().right).toBe(window.innerWidth);
-    expect(main().getBoundingClientRect().left).toBe(0);
   });
 });
 

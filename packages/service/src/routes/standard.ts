@@ -1,5 +1,5 @@
 /**
- * Handlers of jeeves' three standard entries (`status`, `config`, `configApply`), from core's handler factories through `standardHandlers`: `status` adds the sign-in redirect URIs and hides the admin-only details from callers that aren't admin (Decision 22); `config` and its apply response are redacted through jeeves' `redact` option (Decision 11), and an apply that writes the marker back is refused.
+ * Handlers of jeeves' three standard entries (`status`, `config`, `configApply`), from core's handler factories through `standardHandlers`: `status` adds the sign-in redirect URIs, hides the admin-only details from callers that aren't admin (Decision 22) and carries the Claude plugin's `claude` object while a build is served (spec 3.20 Design 5); `config` and its apply response are redacted through jeeves' `redact` option (Decision 11), and an apply that writes the marker back is refused.
  *
  * @packageDocumentation
  */
@@ -14,6 +14,7 @@ import type { ServerResponse } from '@karmaniverous/jeeves-server-core';
 import { type HandlersFor, ok } from '../api/handlerTypes.js';
 import { getConfig } from '../config/index.js';
 import { serverDescriptor } from '../descriptor.js';
+import { claudePlugin } from '../services/claude/claudePlugin.js';
 import { withConfigLock } from '../util/configPersist.js';
 import {
   CONFIG_FILE_REDACTION,
@@ -59,8 +60,13 @@ export function standardServerHandlers(): HandlersFor<
   return {
     status: async (_input, request) => {
       const { body } = await handleStatus();
+      // The plugin's versions while a build is served (spec 3.20 Design 5).
+      const claude = claudePlugin()?.status();
       // Core types `health` loosely; strict response validation checks it.
-      return ok(statusBodyFor(body, request) as StatusResponseBody);
+      return ok({
+        ...statusBodyFor(body, request),
+        ...(claude ? { claude } : {}),
+      } as StatusResponseBody);
     },
     config: standard.config,
     configApply: standard.configApply,

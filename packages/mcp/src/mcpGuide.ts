@@ -14,6 +14,7 @@ import access from '../content/guide/access.md';
 import errors from '../content/guide/errors.md';
 import intro from '../content/guide/intro.md';
 import pathsAndLinks from '../content/guide/paths-and-links.md';
+import search from '../content/guide/search.md';
 import tools from '../content/guide/tools.md';
 import workingWithFiles from '../content/guide/working-with-files.md';
 
@@ -21,6 +22,7 @@ import workingWithFiles from '../content/guide/working-with-files.md';
 export const MCP_GUIDE_SECTIONS = {
   intro,
   tools,
+  search,
   workingWithFiles,
   pathsAndLinks,
   access,
@@ -41,7 +43,7 @@ export const DESTRUCTIVE_CONFIRMATION_PART = packageSource(
   },
 );
 
-/** The skill resource `/mcp` serves the guide as, and the skill name a client plugin installs it under. */
+/** The skill resource `/mcp` serves the guide as, and its name. The Claude plugin installs no copy of it: its clients read it from `/mcp`. */
 export const MCP_SKILL = {
   uri: 'skill://jeeves-server/SKILL.md',
   name: 'jeeves-server',
@@ -51,6 +53,7 @@ export const MCP_SKILL = {
 export const SERVER_GUIDE: ContentRecipe = [
   intro,
   tools,
+  search,
   workingWithFiles,
   DESTRUCTIVE_CONFIRMATION_PART,
   pathsAndLinks,

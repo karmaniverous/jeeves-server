@@ -75,6 +75,16 @@ describe('buildRuntimeConfig', () => {
     ).toEqual(raw);
   });
 
+  it('carries the claude block only when set (spec 3.20 Design 2)', () => {
+    const without = buildRuntimeConfig(baseConfig, '/srv', '/srv/config.json');
+    expect(without).not.toHaveProperty('claude');
+    const claude = { description: 'Notes.', orientationFile: '/srv/o.md' };
+    expect(
+      buildRuntimeConfig({ ...baseConfig, claude }, '/srv', '/srv/config.json')
+        .claude,
+    ).toEqual(claude);
+  });
+
   it('falls back to rootDir/logs when eventQueue is not set', () => {
     const result = buildRuntimeConfig(
       baseConfig,

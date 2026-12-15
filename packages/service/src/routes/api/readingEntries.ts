@@ -101,7 +101,7 @@ export const readingEntryHandlers: HandlersFor<
     return Promise.resolve(ok({ url, exp }));
   },
   guide: async (_input, request) =>
-    ok(await serverGuide(request.log), {
+    ok(await serverGuide(request.log, getConfig()), {
       'content-type': 'text/markdown; charset=utf-8',
     }),
 };

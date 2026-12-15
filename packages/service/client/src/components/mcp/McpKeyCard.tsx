@@ -1,5 +1,5 @@
 /**
- * The MCP page's key card (Decision 35): the `/mcp` URL (or why there is none), the key masked with reveal and copy, when it was created, and **Rotate MCP key** behind a confirmation that every connected client stops working until it gets the new key.
+ * The MCP page's key card, opening **Other MCP clients** (Decision 35; spec 3.20 Design 6): the `/mcp` URL (or why there is none), the key masked with reveal and copy, when it was created, and **Rotate MCP key** behind a confirmation that every connected client stops working until it gets the new key.
  */
 import { Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
@@ -64,6 +64,10 @@ export function McpKeyCard({
   return (
     <section id={MCP_SECTIONS.key.slug}>
       <h2>{MCP_SECTIONS.key.text}</h2>
+      <p>
+        For AI clients other than Claude, which install the plugin above: this
+        server&apos;s MCP endpoint and your MCP key.
+      </p>
       <div className="space-y-1 mb-4">
         <div className="text-xs text-muted-foreground">MCP endpoint</div>
         {url ? (

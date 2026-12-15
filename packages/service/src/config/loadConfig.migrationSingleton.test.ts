@@ -15,7 +15,14 @@ vi.mock(import('@karmaniverous/jeeves'), async (importOriginal) => {
 
 let loadConfigTestConfigRoot = '';
 
-import { clearConfig, getConfig, initConfig, loadConfig } from './index.js';
+import {
+  clearConfig,
+  getConfig,
+  initConfig,
+  loadConfig,
+  onConfigReload,
+  resetConfig,
+} from './index.js';
 import { VALID_CONFIG, writeConfig } from './loadConfig.testHelpers.js';
 
 describe('deprecated config property migration', () => {
@@ -143,6 +150,18 @@ describe('config singleton', () => {
     initConfig(configPath);
     const config = getConfig();
     expect(config.port).toBe(9999);
+  });
+
+  it('runs each reload listener after resetConfig, until removed', () => {
+    const configPath = writeConfig(tmpDir, VALID_CONFIG);
+    initConfig(configPath);
+    const seen: number[] = [];
+    const remove = onConfigReload((config) => seen.push(config.port));
+    resetConfig();
+    expect(seen).toEqual([9999]);
+    remove();
+    resetConfig();
+    expect(seen).toEqual([9999]);
   });
 
   it('clearConfig clears the singleton', () => {

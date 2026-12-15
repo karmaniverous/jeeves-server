@@ -1,5 +1,5 @@
 /**
- * The MCP page's sections, in page order: each heading's text and the id its section carries, so the page's contents sidebar and the sections themselves can't drift apart. Pure.
+ * The MCP page's sections, in page order (spec 3.20 Design 6: Claude, other MCP clients, connected apps, your transcripts, the instance, then the guide and the tools): each heading's text and the id its section carries, so the page's contents sidebar and the sections themselves can't drift apart. Pure.
  */
 
 /** One section of the MCP page. */
@@ -12,13 +12,16 @@ interface McpSection {
 
 /** The MCP page's sections. */
 export const MCP_SECTIONS = {
-  key: { text: 'Your MCP key', slug: 'your-mcp-key' },
+  claude: { text: 'Claude', slug: 'claude' },
+  key: { text: 'Other MCP clients', slug: 'other-mcp-clients' },
   connect: { text: 'Connect your AI client', slug: 'connect-your-ai-client' },
   oauth: {
     text: 'Connect without a key',
     slug: 'connect-without-a-key',
   },
   apps: { text: 'Connected apps', slug: 'connected-apps' },
+  transcripts: { text: 'Your transcripts', slug: 'your-transcripts' },
+  instance: { text: 'The instance', slug: 'the-instance' },
   guide: {
     text: 'Using Jeeves from your AI client',
     slug: 'using-jeeves-from-your-ai-client',

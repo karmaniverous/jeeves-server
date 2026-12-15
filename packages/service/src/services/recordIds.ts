@@ -1,5 +1,5 @@
 /**
- * `record`'s `receivedAt` per insider and `recordId` (Decisions 66, 179, 182): the server's time when it first saw an insider's record id, the same one for a retry within a day. Kept in memory and in `<eventQueuePath>.records.json` beside the queue, so a restart keeps it; an id older than a day no longer counts, and is pruned from the file with the next new id. Synchronous, so two calls can't both stamp one id. Reads and writes that file.
+ * `record`'s `receivedAt` per insider and `recordId` (Decisions 66, 179, 182): the server's time when it first saw an insider's record id, the same one for a retry within a day. Kept in memory and in `<eventQueuePath>.records.json` beside the queue, so a restart keeps it; an id older than a day no longer counts, and is pruned from the file with the next new id or by `pruneRecordIds`. Synchronous, so two calls can't both stamp one id. Reads and writes that file.
  *
  * @packageDocumentation
  */
@@ -46,6 +46,21 @@ function readIds(file: string): Map<string, string> {
 }
 
 /**
+ * The ids held for a file, read from it on first use.
+ *
+ * @param file - The file.
+ * @returns Its ids.
+ */
+function storeOf(file: string): Map<string, string> {
+  let ids = stores.get(file);
+  if (!ids) {
+    ids = readIds(file);
+    stores.set(file, ids);
+  }
+  return ids;
+}
+
+/**
  * Drop the ids older than a day.
  *
  * @param ids - The ids.
@@ -76,11 +91,7 @@ export function receivedAtFor(
 ): string {
   const key = keyOf(insider, recordId);
   const file = recordIdsPathOf(queuePath);
-  let ids = stores.get(file);
-  if (!ids) {
-    ids = readIds(file);
-    stores.set(file, ids);
-  }
+  const ids = storeOf(file);
   const held = ids.get(key);
   if (held !== undefined && now - Date.parse(held) < RECORD_ID_TTL_MS)
     return held;
@@ -101,4 +112,25 @@ export function receivedAtFor(
 /** Forget every held id (tests: a fresh server reads the file again). */
 export function forgetRecordIds(): void {
   stores.clear();
+}
+
+/**
+ * Drop the ids older than a day from the file beside a queue (spec 3.20
+ * Design 5: at start and on each plugin generation), writing it only when
+ * one went.
+ *
+ * @param queuePath - The event queue the file sits beside.
+ * @param now - The time (ms); default now.
+ * @throws The file system error when the file can't be written.
+ */
+export function pruneRecordIds(
+  queuePath: string,
+  now: number = Date.now(),
+): void {
+  const file = recordIdsPathOf(queuePath);
+  const ids = storeOf(file);
+  const before = ids.size;
+  prune(ids, now);
+  if (ids.size < before)
+    replaceFileSync(file, JSON.stringify(Object.fromEntries(ids)));
 }

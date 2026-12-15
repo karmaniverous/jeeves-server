@@ -31,7 +31,7 @@ vi.mock('../util/replaceFile.js', async (importOriginal) => {
   };
 });
 
-const { getRecentEvents, logEvent, PURGE_INTERVAL_MS } =
+const { getRecentEvents, logEvent, newestInsiderRun, PURGE_INTERVAL_MS } =
   await import('./eventLog.js');
 
 let dir: string;
@@ -106,5 +106,68 @@ describe('logEvent (#294)', () => {
 
   it('reads no events from a missing log', () => {
     expect(getRecentEvents(5)).toEqual([]);
+  });
+});
+
+describe('newestInsiderRun', () => {
+  const ANN = 'ann@example.com';
+  const BOB = 'bob@example.com';
+  const line = (ts: number, extra: Record<string, unknown>) =>
+    JSON.stringify({ ts: new Date(ts).toISOString(), matched: true, ...extra });
+
+  it("builds from the file: each insider's newest matched run per route", () => {
+    fs.writeFileSync(
+      config.eventLogPath,
+      [
+        line(now - 4, { event: 't', insider: ANN, exitCode: 0 }),
+        line(now - 3, { event: 't', insider: ANN, exitCode: 1 }),
+        line(now - 2, { event: 't', insider: BOB }),
+        line(now - 1, { event: 'r', insider: ANN }),
+        line(now, { event: 't', insider: ANN, matched: false }),
+        line(now, { event: 't' }),
+        JSON.stringify({ ts: new Date(now).toISOString(), kind: 'x' }),
+        '',
+      ].join('\n'),
+    );
+    expect(newestInsiderRun('t', ANN)).toMatchObject({ exitCode: 1 });
+    expect(newestInsiderRun('t', BOB)?.ts).toBe(
+      new Date(now - 2).toISOString(),
+    );
+    expect(newestInsiderRun('r', BOB)).toBeUndefined();
+  });
+
+  it('keeps current with each logged run, without reading the file again', () => {
+    expect(newestInsiderRun('t', ANN)).toBeUndefined();
+    logEvent({ event: 't', matched: true, insider: ANN, exitCode: 0 });
+    // A line no append wrote is not seen: the index answers.
+    fs.appendFileSync(
+      config.eventLogPath,
+      `${line(now, { event: 't', insider: BOB })}\n`,
+    );
+    expect(newestInsiderRun('t', ANN)).toMatchObject({ exitCode: 0 });
+    expect(newestInsiderRun('t', BOB)).toBeUndefined();
+  });
+
+  it('is rebuilt after a purge drops old entries', () => {
+    const old = now - 2 * config.eventLogPurgeMs;
+    fs.writeFileSync(
+      config.eventLogPath,
+      `${line(old, { event: 't', insider: ANN })}\n`,
+    );
+    expect(newestInsiderRun('t', ANN)).toBeDefined();
+    logEvent({ event: 'a', matched: true });
+    expect(newestInsiderRun('t', ANN)).toBeUndefined();
+  });
+
+  it('is rebuilt when the configured log path changes', () => {
+    logEvent({ event: 't', matched: true, insider: ANN, exitCode: 0 });
+    expect(newestInsiderRun('t', ANN)).toBeDefined();
+    const first = config.eventLogPath;
+    config.eventLogPath = path.join(dir, 'other.jsonl');
+    expect(newestInsiderRun('t', ANN)).toBeUndefined();
+    // Written meanwhile by something other than this log's appends.
+    fs.appendFileSync(first, `${line(now, { event: 't', insider: BOB })}\n`);
+    config.eventLogPath = first;
+    expect(newestInsiderRun('t', BOB)).toBeDefined();
   });
 });

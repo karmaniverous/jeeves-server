@@ -30,10 +30,12 @@ const server = vi.hoisted(() => ({
   grants: vi.fn(() => Promise.resolve([])),
   grantRevoke: vi.fn(),
   authStatus: vi.fn(),
+  claudeDashboard: vi.fn(),
+  status: vi.fn(),
 }));
 vi.mock('@/lib/server', () => ({ server, client: server }));
 
-setUpMcpPageTests();
+setUpMcpPageTests(server);
 
 const busy = () => serverError(409, 'SERVER_CONFLICT', 'Config file is busy');
 
@@ -66,8 +68,8 @@ describe('Rotate MCP key', () => {
       .mockResolvedValue(undefined);
     await mountPage();
     await keyShown();
-    await click('Claude Code');
-    await copySnippet('claude mcp add');
+    await click('Cursor');
+    await copySnippet('mcpServers');
     await click('Rotate MCP key');
     await confirmRotate();
     await vi.waitFor(() => {
@@ -78,7 +80,18 @@ describe('Rotate MCP key', () => {
     // The old key's copy button went with its editor.
     expect(snippetToolbars()).toHaveLength(1);
     expect(writeText.mock.calls.at(-1)).toEqual([
-      `claude mcp add --transport http --scope user jeeves ${URL} --header "Authorization: Bearer ${NEW_KEY}"`,
+      JSON.stringify(
+        {
+          mcpServers: {
+            jeeves: {
+              url: URL,
+              headers: { Authorization: `Bearer ${NEW_KEY}` },
+            },
+          },
+        },
+        null,
+        2,
+      ),
     ]);
   });
 

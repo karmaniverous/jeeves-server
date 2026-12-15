@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
   forgetRecordIds,
+  pruneRecordIds,
   receivedAtFor,
   RECORD_ID_TTL_MS,
   recordIdsPathOf,
@@ -97,5 +98,30 @@ describe('receivedAtFor', () => {
     expect(() => receivedAtFor(under, ANN, 'a', T0)).toThrow();
     fs.rmSync(blocked);
     expect(receivedAtFor(under, ANN, 'a', T0 + 1000)).toBe(iso(T0 + 1000));
+  });
+});
+
+describe('pruneRecordIds', () => {
+  it('drops the ids older than a day and keeps the rest', () => {
+    receivedAtFor(queue, ANN, 'old', T0);
+    receivedAtFor(queue, ANN, 'new', T0 + RECORD_ID_TTL_MS - 1);
+    pruneRecordIds(queue, T0 + RECORD_ID_TTL_MS);
+    expect(saved()).toEqual({
+      [`${ANN} new`]: iso(T0 + RECORD_ID_TTL_MS - 1),
+    });
+    // Read back after a restart: the pruned id is gone there too.
+    forgetRecordIds();
+    expect(receivedAtFor(queue, ANN, 'old', T0 + RECORD_ID_TTL_MS)).toBe(
+      iso(T0 + RECORD_ID_TTL_MS),
+    );
+  });
+
+  it('writes nothing when no id is old', () => {
+    pruneRecordIds(queue, T0);
+    expect(fs.existsSync(recordIdsPathOf(queue))).toBe(false);
+    receivedAtFor(queue, ANN, 'a', T0);
+    fs.utimesSync(recordIdsPathOf(queue), 0, 0);
+    pruneRecordIds(queue, T0 + 1);
+    expect(fs.statSync(recordIdsPathOf(queue)).mtimeMs).toBe(0);
   });
 });

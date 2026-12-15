@@ -18,6 +18,7 @@ import type * as McpContract from '@karmaniverous/jeeves-server-mcp';
 import { MCP_SKILL } from '@karmaniverous/jeeves-server-mcp';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { getConfig, initConfig } from './config/index.js';
 import { serverGuide } from './services/mcpContent.js';
 import { bearer, connectMcp } from './testing/mcpClient.js';
 import { MCP_KEYS, type McpWire, startMcpWire } from './testing/mcpWire.js';
@@ -134,5 +135,41 @@ describe('an edited content part', () => {
     expect(after.tool).toContain('EDITED-PART');
     expect(after.route).toContain('EDITED-PART');
     expect(after.tool).not.toContain(before);
+  });
+});
+
+describe('the instance', () => {
+  it("opens the instructions with the instance's name and public host", async () => {
+    expect((await instructions()).split('\n')[0]).toBe(
+      'This connector is Wire (wire.test).',
+    );
+  });
+
+  it('ends every delivery of the guide with the orientation file, read on every call', async () => {
+    const { configPath } = getConfig();
+    const original = fs.readFileSync(configPath, 'utf8');
+    const orientation = path.join(globalRoot, 'orientation.md');
+    fs.writeFileSync(orientation, 'ORIENTATION-ONE');
+    fs.writeFileSync(
+      configPath,
+      JSON.stringify({
+        ...(JSON.parse(original) as object),
+        claude: { orientationFile: orientation },
+      }),
+    );
+    initConfig(configPath);
+    try {
+      const first = await guides();
+      for (const text of [first.resource, first.tool, first.route])
+        expect(
+          text?.trimEnd().endsWith('## This instance\n\nORIENTATION-ONE'),
+        ).toBe(true);
+      fs.writeFileSync(orientation, 'ORIENTATION-TWO');
+      expect((await guides()).tool).toContain('ORIENTATION-TWO');
+    } finally {
+      fs.writeFileSync(configPath, original);
+      initConfig(configPath);
+    }
+    expect((await guides()).tool).not.toContain('This instance');
   });
 });
