@@ -98,6 +98,12 @@ export interface NewSession {
   cwd: string;
   /** Decides the transcript gate for the session. */
   decideShare: (cwd: string) => boolean;
+  /**
+   * The session's own log (`transcript_path`), recorded whatever the gate
+   * decides, so that catch-up knows the session's state is in use while the
+   * log is kept.
+   */
+  logPath?: string;
 }
 
 /**
@@ -119,7 +125,8 @@ export const otherSession = (sessionId: string, cwd: string): NewSession => ({
  *
  * @param session - The session, its working directory and the gate.
  * @param now - The time, ISO.
- * @returns The state, nothing claimed, sent or seen yet.
+ * @returns The state, nothing claimed, sent or seen yet; the session's log
+ *   recorded, when known.
  */
 export const newState = (session: NewSession, now: string): StateFile => ({
   v: 1,
@@ -135,7 +142,10 @@ export const newState = (session: NewSession, now: string): StateFile => ({
     filesystem: { count: 0, answered: false },
     web: { count: 0, answered: false },
   },
-  logs: {},
+  logs:
+    session.logPath === undefined || session.logPath === ''
+      ? {}
+      : { main: { path: session.logPath, acked: 0 } },
   failures: { count: 0, sinceNotice: 0, lastAt: null, lastStatus: null },
 });
 

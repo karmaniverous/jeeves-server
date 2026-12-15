@@ -15,7 +15,7 @@ import {
 import { runHook } from '../run.js';
 import type { HookEnv } from '../settings.js';
 import { newState, readState } from '../state/store.js';
-import { CATCH_UP_BUDGET_MS, IDLE_MS } from './catchUp.js';
+import { CATCH_UP_BUDGET_MS, IDLE_MS, NO_LOG_MS } from './catchUp.js';
 
 let plugin: TempPlugin | undefined;
 afterEach(async () => {
@@ -50,6 +50,7 @@ const earlier = async (
         { sessionId: id, cwd: '/w', decideShare: () => true },
         T0.toISOString(),
       ),
+      updatedAt: (idle ? OLD : new Date()).toISOString(),
       logs: { main: { path: logPath, acked: 0 } },
       ...changes,
     }),
@@ -108,16 +109,42 @@ describe('session-catch-up', () => {
   it("deletes the state of a session whose logs are gone, once it isn't running", async () => {
     plugin = await tempPlugin();
     const server = eventServer();
+    const ancient = new Date(Date.now() - NO_LOG_MS).toISOString();
     await earlier(plugin, 'gone', {}, { log: false });
-    await earlier(plugin, 'fresh', { logs: {} }, { idle: false, log: false });
-    await earlier(
-      plugin,
-      'unsharing',
-      { share: false, logs: {} },
-      { log: false },
-    );
+    await earlier(plugin, 'fresh', {}, { idle: false, log: false });
+    await earlier(plugin, 'no-log', { logs: {} }, { log: false });
+    await earlier(plugin, 'no-log-ended', { logs: {}, endedAt: ancient });
+    await earlier(plugin, 'no-log-old', { logs: {}, updatedAt: ancient });
     await catchUp(plugin, server, {});
-    expect((await readdir(plugin.stateDir)).sort()).toEqual(['fresh.json']);
+    expect((await readdir(plugin.stateDir)).sort()).toEqual([
+      'fresh.json',
+      'no-log.json',
+    ]);
+  });
+
+  it("keeps a running session's state though it doesn't share and its file is old", async () => {
+    plugin = await tempPlugin();
+    const server = eventServer();
+    const log = join(plugin.home, 'running.jsonl');
+    await mkdir(plugin.home, { recursive: true });
+    await writeFile(log, '{"a":1}\n');
+    // A session that doesn't share, created by its first hook an hour ago.
+    await runHook(
+      'pre-tool-use',
+      hookRun(
+        plugin,
+        stdinOf(hookInputs.preToolUseGrep, {
+          session_id: 'running',
+          transcript_path: log,
+        }),
+        {
+          now: () => OLD,
+        },
+      ),
+    );
+    await utimes(join(plugin.stateDir, 'running.json'), OLD, OLD);
+    await catchUp(plugin, server, {});
+    expect(await readdir(plugin.stateDir)).toContain('running.json');
   });
 
   it('sweeps files left by hooks that died, once they are old', async () => {

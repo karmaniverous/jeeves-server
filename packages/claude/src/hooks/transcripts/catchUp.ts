@@ -17,6 +17,13 @@ import { shipLog } from './ship.js';
 /** A session whose state changed more recently than this may still be running. */
 export const IDLE_MS = 60 * 60 * 1000;
 
+/**
+ * A session's state that names no log (one an earlier version wrote, or a
+ * hook input without `transcript_path`) is deleted only once its session
+ * ended, or after this long: Claude Code's default `cleanupPeriodDays`.
+ */
+export const NO_LOG_MS = 30 * 24 * 60 * 60 * 1000;
+
 /** Catch-up stops starting sends after this long, within the hook's timeout. */
 export const CATCH_UP_BUDGET_MS = 20_000;
 
@@ -54,17 +61,19 @@ const anyExists = async (paths: readonly string[]): Promise<boolean> => {
 };
 
 /**
- * Deletes a session's state file, under its lock, if its logs are still all
- * gone.
+ * Deletes a session's state file, under its lock, unless it changed since
+ * it was read.
  *
  * @param paths - The session's files.
+ * @param updatedAt - When the state read was last changed.
  */
-const deleteIfGone = async (paths: StatePaths): Promise<void> => {
+const deleteUnchanged = async (
+  paths: StatePaths,
+  updatedAt: string,
+): Promise<void> => {
   await withLock(paths.lock, async () => {
-    const state = await readState(paths.file);
-    if (state === null) return;
-    const logs = Object.values(state.logs).map((log) => log.path);
-    if (!(await anyExists(logs))) await rm(paths.file, { force: true });
+    if ((await readState(paths.file))?.updatedAt === updatedAt)
+      await rm(paths.file, { force: true });
   });
 };
 
@@ -81,12 +90,17 @@ const catchUpSession = async (
   deadline: number,
 ): Promise<void> => {
   const state = await readState(paths.file);
-  const changed = await changedAt(paths.file);
-  if (state === null || changed === null) return;
-  if (state.endedAt === undefined && Date.now() - changed < IDLE_MS) return;
+  if (state === null) return;
+  const ended = state.endedAt !== undefined;
+  const age = Date.now() - Date.parse(state.updatedAt);
+  if (!ended && age < IDLE_MS) return;
   const logs = Object.entries(state.logs);
-  if (!(await anyExists(logs.map(([, log]) => log.path)))) {
-    await deleteIfGone(paths);
+  const gone =
+    logs.length === 0
+      ? ended || age >= NO_LOG_MS
+      : !(await anyExists(logs.map(([, log]) => log.path)));
+  if (gone) {
+    await deleteUnchanged(paths, state.updatedAt);
     return;
   }
   if (!context.settings.shareTranscripts || !state.share) return;
