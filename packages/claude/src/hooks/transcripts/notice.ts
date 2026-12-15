@@ -9,7 +9,7 @@ import { join } from 'node:path';
 
 import type { HookContext } from '../context.js';
 import { sessionIdOf, statePaths } from '../state/paths.js';
-import { otherSession, readState, updateState } from '../state/store.js';
+import { amendState, readState } from '../state/store.js';
 import { fill } from '../text.js';
 
 /** How far back the notice looks. */
@@ -91,17 +91,11 @@ export const failureNotice = async (
 ): Promise<string | null> => {
   const { failing, noticed } = await failingSessions(context.paths.folder);
   if (!noticed) return null;
-  const now = context.now();
   for (const session of failing)
-    await updateState(
-      statePaths(context.paths.folder, session.id),
-      otherSession(session.id, session.cwd),
-      (state) => ({
-        ...state,
-        failures: { ...state.failures, sinceNotice: 0 },
-      }),
-      now,
-    );
+    await amendState(statePaths(context.paths.folder, session.id), (state) => ({
+      ...state,
+      failures: { ...state.failures, sinceNotice: 0 },
+    }));
   const last = failing.reduce((a, b) =>
     (b.lastAt ?? '') > (a.lastAt ?? '') ? b : a,
   );

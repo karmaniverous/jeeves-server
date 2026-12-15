@@ -23,6 +23,9 @@ afterEach(async () => {
   plugin = undefined;
 });
 
+/** When the earlier sessions last changed their state. */
+const EARLIER = '2026-12-14T00:00:00.000Z';
+
 /** An earlier session's state with failures since the last notice. */
 const failing = async (
   p: TempPlugin,
@@ -34,7 +37,7 @@ const failing = async (
   const file = join(p.stateDir, `${id}.json`);
   const state = newState(
     { sessionId: id, cwd: '/w', decideShare: () => true },
-    T0.toISOString(),
+    EARLIER,
   );
   await writeFile(
     file,
@@ -86,9 +89,9 @@ describe('the failure notice', () => {
     expect(text).toContain(
       `\`mcp_key\` setting of the \`${INSTANCE.plugin}\` plugin`,
     );
-    expect((await readState(a))?.failures).toMatchObject({
-      count: 5,
-      sinceNotice: 0,
+    expect(await readState(a)).toMatchObject({
+      failures: { count: 5, sinceNotice: 0 },
+      updatedAt: EARLIER,
     });
     expect((await readState(b))?.failures.sinceNotice).toBe(0);
     expect(await start(plugin, {}, 'next-session')).not.toContain('failing');
