@@ -6,6 +6,8 @@
 
 import browsePath from '../../content/hooks/browse-path.md';
 import corpus from '../../content/hooks/corpus.md';
+import failureCloud from '../../content/hooks/failure-cloud.md';
+import failureLocal from '../../content/hooks/failure-local.md';
 import fetchDenied from '../../content/hooks/fetch-denied.md';
 import pathDelete from '../../content/hooks/path-delete.md';
 import pathMove from '../../content/hooks/path-move.md';
@@ -21,6 +23,8 @@ import updateLocal from '../../content/hooks/update-local.md';
 export const TEMPLATES = {
   browsePath,
   corpus,
+  failureCloud,
+  failureLocal,
   fetchDenied,
   pathDelete,
   pathMove,

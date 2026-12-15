@@ -1,0 +1,71 @@
+/**
+ * Posts one transcript chunk to the instance's `/event` (Claude plugin spec §4.7): with the MCP key in `X-Jeeves-Event-Key` locally, and none in a cloud session, where the environment's proxy adds it. Acknowledged only when the transcript route matched. Sends one request; never logs the key.
+ *
+ * @packageDocumentation
+ */
+
+import {
+  eventAnswerSchema,
+  isTranscriptAck,
+} from '../../contracts/acknowledgement.js';
+import type { TranscriptChunk } from '../../contracts/transcriptChunk.js';
+import type { HookFetch } from '../context.js';
+import { parseJson } from '../json.js';
+
+/** The header `/event` reads an insider's key from. */
+export const EVENT_KEY_HEADER = 'X-Jeeves-Event-Key';
+
+/** How long one send waits for its answer. */
+export const SEND_TIMEOUT_MS = 10_000;
+
+/** A send's outcome: acknowledged, or why not (an HTTP status or a reason). */
+export type SendOutcome =
+  { acked: true } | { acked: false; status: number | string };
+
+/** Where and how a chunk is sent. */
+export interface SendTarget {
+  /** The instance's public URL. */
+  publicUrl: string;
+  /** The MCP key, locally; `null` in a cloud session. */
+  key: string | null;
+  fetch: HookFetch;
+  /** How long to wait; default {@link SEND_TIMEOUT_MS}. */
+  timeoutMs?: number;
+}
+
+/**
+ * Sends a chunk.
+ *
+ * @param target - The instance, the key and `fetch`.
+ * @param chunk - The chunk.
+ * @returns Acknowledged when `/event` answered 200 with the transcript
+ *   route matched; otherwise the status, `unmatched` for any other route or
+ *   none, `invalid` for an answer that isn't one, or `network`.
+ */
+export const sendChunk = async (
+  target: SendTarget,
+  chunk: TranscriptChunk,
+): Promise<SendOutcome> => {
+  let response: Response;
+  let text: string;
+  try {
+    response = await target.fetch(`${target.publicUrl}/event`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        ...(target.key === null ? {} : { [EVENT_KEY_HEADER]: target.key }),
+      },
+      body: JSON.stringify(chunk),
+      signal: AbortSignal.timeout(target.timeoutMs ?? SEND_TIMEOUT_MS),
+    });
+    text = await response.text();
+  } catch {
+    return { acked: false, status: 'network' };
+  }
+  if (response.status !== 200) return { acked: false, status: response.status };
+  const answer = eventAnswerSchema.safeParse(parseJson(text));
+  if (!answer.success) return { acked: false, status: 'invalid' };
+  return isTranscriptAck(answer.data)
+    ? { acked: true }
+    : { acked: false, status: 'unmatched' };
+};

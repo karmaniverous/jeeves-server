@@ -1,0 +1,1 @@
+Tell the user, once: sending this environment's session transcripts to {{name}} has been failing ({{status}}), so recent sessions may not have reached its corpus. If their MCP key changed (signing out everywhere rotates it), they should put the new key from {{name}}'s dashboard into the cloud environment's network secret for `{{host}}` (header `X-Jeeves-Event-Key`).

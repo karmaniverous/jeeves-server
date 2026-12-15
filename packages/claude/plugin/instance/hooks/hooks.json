@@ -1,5 +1,5 @@
 {
-  "description": "Jeeves hooks: the Node check, grounding in the corpus, and guards for the instance's tools.",
+  "description": "Jeeves hooks: the Node check, grounding in the corpus, guards for the instance's tools, and sending transcripts.",
   "hooks": {
     "SessionStart": [
       {
@@ -13,6 +13,12 @@
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs\" session-start",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs\" session-catch-up",
+            "async": true,
+            "timeout": 25
           }
         ]
       }
@@ -58,6 +64,53 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs\" post-tool-use",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs\" stop",
+            "async": true,
+            "timeout": 25
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs\" pre-compact",
+            "async": true,
+            "timeout": 25
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs\" subagent-stop",
+            "async": true,
+            "timeout": 25
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs\" session-end",
             "timeout": 10
           }
         ]

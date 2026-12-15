@@ -1,0 +1,173 @@
+import { mkdir, readdir, utimes, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import type { StateFile } from '../../contracts/stateFile.js';
+import { type EventServer, eventServer } from '../../test/eventServer.js';
+import { hookInputs, stdinOf } from '../../test/hookInputs.js';
+import {
+  hookRun,
+  T0,
+  type TempPlugin,
+  tempPlugin,
+} from '../../test/hookPlugin.js';
+import { runHook } from '../run.js';
+import type { HookEnv } from '../settings.js';
+import { newState, readState } from '../state/store.js';
+import { CATCH_UP_BUDGET_MS, IDLE_MS } from './catchUp.js';
+
+let plugin: TempPlugin | undefined;
+afterEach(async () => {
+  await plugin?.remove();
+  plugin = undefined;
+});
+
+const SHARING: HookEnv = {
+  CLAUDE_PLUGIN_OPTION_SHARE_TRANSCRIPTS: 'true',
+  CLAUDE_PLUGIN_OPTION_TRANSCRIPT_PROJECTS: '["/w"]',
+  CLAUDE_PLUGIN_OPTION_MCP_KEY: 'key-1',
+};
+
+/** Long enough ago that a session is idle. */
+const OLD = new Date(Date.now() - IDLE_MS - 60_000);
+
+/** An earlier session's state, with a log holding one unsent line. */
+const earlier = async (
+  p: TempPlugin,
+  id: string,
+  changes: Partial<StateFile> = {},
+  { idle = true, log = true } = {},
+): Promise<string> => {
+  await mkdir(p.stateDir, { recursive: true });
+  const logPath = join(p.home, `${id}.jsonl`);
+  if (log) await writeFile(logPath, '{"old":1}\n');
+  const file = join(p.stateDir, `${id}.json`);
+  await writeFile(
+    file,
+    JSON.stringify({
+      ...newState(
+        { sessionId: id, cwd: '/w', decideShare: () => true },
+        T0.toISOString(),
+      ),
+      logs: { main: { path: logPath, acked: 0 } },
+      ...changes,
+    }),
+  );
+  if (idle) await utimes(file, OLD, OLD);
+  return file;
+};
+
+/** Runs the catch-up hook for the recorded session. */
+const catchUp = (p: TempPlugin, server: EventServer, env: HookEnv = SHARING) =>
+  runHook(
+    'session-catch-up',
+    hookRun(p, stdinOf(hookInputs.sessionStart), { env, fetch: server.fetch }),
+  );
+
+describe('session-catch-up', () => {
+  it('sends what an idle or ended session left unsent', async () => {
+    plugin = await tempPlugin();
+    const server = eventServer();
+    const idle = await earlier(plugin, 'idle');
+    const ended = await earlier(
+      plugin,
+      'ended',
+      { endedAt: T0.toISOString() },
+      { idle: false },
+    );
+    expect(await catchUp(plugin, server)).toBeNull();
+    expect(server.posts.map((post) => post.chunk.sessionId).sort()).toEqual([
+      'ended',
+      'idle',
+    ]);
+    expect((await readState(idle))?.logs.main.acked).toBe(10);
+    expect((await readState(ended))?.logs.main.acked).toBe(10);
+  });
+
+  it('skips a session that may still be running, and its own', async () => {
+    plugin = await tempPlugin();
+    const server = eventServer();
+    await earlier(plugin, 'running', {}, { idle: false });
+    await earlier(plugin, hookInputs.sessionStart.session_id);
+    await catchUp(plugin, server);
+    expect(server.posts).toEqual([]);
+  });
+
+  it.each([
+    ['sharing is off now', {}, {}],
+    ['the session did not share', SHARING, { share: false }],
+  ])('sends nothing when %s', async (_, env, changes) => {
+    plugin = await tempPlugin();
+    const server = eventServer();
+    await earlier(plugin, 'a', changes);
+    await catchUp(plugin, server, env);
+    expect(server.posts).toEqual([]);
+  });
+
+  it("deletes the state of a session whose logs are gone, once it isn't running", async () => {
+    plugin = await tempPlugin();
+    const server = eventServer();
+    await earlier(plugin, 'gone', {}, { log: false });
+    await earlier(plugin, 'fresh', { logs: {} }, { idle: false, log: false });
+    await earlier(
+      plugin,
+      'unsharing',
+      { share: false, logs: {} },
+      { log: false },
+    );
+    await catchUp(plugin, server, {});
+    expect((await readdir(plugin.stateDir)).sort()).toEqual(['fresh.json']);
+  });
+
+  it('sweeps files left by hooks that died, once they are old', async () => {
+    plugin = await tempPlugin();
+    const server = eventServer();
+    await mkdir(plugin.stateDir, { recursive: true });
+    const names = ['a.json.1.tmp', 'a.lock', 'a.lock.break', 'a.lock.2.stale'];
+    for (const name of names) {
+      const path = join(plugin.stateDir, name);
+      await writeFile(path, '');
+      await utimes(path, OLD, OLD);
+    }
+    await writeFile(join(plugin.stateDir, 'b.lock'), '');
+    await writeFile(join(plugin.stateDir, 'notes.txt'), '');
+    await catchUp(plugin, server);
+    expect((await readdir(plugin.stateDir)).sort()).toEqual([
+      'b.lock',
+      'notes.txt',
+    ]);
+  });
+
+  it('carries on past a state file it cannot read', async () => {
+    plugin = await tempPlugin();
+    const server = eventServer();
+    await mkdir(plugin.stateDir, { recursive: true });
+    await writeFile(join(plugin.stateDir, 'a-bad.json'), '{"v":9}');
+    await earlier(plugin, 'b-good');
+    await catchUp(plugin, server);
+    expect(server.posts).toHaveLength(1);
+  });
+
+  it('starts no send past its budget', async () => {
+    plugin = await tempPlugin();
+    const server = eventServer();
+    await earlier(plugin, 'a');
+    const start = Date.now();
+    const clock = vi.spyOn(Date, 'now');
+    clock
+      .mockReturnValueOnce(start)
+      .mockReturnValue(start + CATCH_UP_BUDGET_MS);
+    try {
+      await catchUp(plugin, server);
+    } finally {
+      clock.mockRestore();
+    }
+    expect(server.posts).toEqual([]);
+  });
+
+  it('does nothing without a state folder', async () => {
+    plugin = await tempPlugin();
+    expect(await catchUp(plugin, eventServer())).toBeNull();
+  });
+});

@@ -1,0 +1,106 @@
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import type { StateFile } from '../../contracts/stateFile.js';
+import { eventServer } from '../../test/eventServer.js';
+import { statePaths } from '../state/paths.js';
+import { newState, readState } from '../state/store.js';
+import { type ShipJob, shipLog, withLogPath, withShipResult } from './ship.js';
+
+const NOW = '2026-12-15T01:00:00.000Z';
+const share = newState(
+  { sessionId: 's1', cwd: '/w', decideShare: () => true },
+  NOW,
+);
+const withLog = (acked: number): StateFile => ({
+  ...share,
+  logs: { main: { path: '/log', acked } },
+});
+
+describe('withLogPath', () => {
+  it('records a new path, keeping acked, and leaves a known one', () => {
+    expect(withLogPath(share, 'main', '/log')?.logs).toEqual({
+      main: { path: '/log', acked: 0 },
+    });
+    expect(withLogPath(withLog(7), 'main', '/LOG')?.logs.main).toEqual({
+      path: '/LOG',
+      acked: 7,
+    });
+    expect(withLogPath(withLog(7), 'main', '/log')).toBeNull();
+    expect(withLogPath(share, 'main', undefined)).toBeNull();
+    expect(withLogPath(share, 'main', '')).toBeNull();
+  });
+});
+
+describe('withShipResult', () => {
+  it('moves acked forward only', () => {
+    expect(
+      withShipResult(withLog(5), 'main', { acked: 9 }, NOW).logs.main.acked,
+    ).toBe(9);
+    expect(
+      withShipResult(withLog(9), 'main', { acked: 5 }, NOW).logs.main.acked,
+    ).toBe(9);
+    expect(withShipResult(share, 'main', { acked: 5 }, NOW)).toEqual(share);
+  });
+
+  it('counts a failure', () => {
+    expect(
+      withShipResult(withLog(5), 'main', { acked: 5, failure: 503 }, NOW)
+        .failures,
+    ).toEqual({ count: 1, sinceNotice: 1, lastAt: NOW, lastStatus: 503 });
+  });
+});
+
+describe('shipLog', () => {
+  let dir: string;
+  let job: ShipJob;
+  const server = eventServer();
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'jeeves-ship-'));
+    server.posts.length = 0;
+    await writeFile(join(dir, 'log.jsonl'), '{"a":1}\n');
+    job = {
+      paths: statePaths(join(dir, 'state'), 's1'),
+      session: { sessionId: 's1', cwd: '/w', decideShare: () => true },
+      log: 'main',
+      path: join(dir, 'log.jsonl'),
+      sender: {
+        participant: null,
+        keyVia: 'local',
+        client: { name: 'jeeves-example-com', version: '1' },
+      },
+      target: { publicUrl: 'https://j.example', key: 'k', fetch: server.fetch },
+      missingKey: false,
+      now: () => NOW,
+    };
+  });
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it('sends nothing past its deadline, and leaves the state as it was', async () => {
+    expect(await shipLog({ ...job, deadline: Date.now() - 1 })).toBeNull();
+    expect(server.posts).toEqual([]);
+    expect((await readState(job.paths.file))?.logs.main.acked).toBe(0);
+  });
+
+  it("does nothing while it can't take the lock", async () => {
+    await mkdir(join(dir, 'state'), { recursive: true });
+    await writeFile(job.paths.lock, 'someone');
+    expect(
+      await Promise.race([
+        shipLog(job),
+        new Promise((resolve) => setTimeout(resolve, 3000, 'slow')),
+      ]),
+    ).toBeNull();
+    expect(server.posts).toEqual([]);
+  });
+
+  it('does nothing for a log the state does not know', async () => {
+    expect(await shipLog({ ...job, path: undefined })).toBeNull();
+    expect(server.posts).toEqual([]);
+  });
+});

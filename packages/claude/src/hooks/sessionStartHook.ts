@@ -1,5 +1,5 @@
 /**
- * The `SessionStart` hook (Claude plugin spec §4.6, §4.13): creates and claims the session's state, adds the grounding note and the thread id, and, once a session, checks the instance's status. Reads and writes the state file; sends one request to the instance.
+ * The `SessionStart` hook (Claude plugin spec §4.6, §4.13): creates and claims the session's state, adds the grounding note and the thread id, and, once a session, checks the instance's status and gives the transcript failure notice when it is due. Reads and writes state files; sends one request to the instance.
  *
  * @packageDocumentation
  */
@@ -10,6 +10,7 @@ import { contextOutput } from './output.js';
 import { planSessionStart, type SessionStartPlan } from './sessionStart.js';
 import { updateState } from './state/store.js';
 import { fetchStatus, statusNotes } from './status.js';
+import { failureNotice } from './transcripts/notice.js';
 
 /**
  * Claims the session and grounds Claude.
@@ -57,6 +58,8 @@ export const sessionStartHook: HookHandler = async (context) => {
           remote: context.settings.remote,
         }),
       );
+    const notice = await failureNotice(context).catch(() => null);
+    if (notice !== null) notes.push(notice);
   }
   return notes.length === 0
     ? null
