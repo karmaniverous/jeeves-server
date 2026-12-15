@@ -1,0 +1,1 @@
+You opened {{url}}. Run the `{{skill}}` skill on it now, with the Skill tool, and finish what it asks before you mark the pull request ready for review. A commit pushed after the skill runs needs another run before the pull request can be marked ready.

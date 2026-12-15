@@ -107,7 +107,7 @@ export const skillsManifest = (version?: string): Record<string, unknown> => ({
   displayName: 'Jeeves skills',
   ...(version === undefined ? {} : { version }),
   description:
-    'Skills for working with Jeeves: the corpus gateway, status, records, cloud setup, and engineering and spec practice.',
+    'Skills for working with Jeeves: the corpus gateway, status, records, cloud setup, and engineering and spec practice; and hooks that hold pull requests to the PR review skill.',
   author: { name: 'Jeeves' },
   license: LICENSE,
   icon: ICON,

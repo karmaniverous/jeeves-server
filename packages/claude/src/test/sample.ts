@@ -24,6 +24,7 @@ export const packageFiles: FileTree = {
   ...(await readSourceFiles()),
   'plugin/instance/hooks/jeeves.mjs': utf8('// The hooks.\n'),
   'plugin/instance/hooks/node-check.mjs': utf8('// The Node check.\n'),
+  'plugin/jeeves-skills/hooks/review.mjs': utf8('// The PR review hooks.\n'),
 };
 
 /** Inputs for one instance. */

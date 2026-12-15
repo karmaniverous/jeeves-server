@@ -18,10 +18,16 @@ const PATH = `(?:"[^"\\n]*[\\\\/]|'[^'\\n]*[\\\\/]|["']|[^\\s;&|(\`$'"]*[\\\\/])
  *
  * @param programs - Their names (`curl`, `invoke-webrequest`).
  * @param flags - Expression flags (`i` for PowerShell's case-blind names).
+ * @param then - An expression the program's arguments must start with
+ *   (`\\s+pr\\s+create`); none by default.
  * @returns The expression.
  */
-export const commandWords = (programs: readonly string[], flags = ''): RegExp =>
+export const commandWords = (
+  programs: readonly string[],
+  flags = '',
+  then = '',
+): RegExp =>
   new RegExp(
-    `(?:^|[\\s;&|(\`$])${PATH}(?:${programs.join('|')})(?:\\.exe)?["']?(?=\\s|$)`,
+    `(?:^|[\\s;&|(\`$])${PATH}(?:${programs.join('|')})(?:\\.exe)?["']?(?=\\s|$)${then}`,
     flags,
   );

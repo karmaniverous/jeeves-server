@@ -11,6 +11,7 @@ import {
   readPackageFiles,
   readSourceFiles,
   readTree,
+  SKILLS_HOOK_SCRIPTS_DIR,
 } from './files.js';
 import { text } from './generate/tree.js';
 
@@ -64,20 +65,35 @@ describe('readPackageFiles', () => {
     if (built) {
       await mkdir(join(root, HOOK_SCRIPTS_DIR), { recursive: true });
       await writeFile(join(root, HOOK_SCRIPTS_DIR, 'jeeves.mjs'), 'hooks');
+      await mkdir(join(root, SKILLS_HOOK_SCRIPTS_DIR), { recursive: true });
+      await writeFile(
+        join(root, SKILLS_HOOK_SCRIPTS_DIR, 'review.mjs'),
+        'review',
+      );
     }
     return root;
   };
 
-  it("places the built hook scripts in the instance plugin's hooks/", async () => {
+  it("places each plugin's built hook scripts in its hooks/", async () => {
     const files = await readPackageFiles(await fakePackage(true));
     expect(Object.keys(files).sort()).toEqual([
       'assets/a.txt',
       'package.json',
       'plugin/instance/hooks/a.txt',
       'plugin/instance/hooks/jeeves.mjs',
+      'plugin/jeeves-skills/hooks/review.mjs',
       'skills/a.txt',
     ]);
     expect(text(files['plugin/instance/hooks/jeeves.mjs'])).toBe('hooks');
+    expect(text(files['plugin/jeeves-skills/hooks/review.mjs'])).toBe('review');
+  });
+
+  it("refuses a package whose jeeves-skills scripts weren't built", async () => {
+    const root = await fakePackage(true);
+    await rm(join(root, SKILLS_HOOK_SCRIPTS_DIR), { recursive: true });
+    await expect(readPackageFiles(root)).rejects.toThrow(
+      /No hook scripts in .*skills-hooks: build the package first/,
+    );
   });
 
   it('refuses a package that was not built', async () => {

@@ -6,7 +6,7 @@ exports[`generate > writes jeeves-skills (golden) 1`] = `
     "author": {
       "name": "Jeeves",
     },
-    "description": "Skills for working with Jeeves: the corpus gateway, status, records, cloud setup, and engineering and spec practice.",
+    "description": "Skills for working with Jeeves: the corpus gateway, status, records, cloud setup, and engineering and spec practice; and hooks that hold pull requests to the PR review skill.",
     "displayName": "Jeeves skills",
     "engines": {
       "claude-code": ">=2.1.337",
@@ -14,12 +14,14 @@ exports[`generate > writes jeeves-skills (golden) 1`] = `
     "icon": "icon.svg",
     "license": "BSD-3-Clause",
     "name": "jeeves-skills",
-    "version": "0.1.0+c9cb4fa5",
+    "version": "0.1.0+c0895ed9",
   },
   "name": "jeeves-skills",
   "paths": [
     ".claude-plugin/plugin.json",
     "README.md",
+    "hooks/hooks.json",
+    "hooks/review.mjs",
     "icon.svg",
     "skills/jeeves-cloud-setup/SKILL.md",
     "skills/jeeves-cloud-setup/references/setup.sh",
@@ -30,7 +32,7 @@ exports[`generate > writes jeeves-skills (golden) 1`] = `
     "skills/jeeves-specs/SKILL.md",
     "skills/jeeves-status/SKILL.md",
   ],
-  "version": "0.1.0+c9cb4fa5",
+  "version": "0.1.0+c0895ed9",
 }
 `;
 

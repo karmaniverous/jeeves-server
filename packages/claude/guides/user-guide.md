@@ -4,7 +4,7 @@ title: User Guide
 
 # Jeeves for Claude: user guide
 
-Each Jeeves instance serves two Claude plugins: its own, `jeeves-<instance>` (the instance's MCP server, its hooks and the read-only `researcher`), and `jeeves-skills` (every Jeeves skill, the same from every instance). Install one `jeeves-<instance>` for each instance you use, and one `jeeves-skills` for all of them.
+Each Jeeves instance serves two Claude plugins: its own, `jeeves-<instance>` (the instance's MCP server, its hooks and the read-only `researcher`), and `jeeves-skills` (every Jeeves skill and the PR review hooks, the same from every instance). Install one `jeeves-<instance>` for each instance you use, and one `jeeves-skills` for all of them.
 
 <!-- The sections below are filled in as the plugin's work lands; the numbers follow the plugin spec's list (§4.15). Install (1) and Teams (2) come with the distribution checks. -->
 
@@ -41,6 +41,15 @@ The instance's plugin runs its hooks on Node 24.14.0 or later; on an older Node 
 - **The instance's pages** are read through its tools: fetching them with WebFetch, `curl`, `wget` or PowerShell's web commands is refused. A download or upload link the instance gives out still works.
 - **The `researcher`** may use only the instance's read tools.
 - **Transcripts,** when you share them, are sent after each turn, before compaction and at the session's end (below).
+
+### PR review hooks
+
+`jeeves-skills` holds Claude to the PR review skill, `jeeves-pull-requests`. These hooks need no instance, make no network calls, and work the same whichever instances you use.
+
+- **When Claude opens a pull request,** it is told to run the skill on it before marking it ready, once for each pull request. A pull request it opened ready goes back to draft first.
+- **Marking a pull request ready** (`gh pr ready`, the API's ready-for-review, or a GitHub MCP update to `draft: false`) is refused until the skill has run in the session (through the Skill tool, or typed as `/jeeves-skills:jeeves-pull-requests`) since the session's last push. So a fix pushed after a review needs one more run. A new session starts with no run, and a push made outside the session isn't seen.
+- You can always mark a pull request ready yourself on GitHub.
+- **`JEEVES_PR_REVIEW_SKILL`** names the skill to enforce, by its name with or without its plugin (`my-review`, or `my-plugin:my-review`). Set it in your environment, in `settings.json`'s `env`, or on a cloud environment. Set it empty to turn these hooks off.
 
 ## Transcripts
 

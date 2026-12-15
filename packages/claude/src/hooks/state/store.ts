@@ -8,6 +8,8 @@ import { randomUUID } from 'node:crypto';
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import type { z } from 'zod';
+
 import { type StateFile, stateFileSchema } from '../../contracts/stateFile.js';
 import { parseJson } from '../json.js';
 import { isFsError, type LockTimings, withLock } from './lock.js';
@@ -22,14 +24,18 @@ export class UnreadableStateError extends Error {
 }
 
 /**
- * A session's state.
+ * A state file read against its schema.
  *
  * @param file - The state file.
+ * @param schema - Its schema.
  * @returns The state, or `null` when there is no file.
- * @throws UnreadableStateError when the file isn't a state file this
- *   version knows; the hook then leaves it alone.
+ * @throws UnreadableStateError when the file doesn't match the schema; the
+ *   hook then leaves it alone.
  */
-export const readState = async (file: string): Promise<StateFile | null> => {
+export const readStateFile = async <T>(
+  file: string,
+  schema: z.ZodType<T>,
+): Promise<T | null> => {
   let text: string;
   try {
     text = await readFile(file, 'utf8');
@@ -37,10 +43,21 @@ export const readState = async (file: string): Promise<StateFile | null> => {
     if (isFsError(error, 'ENOENT')) return null;
     throw error;
   }
-  const parsed = stateFileSchema.safeParse(parseJson(text));
+  const parsed = schema.safeParse(parseJson(text));
   if (!parsed.success) throw new UnreadableStateError(file);
   return parsed.data;
 };
+
+/**
+ * A session's state.
+ *
+ * @param file - The state file.
+ * @returns The state, or `null` when there is no file.
+ * @throws UnreadableStateError when the file isn't a state file this
+ *   version knows; the hook then leaves it alone.
+ */
+export const readState = (file: string): Promise<StateFile | null> =>
+  readStateFile(file, stateFileSchema);
 
 /** The errors a rename meets on Windows while another process has the file open. */
 const BUSY = ['EPERM', 'EACCES', 'EBUSY'];
@@ -79,7 +96,7 @@ const renameOver = async (from: string, to: string): Promise<void> => {
  */
 export const writeState = async (
   file: string,
-  state: StateFile,
+  state: object,
 ): Promise<void> => {
   const temp = `${file}.${randomUUID()}.tmp`;
   try {

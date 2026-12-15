@@ -1,0 +1,1 @@
+You opened {{url}} ready for review. Turn it back into a draft now (`gh pr ready --undo`, or the API's convert-to-draft), then run the `{{skill}}` skill on it with the Skill tool and finish what it asks before you mark it ready again. A commit pushed after the skill runs needs another run before the pull request can be marked ready.
