@@ -76,5 +76,5 @@ npm run docs        # repo root only
 - Immediately before **every** push, check the task branch's PRs (`gh api 'repos/karmaniverous/jeeves-server/pulls?head=karmaniverous:<branch>&state=all'`). Push only if there is no PR or the newest one is open. If it is merged or closed, stop and report.
 - **No version bumps.** Never change a package's `version` or the ranges between workspace packages, and never change release configuration beyond what the task asks. Releases, merges, tags and publishing are the owner's. The new package starts at `0.0.0` for its first release to set.
 - The changes 3.20.0 allows to the ranges between workspace packages are these two (server Decision 177):
-  - the service's optional peer dependency on `@karmaniverous/jeeves-server-claude`, range `>=0.1.0-0 <0.2.0`;
+  - the service's optional peer dependency on `@karmaniverous/jeeves-server-claude`, range `>=0.1.0-0` (no upper bound, owner 2026-12-15; 3.20.0 shipped `<0.2.0`);
   - the service's workspace devDependency on it, for the fixtures.
