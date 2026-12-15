@@ -74,6 +74,21 @@ describe('openclaw.plugin.json', () => {
     expect(row).toContain('expectedSha256');
     expect(row).toContain('409 `SERVER_CONFLICT`');
   });
+
+  // The scope check before an insider link reads the running config's expanded scopes.
+  it('checks a recipient scope with server_config $.resolvedInsiders', () => {
+    const skill = readFileSync(
+      new URL('../skills/jeeves-server/SKILL.md', import.meta.url),
+      'utf-8',
+    );
+    const line = skill
+      .split('\n')
+      .find((l) => l.startsWith('- **Before posting an insider link**'));
+
+    expect(line).toContain('`$.resolvedInsiders`');
+    expect(line).toContain('`explicitDeny`');
+    expect(line).toContain('`explicitAllow`');
+  });
 });
 
 describe('package.json', () => {
