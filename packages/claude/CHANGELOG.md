@@ -2,6 +2,55 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.0] - 2026-12-15
+
+### 🚀 Features
+
+- *(claude)* Send transcripts from the hooks
+- *(claude)* PR review hooks in jeeves-skills
+
+### 🐛 Bug Fixes
+
+- *(claude)* Keep a live session's state in catch-up
+- *(claude)* Reset failure counts without touching a session's liveness
+- *(claude)* Follow no redirect when sending a transcript chunk
+- *(claude)* Keep transcript sends within their deadline, one failure a run
+- *(claude)* Skip a log wholly past the deadline; cover the notice and docs
+- *(claude)* Let catch-up go on past one session's content turned down
+- *(claude)* Wait for a busy state lock no longer than the deadline
+- *(claude)* Let catch-up go on only past a chunk too large
+- *(claude)* Bound SessionEnd's own lock wait by its budget
+- *(claude)* Read commands word by word and record pushes before they run
+- *(claude)* Read heredocs, here-strings and substitutions in place
+- *(claude)* Back the ready gate with a text check and read more shell forms
+- *(claude)* Read pull request creates by their words alone, and wrappers by a table
+- *(claude)* Leave out only the create's own text, and keep wrappers failing safe
+- *(claude)* Leave out heredoc bodies fed to a create; scope env -S and the wrapper fallback
+- *(claude)* Leave out heredoc bodies no shell runs beside a create
+- *(claude)* Check only text that can act on GitHub beside a create
+- *(claude)* Keep API names in the text check beside a create; leave out comments
+- *(claude)* Leave git commands out of the API-name check beside a create
+- *(claude)* Leave heredocs read by git out of the API-name check beside a create
+
+### 💼 Other
+
+- Merge remote-tracking branch 'origin/main' into feature/s6-transcript-hooks
+
+### 🚜 Refactor
+
+- *(claude)* Share state-file naming and other-session updates; tighten transcript tests
+- *(claude)* Share command matching, template filling and the atomic write
+- *(claude)* One schema-checked state read for both hook stores
+
+### 📚 Documentation
+
+- *(claude)* Describe the transcript hooks; user guide transcripts and keys
+
+### 🧪 Testing
+
+- *(claude)* Drop an unused import from the notice test
+- *(claude)* Fail a log read the same way on every platform
+- *(claude)* Say why a folder never fails a log read on Windows
 ## [0.1.0] - 2026-12-15
 
 ### 🚀 Features
@@ -50,3 +99,7 @@ All notable changes to this project will be documented in this file.
 - *(claude)* Count side-effect imports and re-exports in the Node check's purity test
 - *(claude)* Make the command-scan timing test catch overlapping runs
 - *(claude)* State the linear-scan reason exactly; shorten the timing input
+
+### ⚙️ Miscellaneous Tasks
+
+- Release @karmaniverous/jeeves-server-claude v0.1.0
