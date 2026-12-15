@@ -1,5 +1,5 @@
 /**
- * Posts one transcript chunk to the instance's `/event` (Claude plugin spec §4.7): with the MCP key in `X-Jeeves-Event-Key` locally, and none in a cloud session, where the environment's proxy adds it. Acknowledged only when the transcript route matched. Sends one request; never logs the key.
+ * Posts one transcript chunk to the instance's `/event` (Claude plugin spec §4.7): with the MCP key in `X-Jeeves-Event-Key` locally, and none in a cloud session, where the environment's proxy adds it. Acknowledged only when the transcript route matched. Sends one request and follows no redirect; never logs the key.
  *
  * @packageDocumentation
  */
@@ -39,7 +39,7 @@ export interface SendTarget {
  * @param target - The instance, the key and `fetch`.
  * @param chunk - The chunk.
  * @returns Acknowledged when `/event` answered 200 with the transcript
- *   route matched; otherwise the status, `unmatched` for any other route or
+ *   route matched; otherwise the status (a redirect's too), `unmatched` for any other route or
  *   none, `invalid` for an answer that isn't one, or `network`.
  */
 export const sendChunk = async (
@@ -56,6 +56,8 @@ export const sendChunk = async (
         ...(target.key === null ? {} : { [EVENT_KEY_HEADER]: target.key }),
       },
       body: JSON.stringify(chunk),
+      // A redirect is a failure: following it would carry the key elsewhere.
+      redirect: 'manual',
       signal: AbortSignal.timeout(target.timeoutMs ?? SEND_TIMEOUT_MS),
     });
     text = await response.text();

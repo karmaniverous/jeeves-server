@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { transcriptChunk } from '../../contracts/fixtures/index.js';
 import type { HookFetch } from '../context.js';
@@ -9,6 +12,21 @@ const chunk = transcriptChunk.valid.main;
 /** A `fetch` answering with this status and body. */
 const answering = (status: number, body: string) =>
   vi.fn<HookFetch>(() => Promise.resolve(new Response(body, { status })));
+
+const servers: Server[] = [];
+afterEach(() => {
+  for (const server of servers.splice(0)) server.close();
+});
+
+/** A local server answering with this handler; its URL. */
+const serve = async (
+  handler: Parameters<typeof createServer>[1],
+): Promise<string> => {
+  const server = createServer(handler);
+  servers.push(server);
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  return `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
+};
 
 describe('sendChunk', () => {
   it('posts the chunk with the key locally, and is acknowledged on the transcript route', async () => {
@@ -65,5 +83,20 @@ describe('sendChunk', () => {
         chunk,
       ),
     ).toEqual({ acked: false, status: 'network' });
+  });
+
+  it('fails on a redirect without following it, so the key goes nowhere else', async () => {
+    const keys: (string | undefined)[] = [];
+    const elsewhere = await serve((req, res) => {
+      keys.push(req.headers[EVENT_KEY_HEADER.toLowerCase()] as string);
+      res.end('{"matched":"claude-transcript"}');
+    });
+    const instance = await serve((_, res) => {
+      res.writeHead(307, { location: `${elsewhere}/event` }).end();
+    });
+    expect(
+      await sendChunk({ publicUrl: instance, key: 'k', fetch }, chunk),
+    ).toEqual({ acked: false, status: 307 });
+    expect(keys).toEqual([]);
   });
 });
