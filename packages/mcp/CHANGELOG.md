@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.0] - 2026-12-15
+
+### 🚀 Features
+
+- Server_record files a record to the insider routes
+
+### 💼 Other
+
+- Updated core
+
+### 📚 Documentation
+
+- *(mcp)* A search section in server_guide, and the MCP_SKILL comment
+
+### ⚙️ Miscellaneous Tasks
+
+- Move every package to @karmaniverous/jeeves ^0.17.0
 ## [0.3.0] - 2026-12-08
 
 ### 🐛 Bug Fixes
@@ -16,6 +33,10 @@ All notable changes to this project will be documented in this file.
 ### 📚 Documentation
 
 - *(mcp)* Tell clients about OAuth grants and their levels
+
+### ⚙️ Miscellaneous Tasks
+
+- Release @karmaniverous/jeeves-server-mcp v0.3.0
 ## [0.2.0] - 2026-12-06
 
 ### 🚀 Features
