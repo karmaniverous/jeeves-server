@@ -2,13 +2,13 @@
  * The MCP page's Connected apps card (spec 3.19 §8.2; Decisions 128, 141, 144, 163): the apps the insider connected by OAuth (claude.ai, ChatGPT, key-less Claude Code), each with the host its `client_id` names, its level in plain words and its dates, and **Disconnect** behind a confirmation. Empty where nothing is connected, or where this server's authorization server is off.
  */
 import { Unplug } from 'lucide-react';
-import { useState } from 'react';
 
 import type { GrantSummary } from '@karmaniverous/jeeves-server-core';
 
 import { ActionDialog } from '@/components/ActionDialog';
 import { AlertDialogDescription } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { useConfirmDialog } from '@/hooks/useConfirmDialog';
 import { useGrants } from '@/hooks/useGrants';
 import { clientHostOf, levelAllows } from '@/lib/connectedApps';
 import { MCP_SECTIONS } from '@/lib/mcpSections';
@@ -63,21 +63,8 @@ function AppRow({
 
 export function ConnectedApps() {
   const { grants, loadError, revokeError, busy, revoke } = useGrants();
-  const [confirming, setConfirming] = useState<GrantSummary | null>(null);
-  // Only a revocation tried in this opening of the dialog shows its error.
-  const [tried, setTried] = useState(false);
-
-  const openConfirm = (grant: GrantSummary | null) => {
-    if (!grant && busy) return;
-    setConfirming(grant);
-    setTried(false);
-  };
-
-  const disconnect = async () => {
-    if (!confirming) return;
-    setTried(true);
-    if (await revoke(confirming.id)) setConfirming(null);
-  };
+  const dialog = useConfirmDialog<GrantSummary>(busy);
+  const confirming = dialog.target;
 
   return (
     <section id={MCP_SECTIONS.apps.slug}>
@@ -101,7 +88,7 @@ export function ConnectedApps() {
               grant={g}
               busy={busy}
               onDisconnect={() => {
-                openConfirm(g);
+                dialog.open(g);
               }}
             />
           ))}
@@ -109,16 +96,19 @@ export function ConnectedApps() {
       )}
       <ActionDialog
         open={confirming !== null}
-        onOpenChange={(open) => {
-          if (!open) openConfirm(null);
-        }}
-        title={`Disconnect ${confirming?.clientName ?? 'this app'}?`}
-        error={tried ? revokeError : null}
+        onOpenChange={dialog.onOpenChange}
+        title={confirming && `Disconnect ${confirming.clientName}?`}
+        error={dialog.tried ? revokeError : null}
         cancelDisabled={busy}
         actions={
-          <Button disabled={busy} onClick={() => void disconnect()}>
-            Disconnect
-          </Button>
+          confirming && (
+            <Button
+              disabled={busy}
+              onClick={() => void dialog.confirm(() => revoke(confirming.id))}
+            >
+              Disconnect
+            </Button>
+          )
         }
       >
         <AlertDialogDescription>
