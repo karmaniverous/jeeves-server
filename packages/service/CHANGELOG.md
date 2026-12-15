@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.20.1] - 2026-12-15
+
+### 🐛 Bug Fixes
+
+- *(service)* Admit every later plugin release; the package's jeevesServer range decides
+
+### 💼 Other
+
+- Merge remote-tracking branch 'origin/main' into feature/s6-transcript-hooks
+
+### 📚 Documentation
+
+- *(service)* Install the current plugin package; the peer range has no upper bound
+
+### 🧪 Testing
+
+- *(service)* Pin pre-releases at the peer range's floor; say what to install on 3.20.0
 ## [3.20.0] - 2026-12-15
 
 ### 🚀 Features
@@ -84,6 +101,7 @@ All notable changes to this project will be documented in this file.
 
 - Re-record the wire baseline from 3.19.0
 - Move every package to @karmaniverous/jeeves ^0.17.0
+- Release @karmaniverous/jeeves-server v3.20.0
 ## [3.19.0] - 2026-12-08
 
 ### 🚀 Features
