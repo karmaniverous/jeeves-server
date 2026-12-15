@@ -178,10 +178,13 @@ const sendTail = async (
  * Ships one log of a session that shares.
  *
  * @param job - The log and how to send it.
- * @returns What it did, or `null`: the session doesn't share, its state
- *   couldn't be locked, or there was nothing to send.
+ * @returns What it did, or `null`: the deadline has passed, the session
+ *   doesn't share, its state couldn't be locked, or there was nothing to
+ *   send.
  */
 export const shipLog = async (job: ShipJob): Promise<ShipResult | null> => {
+  // Past the deadline, not even the state or the log is read.
+  if (timeLeft(job.deadline) <= 0) return null;
   const before = await updateState(
     job.paths,
     job.session,

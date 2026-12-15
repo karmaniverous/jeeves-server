@@ -12,7 +12,7 @@ import { withLock } from '../state/lock.js';
 import { sessionIdOf, type StatePaths, statePaths } from '../state/paths.js';
 import { otherSession, readState } from '../state/store.js';
 import { shipJob } from './hooks.js';
-import { shipLog, timeLeft } from './ship.js';
+import { shipLog } from './ship.js';
 
 /** A session whose state changed more recently than this may still be running. */
 export const IDLE_MS = 60 * 60 * 1000;
@@ -108,7 +108,6 @@ const catchUpSession = async (
   if (!context.settings.shareTranscripts || !state.share) return false;
   const session = otherSession(state.sessionId, state.cwd);
   for (const [log] of logs) {
-    if (timeLeft(deadline) <= 0) break;
     const result = await shipLog({
       ...shipJob(context, log),
       paths,

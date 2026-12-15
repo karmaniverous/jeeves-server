@@ -96,10 +96,11 @@ describe('the failure notice', () => {
     expect(await start(plugin, {}, 'next-session')).not.toContain('failing');
   });
 
-  it('names the network secret in a cloud session, past a file it cannot read', async () => {
+  it('names the network secret in a cloud session, past files it cannot read', async () => {
     plugin = await tempPlugin();
     await mkdir(plugin.stateDir, { recursive: true });
     await writeFile(join(plugin.stateDir, 'bad.json'), '{"v":9}');
+    await writeFile(join(plugin.stateDir, 'a.lock'), '');
     await failing(plugin, 'a', { sinceNotice: 4, lastStatus: 'unmatched' });
     const text = await start(plugin, { CLAUDE_CODE_REMOTE: 'true' });
     expect(text).toContain(`network secret for \`${INSTANCE.publicHost}\``);

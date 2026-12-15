@@ -7,7 +7,7 @@
 import type { HookContext, HookHandler } from '../context.js';
 import type { HookEnv } from '../settings.js';
 import { updateState } from '../state/store.js';
-import { MAIN_LOG, type ShipJob, shipLog, timeLeft } from './ship.js';
+import { MAIN_LOG, type ShipJob, shipLog } from './ship.js';
 
 /** `SessionEnd`'s budget when Claude Code's variable doesn't set one. */
 export const SESSION_END_BUDGET_MS = 1500;
@@ -112,7 +112,6 @@ export const sessionEndHook: HookHandler = async (context) => {
     ...Object.keys(ended.state.logs).filter((log) => log !== MAIN_LOG),
   ];
   for (const log of logs) {
-    if (timeLeft(deadline) <= 0) break;
     const result = await shipLog({
       ...shipJob(
         context,

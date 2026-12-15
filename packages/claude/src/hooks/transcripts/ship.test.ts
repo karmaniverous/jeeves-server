@@ -62,6 +62,7 @@ describe('shipLog', () => {
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'jeeves-ship-'));
     server.posts.length = 0;
+    server.answers = [{ status: 200, matched: 'claude-transcript' }];
     await writeFile(join(dir, 'log.jsonl'), '{"a":1}\n');
     job = {
       paths: statePaths(join(dir, 'state'), 's1'),
@@ -82,10 +83,10 @@ describe('shipLog', () => {
     await rm(dir, { recursive: true, force: true });
   });
 
-  it('sends nothing past its deadline, and leaves the state as it was', async () => {
+  it('sends nothing past its deadline, and reads or writes no state', async () => {
     expect(await shipLog({ ...job, deadline: Date.now() - 1 })).toBeNull();
     expect(server.posts).toEqual([]);
-    expect((await readState(job.paths.file))?.logs.main.acked).toBe(0);
+    expect(await readState(job.paths.file)).toBeNull();
   });
 
   it("does nothing while it can't take the lock", async () => {
@@ -147,5 +148,25 @@ describe('shipLog', () => {
     }
     expect(server.posts).toHaveLength(1);
     expect(server.posts[0].chunk.part?.of).toBeGreaterThan(1);
+  });
+
+  it('counts a failure the instance gave, even at the deadline', async () => {
+    const deadline = Date.now() + 60_000;
+    server.answers = [{ status: 503 }];
+    const late = vi.fn<HookFetch>((url, init) => {
+      vi.spyOn(Date, 'now').mockReturnValue(deadline);
+      return server.fetch(url, init);
+    });
+    try {
+      expect(
+        await shipLog({
+          ...job,
+          target: { ...job.target, fetch: late },
+          deadline,
+        }),
+      ).toEqual({ acked: 0, failure: 503 });
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });
