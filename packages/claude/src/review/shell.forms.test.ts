@@ -102,6 +102,8 @@ describe('commandActions, the text check', () => {
     "cat <<'EOF' || gh pr create --draft -F -\ngh pr ready\nEOF",
     'body=\'After review, run gh pr ready.\'\ngh pr create --draft --body "$body"',
     "git commit -m 'Run gh pr ready after review' && gh pr create --draft --fill",
+    'git add -A && git commit -m "ci: run checks on ready_for_review events" && gh pr create --draft --fill',
+    'sudo git commit -m "markPullRequestReadyForReview" && gh pr create --draft --fill',
     'gh pr create --draft --fill\n# after review: gh pr ready',
     '# after review: gh pr ready\ngh pr create --draft --fill',
   ])(
