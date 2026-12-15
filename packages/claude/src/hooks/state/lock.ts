@@ -49,7 +49,8 @@ export const isFsError = (error: unknown, code: string): boolean =>
 
 /**
  * Creates a lock or break file, holding this holder's token, if none exists.
- * A file whose token could not be written is removed again.
+ * A file whose token could not be written, or whose handle failed to close,
+ * is removed again, and the first error passed on.
  *
  * @param path - The lock or break file.
  * @param token - This holder's token.
@@ -63,16 +64,18 @@ const tryCreate = async (path: string, token: string): Promise<boolean> => {
     if (isFsError(error, 'EEXIST')) return false;
     throw error;
   }
-  let written = false;
   try {
     await handle.writeFile(token);
-    written = true;
-  } finally {
-    try {
-      await handle.close();
-    } finally {
-      if (!written) await rm(path, { force: true });
-    }
+  } catch (error) {
+    await handle.close().catch(() => undefined);
+    await rm(path, { force: true });
+    throw error;
+  }
+  try {
+    await handle.close();
+  } catch (error) {
+    await rm(path, { force: true });
+    throw error;
   }
   return true;
 };
@@ -149,11 +152,12 @@ const breakIfStale = async (
   path: string,
   staleMs: number,
 ): Promise<boolean> => {
-  const looksStale = await isStale(path, staleMs).catch((error: unknown) => {
+  try {
+    if (!(await isStale(path, staleMs))) return false;
+  } catch (error) {
     if (isFsError(error, 'ENOENT')) return true;
     throw error;
-  });
-  if (!looksStale) return false;
+  }
   const breaker = `${path}.break`;
   const token = randomUUID();
   if (!(await tryCreate(breaker, token))) {

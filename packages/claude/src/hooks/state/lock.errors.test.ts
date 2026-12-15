@@ -75,14 +75,17 @@ describe('withLock, when the file system fails', () => {
   });
 
   it.each([
-    ['closes', () => Promise.resolve(), 'EIO'],
-    ['fails to close', () => Promise.reject(fsError('EBADF')), 'EBADF'],
+    ['its write fails', fsError('EIO'), null, 'EIO'],
+    ['its write and close fail', fsError('EIO'), fsError('EBADF'), 'EIO'],
+    ['its close fails', null, fsError('EBADF'), 'EBADF'],
   ])(
-    'removes a lock it created but could not write its token to, when its handle %s',
-    async (_, close, thrown) => {
+    'removes a lock it created when %s, and passes the first error on',
+    async (_, writeError, closeError, thrown) => {
       fs.open.mockResolvedValue({
-        writeFile: () => Promise.reject(fsError('EIO')),
-        close,
+        writeFile: () =>
+          writeError ? Promise.reject(writeError) : Promise.resolve(),
+        close: () =>
+          closeError ? Promise.reject(closeError) : Promise.resolve(),
       });
       await expect(withLock(LOCK, () => Promise.resolve())).rejects.toThrow(
         thrown,
@@ -126,6 +129,18 @@ describe('withLock, when the file system fails', () => {
       'EIO',
     );
     expect(fs.open).toHaveBeenCalledWith(BREAK, 'wx');
+    expect(fs.rm).toHaveBeenCalledWith(BREAK, { force: true });
+  });
+
+  it('leaves a lock that turned fresh before its turn', async () => {
+    existing(LOCK);
+    fs.stat
+      .mockResolvedValueOnce(STALE)
+      .mockResolvedValue({ mtimeMs: Date.now() });
+    expect(
+      await withLock(LOCK, () => Promise.resolve(), { waitMs: 0 }),
+    ).toEqual({ locked: false });
+    expect(fs.rm).not.toHaveBeenCalledWith(LOCK, { force: true });
     expect(fs.rm).toHaveBeenCalledWith(BREAK, { force: true });
   });
 
