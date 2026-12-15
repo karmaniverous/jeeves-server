@@ -214,4 +214,23 @@ describe('readCommands', () => {
       ),
     ).toEqual(['b', '$(b) x']);
   });
+
+  it.each([
+    ['gh pr create -F - <<E\nbody\nE\nnext', 'gh pr create -F - <<E'],
+    ['<<E gh pr create -F -\nbody\nE\nnext', '<<E gh pr create -F -'],
+    ['a; cat <<E | gh\nbody\nE\n', 'cat <<E '],
+  ])(
+    'gives each heredoc body of %j its place and its command',
+    (text, owner) => {
+      const { commands, bodies } = readCommands(text);
+      expect(
+        bodies.map(({ start, end, owner: at }) => [
+          text.slice(start, end),
+          commands
+            .filter(({ start: from }) => from === at)
+            .map(({ start: from, end: to }) => text.slice(from, to)),
+        ]),
+      ).toEqual([['body\nE\n', [owner]]]);
+    },
+  );
 });

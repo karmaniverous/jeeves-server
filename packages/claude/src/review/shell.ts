@@ -10,7 +10,7 @@
  * @packageDocumentation
  */
 
-import { innerCommand, program } from './programs.js';
+import { innerCommand, program, runsInput } from './programs.js';
 import type { ReadCommand } from './reader.js';
 import { readCommands } from './words.js';
 
@@ -182,32 +182,32 @@ const UNREADABLE: PullRequestActions = {
 };
 
 /**
- * Whether a command opens a pull request, or pipes straight into one that
- * does (`cat <<'EOF' | gh pr create --body-file -`).
+ * Whether a command, or one it pipes into (`|`, `|&`), runs its input as a
+ * command (`cat <<'EOF' | bash`).
  *
  * @param command - The command's text.
  * @param commands - Its simple commands.
- * @param each - What each does.
  * @param index - The command asked about.
  * @returns Whether it does.
  */
-const feedsCreate = (
+const runByShell = (
   command: string,
   commands: ReadCommand[],
-  each: PullRequestActions[],
   index: number,
 ): boolean => {
+  if (runsInput(program(commands[index].words).name)) return true;
   const { end } = commands[index];
-  const next = commands.findIndex(
-    ({ start }) => command.slice(end, start).trim() === '|',
+  const next = commands.findIndex(({ start }) =>
+    ['|', '|&'].includes(command.slice(end, start).trim()),
   );
-  return each[index].creates || (next !== -1 && each[next].creates);
+  return next !== -1 && runByShell(command, commands, next);
 };
 
 /**
- * The command's text with the commands that open a pull request blanked
- * out, and the heredoc bodies fed to them, so a PR body doesn't count for
- * the text check.
+ * The command's text, when it opens a pull request, with the commands that
+ * do blanked out and the heredoc bodies no shell runs (a PR body written to
+ * a file or fed to the create), so a PR body doesn't count for the text
+ * check.
  *
  * @param command - The command.
  * @param read - Its simple commands and heredoc bodies.
@@ -219,11 +219,12 @@ const outsideCreates = (
   { commands, bodies }: ReturnType<typeof readCommands>,
   each: PullRequestActions[],
 ): string => {
+  if (!each.some(({ creates }) => creates)) return command;
   const spans = [
     ...commands.filter((_, index) => each[index].creates),
     ...bodies.filter(({ owner }) => {
       const index = commands.findIndex(({ start }) => start === owner);
-      return index !== -1 && feedsCreate(command, commands, each, index);
+      return index !== -1 && !runByShell(command, commands, index);
     }),
   ];
   return spans.reduce(

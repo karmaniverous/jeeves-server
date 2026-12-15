@@ -74,6 +74,19 @@ const KNOWN = new Set([
   ...EVALUATORS,
 ]);
 
+/**
+ * Whether a program runs what it reads (a shell, PowerShell, `cmd` or an
+ * evaluator), so a heredoc fed to it is a command, not text.
+ *
+ * @param name - The program's name.
+ * @returns Whether it does.
+ */
+export const runsInput = (name: string): boolean =>
+  name === 'cmd' ||
+  SHELLS.has(name) ||
+  POWERSHELLS.has(name) ||
+  EVALUATORS.has(name);
+
 /** `env`'s option whose value is a command line to split and run. */
 const SPLIT_STRING = /^(?:-S|--split-string)(?:=?)(.*)$/s;
 
@@ -141,10 +154,12 @@ const afterWrapper = (words: string[], at: number, name: string): number => {
  * @returns The command line and the words after it, or `null`.
  */
 const envSplit = (words: string[], at: number): string[] | null => {
+  const valued = WRAPPER_VALUE_OPTIONS.env;
   for (let next = at + 1; next < words.length; next++) {
     const word = words[next];
     if (!word.startsWith('-')) return null;
-    const match = SPLIT_STRING.exec(word);
+    if (valued.includes(word)) next += 1;
+    const match = SPLIT_STRING.exec(word.replace(/^-[a-zA-Z]+S/, '-S'));
     if (match !== null)
       return match[1] === ''
         ? words.slice(next + 1)

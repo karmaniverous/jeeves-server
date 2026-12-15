@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { innerCommand, program, programName } from './programs.js';
+import { innerCommand, program, programName, runsInput } from './programs.js';
 
 describe('programName', () => {
   it.each([
@@ -85,5 +85,19 @@ describe('innerCommand', () => {
     ],
   ] as const)('reads %s %j', (name, args, powershell, inner) => {
     expect(innerCommand(name, [...args], powershell)).toEqual(inner);
+  });
+});
+
+describe('runsInput', () => {
+  it.each([
+    ['bash', true],
+    ['pwsh', true],
+    ['cmd', true],
+    ['eval', true],
+    ['iex', true],
+    ['cat', false],
+    ['gh', false],
+  ])('reads %j as running its input: %j', (name, runs) => {
+    expect(runsInput(name)).toBe(runs);
   });
 });

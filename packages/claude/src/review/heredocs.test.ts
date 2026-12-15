@@ -21,6 +21,27 @@ const rest = (
   return text.slice(reader.at);
 };
 
+describe('skipHeredocBodies, bodies', () => {
+  it('records where each body is and which command opened it', () => {
+    const text = 'a\nA\nb\nB\nnext';
+    const reader = newReader(text, false);
+    reader.heredocs = [
+      { delimiter: 'A', tabs: false, owner: 3 },
+      { delimiter: 'B', tabs: false, owner: 7 },
+    ];
+    skipHeredocBodies(reader);
+    expect(
+      reader.bodies.map(({ start, end, owner }) => [
+        text.slice(start, end),
+        owner,
+      ]),
+    ).toEqual([
+      ['a\nA\n', 3],
+      ['b\nB\n', 7],
+    ]);
+  });
+});
+
 describe('skipHeredocBodies', () => {
   it.each([
     ['a\nEOF\nnext', [{ delimiter: 'EOF', tabs: false }], 'next'],

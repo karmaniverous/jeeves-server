@@ -22,6 +22,9 @@ describe('commandActions, wrappers with values and other shells', () => {
     'timeout 60 sudo -u git git -C /r push',
     "env -S'git push'",
     'env --split-string=git push',
+    "env -u FOO -S 'git push'",
+    "env -C /repo -S 'git push origin'",
+    "env -iS 'git push'",
   ])('reads %j as a push', (command) => {
     expect(commandActions(command).pushes).toBe(true);
   });
@@ -92,24 +95,41 @@ describe('commandActions, the text check', () => {
     "gh pr create --draft --title t --body-file - <<'EOF'\nThen run gh pr ready when done\nEOF",
     "cat <<'EOF' | gh pr create --draft --title t --body-file -\nThen gh pr ready\nEOF",
     "<<'EOF' gh pr create --draft --body-file -\nThen gh pr ready\nEOF",
-  ])('leaves out a heredoc body fed to a create in %j', (command) => {
-    expect(commandActions(command)).toEqual({ ...NO_ACTIONS, creates: true });
-  });
+    "cat > /tmp/b.md <<'EOF'\nAfter review, run gh pr ready.\nEOF\ngh pr create --draft -F /tmp/b.md",
+    "cat <<'EOF' > /tmp/b.md && gh pr create --draft -F /tmp/b.md\ngh pr ready\nEOF",
+    "cat <<'EOF' | sed 's/x/y/' | gh pr create --draft -F -\ngh pr ready\nEOF",
+    "cat <<'EOF' || gh pr create --draft -F -\ngh pr ready\nEOF",
+  ])(
+    'leaves out a heredoc body no shell runs beside a create in %j',
+    (command) => {
+      expect(commandActions(command)).toEqual({ ...NO_ACTIONS, creates: true });
+    },
+  );
 
   it.each([
     "gh pr create --title t --body-file - <<'EOF' && gh pr ready\nbody\nEOF",
+    "gh pr create --draft --fill && cat <<'EOF' | bash\ngh pr ready\nEOF",
+    "gh pr create --draft --fill && cat <<'EOF' |& sed s/x/y/ | sh\ngh pr ready\nEOF",
+    "gh pr create --draft --fill && sh <<'EOF'\ngh pr ready\nEOF",
     "cat <<'EOF' | gh pr create -F - && gh pr ready\nbody\nEOF",
-    "cat <<'EOF' && gh pr create -F -\ngh pr ready\nEOF",
-    "cat <<'EOF' || gh pr create -F -\ngh pr ready\nEOF",
-  ])('reads %j, ready text beside a fed body, as marking ready', (command) => {
-    expect(commandActions(command).marksReady).toBe(true);
-  });
+  ])(
+    'reads %j, ready text a shell runs beside a create, as marking ready',
+    (command) => {
+      expect(commandActions(command).marksReady).toBe(true);
+    },
+  );
 
   it('reads ready text in a heredoc no command takes as marking ready', () => {
     expect(commandActions("<<'EOF'\ngh pr ready\nEOF")).toEqual({
       ...NO_ACTIONS,
       marksReady: true,
     });
+  });
+
+  it('reads ready text in a heredoc body as marking ready when nothing opens a pull request', () => {
+    expect(
+      commandActions("cat > /tmp/b.md <<'EOF'\ngh pr ready\nEOF").marksReady,
+    ).toBe(true);
   });
 
   it('reads a search for ready text as marking ready', () => {
