@@ -48,6 +48,16 @@ export const isFsError = (error: unknown, code: string): boolean =>
   error instanceof Error && 'code' in error && error.code === code;
 
 /**
+ * Removes a file this holder failed to finish, keeping quiet about a failure
+ * so that the error that caused it is the one passed on; a file left behind
+ * holds no token and goes stale like any other.
+ *
+ * @param path - The file.
+ */
+const discard = (path: string): Promise<void> =>
+  rm(path, { force: true }).catch(() => undefined);
+
+/**
  * Creates a lock or break file, holding this holder's token, if none exists.
  * A file whose token could not be written, or whose handle failed to close,
  * is removed again, and the first error passed on.
@@ -68,13 +78,13 @@ const tryCreate = async (path: string, token: string): Promise<boolean> => {
     await handle.writeFile(token);
   } catch (error) {
     await handle.close().catch(() => undefined);
-    await rm(path, { force: true });
+    await discard(path);
     throw error;
   }
   try {
     await handle.close();
   } catch (error) {
-    await rm(path, { force: true });
+    await discard(path);
     throw error;
   }
   return true;

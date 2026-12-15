@@ -81,16 +81,23 @@ describe('withLock, when the file system fails', () => {
   ])(
     'removes a lock it created when %s, and passes the first error on',
     async (_, writeError, closeError, thrown) => {
+      const calls: string[] = [];
       fs.open.mockResolvedValue({
         writeFile: () =>
           writeError ? Promise.reject(writeError) : Promise.resolve(),
-        close: () =>
-          closeError ? Promise.reject(closeError) : Promise.resolve(),
+        close: () => {
+          calls.push('close');
+          return closeError ? Promise.reject(closeError) : Promise.resolve();
+        },
+      });
+      fs.rm.mockImplementation((path: string) => {
+        calls.push(`rm ${path}`);
+        return Promise.reject(fsError('EPERM'));
       });
       await expect(withLock(LOCK, () => Promise.resolve())).rejects.toThrow(
         thrown,
       );
-      expect(fs.rm).toHaveBeenCalledWith(LOCK, { force: true });
+      expect(calls).toEqual(['close', `rm ${LOCK}`]);
     },
   );
 
@@ -102,6 +109,7 @@ describe('withLock, when the file system fails', () => {
     expect(
       await withLock(LOCK, () => Promise.resolve('ok'), { waitMs: 0 }),
     ).toEqual({ locked: true, value: 'ok' });
+    expect(fs.open).not.toHaveBeenCalledWith(BREAK, 'wx');
   });
 
   it('takes no turn to break a lock that looks fresh', async () => {
