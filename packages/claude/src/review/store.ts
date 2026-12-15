@@ -4,13 +4,12 @@
  * @packageDocumentation
  */
 
-import { readdir, readFile, rm, stat } from 'node:fs/promises';
+import { readdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { parseJson } from '../hooks/json.js';
 import { isFsError, type LockTimings, withLock } from '../hooks/state/lock.js';
 import type { StatePaths } from '../hooks/state/paths.js';
-import { writeState } from '../hooks/state/store.js';
+import { readStateFile, writeState } from '../hooks/state/store.js';
 import {
   newReviewState,
   type ReviewState,
@@ -28,21 +27,11 @@ const SWEPT = /^[\w-]{1,128}\.(?:json|lock|lock\.break|json\.[\w-]+\.tmp)$/;
  *
  * @param file - The state file.
  * @returns The state, or `null` when there is no file.
- * @throws Error when the file isn't a state of this version; the hook then
- *   does nothing.
+ * @throws UnreadableStateError when the file isn't a state of this version;
+ *   the hook then does nothing.
  */
-export const readReviewState = async (
-  file: string,
-): Promise<ReviewState | null> => {
-  let text: string;
-  try {
-    text = await readFile(file, 'utf8');
-  } catch (error) {
-    if (isFsError(error, 'ENOENT')) return null;
-    throw error;
-  }
-  return reviewStateSchema.parse(parseJson(text));
-};
+export const readReviewState = (file: string): Promise<ReviewState | null> =>
+  readStateFile(file, reviewStateSchema);
 
 /** A change to the state: the new state, or `null` to leave it. */
 export type ReviewChange = (state: ReviewState) => ReviewState | null;

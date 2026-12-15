@@ -65,10 +65,9 @@ const PULL_URL = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/;
  * @returns The page, or `null` when the result names none.
  */
 export const openedPullRequest = (toolResponse: unknown): string | null => {
-  if (toolResponse === undefined) return null;
   const text =
     typeof toolResponse === 'string'
       ? toolResponse
-      : JSON.stringify(toolResponse);
+      : JSON.stringify(toolResponse ?? null);
   return PULL_URL.exec(text)?.[0] ?? null;
 };
