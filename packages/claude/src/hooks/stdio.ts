@@ -1,5 +1,5 @@
 /**
- * A hook script's process side: reads stdin whole, runs the hook and writes its JSON output on stdout. Reads stdin, writes stdout.
+ * A hook script's process side: reads stdin whole, runs the hook and writes its JSON output on stdout, never failing the process. Reads stdin, writes stdout.
  *
  * @packageDocumentation
  */
@@ -24,7 +24,9 @@ export const readAll = async (stream: Readable): Promise<string> => {
 };
 
 /**
- * Runs a hook between stdin and stdout.
+ * Runs a hook between stdin and stdout, failing open at the process level
+ * too: a stdin that can't be read, a hook that throws, or a stdout that
+ * fails (`EPIPE`) ends the run quietly, so the script exits 0.
  *
  * @param stdin - The input stream.
  * @param stdout - The output stream.
@@ -35,6 +37,11 @@ export const runStdio = async (
   stdout: Writable,
   hook: (input: string) => Promise<HookOutput | null>,
 ): Promise<void> => {
-  const output = await hook(await readAll(stdin));
-  if (output !== null) stdout.write(JSON.stringify(output));
+  stdout.on('error', () => undefined);
+  try {
+    const output = await hook(await readAll(stdin));
+    if (output !== null) stdout.write(JSON.stringify(output));
+  } catch {
+    // Failing open: the hook does nothing.
+  }
 };

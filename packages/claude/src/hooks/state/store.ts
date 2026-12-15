@@ -6,6 +6,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 import { type StateFile, stateFileSchema } from '../../contracts/stateFile.js';
 import { parseJson } from '../json.js';
@@ -41,6 +42,35 @@ export const readState = async (file: string): Promise<StateFile | null> => {
   return parsed.data;
 };
 
+/** The errors a rename meets on Windows while another process has the file open. */
+const BUSY = ['EPERM', 'EACCES', 'EBUSY'];
+
+/** How often a busy rename is tried. */
+const RENAME_TRIES = 3;
+
+/**
+ * Renames a file over another, trying again briefly while the target is
+ * busy (open in another process, on Windows).
+ *
+ * @param from - The file.
+ * @param to - Its new name.
+ */
+const renameOver = async (from: string, to: string): Promise<void> => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await rename(from, to);
+      return;
+    } catch (error) {
+      if (
+        attempt >= RENAME_TRIES ||
+        !BUSY.some((code) => isFsError(error, code))
+      )
+        throw error;
+      await sleep(20 * attempt);
+    }
+  }
+};
+
 /**
  * Writes a state file whole: a temporary file beside it, renamed over it.
  *
@@ -54,7 +84,7 @@ export const writeState = async (
   const temp = `${file}.${randomUUID()}.tmp`;
   try {
     await writeFile(temp, `${JSON.stringify(state, null, 2)}\n`);
-    await rename(temp, file);
+    await renameOver(temp, file);
   } catch (error) {
     await rm(temp, { force: true });
     throw error;

@@ -42,4 +42,41 @@ describe('runStdio', () => {
     );
     expect(out.text()).toBe('');
   });
+
+  it('does nothing when stdin fails', async () => {
+    const out = collector();
+    const stdin = new Readable({
+      read() {
+        this.destroy(new Error('stdin closed'));
+      },
+    });
+    let ran = false;
+    await runStdio(stdin, out.stream, () => {
+      ran = true;
+      return Promise.resolve(null);
+    });
+    expect(ran).toBe(false);
+    expect(out.text()).toBe('');
+  });
+
+  it('does nothing when the hook throws', async () => {
+    const out = collector();
+    await runStdio(Readable.from(['x']), out.stream, () =>
+      Promise.reject(new Error('boom')),
+    );
+    expect(out.text()).toBe('');
+  });
+
+  it('ignores a stdout that fails', async () => {
+    const stdout = new Writable({
+      write(_chunk, _encoding, done) {
+        done(Object.assign(new Error('EPIPE'), { code: 'EPIPE' }));
+      },
+    });
+    await runStdio(Readable.from(['x']), stdout, () =>
+      Promise.resolve({ systemMessage: 'hi' }),
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(stdout.listenerCount('error')).toBe(1);
+  });
 });
