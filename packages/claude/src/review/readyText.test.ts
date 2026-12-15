@@ -50,6 +50,8 @@ describe('namesReady', () => {
     ['C; echo "pr ready" || sh', [0]],
     ['C; echo "pr ready" | tee f', [0]],
     ['C; git commit -m "pr ready"', [0]],
+    ['C; git commit -m "ready_for_review"', [0]],
+    ["git commit -F - <<'E'; C\nready_for_review\nE\n", [1]],
     ["C; cat > f <<'E'\npr ready\nE\n", [0]],
     ["gh pr create <<'E'\npr ready\nE\n", [0]],
     ['C "$(sh -c x)" "pr ready"', [0]],

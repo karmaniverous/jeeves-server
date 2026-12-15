@@ -66,12 +66,13 @@ const showing = (command: string, steps: [Span[], boolean][]): string => {
  * Whether the command's text names marking a pull request ready. When the
  * command opens one, its own text, the heredoc bodies fed to it and `#`
  * comments are left out. The API names count anywhere else but in `git`
- * commands (a commit message), while the prose `pr ready` counts only in
- * commands that reach GitHub (naming `gh`, `curl`, a shell or an
- * evaluator, or piping into one), the bodies they read, and text outside
- * every command. So a PR body in a heredoc, a here-string, a variable or a
- * file written first doesn't count, while `gh pr ready`, a GraphQL query
- * in a variable or an API call beside the create does.
+ * commands and their heredocs (a commit message), while the prose
+ * `pr ready` counts only in commands that reach GitHub (naming `gh`,
+ * `curl`, a shell or an evaluator, or piping into one), the bodies they
+ * read, and text outside every command. So a PR body in a heredoc, a
+ * here-string, a variable or a file written first doesn't count, while
+ * `gh pr ready`, a GraphQL query in a variable or an API call beside the
+ * create does.
  *
  * @param command - The command.
  * @param read - Its simple commands, heredoc bodies and comments.
@@ -98,9 +99,10 @@ export const namesReady = (
     (index, at) => !keptBody[at] && lines[index].some((line) => creates[line]),
   );
   const createSpans = commands.filter((_, at) => creates[at]);
+  const git = commands.map(({ words }) => program(words).name === 'git');
   const apiText = showing(command, [
-    [commands.filter(({ words }) => program(words).name === 'git'), true],
-    [bodies.filter((_, at) => fed[at]), true],
+    [commands.filter((_, at) => git[at]), true],
+    [bodies.filter((_, at) => fed[at] || git[owners[at]]), true],
     [createSpans, true],
     [comments, true],
   ]);

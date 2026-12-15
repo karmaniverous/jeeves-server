@@ -104,6 +104,7 @@ describe('commandActions, the text check', () => {
     "git commit -m 'Run gh pr ready after review' && gh pr create --draft --fill",
     'git add -A && git commit -m "ci: run checks on ready_for_review events" && gh pr create --draft --fill',
     'sudo git commit -m "markPullRequestReadyForReview" && gh pr create --draft --fill',
+    "git commit -F - <<'EOF' && gh pr create --draft --fill\nci: run on ready_for_review\nEOF",
     'gh pr create --draft --fill\n# after review: gh pr ready',
     '# after review: gh pr ready\ngh pr create --draft --fill',
   ])(
