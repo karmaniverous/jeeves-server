@@ -1,5 +1,5 @@
 /**
- * The session lock (Claude plugin spec §4.13): `<session_id>.lock`, created exclusively and holding its holder's token; a hook waits up to one second for it and breaks a lock older than 30 seconds as stale, and releases only its own. Creates, moves and removes files.
+ * The session lock (Claude plugin spec §4.13): `<session_id>.lock`, created exclusively and holding its holder's token; a hook waits up to one second for it, breaks a lock older than 30 seconds as stale (one breaker at a time, through `<session_id>.lock.break`), and releases only its own. Creates, moves and removes files.
  *
  * @packageDocumentation
  */
@@ -55,18 +55,22 @@ export const isFsError = (error: unknown, code: string): boolean =>
  * @returns Whether this call created it.
  */
 const tryCreate = async (path: string, token: string): Promise<boolean> => {
+  let handle;
   try {
-    const handle = await open(path, 'wx');
-    try {
-      await handle.writeFile(token);
-    } finally {
-      await handle.close();
-    }
-    return true;
+    handle = await open(path, 'wx');
   } catch (error) {
     if (isFsError(error, 'EEXIST')) return false;
     throw error;
   }
+  let written = false;
+  try {
+    await handle.writeFile(token);
+    written = true;
+  } finally {
+    await handle.close();
+    if (!written) await rm(path, { force: true });
+  }
+  return true;
 };
 
 /**
@@ -80,9 +84,56 @@ const isStale = async (path: string, staleMs: number): Promise<boolean> =>
   Date.now() - (await stat(path)).mtimeMs > staleMs;
 
 /**
- * Breaks the lock when it is stale. It is moved aside under a name of its
- * own first, so that of several waiters only one breaks it; if what it moved
- * turns out to be a fresh lock another waiter just took, it puts that back.
+ * Removes a file when it is stale. It is moved aside under a name of its own
+ * first, so that of several hooks only one removes it; if what it moved turns
+ * out to be a fresh file another hook just made, it puts that back.
+ *
+ * @param path - The file.
+ * @param staleMs - When it is stale.
+ */
+const removeIfStale = async (path: string, staleMs: number): Promise<void> => {
+  const aside = `${path}.${randomUUID()}.stale`;
+  try {
+    if (!(await isStale(path, staleMs))) return;
+    await rename(path, aside);
+  } catch (error) {
+    if (isFsError(error, 'ENOENT')) return;
+    throw error;
+  }
+  try {
+    if (await isStale(aside, staleMs)) return;
+    await link(aside, path).catch((error: unknown) => {
+      if (!isFsError(error, 'EEXIST')) throw error;
+    });
+  } finally {
+    await rm(aside, { force: true });
+  }
+};
+
+/**
+ * Releases a lock (or break) file if it still holds this holder's token.
+ *
+ * @param path - The file.
+ * @param token - This holder's token.
+ */
+const release = async (path: string, token: string): Promise<void> => {
+  try {
+    if ((await readFile(path, 'utf8')) === token)
+      await rm(path, { force: true });
+  } catch (error) {
+    if (!isFsError(error, 'ENOENT')) throw error;
+  }
+};
+
+/**
+ * Breaks the lock when it is stale. Breakers take turns through
+ * `<lock>.break`, an exclusive file of its own, so only one at a time checks
+ * the lock and removes it. Nothing else removes a lock but its holder, and a
+ * holder never outlives the stale age, because Claude Code ends a hook at its
+ * 10-second timeout; so the stale lock the breaker removes is still the one
+ * it checked. A break file left by a breaker that died is removed once it is
+ * stale, by {@link removeIfStale}; only then, with several hooks racing over
+ * it, can two breakers overlap.
  *
  * @param path - The lock file.
  * @param staleMs - When a lock is stale.
@@ -92,37 +143,21 @@ const breakIfStale = async (
   path: string,
   staleMs: number,
 ): Promise<boolean> => {
-  const aside = `${path}.${randomUUID()}.stale`;
+  const breaker = `${path}.break`;
+  const token = randomUUID();
+  if (!(await tryCreate(breaker, token))) {
+    await removeIfStale(breaker, staleMs);
+    return false;
+  }
   try {
     if (!(await isStale(path, staleMs))) return false;
-    await rename(path, aside);
+    await rm(path, { force: true });
+    return true;
   } catch (error) {
     if (isFsError(error, 'ENOENT')) return true;
     throw error;
-  }
-  try {
-    if (await isStale(aside, staleMs)) return true;
-    await link(aside, path).catch((error: unknown) => {
-      if (!isFsError(error, 'EEXIST')) throw error;
-    });
-    return false;
   } finally {
-    await rm(aside, { force: true });
-  }
-};
-
-/**
- * Releases the lock if it still holds this holder's token.
- *
- * @param path - The lock file.
- * @param token - This holder's token.
- */
-const release = async (path: string, token: string): Promise<void> => {
-  try {
-    if ((await readFile(path, 'utf8')) === token)
-      await rm(path, { force: true });
-  } catch (error) {
-    if (!isFsError(error, 'ENOENT')) throw error;
+    await release(breaker, token);
   }
 };
 

@@ -26,11 +26,11 @@ afterEach(async () => {
 });
 
 /** A lock file another hook holds, modified `ageMs` ago. */
-const heldLock = async (ageMs: number): Promise<void> => {
+const heldLock = async (ageMs: number, file = lock): Promise<void> => {
   await mkdir(join(dir, 'state'), { recursive: true });
-  await writeFile(lock, '');
+  await writeFile(file, '');
   const at = new Date(Date.now() - ageMs);
-  await utimes(lock, at, at);
+  await utimes(file, at, at);
 };
 
 describe('withLock', () => {
@@ -129,6 +129,27 @@ describe('withLock', () => {
     );
     expect(results.every((r) => r.locked)).toBe(true);
     expect(most).toBe(1);
+    expect(await readdir(join(dir, 'state'))).toEqual([]);
+  });
+
+  it('leaves a stale lock alone while another hook is breaking it', async () => {
+    await heldLock(31_000);
+    await heldLock(0, `${lock}.break`);
+    const result = await withLock(lock, () => Promise.resolve('ok'), {
+      waitMs: 100,
+    });
+    expect(result).toEqual({ locked: false });
+    expect(existsSync(lock)).toBe(true);
+    expect(existsSync(`${lock}.break`)).toBe(true);
+  });
+
+  it('removes a break file left by a breaker that died, then breaks the lock', async () => {
+    await heldLock(31_000);
+    await heldLock(31_000, `${lock}.break`);
+    const result = await withLock(lock, () => Promise.resolve('ok'), {
+      waitMs: 1000,
+    });
+    expect(result).toEqual({ locked: true, value: 'ok' });
     expect(await readdir(join(dir, 'state'))).toEqual([]);
   });
 

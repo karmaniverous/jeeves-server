@@ -6,13 +6,20 @@ import { describe, expect, it } from 'vitest';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-/** Every module specifier a source file imports or re-exports at run time, side-effect imports included. */
-const runtimeImports = (file: string): string[] =>
-  [
-    ...readFileSync(file, 'utf8').matchAll(
-      /^(?:import|export)\s+(?:(?!type\b)[^;']*?from\s+)?'([^']+)';/gms,
+/**
+ * Every module specifier a source file imports or re-exports at run time:
+ * side-effect imports, either quote, import attributes, and dynamic
+ * `import()` included.
+ */
+const runtimeImports = (file: string): string[] => {
+  const source = readFileSync(file, 'utf8');
+  return [
+    ...source.matchAll(
+      /^(?:import|export)\s+(?:(?!type\b)[^;'"]*?from\s+)?['"]([^'"]+)['"]\s*(?:with\s*\{[^}]*\})?;/gms,
     ),
+    ...source.matchAll(/\bimport\s*\(\s*['"]([^'"]+)['"]/g),
   ].map((match) => match[1]);
+};
 
 /** The modules a file reaches at run time, by its relative imports. */
 const reach = (file: string, seen = new Map<string, string[]>()) => {
