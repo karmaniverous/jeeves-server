@@ -6,7 +6,7 @@ title: User Guide
 
 Each Jeeves instance serves two Claude plugins: its own, `jeeves-<instance>` (the instance's MCP server, its hooks and the read-only `researcher`), and `jeeves-skills` (every Jeeves skill, the same from every instance). Install one `jeeves-<instance>` for each instance you use, and one `jeeves-skills` for all of them.
 
-<!-- The sections below are filled in as the plugin's work lands; the numbers follow the plugin spec's list (§4.15). -->
+<!-- The sections below are filled in as the plugin's work lands; the numbers follow the plugin spec's list (§4.15). Install (1) and Teams (2) come with the distribution checks. -->
 
 ## Signing in
 
@@ -40,6 +40,22 @@ The instance's plugin runs its hooks on Node 24.14.0 or later; on an older Node 
 - **A delete, move or rename** on the instance asks you first, naming the path. A preview (a dry run) doesn't.
 - **The instance's pages** are read through its tools: fetching them with WebFetch, `curl`, `wget` or PowerShell's web commands is refused. A download or upload link the instance gives out still works.
 - **The `researcher`** may use only the instance's read tools.
+- **Transcripts,** when you share them, are sent after each turn, before compaction and at the session's end (below).
+
+## Transcripts
+
+With `share_transcripts` on, the hooks send the logs of sessions whose working directory is in `transcript_projects` (the folder itself, or a folder inside it) to the instance, which files each message of the conversation in its corpus under you. Whether a session is sent is decided when it starts, and kept.
+
+- **What is sent:** the session's log and each subagent's own log, from the last line the instance acknowledged: your messages, Claude's replies and reasoning, tool calls and their results, attached files, and what hooks and the harness added. Claude Code's internal agents and its bookkeeping are not filed, and the instance masks values that look like secrets (keys, tokens, `Authorization` headers, `.env`-style assignments) before filing. A transcript copies the text of every document the session read.
+- **When:** after each of Claude's turns and before compaction, in the background, so Claude never waits; and at the session's end, in the foreground, within Claude Code's budget for `SessionEnd` hooks (1.5 seconds). For more time, set `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` (in milliseconds) in your environment. What a session ending too soon, a crash or a headless run (`claude -p`) left unsent goes at the start of a later session on the same machine, as long as Claude Code still has the log (its `cleanupPeriodDays` setting).
+- **Who can read them:** whoever the instance's scopes let read the folder your transcripts are filed in. Ask its operator.
+- **Two instances:** each instance's plugin has its own `transcript_projects`. List each project under the instance it belongs to, so that its sessions go there and not to the other.
+- **A cloud session** sends only when the environment's `JEEVES_SHARE_TRANSCRIPTS` is on and the network secret is set (below). A self-hosted environment has no network secrets, so it sends none.
+- **When sending fails** (the instance down, a key that changed), nothing is lost while the log is kept: it goes once sending works. After three failed sends, Claude tells you at the start of a session, once.
+
+## Keys
+
+Your MCP key signs the transcripts you send. Signing out everywhere on the instance's dashboard rotates it, and so may the operator. After a rotation, copy the new key from the dashboard into `mcp_key` (`/plugin`, then the instance's plugin), or, in a cloud environment, into the network secret for the instance's host (header `X-Jeeves-Event-Key`). Until then, sends fail and Claude tells you so.
 
 ## Updates
 

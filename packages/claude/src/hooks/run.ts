@@ -10,6 +10,12 @@ import type { HookOutput } from './output.js';
 import { subagentStartHook, userPromptSubmitHook } from './promptHooks.js';
 import { sessionStartHook } from './sessionStartHook.js';
 import { postToolUseHook, preToolUseHook } from './toolHooks.js';
+import { catchUpHook } from './transcripts/catchUp.js';
+import {
+  sessionEndHook,
+  stopHook,
+  subagentStopHook,
+} from './transcripts/hooks.js';
 
 /** The hooks, by the event argument `hooks.json` passes. */
 export const HOOKS: Readonly<Record<string, HookHandler>> = {
@@ -18,6 +24,11 @@ export const HOOKS: Readonly<Record<string, HookHandler>> = {
   'user-prompt-submit': userPromptSubmitHook,
   'pre-tool-use': preToolUseHook,
   'post-tool-use': postToolUseHook,
+  stop: stopHook,
+  'pre-compact': stopHook,
+  'subagent-stop': subagentStopHook,
+  'session-end': sessionEndHook,
+  'session-catch-up': catchUpHook,
 };
 
 /**

@@ -98,14 +98,35 @@ export interface NewSession {
   cwd: string;
   /** Decides the transcript gate for the session. */
   decideShare: (cwd: string) => boolean;
+  /**
+   * The session's own log (`transcript_path`), recorded whatever the gate
+   * decides, so that catch-up knows the session's state is in use while the
+   * log is kept.
+   */
+  logPath?: string;
 }
+
+/**
+ * What updating another session's state records, should its file be gone by
+ * then: that session, which doesn't share.
+ *
+ * @param sessionId - The session's id.
+ * @param cwd - Its working directory.
+ * @returns The session.
+ */
+export const otherSession = (sessionId: string, cwd: string): NewSession => ({
+  sessionId,
+  cwd,
+  decideShare: () => false,
+});
 
 /**
  * A new session's state.
  *
  * @param session - The session, its working directory and the gate.
  * @param now - The time, ISO.
- * @returns The state, nothing claimed, sent or seen yet.
+ * @returns The state, nothing claimed, sent or seen yet; the session's log
+ *   recorded, when known.
  */
 export const newState = (session: NewSession, now: string): StateFile => ({
   v: 1,
@@ -121,7 +142,10 @@ export const newState = (session: NewSession, now: string): StateFile => ({
     filesystem: { count: 0, answered: false },
     web: { count: 0, answered: false },
   },
-  logs: {},
+  logs:
+    session.logPath === undefined || session.logPath === ''
+      ? {}
+      : { main: { path: session.logPath, acked: 0 } },
   failures: { count: 0, sinceNotice: 0, lastAt: null, lastStatus: null },
 });
 
@@ -177,6 +201,35 @@ export const updateState = async (
     timings,
   );
   return result.locked ? result.value : null;
+};
+
+/**
+ * Changes an existing state under the lock without creating the file or
+ * moving `updatedAt`, which stays the time of the session's own last
+ * change: for a hook that changes another session's bookkeeping.
+ *
+ * @param paths - The session's files.
+ * @param change - The change; `null` leaves the state as it is.
+ * @param timings - The lock's timings.
+ * @returns Whether a change was written.
+ */
+export const amendState = async (
+  paths: StatePaths,
+  change: (state: StateFile) => StateFile | null,
+  timings?: LockTimings,
+): Promise<boolean> => {
+  const result = await withLock(
+    paths.lock,
+    async (): Promise<boolean> => {
+      const state = await readState(paths.file);
+      const next = state === null ? null : change(state);
+      if (state === null || next === null) return false;
+      await writeState(paths.file, { ...next, updatedAt: state.updatedAt });
+      return true;
+    },
+    timings,
+  );
+  return result.locked && result.value;
 };
 
 /**

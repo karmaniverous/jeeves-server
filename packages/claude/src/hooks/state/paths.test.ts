@@ -2,7 +2,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { stateFolder, statePaths } from './paths.js';
+import { sessionIdOf, stateFolder, statePaths } from './paths.js';
 
 describe('stateFolder', () => {
   it('is under ~/.claude/jeeves/<plugin>/', () => {
@@ -37,5 +37,17 @@ describe('statePaths', () => {
       file: join('/s', 'abc.json'),
       lock: join('/s', 'abc.lock'),
     });
+  });
+});
+
+describe('sessionIdOf', () => {
+  it.each([
+    ['0f1e-ab_9.json', '0f1e-ab_9'],
+    ['a.json.1.tmp', null],
+    ['a.lock', null],
+    ['../a.json', null],
+    ['.json', null],
+  ])('reads %s as %s', (name, id) => {
+    expect(sessionIdOf(name)).toBe(id);
   });
 });

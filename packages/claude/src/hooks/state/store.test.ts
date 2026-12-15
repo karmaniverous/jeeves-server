@@ -11,12 +11,14 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { stateFileSchema } from '../../contracts/stateFile.js';
+import { type StateFile, stateFileSchema } from '../../contracts/stateFile.js';
 import { type StatePaths, statePaths } from './paths.js';
 import {
+  amendState,
   countFailure,
   type NewSession,
   newState,
+  otherSession,
   readState,
   UnreadableStateError,
   updateState,
@@ -174,6 +176,31 @@ describe('updateState', () => {
   });
 });
 
+describe('amendState', () => {
+  it('changes an existing state and keeps its updatedAt', async () => {
+    await updateState(paths, session, () => null, T0);
+    expect(
+      await amendState(paths, (state) => ({ ...state, searched: true })),
+    ).toBe(true);
+    expect(await readState(paths.file)).toMatchObject({
+      searched: true,
+      updatedAt: T0,
+    });
+  });
+
+  it('creates no file, writes nothing for null, and gives up on a held lock', async () => {
+    const searched = (state: StateFile) => ({ ...state, searched: true });
+    expect(await amendState(paths, searched)).toBe(false);
+    expect(await readState(paths.file)).toBeNull();
+    await updateState(paths, session, () => null, T0);
+    const before = await readFile(paths.file, 'utf8');
+    expect(await amendState(paths, () => null)).toBe(false);
+    await writeFile(paths.lock, '');
+    expect(await amendState(paths, searched, { waitMs: 0 })).toBe(false);
+    expect(await readFile(paths.file, 'utf8')).toBe(before);
+  });
+});
+
 describe('countFailure', () => {
   it('counts a failure, since the notice too, with when and why', () => {
     const once = countFailure(newState(session, T0), 503, T0);
@@ -183,6 +210,17 @@ describe('countFailure', () => {
       sinceNotice: 2,
       lastAt: T1,
       lastStatus: 'timeout',
+    });
+  });
+});
+
+describe('otherSession', () => {
+  it('creates, if it must, a state that does not share', () => {
+    const session = otherSession('s2', '/w');
+    expect(newState(session, '2026-12-15T01:00:00.000Z')).toMatchObject({
+      sessionId: 's2',
+      cwd: '/w',
+      share: false,
     });
   });
 });

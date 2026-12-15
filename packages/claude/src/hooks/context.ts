@@ -12,6 +12,7 @@ import { type HookEnv, type HookSettings, readSettings } from './settings.js';
 import { stateFolder, type StatePaths, statePaths } from './state/paths.js';
 import { type NewSession, readState } from './state/store.js';
 import type { ToolNameContext } from './toolNames.js';
+import { decideShare } from './transcripts/gate.js';
 
 /** The `fetch` the hooks send requests with. */
 export type HookFetch = typeof fetch;
@@ -72,10 +73,11 @@ export const hookContext = async (
   const instance = await readInstance(run.hooksDir);
   if (instance === null) return null;
   const clock = run.now ?? (() => new Date());
+  const settings = readSettings(run.env);
   return {
     input,
     env: run.env,
-    settings: readSettings(run.env),
+    settings,
     instance,
     version: (await readPluginVersion(run.hooksDir)) ?? UNKNOWN_VERSION,
     paths: statePaths(
@@ -85,9 +87,8 @@ export const hookContext = async (
     session: {
       sessionId: input.session_id,
       cwd: input.cwd,
-      // The transcript gate comes with the transcript hooks; until then no
-      // session shares.
-      decideShare: () => false,
+      decideShare: (cwd) => decideShare(settings, cwd),
+      logPath: input.transcript_path,
     },
     now: () => clock().toISOString(),
     fetch: run.fetch ?? fetch,
