@@ -42,10 +42,18 @@ Each version is `<package version>+<first 8 hex of the sha256 of the plugin's fi
 
 The instance's plugin runs two bundled scripts from `hooks/hooks.json` (Claude plugin spec §4.6), each self-contained (Zod bundled in), since a plugin's hooks run without `node_modules`:
 
-- `node-check.mjs`, run at `SessionStart` without flags: on a Node older than the hooks need (24.5.0, the first Node 24 that accepts `--use-env-proxy`), it tells the user and Claude once, at the session's start, that the hooks are off.
-- `jeeves.mjs <event>`, run as `node --use-env-proxy`, so that every request goes through `HTTPS_PROXY` when it is set. It reads the hook input, its settings by surface (in a cloud session, `CLAUDE_CODE_REMOTE` set, only the `JEEVES_*` variables; elsewhere the plugin option, else the variable), and the instance file beside it, then runs the event's hook. A hook fails open: with a Node too old, input or an instance file it can't read, a state file it doesn't know, or any error, it writes nothing.
+- `node-check.mjs`, run first at `SessionStart`: on a Node older than the hooks need (24.14.0, the first Node 24 with `http.setGlobalProxyFromEnv()`), it tells the user and Claude once, at the session's start, that the hooks are off.
+- `jeeves.mjs <event>`, for `session-start`, `subagent-start`, `user-prompt-submit`, `pre-tool-use` and `post-tool-use`. It calls `http.setGlobalProxyFromEnv()`, so that every request goes through `HTTPS_PROXY` when it is set, then reads the hook input, its settings by surface (in a cloud session, `CLAUDE_CODE_REMOTE` set, only the `JEEVES_*` variables; elsewhere the plugin option, else the variable), and the instance file beside it, and runs the event's hook. A hook fails open: with a Node too old, input or an instance file it can't read, a state file it doesn't know, or any error, it writes nothing.
 
-Each session's state is one file, `~/.claude/jeeves/<plugin>/<session_id>.json` (under `CLAUDE_CONFIG_DIR` when that is set), checked against `stateFileSchema` and changed only under `<session_id>.lock`: created exclusively, waited for up to a second, removed as stale after 30 seconds, and written by renaming a temporary file over the old one. The first hook of a session creates the file, recording the working directory and the transcript gate; at `SessionStart`, the first copy of the plugin claims the session, and on `compact` or `resume` only the grounding is redone. This release's `SessionStart` hook creates and claims the state; no session shares transcripts until the transcript hooks decide the gate.
+What each event does (§4.6):
+
+- `SessionStart`: the grounding (the instance's name, its corpus description and the thread id for `jeeves-record`), redone on `compact` and `resume`; at the session's start only, a `GET /status` (2 seconds at most) that adds a line when the server is outside the supported range and an update notice when the instance serves a newer plugin.
+- `SubagentStart`: the corpus note, so a subagent knows the corpus too.
+- `UserPromptSubmit`: each link to the instance in the prompt becomes its browse path and the tool that reads it.
+- `PreToolUse`: the researcher may use only the instance's read tools; a fetch of the instance's pages (WebFetch, or curl, wget or their PowerShell forms) is denied in favour of its tools, except a signed download or upload link; a delete, move or rename asks the user; and until the session has searched the corpus, a filesystem or web search gets a search-first reminder, at most three times for each kind.
+- `PostToolUse`: notes that the corpus was searched, and in a cloud session learns its own tool names.
+
+Each session's state is one file, `~/.claude/jeeves/<plugin>/<session_id>.json` (under `CLAUDE_CONFIG_DIR` when that is set), checked against `stateFileSchema` and changed only under `<session_id>.lock`: created exclusively, waited for up to a second, removed as stale after 30 seconds, and written by renaming a temporary file over the old one. The first hook of a session creates the file, recording the working directory and the transcript gate; at `SessionStart`, the first copy of the plugin claims the session, and on `compact` or `resume` only the grounding is redone. No session shares transcripts until the transcript hooks decide the gate.
 
 MCP tools are matched by the end of their name (`__server_search$`), whatever the prefix, and a hook acts only on its own instance's tools (`mcp__plugin_<plugin>_<plugin>__` locally, `mcp__<plugin>__` from the connector); in a cloud session that hasn't yet seen its own name, on any Jeeves tool.
 
@@ -67,6 +75,7 @@ The [user guide](guides/user-guide.md) covers installing, updating and removing 
 | `identitySchema` | the server's `identity`: `{ insider, via, client?, participant? }`, where `client` is any `{ name, version }` the body sent (`copiedClientSchema`) | jeeves-server | the drain |
 | `stdinEventSchema` | an insider-route event as a drain command reads it on stdin: the chunk or record, with the server's `identity` and `receivedAt` | jeeves-server | the drain |
 | `filedEnvelopeSchema` | a filed file, `{ v, metadata, message }` | the drain | jeeves-watcher's rule, readers |
+| `READ_TOOLS` | the server's read tools by bare name (`server_search`, …), the only MCP tools the `researcher` may call | jeeves-server's catalog (its tests check the list) | the hooks |
 
 Each schema's type is exported beside it (`InstanceFile`, `TranscriptChunk`, …). The building blocks are exported too: `pluginNameSchema` (`jeeves-<name>`), `instancePluginNameSchema` (any of those but `SKILLS_PLUGIN`, `jeeves-skills`), `clientSchema` (what a sender claims) and `isoMillisSchema`.
 
