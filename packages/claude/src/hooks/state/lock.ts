@@ -50,7 +50,7 @@ export const isFsError = (error: unknown, code: string): boolean =>
 /**
  * Removes a file this holder failed to finish, keeping quiet about a failure
  * so that the error that caused it is the one passed on; a file left behind
- * holds no token and goes stale like any other.
+ * has no live holder to release it, and goes stale like any other.
  *
  * @param path - The file.
  */
