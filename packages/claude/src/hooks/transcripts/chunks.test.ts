@@ -31,6 +31,19 @@ const lines = (texts: string[], start = 0): LogLine[] => {
   });
 };
 
+/** A chunk with no lines, measured as the planner measures it. */
+const emptyBytes = (): number =>
+  utf8Bytes(
+    JSON.stringify({
+      ...BASE,
+      offset: Number.MAX_SAFE_INTEGER,
+      endOffset: Number.MAX_SAFE_INTEGER,
+      lines: [],
+      part: { index: Number.MAX_SAFE_INTEGER, of: Number.MAX_SAFE_INTEGER },
+      final: false,
+    }),
+  );
+
 describe('charJsonBytes', () => {
   it.each([
     ['a', 1],
@@ -95,16 +108,7 @@ describe('planChunks', () => {
   });
 
   it('fills a chunk up to the byte below the limit', () => {
-    const empty = utf8Bytes(
-      JSON.stringify({
-        ...BASE,
-        offset: Number.MAX_SAFE_INTEGER,
-        endOffset: Number.MAX_SAFE_INTEGER,
-        lines: [],
-        part: { index: Number.MAX_SAFE_INTEGER, of: Number.MAX_SAFE_INTEGER },
-        final: false,
-      }),
-    );
+    const empty = emptyBytes();
     // Two lines of one byte each are counted as `"a",` and `"b",`: 8 bytes,
     // so the body may take empty + 8 when the limit is one more.
     expect(planChunks(lines(['a', 'b']), BASE, empty + 9)).toHaveLength(1);
@@ -128,6 +132,14 @@ describe('planChunks', () => {
       expect(chunk.endOffset).toBe(parts.endOffset);
       expect(utf8Bytes(JSON.stringify(chunk))).toBeLessThan(limit);
     });
+  });
+
+  it('fills each part up to the room a line has', () => {
+    const limit = 1200;
+    const room = limit - 1 - emptyBytes();
+    const [unit] = planChunks(lines(['x'.repeat(3000)]), BASE, limit);
+    // A part's one line takes its quotes and, as counted, a comma.
+    expect(unit.chunks[0].lines[0]).toHaveLength(room - 3);
   });
 
   it('makes chunks the contract accepts at the real limit', () => {

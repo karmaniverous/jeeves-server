@@ -52,3 +52,15 @@ export const statePaths = (folder: string, sessionId: string): StatePaths => ({
   file: join(folder, `${sessionId}.json`),
   lock: join(folder, `${sessionId}.lock`),
 });
+
+/** A state file's name: the session id and `.json`. */
+const STATE_FILE = /^([\w-]{1,128})\.json$/;
+
+/**
+ * The session id a file in the state folder is the state of.
+ *
+ * @param name - The file's name.
+ * @returns The id, or `null` for any other file.
+ */
+export const sessionIdOf = (name: string): string | null =>
+  STATE_FILE.exec(name)?.[1] ?? null;

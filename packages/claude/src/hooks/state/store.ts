@@ -101,6 +101,20 @@ export interface NewSession {
 }
 
 /**
+ * What updating another session's state records, should its file be gone by
+ * then: that session, which doesn't share.
+ *
+ * @param sessionId - The session's id.
+ * @param cwd - Its working directory.
+ * @returns The session.
+ */
+export const otherSession = (sessionId: string, cwd: string): NewSession => ({
+  sessionId,
+  cwd,
+  decideShare: () => false,
+});
+
+/**
  * A new session's state.
  *
  * @param session - The session, its working directory and the gate.

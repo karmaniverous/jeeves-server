@@ -9,8 +9,8 @@ import { basename, join } from 'node:path';
 
 import type { HookContext, HookHandler } from '../context.js';
 import { withLock } from '../state/lock.js';
-import { type StatePaths, statePaths } from '../state/paths.js';
-import { readState } from '../state/store.js';
+import { sessionIdOf, type StatePaths, statePaths } from '../state/paths.js';
+import { otherSession, readState } from '../state/store.js';
 import { shipJob } from './hooks.js';
 import { shipLog } from './ship.js';
 
@@ -19,9 +19,6 @@ export const IDLE_MS = 60 * 60 * 1000;
 
 /** Catch-up stops starting sends after this long, within the hook's timeout. */
 export const CATCH_UP_BUDGET_MS = 20_000;
-
-/** A state file's name: a session id and `.json`. */
-const STATE_FILE = /^([\w-]{1,128})\.json$/;
 
 /** Files a hook that died can leave: temporary writes, moved-aside locks, locks. */
 const LEFTOVER = /\.(?:tmp|stale|lock|lock\.break)$/;
@@ -93,13 +90,8 @@ const catchUpSession = async (
     return;
   }
   if (!context.settings.shareTranscripts || !state.share) return;
-  const session = {
-    sessionId: state.sessionId,
-    cwd: state.cwd,
-    decideShare: () => false,
-  };
+  const session = otherSession(state.sessionId, state.cwd);
   for (const [log] of logs) {
-    if (Date.now() >= deadline) return;
     const job = shipJob(context, log);
     await shipLog({
       ...job,
@@ -136,10 +128,10 @@ export const catchUpHook: HookHandler = async (context) => {
   const own = basename(context.paths.file);
   for (const name of names.sort()) {
     const path = join(folder, name);
-    const session = STATE_FILE.exec(name);
+    const id = sessionIdOf(name);
     try {
-      if (session !== null && name !== own)
-        await catchUpSession(context, statePaths(folder, session[1]), deadline);
+      if (id !== null && name !== own)
+        await catchUpSession(context, statePaths(folder, id), deadline);
       else if (LEFTOVER.test(name)) await sweep(path);
     } catch {
       // One session's trouble leaves the others to be caught up.

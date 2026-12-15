@@ -112,7 +112,6 @@ export const sessionEndHook: HookHandler = async (context) => {
     ...Object.keys(ended.state.logs).filter((log) => log !== MAIN_LOG),
   ];
   for (const log of logs) {
-    if (Date.now() >= deadline) break;
     const job = shipJob(
       context,
       log,

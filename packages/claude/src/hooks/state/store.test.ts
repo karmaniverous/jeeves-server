@@ -17,6 +17,7 @@ import {
   countFailure,
   type NewSession,
   newState,
+  otherSession,
   readState,
   UnreadableStateError,
   updateState,
@@ -183,6 +184,17 @@ describe('countFailure', () => {
       sinceNotice: 2,
       lastAt: T1,
       lastStatus: 'timeout',
+    });
+  });
+});
+
+describe('otherSession', () => {
+  it('creates, if it must, a state that does not share', () => {
+    const session = otherSession('s2', '/w');
+    expect(newState(session, '2026-12-15T01:00:00.000Z')).toMatchObject({
+      sessionId: 's2',
+      cwd: '/w',
+      share: false,
     });
   });
 });

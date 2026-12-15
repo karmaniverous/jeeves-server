@@ -8,8 +8,8 @@ import { readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { HookContext } from '../context.js';
-import { statePaths } from '../state/paths.js';
-import { readState, updateState } from '../state/store.js';
+import { sessionIdOf, statePaths } from '../state/paths.js';
+import { otherSession, readState, updateState } from '../state/store.js';
 import { fill } from '../text.js';
 
 /** How far back the notice looks. */
@@ -17,9 +17,6 @@ export const NOTICE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Failed sends since the last notice that make one. */
 export const NOTICE_AFTER = 3;
-
-/** A state file's name. */
-const STATE_FILE = /^([\w-]{1,128})\.json$/;
 
 /**
  * A failed send's status, for the user.
@@ -66,8 +63,8 @@ const failingSessions = async (
   const failing: Failing[] = [];
   let noticed = false;
   for (const name of names) {
-    const id = STATE_FILE.exec(name)?.[1];
-    if (id === undefined) continue;
+    const id = sessionIdOf(name);
+    if (id === null) continue;
     const file = join(folder, name);
     try {
       if (Date.now() - (await stat(file)).mtimeMs > NOTICE_WINDOW_MS) continue;
@@ -98,7 +95,7 @@ export const failureNotice = async (
   for (const session of failing)
     await updateState(
       statePaths(context.paths.folder, session.id),
-      { sessionId: session.id, cwd: session.cwd, decideShare: () => false },
+      otherSession(session.id, session.cwd),
       (state) => ({
         ...state,
         failures: { ...state.failures, sinceNotice: 0 },

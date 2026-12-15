@@ -95,7 +95,7 @@ describe('session-catch-up', () => {
   });
 
   it.each([
-    ['sharing is off now', {}, {}],
+    ['sharing is off now', { CLAUDE_PLUGIN_OPTION_MCP_KEY: 'key-1' }, {}],
     ['the session did not share', SHARING, { share: false }],
   ])('sends nothing when %s', async (_, env, changes) => {
     plugin = await tempPlugin();

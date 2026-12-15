@@ -143,6 +143,22 @@ describe('stop and pre-compact', () => {
     expect((await stateOf(p)).failures.lastStatus).toBe('noKey');
   });
 
+  it('name no participant locally', async () => {
+    const { plugin: p, server, log } = await setUp(['{"a":1}']);
+    await run(
+      p,
+      server,
+      'stop',
+      hookInputs.stop,
+      { transcript_path: log },
+      {
+        ...SHARING,
+        CLAUDE_CODE_USER_EMAIL: 'ann@example.com',
+      },
+    );
+    expect(server.posts[0].chunk.participant).toBeNull();
+  });
+
   it('send no key in a cloud session, and name the participant', async () => {
     const { plugin: p, server, log } = await setUp(['{"a":1}']);
     await run(
