@@ -6,11 +6,11 @@ import { describe, expect, it } from 'vitest';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-/** Every module specifier a source file imports at run time. */
+/** Every module specifier a source file imports or re-exports at run time, side-effect imports included. */
 const runtimeImports = (file: string): string[] =>
   [
     ...readFileSync(file, 'utf8').matchAll(
-      /^import\s+(?!type\b)[^;]*?from\s+'([^']+)';/gms,
+      /^(?:import|export)\s+(?:(?!type\b)[^;']*?from\s+)?'([^']+)';/gms,
     ),
   ].map((match) => match[1]);
 
