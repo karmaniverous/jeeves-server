@@ -18,7 +18,7 @@ The instance's plugin has three settings. Claude Code asks for them when you ena
 | `share_transcripts` | off | `JEEVES_SHARE_TRANSCRIPTS` | Send your session logs to the instance. |
 | `transcript_projects` | none | `JEEVES_TRANSCRIPT_PROJECTS` | The project folders (absolute paths, or globs with `*` and `**`) whose sessions may be sent. With none listed, nothing is sent. |
 
-- **Locally,** the hooks read each setting, and where a setting is unset, the variable of the same name in your environment. The key comes from the setting alone.
+- **Locally,** the hooks read each setting, and where a setting is unset, its cloud variable (the table's third column) from your environment. The key comes from the setting alone. A `transcript_projects` value that isn't a JSON list reads as a comma-separated list.
 - **In a cloud session,** the hooks read only the cloud environment's variables, set in the environment's settings: a claude.ai upload carries no plugin settings. `JEEVES_SHARE_TRANSCRIPTS` is on when it is `true` (or `1`, `yes`, `on`), and `JEEVES_TRANSCRIPT_PROJECTS` is a comma-separated list, so a folder whose path holds a comma can't be listed. The key is never a variable there: add it as a network secret for the instance's host, sent in the header `X-Jeeves-Event-Key`, so that the environment's proxy adds it and it never enters the container.
 - **A shared cloud environment's** variables and network secret apply to every member's sessions. With sharing on there, each member's sessions in the listed folders are sent, each filed under its own member.
 

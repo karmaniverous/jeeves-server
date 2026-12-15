@@ -1,10 +1,17 @@
 /**
  * MCP tool names: the plugin's own prefixes, end-anchored matching, and the own-name rule (Claude plugin spec §4.6): a hook acts on its own instance's Jeeves tools, and in a cloud session, until it has seen its own name, on any Jeeves tool. Pure.
  *
+ * The rule rests on the tool's name alone. The hook input's `mcp_server` (on `PreToolUse` and `PostToolUse` only) can't replace it: its `name` isn't reliable, and its `source` says only whether the server is a plugin's or a connector, not whose.
+ *
  * @packageDocumentation
  */
 
-/** A Jeeves server tool under any MCP server: `mcp__<server>__server_<tool>`. */
+/**
+ * A Jeeves server tool under any MCP server: `mcp__<server>__server_<tool>`.
+ * Another server with a tool named `server_<something>` matches too; the
+ * own-name rule below narrows it to this instance's tools wherever their
+ * name is known, and only a cloud session that hasn't seen it acts on any.
+ */
 const JEEVES_TOOL = /^mcp__.+__server_[a-z_]+$/;
 
 /** What the own-name rule needs to know. */
