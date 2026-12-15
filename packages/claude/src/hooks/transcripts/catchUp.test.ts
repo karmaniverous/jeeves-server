@@ -197,12 +197,12 @@ describe('session-catch-up', () => {
     expect((await readState(b))?.failures.count).toBe(0);
   });
 
-  it('carries on past a session whose content the instance turns down, counting one failure', async () => {
+  it('carries on past a session whose chunk is too large, counting one failure', async () => {
     plugin = await tempPlugin();
     const server = eventServer();
     server.answers = [
       { status: 413 },
-      { status: 400 },
+      { status: 413 },
       { status: 200, matched: 'claude-transcript' },
     ];
     const a = await earlier(plugin, 'a');

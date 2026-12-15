@@ -103,9 +103,9 @@ describe('sendChunk', () => {
 
 describe('rejectsContent', () => {
   it.each([
-    [400, true],
     [413, true],
-    [422, true],
+    [400, false],
+    [422, false],
     [307, false],
     [401, false],
     [403, false],

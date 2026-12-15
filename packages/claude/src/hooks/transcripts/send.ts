@@ -23,10 +23,13 @@ export type SendOutcome =
   { acked: true } | { acked: false; status: number | string };
 
 /**
- * The statuses with which an instance turns down one chunk's content (too
- * large, malformed) rather than every send: another session's may still go.
+ * The statuses that turn down one chunk's content rather than every send, so
+ * that another session's may still go: a body too large for a proxy in front
+ * of the instance (the instance's own limit is far above a chunk's). The
+ * instance itself never turns a chunk down for its content, and a proxy's
+ * other errors (400 included) usually fail every request.
  */
-const CONTENT_REJECTED: ReadonlySet<number | string> = new Set([400, 413, 422]);
+const CONTENT_REJECTED: ReadonlySet<number | string> = new Set([413]);
 
 /**
  * Whether a failed send's status turns down only that chunk's content.

@@ -1,5 +1,5 @@
 /**
- * Catch-up and cleanup, a separate `async` `SessionStart` hook (Claude plugin spec §4.7, §4.13): sends what earlier sessions on this machine left unsent (until its budget runs out, or a send fails other than by the instance turning down that session's content; one failure counted a run), deletes a session's state once Claude Code has deleted its logs, and sweeps files left by hooks that died. Reads, writes and removes files in the state folder; sends requests.
+ * Catch-up and cleanup, a separate `async` `SessionStart` hook (Claude plugin spec §4.7, §4.13): sends what earlier sessions on this machine left unsent (until its budget runs out, or a send fails other than by that session's chunk being too large; one failure counted a run), deletes a session's state once Claude Code has deleted its logs, and sweeps files left by hooks that died. Reads, writes and removes files in the state folder; sends requests.
  *
  * @packageDocumentation
  */
@@ -162,8 +162,8 @@ export const catchUpHook: HookHandler = async (context) => {
         if (failure !== undefined) {
           failed = true;
           // A failure that holds for every session says enough: the rest
-          // only gets cleaned up. One session's content turned down doesn't
-          // keep the others from being caught up.
+          // only gets cleaned up. One session's chunk too large doesn't keep
+          // the others from being caught up.
           if (!rejectsContent(failure)) deadline = 0;
         }
       } else if (LEFTOVER.test(name)) await sweep(path);
