@@ -89,8 +89,9 @@ describe('rangeRefusal', () => {
       ['0.3.0', '3.20.0', undefined],
       ['1.0.0', '3.21.0', undefined],
       ['2.0.0-rc.1', '3.20.0', undefined],
+      ['0.1.0-rc.1', '3.20.0', undefined],
       ['0.0.0', '3.20.0', 'outOfRange'],
-      ['0.3.0', '4.0.0', 'serverOutOfRange'],
+      ['0.0.9-rc.1', '3.20.0', 'outOfRange'],
     ])('package %s on service %s: %s', (version, serviceVersion, reason) => {
       expect(
         rangeRefusal({ version, jeevesServer, peerRange, serviceVersion })
