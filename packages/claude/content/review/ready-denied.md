@@ -1,0 +1,1 @@
+A pull request goes ready for review only after the `{{skill}}` skill has run in this session since the last push. Run `{{skill}}` with the Skill tool, finish what it asks, then mark the pull request ready again. If the owner wants it ready without the skill, they can mark it ready on GitHub.

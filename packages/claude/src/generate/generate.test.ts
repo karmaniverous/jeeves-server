@@ -104,13 +104,13 @@ describe('generate', () => {
     expect(other.skills.zip).toEqual(result.skills.zip);
   });
 
-  it('gives the instance plugin no skills and jeeves-skills no MCP, hooks or agents', () => {
+  it('gives the instance plugin no skills and jeeves-skills no MCP or agents, and only the PR review hooks', () => {
     const plugin = Object.keys(files(result.plugin));
     const skills = Object.keys(files(result.skills));
     expect(plugin.filter((path) => path.startsWith('skills/'))).toEqual([]);
     expect(
       skills.filter((path) => /^(\.mcp\.json|hooks\/|agents\/)/.test(path)),
-    ).toEqual([]);
+    ).toEqual(['hooks/hooks.json', 'hooks/review.mjs']);
   });
 
   it('writes a privacy policy only when configured', () => {

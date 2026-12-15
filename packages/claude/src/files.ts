@@ -14,11 +14,17 @@ import { type FileTree, prefixed } from './generate/tree.js';
 /** The folders of this package that `generate()` reads. */
 const PACKAGE_FOLDERS = ['assets', 'plugin', 'skills'] as const;
 
-/** Where the build writes the hook scripts. */
+/** Where the build writes the instance plugin's hook scripts. */
 export const HOOK_SCRIPTS_DIR = 'dist/plugin-hooks';
 
-/** Where the hook scripts go among the package files: the plugin's `hooks/`. */
-const HOOK_SCRIPTS_PATH = 'plugin/instance/hooks';
+/** Where the build writes `jeeves-skills`' hook scripts. */
+export const SKILLS_HOOK_SCRIPTS_DIR = 'dist/skills-hooks';
+
+/** Each build folder of hook scripts, and the plugin `hooks/` it goes to among the package files. */
+const HOOK_SCRIPTS = [
+  [HOOK_SCRIPTS_DIR, 'plugin/instance/hooks'],
+  [SKILLS_HOOK_SCRIPTS_DIR, 'plugin/jeeves-skills/hooks'],
+] as const;
 
 /**
  * Every file under a folder, by POSIX path inside it. Links are not
@@ -96,7 +102,7 @@ export const readSourceFiles = async (
 };
 
 /**
- * The built hook scripts, placed in the plugin's `hooks/`.
+ * The built hook scripts, each placed in its plugin's `hooks/`.
  *
  * @param root - The package's root; defaults to this installed package.
  * @returns The scripts, by path among the package files.
@@ -105,12 +111,17 @@ export const readSourceFiles = async (
 export const readHookScripts = async (
   root: string = packageRoot(),
 ): Promise<FileTree> => {
-  const dir = join(root, HOOK_SCRIPTS_DIR);
-  if (!existsSync(dir))
-    throw new Error(
-      `No hook scripts in ${dir}: build the package first (npm run build).`,
-    );
-  return prefixed(await readTree(dir), HOOK_SCRIPTS_PATH);
+  const trees = await Promise.all(
+    HOOK_SCRIPTS.map(async ([built, placed]) => {
+      const dir = join(root, built);
+      if (!existsSync(dir))
+        throw new Error(
+          `No hook scripts in ${dir}: build the package first (npm run build).`,
+        );
+      return prefixed(await readTree(dir), placed);
+    }),
+  );
+  return Object.assign({}, ...trees) as FileTree;
 };
 
 /**
@@ -119,7 +130,8 @@ export const readHookScripts = async (
  * @param root - The package's root; defaults to this installed package.
  * @returns `package.json`, the files under `assets/`, `plugin/` and
  *   `skills/`, and the built hook scripts under
- *   `plugin/instance/hooks/`, by path inside the package.
+ *   `plugin/instance/hooks/` and `plugin/jeeves-skills/hooks/`, by path
+ *   inside the package.
  * @throws Error when the package wasn't built.
  */
 export const readPackageFiles = async (

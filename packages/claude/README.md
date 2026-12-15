@@ -60,6 +60,15 @@ What each event does (§4.6):
 
 MCP tools are matched by the end of their name (`__server_search$`), whatever the prefix, and a hook acts only on its own instance's tools (`mcp__plugin_<plugin>_<plugin>__` locally, `mcp__<plugin>__` from the connector); in a cloud session that hasn't yet seen its own name, on any Jeeves tool.
 
+**`jeeves-skills`' PR review hooks** (Decisions 72, 73). `jeeves-skills` carries its own `hooks/hooks.json` and `review.mjs <event>` (from `src/review/`, built into `dist/skills-hooks/`), the same for every instance and making no network call. Every hook sets `onFailure: "continue"`. `JEEVES_PR_REVIEW_SKILL` names the skill (default `jeeves-pull-requests`, matched by name or the part after its last `:`); empty turns them off.
+
+- `PostToolUse` (`Bash`, `PowerShell`, `Skill`, and GitHub MCP tools by name ending): a run of the skill or a push (`git push`, `__push_files`, `__create_or_update_file`, `__delete_file`) is recorded in order; a call that opened a pull request (`gh pr create`, a REST create through `gh api` or `curl`, `__create_pull_request`) adds a reminder naming the pull request from the result, once per pull request, and for one opened ready, to turn it back into a draft first.
+- `UserPromptExpansion`: a typed `/<skill>` is recorded as a run.
+- `PreToolUse` (`Bash`, `PowerShell`, `__update_pull_request`): marking a pull request ready (`gh pr ready`, `…/ready_for_review`, `markPullRequestReadyForReview`, an MCP update to `draft: false`) is denied unless a run came after the session's last push, and always when the same command pushes first. Opening a pull request is never denied.
+- `SessionStart`: removes state files untouched for 30 days.
+
+Their state is one file per session in `~/.claude/jeeves/jeeves-skills/`, under the same lock and atomic write as the instance plugin's.
+
 The [user guide](guides/user-guide.md) covers installing, updating and removing the plugins.
 
 ## Contracts
