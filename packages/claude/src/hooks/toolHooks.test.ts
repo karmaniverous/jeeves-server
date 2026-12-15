@@ -1,0 +1,216 @@
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import { afterEach, describe, expect, it } from 'vitest';
+
+import type { StateFile } from '../contracts/stateFile.js';
+import { hookInputs, SESSION_ID, stdinOf } from '../test/hookInputs.js';
+import {
+  hookRun,
+  INSTANCE,
+  stateOf,
+  T0,
+  type TempPlugin,
+  tempPlugin,
+  writeStateOf,
+} from '../test/hookPlugin.js';
+import type { HookRun } from './context.js';
+import { runHook } from './run.js';
+import { MAX_REMINDERS } from './searchFirst.js';
+import { newState } from './state/store.js';
+
+const LOCAL = `mcp__plugin_${INSTANCE.plugin}_${INSTANCE.plugin}__`;
+const CONNECTOR = `mcp__${INSTANCE.plugin}__`;
+const OTHER = 'mcp__plugin_jeeves-other-org_jeeves-other-org__';
+const CLOUD = { env: { CLAUDE_CODE_REMOTE: 'true' } };
+
+let plugin: TempPlugin | undefined;
+afterEach(async () => {
+  await plugin?.remove();
+  plugin = undefined;
+});
+
+const run = async (
+  event: string,
+  input: object,
+  changes: Record<string, unknown> = {},
+  overrides: Partial<HookRun> = {},
+) => {
+  plugin ??= await tempPlugin();
+  return runHook(event, hookRun(plugin, stdinOf(input, changes), overrides));
+};
+
+const pre = (changes: Record<string, unknown>, overrides?: Partial<HookRun>) =>
+  run('pre-tool-use', hookInputs.preToolUseGrep, changes, overrides);
+
+const post = (tool_name: string | undefined, overrides?: Partial<HookRun>) =>
+  run('post-tool-use', hookInputs.postToolUseMcp, { tool_name }, overrides);
+
+const withState = async (changes: Partial<StateFile>) => {
+  plugin ??= await tempPlugin();
+  await writeStateOf(plugin, {
+    ...newState(
+      { sessionId: SESSION_ID, cwd: '/w', decideShare: () => false },
+      T0.toISOString(),
+    ),
+    ...changes,
+  });
+};
+
+describe('the PreToolUse hook', () => {
+  it('asks before a delete, naming the path', async () => {
+    const output = await pre({
+      tool_name: `${LOCAL}server_path_delete`,
+      tool_input: { path: 'j/old' },
+    });
+    expect(output?.hookSpecificOutput).toEqual({
+      hookEventName: 'PreToolUse',
+      permissionDecision: 'ask',
+      permissionDecisionReason:
+        'Delete `j/old` on Jeeves (jeeves.example.com), and everything in it if it is a folder.',
+    });
+  });
+
+  it('denies a fetch of the instance before any reminder', async () => {
+    const output = await pre({
+      tool_name: 'WebFetch',
+      tool_input: { url: 'https://jeeves.example.com/browse/j/a.md' },
+    });
+    expect(output?.hookSpecificOutput?.permissionDecision).toBe('deny');
+  });
+
+  it("limits the researcher to the instance's read tools", async () => {
+    const researcher = {
+      agent_id: 'a1',
+      agent_type: `${INSTANCE.plugin}:researcher`,
+    };
+    const allowed = await pre({
+      ...researcher,
+      tool_name: `${LOCAL}server_search`,
+    });
+    expect(allowed?.hookSpecificOutput?.permissionDecision).toBe('allow');
+    const denied = await pre({
+      ...researcher,
+      tool_name: `${LOCAL}server_file_write`,
+    });
+    expect(denied?.hookSpecificOutput?.permissionDecision).toBe('deny');
+  });
+
+  it("follows the connector's name once a cloud session has seen it", async () => {
+    await withState({ ownNameSeen: true });
+    const researcher = {
+      agent_id: 'a1',
+      agent_type: `${INSTANCE.plugin}:researcher`,
+    };
+    const other = await pre(
+      { ...researcher, tool_name: `${OTHER}server_search` },
+      CLOUD,
+    );
+    expect(other?.hookSpecificOutput?.permissionDecision).toBe('deny');
+    const own = await pre(
+      { ...researcher, tool_name: `${CONNECTOR}server_search` },
+      CLOUD,
+    );
+    expect(own?.hookSpecificOutput?.permissionDecision).toBe('allow');
+  });
+
+  it('reminds Claude to search first, at most three times a group', async () => {
+    const texts: string[] = [];
+    for (let i = 0; i <= MAX_REMINDERS; i++) {
+      const output = await pre({});
+      texts.push(output?.hookSpecificOutput?.additionalContext ?? '');
+    }
+    expect(texts[0]).toContain(`search with \`${LOCAL}server_search\` next`);
+    expect(texts[0]).toContain('`Grep`');
+    expect(texts.slice(0, MAX_REMINDERS).every((t) => t !== '')).toBe(true);
+    expect(texts[MAX_REMINDERS]).toBe('');
+    expect((await stateOf(plugin!)).reminders.filesystem.count).toBe(
+      MAX_REMINDERS,
+    );
+    const web = await pre({ tool_name: 'WebSearch', tool_input: {} });
+    expect(web?.hookSpecificOutput?.additionalContext).toContain('`WebSearch`');
+  });
+
+  it('names the search tool on the instance in a cloud session that has not seen it', async () => {
+    const output = await pre({}, CLOUD);
+    expect(output?.hookSpecificOutput?.additionalContext).toContain(
+      '`server_search` on Jeeves (jeeves.example.com)',
+    );
+  });
+
+  it('gives no reminder once a search answered it', async () => {
+    await pre({});
+    await post(`${LOCAL}server_search`);
+    expect(await pre({})).toBeNull();
+  });
+
+  it.each([
+    ['inside a subagent', hookInputs.preToolUseInSubagent, {}],
+    [
+      'for a tool no reminder follows',
+      hookInputs.preToolUseGrep,
+      { tool_name: 'Read' },
+    ],
+    ['for an MCP tool it does not guard', hookInputs.preToolUseMcp, {}],
+  ])('says nothing %s', async (_, input, changes) => {
+    expect(await run('pre-tool-use', input, changes)).toBeNull();
+  });
+
+  it("says nothing while another hook holds the session's lock", async () => {
+    plugin = await tempPlugin();
+    await mkdir(plugin.stateDir, { recursive: true });
+    await writeFile(join(plugin.stateDir, `${SESSION_ID}.lock`), 'other');
+    expect(await pre({})).toBeNull();
+  });
+
+  it('reads a call without a tool name as no tool', async () => {
+    expect(await pre({ tool_name: undefined })).toBeNull();
+  });
+});
+
+describe('the PostToolUse hook', () => {
+  it("marks the session searched after the instance's search", async () => {
+    await pre({});
+    expect(await post(`${LOCAL}server_search`)).toBeNull();
+    const state = await stateOf(plugin!);
+    expect(state.searched).toBe(true);
+    expect(state.reminders.filesystem).toEqual({ count: 1, answered: true });
+  });
+
+  it("leaves the state alone after another instance's search or another tool", async () => {
+    await withState({});
+    await post(`${OTHER}server_search`);
+    await post(`${LOCAL}server_browse`);
+    expect((await stateOf(plugin!)).searched).toBe(false);
+  });
+
+  it("learns the connector's own name in a cloud session", async () => {
+    await withState({});
+    await post(`${CONNECTOR}server_browse`, CLOUD);
+    const state = await stateOf(plugin!);
+    expect(state.ownNameSeen).toBe(true);
+    expect(state.searched).toBe(false);
+    await post(`${CONNECTOR}server_search`, CLOUD);
+    expect((await stateOf(plugin!)).searched).toBe(true);
+  });
+
+  it('counts any Jeeves search in a cloud session that has not seen its own name', async () => {
+    await withState({});
+    await post(`${OTHER}server_search`, CLOUD);
+    const state = await stateOf(plugin!);
+    expect(state.searched).toBe(true);
+    expect(state.ownNameSeen).toBe(false);
+  });
+
+  it("doesn't take the local plugin's name as the connector's", async () => {
+    await withState({});
+    await post(`${LOCAL}server_browse`, CLOUD);
+    expect((await stateOf(plugin!)).ownNameSeen).toBe(false);
+  });
+
+  it('reads a call without a tool name as no tool', async () => {
+    await withState({});
+    await post(undefined);
+    expect((await stateOf(plugin!)).searched).toBe(false);
+  });
+});

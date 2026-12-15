@@ -1,0 +1,1 @@
+Tell the user, once: an update to the `{{plugin}}` plugin is available ({{installed}} installed, {{served}} on {{name}}). Run `claude plugin update {{plugin}}@{{plugin}}`, or choose "Update now" for it in `/plugin`, then `/reload-plugins`. Turning on auto-update for the `{{plugin}}` marketplace in `/plugin` keeps it current.

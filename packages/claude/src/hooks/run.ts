@@ -7,17 +7,23 @@
 import { hookContext, type HookHandler, type HookRun } from './context.js';
 import { meetsMinimum } from './nodeVersion.js';
 import type { HookOutput } from './output.js';
+import { subagentStartHook, userPromptSubmitHook } from './promptHooks.js';
 import { sessionStartHook } from './sessionStartHook.js';
+import { postToolUseHook, preToolUseHook } from './toolHooks.js';
 
 /** The hooks, by the event argument `hooks.json` passes. */
 export const HOOKS: Readonly<Record<string, HookHandler>> = {
   'session-start': sessionStartHook,
+  'subagent-start': subagentStartHook,
+  'user-prompt-submit': userPromptSubmitHook,
+  'pre-tool-use': preToolUseHook,
+  'post-tool-use': postToolUseHook,
 };
 
 /**
  * Runs a hook.
  *
- * @param event - The event argument (`session-start`).
+ * @param event - The event argument (`session-start`, `pre-tool-use`, …).
  * @param run - Its stdin, environment, folder and clock.
  * @returns Its output, or `null`: none, an unknown event, a Node older than
  *   the hooks need (the Node check says so), or a failure.

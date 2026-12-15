@@ -24,8 +24,15 @@ export interface HookOutput {
     hookEventName: string;
     /** Added to Claude's context. */
     additionalContext?: string;
+    /** `PreToolUse`: allow, deny or ask about the call. */
+    permissionDecision?: PermissionDecision;
+    /** Why, for Claude (deny) or the user (ask). */
+    permissionDecisionReason?: string;
   };
 }
+
+/** A `PreToolUse` decision. */
+export type PermissionDecision = 'allow' | 'deny' | 'ask';
 
 /**
  * An output that adds context for Claude and, optionally, a message for the
@@ -47,5 +54,25 @@ export const contextOutput = (
   hookSpecificOutput: {
     hookEventName,
     additionalContext: clipText(additionalContext),
+  },
+});
+
+/**
+ * A `PreToolUse` output that decides the call.
+ *
+ * @param permissionDecision - Allow, deny or ask.
+ * @param reason - Why; none for an allow.
+ * @returns The output, its reason clipped.
+ */
+export const decisionOutput = (
+  permissionDecision: PermissionDecision,
+  reason?: string,
+): HookOutput => ({
+  hookSpecificOutput: {
+    hookEventName: 'PreToolUse',
+    permissionDecision,
+    ...(reason === undefined
+      ? {}
+      : { permissionDecisionReason: clipText(reason) }),
   },
 });

@@ -1,27 +1,64 @@
 /**
- * The `SessionStart` hook: creates the session's state, recording its working directory and gate, and claims the session for this copy of the plugin (Claude plugin spec §4.13). Reads and writes the state file.
+ * The `SessionStart` hook (Claude plugin spec §4.6, §4.13): creates and claims the session's state, adds the grounding note and the thread id, and, once a session, checks the instance's status. Reads and writes the state file; sends one request to the instance.
  *
  * @packageDocumentation
  */
 
-import type { HookHandler } from './context.js';
-import { planSessionStart } from './sessionStart.js';
+import { type HookHandler, nameContext, UNKNOWN_VERSION } from './context.js';
+import { corpusNote, threadLine } from './grounding.js';
+import { contextOutput } from './output.js';
+import { planSessionStart, type SessionStartPlan } from './sessionStart.js';
 import { updateState } from './state/store.js';
+import { fetchStatus, statusNotes } from './status.js';
 
 /**
- * Creates and claims the session's state.
+ * Claims the session and grounds Claude.
  *
  * @param context - The hook's context.
- * @returns No output yet.
+ * @returns The grounding note, the thread id and any status notes; nothing
+ *   for a session another copy of the plugin already claimed, or when the
+ *   state couldn't be locked.
  */
 export const sessionStartHook: HookHandler = async (context) => {
   const now = context.now();
-  await updateState(
+  const planned: { plan?: SessionStartPlan } = {};
+  const update = await updateState(
     context.paths,
     context.session,
-    (state) =>
-      planSessionStart(state, context.input.source, context.version, now).state,
+    (state) => {
+      planned.plan = planSessionStart(
+        state,
+        context.input.source,
+        context.version,
+        now,
+      );
+      return planned.plan.state;
+    },
     now,
   );
-  return null;
+  const ran = planned.plan;
+  if (update === null || ran === undefined) return null;
+  const notes: string[] = [];
+  if (ran.ground)
+    notes.push(
+      corpusNote(
+        context.instance,
+        nameContext(context, update.state.ownNameSeen),
+      ),
+      threadLine(context.input.session_id),
+    );
+  if (ran.once) {
+    const status = await fetchStatus(context.instance.publicUrl, context.fetch);
+    if (status !== null)
+      notes.push(
+        ...statusNotes(status, {
+          instance: context.instance,
+          version: context.version === UNKNOWN_VERSION ? null : context.version,
+          remote: context.settings.remote,
+        }),
+      );
+  }
+  return notes.length === 0
+    ? null
+    : contextOutput('SessionStart', notes.join('\n\n'));
 };

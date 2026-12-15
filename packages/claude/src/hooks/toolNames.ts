@@ -104,3 +104,22 @@ export const ownToolName = (
   if (!context.remote) return `${local}${tool}`;
   return context.ownNameSeen ? `${connector}${tool}` : null;
 };
+
+/**
+ * How a hook's text names one of the instance's tools: its full name in
+ * backticks where it is known, otherwise the bare tool on the instance's
+ * display name, which the server's MCP instructions use too (§4.6).
+ *
+ * @param tool - The tool, as `server_search`.
+ * @param context - The plugin, the surface and what the session has seen.
+ * @param displayName - `<branding.name> (<public host>)`.
+ * @returns The mention.
+ */
+export const toolMention = (
+  tool: string,
+  context: ToolNameContext,
+  displayName: string,
+): string => {
+  const full = ownToolName(tool, context);
+  return full === null ? `\`${tool}\` on ${displayName}` : `\`${full}\``;
+};

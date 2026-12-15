@@ -32,6 +32,7 @@ export {
   marketplaceEntrySchema,
   marketplaceSchema,
 } from './marketplace.js';
+export { READ_TOOLS } from './readTools.js';
 export {
   MAX_RECORD_BODY_BYTES,
   RECORD_TYPE,

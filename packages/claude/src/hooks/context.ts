@@ -11,6 +11,10 @@ import type { HookOutput } from './output.js';
 import { type HookEnv, type HookSettings, readSettings } from './settings.js';
 import { stateFolder, type StatePaths, statePaths } from './state/paths.js';
 import type { NewSession } from './state/store.js';
+import type { ToolNameContext } from './toolNames.js';
+
+/** The `fetch` the hooks send requests with. */
+export type HookFetch = typeof fetch;
 
 /** What a hook works from. */
 export interface HookContext {
@@ -26,6 +30,8 @@ export interface HookContext {
   session: NewSession;
   /** The time now, ISO. */
   now: () => string;
+  /** Sends requests to the instance. */
+  fetch: HookFetch;
 }
 
 /** A hook: its output, or `null` for none. */
@@ -44,10 +50,12 @@ export interface HookRun {
   now?: () => Date;
   /** The Node running the hook; defaults to `process.version`. */
   nodeVersion?: string;
+  /** Sends requests; defaults to the global `fetch`. */
+  fetch?: HookFetch;
 }
 
 /** The version a manifest without one is claimed under. */
-const UNKNOWN_VERSION = 'unknown';
+export const UNKNOWN_VERSION = 'unknown';
 
 /**
  * The hook's context.
@@ -82,5 +90,22 @@ export const hookContext = async (
       decideShare: () => false,
     },
     now: () => clock().toISOString(),
+    fetch: run.fetch ?? fetch,
   };
 };
+
+/**
+ * What the own-name rule needs, given what the session has seen.
+ *
+ * @param context - The hook's context.
+ * @param ownNameSeen - A tool under the plugin's own name was seen.
+ * @returns The rule's context.
+ */
+export const nameContext = (
+  context: HookContext,
+  ownNameSeen: boolean,
+): ToolNameContext => ({
+  plugin: context.instance.plugin,
+  remote: context.settings.remote,
+  ownNameSeen,
+});

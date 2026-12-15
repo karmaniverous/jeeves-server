@@ -6,6 +6,7 @@
 
 import { readFileSync } from 'node:fs';
 
+import { markdownPlugin } from '@karmaniverous/jeeves/build';
 import nodeResolve from '@rollup/plugin-node-resolve';
 import typescriptPlugin from '@rollup/plugin-typescript';
 import type { LogHandler, LogLevel, RollupLog, RollupOptions } from 'rollup';
@@ -86,6 +87,7 @@ const hookScript = (name: string, input: string): RollupOptions => ({
     entryFileNames: '[name].mjs',
   },
   plugins: [
+    markdownPlugin(),
     nodeResolve(),
     typescriptPlugin({
       tsconfig: './tsconfig.build.json',

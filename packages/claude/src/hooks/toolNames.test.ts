@@ -6,6 +6,7 @@ import {
   isOwnTool,
   matchesTool,
   ownToolName,
+  toolMention,
   type ToolNameContext,
   toolPrefixes,
 } from './toolNames.js';
@@ -95,5 +96,19 @@ describe('ownToolName', () => {
 
   it('gives none in a cloud session before it was seen', () => {
     expect(ownToolName('server_search', cloud)).toBeNull();
+  });
+});
+
+describe('toolMention', () => {
+  it('names a known tool in full', () => {
+    expect(toolMention('server_search', local, 'J (j.example)')).toBe(
+      `\`${LOCAL}\``,
+    );
+  });
+
+  it('names the bare tool on the instance until its name is known', () => {
+    expect(toolMention('server_search', cloud, 'J (j.example)')).toBe(
+      '`server_search` on J (j.example)',
+    );
   });
 });
