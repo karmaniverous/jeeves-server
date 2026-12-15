@@ -17,7 +17,13 @@ describe('program', () => {
     [['if', 'A=1', 'gh', 'pr'], 'gh', ['pr']],
     [['function', 'f', '{', 'git', 'push'], 'git', ['push']],
     [['sudo', '-u', 'root', 'git', 'push'], 'git', ['push']],
-    [['timeout', '60', 'echo', 'x'], 'timeout', ['60', 'echo', 'x']],
+    [['timeout', '60', 'echo', 'x'], 'echo', ['x']],
+    [['timeout', '-s', 'KILL', '--', '5', 'git', 'push'], 'git', ['push']],
+    [['sudo', '-u', 'git', 'git', 'push'], 'git', ['push']],
+    [['xargs', '-I{}', 'echo', 'git'], 'echo', ['git']],
+    [['env', 'A=1', 'nohup', 'gh', 'pr'], 'gh', ['pr']],
+    [['sudo'], '', []],
+    [['sudo', '--', 'git', 'push'], 'git', ['push']],
     [['then'], '', []],
   ])('reads %j', (words, name, args) => {
     expect(program(words)).toEqual({ name, args });
@@ -55,6 +61,18 @@ describe('innerCommand', () => {
     ],
     ['git', ['-c', 'x'], false, null],
     ['eval', [], false, { command: '', powershell: false }],
+    [
+      'eval',
+      ['--', 'git push'],
+      false,
+      { command: 'git push', powershell: false },
+    ],
+    [
+      'cmd',
+      ['//c', 'git push'],
+      false,
+      { command: 'git push', powershell: true },
+    ],
   ] as const)('reads %s %j', (name, args, powershell, inner) => {
     expect(innerCommand(name, [...args], powershell)).toEqual(inner);
   });

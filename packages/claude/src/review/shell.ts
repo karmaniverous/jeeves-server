@@ -182,9 +182,10 @@ const UNREADABLE: PullRequestActions = {
 
 /**
  * What a shell command does: each action, if any simple command in it does
- * it. At the top, a command whose text names marking ready (`READY_TEXT`)
- * counts as marking ready however it is written, since no reader follows
- * every shell form; a command nested past {@link MAX_DEPTH}, or too deep to read, counts as
+ * it. A command that doesn't open a pull request but whose text names
+ * marking ready (`READY_TEXT`) counts as marking ready however it is
+ * written, since no reader follows every shell form. A command nested more
+ * than `MAX_DEPTH` shells deep, or one whose reading throws, counts as
  * pushing and marking ready.
  *
  * @param command - The command, as Claude sent it.
@@ -215,7 +216,7 @@ export function commandActions(
       }),
       NO_ACTIONS,
     );
-  return depth === 0 && READY_TEXT.test(command)
+  return depth === 0 && !actions.creates && READY_TEXT.test(command)
     ? { ...actions, marksReady: true }
     : actions;
 }

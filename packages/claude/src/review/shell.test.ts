@@ -227,6 +227,7 @@ describe('commandActions, nested commands and wrappers', () => {
 describe('commandActions, wrappers with values and other shells', () => {
   it.each([
     'sudo -u root git push',
+    'sudo -u git git -C /srv/r push',
     'nice -n 5 git push',
     'echo x | xargs -n 1 git push',
     'timeout 60 git push',
@@ -268,4 +269,24 @@ describe('commandActions, wrappers with values and other shells', () => {
       });
     },
   );
+});
+
+describe('commandActions, the text check', () => {
+  it('reads a pull request opened with ready text in its body by its words', () => {
+    expect(
+      commandActions(
+        `gh pr create --draft --body "$(cat <<'EOF'\nRun gh pr ready after ready_for_review\nEOF\n)"`,
+      ),
+    ).toEqual({ ...NO_ACTIONS, creates: true });
+  });
+
+  it('reads a search for ready text as marking ready', () => {
+    expect(commandActions('grep -rn ready_for_review .github').marksReady).toBe(
+      true,
+    );
+  });
+
+  it('reads xargs running echo as no push', () => {
+    expect(commandActions('xargs -I{} echo git push {}').pushes).toBe(false);
+  });
 });

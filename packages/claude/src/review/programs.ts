@@ -32,6 +32,43 @@ const WRAPPERS = new Set([
   'xargs',
 ]);
 
+/** Wrapper options whose value is the next word. */
+const WRAPPER_VALUE_OPTIONS: Record<string, string[]> = {
+  env: ['-u', '-C', '--unset', '--chdir'],
+  nice: ['-n', '--adjustment'],
+  sudo: [
+    '-u',
+    '-g',
+    '-C',
+    '-D',
+    '-h',
+    '-p',
+    '-r',
+    '-t',
+    '-U',
+    '--user',
+    '--group',
+  ],
+  timeout: ['-k', '-s', '--kill-after', '--signal'],
+  xargs: [
+    '-a',
+    '-d',
+    '-E',
+    '-I',
+    '-L',
+    '-n',
+    '-P',
+    '-s',
+    '--arg-file',
+    '--delimiter',
+    '--max-args',
+    '--max-procs',
+  ],
+};
+
+/** Wrappers whose first word after their options is an argument, not the program. */
+const WRAPPER_POSITIONALS: Record<string, number> = { timeout: 1 };
+
 /** Shells whose `-c` (or `-lc`, `-ec`…) argument is a command. */
 const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh']);
 
@@ -40,17 +77,6 @@ const POWERSHELLS = new Set(['pwsh', 'powershell']);
 
 /** Programs whose arguments, joined, are a command in the same shell. */
 const EVALUATORS = new Set(['eval', 'iex', 'invoke-expression']);
-
-/** The programs whose actions are read: a wrapper runs the first of these. */
-const KNOWN = new Set([
-  'git',
-  'gh',
-  'curl',
-  'cmd',
-  ...SHELLS,
-  ...POWERSHELLS,
-  ...EVALUATORS,
-]);
 
 /** PowerShell's `-Command`, or any prefix of it from `-c`. */
 const COMMAND_OPTION = /^-c(?:o(?:m(?:m(?:a(?:nd?)?)?)?)?)?$/i;
@@ -79,9 +105,26 @@ export const programName = (word: string): string =>
     .toLowerCase();
 
 /**
- * A command's program and its arguments: keywords, assignments and
- * `function NAME` are skipped, and a wrapper gives way to the first known
- * program after it (so its own options and values are skipped).
+ * Where a wrapper's program starts: past its options (and the values of
+ * those that take one, from a short table) and its positional arguments.
+ *
+ * @param words - The simple command's words.
+ * @param at - The wrapper's position.
+ * @param name - The wrapper's name.
+ * @returns The position of the word after the wrapper's own words.
+ */
+const afterWrapper = (words: string[], at: number, name: string): number => {
+  const valued = WRAPPER_VALUE_OPTIONS[name] ?? [];
+  let next = at + 1;
+  while (next < words.length && words[next].startsWith('-'))
+    next += valued.includes(words[next]) ? 2 : 1;
+  return next + (WRAPPER_POSITIONALS[name] ?? 0);
+};
+
+/**
+ * A command's program and its arguments: keywords, assignments,
+ * `function NAME` and wrappers (`sudo`, `timeout`… with their own options)
+ * are skipped.
  *
  * @param words - The simple command's words.
  * @returns The program's name and its arguments.
@@ -91,14 +134,9 @@ export const program = (words: string[]): { name: string; args: string[] } => {
   while (at < words.length) {
     const word = words[at];
     const name = programName(word);
-    const known = WRAPPERS.has(name)
-      ? words.findIndex(
-          (next, index) => index > at && KNOWN.has(programName(next)),
-        )
-      : -1;
     if (LEADERS.has(word) || ASSIGNMENT.test(word)) at += 1;
     else if (word === 'function') at += 2;
-    else if (known !== -1) at = known;
+    else if (WRAPPERS.has(name)) at = afterWrapper(words, at, name);
     else return { name, args: words.slice(at + 1) };
   }
   return { name: '', args: [] };
@@ -118,7 +156,9 @@ export const innerCommand = (
   powershell: boolean,
 ): InnerCommand | null => {
   if (EVALUATORS.has(name)) {
-    const rest = COMMAND_OPTION.test(args[0] ?? '') ? args.slice(1) : args;
+    const first = args[0] ?? '';
+    const rest =
+      first === '--' || COMMAND_OPTION.test(first) ? args.slice(1) : args;
     return { command: rest.join(' '), powershell };
   }
   const option = SHELLS.has(name)
@@ -126,7 +166,7 @@ export const innerCommand = (
     : POWERSHELLS.has(name)
       ? COMMAND_OPTION
       : name === 'cmd'
-        ? /^\/[ck]$/i
+        ? /^\/{1,2}[ck]$/i
         : null;
   const at = option === null ? -1 : args.findIndex((word) => option.test(word));
   if (at === -1 || at + 1 >= args.length) return null;
