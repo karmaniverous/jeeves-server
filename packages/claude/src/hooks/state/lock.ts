@@ -48,9 +48,10 @@ export const isFsError = (error: unknown, code: string): boolean =>
   error instanceof Error && 'code' in error && error.code === code;
 
 /**
- * Creates the lock file, holding this holder's token, if none exists.
+ * Creates a lock or break file, holding this holder's token, if none exists.
+ * A file whose token could not be written is removed again.
  *
- * @param path - The lock file.
+ * @param path - The lock or break file.
  * @param token - This holder's token.
  * @returns Whether this call created it.
  */
@@ -67,8 +68,11 @@ const tryCreate = async (path: string, token: string): Promise<boolean> => {
     await handle.writeFile(token);
     written = true;
   } finally {
-    await handle.close();
-    if (!written) await rm(path, { force: true });
+    try {
+      await handle.close();
+    } finally {
+      if (!written) await rm(path, { force: true });
+    }
   }
   return true;
 };
@@ -133,7 +137,9 @@ const release = async (path: string, token: string): Promise<void> => {
  * 10-second timeout; so the stale lock the breaker removes is still the one
  * it checked. A break file left by a breaker that died is removed once it is
  * stale, by {@link removeIfStale}; only then, with several hooks racing over
- * it, can two breakers overlap.
+ * it, can two breakers overlap. A lock that doesn't look stale is left
+ * without taking a turn; the check under the break file is the one that
+ * counts.
  *
  * @param path - The lock file.
  * @param staleMs - When a lock is stale.
@@ -143,6 +149,11 @@ const breakIfStale = async (
   path: string,
   staleMs: number,
 ): Promise<boolean> => {
+  const looksStale = await isStale(path, staleMs).catch((error: unknown) => {
+    if (isFsError(error, 'ENOENT')) return true;
+    throw error;
+  });
+  if (!looksStale) return false;
   const breaker = `${path}.break`;
   const token = randomUUID();
   if (!(await tryCreate(breaker, token))) {
