@@ -10,8 +10,8 @@
  * @packageDocumentation
  */
 
-import { innerCommand, program, runsInput } from './programs.js';
-import type { ReadCommand } from './reader.js';
+import { innerCommand, program } from './programs.js';
+import { namesReady } from './readyText.js';
 import { readCommands } from './words.js';
 
 /** What a command does, as far as the hooks care. */
@@ -164,13 +164,6 @@ const simpleActions = (
   return NO_ACTIONS;
 };
 
-/**
- * Text that names marking a pull request ready: `pr ready` (not undone on
- * the same line), the REST path or the GraphQL mutation.
- */
-const READY_TEXT =
-  /ready_for_review|markPullRequestReadyForReview|\bpr\s+ready\b(?![^\n]*--undo)/;
-
 /** How deep shells and `eval`s may nest before a command can't be read. */
 const MAX_DEPTH = 16;
 
@@ -182,64 +175,10 @@ const UNREADABLE: PullRequestActions = {
 };
 
 /**
- * Whether a command, or one it pipes into (`|`, `|&`), runs its input as a
- * command (`cat <<'EOF' | bash`).
- *
- * @param command - The command's text.
- * @param commands - Its simple commands.
- * @param index - The command asked about.
- * @returns Whether it does.
- */
-const runByShell = (
-  command: string,
-  commands: ReadCommand[],
-  index: number,
-): boolean => {
-  if (runsInput(program(commands[index].words).name)) return true;
-  const { end } = commands[index];
-  const next = commands.findIndex(({ start }) =>
-    ['|', '|&'].includes(command.slice(end, start).trim()),
-  );
-  return next !== -1 && runByShell(command, commands, next);
-};
-
-/**
- * The command's text, when it opens a pull request, with the commands that
- * do blanked out and the heredoc bodies no shell runs (a PR body written to
- * a file or fed to the create), so a PR body doesn't count for the text
- * check.
- *
- * @param command - The command.
- * @param read - Its simple commands and heredoc bodies.
- * @param each - What each command does.
- * @returns The text the check reads.
- */
-const outsideCreates = (
-  command: string,
-  { commands, bodies }: ReturnType<typeof readCommands>,
-  each: PullRequestActions[],
-): string => {
-  if (!each.some(({ creates }) => creates)) return command;
-  const spans = [
-    ...commands.filter((_, index) => each[index].creates),
-    ...bodies.filter(({ owner }) => {
-      const index = commands.findIndex(({ start }) => start === owner);
-      return index !== -1 && !runByShell(command, commands, index);
-    }),
-  ];
-  return spans.reduce(
-    (text, { start, end }) =>
-      text.slice(0, start) + ' '.repeat(end - start) + text.slice(end),
-    command,
-  );
-};
-
-/**
  * What a shell command does: each action, if any simple command in it does
- * it. A command whose text, outside the commands that open a pull request,
- * names marking ready (`READY_TEXT`) counts as marking ready however it is
- * written, since no reader follows every shell form. A command nested more
- * than `MAX_DEPTH` shells deep, or one whose reading throws, counts as
+ * it. A command whose text names marking ready ({@link namesReady}) counts
+ * as marking ready however it is written, since no reader follows every
+ * shell form. A command nested more than `MAX_DEPTH` shells deep, or one whose reading throws, counts as
  * pushing and marking ready.
  *
  * @param command - The command, as Claude sent it.
@@ -271,7 +210,8 @@ export function commandActions(
     }),
     NO_ACTIONS,
   );
-  return depth === 0 && READY_TEXT.test(outsideCreates(command, read, each))
+  const creates = each.map((part) => part.creates);
+  return depth === 0 && namesReady(command, read, creates)
     ? { ...actions, marksReady: true }
     : actions;
 }

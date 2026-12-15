@@ -87,8 +87,8 @@ export const runsInput = (name: string): boolean =>
   POWERSHELLS.has(name) ||
   EVALUATORS.has(name);
 
-/** `env`'s option whose value is a command line to split and run. */
-const SPLIT_STRING = /^(?:-S|--split-string)(?:=?)(.*)$/s;
+/** `env`'s option whose value is a command line to split and run (`-S` may end a cluster of `env`'s flags, `-iS`). */
+const SPLIT_STRING = /^(?:-[0iv]*S|--split-string=?)(.*)$/s;
 
 /** PowerShell's `-Command`, or any prefix of it from `-c`. */
 const COMMAND_OPTION = /^-c(?:o(?:m(?:m(?:a(?:nd?)?)?)?)?)?$/i;
@@ -159,7 +159,7 @@ const envSplit = (words: string[], at: number): string[] | null => {
     const word = words[next];
     if (!word.startsWith('-')) return null;
     if (valued.includes(word)) next += 1;
-    const match = SPLIT_STRING.exec(word.replace(/^-[a-zA-Z]+S/, '-S'));
+    const match = SPLIT_STRING.exec(word);
     if (match !== null)
       return match[1] === ''
         ? words.slice(next + 1)

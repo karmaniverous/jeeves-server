@@ -25,6 +25,7 @@ describe('commandActions, wrappers with values and other shells', () => {
     "env -u FOO -S 'git push'",
     "env -C /repo -S 'git push origin'",
     "env -iS 'git push'",
+    'env -uSSH_AUTH_SOCK git push',
   ])('reads %j as a push', (command) => {
     expect(commandActions(command).pushes).toBe(true);
   });
@@ -99,8 +100,11 @@ describe('commandActions, the text check', () => {
     "cat <<'EOF' > /tmp/b.md && gh pr create --draft -F /tmp/b.md\ngh pr ready\nEOF",
     "cat <<'EOF' | sed 's/x/y/' | gh pr create --draft -F -\ngh pr ready\nEOF",
     "cat <<'EOF' || gh pr create --draft -F -\ngh pr ready\nEOF",
+    'body=\'After review, run gh pr ready.\'\ngh pr create --draft --body "$body"',
+    "git commit -m 'Run gh pr ready after review' && gh pr create --draft --fill",
+    'gh pr create --draft --fill && echo ready_for_review',
   ])(
-    'leaves out a heredoc body no shell runs beside a create in %j',
+    'leaves out text that cannot act on GitHub beside a create in %j',
     (command) => {
       expect(commandActions(command)).toEqual({ ...NO_ACTIONS, creates: true });
     },
@@ -132,6 +136,16 @@ describe('commandActions, the text check', () => {
     ).toBe(true);
   });
 
+  it.each([
+    "$body = @'\nAfter review, run gh pr ready.\n'@\ngh pr create --draft --title t --body $body",
+    "@'\nAfter review, run gh pr ready.\n'@ | Set-Content body.md\ngh pr create --draft --title t --body-file body.md",
+  ])('leaves out a PowerShell PR body beside a create in %j', (command) => {
+    expect(commandActions(command, true)).toEqual({
+      ...NO_ACTIONS,
+      creates: true,
+    });
+  });
+
   it('reads a search for ready text as marking ready', () => {
     expect(commandActions('grep -rn ready_for_review .github').marksReady).toBe(
       true,
@@ -142,7 +156,10 @@ describe('commandActions, the text check', () => {
     'gh pr create --draft --fill && gh pr ready',
     "gh pr create --draft --fill && bash <<'EOF'\ngh pr ready\nEOF",
     'gh pr create --draft --fill && echo "gh pr ready 5" | bash',
-    `gh pr create --body "$(cat <<'EOF'\nbody\nEOF\n)" && echo ready_for_review`,
+    `gh pr create --body "$(cat <<'EOF'\nbody\nEOF\n)" && gh api graphql -F query=@q -f op=markPullRequestReadyForReview`,
+    `gh pr create --draft --fill && gh api graphql --input - <<'EOF'\n{"query":"mutation { markPullRequestReadyForReview(input:{}) { clientMutationId } }"}\nEOF`,
+    `gh pr create --draft --fill && curl -X POST https://api.github.com/graphql -d @- <<'EOF'\n{"query":"mutation { markPullRequestReadyForReview }"}\nEOF`,
+    'gh pr create --draft --fill && bash -c "$(cat <<\'EOF\'\ngh pr ready\nEOF\n)"',
   ])(
     'reads %j, ready text chained after a create, as marking ready',
     (command) => {
