@@ -57,8 +57,9 @@ describe('readLogTail', () => {
   });
 
   it('passes on an error other than a missing log', async () => {
-    // A path Node refuses on every platform: Windows answers ENOENT for a
-    // path below a file, and opens a folder with no error.
+    // A path Node refuses on every platform. Windows answers ENOENT for a
+    // path below a file, and opens a folder and reports it empty, so it is
+    // never read.
     const file = await log('f.jsonl', 'x\n');
     await expect(readLogTail(`${file}\0`, 0)).rejects.toMatchObject({
       code: 'ERR_INVALID_ARG_VALUE',
