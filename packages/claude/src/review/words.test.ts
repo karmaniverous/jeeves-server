@@ -233,4 +233,13 @@ describe('readCommands', () => {
       ).toEqual([['body\nE\n', [owner]]]);
     },
   );
+
+  it('gives each comment its place', () => {
+    const text = 'a # one\nb "#" c#d # two';
+    expect(
+      readCommands(text).comments.map(({ start, end }) =>
+        text.slice(start, end),
+      ),
+    ).toEqual(['# one', '# two']);
+  });
 });

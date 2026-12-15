@@ -24,12 +24,19 @@ export interface ReadCommand {
   end: number;
 }
 
-/** A skipped heredoc body, and the command that opened it. */
-export interface HeredocBody {
-  /** Where the body starts. */
+/** A stretch of the command's text. */
+export interface Span {
+  /** Where it starts. */
   start: number;
-  /** Where it ends, past its delimiter line. */
+  /** Where it ends. */
   end: number;
+}
+
+/**
+ * A skipped heredoc body (up to past its delimiter line), and the command
+ * that opened it.
+ */
+export interface HeredocBody extends Span {
   /** Where the command that opened it starts. */
   owner: number;
 }
@@ -58,6 +65,8 @@ export interface Reader {
   heredocs: Heredoc[];
   /** The heredoc bodies skipped so far. */
   bodies: HeredocBody[];
+  /** The `#` comments skipped so far. */
+  comments: Span[];
 }
 
 /**
@@ -79,6 +88,7 @@ export const newReader = (text: string, powershell: boolean): Reader => ({
   started: false,
   heredocs: [],
   bodies: [],
+  comments: [],
 });
 
 /**

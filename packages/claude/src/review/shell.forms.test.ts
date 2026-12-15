@@ -102,7 +102,8 @@ describe('commandActions, the text check', () => {
     "cat <<'EOF' || gh pr create --draft -F -\ngh pr ready\nEOF",
     'body=\'After review, run gh pr ready.\'\ngh pr create --draft --body "$body"',
     "git commit -m 'Run gh pr ready after review' && gh pr create --draft --fill",
-    'gh pr create --draft --fill && echo ready_for_review',
+    'gh pr create --draft --fill\n# after review: gh pr ready',
+    '# after review: gh pr ready\ngh pr create --draft --fill',
   ])(
     'leaves out text that cannot act on GitHub beside a create in %j',
     (command) => {
@@ -136,9 +137,19 @@ describe('commandActions, the text check', () => {
     ).toBe(true);
   });
 
+  it('reads a PowerShell GraphQL query in a variable beside a create as marking ready', () => {
+    expect(
+      commandActions(
+        `$q = @'\nmutation { markPullRequestReadyForReview(input: {pullRequestId: "X"}) { clientMutationId } }\n'@\ngh pr create --draft --fill\ngh api graphql -f query=$q`,
+        true,
+      ).marksReady,
+    ).toBe(true);
+  });
+
   it.each([
     "$body = @'\nAfter review, run gh pr ready.\n'@\ngh pr create --draft --title t --body $body",
     "@'\nAfter review, run gh pr ready.\n'@ | Set-Content body.md\ngh pr create --draft --title t --body-file body.md",
+    'gh pr create --draft --fill\n# after review: gh pr ready',
   ])('leaves out a PowerShell PR body beside a create in %j', (command) => {
     expect(commandActions(command, true)).toEqual({
       ...NO_ACTIONS,
@@ -160,6 +171,8 @@ describe('commandActions, the text check', () => {
     `gh pr create --draft --fill && gh api graphql --input - <<'EOF'\n{"query":"mutation { markPullRequestReadyForReview(input:{}) { clientMutationId } }"}\nEOF`,
     `gh pr create --draft --fill && curl -X POST https://api.github.com/graphql -d @- <<'EOF'\n{"query":"mutation { markPullRequestReadyForReview }"}\nEOF`,
     'gh pr create --draft --fill && bash -c "$(cat <<\'EOF\'\ngh pr ready\nEOF\n)"',
+    'gh pr create --draft --fill && echo ready_for_review',
+    `q='mutation { markPullRequestReadyForReview(input: {pullRequestId: "X"}) { clientMutationId } }'\ngh pr create --draft --fill && gh api graphql -f query="$q"`,
   ])(
     'reads %j, ready text chained after a create, as marking ready',
     (command) => {

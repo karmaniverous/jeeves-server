@@ -176,10 +176,10 @@ const UNREADABLE: PullRequestActions = {
 
 /**
  * What a shell command does: each action, if any simple command in it does
- * it. A command whose text names marking ready ({@link namesReady}) counts
- * as marking ready however it is written, since no reader follows every
- * shell form. A command nested more than `MAX_DEPTH` shells deep, or one whose reading throws, counts as
- * pushing and marking ready.
+ * it. A command whose text names marking ready ({@link namesReady})
+ * counts as marking ready however it is written, since no reader follows
+ * every shell form. A command nested more than `MAX_DEPTH` shells deep, or
+ * one whose reading throws, counts as pushing and marking ready.
  *
  * @param command - The command, as Claude sent it.
  * @param powershell - It is a PowerShell command.

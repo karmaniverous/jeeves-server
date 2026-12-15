@@ -32,6 +32,10 @@ describe('namesReady', () => {
     ["C; gh api --input - <<'E'\npr ready\nE\n", [0]],
     ["C; <<'E'\npr ready\nE\n", [0]],
     ['C; case x in a) gh pr ready;; esac', [0]],
+    ['C; curl -d "pr ready" x', [0]],
+    ['C; sudo -u x gh api -f "q=pr ready"', [0]],
+    ["q='ready_for_review'; C; gh api -f q=$q", [1]],
+    ["C; cat <<'E' > f\nmarkPullRequestReadyForReview\nE\n", [0]],
     ['C; sudo -u x gh api -f q=ready_for_review', [0]],
     [`C; echo "$(gh api --input - <<'E'\npr ready\nE\n)"`, [0]],
   ])('reads %j as naming it', (command, creating) => {
@@ -50,6 +54,10 @@ describe('namesReady', () => {
     ["gh pr create <<'E'\npr ready\nE\n", [0]],
     ['C "$(sh -c x)" "pr ready"', [0]],
     ['C "pr ready" | sh', [0]],
+    ['C; # then ready_for_review and pr ready', [0]],
+    ["C <<'E'\nready_for_review\nE\n", [0]],
+    ["cat <<'E' | C\nready_for_review\nE\n", [1]],
+    ['C "ready_for_review"', [0]],
     [`sh -c "$(C 'pr ready')"`, [0]],
   ])('reads %j as not naming it', (command, creating) => {
     expect(check(command, creating)).toBe(false);

@@ -16,6 +16,7 @@ import {
   newReader,
   type ReadCommand,
   type Reader,
+  type Span,
   take,
 } from './reader.js';
 
@@ -182,6 +183,7 @@ const readBare = (reader: Reader): number => {
   else if (char === '#' && !reader.started) {
     const end = text.indexOf('\n', at);
     reader.at = end === -1 ? text.length : end;
+    reader.comments.push({ start: at, end: reader.at });
   } else if (reader.powershell && (char === '{' || char === '}')) {
     endCommand(reader);
     reader.at += 1;
@@ -222,21 +224,23 @@ function walk(reader: Reader, close: string | null): void {
 /**
  * Each simple command in a shell command, including those inside command
  * substitutions, with where it sits in the text (a command's span holds
- * the substitutions inside its words), and the heredoc bodies skipped.
+ * the substitutions inside its words), and the heredoc bodies and `#`
+ * comments skipped.
  *
  * @param command - The command, as Claude sent it.
  * @param powershell - It is a PowerShell command: a backtick escapes, `\` is
  *   an ordinary character (`C:\bin\gh.exe`), and `@'…'@` is a here-string.
- * @returns The simple commands and heredoc bodies.
+ * @returns The simple commands, heredoc bodies and comments.
  */
 export const readCommands = (
   command: string,
   powershell = false,
-): { commands: ReadCommand[]; bodies: HeredocBody[] } => {
+): { commands: ReadCommand[]; bodies: HeredocBody[]; comments: Span[] } => {
   const reader = newReader(command, powershell);
   walk(reader, null);
   endCommand(reader);
-  return { commands: reader.commands, bodies: reader.bodies };
+  const { commands, bodies, comments } = reader;
+  return { commands, bodies, comments };
 };
 
 /**
