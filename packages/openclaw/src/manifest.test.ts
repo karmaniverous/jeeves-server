@@ -87,6 +87,7 @@ describe('openclaw.plugin.json', () => {
 
     expect(line).toContain('`$.resolvedInsiders`');
     expect(line).toContain('`explicitDeny`');
+    expect(line).toContain('`explicitAllow`');
   });
 });
 
