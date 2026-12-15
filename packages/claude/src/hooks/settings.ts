@@ -4,6 +4,8 @@
  * @packageDocumentation
  */
 
+import { parseJson } from './json.js';
+
 /** The environment a hook runs in. */
 export type HookEnv = Readonly<Record<string, string | undefined>>;
 
@@ -47,12 +49,7 @@ const parseBoolean = (value: string | undefined): boolean =>
  * @returns Its non-empty entries, or `undefined` when it isn't such an array.
  */
 const parseJsonList = (value: string): string[] | undefined => {
-  let json: unknown;
-  try {
-    json = JSON.parse(value);
-  } catch {
-    return undefined;
-  }
+  const json = parseJson(value);
   if (!Array.isArray(json) || !json.every((v) => typeof v === 'string'))
     return undefined;
   return json.map((v) => v.trim()).filter(Boolean);

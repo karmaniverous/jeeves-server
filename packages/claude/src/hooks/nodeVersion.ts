@@ -4,7 +4,9 @@
  * @packageDocumentation
  */
 
+import { parseJson } from './json.js';
 import { contextOutput, type HookOutput } from './output.js';
+import { continuesSession } from './sessionStart.js';
 
 /** The oldest Node the hooks run on: the package's `engines.node` minimum. */
 export const MIN_NODE = '24.22.2';
@@ -43,9 +45,6 @@ export const meetsMinimum = (
   return true;
 };
 
-/** The `SessionStart` sources that continue a session, where it was said. */
-const CONTINUING = ['compact', 'resume'];
-
 /**
  * The hook input's `source`, read without a schema.
  *
@@ -53,14 +52,13 @@ const CONTINUING = ['compact', 'resume'];
  * @returns The source, or `undefined`.
  */
 const sourceOf = (stdin: string): string | undefined => {
-  try {
-    const input: unknown = JSON.parse(stdin);
-    if (typeof input === 'object' && input !== null && 'source' in input)
-      return typeof input.source === 'string' ? input.source : undefined;
-  } catch {
-    // Not JSON: treated as a session's start.
-  }
-  return undefined;
+  const input = parseJson(stdin);
+  return typeof input === 'object' &&
+    input !== null &&
+    'source' in input &&
+    typeof input.source === 'string'
+    ? input.source
+    : undefined;
 };
 
 /**
@@ -77,8 +75,7 @@ export const nodeCheck = (
   stdin: string,
 ): HookOutput | null => {
   if (meetsMinimum(version)) return null;
-  const source = sourceOf(stdin);
-  if (source !== undefined && CONTINUING.includes(source)) return null;
+  if (continuesSession(sourceOf(stdin))) return null;
   const message = `The Jeeves plugin's hooks need Node ${MIN_NODE} or later, and this machine runs Node ${version}, so they are off. Install Node ${MIN_NODE} or later and start a new session.`;
   return contextOutput(
     'SessionStart',

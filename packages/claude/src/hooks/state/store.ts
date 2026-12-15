@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 
 import { type StateFile, stateFileSchema } from '../../contracts/stateFile.js';
+import { parseJson } from '../json.js';
 import { isFsError, type LockTimings, withLock } from './lock.js';
 import type { StatePaths } from './paths.js';
 
@@ -35,13 +36,7 @@ export const readState = async (file: string): Promise<StateFile | null> => {
     if (isFsError(error, 'ENOENT')) return null;
     throw error;
   }
-  let json: unknown;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    throw new UnreadableStateError(file);
-  }
-  const parsed = stateFileSchema.safeParse(json);
+  const parsed = stateFileSchema.safeParse(parseJson(text));
   if (!parsed.success) throw new UnreadableStateError(file);
   return parsed.data;
 };

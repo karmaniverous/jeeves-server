@@ -6,6 +6,8 @@
 
 import { z } from 'zod';
 
+import { parseJson } from './json.js';
+
 /**
  * A session id the hooks use as a file name: letters, digits, `_` and `-`
  * only, so that no input can name a path outside the state folder.
@@ -48,12 +50,6 @@ export type HookInput = z.infer<typeof hookInputSchema>;
  * @returns The input, or `null` when it isn't JSON of this shape.
  */
 export const parseHookInput = (text: string): HookInput | null => {
-  let json: unknown;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    return null;
-  }
-  const parsed = hookInputSchema.safeParse(json);
+  const parsed = hookInputSchema.safeParse(parseJson(text));
   return parsed.success ? parsed.data : null;
 };

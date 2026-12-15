@@ -7,7 +7,17 @@
 import type { StateFile } from '../contracts/stateFile.js';
 
 /** The `SessionStart` sources that continue a session already started. */
-const CONTINUING = new Set(['compact', 'resume']);
+const CONTINUING: ReadonlySet<string> = new Set(['compact', 'resume']);
+
+/**
+ * Whether a `SessionStart` continues a session already started, where the
+ * once-per-session work already ran.
+ *
+ * @param source - The hook input's `source`.
+ * @returns `true` for `compact` and `resume`.
+ */
+export const continuesSession = (source: string | undefined): boolean =>
+  source !== undefined && CONTINUING.has(source);
 
 /** What a `SessionStart` hook does. */
 export interface SessionStartPlan {
@@ -36,7 +46,7 @@ export const planSessionStart = (
   version: string,
   now: string,
 ): SessionStartPlan => {
-  if (source !== undefined && CONTINUING.has(source))
+  if (continuesSession(source))
     return { ground: true, once: false, state: null };
   if (state.claims.sessionStart !== undefined)
     return { ground: false, once: false, state: null };

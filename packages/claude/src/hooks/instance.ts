@@ -11,6 +11,7 @@ import {
   type InstanceFile,
   instanceFileSchema,
 } from '../contracts/instanceFile.js';
+import { parseJson } from './json.js';
 
 /**
  * A JSON file's value.
@@ -20,7 +21,7 @@ import {
  */
 const readJson = async (path: string): Promise<unknown> => {
   try {
-    return JSON.parse(await readFile(path, 'utf8'));
+    return parseJson(await readFile(path, 'utf8'));
   } catch {
     return undefined;
   }
