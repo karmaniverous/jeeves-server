@@ -5,6 +5,7 @@
  */
 
 import type { StateFile } from '../../contracts/stateFile.js';
+import { LOCK_WAIT_MS } from '../state/lock.js';
 import type { StatePaths } from '../state/paths.js';
 import { countFailure, type NewSession, updateState } from '../state/store.js';
 import { type ChunkBase, planChunks } from './chunks.js';
@@ -193,6 +194,8 @@ export const shipLog = async (job: ShipJob): Promise<ShipResult | null> => {
     job.session,
     (state) => (state.share ? withLogPath(state, job.log, job.path) : null),
     job.now(),
+    // No longer than the deadline allows: the lock may be busy.
+    { waitMs: Math.min(LOCK_WAIT_MS, left) },
   );
   if (before === null || !before.state.share) return null;
   const result = await sendTail(job, before.state);

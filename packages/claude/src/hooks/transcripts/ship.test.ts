@@ -101,6 +101,14 @@ describe('shipLog', () => {
     expect(server.posts).toEqual([]);
   });
 
+  it('waits for a busy lock no longer than its deadline', async () => {
+    await mkdir(join(dir, 'state'), { recursive: true });
+    await writeFile(job.paths.lock, 'someone');
+    const start = Date.now();
+    expect(await shipLog({ ...job, deadline: start + 100 })).toBeNull();
+    expect(Date.now() - start).toBeLessThan(500);
+  });
+
   it('acknowledges but counts no failure when told not to', async () => {
     server.answers = [
       { status: 200, matched: 'claude-transcript' },
