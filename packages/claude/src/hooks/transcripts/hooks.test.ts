@@ -1,59 +1,17 @@
-import { appendFile, mkdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { appendFile, writeFile } from 'node:fs/promises';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { type EventServer, eventServer } from '../../test/eventServer.js';
-import { AGENT_ID, hookInputs, stdinOf } from '../../test/hookInputs.js';
+import { AGENT_ID, hookInputs } from '../../test/hookInputs.js';
+import { INSTANCE, stateOf, VERSION } from '../../test/hookPlugin.js';
 import {
-  hookRun,
-  INSTANCE,
-  stateOf,
-  type TempPlugin,
-  tempPlugin,
-  VERSION,
-} from '../../test/hookPlugin.js';
-import { runHook } from '../run.js';
-import type { HookEnv } from '../settings.js';
-import { sessionEndBudget } from './hooks.js';
+  removePlugins,
+  run,
+  setUp,
+  SHARING,
+} from '../../test/transcriptHooks.js';
 
-let plugin: TempPlugin | undefined;
-afterEach(async () => {
-  await plugin?.remove();
-  plugin = undefined;
-});
-
-/** Sharing on for the recorded session's folder, with a key. */
-const SHARING: HookEnv = {
-  CLAUDE_PLUGIN_OPTION_SHARE_TRANSCRIPTS: 'true',
-  CLAUDE_PLUGIN_OPTION_TRANSCRIPT_PROJECTS: '["/home/ann/work"]',
-  CLAUDE_PLUGIN_OPTION_MCP_KEY: 'key-1',
-};
-
-/** A plugin, a fake `/event`, and the session's log with these lines. */
-const setUp = async (lines: string[]) => {
-  plugin = await tempPlugin();
-  const server = eventServer();
-  await mkdir(plugin.home, { recursive: true });
-  const log = join(plugin.home, 'main.jsonl');
-  const agentLog = join(plugin.home, 'agent.jsonl');
-  await writeFile(log, lines.map((l) => `${l}\n`).join(''));
-  return { plugin, server, log, agentLog };
-};
-
-/** Runs a hook with the session's log at `log`. */
-const run = (
-  p: TempPlugin,
-  server: EventServer,
-  event: string,
-  input: object,
-  changes: Record<string, unknown>,
-  env: HookEnv = SHARING,
-) =>
-  runHook(
-    event,
-    hookRun(p, stdinOf(input, changes), { env, fetch: server.fetch }),
-  );
+afterEach(removePlugins);
 
 describe('stop and pre-compact', () => {
   it('send the complete new lines once, with the key, and move acked', async () => {
@@ -211,80 +169,5 @@ describe('subagent-stop', () => {
       ...changes,
     });
     expect(server.posts).toEqual([]);
-  });
-});
-
-describe('session-end', () => {
-  it('records the end and sends every log, the last chunk of the session final', async () => {
-    const { plugin: p, server, log, agentLog } = await setUp(['{"a":1}']);
-    await writeFile(agentLog, '{"s":1}\n');
-    await run(p, server, 'subagent-stop', hookInputs.subagentStop, {
-      agent_transcript_path: agentLog,
-      agent_id: AGENT_ID,
-    });
-    server.answers = [{ status: 500 }];
-    await run(p, server, 'subagent-stop', hookInputs.subagentStop, {
-      agent_transcript_path: agentLog,
-    });
-    await appendFile(agentLog, '{"s":2}\n');
-    server.answers = [{ status: 200, matched: 'claude-transcript' }];
-    server.posts.length = 0;
-    await run(p, server, 'session-end', hookInputs.sessionEnd, {
-      transcript_path: log,
-    });
-    expect(
-      server.posts.map((post) => [post.chunk.agentId, post.chunk.final]),
-    ).toEqual([
-      [null, true],
-      [AGENT_ID, false],
-    ]);
-    const state = await stateOf(p);
-    expect(state.endedAt).toBeDefined();
-    expect(state.logs[AGENT_ID].acked).toBe(16);
-  });
-
-  it('only records the end of a session that does not share', async () => {
-    const { plugin: p, server, log } = await setUp(['{"a":1}']);
-    await run(
-      p,
-      server,
-      'session-end',
-      hookInputs.sessionEnd,
-      {
-        transcript_path: log,
-      },
-      {},
-    );
-    expect(server.posts).toEqual([]);
-    expect((await stateOf(p)).endedAt).toBeDefined();
-  });
-
-  it('stops at its budget', async () => {
-    const { plugin: p, server, log } = await setUp(['{"a":1}']);
-    await run(
-      p,
-      server,
-      'session-end',
-      hookInputs.sessionEnd,
-      {
-        transcript_path: log,
-      },
-      { ...SHARING, CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS: '1' },
-    );
-    expect(server.posts).toEqual([]);
-  });
-});
-
-describe('sessionEndBudget', () => {
-  it.each([
-    [undefined, 1200],
-    ['5000', 4700],
-    ['nonsense', 1200],
-    ['-1', 1200],
-    ['100', 0],
-  ])('reads %s as %d ms to send', (value, budget) => {
-    expect(
-      sessionEndBudget({ CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS: value }),
-    ).toBe(budget);
   });
 });

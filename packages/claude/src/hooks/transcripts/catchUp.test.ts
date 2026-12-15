@@ -176,6 +176,23 @@ describe('session-catch-up', () => {
     expect(server.posts).toHaveLength(1);
   });
 
+  it('stops sending at the first failed send, counting one failure', async () => {
+    plugin = await tempPlugin();
+    const server = eventServer();
+    server.answers = [{ status: 503 }];
+    const a = await earlier(plugin, 'a', {
+      logs: {
+        main: { path: join(plugin.home, 'a.jsonl'), acked: 0 },
+        other: { path: join(plugin.home, 'a.jsonl'), acked: 0 },
+      },
+    });
+    const b = await earlier(plugin, 'b');
+    await catchUp(plugin, server);
+    expect(server.posts.map((post) => post.chunk.sessionId)).toEqual(['a']);
+    expect((await readState(a))?.failures.count).toBe(1);
+    expect((await readState(b))?.failures.count).toBe(0);
+  });
+
   it('starts no send past its budget', async () => {
     plugin = await tempPlugin();
     const server = eventServer();

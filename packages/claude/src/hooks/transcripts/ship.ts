@@ -9,7 +9,7 @@ import type { StatePaths } from '../state/paths.js';
 import { countFailure, type NewSession, updateState } from '../state/store.js';
 import { type ChunkBase, planChunks } from './chunks.js';
 import { readLogTail } from './logTail.js';
-import { sendChunk, type SendTarget } from './send.js';
+import { SEND_TIMEOUT_MS, sendChunk, type SendTarget } from './send.js';
 
 /** One log's entry in the state. */
 type LogEntry = StateFile['logs'][string];
@@ -35,7 +35,10 @@ export interface ShipJob {
   missingKey: boolean;
   /** The time now, ISO. */
   now: () => string;
-  /** Stop sending at this time (milliseconds since the epoch). */
+  /**
+   * Stop sending at this time (milliseconds since the epoch): no chunk
+   * starts later, and none waits past it.
+   */
   deadline?: number;
   /** Mark the log's last chunk `final` (`SessionEnd`). */
   final?: boolean;
@@ -107,8 +110,18 @@ export const withShipResult = (
 };
 
 /**
+ * Milliseconds left before a deadline.
+ *
+ * @param deadline - The deadline, if any (milliseconds since the epoch).
+ * @returns The time left; `Infinity` without a deadline.
+ */
+export const timeLeft = (deadline: number | undefined): number =>
+  deadline === undefined ? Infinity : deadline - Date.now();
+
+/**
  * Sends a log's new lines, unit by unit, stopping at the first failure or at
- * the deadline.
+ * the deadline: no chunk starts past it, each waits no longer than the time
+ * left, and one cut off by it isn't counted as a failure.
  *
  * @param job - The log and how to send it.
  * @param state - The session's state, the log's path recorded.
@@ -137,15 +150,28 @@ const sendTail = async (
     last[last.length - 1] = { ...last[last.length - 1], final: true };
   }
   let acked = entry.acked;
+  const sent = (): ShipResult | null =>
+    acked === entry.acked ? null : { acked };
   for (const unit of units) {
-    if (job.deadline !== undefined && Date.now() >= job.deadline) break;
     for (const chunk of unit.chunks) {
-      const outcome = await sendChunk(job.target, chunk);
-      if (!outcome.acked) return { acked, failure: outcome.status };
+      const left = timeLeft(job.deadline);
+      if (left <= 0) return sent();
+      const outcome = await sendChunk(
+        {
+          ...job.target,
+          timeoutMs: Math.min(job.target.timeoutMs ?? SEND_TIMEOUT_MS, left),
+        },
+        chunk,
+      );
+      if (outcome.acked) continue;
+      // Cut off by the deadline, not the instance: not a failure.
+      if (outcome.status === 'network' && timeLeft(job.deadline) <= 0)
+        return sent();
+      return { acked, failure: outcome.status };
     }
     acked = unit.endOffset;
   }
-  return acked === entry.acked ? null : { acked };
+  return sent();
 };
 
 /**

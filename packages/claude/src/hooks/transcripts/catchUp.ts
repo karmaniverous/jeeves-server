@@ -1,5 +1,5 @@
 /**
- * Catch-up and cleanup, a separate `async` `SessionStart` hook (Claude plugin spec §4.7, §4.13): sends what earlier sessions on this machine left unsent, deletes a session's state once Claude Code has deleted its logs, and sweeps files left by hooks that died. Reads, writes and removes files in the state folder; sends requests.
+ * Catch-up and cleanup, a separate `async` `SessionStart` hook (Claude plugin spec §4.7, §4.13): sends what earlier sessions on this machine left unsent (until its budget runs out or a send fails), deletes a session's state once Claude Code has deleted its logs, and sweeps files left by hooks that died. Reads, writes and removes files in the state folder; sends requests.
  *
  * @packageDocumentation
  */
@@ -12,7 +12,7 @@ import { withLock } from '../state/lock.js';
 import { sessionIdOf, type StatePaths, statePaths } from '../state/paths.js';
 import { otherSession, readState } from '../state/store.js';
 import { shipJob } from './hooks.js';
-import { shipLog } from './ship.js';
+import { shipLog, timeLeft } from './ship.js';
 
 /** A session whose state changed more recently than this may still be running. */
 export const IDLE_MS = 60 * 60 * 1000;
@@ -82,18 +82,20 @@ const deleteUnchanged = async (
  *
  * @param context - The hook's context.
  * @param paths - That session's files.
- * @param deadline - When to stop starting sends.
+ * @param deadline - When to stop sending; `0` once a send failed, so
+ *   that the rest is only cleaned up.
+ * @returns Whether a send failed.
  */
 const catchUpSession = async (
   context: HookContext,
   paths: StatePaths,
   deadline: number,
-): Promise<void> => {
+): Promise<boolean> => {
   const state = await readState(paths.file);
-  if (state === null) return;
+  if (state === null) return false;
   const ended = state.endedAt !== undefined;
   const age = Date.now() - Date.parse(state.updatedAt);
-  if (!ended && age < IDLE_MS) return;
+  if (!ended && age < IDLE_MS) return false;
   const logs = Object.entries(state.logs);
   const gone =
     logs.length === 0
@@ -101,20 +103,22 @@ const catchUpSession = async (
       : !(await anyExists(logs.map(([, log]) => log.path)));
   if (gone) {
     await deleteUnchanged(paths, state.updatedAt);
-    return;
+    return false;
   }
-  if (!context.settings.shareTranscripts || !state.share) return;
+  if (!context.settings.shareTranscripts || !state.share) return false;
   const session = otherSession(state.sessionId, state.cwd);
   for (const [log] of logs) {
-    const job = shipJob(context, log);
-    await shipLog({
-      ...job,
+    if (timeLeft(deadline) <= 0) break;
+    const result = await shipLog({
+      ...shipJob(context, log),
       paths,
       session,
       deadline,
       final: false,
     });
+    if (result?.failure !== undefined) return true;
   }
+  return false;
 };
 
 /**
@@ -135,7 +139,7 @@ const sweep = async (path: string): Promise<void> => {
  * @returns No output.
  */
 export const catchUpHook: HookHandler = async (context) => {
-  const deadline = Date.now() + CATCH_UP_BUDGET_MS;
+  let deadline = Date.now() + CATCH_UP_BUDGET_MS;
   const { folder } = context.paths;
   // No folder (or one that can't be read): nothing to catch up.
   const names = await readdir(folder).catch((): string[] => []);
@@ -144,9 +148,11 @@ export const catchUpHook: HookHandler = async (context) => {
     const path = join(folder, name);
     const id = sessionIdOf(name);
     try {
-      if (id !== null && name !== own)
-        await catchUpSession(context, statePaths(folder, id), deadline);
-      else if (LEFTOVER.test(name)) await sweep(path);
+      if (id !== null && name !== own) {
+        // One failure says enough: the rest only gets cleaned up.
+        if (await catchUpSession(context, statePaths(folder, id), deadline))
+          deadline = 0;
+      } else if (LEFTOVER.test(name)) await sweep(path);
     } catch {
       // One session's trouble leaves the others to be caught up.
     }

@@ -2,10 +2,11 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { StateFile } from '../../contracts/stateFile.js';
 import { eventServer } from '../../test/eventServer.js';
+import type { HookFetch } from '../context.js';
 import { statePaths } from '../state/paths.js';
 import { newState, readState } from '../state/store.js';
 import { type ShipJob, shipLog, withLogPath, withShipResult } from './ship.js';
@@ -102,5 +103,49 @@ describe('shipLog', () => {
   it('does nothing for a log the state does not know', async () => {
     expect(await shipLog({ ...job, path: undefined })).toBeNull();
     expect(server.posts).toEqual([]);
+  });
+
+  it("waits no longer than its deadline, and a send it cuts off isn't a failure", async () => {
+    const hanging = vi.fn<HookFetch>(
+      (_, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new Error('aborted'));
+          });
+        }),
+    );
+    const start = Date.now();
+    expect(
+      await shipLog({
+        ...job,
+        target: { ...job.target, fetch: hanging },
+        deadline: start + 100,
+      }),
+    ).toBeNull();
+    expect(Date.now() - start).toBeLessThan(2000);
+    expect((await readState(job.paths.file))?.failures.count).toBe(0);
+  });
+
+  it('starts no part of a long line past its deadline', async () => {
+    await writeFile(join(dir, 'log.jsonl'), `"${'x'.repeat(2_000_000)}"\n`);
+    const deadline = Date.now() + 60_000;
+    // The first part's send takes until the deadline.
+    const slow = vi.fn<HookFetch>((url, init) => {
+      vi.spyOn(Date, 'now').mockReturnValue(deadline);
+      return server.fetch(url, init);
+    });
+    try {
+      expect(
+        await shipLog({
+          ...job,
+          target: { ...job.target, fetch: slow },
+          deadline,
+        }),
+      ).toBeNull();
+    } finally {
+      vi.restoreAllMocks();
+    }
+    expect(server.posts).toHaveLength(1);
+    expect(server.posts[0].chunk.part?.of).toBeGreaterThan(1);
   });
 });
