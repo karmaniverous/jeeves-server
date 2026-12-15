@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { commandWordLists } from './words.js';
+import { commandWordLists, readCommands } from './words.js';
 
 describe('commandWordLists, heredocs', () => {
   it.each([
@@ -188,5 +188,28 @@ describe('commandWordLists, dollar forms and blocks', () => {
 
   it('reads { as part of a word in Bash', () => {
     expect(commandWordLists('echo {a,b}')).toEqual([['echo', '{a,b}']]);
+  });
+});
+
+describe('readCommands', () => {
+  it('gives each command its place in the text', () => {
+    const text = 'a "$(b c)" d; e';
+    expect(
+      readCommands(text).map(({ words, start, end }) => [
+        words.join(' '),
+        text.slice(start, end),
+      ]),
+    ).toEqual([
+      ['b c', 'b c'],
+      ['a  d', 'a "$(b c)" d'],
+      ['e', 'e'],
+    ]);
+  });
+
+  it('starts a command at a substitution that opens it', () => {
+    const text = '$(b) x';
+    expect(
+      readCommands(text).map(({ start, end }) => text.slice(start, end)),
+    ).toEqual(['b', '$(b) x']);
   });
 });

@@ -1,7 +1,7 @@
 /**
  * Reads a `Bash` or `PowerShell` command for what the PR review hooks gate (Claude plugin spec Decisions 72, 73): a pull request opened (and whether positively as a draft), one marked ready for review, and a `git push`, through `gh`, `curl` and `git`. Pure.
  *
- * Each simple command is read from its words ({@link commandWordLists}), so
+ * Each simple command is read from its words ({@link readCommands}), so
  * text inside quotes or a heredoc (a PR body, a commit message) is never read
  * as a command. A program is named by its first word, after assignments,
  * shell keywords and PowerShell's `&`, by its base name without `.exe`,
@@ -11,7 +11,8 @@
  */
 
 import { innerCommand, program } from './programs.js';
-import { commandWordLists } from './words.js';
+import type { ReadCommand } from './reader.js';
+import { readCommands } from './words.js';
 
 /** What a command does, as far as the hooks care. */
 export interface PullRequestActions {
@@ -181,9 +182,31 @@ const UNREADABLE: PullRequestActions = {
 };
 
 /**
+ * The command's text with the commands that open a pull request blanked
+ * out, so their arguments (a PR body) don't count for the text check.
+ *
+ * @param command - The command.
+ * @param commands - Its simple commands.
+ * @param each - What each of them does.
+ * @returns The text the check reads.
+ */
+const outsideCreates = (
+  command: string,
+  commands: ReadCommand[],
+  each: PullRequestActions[],
+): string =>
+  commands.reduce(
+    (text, { start, end }, index) =>
+      each[index].creates
+        ? text.slice(0, start) + ' '.repeat(end - start) + text.slice(end)
+        : text,
+    command,
+  );
+
+/**
  * What a shell command does: each action, if any simple command in it does
- * it. A command that doesn't open a pull request but whose text names
- * marking ready (`READY_TEXT`) counts as marking ready however it is
+ * it. A command whose text, outside the commands that open a pull request,
+ * names marking ready (`READY_TEXT`) counts as marking ready however it is
  * written, since no reader follows every shell form. A command nested more
  * than `MAX_DEPTH` shells deep, or one whose reading throws, counts as
  * pushing and marking ready.
@@ -199,24 +222,25 @@ export function commandActions(
   depth = 0,
 ): PullRequestActions {
   if (depth > MAX_DEPTH) return UNREADABLE;
-  let lists: string[][];
+  let commands: ReadCommand[];
   try {
-    lists = commandWordLists(command, powershell);
+    commands = readCommands(command, powershell);
   } catch {
     return UNREADABLE;
   }
-  const actions = lists
-    .map((words) => simpleActions(words, powershell, depth))
-    .reduce(
-      (all, part) => ({
-        creates: all.creates || part.creates,
-        createsReady: all.createsReady || part.createsReady,
-        marksReady: all.marksReady || part.marksReady,
-        pushes: all.pushes || part.pushes,
-      }),
-      NO_ACTIONS,
-    );
-  return depth === 0 && !actions.creates && READY_TEXT.test(command)
+  const each = commands.map(({ words }) =>
+    simpleActions(words, powershell, depth),
+  );
+  const actions = each.reduce(
+    (all, part) => ({
+      creates: all.creates || part.creates,
+      createsReady: all.createsReady || part.createsReady,
+      marksReady: all.marksReady || part.marksReady,
+      pushes: all.pushes || part.pushes,
+    }),
+    NO_ACTIONS,
+  );
+  return depth === 0 && READY_TEXT.test(outsideCreates(command, commands, each))
     ? { ...actions, marksReady: true }
     : actions;
 }

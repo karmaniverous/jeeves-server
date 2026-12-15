@@ -34,35 +34,20 @@ const WRAPPERS = new Set([
 
 /** Wrapper options whose value is the next word. */
 const WRAPPER_VALUE_OPTIONS: Record<string, string[]> = {
-  env: ['-u', '-C', '--unset', '--chdir'],
+  env: ['-a', '-u', '-C', '--argv0', '--unset', '--chdir'],
+  exec: ['-a'],
   nice: ['-n', '--adjustment'],
   sudo: [
-    '-u',
-    '-g',
-    '-C',
-    '-D',
-    '-h',
-    '-p',
-    '-r',
-    '-t',
-    '-U',
-    '--user',
-    '--group',
+    ...['-u', '-g', '-C', '-D', '-h', '-p', '-r', '-R', '-t', '-T', '-U'],
+    ...['--user', '--group', '--chdir', '--chroot', '--host', '--prompt'],
+    ...['--role', '--type', '--other-user', '--close-from'],
+    '--command-timeout',
   ],
   timeout: ['-k', '-s', '--kill-after', '--signal'],
   xargs: [
-    '-a',
-    '-d',
-    '-E',
-    '-I',
-    '-L',
-    '-n',
-    '-P',
-    '-s',
-    '--arg-file',
-    '--delimiter',
-    '--max-args',
-    '--max-procs',
+    ...['-a', '-d', '-E', '-I', '-L', '-n', '-P', '-s', '--arg-file'],
+    ...['--delimiter', '--max-args', '--max-procs', '--max-chars'],
+    '--process-slot-var',
   ],
 };
 
@@ -77,6 +62,20 @@ const POWERSHELLS = new Set(['pwsh', 'powershell']);
 
 /** Programs whose arguments, joined, are a command in the same shell. */
 const EVALUATORS = new Set(['eval', 'iex', 'invoke-expression']);
+
+/** The programs whose actions are read. */
+const KNOWN = new Set([
+  'git',
+  'gh',
+  'curl',
+  'cmd',
+  ...SHELLS,
+  ...POWERSHELLS,
+  ...EVALUATORS,
+]);
+
+/** `env`'s option whose value is a command line to split and run. */
+const SPLIT_STRING = new Set(['-S', '--split-string']);
 
 /** PowerShell's `-Command`, or any prefix of it from `-c`. */
 const COMMAND_OPTION = /^-c(?:o(?:m(?:m(?:a(?:nd?)?)?)?)?)?$/i;
@@ -107,6 +106,10 @@ export const programName = (word: string): string =>
 /**
  * Where a wrapper's program starts: past its options (and the values of
  * those that take one, from a short table) and its positional arguments.
+ * When the word there isn't a program the hooks read, an option the table
+ * doesn't know may have taken a value, so the first such program later on
+ * is taken instead, if there is one: reading a push that isn't there costs
+ * a review run, missing one lets an old review count.
  *
  * @param words - The simple command's words.
  * @param at - The wrapper's position.
@@ -118,13 +121,19 @@ const afterWrapper = (words: string[], at: number, name: string): number => {
   let next = at + 1;
   while (next < words.length && words[next].startsWith('-'))
     next += valued.includes(words[next]) ? 2 : 1;
-  return next + (WRAPPER_POSITIONALS[name] ?? 0);
+  next += WRAPPER_POSITIONALS[name] ?? 0;
+  const word = words.at(next) ?? '';
+  if (KNOWN.has(programName(word))) return next;
+  const known = words.findIndex(
+    (later, index) => index > next && KNOWN.has(programName(later)),
+  );
+  return known === -1 ? next : known;
 };
 
 /**
  * A command's program and its arguments: keywords, assignments,
  * `function NAME` and wrappers (`sudo`, `timeout`… with their own options)
- * are skipped.
+ * are skipped, and `env -S` runs its string as `eval` would.
  *
  * @param words - The simple command's words.
  * @returns The program's name and its arguments.
@@ -136,7 +145,10 @@ export const program = (words: string[]): { name: string; args: string[] } => {
     const name = programName(word);
     if (LEADERS.has(word) || ASSIGNMENT.test(word)) at += 1;
     else if (word === 'function') at += 2;
-    else if (WRAPPERS.has(name)) at = afterWrapper(words, at, name);
+    else if (name === 'env' && words.some((w) => SPLIT_STRING.has(w))) {
+      const split = words.findIndex((w) => SPLIT_STRING.has(w));
+      return { name: 'eval', args: words.slice(split + 1) };
+    } else if (WRAPPERS.has(name)) at = afterWrapper(words, at, name);
     else return { name, args: words.slice(at + 1) };
   }
   return { name: '', args: [] };

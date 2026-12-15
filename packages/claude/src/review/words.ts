@@ -12,6 +12,7 @@ import {
   endCommand,
   endWord,
   newReader,
+  type ReadCommand,
   type Reader,
   skipHeredocBodies,
   take,
@@ -94,15 +95,18 @@ const readSubstitution = (
   close: string,
 ): void => {
   const { words, word } = reader;
+  const start = reader.start === -1 ? reader.at : reader.start;
   reader.words = [];
   reader.word = '';
   reader.started = false;
+  reader.start = -1;
   reader.at += open;
   walk(reader, close);
   endCommand(reader);
   reader.words = words;
   reader.word = word;
   reader.started = true;
+  reader.start = start;
 };
 
 /**
@@ -253,6 +257,7 @@ function walk(reader: Reader, close: string | null): void {
   let depth = 0;
   while (reader.at < reader.text.length) {
     if (reader.text[reader.at] === close && (close === '`' || depth === 0)) {
+      endCommand(reader);
       reader.at += 1;
       return;
     }
@@ -261,20 +266,33 @@ function walk(reader: Reader, close: string | null): void {
 }
 
 /**
- * The words of each simple command in a shell command, including those
- * inside command substitutions.
+ * Each simple command in a shell command, including those inside command
+ * substitutions, with where it sits in the text (a command's span holds
+ * the substitutions inside its words).
  *
  * @param command - The command, as Claude sent it.
  * @param powershell - It is a PowerShell command: a backtick escapes, `\` is
  *   an ordinary character (`C:\bin\gh.exe`), and `@'…'@` is a here-string.
- * @returns One list of words per simple command, quotes removed.
+ * @returns The simple commands.
  */
-export const commandWordLists = (
+export const readCommands = (
   command: string,
   powershell = false,
-): string[][] => {
+): ReadCommand[] => {
   const reader = newReader(command, powershell);
   walk(reader, null);
   endCommand(reader);
   return reader.commands;
 };
+
+/**
+ * The words of each simple command in a shell command ({@link readCommands}).
+ *
+ * @param command - The command, as Claude sent it.
+ * @param powershell - It is a PowerShell command.
+ * @returns One list of words per simple command, quotes removed.
+ */
+export const commandWordLists = (
+  command: string,
+  powershell = false,
+): string[][] => readCommands(command, powershell).map(({ words }) => words);

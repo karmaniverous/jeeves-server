@@ -1,5 +1,5 @@
 /**
- * The state of the shell word reader (`commandWordLists`) as it walks a command: words and commands as they end, and heredoc bodies skipped once the line that opens them ends. Pure.
+ * The state of the shell word reader (`readCommands`) as it walks a command: words and commands (with where they sit in the text) as they end, and heredoc bodies skipped once the line that opens them ends. Pure.
  *
  * @packageDocumentation
  */
@@ -10,6 +10,16 @@ interface Heredoc {
   delimiter: string;
   /** Leading tabs are stripped from body lines (`<<-`). */
   tabs: boolean;
+}
+
+/** A simple command: its words, and where it starts and ends in the text. */
+export interface ReadCommand {
+  /** Its words, quotes removed. */
+  words: string[];
+  /** Where its first word starts. */
+  start: number;
+  /** Where it ends (its separator, or the end of the text). */
+  end: number;
 }
 
 /** The reader's state while it walks a command. */
@@ -23,7 +33,9 @@ export interface Reader {
   /** The escape character: `\` in Bash, a backtick in PowerShell. */
   escape: string;
   /** The simple commands read so far. */
-  commands: string[][];
+  commands: ReadCommand[];
+  /** Where the current command started, or -1 before its first word. */
+  start: number;
   /** The current command's words. */
   words: string[];
   /** The current word. */
@@ -47,6 +59,7 @@ export const newReader = (text: string, powershell: boolean): Reader => ({
   powershell,
   escape: powershell ? '`' : '\\',
   commands: [],
+  start: -1,
   words: [],
   word: '',
   started: false,
@@ -71,8 +84,10 @@ export const endWord = (reader: Reader): void => {
  */
 export const endCommand = (reader: Reader): void => {
   endWord(reader);
-  if (reader.words.length > 0) reader.commands.push(reader.words);
+  const { words, start, at } = reader;
+  if (words.length > 0) reader.commands.push({ words, start, end: at });
   reader.words = [];
+  reader.start = -1;
 };
 
 /**
@@ -87,6 +102,7 @@ export const take = (
   text: string,
   length = text.length,
 ): void => {
+  if (reader.start === -1) reader.start = reader.at;
   reader.word += text;
   reader.started = true;
   reader.at += length;

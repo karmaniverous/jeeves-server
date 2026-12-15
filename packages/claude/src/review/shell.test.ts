@@ -228,6 +228,11 @@ describe('commandActions, wrappers with values and other shells', () => {
   it.each([
     'sudo -u root git push',
     'sudo -u git git -C /srv/r push',
+    'sudo --chdir /srv/r git push',
+    'exec -a name git push',
+    'xargs --max-chars 100 git push',
+    "env -S 'git push'",
+    'xargs -I{} echo git push {}',
     'nice -n 5 git push',
     'echo x | xargs -n 1 git push',
     'timeout 60 git push',
@@ -280,13 +285,29 @@ describe('commandActions, the text check', () => {
     ).toEqual({ ...NO_ACTIONS, creates: true });
   });
 
+  it('leaves out the text of each of several creates', () => {
+    expect(
+      commandActions(
+        `gh pr create -b "pr ready" && gh pr create -b "pr ready" -t a-long-title-here`,
+      ).marksReady,
+    ).toBe(false);
+  });
+
   it('reads a search for ready text as marking ready', () => {
     expect(commandActions('grep -rn ready_for_review .github').marksReady).toBe(
       true,
     );
   });
 
-  it('reads xargs running echo as no push', () => {
-    expect(commandActions('xargs -I{} echo git push {}').pushes).toBe(false);
-  });
+  it.each([
+    'gh pr create --draft --fill && gh pr ready',
+    "gh pr create --draft --fill && bash <<'EOF'\ngh pr ready\nEOF",
+    'gh pr create --draft --fill && echo "gh pr ready 5" | bash',
+    `gh pr create --body "$(cat <<'EOF'\nbody\nEOF\n)" && echo ready_for_review`,
+  ])(
+    'reads %j, ready text chained after a create, as marking ready',
+    (command) => {
+      expect(commandActions(command).marksReady).toBe(true);
+    },
+  );
 });
