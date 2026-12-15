@@ -6,8 +6,9 @@
 
 import type { HookContext, HookHandler } from '../context.js';
 import type { HookEnv } from '../settings.js';
+import { LOCK_WAIT_MS } from '../state/lock.js';
 import { updateState } from '../state/store.js';
-import { MAIN_LOG, type ShipJob, shipLog } from './ship.js';
+import { MAIN_LOG, type ShipJob, shipLog, timeLeft } from './ship.js';
 
 /** `SessionEnd`'s budget when Claude Code's variable doesn't set one. */
 export const SESSION_END_BUDGET_MS = 1500;
@@ -105,6 +106,8 @@ export const sessionEndHook: HookHandler = async (context) => {
     context.session,
     (state) => ({ ...state, endedAt: now }),
     now,
+    // No longer than the budget: the lock may be busy.
+    { waitMs: Math.min(LOCK_WAIT_MS, timeLeft(deadline)) },
   );
   if (ended === null || !ended.state.share) return null;
   const logs = [

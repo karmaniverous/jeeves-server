@@ -1,4 +1,5 @@
-import { appendFile, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -71,6 +72,27 @@ describe('session-end', () => {
       },
       { ...SHARING, CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS: '1' },
     );
+    expect(server.posts).toEqual([]);
+  });
+
+  it('waits for a busy lock no longer than its budget', async () => {
+    const { plugin: p, server, log } = await setUp(['{"a":1}']);
+    await mkdir(p.stateDir, { recursive: true });
+    await writeFile(
+      join(p.stateDir, `${hookInputs.sessionEnd.session_id}.lock`),
+      'someone',
+    );
+    const start = Date.now();
+    await run(
+      p,
+      server,
+      'session-end',
+      hookInputs.sessionEnd,
+      { transcript_path: log },
+      // 100 ms to send, after the margin.
+      { ...SHARING, CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS: '400' },
+    );
+    expect(Date.now() - start).toBeLessThan(700);
     expect(server.posts).toEqual([]);
   });
 });
