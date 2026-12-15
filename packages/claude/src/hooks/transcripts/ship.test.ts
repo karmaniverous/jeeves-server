@@ -101,6 +101,23 @@ describe('shipLog', () => {
     expect(server.posts).toEqual([]);
   });
 
+  it('acknowledges but counts no failure when told not to', async () => {
+    server.answers = [
+      { status: 200, matched: 'claude-transcript' },
+      { status: 413 },
+    ];
+    // One chunk a line, so the first is acknowledged before the second fails.
+    const long = `{"a":"${'x'.repeat(600 * 1024)}"}\n`;
+    await writeFile(join(dir, 'log.jsonl'), long + long);
+    expect(await shipLog({ ...job, countFailure: false })).toEqual({
+      acked: long.length,
+      failure: 413,
+    });
+    const state = await readState(job.paths.file);
+    expect(state?.logs.main.acked).toBe(long.length);
+    expect(state?.failures.count).toBe(0);
+  });
+
   it('does nothing for a log the state does not know', async () => {
     expect(await shipLog({ ...job, path: undefined })).toBeNull();
     expect(server.posts).toEqual([]);

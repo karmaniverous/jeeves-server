@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { transcriptChunk } from '../../contracts/fixtures/index.js';
 import type { HookFetch } from '../context.js';
-import { EVENT_KEY_HEADER, sendChunk } from './send.js';
+import { EVENT_KEY_HEADER, rejectsContent, sendChunk } from './send.js';
 
 const chunk = transcriptChunk.valid.main;
 
@@ -98,5 +98,24 @@ describe('sendChunk', () => {
       await sendChunk({ publicUrl: instance, key: 'k', fetch }, chunk),
     ).toEqual({ acked: false, status: 307 });
     expect(keys).toEqual([]);
+  });
+});
+
+describe('rejectsContent', () => {
+  it.each([
+    [400, true],
+    [413, true],
+    [422, true],
+    [307, false],
+    [401, false],
+    [403, false],
+    [404, false],
+    [429, false],
+    [503, false],
+    ['network', false],
+    ['unmatched', false],
+    ['invalid', false],
+  ])('%s: %s', (status, expected) => {
+    expect(rejectsContent(status)).toBe(expected);
   });
 });

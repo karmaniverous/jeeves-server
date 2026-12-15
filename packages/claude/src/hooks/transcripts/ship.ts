@@ -42,6 +42,8 @@ export interface ShipJob {
   deadline?: number;
   /** Mark the log's last chunk `final` (`SessionEnd`). */
   final?: boolean;
+  /** Count a failed send in the state; default `true`. */
+  countFailure?: boolean;
 }
 
 /** What a ship did: how far the log is acknowledged, and any failure. */
@@ -184,7 +186,8 @@ const sendTail = async (
  */
 export const shipLog = async (job: ShipJob): Promise<ShipResult | null> => {
   // Past the deadline, not even the state or the log is read.
-  if (timeLeft(job.deadline) <= 0) return null;
+  const left = timeLeft(job.deadline);
+  if (left <= 0) return null;
   const before = await updateState(
     job.paths,
     job.session,
@@ -194,10 +197,11 @@ export const shipLog = async (job: ShipJob): Promise<ShipResult | null> => {
   if (before === null || !before.state.share) return null;
   const result = await sendTail(job, before.state);
   if (result === null) return null;
+  const counted = job.countFailure === false ? { acked: result.acked } : result;
   await updateState(
     job.paths,
     job.session,
-    (state) => withShipResult(state, job.log, result, job.now()),
+    (state) => withShipResult(state, job.log, counted, job.now()),
     job.now(),
   );
   return result;

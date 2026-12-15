@@ -1,4 +1,4 @@
-import { mkdir, readdir, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -145,6 +145,10 @@ describe('session-catch-up', () => {
     await utimes(join(plugin.stateDir, 'running.json'), OLD, OLD);
     await catchUp(plugin, server, {});
     expect(await readdir(plugin.stateDir)).toContain('running.json');
+    // Its log recorded though it doesn't share, its state goes with the log.
+    await rm(log);
+    await catchUp(plugin, server, {});
+    expect(await readdir(plugin.stateDir)).not.toContain('running.json');
   });
 
   it('sweeps files left by hooks that died, once they are old', async () => {
@@ -191,6 +195,28 @@ describe('session-catch-up', () => {
     expect(server.posts.map((post) => post.chunk.sessionId)).toEqual(['a']);
     expect((await readState(a))?.failures.count).toBe(1);
     expect((await readState(b))?.failures.count).toBe(0);
+  });
+
+  it('carries on past a session whose content the instance turns down, counting one failure', async () => {
+    plugin = await tempPlugin();
+    const server = eventServer();
+    server.answers = [
+      { status: 413 },
+      { status: 400 },
+      { status: 200, matched: 'claude-transcript' },
+    ];
+    const a = await earlier(plugin, 'a');
+    const b = await earlier(plugin, 'b');
+    const c = await earlier(plugin, 'c');
+    await catchUp(plugin, server);
+    expect(server.posts.map((post) => post.chunk.sessionId)).toEqual([
+      'a',
+      'b',
+      'c',
+    ]);
+    expect((await readState(a))?.failures.count).toBe(1);
+    expect((await readState(b))?.failures.count).toBe(0);
+    expect((await readState(c))?.logs.main.acked).toBe(10);
   });
 
   it('starts no send past its budget', async () => {

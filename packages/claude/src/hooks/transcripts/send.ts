@@ -22,6 +22,21 @@ export const SEND_TIMEOUT_MS = 10_000;
 export type SendOutcome =
   { acked: true } | { acked: false; status: number | string };
 
+/**
+ * The statuses with which an instance turns down one chunk's content (too
+ * large, malformed) rather than every send: another session's may still go.
+ */
+const CONTENT_REJECTED: ReadonlySet<number | string> = new Set([400, 413, 422]);
+
+/**
+ * Whether a failed send's status turns down only that chunk's content.
+ *
+ * @param status - The failed send's status.
+ * @returns Whether a send of other content may still succeed.
+ */
+export const rejectsContent = (status: number | string): boolean =>
+  CONTENT_REJECTED.has(status);
+
 /** Where and how a chunk is sent. */
 export interface SendTarget {
   /** The instance's public URL. */
