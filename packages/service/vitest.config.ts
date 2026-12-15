@@ -16,6 +16,9 @@ export default defineConfig({
       '@karmaniverous/jeeves-server-claude/contracts': fileURLToPath(
         new URL('../claude/src/contracts/index.ts', import.meta.url),
       ),
+      '@karmaniverous/jeeves-server-claude': fileURLToPath(
+        new URL('../claude/src/index.ts', import.meta.url),
+      ),
       '@karmaniverous/jeeves-server-core/catalog': fileURLToPath(
         new URL('../core/src/catalog/index.ts', import.meta.url),
       ),
