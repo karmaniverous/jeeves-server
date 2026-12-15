@@ -14,6 +14,7 @@ import type { Identity } from '../../auth/credentials.js';
 import { scopeListOf } from '../../auth/scopeAccess.js';
 import type { AccessMode, NormalizedScopes } from '../../config/types.js';
 import { catalogRoutes } from '../../testing/catalogRoutes.js';
+import { linkFolder as linkFolderAt } from '../../testing/folderLink.js';
 import { testApp } from '../../testing/testApp.js';
 import { fsPathToUrl, getRoots } from '../../util/platform.js';
 import { fileCreateHandlers } from './fileCreate.js';
@@ -109,11 +110,7 @@ export const exists = (rel: string): boolean => {
  * @param rel - The link's path, relative to the content folder.
  */
 export function linkFolder(target: string, rel: string): void {
-  fs.symlinkSync(
-    target,
-    path.join(content, rel),
-    process.platform === 'win32' ? 'junction' : 'dir',
-  );
+  linkFolderAt(target, path.join(content, rel));
 }
 
 /** The caller of an app. */

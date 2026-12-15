@@ -9,6 +9,7 @@ import path from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { linkFolder } from '../testing/folderLink.js';
 import type { RootEntry } from '../util/platform.js';
 import { rawTarget, type RawTargetOptions } from './rawTrust.js';
 
@@ -25,7 +26,9 @@ beforeAll(() => {
   fs.mkdirSync(at('apps', 'demo'), { recursive: true });
   fs.writeFileSync(at('apps', 'demo', 'index.html'), '');
   fs.writeFileSync(at('apps', 'outside.html'), '');
-  fs.symlinkSync(at('apps', 'outside.html'), at('apps', 'demo', 'link.html'));
+  fs.mkdirSync(at('apps', 'other'));
+  fs.writeFileSync(at('apps', 'other', 'page.html'), '');
+  linkFolder(at('apps', 'other'), at('apps', 'demo', 'link'));
   roots = [{ id: 'r', label: 'r', fsPath: dir }];
 });
 
@@ -78,17 +81,22 @@ describe('rawTarget', () => {
   });
 
   it('does not trust a link out of the trusted folder', () => {
-    expect(trusted('/r/apps/demo/link.html', ['/r/apps/demo/**'])).toBe(false);
-    expect(trusted('/r/apps/demo/link.html', ['/r/apps/**'])).toBe(true);
+    expect(trusted('/r/apps/demo/link/page.html', ['/r/apps/demo/**'])).toBe(
+      false,
+    );
+    expect(trusted('/r/apps/demo/link/page.html', ['/r/apps/**'])).toBe(true);
   });
 
   it('reads and decides on the real path', () => {
     const target = rawTarget(
-      '/r/apps/demo/link.html',
-      fsOf('/r/apps/demo/link.html'),
+      '/r/apps/demo/link/page.html',
+      fsOf('/r/apps/demo/link/page.html'),
       { trustedPaths: ['/r/apps/**'], rootsOf: () => roots },
     );
-    expect(target).toEqual({ path: at('apps', 'outside.html'), trusted: true });
+    expect(target).toEqual({
+      path: at('apps', 'other', 'page.html'),
+      trusted: true,
+    });
     const swapped = isTrusted('/r/apps/demo/index.html', ['/r/apps/demo/**'], {
       realpath: () => at('apps', 'outside.html'),
     });
@@ -144,11 +152,12 @@ describe('rawTarget', () => {
     const id = dir.split(path.sep).filter(Boolean)[0];
     const inner = at('root');
     fs.mkdirSync(path.join(inner, 'apps'), { recursive: true });
-    fs.writeFileSync(at('evil.html'), '');
-    fs.symlinkSync(at('evil.html'), path.join(inner, 'apps', 'link.html'));
-    const lexical = path.join(inner, 'apps', 'link.html');
+    fs.mkdirSync(at('evil'));
+    fs.writeFileSync(at('evil', 'page.html'), '');
+    linkFolder(at('evil'), path.join(inner, 'apps', 'link'));
+    const lexical = path.join(inner, 'apps', 'link', 'page.html');
     expect(
-      rawTarget(`/${id}/apps/link.html`, lexical, {
+      rawTarget(`/${id}/apps/link/page.html`, lexical, {
         trustedPaths: [`/${id}/**`],
         rootsOf: () => [{ id, label: id, fsPath: inner }],
       }).trusted,

@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { getConfig, initConfig } from './config/index.js';
 import { startWireApp, type WireApp } from './test/wire/wireApp.js';
 import { EMBEDDED_HASH } from './test/wire/wireFixture.js';
+import { linkFolder } from './testing/folderLink.js';
 import { adminSession, MACHINE_KEY } from './testing/wireCalls.js';
 
 let wire: WireApp;
@@ -24,6 +25,7 @@ const FILES: Record<string, string> = {
   'apps/demo/inner/page.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>',
   'apps/demo-other/index.html': '<p>sibling</p>',
   'apps/outside.html': '<p>outside</p>',
+  'apps/other/page.html': '<p>other</p>',
 };
 
 /** Write the config with `raw` set (or left out) and load it. */
@@ -45,9 +47,9 @@ beforeAll(async () => {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, text);
   }
-  fs.symlinkSync(
-    path.join(wire.contentDir, 'apps', 'outside.html'),
-    path.join(wire.contentDir, 'apps', 'demo', 'link.html'),
+  linkFolder(
+    path.join(wire.contentDir, 'apps', 'other'),
+    path.join(wire.contentDir, 'apps', 'demo', 'link'),
   );
   applyRaw({ trustedPaths: [`${wire.rootUrl}/apps/demo/**`] });
 });
@@ -120,10 +122,10 @@ describe('raw.trustedPaths', () => {
   );
 
   it('gives a link out of the folder no trust', async () => {
-    const res = await raw('apps/demo/link.html');
+    const res = await raw('apps/demo/link/page.html');
     expect([res.statusCode, res.body]).toEqual([
       200,
-      FILES['apps/outside.html'],
+      FILES['apps/other/page.html'],
     ]);
     expect(safety(res)).toEqual(SANDBOXED);
   });
