@@ -1,19 +1,20 @@
 /**
- * Rollup configuration for the jeeves-server-claude package: the generator, the contracts and their fixtures as separate ESM entries with declarations; dependencies and Node built-ins stay external.
+ * Rollup configuration for the jeeves-server-claude package: the generator, the contracts and their fixtures as separate ESM entries with declarations, dependencies and Node built-ins external; and the plugin's hook scripts in `dist/plugin-hooks/`, each one self-contained (dependencies bundled), since a plugin's hooks run without `node_modules`.
  *
  * @packageDocumentation
  */
 
 import { readFileSync } from 'node:fs';
 
+import nodeResolve from '@rollup/plugin-node-resolve';
 import typescriptPlugin from '@rollup/plugin-typescript';
-import type { RollupOptions } from 'rollup';
+import type { LogHandler, LogLevel, RollupLog, RollupOptions } from 'rollup';
 
 const pkg = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
 ) as { dependencies?: Record<string, string> };
 
-const config: RollupOptions = {
+const library: RollupOptions = {
   input: {
     index: 'src/index.ts',
     contracts: 'src/contracts/index.ts',
@@ -47,4 +48,58 @@ const config: RollupOptions = {
   ],
 };
 
-export default config;
+/** Zod's own files, which the hook scripts bundle. */
+const ZOD = /[\\/]node_modules[\\/]zod[\\/]/;
+
+/**
+ * Drops the two warnings zod's published files raise when bundled (comments
+ * written for esbuild that Rollup can't place, and zod's own circular
+ * imports), and passes every other log on.
+ *
+ * @param level - The log's level.
+ * @param log - The log.
+ * @param handler - Rollup's default handler.
+ */
+const onLog = (level: LogLevel, log: RollupLog, handler: LogHandler): void => {
+  const fromZod =
+    (log.code === 'INVALID_ANNOTATION' && ZOD.test(log.id ?? '')) ||
+    (log.code === 'CIRCULAR_DEPENDENCY' &&
+      (log.ids ?? []).every((id) => ZOD.test(id)));
+  if (!fromZod) handler(level, log);
+};
+
+/**
+ * One hook script, in `dist/plugin-hooks/`, which `readPackageFiles()` places
+ * in the plugin's `hooks/`: self-contained, its dependencies bundled.
+ *
+ * @param name - The script's name, without `.mjs`.
+ * @param input - Its entry module.
+ * @returns Its configuration.
+ */
+const hookScript = (name: string, input: string): RollupOptions => ({
+  input: { [name]: input },
+  external: [/^node:/],
+  onLog,
+  output: {
+    dir: 'dist/plugin-hooks',
+    format: 'esm',
+    entryFileNames: '[name].mjs',
+  },
+  plugins: [
+    nodeResolve(),
+    typescriptPlugin({
+      tsconfig: './tsconfig.build.json',
+      outputToFilesystem: false,
+      noEmit: false,
+      declaration: false,
+      incremental: false,
+      rootDir: 'src',
+    }),
+  ],
+});
+
+export default [
+  library,
+  hookScript('jeeves', 'src/hooks/jeevesMain.ts'),
+  hookScript('node-check', 'src/hooks/nodeCheckMain.ts'),
+];

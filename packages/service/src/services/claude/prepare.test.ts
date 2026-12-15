@@ -27,7 +27,7 @@ const serviceWith = (range: string) => {
     }),
   );
 };
-/** A plugin folder of the workspace package's code, in range for this service. */
+/** A plugin folder of the workspace package's code and files (its build included), in range for this service. */
 const pluginDir = (withFiles: boolean) => {
   const plugin = path.join(dir, 'plugin');
   fs.mkdirSync(plugin);
@@ -41,7 +41,7 @@ const pluginDir = (withFiles: boolean) => {
     }),
   );
   if (withFiles)
-    for (const folder of ['assets', 'plugin', 'skills'])
+    for (const folder of ['assets', 'dist', 'plugin', 'skills'])
       fs.symlinkSync(path.join(CLAUDE_ROOT, folder), path.join(plugin, folder));
   return plugin;
 };

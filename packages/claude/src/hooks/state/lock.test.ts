@@ -1,0 +1,120 @@
+import { existsSync } from 'node:fs';
+import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { isFsError, withLock } from './lock.js';
+
+let dir: string;
+let lock: string;
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'jeeves-lock-'));
+  lock = join(dir, 'state', 's.lock');
+});
+afterEach(async () => {
+  await rm(dir, { recursive: true, force: true });
+});
+
+/** A lock file another hook holds, modified `ageMs` ago. */
+const heldLock = async (ageMs: number): Promise<void> => {
+  await mkdir(join(dir, 'state'), { recursive: true });
+  await writeFile(lock, '');
+  const at = new Date(Date.now() - ageMs);
+  await utimes(lock, at, at);
+};
+
+describe('withLock', () => {
+  it('creates the folder, holds the lock while the work runs, and releases it', async () => {
+    const result = await withLock(lock, () =>
+      Promise.resolve(existsSync(lock)),
+    );
+    expect(result).toEqual({ locked: true, value: true });
+    expect(existsSync(lock)).toBe(false);
+  });
+
+  it('releases the lock when the work throws', async () => {
+    await expect(
+      withLock(lock, () => Promise.reject(new Error('boom'))),
+    ).rejects.toThrow('boom');
+    expect(existsSync(lock)).toBe(false);
+  });
+
+  it('gives up when another hook holds a fresh lock', async () => {
+    await heldLock(0);
+    let ran = false;
+    const started = Date.now();
+    const result = await withLock(
+      lock,
+      () => {
+        ran = true;
+        return Promise.resolve();
+      },
+      { waitMs: 100 },
+    );
+    expect(result).toEqual({ locked: false });
+    expect(ran).toBe(false);
+    expect(Date.now() - started).toBeGreaterThanOrEqual(90);
+    expect(existsSync(lock)).toBe(true);
+  });
+
+  it('takes a lock released while it waits', async () => {
+    await heldLock(0);
+    setTimeout(() => void rm(lock, { force: true }), 50);
+    const result = await withLock(lock, () => Promise.resolve('ok'), {
+      waitMs: 1000,
+    });
+    expect(result).toEqual({ locked: true, value: 'ok' });
+  });
+
+  it('removes a stale lock and takes it at once', async () => {
+    await heldLock(31_000);
+    const result = await withLock(lock, () => Promise.resolve('ok'), {
+      waitMs: 0,
+    });
+    expect(result).toEqual({ locked: true, value: 'ok' });
+  });
+
+  it('keeps a lock younger than the stale age', async () => {
+    await heldLock(1_000);
+    const result = await withLock(lock, () => Promise.resolve('ok'), {
+      waitMs: 0,
+      staleMs: 5_000,
+    });
+    expect(result).toEqual({ locked: false });
+  });
+
+  it('runs one holder at a time', async () => {
+    let inside = 0;
+    let most = 0;
+    const work = async (): Promise<void> => {
+      inside++;
+      most = Math.max(most, inside);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      inside--;
+    };
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () => withLock(lock, work)),
+    );
+    expect(results.every((r) => r.locked)).toBe(true);
+    expect(most).toBe(1);
+  });
+
+  it('passes on an error other than an existing lock', async () => {
+    await writeFile(join(dir, 'file'), '');
+    await expect(
+      withLock(join(dir, 'file', 's.lock'), () => Promise.resolve()),
+    ).rejects.toThrow();
+  });
+});
+
+describe('isFsError', () => {
+  it('matches the code of a file system error only', () => {
+    const error = Object.assign(new Error('x'), { code: 'ENOENT' });
+    expect(isFsError(error, 'ENOENT')).toBe(true);
+    expect(isFsError(error, 'EEXIST')).toBe(false);
+    expect(isFsError(new Error('x'), 'ENOENT')).toBe(false);
+    expect(isFsError({ code: 'ENOENT' }, 'ENOENT')).toBe(false);
+  });
+});

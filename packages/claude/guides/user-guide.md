@@ -8,6 +8,20 @@ Each Jeeves instance serves two Claude plugins: its own, `jeeves-<instance>` (th
 
 <!-- The sections below are filled in as the plugin's work lands; the numbers follow the plugin spec's list (§4.15). -->
 
+## Settings
+
+The instance's plugin has three settings. Claude Code asks for them when you enable the plugin, and `/plugin` changes them. A setting you leave unset takes its default.
+
+| Setting | Default | Cloud variable | What it does |
+| --- | --- | --- | --- |
+| `mcp_key` | none | none: a network secret | Your MCP key from the instance's dashboard. It signs the transcripts you share, and is needed only with `share_transcripts`. Claude Code keeps it in its credential store. |
+| `share_transcripts` | off | `JEEVES_SHARE_TRANSCRIPTS` | Send your session logs to the instance. |
+| `transcript_projects` | none | `JEEVES_TRANSCRIPT_PROJECTS` | The project folders (absolute paths, or globs with `*` and `**`) whose sessions may be sent. With none listed, nothing is sent. |
+
+- **Locally,** the hooks read each setting, and where a setting is unset, the variable of the same name in your environment. The key comes from the setting alone.
+- **In a cloud session,** the hooks read only the cloud environment's variables, set in the environment's settings: a claude.ai upload carries no plugin settings. `JEEVES_SHARE_TRANSCRIPTS` is on when it is `true` (or `1`, `yes`, `on`), and `JEEVES_TRANSCRIPT_PROJECTS` is a comma-separated list, so a folder whose path holds a comma can't be listed. The key is never a variable there: add it as a network secret for the instance's host, sent in the header `X-Jeeves-Event-Key`, so that the environment's proxy adds it and it never enters the container.
+- **A shared cloud environment's** variables and network secret apply to every member's sessions. With sharing on there, each member's sessions in the listed folders are sent, each filed under its own member.
+
 ## Updates
 
 An installed plugin is a copy. Its version is the package's version with a hash of what the instance serves, so any change on the instance (a new plugin release, a new description, new skills) is a new version. At the start of a session, the instance's plugin compares its version with the one the instance serves and says how to update. `jeeves-status` does the same for `jeeves-skills`.

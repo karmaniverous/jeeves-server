@@ -1,10 +1,10 @@
 /**
- * Test inputs for `generate()`: this package's real files and a small general-skills tree, read once. Test support only.
+ * Test inputs for `generate()`: this package's real source files, stand-in hook scripts and a small general-skills tree, read once. Test support only.
  *
  * @packageDocumentation
  */
 
-import { readPackageFiles } from '../files.js';
+import { readSourceFiles } from '../files.js';
 import type { GenerateInputs } from '../generate/inputs.js';
 import { type FileTree, utf8 } from '../generate/tree.js';
 
@@ -16,8 +16,15 @@ export const generalSkills: FileTree = {
   'README.md': utf8('Not a skill.\n'),
 };
 
-/** This package's files. */
-export const packageFiles = await readPackageFiles();
+/**
+ * This package's files, with stand-ins for the built hook scripts, so that
+ * tests neither need a build nor change with the bundler's output.
+ */
+export const packageFiles: FileTree = {
+  ...(await readSourceFiles()),
+  'plugin/instance/hooks/jeeves.mjs': utf8('// The hooks.\n'),
+  'plugin/instance/hooks/node-check.mjs': utf8('// The Node check.\n'),
+};
 
 /** Inputs for one instance. */
 export const sampleInputs: GenerateInputs = {

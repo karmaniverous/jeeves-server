@@ -1,0 +1,178 @@
+/**
+ * The per-session state file (Claude plugin spec §4.13): read and checked against its contract, created by the first hook that finds none, and changed under the lock by writing a temporary file and renaming it over the old one. Reads and writes files.
+ *
+ * @packageDocumentation
+ */
+
+import { randomUUID } from 'node:crypto';
+import { readFile, rename, rm, writeFile } from 'node:fs/promises';
+
+import { type StateFile, stateFileSchema } from '../../contracts/stateFile.js';
+import { isFsError, type LockTimings, withLock } from './lock.js';
+import type { StatePaths } from './paths.js';
+
+/** A state file that exists but isn't a version-1 state file. */
+export class UnreadableStateError extends Error {
+  constructor(file: string) {
+    super(`Unreadable state file: ${file}`);
+    this.name = 'UnreadableStateError';
+  }
+}
+
+/**
+ * A session's state.
+ *
+ * @param file - The state file.
+ * @returns The state, or `null` when there is no file.
+ * @throws UnreadableStateError when the file isn't a state file this
+ *   version knows; the hook then leaves it alone.
+ */
+export const readState = async (file: string): Promise<StateFile | null> => {
+  let text: string;
+  try {
+    text = await readFile(file, 'utf8');
+  } catch (error) {
+    if (isFsError(error, 'ENOENT')) return null;
+    throw error;
+  }
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new UnreadableStateError(file);
+  }
+  const parsed = stateFileSchema.safeParse(json);
+  if (!parsed.success) throw new UnreadableStateError(file);
+  return parsed.data;
+};
+
+/**
+ * Writes a state file whole: a temporary file beside it, renamed over it.
+ *
+ * @param file - The state file.
+ * @param state - The state.
+ */
+export const writeState = async (
+  file: string,
+  state: StateFile,
+): Promise<void> => {
+  const temp = `${file}.${randomUUID()}.tmp`;
+  try {
+    await writeFile(temp, `${JSON.stringify(state, null, 2)}\n`);
+    await rename(temp, file);
+  } catch (error) {
+    await rm(temp, { force: true });
+    throw error;
+  }
+};
+
+/** What a hook that creates the state file knows. */
+export interface NewSession {
+  sessionId: string;
+  /** The session's working directory, from the hook input. */
+  cwd: string;
+  /** Decides the transcript gate for the session. */
+  decideShare: (cwd: string) => boolean;
+}
+
+/**
+ * A new session's state.
+ *
+ * @param session - The session, its working directory and the gate.
+ * @param now - The time, ISO.
+ * @returns The state, nothing claimed, sent or seen yet.
+ */
+export const newState = (session: NewSession, now: string): StateFile => ({
+  v: 1,
+  sessionId: session.sessionId,
+  createdAt: now,
+  updatedAt: now,
+  cwd: session.cwd,
+  share: session.decideShare(session.cwd),
+  claims: {},
+  searched: false,
+  ownNameSeen: false,
+  reminders: {
+    filesystem: { count: 0, answered: false },
+    web: { count: 0, answered: false },
+  },
+  logs: {},
+  failures: { count: 0, sinceNotice: 0, lastAt: null, lastStatus: null },
+});
+
+/**
+ * A change to the state: the new state, or `null` to leave it as it is.
+ * `created` says this hook just created the file.
+ */
+export type StateChange = (
+  state: StateFile,
+  created: boolean,
+) => StateFile | null;
+
+/** What {@link updateState} returns once it held the lock. */
+export interface StateUpdate {
+  /** The state after the change. */
+  state: StateFile;
+  /** This hook created the file. */
+  created: boolean;
+  /** The change returned a new state. */
+  changed: boolean;
+}
+
+/**
+ * Locks the session, reads its state (creating it when there is none),
+ * applies a change and writes the result, then unlocks.
+ *
+ * @param paths - The session's files.
+ * @param session - What a hook that creates the file records.
+ * @param change - The change.
+ * @param now - The time, ISO; it becomes `updatedAt` of a written state.
+ * @param timings - The lock's timings.
+ * @returns The outcome, or `null` when the lock wasn't taken in time.
+ */
+export const updateState = async (
+  paths: StatePaths,
+  session: NewSession,
+  change: StateChange,
+  now: string,
+  timings?: LockTimings,
+): Promise<StateUpdate | null> => {
+  const result = await withLock(
+    paths.lock,
+    async (): Promise<StateUpdate> => {
+      const existing = await readState(paths.file);
+      const created = existing === null;
+      const state = existing ?? newState(session, now);
+      const next = change(state, created);
+      if (next === null && !created) return { state, created, changed: false };
+      const written = { ...(next ?? state), updatedAt: now };
+      await writeState(paths.file, written);
+      return { state: written, created, changed: next !== null };
+    },
+    timings,
+  );
+  return result.locked ? result.value : null;
+};
+
+/**
+ * Counts a failed send (Claude plugin spec §4.7): the total, the count since
+ * the last notice, and when and why it failed.
+ *
+ * @param state - The state.
+ * @param status - The HTTP status, or why there was none.
+ * @param now - The time, ISO.
+ * @returns The new state.
+ */
+export const countFailure = (
+  state: StateFile,
+  status: number | string,
+  now: string,
+): StateFile => ({
+  ...state,
+  failures: {
+    count: state.failures.count + 1,
+    sinceNotice: state.failures.sinceNotice + 1,
+    lastAt: now,
+    lastStatus: status,
+  },
+});

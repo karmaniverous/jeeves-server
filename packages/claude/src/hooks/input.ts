@@ -1,0 +1,59 @@
+/**
+ * The hook input Claude Code writes on a hook's stdin: the fields the plugin's hooks read, checked loosely so that a field Claude Code adds never breaks a hook. Pure; no I/O.
+ *
+ * @packageDocumentation
+ */
+
+import { z } from 'zod';
+
+/**
+ * A session id the hooks use as a file name: letters, digits, `_` and `-`
+ * only, so that no input can name a path outside the state folder.
+ */
+const sessionIdSchema = z.string().regex(/^[\w-]{1,128}$/);
+
+/**
+ * The hook input: the common fields, and those of the events the hooks
+ * handle. Unknown fields pass through.
+ */
+export const hookInputSchema = z.looseObject({
+  session_id: sessionIdSchema,
+  transcript_path: z.string().optional(),
+  cwd: z.string().min(1),
+  hook_event_name: z.string().min(1),
+  /** `SessionStart`: `startup`, `resume`, `clear`, `compact` or `fork`. */
+  source: z.string().optional(),
+  /** Present inside a subagent. */
+  agent_id: z.string().optional(),
+  /** Inside a subagent; empty for Claude Code's internal agents. */
+  agent_type: z.string().optional(),
+  tool_name: z.string().optional(),
+  tool_input: z.unknown().optional(),
+  /** `PreToolUse` and `PostToolUse` for an MCP tool. */
+  mcp_server: z
+    .looseObject({
+      name: z.string().optional(),
+      source: z.string().optional(),
+    })
+    .optional(),
+});
+
+/** The hook input. */
+export type HookInput = z.infer<typeof hookInputSchema>;
+
+/**
+ * The hook input from stdin's text.
+ *
+ * @param text - What the hook read on stdin.
+ * @returns The input, or `null` when it isn't JSON of this shape.
+ */
+export const parseHookInput = (text: string): HookInput | null => {
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const parsed = hookInputSchema.safeParse(json);
+  return parsed.success ? parsed.data : null;
+};

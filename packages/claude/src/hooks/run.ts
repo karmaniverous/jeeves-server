@@ -1,0 +1,39 @@
+/**
+ * Runs one hook by its event name, failing open: a hook whose input, instance file or state can't be read, or that throws, writes nothing and lets Claude Code carry on (Claude plugin spec §4.6).
+ *
+ * @packageDocumentation
+ */
+
+import { hookContext, type HookHandler, type HookRun } from './context.js';
+import { meetsMinimum } from './nodeVersion.js';
+import type { HookOutput } from './output.js';
+import { sessionStartHook } from './sessionStartHook.js';
+
+/** The hooks, by the event argument `hooks.json` passes. */
+export const HOOKS: Readonly<Record<string, HookHandler>> = {
+  'session-start': sessionStartHook,
+};
+
+/**
+ * Runs a hook.
+ *
+ * @param event - The event argument (`session-start`).
+ * @param run - Its stdin, environment, folder and clock.
+ * @returns Its output, or `null`: none, an unknown event, a Node older than
+ *   the hooks need (the Node check says so), or a failure.
+ */
+export const runHook = async (
+  event: string | undefined,
+  run: HookRun,
+): Promise<HookOutput | null> => {
+  const handler =
+    event !== undefined && Object.hasOwn(HOOKS, event) ? HOOKS[event] : null;
+  if (handler === null || !meetsMinimum(run.nodeVersion ?? process.version))
+    return null;
+  try {
+    const context = await hookContext(run);
+    return context === null ? null : await handler(context);
+  } catch {
+    return null;
+  }
+};

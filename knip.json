@@ -23,7 +23,9 @@
     "packages/core": {},
     "packages/mcp": {},
     "packages/sdk": {},
-    "packages/claude": {}
+    "packages/claude": {
+      "entry": ["src/hooks/jeevesMain.ts", "src/hooks/nodeCheckMain.ts"]
+    }
   },
   "ignoreExportsUsedInFile": true
 }
