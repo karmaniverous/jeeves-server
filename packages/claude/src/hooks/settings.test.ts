@@ -43,17 +43,33 @@ describe('readSettings', () => {
       },
     ],
     [
-      'an option that is no JSON array of strings: the variable, locally',
+      'an option that is not JSON as a comma list, locally',
       {
-        CLAUDE_PLUGIN_OPTION_TRANSCRIPT_PROJECTS: '/not-json',
+        CLAUDE_PLUGIN_OPTION_TRANSCRIPT_PROJECTS: '/home/ann/work, /srv',
+        JEEVES_TRANSCRIPT_PROJECTS: '/a',
+      },
+      {
+        remote: false,
+        ...DEFAULTS,
+        transcriptProjects: ['/home/ann/work', '/srv'],
+      },
+    ],
+    [
+      'a blank option or key as unset, locally',
+      {
+        CLAUDE_PLUGIN_OPTION_TRANSCRIPT_PROJECTS: '  ',
+        CLAUDE_PLUGIN_OPTION_MCP_KEY: ' ',
         JEEVES_TRANSCRIPT_PROJECTS: '/a',
       },
       { remote: false, ...DEFAULTS, transcriptProjects: ['/a'] },
     ],
     [
-      'an array that holds more than strings: the variable, locally',
-      { CLAUDE_PLUGIN_OPTION_TRANSCRIPT_PROJECTS: '["/a", 1]' },
-      { remote: false, ...DEFAULTS },
+      'JSON that is no array of strings: the variable, locally',
+      {
+        CLAUDE_PLUGIN_OPTION_TRANSCRIPT_PROJECTS: '["/a", 1]',
+        JEEVES_TRANSCRIPT_PROJECTS: '/b',
+      },
+      { remote: false, ...DEFAULTS, transcriptProjects: ['/b'] },
     ],
     [
       'only the variables in a cloud session, never an option or the key',

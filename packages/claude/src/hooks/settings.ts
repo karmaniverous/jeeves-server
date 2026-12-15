@@ -1,37 +1,48 @@
 /**
- * The hooks' settings by surface (Claude plugin spec §4.3): in a cloud session (`CLAUDE_CODE_REMOTE` set) the environment's `JEEVES_*` variables only; elsewhere the plugin option, else the variable; the hooks' own defaults otherwise. Reads the environment it is given; no I/O.
+ * The hooks' settings by surface (Claude plugin spec §4.3), schema-first: in a cloud session (`CLAUDE_CODE_REMOTE` set) the environment's `JEEVES_*` variables only; elsewhere the plugin option, else the variable; the hooks' own defaults otherwise. Reads the environment it is given; no I/O.
  *
  * @packageDocumentation
  */
+
+import { z } from 'zod';
 
 import { parseJson } from './json.js';
 
 /** The environment a hook runs in. */
 export type HookEnv = Readonly<Record<string, string | undefined>>;
 
-/** The settings a hook acts on. */
-export interface HookSettings {
+/** A variable's text, unset when absent, empty or blank. */
+const setText = z
+  .string()
+  .optional()
+  .transform((value) =>
+    value === undefined || value.trim() === '' ? undefined : value,
+  );
+
+/** The variables the settings come from, each unset when blank. */
+const settingsEnvSchema = z.looseObject({
+  CLAUDE_CODE_REMOTE: setText,
+  CLAUDE_PLUGIN_OPTION_MCP_KEY: setText,
+  CLAUDE_PLUGIN_OPTION_SHARE_TRANSCRIPTS: setText,
+  CLAUDE_PLUGIN_OPTION_TRANSCRIPT_PROJECTS: setText,
+  JEEVES_SHARE_TRANSCRIPTS: setText,
+  JEEVES_TRANSCRIPT_PROJECTS: setText,
+});
+
+/** The settings a hook acts on (Claude plugin spec §4.3). */
+export const hookSettingsSchema = z.strictObject({
   /** A cloud session: `CLAUDE_CODE_REMOTE` is set. */
-  remote: boolean;
+  remote: z.boolean(),
   /** `share_transcripts`; default `false`. */
-  shareTranscripts: boolean;
+  shareTranscripts: z.boolean(),
   /** `transcript_projects`: folders or globs; default none. */
-  transcriptProjects: string[];
+  transcriptProjects: z.array(z.string().min(1)),
   /** `mcp_key`, locally only; never from a variable. */
-  mcpKey: string | null;
-}
+  mcpKey: z.string().min(1).nullable(),
+});
 
-/** The plugin option's variable for a `userConfig` key. */
-const option = (env: HookEnv, key: string): string | undefined => {
-  const value = env[`CLAUDE_PLUGIN_OPTION_${key.toUpperCase()}`];
-  return value === undefined || value === '' ? undefined : value;
-};
-
-/** A variable's value, unset when empty. */
-const variable = (env: HookEnv, name: string): string | undefined => {
-  const value = env[name];
-  return value === undefined || value.trim() === '' ? undefined : value;
-};
+/** The settings a hook acts on. */
+export type HookSettings = z.infer<typeof hookSettingsSchema>;
 
 /**
  * A boolean setting's text.
@@ -43,22 +54,9 @@ const parseBoolean = (value: string | undefined): boolean =>
   value !== undefined && /^(true|1|yes|on)$/i.test(value.trim());
 
 /**
- * A `multiple` option: one JSON-array string of strings.
+ * A comma-separated list.
  *
- * @param value - The option's text.
- * @returns Its non-empty entries, or `undefined` when it isn't such an array.
- */
-const parseJsonList = (value: string): string[] | undefined => {
-  const json = parseJson(value);
-  if (!Array.isArray(json) || !json.every((v) => typeof v === 'string'))
-    return undefined;
-  return json.map((v) => v.trim()).filter(Boolean);
-};
-
-/**
- * A comma-separated variable.
- *
- * @param value - The variable's text.
+ * @param value - The text.
  * @returns Its non-empty entries.
  */
 const parseCommaList = (value: string | undefined): string[] =>
@@ -67,33 +65,52 @@ const parseCommaList = (value: string | undefined): string[] =>
     .map((v) => v.trim())
     .filter(Boolean);
 
-const SHARE = 'JEEVES_SHARE_TRANSCRIPTS';
-const PROJECTS = 'JEEVES_TRANSCRIPT_PROJECTS';
+/**
+ * A `multiple` option, which Claude Code passes as one JSON-array string.
+ * Text that isn't JSON (a bare path) reads as a comma-separated list.
+ *
+ * @param value - The option's text.
+ * @returns Its non-empty entries, or `undefined` for JSON that isn't an
+ *   array of strings.
+ */
+const parseOptionList = (value: string): string[] | undefined => {
+  const json = parseJson(value);
+  if (json === undefined) return parseCommaList(value);
+  if (!Array.isArray(json) || !json.every((v) => typeof v === 'string'))
+    return undefined;
+  return json.map((v) => v.trim()).filter(Boolean);
+};
 
 /**
- * The settings, read by surface.
+ * The settings, read by surface: in a cloud session the `JEEVES_*`
+ * variables only; elsewhere the plugin option, else the variable, the key
+ * from its option alone.
  *
  * @param env - The hook's environment.
  * @returns The settings, defaults applied.
  */
 export const readSettings = (env: HookEnv): HookSettings => {
-  const remote = variable(env, 'CLAUDE_CODE_REMOTE') !== undefined;
-  if (remote)
-    return {
-      remote,
-      shareTranscripts: parseBoolean(variable(env, SHARE)),
-      transcriptProjects: parseCommaList(variable(env, PROJECTS)),
-      mcpKey: null,
-    };
-  const projects = option(env, 'transcript_projects');
-  return {
-    remote,
-    shareTranscripts: parseBoolean(
-      option(env, 'share_transcripts') ?? variable(env, SHARE),
-    ),
-    transcriptProjects:
-      (projects === undefined ? undefined : parseJsonList(projects)) ??
-      parseCommaList(variable(env, PROJECTS)),
-    mcpKey: option(env, 'mcp_key') ?? null,
-  };
+  const e = settingsEnvSchema.parse(env);
+  const remote = e.CLAUDE_CODE_REMOTE !== undefined;
+  const projects = e.CLAUDE_PLUGIN_OPTION_TRANSCRIPT_PROJECTS;
+  return hookSettingsSchema.parse(
+    remote
+      ? {
+          remote,
+          shareTranscripts: parseBoolean(e.JEEVES_SHARE_TRANSCRIPTS),
+          transcriptProjects: parseCommaList(e.JEEVES_TRANSCRIPT_PROJECTS),
+          mcpKey: null,
+        }
+      : {
+          remote,
+          shareTranscripts: parseBoolean(
+            e.CLAUDE_PLUGIN_OPTION_SHARE_TRANSCRIPTS ??
+              e.JEEVES_SHARE_TRANSCRIPTS,
+          ),
+          transcriptProjects:
+            (projects === undefined ? undefined : parseOptionList(projects)) ??
+            parseCommaList(e.JEEVES_TRANSCRIPT_PROJECTS),
+          mcpKey: e.CLAUDE_PLUGIN_OPTION_MCP_KEY ?? null,
+        },
+  );
 };
