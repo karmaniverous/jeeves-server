@@ -6,8 +6,10 @@ import { afterAll, describe, expect, it } from 'vitest';
 
 import {
   findPackageRoot,
+  HOOK_SCRIPTS_DIR,
   packageRoot,
   readPackageFiles,
+  readSourceFiles,
   readTree,
 } from './files.js';
 import { text } from './generate/tree.js';
@@ -31,15 +33,57 @@ describe('readTree', () => {
   });
 });
 
-describe('readPackageFiles', () => {
+describe('readSourceFiles', () => {
   it('reads package.json and the plugin folders of this package', async () => {
-    const files = await readPackageFiles();
+    const files = await readSourceFiles();
     const paths = Object.keys(files);
     expect(paths).toContain('package.json');
     expect(paths).toContain('assets/icon.svg');
     expect(paths).toContain('plugin/instance/agents/researcher.md');
+    expect(paths).toContain('plugin/instance/hooks/hooks.json');
     expect(paths).toContain('skills/jeeves-status/SKILL.md');
     expect(paths.filter((path) => path.startsWith('src/'))).toEqual([]);
+  });
+});
+
+describe('readPackageFiles', () => {
+  const dirs: string[] = [];
+  afterAll(async () => {
+    await Promise.all(dirs.map((dir) => rm(dir, { recursive: true })));
+  });
+
+  /** A package root with one file in each folder, built or not. */
+  const fakePackage = async (built: boolean): Promise<string> => {
+    const root = await mkdtemp(join(tmpdir(), 'jeeves-claude-pkg-'));
+    dirs.push(root);
+    await writeFile(join(root, 'package.json'), '{}');
+    for (const folder of ['assets', 'plugin/instance/hooks', 'skills']) {
+      await mkdir(join(root, folder), { recursive: true });
+      await writeFile(join(root, folder, 'a.txt'), folder);
+    }
+    if (built) {
+      await mkdir(join(root, HOOK_SCRIPTS_DIR), { recursive: true });
+      await writeFile(join(root, HOOK_SCRIPTS_DIR, 'jeeves.mjs'), 'hooks');
+    }
+    return root;
+  };
+
+  it("places the built hook scripts in the instance plugin's hooks/", async () => {
+    const files = await readPackageFiles(await fakePackage(true));
+    expect(Object.keys(files).sort()).toEqual([
+      'assets/a.txt',
+      'package.json',
+      'plugin/instance/hooks/a.txt',
+      'plugin/instance/hooks/jeeves.mjs',
+      'skills/a.txt',
+    ]);
+    expect(text(files['plugin/instance/hooks/jeeves.mjs'])).toBe('hooks');
+  });
+
+  it('refuses a package that was not built', async () => {
+    await expect(readPackageFiles(await fakePackage(false))).rejects.toThrow(
+      /No hook scripts in .*plugin-hooks: build the package first/,
+    );
   });
 });
 

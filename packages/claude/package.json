@@ -11,6 +11,7 @@
   "devDependencies": {
     "@dotenvx/dotenvx": "^2.38.2",
     "@karmaniverous/jeeves": "^0.17.0",
+    "@rollup/plugin-node-resolve": "^16.1.0",
     "@rollup/plugin-typescript": "^12.3.1",
     "@vitest/coverage-v8": "^5.1.2",
     "release-it": "^21.2.0",
@@ -109,6 +110,7 @@
     "lint": "eslint .",
     "lint:fix": "eslint --fix .",
     "prebuild": "npx rimraf dist",
+    "prevalidate:plugin": "npm run build",
     "release": "dotenvx run -f ../../.env.local -- release-it",
     "release:pre": "dotenvx run -f ../../.env.local -- release-it --no-git.requireBranch --github.preRelease --preRelease",
     "test": "vitest run",

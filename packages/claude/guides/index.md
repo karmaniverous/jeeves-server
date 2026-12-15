@@ -6,4 +6,4 @@ children:
 
 # Claude Plugin Guides
 
-- [User Guide](./user-guide.md) — Installing, updating and removing an instance's Claude plugins, and what each Claude surface gets.
+- [User Guide](./user-guide.md) — Installing, setting up, updating and removing an instance's Claude plugins, and what each Claude surface gets.

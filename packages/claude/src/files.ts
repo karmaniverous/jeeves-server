@@ -1,5 +1,5 @@
 /**
- * Reads file trees from disk for `generate()`: this package's own files (`package.json`, `assets/`, `plugin/`, `skills/`) and any folder, such as the host's `skills/general/`. Node file system reads only.
+ * Reads file trees from disk for `generate()`: this package's own files (`package.json`, `assets/`, `plugin/`, `skills/`, and the built hook scripts) and any folder, such as the host's `skills/general/`. Node file system reads only.
  *
  * @packageDocumentation
  */
@@ -13,6 +13,12 @@ import { type FileTree, prefixed } from './generate/tree.js';
 
 /** The folders of this package that `generate()` reads. */
 const PACKAGE_FOLDERS = ['assets', 'plugin', 'skills'] as const;
+
+/** Where the build writes the hook scripts. */
+export const HOOK_SCRIPTS_DIR = 'dist/plugin-hooks';
+
+/** Where the hook scripts go among the package files: the plugin's `hooks/`. */
+const HOOK_SCRIPTS_PATH = 'plugin/instance/hooks';
 
 /**
  * Every file under a folder, by POSIX path inside it. Links are not
@@ -70,13 +76,14 @@ export const packageRoot = (): string =>
   findPackageRoot(dirname(fileURLToPath(import.meta.url)));
 
 /**
- * This package's files that `generate()` takes as `packageFiles`.
+ * This package's source files that `generate()` reads: everything but the
+ * built hook scripts.
  *
  * @param root - The package's root; defaults to this installed package.
  * @returns `package.json` and the files under `assets/`, `plugin/` and
  *   `skills/`, by path inside the package.
  */
-export const readPackageFiles = async (
+export const readSourceFiles = async (
   root: string = packageRoot(),
 ): Promise<FileTree> => {
   const trees = await Promise.all(
@@ -87,3 +94,37 @@ export const readPackageFiles = async (
   const pkg = new Uint8Array(await readFile(join(root, 'package.json')));
   return Object.assign({ 'package.json': pkg }, ...trees) as FileTree;
 };
+
+/**
+ * The built hook scripts, placed in the plugin's `hooks/`.
+ *
+ * @param root - The package's root; defaults to this installed package.
+ * @returns The scripts, by path among the package files.
+ * @throws Error when the package wasn't built.
+ */
+export const readHookScripts = async (
+  root: string = packageRoot(),
+): Promise<FileTree> => {
+  const dir = join(root, HOOK_SCRIPTS_DIR);
+  if (!existsSync(dir))
+    throw new Error(
+      `No hook scripts in ${dir}: build the package first (npm run build).`,
+    );
+  return prefixed(await readTree(dir), HOOK_SCRIPTS_PATH);
+};
+
+/**
+ * This package's files that `generate()` takes as `packageFiles`.
+ *
+ * @param root - The package's root; defaults to this installed package.
+ * @returns `package.json`, the files under `assets/`, `plugin/` and
+ *   `skills/`, and the built hook scripts under
+ *   `plugin/instance/hooks/`, by path inside the package.
+ * @throws Error when the package wasn't built.
+ */
+export const readPackageFiles = async (
+  root: string = packageRoot(),
+): Promise<FileTree> => ({
+  ...(await readSourceFiles(root)),
+  ...(await readHookScripts(root)),
+});

@@ -83,7 +83,7 @@ exports[`generate > writes the instance plugin (golden) 1`] = `
         "type": "string",
       },
     },
-    "version": "0.1.0+04f9e7ad",
+    "version": "0.1.0+cdbbad24",
   },
   "mcp": {
     "mcpServers": {
@@ -99,9 +99,12 @@ exports[`generate > writes the instance plugin (golden) 1`] = `
     ".mcp.json",
     "README.md",
     "agents/researcher.md",
+    "hooks/hooks.json",
     "hooks/instance.json",
+    "hooks/jeeves.mjs",
+    "hooks/node-check.mjs",
     "icon.svg",
   ],
-  "version": "0.1.0+04f9e7ad",
+  "version": "0.1.0+cdbbad24",
 }
 `;
