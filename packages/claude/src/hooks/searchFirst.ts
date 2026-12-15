@@ -6,6 +6,7 @@
 
 import type { InstanceFile } from '../contracts/instanceFile.js';
 import type { StateFile } from '../contracts/stateFile.js';
+import { commandWords } from './commandWords.js';
 import type { HookInput } from './input.js';
 import { instanceUrls } from './instanceUrls.js';
 import { toolText } from './toolInput.js';
@@ -17,7 +18,7 @@ export type ReminderGroup = keyof StateFile['reminders'];
 export const MAX_REMINDERS = 3;
 
 /** A shell command that searches files. */
-const SHELL_SEARCH = /(?:^|[\s;&|(`$])(?:grep|egrep|fgrep|rg|find)(?=\s|$)/;
+const SHELL_SEARCH = commandWords(['grep', 'egrep', 'fgrep', 'rg', 'find']);
 
 /**
  * The researcher's agent type: the plugin's own `researcher` agent.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { hookInputs } from '../test/hookInputs.js';
-import { toolText } from './toolInput.js';
+import { toolFlag, toolText } from './toolInput.js';
 
 describe('toolText', () => {
   it.each([
@@ -18,5 +18,22 @@ describe('toolText', () => {
         'command',
       ),
     ).toBe(text);
+  });
+});
+
+describe('toolFlag', () => {
+  it.each([
+    [{ dryRun: true }, true],
+    [{ dryRun: 'true' }, false],
+    [{ dryRun: false }, false],
+    [{}, false],
+    [null, false],
+  ])('reads %j as %j', (toolInput, flag) => {
+    expect(
+      toolFlag(
+        { ...hookInputs.preToolUseGrep, tool_input: toolInput },
+        'dryRun',
+      ),
+    ).toBe(flag);
   });
 });

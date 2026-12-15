@@ -88,14 +88,17 @@ describe('fetchGuard', () => {
 
   it.each([
     call('WebFetch', { url: page }),
-    call('WebFetch', { url: signed }),
+    call('WebFetch', { url: `${signed} ${page}` }),
     call('Bash', { command: `curl -s ${page}` }),
     call('Bash', { command: `cd /tmp && wget "${page}"` }),
     call('Bash', { command: `curl ${signed} ${page}` }),
+    call('Bash', { command: `/usr/bin/curl ${page}` }),
+    call('Bash', { command: `curl.exe ${page}` }),
     call('PowerShell', { command: `Invoke-WebRequest -Uri ${page}` }),
     call('PowerShell', { command: `$r = IRM '${page}'` }),
     call('PowerShell', { command: `iwr ${page}` }),
-    call('PowerShell', { command: `curl.exe ${page}; wget ${page}` }),
+    call('PowerShell', { command: `curl.exe ${page}` }),
+    call('PowerShell', { command: `C:\\Tools\\wget.exe ${page}` }),
   ])('denies %j', (input) => {
     expect(fetchGuard(input, INSTANCE, local)).toEqual(denial);
   });
@@ -109,6 +112,8 @@ describe('fetchGuard', () => {
     call('Bash', { command: `curlish ${page}` }),
     call('PowerShell', { command: `Write-Output ${page}` }),
     call('WebFetch', { url: 'https://example.org/a' }),
+    call('WebFetch', { url: signed }),
+    call('WebFetch', { url: upload }),
     call('Read', { file_path: page }),
     call(''),
   ])('lets %j through', (input) => {
@@ -148,6 +153,30 @@ describe('pathGuard', () => {
     expect(pathGuard(call(`${LOCAL}${tool}`, input), INSTANCE, local)).toEqual({
       decision: 'ask',
       reason,
+    });
+  });
+
+  it('lets a dry run through', () => {
+    expect(
+      pathGuard(
+        call(`${LOCAL}server_path_delete`, { path: 'j/old', dryRun: true }),
+        INSTANCE,
+        local,
+      ),
+    ).toBeNull();
+  });
+
+  it('names the server, not this instance, for another Jeeves tool in a cloud session', () => {
+    expect(
+      pathGuard(
+        call(`${OTHER}server_path_delete`, { path: 'j/old' }),
+        INSTANCE,
+        cloud,
+      ),
+    ).toEqual({
+      decision: 'ask',
+      reason:
+        'Delete `j/old` on `plugin_jeeves-other-org_jeeves-other-org`, and everything in it if it is a folder.',
     });
   });
 

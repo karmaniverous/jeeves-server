@@ -37,6 +37,8 @@ describe('reminderGroup', () => {
     [call('Bash', { command: 'rg -n spec docs' }), 'filesystem'],
     [call('Bash', { command: 'cd docs && find . -name "*.md"' }), 'filesystem'],
     [call('Bash', { command: 'ls | grep spec' }), 'filesystem'],
+    [call('Bash', { command: '/usr/bin/grep -r spec .' }), 'filesystem'],
+    [call('Bash', { command: 'ps aux | grep node' }), 'filesystem'],
     [call('Bash', { command: 'npm run lint' }), null],
     [call('Bash', { command: 'git grep-ish' }), null],
     [call('WebSearch', { query: 'jeeves' }), 'web'],

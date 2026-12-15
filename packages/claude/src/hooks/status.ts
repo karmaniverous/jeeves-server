@@ -1,5 +1,5 @@
 /**
- * The `SessionStart` status check (Claude plugin spec §4.6, Decisions 6, 40): `GET <instance>/status`, public and within two seconds, then a line when the server's version is outside the plugin's range and a once-per-session notice when the instance serves a newer plugin. Sends one request; silent on any failure.
+ * The `SessionStart` status check (Claude plugin spec §4.6, Decisions 6, 40): `GET <instance>/status`, public and within two seconds, then a line when the server's version is outside the plugin's range and a once-per-session notice when the instance serves a different version of the plugin. Sends one request; silent on any failure.
  *
  * @packageDocumentation
  */

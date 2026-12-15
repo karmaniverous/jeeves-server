@@ -6,15 +6,17 @@
 
 import type { InstanceFile } from '../contracts/instanceFile.js';
 import { READ_TOOLS } from '../contracts/readTools.js';
+import { commandWords } from './commandWords.js';
 import type { HookInput } from './input.js';
 import { instanceUrls, isSignedLink } from './instanceUrls.js';
 import type { PermissionDecision } from './output.js';
 import { researcherType } from './searchFirst.js';
 import { fill } from './text.js';
-import { toolText } from './toolInput.js';
+import { toolFlag, toolText } from './toolInput.js';
 import {
   actsOnTool,
   endAnchored,
+  isOwnTool,
   matchesTool,
   toolMention,
   type ToolNameContext,
@@ -61,11 +63,13 @@ export const researcherGuard = (
 };
 
 /** A shell command that fetches with curl or wget. */
-const SHELL_FETCH = /(?:^|[\s;&|(`$])(?:curl|wget)(?=\s|$)/;
+const SHELL_FETCH = commandWords(['curl', 'wget']);
 
 /** A PowerShell command that fetches (the cmdlets and their aliases). */
-const POWERSHELL_FETCH =
-  /(?:^|[\s;&|(`$])(?:invoke-webrequest|invoke-restmethod|iwr|irm|curl|wget)(?=\s|$)/i;
+const POWERSHELL_FETCH = commandWords(
+  ['invoke-webrequest', 'invoke-restmethod', 'iwr', 'irm', 'curl', 'wget'],
+  'i',
+);
 
 /**
  * What a tool call fetches from the instance that isn't a signed link.
@@ -79,7 +83,7 @@ const fetchesInstance = (input: HookInput, instance: InstanceFile): boolean => {
     instanceUrls(text, instance).some((url) => !isSignedLink(url));
   switch (input.tool_name) {
     case 'WebFetch':
-      return instanceUrls(toolText(input, 'url'), instance).length > 0;
+      return unsigned(toolText(input, 'url'));
     case 'Bash': {
       const command = toolText(input, 'command');
       return SHELL_FETCH.test(command) && unsigned(command);
@@ -123,13 +127,28 @@ export const fetchGuard = (
 const PATH_TOOLS = endAnchored('server_path_(delete|move|rename)');
 
 /**
+ * Where a path tool acts: the instance's display name for its own tool;
+ * otherwise (a cloud session that hasn't seen its own name) the tool's
+ * server, which may be another instance.
+ *
+ * @param tool - The tool's full name.
+ * @param instance - The instance file.
+ * @returns The name to show.
+ */
+const whereActs = (tool: string, instance: InstanceFile): string =>
+  isOwnTool(tool, instance.plugin)
+    ? instance.displayName
+    : `\`${tool.slice('mcp__'.length, tool.lastIndexOf('__server_'))}\``;
+
+/**
  * Asks the user before a delete, move or rename on the instance, naming the
- * path and the effect (Decision 48).
+ * path and the effect (Decision 48); a dry run, which changes nothing, goes
+ * through.
  *
  * @param input - The hook input.
  * @param instance - The instance file.
  * @param names - The own-name rule's context.
- * @returns The ask, or `null` for another tool.
+ * @returns The ask, or `null` for another tool or a dry run.
  */
 export const pathGuard = (
   input: HookInput,
@@ -137,9 +156,10 @@ export const pathGuard = (
   names: ToolNameContext,
 ): GuardDecision | null => {
   const tool = input.tool_name ?? '';
-  if (!matchesTool(tool, PATH_TOOLS, names)) return null;
+  if (!matchesTool(tool, PATH_TOOLS, names) || toolFlag(input, 'dryRun'))
+    return null;
   const path = toolText(input, 'path');
-  const name = instance.displayName;
+  const name = whereActs(tool, instance);
   const newName = toolText(input, 'name');
   const reason = tool.endsWith('_delete')
     ? fill('pathDelete', { path, name })

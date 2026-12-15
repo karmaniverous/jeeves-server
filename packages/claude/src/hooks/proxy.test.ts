@@ -9,6 +9,13 @@ describe('useEnvProxy', () => {
     expect(setGlobalProxyFromEnv).toHaveBeenCalledOnce();
   });
 
+  it('fails open when Node refuses the environment', () => {
+    const setGlobalProxyFromEnv = () => {
+      throw new Error('bad proxy');
+    };
+    expect(useEnvProxy({ setGlobalProxyFromEnv })).toBe(false);
+  });
+
   it('does nothing on a Node without it', () => {
     expect(useEnvProxy({})).toBe(false);
   });

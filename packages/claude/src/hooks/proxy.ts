@@ -16,10 +16,15 @@ export interface ProxySupport {
  * it.
  *
  * @param support - `node:http`, or a stand-in.
- * @returns Whether it was turned on.
+ * @returns Whether it was turned on: `false` where Node lacks it or refuses
+ *   the environment's values.
  */
 export const useEnvProxy = (support: ProxySupport = http): boolean => {
   if (typeof support.setGlobalProxyFromEnv !== 'function') return false;
-  support.setGlobalProxyFromEnv();
-  return true;
+  try {
+    support.setGlobalProxyFromEnv();
+    return true;
+  } catch {
+    return false;
+  }
 };
