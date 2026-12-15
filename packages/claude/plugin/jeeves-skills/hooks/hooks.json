@@ -27,7 +27,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "^(Bash|PowerShell|mcp__.+__update_pull_request)$",
+        "matcher": "^(Bash|PowerShell|mcp__.+__(update_pull_request|push_files|create_or_update_file|delete_file))$",
         "hooks": [
           {
             "type": "command",
@@ -40,7 +40,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "^(Bash|PowerShell|Skill|mcp__.+__(create_pull_request|push_files|create_or_update_file|delete_file))$",
+        "matcher": "^(Bash|PowerShell|Skill|mcp__.+__create_pull_request)$",
         "hooks": [
           {
             "type": "command",

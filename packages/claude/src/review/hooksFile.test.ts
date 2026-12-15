@@ -60,11 +60,13 @@ describe("jeeves-skills' hooks.json", () => {
     ['PostToolUse', 'Bash', true],
     ['PostToolUse', 'Skill', true],
     ['PostToolUse', 'mcp__github__create_pull_request', true],
-    ['PostToolUse', 'mcp__github__push_files', true],
+    ['PostToolUse', 'mcp__github__push_files', false],
     ['PostToolUse', 'Read', false],
     ['PostToolUse', 'mcp__github__get_me', false],
     ['PreToolUse', 'PowerShell', true],
     ['PreToolUse', 'mcp__github__update_pull_request', true],
+    ['PreToolUse', 'mcp__github__push_files', true],
+    ['PreToolUse', 'mcp__github__create_or_update_file', true],
     ['PreToolUse', 'Skill', false],
   ])('matches %s on %s: %s', (event, tool, matched) => {
     expect(matcher(event).test(tool)).toBe(matched);

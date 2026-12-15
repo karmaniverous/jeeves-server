@@ -43,7 +43,9 @@ export const toolActions = (
 ): PullRequestActions => {
   if (SHELLS.has(tool)) {
     const parsed = commandInputSchema.safeParse(toolInput);
-    return parsed.success ? commandActions(parsed.data.command) : NO_ACTIONS;
+    return parsed.success
+      ? commandActions(parsed.data.command, tool === 'PowerShell')
+      : NO_ACTIONS;
   }
   const draft = draftInputSchema.safeParse(toolInput).data?.draft;
   if (MCP_CREATE.test(tool))

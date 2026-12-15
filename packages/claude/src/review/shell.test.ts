@@ -8,10 +8,13 @@ describe('commandActions', () => {
     ['gh pr create --draft --title t', false],
     ['gh pr create -d -t t', false],
     ['git push -u origin x && gh pr create --fill', true],
-    ['C:\\bin\\gh.exe pr create --fill', true],
+    ['/c/bin/gh.exe pr create --fill', true],
+    ['GH pr create --fill', true],
     [`gh api repos/o/r/pulls -f title=t -f head=x -f base=main`, true],
     [`gh api repos/o/r/pulls -f title=t -F draft=true`, false],
-    [`gh api -X POST repos/o/r/pulls --input body.json`, false],
+    [`gh api --method=POST repos/o/r/pulls`, true],
+    [`gh api repos/o/r/pulls -f`, true],
+    [`gh api -X POST repos/o/r/pulls --input body.json`, true],
     [
       `curl -X POST https://api.github.com/repos/o/r/pulls -d '{"title":"t"}'`,
       true,
@@ -20,7 +23,7 @@ describe('commandActions', () => {
       `curl https://api.github.com/repos/o/r/pulls --json '{"draft": true}'`,
       false,
     ],
-    [`curl https://api.github.com/repos/o/r/pulls -d @body.json`, false],
+    [`curl https://api.github.com/repos/o/r/pulls -d @body.json`, true],
   ])('reads %s as opening a pull request (ready: %s)', (command, ready) => {
     expect(commandActions(command)).toMatchObject({
       creates: true,
@@ -35,6 +38,10 @@ describe('commandActions', () => {
     'gh api repos/o/r/pulls/12/comments -f body=x',
     'curl https://api.github.com/repos/o/r/pulls',
     'gh pr list',
+    'gh repo view',
+    'gh',
+    'then',
+    'gh api --method=GET repos/o/r/pulls -f state=open',
     'echo gh pr create',
   ])('reads %s as not opening one', (command) => {
     expect(commandActions(command).creates).toBe(false);
@@ -96,7 +103,60 @@ describe('commandActions, the first word', () => {
   it.each([
     ['(cd repo && git push)', 'pushes'],
     ['GH_TOKEN=x gh pr ready 3', 'marksReady'],
+    ['npm test & git push', 'pushes'],
+    ['if true; then git push; fi', 'pushes'],
+    ['for b in a; do gh pr ready 3; done', 'marksReady'],
+    ['time git push', 'pushes'],
+    ['git \\\n  push', 'pushes'],
+    [
+      'gh api graphql -f query=\'\n  mutation {\n    markPullRequestReadyForReview(input: {pullRequestId: "P"}) { clientMutationId }\n  }\'',
+      'marksReady',
+    ],
   ] as const)('reads %s by its program', (command, action) => {
     expect(commandActions(command)[action]).toBe(true);
+  });
+});
+
+describe('commandActions, text that is not a command', () => {
+  it.each([
+    `gh pr comment 3 --body "run gh pr ready 3; then git push"`,
+    `git commit -m 'fix: gh pr ready; git push'`,
+    `git commit -F - <<'EOF'\nfix\n\ngh pr ready 3\ngit push\nEOF`,
+    `cat > notes.md <<EOF\n(cd x && git push)\nEOF\necho done`,
+    `echo ok # git push`,
+  ])('reads %s as nothing it gates', (command) => {
+    expect(commandActions(command)).toMatchObject({
+      marksReady: false,
+      pushes: false,
+    });
+  });
+
+  it('reads a command after a heredoc', () => {
+    expect(
+      commandActions(`git commit -F - <<EOF\nmsg\nEOF\ngit push`).pushes,
+    ).toBe(true);
+  });
+
+  it('opens a ready PR whose body names a draft flag', () => {
+    expect(
+      commandActions(`gh pr create --title t --body "add --draft support"`)
+        .createsReady,
+    ).toBe(true);
+  });
+});
+
+describe('commandActions, PowerShell', () => {
+  it.each([
+    [`& "C:\\Program Files\\GitHub CLI\\gh.exe" pr ready 3`, 'marksReady'],
+    ['C:\\bin\\GH.EXE pr create --fill', 'createsReady'],
+    ['git `\n  push', 'pushes'],
+  ] as const)('reads %s by its program', (command, action) => {
+    expect(commandActions(command, true)[action]).toBe(true);
+  });
+
+  it('reads a backtick-escaped quote as text', () => {
+    expect(
+      commandActions('git commit -m "say `"gh pr ready`""', true).marksReady,
+    ).toBe(false);
   });
 });

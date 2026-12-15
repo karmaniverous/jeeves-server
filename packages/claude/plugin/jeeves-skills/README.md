@@ -13,7 +13,7 @@ The skills for working with Jeeves, the same from every Jeeves instance. Install
 `jeeves-skills` also runs hooks that hold pull requests to the PR review skill (`jeeves-pull-requests` by default):
 
 - When Claude opens a pull request, it is told to run the skill on it before marking it ready. A pull request opened ready is first turned back into a draft.
-- Claude can't mark a pull request ready until the skill has run in the session since the last `git push`. You can always mark one ready yourself on GitHub.
+- Claude can't mark a pull request ready until the skill has run in the session since the last push. You can always mark one ready yourself on GitHub.
 
 The variable `JEEVES_PR_REVIEW_SKILL` names the skill to enforce; set it empty to turn the hooks off. They make no network calls.
 

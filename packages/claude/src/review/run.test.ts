@@ -81,7 +81,7 @@ describe('the PR review hooks', () => {
 
   it('refuse again after a push, until the skill runs again', async () => {
     await run('post-tool-use', postSkill('jeeves-pull-requests'));
-    await run('post-tool-use', postBash('git push'));
+    await run('pre-tool-use', preBash('git push'));
     expect(await readyDenied()).toBe(true);
     await run(
       'user-prompt-expansion',
@@ -99,11 +99,22 @@ describe('the PR review hooks', () => {
     expect(output?.hookSpecificOutput?.permissionDecision).toBe('deny');
   });
 
+  it('refuse a command that pushes and marks ready when the push could not be recorded', async () => {
+    await run('post-tool-use', postSkill('jeeves-pull-requests'));
+    await writeFile(statePath().replace(/\.json$/, '.lock'), '');
+    const output = await run(
+      'pre-tool-use',
+      preBash('git push && gh pr ready 7'),
+    );
+    expect(output?.hookSpecificOutput?.permissionDecision).toBe('deny');
+    expect((await readReviewState(statePath()))?.pushedAt).toBeNull();
+  });
+
   it('count a GitHub MCP push and gate a GitHub MCP update', async () => {
     await run('post-tool-use', postSkill('jeeves-pull-requests'));
     await run(
-      'post-tool-use',
-      mcpCall('PostToolUse', 'mcp__github__push_files', {}, {}),
+      'pre-tool-use',
+      mcpCall('PreToolUse', 'mcp__github__push_files', {}),
     );
     const output = await run(
       'pre-tool-use',

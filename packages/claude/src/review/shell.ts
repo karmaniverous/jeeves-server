@@ -1,21 +1,22 @@
 /**
- * Reads a `Bash` or `PowerShell` command for what the PR review hooks gate (Claude plugin spec Decision 72): a pull request opened (and whether as a draft), one marked ready for review, and a `git push`, through `gh` and `curl`. Pure.
+ * Reads a `Bash` or `PowerShell` command for what the PR review hooks gate (Claude plugin spec Decisions 72, 73): a pull request opened (and whether positively as a draft), one marked ready for review, and a `git push`, through `gh`, `curl` and `git`. Pure.
  *
- * A command is read one part at a time, split at `;`, `&&`, `||`, `|` and line
- * breaks, so the flags of one program are never read as another's. A body the
- * command doesn't show (`gh api --input`, `curl -d @file`) leaves the draft
- * question open, and an open question never denies.
+ * Each simple command is read from its words ({@link commandWordLists}), so
+ * text inside quotes or a heredoc (a PR body, a commit message) is never read
+ * as a command. A program is named by its first word, after assignments,
+ * shell keywords and PowerShell's `&`, by its base name without `.exe`,
+ * whatever its case.
  *
  * @packageDocumentation
  */
 
-import { commandWords } from '../hooks/commandWords.js';
+import { commandWordLists } from './words.js';
 
 /** What a command does, as far as the hooks care. */
 export interface PullRequestActions {
   /** It opens a pull request. */
   creates: boolean;
-  /** It opens one that is positively not a draft. */
+  /** It opens one that isn't positively a draft. */
   createsReady: boolean;
   /** It marks a pull request ready for review. */
   marksReady: boolean;
@@ -31,134 +32,178 @@ export const NO_ACTIONS: PullRequestActions = {
   pushes: false,
 };
 
-/** `gh pr create`. */
-const GH_PR_CREATE = commandWords(['gh'], '', '\\s+pr\\s+create(?=[\\s)]|$)');
+/** Words that may come before a program: shell keywords and wrappers. */
+const LEADERS = new Set([
+  '!',
+  '{',
+  'if',
+  'then',
+  'else',
+  'elif',
+  'while',
+  'until',
+  'do',
+  'time',
+  'command',
+  'exec',
+  'nohup',
+]);
 
-/** `gh pr ready`. */
-const GH_PR_READY = commandWords(['gh'], '', '\\s+pr\\s+ready(?=[\\s)]|$)');
+/** A `NAME=value` assignment before a program. */
+const ASSIGNMENT = /^\w+=/;
 
-/** `gh api`. */
-const GH_API = commandWords(['gh'], '', '\\s+api(?=[\\s)]|$)');
+/** A REST path or URL that lists or opens a repository's pull requests. */
+const PULLS_PATH = /(?:^|\/)repos\/[^/]+\/[^/]+\/pulls(?:[?#].*)?$/;
 
-/** `curl`. */
-const CURL = commandWords(['curl']);
+/** The REST path that marks a pull request ready. */
+const READY_PATH = /\/ready_for_review(?:[/?#].*)?$/;
 
-/** `git push`, after any of git's own options (`-C <dir>`, `-c <k=v>`, `--no-pager`). */
-const GIT_PUSH = commandWords(
-  ['git'],
-  '',
-  '(?:\\s+(?:-[Cc]\\s+\\S+|--?[\\w-]+(?:=\\S*)?))*\\s+push(?=[\\s)]|$)',
-);
+/** The GraphQL mutation that marks a pull request ready. */
+const READY_MUTATION = 'markPullRequestReadyForReview';
 
-/** A REST path that lists or opens a repository's pull requests. */
-const PULLS_PATH = /repos\/[^/\s'"]+\/[^/\s'"]+\/pulls(?=$|[\s'"?#])/;
+/** A JSON body field that makes a draft. */
+const DRAFT_JSON = /"draft"\s*:\s*true\b/;
 
-/** The REST path, or GraphQL mutation, that marks a pull request ready. */
-const READY = /\/ready_for_review(?=$|[\s'"/?#])|markPullRequestReadyForReview/;
+/** `gh api` options that send a field (and so a POST, unless a method says otherwise). */
+const GH_FIELDS = new Set(['-f', '-F', '--field', '--raw-field', '--input']);
 
-/** A body field that makes a draft. */
-const DRAFT_TRUE = /\bdraft["']?\s*[:=]\s*["']?true\b/i;
+/** `curl` options that send a body. */
+const CURL_DATA = /^(?:-d|--data(?:-[\w-]+)?|--json)$/;
 
-/** `gh pr create --draft` (or `-d`). */
-const DRAFT_FLAG = /(?:^|\s)(?:--draft|-d)(?=\s|=|$)/;
-
-/** `gh pr ready --undo`, which turns a pull request back into a draft. */
-const UNDO_FLAG = /(?:^|\s)--undo(?=\s|$)/;
-
-/** `gh api` fields, which make a POST unless the method says otherwise. */
-const GH_FIELDS = /(?:^|\s)(?:-[fF]|--field|--raw-field|--input)(?=\s|=|$)/;
-
-/** A body `gh api` reads from a file or stdin. */
-const GH_INPUT = /(?:^|\s)--input(?=\s|=|$)/;
-
-/** An explicit method: `-X POST`, `--method=PATCH`, `--request PUT`. */
-const METHOD = /(?:^|\s)(?:-X|--method|--request)(?:\s+|=)["']?([A-Za-z]+)/;
-
-/** A `curl` body: `-d`, `--data*`, `--json`. */
-const CURL_DATA = /(?:^|\s)(?:-d|--data(?:-\w+)?|--json)(?=\s|=|$)/;
-
-/** A `curl` body read from a file. */
-const CURL_FILE_DATA = /(?:^|\s)(?:-d|--data(?:-\w+)?|--json)(?:\s+|=)["']?@/;
-
-/** Where one program's command ends. */
-const SEPARATOR = /&&|\|\||[;|\n]/;
-
-/** What may come before a part's program: blanks, `(`, `{`, `!`, `$(`, and `NAME=value` assignments. */
-const LEAD = /^(?:[\s({!]|\$\(|\w+=\S*\s)*/;
+/** Options that name the method. */
+const METHODS = new Set(['-X', '--method', '--request']);
 
 /**
- * Whether a part runs a program, as its first word.
+ * A program's name from its word: the base name, without `.exe`, lowercase.
  *
- * @param program - The program's expression, from `commandWords`.
- * @param part - The part.
- * @returns Whether it does; a name further on (`echo gh pr create`) doesn't
- *   count.
+ * @param word - The first word.
+ * @returns The name.
  */
-const runs = (program: RegExp, part: string): boolean =>
-  program.exec(part.replace(LEAD, ''))?.index === 0;
+const programName = (word: string): string =>
+  word
+    .replace(/^.*[\\/]/, '')
+    .replace(/\.exe$/i, '')
+    .toLowerCase();
 
 /**
- * Whether a `gh api` or `curl` part sends a body or names a writing method.
+ * A command's words from its program on.
  *
- * @param part - The part.
- * @param curl - It is `curl`, whose bodies are spelled differently.
- * @returns Whether it writes.
+ * @param words - The simple command's words.
+ * @returns The program's name and its arguments.
  */
-const writes = (part: string, curl: boolean): boolean => {
-  const method = METHOD.exec(part)?.[1]?.toUpperCase();
-  if (method !== undefined) return method !== 'GET';
-  return (curl ? CURL_DATA : GH_FIELDS).test(part);
+const program = (words: string[]): { name: string; args: string[] } => {
+  let at = 0;
+  while (
+    at < words.length &&
+    (LEADERS.has(words[at]) || ASSIGNMENT.test(words[at]))
+  )
+    at++;
+  return { name: programName(words[at] ?? ''), args: words.slice(at + 1) };
 };
 
 /**
- * What a `gh api` or `curl` part does.
+ * The values given to options: the word after each one, or what follows
+ * `=` (`--method=POST`).
  *
- * @param part - The part.
- * @param curl - It is `curl`.
+ * @param args - The arguments.
+ * @param options - Whether a word is one of the options.
+ * @returns The values.
+ */
+const optionValues = (
+  args: string[],
+  options: (word: string) => boolean,
+): string[] =>
+  args.flatMap((word, at) => {
+    const eq = word.indexOf('=');
+    if (eq > 0 && options(word.slice(0, eq))) return [word.slice(eq + 1)];
+    return options(word) && at + 1 < args.length ? [args[at + 1]] : [];
+  });
+
+/**
+ * What a `gh api` or `curl` call does.
+ *
+ * @param args - Its arguments.
+ * @param curl - It is `curl`, whose bodies are spelled differently.
  * @returns Its actions.
  */
-const apiActions = (part: string, curl: boolean): PullRequestActions => {
-  const writing = writes(part, curl);
-  const creates = writing && PULLS_PATH.test(part);
-  const opaque = curl ? CURL_FILE_DATA.test(part) : GH_INPUT.test(part);
+const apiActions = (args: string[], curl: boolean): PullRequestActions => {
+  const isBody = curl
+    ? (word: string) => CURL_DATA.test(word)
+    : (word: string) => GH_FIELDS.has(word);
+  const method = optionValues(args, (word) => METHODS.has(word)).at(0);
+  const bodies = optionValues(args, isBody);
+  const writing =
+    method === undefined
+      ? args.some((word) => isBody(word.split('=')[0]))
+      : method.toUpperCase() !== 'GET';
+  const creates = writing && args.some((word) => PULLS_PATH.test(word));
+  const draft = bodies.some((body) =>
+    curl ? DRAFT_JSON.test(body) : /^draft=true$/i.test(body),
+  );
   return {
     creates,
-    createsReady: creates && !opaque && !DRAFT_TRUE.test(part),
-    marksReady: writing && READY.test(part),
+    createsReady: creates && !draft,
+    marksReady:
+      writing &&
+      args.some(
+        (word) => READY_PATH.test(word) || word.includes(READY_MUTATION),
+      ),
     pushes: false,
   };
 };
 
 /**
- * What one part of a command does.
+ * Whether `git`'s arguments push: `push` after git's own options.
  *
- * @param part - The part.
- * @returns Its actions.
+ * @param args - `git`'s arguments.
+ * @returns Whether they do.
  */
-const partActions = (part: string): PullRequestActions => {
-  if (runs(GH_PR_CREATE, part))
-    return {
-      ...NO_ACTIONS,
-      creates: true,
-      createsReady: !DRAFT_FLAG.test(part),
-    };
-  if (runs(GH_PR_READY, part))
-    return { ...NO_ACTIONS, marksReady: !UNDO_FLAG.test(part) };
-  if (runs(GH_API, part)) return apiActions(part, false);
-  if (runs(CURL, part)) return apiActions(part, true);
-  return { ...NO_ACTIONS, pushes: runs(GIT_PUSH, part) };
+const gitPushes = (args: string[]): boolean => {
+  let at = 0;
+  while (at < args.length && args[at].startsWith('-'))
+    at += /^-[Cc]$/.test(args[at]) ? 2 : 1;
+  return args[at] === 'push';
 };
 
 /**
- * What a shell command does: each action, if any part does it.
+ * What one simple command does.
  *
- * @param command - The command, as Claude sent it.
+ * @param words - Its words.
  * @returns Its actions.
  */
-export const commandActions = (command: string): PullRequestActions =>
-  command
-    .split(SEPARATOR)
-    .map(partActions)
+const simpleActions = (words: string[]): PullRequestActions => {
+  const { name, args } = program(words);
+  if (name === 'git') return { ...NO_ACTIONS, pushes: gitPushes(args) };
+  if (name === 'curl') return apiActions(args, true);
+  if (name !== 'gh') return NO_ACTIONS;
+  const [group, verb] = args;
+  if (group === 'api') return apiActions(args.slice(1), false);
+  if (group !== 'pr') return NO_ACTIONS;
+  if (verb === 'create') {
+    const draft = args.some(
+      (word) => word === '-d' || word === '--draft' || word === '--draft=true',
+    );
+    return { ...NO_ACTIONS, creates: true, createsReady: !draft };
+  }
+  if (verb === 'ready')
+    return { ...NO_ACTIONS, marksReady: !args.includes('--undo') };
+  return NO_ACTIONS;
+};
+
+/**
+ * What a shell command does: each action, if any simple command in it does
+ * it.
+ *
+ * @param command - The command, as Claude sent it.
+ * @param powershell - It is a PowerShell command.
+ * @returns Its actions.
+ */
+export const commandActions = (
+  command: string,
+  powershell = false,
+): PullRequestActions =>
+  commandWordLists(command, powershell)
+    .map(simpleActions)
     .reduce(
       (all, part) => ({
         creates: all.creates || part.creates,

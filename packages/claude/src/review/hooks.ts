@@ -1,5 +1,5 @@
 /**
- * The PR review hooks (Claude plugin spec Decisions 72, 73): `PostToolUse` records a run of the review skill or a push, and reminds Claude to run the skill on a pull request it opened; `UserPromptExpansion` records a typed `/<skill>`; `PreToolUse` refuses marking a pull request ready without a run since the last push; `SessionStart` sweeps old state. Reads and writes the session's state file.
+ * The PR review hooks (Claude plugin spec Decisions 72, 73): `PostToolUse` records a run of the review skill and reminds Claude to run it on a pull request it opened; `UserPromptExpansion` records a typed `/<skill>`; `PreToolUse` records a push before it runs and refuses marking a pull request ready without a run since the last push; `SessionStart` sweeps old state. Reads and writes the session's state file.
  *
  * @packageDocumentation
  */
@@ -75,8 +75,8 @@ const update = (
   );
 
 /**
- * After a tool call: a run of the skill or a push is recorded; a call that
- * opened a pull request brings the reminder, once per pull request.
+ * After a tool call: a run of the skill is recorded; a call that opened a
+ * pull request brings the reminder, once per pull request.
  *
  * @param context - The hook's context.
  * @returns The reminder, or nothing.
@@ -93,7 +93,6 @@ export const postToolUse: ReviewHook = async (context) => {
     return null;
   }
   const actions = toolActions(tool, input.tool_input);
-  if (actions.pushes) await update(context, recordPush);
   if (!actions.creates) return null;
   const url = openedPullRequest(input.tool_response);
   if (url === null) return null;
@@ -119,9 +118,10 @@ export const userPromptExpansion: ReviewHook = async (context) => {
 };
 
 /**
- * Before a tool call: marking a pull request ready is refused unless the
- * skill ran since the last push, and always when the same command pushes
- * first.
+ * Before a tool call: a push is recorded before it runs, so a push in a
+ * call that then fails still counts; marking a pull request ready is refused
+ * unless the skill ran since the last push, and always when the same call
+ * also pushes.
  *
  * @param context - The hook's context.
  * @returns A denial, or nothing.
@@ -129,6 +129,7 @@ export const userPromptExpansion: ReviewHook = async (context) => {
 export const preToolUse: ReviewHook = async (context) => {
   const { input, skill } = context;
   const actions = toolActions(input.tool_name ?? '', input.tool_input);
+  if (actions.pushes) await update(context, recordPush);
   if (!actions.marksReady) return null;
   if (
     !actions.pushes &&

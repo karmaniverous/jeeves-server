@@ -11,6 +11,10 @@ describe('toolActions', () => {
     expect(toolActions('PowerShell', { command: 'git push' }).pushes).toBe(
       true,
     );
+    expect(
+      toolActions('PowerShell', { command: 'C:\\bin\\gh.exe pr ready 3' })
+        .marksReady,
+    ).toBe(true);
   });
 
   it('reads a shell call without a command as nothing', () => {
