@@ -75,7 +75,7 @@ const KNOWN = new Set([
 ]);
 
 /** `env`'s option whose value is a command line to split and run. */
-const SPLIT_STRING = new Set(['-S', '--split-string']);
+const SPLIT_STRING = /^(?:-S|--split-string)(?:=?)(.*)$/s;
 
 /** PowerShell's `-Command`, or any prefix of it from `-c`. */
 const COMMAND_OPTION = /^-c(?:o(?:m(?:m(?:a(?:nd?)?)?)?)?)?$/i;
@@ -123,11 +123,34 @@ const afterWrapper = (words: string[], at: number, name: string): number => {
     next += valued.includes(words[next]) ? 2 : 1;
   next += WRAPPER_POSITIONALS[name] ?? 0;
   const word = words.at(next) ?? '';
-  if (KNOWN.has(programName(word))) return next;
+  const named = programName(word);
+  if (KNOWN.has(named) || WRAPPERS.has(named) || ASSIGNMENT.test(word))
+    return next;
   const known = words.findIndex(
     (later, index) => index > next && KNOWN.has(programName(later)),
   );
   return known === -1 ? next : known;
+};
+
+/**
+ * The command line `env -S` (`--split-string`) runs, with the words after
+ * it, when the option is among `env`'s own options.
+ *
+ * @param words - The simple command's words.
+ * @param at - `env`'s position.
+ * @returns The command line and the words after it, or `null`.
+ */
+const envSplit = (words: string[], at: number): string[] | null => {
+  for (let next = at + 1; next < words.length; next++) {
+    const word = words[next];
+    if (!word.startsWith('-')) return null;
+    const match = SPLIT_STRING.exec(word);
+    if (match !== null)
+      return match[1] === ''
+        ? words.slice(next + 1)
+        : [match[1], ...words.slice(next + 1)];
+  }
+  return null;
 };
 
 /**
@@ -143,12 +166,11 @@ export const program = (words: string[]): { name: string; args: string[] } => {
   while (at < words.length) {
     const word = words[at];
     const name = programName(word);
+    const split = name === 'env' ? envSplit(words, at) : null;
     if (LEADERS.has(word) || ASSIGNMENT.test(word)) at += 1;
     else if (word === 'function') at += 2;
-    else if (name === 'env' && words.some((w) => SPLIT_STRING.has(w))) {
-      const split = words.findIndex((w) => SPLIT_STRING.has(w));
-      return { name: 'eval', args: words.slice(split + 1) };
-    } else if (WRAPPERS.has(name)) at = afterWrapper(words, at, name);
+    else if (split !== null) return { name: 'eval', args: split };
+    else if (WRAPPERS.has(name)) at = afterWrapper(words, at, name);
     else return { name, args: words.slice(at + 1) };
   }
   return { name: '', args: [] };

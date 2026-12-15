@@ -10,6 +10,8 @@ interface Heredoc {
   delimiter: string;
   /** Leading tabs are stripped from body lines (`<<-`). */
   tabs: boolean;
+  /** Where the command that opened it starts. */
+  owner: number;
 }
 
 /** A simple command: its words, and where it starts and ends in the text. */
@@ -20,6 +22,16 @@ export interface ReadCommand {
   start: number;
   /** Where it ends (its separator, or the end of the text). */
   end: number;
+}
+
+/** A skipped heredoc body, and the command that opened it. */
+export interface HeredocBody {
+  /** Where the body starts. */
+  start: number;
+  /** Where it ends, past its delimiter line. */
+  end: number;
+  /** Where the command that opened it starts. */
+  owner: number;
 }
 
 /** The reader's state while it walks a command. */
@@ -44,6 +56,8 @@ export interface Reader {
   started: boolean;
   /** Heredocs opened on the current line. */
   heredocs: Heredoc[];
+  /** The heredoc bodies skipped so far. */
+  bodies: HeredocBody[];
 }
 
 /**
@@ -64,6 +78,7 @@ export const newReader = (text: string, powershell: boolean): Reader => ({
   word: '',
   started: false,
   heredocs: [],
+  bodies: [],
 });
 
 /**
@@ -106,24 +121,4 @@ export const take = (
   reader.word += text;
   reader.started = true;
   reader.at += length;
-};
-
-/**
- * Skips the bodies of the heredocs opened on the line just ended, each up
- * to its delimiter line (or the end of the command).
- *
- * @param reader - The reader, at the start of the next line.
- */
-export const skipHeredocBodies = (reader: Reader): void => {
-  const { text } = reader;
-  for (const { delimiter, tabs } of reader.heredocs) {
-    while (reader.at < text.length) {
-      const end = text.indexOf('\n', reader.at);
-      const stop = end === -1 ? text.length : end;
-      const line = text.slice(reader.at, stop).replace(/\r$/, '');
-      reader.at = stop + 1;
-      if ((tabs ? line.replace(/^\t+/, '') : line) === delimiter) break;
-    }
-  }
-  reader.heredocs = [];
 };

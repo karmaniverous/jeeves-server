@@ -8,21 +8,19 @@
  * @packageDocumentation
  */
 
+import { readHeredoc, readHereString, skipHeredocBodies } from './heredocs.js';
 import {
   endCommand,
   endWord,
+  type HeredocBody,
   newReader,
   type ReadCommand,
   type Reader,
-  skipHeredocBodies,
   take,
 } from './reader.js';
 
 /** The characters that end a simple command outside quotes. */
 const SEPARATORS = new Set([';', '&', '|', '\n']);
-
-/** A PowerShell here-string opener: `@'` or `@"` at the end of its line. */
-const HERE_STRING = /^@(['"])[ \t]*\r?\n/;
 
 /**
  * Reads an escape: before a line break (LF or CRLF) it continues the line;
@@ -165,50 +163,6 @@ const readQuoted = (reader: Reader): void => {
 };
 
 /**
- * Reads a PowerShell here-string at the start of a word, whose body ends
- * at a line that starts with `'@` or `"@`: the body is text.
- *
- * @param reader - The reader, at the `@`.
- * @returns Whether there was one.
- */
-const readHereString = (reader: Reader): boolean => {
-  const { text, at } = reader;
-  const match = HERE_STRING.exec(text.slice(at, at + 64));
-  if (!reader.powershell || reader.started || match === null) return false;
-  const end = text.indexOf(`\n${match[1]}@`, at + match[0].length - 1);
-  take(reader, '', (end === -1 ? text.length : end + 3) - at);
-  return true;
-};
-
-/**
- * Reads a heredoc opener (`<<WORD`, `<<-'WORD'`, `<<E"OF"`, `<<\WORD`),
- * whose body is skipped from the next line; the delimiter is the whole word
- * without its quotes and escapes. A here-string (`<<<`) and a `<<` whose
- * word doesn't start with a letter or `_` (`1<<2`) are ordinary text.
- *
- * @param reader - The reader, at the first `<`.
- */
-const readHeredoc = (reader: Reader): void => {
-  const { text, at } = reader;
-  if (text[at + 2] === '<') {
-    take(reader, '<<<');
-    return;
-  }
-  const tabs = text[at + 2] === '-';
-  const start = at + (tabs ? 3 : 2);
-  const after = text.slice(start).replace(/^[ \t]*/, '');
-  const word = after.split(/[\s;&|()<>]/, 1)[0];
-  const delimiter = word.replace(/['"\\]/g, '');
-  if (!/^[A-Za-z_]/.test(delimiter)) {
-    take(reader, '<<');
-    return;
-  }
-  endWord(reader);
-  reader.heredocs.push({ delimiter, tabs });
-  reader.at = text.length - after.length + word.length;
-};
-
-/**
  * Reads one character outside quotes, or the form it starts.
  *
  * @param reader - The reader.
@@ -268,21 +222,21 @@ function walk(reader: Reader, close: string | null): void {
 /**
  * Each simple command in a shell command, including those inside command
  * substitutions, with where it sits in the text (a command's span holds
- * the substitutions inside its words).
+ * the substitutions inside its words), and the heredoc bodies skipped.
  *
  * @param command - The command, as Claude sent it.
  * @param powershell - It is a PowerShell command: a backtick escapes, `\` is
  *   an ordinary character (`C:\bin\gh.exe`), and `@'…'@` is a here-string.
- * @returns The simple commands.
+ * @returns The simple commands and heredoc bodies.
  */
 export const readCommands = (
   command: string,
   powershell = false,
-): ReadCommand[] => {
+): { commands: ReadCommand[]; bodies: HeredocBody[] } => {
   const reader = newReader(command, powershell);
   walk(reader, null);
   endCommand(reader);
-  return reader.commands;
+  return { commands: reader.commands, bodies: reader.bodies };
 };
 
 /**
@@ -295,4 +249,5 @@ export const readCommands = (
 export const commandWordLists = (
   command: string,
   powershell = false,
-): string[][] => readCommands(command, powershell).map(({ words }) => words);
+): string[][] =>
+  readCommands(command, powershell).commands.map(({ words }) => words);

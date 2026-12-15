@@ -195,7 +195,7 @@ describe('readCommands', () => {
   it('gives each command its place in the text', () => {
     const text = 'a "$(b c)" d; e';
     expect(
-      readCommands(text).map(({ words, start, end }) => [
+      readCommands(text).commands.map(({ words, start, end }) => [
         words.join(' '),
         text.slice(start, end),
       ]),
@@ -209,7 +209,9 @@ describe('readCommands', () => {
   it('starts a command at a substitution that opens it', () => {
     const text = '$(b) x';
     expect(
-      readCommands(text).map(({ start, end }) => text.slice(start, end)),
+      readCommands(text).commands.map(({ start, end }) =>
+        text.slice(start, end),
+      ),
     ).toEqual(['b', '$(b) x']);
   });
 });

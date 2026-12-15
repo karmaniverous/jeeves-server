@@ -1,50 +1,24 @@
 import { describe, expect, it } from 'vitest';
 
-import { newReader, skipHeredocBodies } from './reader.js';
+import { endCommand, endWord, newReader, take } from './reader.js';
 
-/**
- * Where the reader stands after skipping heredoc bodies from the start.
- *
- * @param text - The text after the opening line.
- * @param heredocs - The heredocs opened.
- * @returns The rest of the text.
- */
-const rest = (
-  text: string,
-  heredocs: { delimiter: string; tabs: boolean }[],
-): string => {
-  const reader = newReader(text, false);
-  reader.heredocs = heredocs;
-  skipHeredocBodies(reader);
-  expect(reader.heredocs).toEqual([]);
-  return text.slice(reader.at);
-};
+describe('the reader', () => {
+  it('records where a command starts and ends', () => {
+    const reader = newReader('ab ; c', false);
+    take(reader, 'a');
+    take(reader, 'b');
+    endWord(reader);
+    reader.at += 1;
+    endCommand(reader);
+    expect(reader.commands).toEqual([{ words: ['ab'], start: 0, end: 3 }]);
+    expect(reader.start).toBe(-1);
+  });
 
-describe('skipHeredocBodies', () => {
-  it.each([
-    ['a\nEOF\nnext', [{ delimiter: 'EOF', tabs: false }], 'next'],
-    ['\tEOF\nnext', [{ delimiter: 'EOF', tabs: false }], ''],
-    ['\tEOF\nnext', [{ delimiter: 'EOF', tabs: true }], 'next'],
-    ['\t EOF\nEOF\nnext', [{ delimiter: 'EOF', tabs: true }], 'next'],
-    ['EOF\r\nnext', [{ delimiter: 'EOF', tabs: false }], 'next'],
-    [
-      'a\nA\nb\nB\nnext',
-      [
-        { delimiter: 'A', tabs: false },
-        { delimiter: 'B', tabs: false },
-      ],
-      'next',
-    ],
-    [
-      'a\nB\nnext',
-      [
-        { delimiter: 'A', tabs: false },
-        { delimiter: 'B', tabs: false },
-      ],
-      '',
-    ],
-    ['next', [], 'next'],
-  ])('skips %j', (text, heredocs, left) => {
-    expect(rest(text, heredocs)).toBe(left);
+  it('keeps an empty quoted word and drops an empty command', () => {
+    const reader = newReader('""', false);
+    endCommand(reader);
+    take(reader, '', 2);
+    endCommand(reader);
+    expect(reader.commands).toEqual([{ words: [''], start: 0, end: 2 }]);
   });
 });

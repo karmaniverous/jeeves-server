@@ -182,26 +182,56 @@ const UNREADABLE: PullRequestActions = {
 };
 
 /**
+ * Whether a command opens a pull request, or pipes straight into one that
+ * does (`cat <<'EOF' | gh pr create --body-file -`).
+ *
+ * @param command - The command's text.
+ * @param commands - Its simple commands.
+ * @param each - What each does.
+ * @param index - The command asked about.
+ * @returns Whether it does.
+ */
+const feedsCreate = (
+  command: string,
+  commands: ReadCommand[],
+  each: PullRequestActions[],
+  index: number,
+): boolean => {
+  const { end } = commands[index];
+  const next = commands.findIndex(
+    ({ start }) => command.slice(end, start).trim() === '|',
+  );
+  return each[index].creates || (next !== -1 && each[next].creates);
+};
+
+/**
  * The command's text with the commands that open a pull request blanked
- * out, so their arguments (a PR body) don't count for the text check.
+ * out, and the heredoc bodies fed to them, so a PR body doesn't count for
+ * the text check.
  *
  * @param command - The command.
- * @param commands - Its simple commands.
- * @param each - What each of them does.
+ * @param read - Its simple commands and heredoc bodies.
+ * @param each - What each command does.
  * @returns The text the check reads.
  */
 const outsideCreates = (
   command: string,
-  commands: ReadCommand[],
+  { commands, bodies }: ReturnType<typeof readCommands>,
   each: PullRequestActions[],
-): string =>
-  commands.reduce(
-    (text, { start, end }, index) =>
-      each[index].creates
-        ? text.slice(0, start) + ' '.repeat(end - start) + text.slice(end)
-        : text,
+): string => {
+  const spans = [
+    ...commands.filter((_, index) => each[index].creates),
+    ...bodies.filter(({ owner }) => {
+      const index = commands.findIndex(({ start }) => start === owner);
+      return index !== -1 && feedsCreate(command, commands, each, index);
+    }),
+  ];
+  return spans.reduce(
+    (text, { start, end }) =>
+      text.slice(0, start) + ' '.repeat(end - start) + text.slice(end),
     command,
   );
+};
 
 /**
  * What a shell command does: each action, if any simple command in it does
@@ -222,13 +252,13 @@ export function commandActions(
   depth = 0,
 ): PullRequestActions {
   if (depth > MAX_DEPTH) return UNREADABLE;
-  let commands: ReadCommand[];
+  let read: ReturnType<typeof readCommands>;
   try {
-    commands = readCommands(command, powershell);
+    read = readCommands(command, powershell);
   } catch {
     return UNREADABLE;
   }
-  const each = commands.map(({ words }) =>
+  const each = read.commands.map(({ words }) =>
     simpleActions(words, powershell, depth),
   );
   const actions = each.reduce(
@@ -240,7 +270,7 @@ export function commandActions(
     }),
     NO_ACTIONS,
   );
-  return depth === 0 && READY_TEXT.test(outsideCreates(command, commands, each))
+  return depth === 0 && READY_TEXT.test(outsideCreates(command, read, each))
     ? { ...actions, marksReady: true }
     : actions;
 }
