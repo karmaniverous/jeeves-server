@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.9.0] - 2026-12-15
+
+### 🚀 Features
+
+- Insider event routes and X-Event-Key at /event
+- Server_record files a record to the insider routes
+- *(core)* Raw.trustedPaths config block
+- *(core)* Add the optional claude config block
+- *(core)* Catalog entries for the Claude plugin and its status object
+- The MCP page becomes the dashboard (S4)
+
+### 🐛 Bug Fixes
+
+- *(core)* Describe X-Event-Key in openapi.json and the catalog tests
+- Answer the independent review of insider routes and server_record
+- Refuse exclusions in raw.trustedPaths and say globs match without case
+- *(core)* Use zod's error option for the exclusion message
+- Answer the independent review of plugin generation
+- The generation error's message goes to admins only
+- One event log index, rebuilt when the log path changes
+
+### ⚙️ Miscellaneous Tasks
+
+- Move every package to @karmaniverous/jeeves ^0.17.0
 ## [0.8.0] - 2026-12-08
 
 ### 🚀 Features
@@ -34,6 +58,10 @@ All notable changes to this project will be documented in this file.
 ### 🧪 Testing
 
 - *(core)* Refuse bare-origin spellings only the parsed path catches
+
+### ⚙️ Miscellaneous Tasks
+
+- Release @karmaniverous/jeeves-server-core v0.8.0
 ## [0.7.0] - 2026-12-06
 
 ### 🚀 Features
