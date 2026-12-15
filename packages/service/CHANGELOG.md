@@ -2,6 +2,88 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.20.0] - 2026-12-15
+
+### 🚀 Features
+
+- Insider event routes and X-Event-Key at /event
+- *(service)* Retry failed commands on insider routes
+- Server_record files a record to the insider routes
+- *(service)* Serve active raw content unsandboxed under trusted paths
+- *(service)* Name the instance in the MCP text and serve its orientation
+- *(service)* Generate and serve the Claude plugin
+- *(service)* Skip the plugin's range checks for the checkout's own package
+- The MCP page becomes the dashboard (S4)
+- *(claude)* Add the hook foundation
+- *(claude)* Ground sessions, remind to search first, and guard tool calls
+
+### 🐛 Bug Fixes
+
+- *(service)* Capture the wire baseline from 3.19.0 by default
+- Answer the independent review of insider routes and server_record
+- *(service)* Answer the follow-up review of the review fixes
+- *(service)* Decide raw trust on the file read, and never under no root
+- Refuse exclusions in raw.trustedPaths and say globs match without case
+- *(service)* Resolve the real path only for a trusted spelling, failing closed
+- *(service)* Refuse a pre-release of a range's upper bound
+- *(service)* Keep one plugin cache per event queue file
+- Answer the independent review of plugin generation
+- *(service)* Answer the follow-up review of plugin generation
+- *(service)* 404 only a missing zip, and send its length
+- Index each insider's newest run instead of reading the whole event log
+- The generation error's message goes to admins only
+- The Claude section shows even when the MCP key fails to load
+- The contents list follows the sections shown, and a refusal shows once
+- One event log index, rebuilt when the log path changes
+- Hide the dashboard sections only for a refusal for want of a session
+- *(service)* Map the claude package root to its source for tsc and typedoc
+- *(client)* Name the MCP page's two URL copy buttons apart
+
+### 💼 Other
+
+- Merge remote-tracking branch 'origin/main' into feature/s5-hook-foundation
+- Updated core
+- Updated sdk
+- Updated mcp
+- Merge remote-tracking branch 'origin/main' into feature/s5-hook-foundation
+
+# Conflicts:
+#	package-lock.json
+
+### 🚜 Refactor
+
+- *(service)* Drop equivalent record-id code found by mutation checks
+- *(client)* One confirmation-dialog hook for Rotate and Disconnect
+- *(client)* Rename the dialog hook's state type; pin the list after a failed reload
+
+### 📚 Documentation
+
+- Operator guide covers the transcript routes and the network secret
+- The user guide describes the MCP page as the dashboard
+
+### ⚡ Performance
+
+- *(service)* Stream the plugin zips
+
+### 🎨 Styling
+
+- *(service)* Sort imports and brace a void arrow in the queue tests
+
+### 🧪 Testing
+
+- *(service)* Close coverage and mutation gaps in plugin generation
+- *(service)* Fail the zip open the same way on every platform
+- Pin the dashboard's served and error fields
+- Pin the session refusal on the key alone, and wait for the dashboard's rejection
+- *(service)* Resolve the claude package root to its source in Vitest
+- *(client)* Disconnect while running, after a 404, on a network failure
+- *(service)* Link folders as junctions so tests pass on Windows
+- *(service)* Resolve linkFolder's target and tag its module doc
+
+### ⚙️ Miscellaneous Tasks
+
+- Re-record the wire baseline from 3.19.0
+- Move every package to @karmaniverous/jeeves ^0.17.0
 ## [3.19.0] - 2026-12-08
 
 ### 🚀 Features
@@ -86,6 +168,10 @@ All notable changes to this project will be documented in this file.
 - *(service)* The authorize parser names the client for a repeated redirect_uri
 - *(service)* Cover the client log line before parsing and with no client_id
 - *(service)* Build the grantDir browse path per platform
+
+### ⚙️ Miscellaneous Tasks
+
+- Release @karmaniverous/jeeves-server v3.19.0
 ## [3.18.1] - 2026-12-07
 
 ### 🚀 Features
