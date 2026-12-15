@@ -37,7 +37,7 @@ With `publicUrl` set and `@karmaniverous/jeeves-server-claude` and `@karmanivero
 
 - New public routes: `GET /claude/marketplace.json` and the version-named zips it names, `GET /claude/<plugin>-<version>.zip`. Both answer 404 while no plugin is served.
 - `GET /status` and `server_status` gain a top-level `claude` object (`publicHost`, `marketplaceUrl`, and the name and version of both plugins) while a plugin is served; otherwise it is absent.
-- The service declares `@karmaniverous/jeeves-server-claude` as an optional peer dependency (`>=0.1.0-0 <0.2.0`). An update to it, or to the global `@karmaniverous/jeeves`, takes a service restart.
+- The service declares `@karmaniverous/jeeves-server-claude` as an optional peer dependency: `>=0.1.0-0 <0.2.0` in 3.20.0, and `>=0.1.0-0`, with no upper bound, in the releases after it, so a later plugin line (0.3.0 on) loads as long as its own `jeevesServer` range names the service. An update to it, or to the global `@karmaniverous/jeeves`, takes a service restart.
 - The builds live in a folder beside the event queue, named after it (`<eventQueue>.claude/`).
 
 ## New: the MCP page is a dashboard
