@@ -8,7 +8,6 @@ import { hookInputs, stdinOf } from '../../test/hookInputs.js';
 import {
   hookRun,
   INSTANCE,
-  T0,
   type TempPlugin,
   tempPlugin,
 } from '../../test/hookPlugin.js';
