@@ -12,10 +12,10 @@ const hookSchema = z.object({
   type: z.literal('command'),
   command: z.string(),
   args: z.array(z.string()).optional(),
-  shell: z.string().optional(),
+  shell: z.enum(['bash', 'powershell']).optional(),
   async: z.boolean().optional(),
   timeout: z.number().optional(),
-  onFailure: z.string().optional(),
+  onFailure: z.enum(['continue', 'block']).optional(),
 });
 
 const hooksFileSchema = z.object({
