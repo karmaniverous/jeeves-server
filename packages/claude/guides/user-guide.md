@@ -26,7 +26,7 @@ The instance's plugin has three settings. Claude Code asks for them when you ena
 | `transcript_projects` | none | `JEEVES_TRANSCRIPT_PROJECTS` | The project folders (absolute paths, or globs with `*` and `**`) whose sessions may be sent. With none listed, nothing is sent. |
 
 - **Locally,** the hooks read each setting, and where a setting is unset, its cloud variable (the table's third column) from your environment. The key comes from the setting alone. A `transcript_projects` value that isn't a JSON list reads as a comma-separated list.
-- **In a cloud session,** the hooks read only the cloud environment's variables, set in the environment's settings: a claude.ai upload carries no plugin settings. `JEEVES_SHARE_TRANSCRIPTS` is on when it is `true` (or `1`, `yes`, `on`), and `JEEVES_TRANSCRIPT_PROJECTS` is a comma-separated list, so a folder whose path holds a comma can't be listed. The key is never a variable there: add it as a network secret for the instance's host, sent in the header `X-Jeeves-Event-Key`, so that the environment's proxy adds it and it never enters the container.
+- **In a cloud session,** the hooks read only the cloud environment's variables, set in the environment's settings: a claude.ai upload carries no plugin settings. `JEEVES_SHARE_TRANSCRIPTS` is on when it is `true` (or `1`, `yes`, `on`), and `JEEVES_TRANSCRIPT_PROJECTS` is a comma-separated list, so a folder whose path holds a comma can't be listed. The key is never a variable there: add it as a network secret for the instance's host, sent in the header `X-Jeeves-Event-Key`, so that the environment's proxy adds it and it never enters the container. Set them on each environment your sessions use, the Default included, or that environment's sessions send nothing.
 - **A shared cloud environment's** variables and network secret apply to every member's sessions. With sharing on there, each member's sessions in the listed folders are sent, each filed under its own member.
 
 ## What the hooks do
@@ -79,7 +79,7 @@ An installed plugin is a copy. Its version is the package's version with a hash 
 
 - **Uninstalling** the instance's plugin leaves its state folder, `~/.claude/jeeves/<plugin name>/`, so a reinstall still sends what earlier sessions left unsent. Delete the folder to drop it.
 - **Removing a claude.ai upload** leaves the connector it brought. Remove the connector separately, in claude.ai's connectors.
-- **A cloud environment** keeps its variables (`JEEVES_SHARE_TRANSCRIPTS`, `JEEVES_TRANSCRIPT_PROJECTS`) and its network secret after the plugin is gone. Remove them in the environment's settings. When the owner of a shared environment leaves, the operator replaces its network secret, which is that owner's key.
+- **Each cloud environment you set up** keeps its variables (`JEEVES_SHARE_TRANSCRIPTS`, `JEEVES_TRANSCRIPT_PROJECTS`) and its network secret after the plugin is gone. Remove them in the environment's settings. When the owner of a shared environment leaves, the operator replaces its network secret, which is that owner's key.
 
 ## Surfaces
 
@@ -92,6 +92,7 @@ An installed plugin is a copy. Its version is the package's version with a hash 
 | Transcripts | When you turn sharing on | When the environment turns sharing on | Not verified | No |
 
 - **Chat** gets the skills and the instance's MCP, as a connector. It runs no hooks and no agents, so nothing of a chat reaches the corpus except a record you ask for (`jeeves-record`).
+- **Cloud sessions** get the hooks, the `researcher` and the skills from the environment's setup script, which installs the plugins and gives the hooks Node 24.14.0 or later: ask Claude to run `jeeves-cloud-setup`. A claude.ai project's main thread runs on your Default environment, and a project's environment setting applies only to the threads the project starts, so set up the Default as well as each project's environment.
 - **Cowork** loads the plugin from the claude.ai upload, hooks included, but nothing there has been verified.
 
 ## Limits and changes

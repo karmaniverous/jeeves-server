@@ -6,9 +6,9 @@
 # /etc/profile.d), so point that folder's node commands at Node 24: the image's /opt/node24
 # when new enough, else Node 24.22.2 (linux-x64) from nodejs.org. The claude binary there is
 # native and unaffected. Links nothing unless that Node 24 runs. When the script already
-# links Node 24.14.0 or later into /opt/node22/bin, keep only the prefix line at the end,
-# with N set to that Node's folder, inside this subshell and log, and only if
-# `npm prefix -g` doesn't print /opt/node22.
+# links Node 24.14.0 or later into /opt/node22/bin, keep only, inside this subshell and log
+# with N set to that Node's folder: the chown, if it unpacks its own Node; and the prefix
+# line at the end, unless `npm prefix -g` prints /opt/node22.
 (
   N=/opt/node24
   OK='const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>24||(a==24&&b>=14)?0:1)'
