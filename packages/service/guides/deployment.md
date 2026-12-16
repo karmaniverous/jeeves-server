@@ -213,8 +213,8 @@ The service reads the Claude plugin's packages at start, so an update to either 
 
 Two common updates take only their own package and this restart, with no release of jeeves-server. [The Claude plugin](claude-plugin.md#updating) guide gives each procedure, the range check that comes first, and who re-uploads what:
 
-- **[Updating the general skills](claude-plugin.md#updating-the-general-skills):** `npm install -g @karmaniverous/jeeves@latest`, then restart (or update `claude.jeevesDir`, where set). Serves a new `jeeves-skills`.
-- **[Updating the Claude plugin](claude-plugin.md#updating-the-claude-plugin):** check `npm view @karmaniverous/jeeves-server-claude@latest jeevesServer` names the running service, `npm install -g @karmaniverous/jeeves-server-claude@latest`, then restart (or update `claude.pluginDir`, where set). Serves both plugins at new versions. A release out of range leaves the instance serving no plugin at all.
+- **[Updating the general skills](claude-plugin.md#updating-the-general-skills):** `npm install -g @karmaniverous/jeeves@latest` (or the package in `claude.jeevesDir`, where set), then restart. Serves a new `jeeves-skills`.
+- **[Updating the Claude plugin](claude-plugin.md#updating-the-claude-plugin):** check `npm view @karmaniverous/jeeves-server-claude@latest jeevesServer` names the running service, `npm install -g @karmaniverous/jeeves-server-claude@latest` (or the package in `claude.pluginDir`, where set), then restart. Serves both plugins at new versions. A release out of range leaves the instance serving no plugin at all.
 
 ## File Permissions
 
