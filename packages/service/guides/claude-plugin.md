@@ -30,9 +30,18 @@ All three are public: they carry no secret, and a plugin connects to the instanc
 ## When it generates
 
 - At start and on each config reload (a config apply, a key rotation), from the package's files, the general skills, `publicUrl`, `branding.name`, the description and the privacy policy's URL. A build whose inputs haven't changed is skipped, so `/status` always reports what is served.
-- **Updating either package takes a service restart**: the service reads both at start.
+- **Updating either package takes a service restart**: the service reads both at start, and a config reload reuses what it read then.
 - Each build is kept on disk in a folder beside the event queue named after it (`event-queue.jsonl.claude/` for `event-queue.jsonl`, so two instances whose queues share a folder keep separate caches), so a restart serves the last good one at once. A new build replaces it; the previous build's zips stay served for a day, so someone who read the marketplace just before can still download. Older builds are deleted at start and on each generation.
 - A failed generation (no `publicUrl`, no global `@karmaniverous/jeeves`, two skills of one name, a plugin over claude.ai's limits of 5,000 files and 200 MB) leaves the last good build served, and the log names the error.
+
+> **New general skills need no release of the server or the plugin.** `jeeves-skills` takes its general skills from the host's global `@karmaniverous/jeeves` (or `claude.jeevesDir`), so shipping new or changed skills is two steps on the host:
+>
+> ```bash
+> npm install -g @karmaniverous/jeeves@latest
+> jeeves-server service restart    # or: nssm restart JeevesServer / systemctl restart jeeves-server
+> ```
+>
+> The restart regenerates `jeeves-skills` with a new version (its version carries a hash of its files) and leaves the instance's plugin as it was. Then each surface picks it up: Claude Code installs from the marketplace update themselves when auto-update is on, and whoever uploaded `jeeves-skills` to claude.ai (an Owner for the organisation, or a person for their own account) uploads the new zip from the MCP page under the same plugin name. Nothing announces a skills-only update at a session's start, since the instance's plugin compares only its own version: `jeeves-status` shows it when someone runs it (in chat and Cowork, as the version served, to compare with the one uploaded). With `claude.jeevesDir` set, update that folder instead of the global install. A config reload alone doesn't pick the new skills up.
 
 ## Transcripts and records
 
@@ -40,7 +49,7 @@ The plugin sends each insider's Claude transcripts (`claude-transcript`) and rec
 
 ## The dashboard
 
-Every insider's **MCP** page opens with **Claude**: both zips to download, the marketplace URL and Claude Code's commands, the versions served, and the last generation error or why no plugin is served (a missing or refused package says how to install one). Everyone sees what went wrong in plain words; only an admin sees the error's own message, since it can name the host's paths. Its **Your transcripts** section says when the insider's last Claude transcript arrived, from the event log's `claude-transcript` entries (filing it counts as failed only once its retries are spent), and links their folder when `claude.transcriptRoot` names the drain's root (the folder is `<transcriptRoot>/<email>/`). The page reads `GET /api/claude`, which only a browser session can call.
+Every insider's **MCP** page opens with **Claude**: what each plugin holds and its zip to download, the versions served, the setup steps for a Team or Enterprise Owner, a team member, and one person with or without transcripts (a connector added by hand beside `jeeves-skills` alone, at the instance's `/mcp`), the marketplace URL with Claude Code's commands and where a marketplace can be added by URL, cloud environments (the Default first), and the last generation error or why no plugin is served (a missing or refused package says how to install one). An Owner can set up their organisation from it alone. Everyone sees what went wrong in plain words; only an admin sees the error's own message, since it can name the host's paths. Its **Your transcripts** section says when the insider's last Claude transcript arrived, from the event log's `claude-transcript` entries (filing it counts as failed only once its retries are spent), and links their folder when `claude.transcriptRoot` names the drain's root (the folder is `<transcriptRoot>/<email>/`). The page reads `GET /api/claude`, which only a browser session can call.
 
 ## Security
 

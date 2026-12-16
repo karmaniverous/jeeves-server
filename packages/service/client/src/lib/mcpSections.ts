@@ -32,6 +32,14 @@ export const MCP_SECTIONS = {
   },
 } as const satisfies Record<string, McpSection>;
 
+/** The Claude section's own subsections: the ids its in-page links lead to. */
+export const CLAUDE_SUBSECTIONS = {
+  plugins: 'claude-plugins',
+  setup: 'claude-setup',
+  code: 'claude-code-marketplace',
+  cloud: 'claude-cloud-environments',
+} as const;
+
 /** The page's own title and its id. */
 export const MCP_PAGE_TITLE = { text: 'MCP', slug: 'mcp' } as const;
 

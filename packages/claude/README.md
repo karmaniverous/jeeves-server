@@ -32,6 +32,8 @@ const { plugin, skills, instance } = generate({
 | The instance's | `jeeves-` and the public host without a leading `jeeves` (`jeeves.example.com` gives `jeeves-example-com`) | `plugin.json` (display name, author, `network.hosts`, `userConfig`, privacy policy), `.mcp.json` (one HTTP server at `<publicUrl>/mcp`), the hooks (`hooks/hooks.json`, the bundled scripts and `hooks/instance.json`), `agents/researcher.md`, README and icon. No skills |
 | `jeeves-skills` | `jeeves-skills` | This package's skills (`jeeves-corpus-gateway`, `jeeves-status`, `jeeves-record`, `jeeves-cloud-setup`) and every skill folder of the host's `skills/general/`, one grouping folder down written in at `skills/<skill>/`. Nothing that differs by instance |
 
+> **Updating the general skills takes no release of this package.** They come from the host's global `@karmaniverous/jeeves` (or the server's `claude.jeevesDir`), read when the server starts: `npm install -g @karmaniverous/jeeves@latest` and a service restart serve a new `jeeves-skills`. See the server's [Claude plugin guide](https://github.com/karmaniverous/jeeves-server/blob/main/packages/service/guides/claude-plugin.md#when-it-generates).
+
 Each version is `<package version>+<first 8 hex of the sha256 of the plugin's files>` (the manifest's `version` left out), so any change in what an instance serves is a new version. `generate()` throws a `GenerateError` whose `code` says why it refused: `NO_PUBLIC_URL`, `DUPLICATE_SKILL`, `OVER_LIMITS` (claude.ai's 5,000 files or 200 MB), `MISSING_PACKAGE_FILE` or `INVALID_INPUTS`.
 
 `readPackageFiles()` reads the hook scripts from the package's build (`dist/plugin-hooks/`), so a checkout must be built first (`npm run build`); it throws otherwise.

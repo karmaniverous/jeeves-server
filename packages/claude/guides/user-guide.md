@@ -6,14 +6,101 @@ title: User Guide
 
 Each Jeeves instance serves two Claude plugins: its own, `jeeves-<instance>` (the instance's MCP server, its hooks and the read-only `researcher`), and `jeeves-skills` (every Jeeves skill and the PR review hooks, the same from every instance). Install one `jeeves-<instance>` for each instance you use, and one `jeeves-skills` for all of them.
 
-<!-- The sections below are filled in as the plugin's work lands; the numbers follow the plugin spec's list (§4.15). Install (1) and Teams (2) come with the distribution checks. -->
+- **`jeeves-<instance>`** brings the instance's connector (its MCP tools, signed in as you), hooks that tell Claude what the corpus holds, ask you before a delete, move or rename, and send your transcripts only when you turn sharing on, and the read-only `researcher` agent.
+- **`jeeves-skills`** brings the Jeeves skills (`jeeves-corpus-gateway`, `jeeves-status`, `jeeves-record`, `jeeves-cloud-setup`, and engineering and spec practice) and the [PR review hooks](#pr-review-hooks). It is the same from every instance.
+
+The instance's **MCP** page, under **Claude**, has both as `.zip` downloads, this instance's marketplace, and a short form of the setups below.
+
+## Choose your setup
+
+| You are | You install | Transcripts |
+| --- | --- | --- |
+| [A Team or Enterprise Owner](#a-team-or-enterprise-owner) | Both zips for the organisation, and the organisation's connector | Each member's choice |
+| [A Team or Enterprise member](#a-team-or-enterprise-member) | Whatever the Owner gave you, or both zips for yourself | Your choice |
+| [On your own plan, with transcripts](#on-your-own-plan-with-transcripts) | Both zips | Yes |
+| [On your own plan, without transcripts](#on-your-own-plan-without-transcripts) | A connector you add by hand, and `jeeves-skills` alone | Never |
+
+Whichever you are, set up your [cloud environments](#cloud-environments) too if you use cloud sessions, your Default environment first.
+
+### A Team or Enterprise Owner
+
+1. **Upload both zips** for everyone: Organization settings, **Plugins & skills**, **Add**, **Upload a plugin**. The first upload makes a marketplace; put the second in the same one (**Add to an existing marketplace**). Uploads are limited to 200 MB; each zip is about 0.1 MB.
+2. **Choose each plugin's default access** (the **Inventory** tab, the plugin's menu, **Default access**):
+   - **Required:** every member has it, always on; they can't turn it off. It also syncs into the Claude Code of each member signed in with their Claude account, where it can't be disabled.
+   - **Installed by default:** every member has it and can turn it off. It syncs into Claude Code too.
+   - **Available to install:** members find it on the plugins page and add it themselves.
+   - **Not available:** hidden.
+
+   Give both plugins the same access. Either required or available works: a required copy can't be shadowed by a member's own marketplace install, but its settings can still be set (`claude plugin configure jeeves-<instance>@synced`), so members can share transcripts from it.
+
+3. **Add the connector for the organisation.** On a Team or Enterprise plan, a plugin's connector always belongs to the organisation, never to one member, whoever installed the plugin; only an Owner (or, on Enterprise, a role that manages the organisation's libraries) can add it. Open the plugin from **Customize**, **Plugins**, and add its connector under **Connectors** if it shows **Not added**. Don't add a separate custom connector to the instance as well: members would get the instance twice. Adding it signs no one in: every member, the Owner included, then connects it with their own sign-in, and works within their own scopes.
+4. **Shared cloud environments** (Organization settings, **Cloud environments**) need the same setup as anyone's ([Cloud environments](#cloud-environments)). Their variables and network secret apply to every member's sessions, and the secret is one person's MCP key: replace it when that person leaves or their key is rotated. Members' Default environments are their own, so each member sets theirs up. If you set an organisation default environment (Organization settings, **Claude Code**), members' sessions start there until they pick their own; if you turn personal environments off (which needs that default), members' sessions run on the shared ones only.
+5. **Updates:** when the instance's dashboard shows a new version, upload the new zip with the same plugin name. It becomes a new version, and members get it automatically. Earlier versions are kept, and you can go back to one.
+6. Then follow the member's steps for yourself.
+
+### A Team or Enterprise member
+
+1. **Get both plugins** in **Customize**, **Plugins**. A required or installed-by-default plugin is already there; an available one, select and **Add**. If your organisation offers neither, upload both zips yourself (**Add**, **Upload plugin**): they install for you alone, but their connector still has to be added by an Owner for the organisation, as on every Team or Enterprise plan. Ask one.
+2. **Sign in to the connector.** Having the plugin isn't enough: until you connect, Claude has the skills but can't reach the instance. In **Customize**, **Connectors**, find `jeeves-<instance>`, the custom connector at the instance's host, select **Connect**, sign in to the instance, and choose what Claude may do (`read`, `write` or `destructive`).
+3. **Claude Code on your computer:** signed in with your Claude account, the plugins arrive as `jeeves-<instance>@synced` and `jeeves-skills@synced` (run `/reload-plugins`, or start Claude Code again). Otherwise, [install from the marketplace](#claude-code-and-the-marketplace). Then sign in with `/mcp` ([Signing in](#signing-in)).
+4. **Transcripts** are off until you turn them on ([Settings](#settings)): `/plugin`, **Installed**, the instance's plugin, **Configure options** (or `claude plugin configure jeeves-<instance>@synced` from your shell).
+5. **Cloud sessions:** set up your Default environment and your own environments ([Cloud environments](#cloud-environments)). Your Default is yours even on a team, unless your Owner turned personal environments off.
+
+### On your own plan, with transcripts
+
+On Pro, Max or Ultra. Transcripts come from Claude Code, which the Free plan doesn't include: on Free, upload both zips for chat and Cowork (steps 1 and 2), or use the [setup without transcripts](#on-your-own-plan-without-transcripts).
+
+1. **Upload both zips** in **Customize**, **Plugins**, **Add**, **Upload plugin**. They reach chat, Cowork, cloud sessions and, as `@synced` copies, your Claude Code.
+2. **Sign in to the connector** the plugin brings: Claude may connect it as you add the plugin, or ask you to sign in; otherwise, open the plugin's **Connectors** (or **Customize**, **Connectors**) and **Connect**.
+3. **Claude Code:** sign in with `/mcp`, and turn sharing on in the plugin's settings ([Settings](#settings)).
+4. **Cloud sessions:** set up your Default environment and each environment your projects use, with the transcript variables and the network secret ([Cloud environments](#cloud-environments)).
+
+### On your own plan, without transcripts
+
+On any plan, Free included. For when you want the instance's tools and every skill, but none of your sessions should reach the instance's corpus: for example, when you work on a team's instance from your personal Claude account, so your personal transcripts stay out of the team's corpus.
+
+1. **Add the connector by hand:** **Customize**, **Connectors**, **Add**, **Add custom connector**, at the instance's `<publicUrl>/mcp` (the MCP page shows it), then **Connect** and sign in. The Free plan allows one custom connector.
+2. **Upload `jeeves-skills` only.** Leave the instance's plugin out: beside the connector, it would give Claude the instance twice. The skills name the instance's tools by their bare names (`server_search`), so they work with the connector.
+3. **Claude Code:** the connector and `jeeves-skills` arrive from your Claude account (sign the connector in under `/mcp` if asked). From the marketplace, install `jeeves-skills` alone.
+4. **What you go without:** the instance plugin's hooks (the corpus note at each session's start, the question before a delete, move or rename, the update notice), its `researcher`, and transcripts, which only those hooks send.
+5. **Cloud sessions:** `jeeves-skills`'s PR review hooks need Node 24.14.0 or later. Set up your environments as [Cloud environments](#cloud-environments) says, but tell Claude, when you ask it to run `jeeves-cloud-setup`, that you use the instance through a connector without its plugin: it then drafts the Node block and the `jeeves-skills` install only, with no transcript settings.
+
+## Claude Code and the marketplace
+
+Every instance serves a Claude Code marketplace at `<publicUrl>/claude/marketplace.json`, named after its plugin:
+
+```text
+/plugin marketplace add https://<instance>/claude/marketplace.json
+/plugin install jeeves-<instance>@jeeves-<instance>
+/plugin install jeeves-skills@jeeves-<instance>
+```
+
+From your shell, without a session, the same commands start `claude plugin` instead of `/plugin`.
+
+- **Where:** a marketplace can be added by its URL only in Claude Code in a terminal (a session, or `claude plugin marketplace add` from your shell) and in the VS Code extension (`/plugins`, **Marketplaces**). The desktop app has no way to add one, and claude.ai's **Add marketplace** takes only Git repositories. The desktop app's local sessions read the same settings files as the terminal, so a marketplace and plugins added from a terminal appear there too.
+- **Who:** a marketplace added this way is per person and per computer, in your user settings. It works the same on every plan with Claude Code, personal or Team or Enterprise, unless your organisation's managed settings restrict which marketplaces may be added. A repository can declare it for everyone who works in it (`extraKnownMarketplaces` in its committed `.claude/settings.json`), and an organisation for all its members through managed settings.
+- **When:** use it when your Claude account doesn't give you the plugins, or for Claude Code's auto-update. Locally, a marketplace install of the same name loads over a synced copy that isn't required. Installing `jeeves-skills` from a second instance does no harm: Claude Code loads it once.
+- **Cloud sessions never see it:** they take plugins from your claude.ai account and the environment's setup script.
+
+## Cloud environments
+
+Claude Code's cloud sessions (claude.ai/code, cloud sessions in the desktop and mobile apps, and every thread of a claude.ai project) run in a container built from a cloud environment. They come with Pro, Max, Ultra and Team plans, and with Enterprise seats that include Claude Code.
+
+- **The Default environment always needs setting up.** Every user has a personal environment called **Default**, on a team too. A claude.ai project's main thread runs on your Default; the project's environment setting applies only to the threads the project starts. So set up the Default, then each environment your projects or repositories use.
+- **Without setup,** sessions you start get your claude.ai plugins, but their hooks are off: the container's Node is 22, and the hooks need Node 24.14.0 or later. Sessions another session starts may not get the plugins at all.
+- **Each environment needs:**
+  - a **setup script** that gives sessions Node 24.14.0 or later and installs the plugins from the instance's marketplace. It runs when a container is first built, and must never fail: a failing script stops sessions from starting;
+  - **network access** set to **Limited**, with the instance's host in **Allowed domains** (and `nodejs.org` when the script downloads Node);
+  - to share transcripts: the variables `JEEVES_SHARE_TRANSCRIPTS=true` and `JEEVES_TRANSCRIPT_PROJECTS` (comma-separated folders or globs, such as `/home/user/*`), and a **network secret** for the instance's host, sent in the header `X-Jeeves-Event-Key` with no prefix, whose value is your MCP key ([Settings](#settings)).
+- **Getting the script:** in a cloud session with the plugins, ask Claude to run `jeeves-cloud-setup`. It reads each connected instance's status, drafts the script and the settings, and proposes them for the environment it runs in. A session can change only its own environment, so for every other one (often the Default) it prints the whole script, or the blocks to add to the script already there, for you to paste.
+- **Where to enter it:** at claude.ai/code, open the environment selector under the message box, hover over the environment and select its settings icon: **Setup script**, **Network access**, **Environment variables**, **Network secrets**. In a running session, the **⋯** menu's **Edit environment** opens the same. A shared environment opens read-only there: an Owner edits it in Organization settings, **Cloud environments**. On a Team or Enterprise plan, the network secret form for your own environment takes one host: enter the host and a **Token** in the header `X-Jeeves-Event-Key`.
 
 ## Signing in
 
 - **Claude Code:** run `/mcp` and sign in to the instance's server. In the desktop app, sign in with `/mcp`, then start a new session, which picks the sign-in up.
-- **claude.ai** (chat, Cowork and cloud sessions): the upload brings a connector to the instance; sign in to it in claude.ai's connectors.
+- **claude.ai** (chat, Cowork and cloud sessions): the upload brings a connector to the instance; sign in to it in claude.ai's connectors (**Customize**, **Connectors**, **Connect**). On a Team or Enterprise plan, an Owner adds the connector for the organisation first ([A Team or Enterprise Owner](#a-team-or-enterprise-owner)).
 - **Both:** each is its own grant, so someone who uses Claude Code and claude.ai signs in twice.
-- **A connector to the instance you added by hand** duplicates the plugin's: remove it, so that Claude sees the instance's tools once.
+- **A connector to the instance you added by hand** duplicates the plugin's: remove it, so that Claude sees the instance's tools once. A connector by hand is right only without the instance's plugin ([On your own plan, without transcripts](#on-your-own-plan-without-transcripts)).
 
 ## Settings
 
@@ -68,7 +155,7 @@ Your MCP key signs the transcripts you send. Signing out everywhere on the insta
 
 ## Updates
 
-An installed plugin is a copy. Its version is the package's version with a hash of what the instance serves, so any change on the instance (a new plugin release, a new description, new skills) is a new version. At the start of a session, the instance's plugin compares its version with the one the instance serves and says how to update. `jeeves-status` does the same for `jeeves-skills`.
+An installed plugin is a copy. Its version is the package's version with a hash of what the instance serves, so any change on the instance (a new plugin release, a new description, new skills) is a new version. New skills come often and need no plugin release: the operator updates the host's `@karmaniverous/jeeves` and restarts the instance, which serves a new `jeeves-skills` and leaves the instance's plugin as it was. Whoever uploaded `jeeves-skills` to claude.ai (an Owner for the organisation, or you for your own account) then uploads only the new `jeeves-skills` zip. At the start of a session, the instance's plugin compares its own version with the one the instance serves and says how to update. A skills-only update leaves that version unchanged, so it raises no notice: only `jeeves-status` shows it (in chat and Cowork, as the version served, to compare with the one you uploaded).
 
 - **Claude Code:** turn on auto-update for the instance's marketplace (`/plugin`, then **Marketplaces**). For an organisation, set `autoUpdate: true` for the marketplace in managed settings. Auto-update runs after a random delay of up to ten minutes. `DISABLE_UPDATES`, `DISABLE_AUTOUPDATER` and `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` each stop it, silently.
 - **claude.ai:** download the new zip from the instance's dashboard and upload it as an update to the existing plugin, not as a new one. The plugin keeps its connector, the connector's name and its sign-in.
