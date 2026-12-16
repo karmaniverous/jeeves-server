@@ -118,5 +118,5 @@
     "validate:plugin": "tsx scripts/validate-sample.ts"
   },
   "type": "module",
-  "version": "0.3.1"
+  "version": "0.3.2"
 }

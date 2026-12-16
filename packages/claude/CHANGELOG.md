@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.2] - 2026-12-16
+
+### 📚 Documentation
+
+- *(claude)* Set up the Default cloud environment too
+- *(claude)* Answer the review of the Default-environment setup
+- *(claude)* Keep the npm prefix line for environments with their own Node link
+- *(claude)* Name the npm prefix line and keep N set when merging it
+- *(claude)* Step 4 keeps the chown and the 24.14.0 qualifier
+- *(claude)* One rule for merging the Node block, in the skill and the script
+- *(service)* Set every kind of Claude user up from the MCP page
+- Highlight that new general skills ship with a jeeves update and a restart
+- *(service)* Answer the independent review of the MCP page's Claude setup
+- Answer the second review of the Claude setup
+- Put the update rule before the skills-only exception; jeeves-status in chat
 ## [0.3.1] - 2026-12-16
 
 ### 📚 Documentation
@@ -11,6 +26,10 @@ All notable changes to this project will be documented in this file.
 - *(claude)* Keep the npm prefix pin for scripts that link Node already
 - *(claude)* Link /opt/node22/bin first in the cloud-setup Node block
 - *(claude)* Clear the link-failure flag in the cloud-setup Node block
+
+### ⚙️ Miscellaneous Tasks
+
+- Release @karmaniverous/jeeves-server-claude v0.3.1
 ## [0.3.0] - 2026-12-15
 
 ### 🚀 Features
