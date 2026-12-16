@@ -5,7 +5,7 @@ description: Draft the setup script and settings of the Claude Code cloud enviro
 
 # Setting Jeeves up for cloud environments
 
-Run this in a cloud session a person started, when the user asks to set Jeeves up for a cloud environment. Propose everything for the user's approval; change nothing without it.
+Run this in a cloud session a person started, when the user asks to set Jeeves up for cloud sessions or a cloud environment. Propose everything for the user's approval; change nothing without it.
 
 ## What the setup adds
 
@@ -46,4 +46,4 @@ On a shared environment, these variables apply to every member's sessions, and t
 
 ## 4. Propose it
 
-Where this session has tools for the cloud environment, read the environment it runs in and propose that environment's script and settings through them. A session can change only its own environment, and can't read another one's script. For each other one (often the Default), look it up (`list_environments`, then `get_environment` with its id) and say which environment each part is for. With no setup script there, print the whole script and the settings for the user to enter. With one, print the blocks to add to it, not a replacement, and ask the user to leave out any block their script already covers (a Node link into `/opt/node22/bin`, the plugin installs). Wherever this session has no such tools, print the script and the settings for the user to enter.
+Where this session has tools for the cloud environment, read the environment it runs in and propose that environment's script and settings through them. A session can change only its own environment, and can't read another one's script. For each other one (often the Default), look it up (`list_environments`, then `get_environment` with its id) and say which environment each part is for. With no setup script there, print the whole script and the settings for the user to enter. With one, print the blocks to add to it, not a replacement, and ask the user to leave out any block their script already covers (a Node link into `/opt/node22/bin`, the plugin installs); with an existing Node link, keep the Node block's last line unless `npm prefix -g` prints `/opt/node22` there. Wherever this session has no such tools, print the script and the settings for the user to enter.
