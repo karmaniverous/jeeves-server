@@ -3,10 +3,11 @@
  */
 import { CopyButton } from '@/components/CopyButton';
 import {
+  CLAUDE_BUNDLED_CONNECTORS_DOCS,
   CLAUDE_CONNECTOR_DOCS,
   CLAUDE_ORG_PLUGINS_DOCS,
 } from '@/lib/claudeDashboard';
-import { MCP_SECTIONS } from '@/lib/mcpSections';
+import { CLAUDE_SUBSECTIONS, MCP_SECTIONS } from '@/lib/mcpSections';
 
 interface ClaudeSetupProps {
   /** The instance's plugin name. */
@@ -20,7 +21,7 @@ interface ClaudeSetupProps {
 }
 
 /** A link to the page's cloud environments. */
-const CLOUD = <a href="#claude-cloud-environments">Cloud environments</a>;
+const CLOUD = <a href={`#${CLAUDE_SUBSECTIONS.cloud}`}>Cloud environments</a>;
 
 /** A link to the page's MCP key. */
 const KEY = <a href={`#${MCP_SECTIONS.key.slug}`}>{MCP_SECTIONS.key.text}</a>;
@@ -52,7 +53,7 @@ function LocalTranscripts({ plugin }: { plugin: string }) {
 }
 
 /** The Team or Enterprise Owner. */
-function Owner({ plugin, skills, mcpUrl }: ClaudeSetupProps) {
+function Owner({ plugin, skills }: ClaudeSetupProps) {
   return (
     <>
       <h4>Claude Team or Enterprise: the Owner</h4>
@@ -84,19 +85,24 @@ function Owner({ plugin, skills, mcpUrl }: ClaudeSetupProps) {
           one member, whoever installed the plugin, and only an Owner can add
           it. Open <code>{plugin}</code> in <strong>Customize</strong>,{' '}
           <strong>Plugins</strong>, and add its connector under{' '}
-          <strong>Connectors</strong> where it shows <strong>Not added</strong>;
-          or, in Organization settings, <strong>Connectors</strong>,{' '}
-          <strong>Add</strong>, a custom connector (<strong>Web</strong>) at{' '}
-          <code>{mcpUrl}</code> signing in by OAuth (
-          <External href={CLAUDE_CONNECTOR_DOCS}>adding a connector</External>
-          ). Adding it signs no one in: each member, you included, connects it
-          with their own sign-in.
+          <strong>Connectors</strong> where it shows <strong>Not added</strong>{' '}
+          (
+          <External href={CLAUDE_BUNDLED_CONNECTORS_DOCS}>
+            a plugin&apos;s connectors
+          </External>
+          ). Don&apos;t add a separate custom connector to the instance as well:
+          members would get the instance twice. Adding it signs no one in: each
+          member, you included, connects it with their own sign-in.
         </li>
         <li>
           <strong>Cloud environments:</strong> each member&apos;s Default
           environment is their own, so each member sets it up. Set up the shared
           environments you create (Organization settings,{' '}
-          <strong>Cloud environments</strong>) as {CLOUD} describes; a shared
+          <strong>Cloud environments</strong>) as {CLOUD} describes. If you set
+          an organisation default environment (Organization settings,{' '}
+          <strong>Claude Code</strong>), members&apos; sessions start there
+          until they pick their own, and if you turn personal environments off,
+          they run only on shared ones: set those up. A shared
           environment&apos;s network secret is one person&apos;s MCP key, sent
           with every member&apos;s events, so replace it when that person leaves
           or rotates the key.
@@ -133,10 +139,10 @@ function Member({ plugin, skills, host }: ClaudeSetupProps) {
         <li>
           <strong>Sign in to the connector.</strong> Having the plugin is not
           enough. In <strong>Customize</strong>, <strong>Connectors</strong>,
-          find the custom connector for <code>{host}</code>, select{' '}
-          <strong>Connect</strong>, sign in to this instance and choose what
-          Claude may do (<code>read</code>, <code>write</code> or{' '}
-          <code>destructive</code>).
+          find <code>{plugin}</code>, the custom connector at{' '}
+          <code>{host}</code>, select <strong>Connect</strong>, sign in to this
+          instance and choose what Claude may do (<code>read</code>,{' '}
+          <code>write</code> or <code>destructive</code>).
         </li>
         <li>
           <strong>Claude Code</strong> on your computer: signed in with your
@@ -151,7 +157,7 @@ function Member({ plugin, skills, host }: ClaudeSetupProps) {
         <li>
           <strong>Cloud sessions:</strong> set up your Default environment, and
           your own environments, as {CLOUD} describes. Your Default is yours
-          even on a team.
+          even on a team, unless your Owner turned personal environments off.
         </li>
       </ol>
     </>
@@ -162,7 +168,12 @@ function Member({ plugin, skills, host }: ClaudeSetupProps) {
 function WithTranscripts({ plugin, host }: ClaudeSetupProps) {
   return (
     <>
-      <h4>Your own Claude plan (Free, Pro, Max): with transcripts</h4>
+      <h4>Your own Claude plan (Pro, Max, Ultra): with transcripts</h4>
+      <p>
+        Transcripts come from Claude Code, which the Free plan doesn&apos;t
+        include: on Free, upload both zips for chat and Cowork (steps 1 and 2),
+        or use the setup without transcripts below.
+      </p>
       <ol data-testid="claude-setup-individual">
         <li>
           <strong>Upload both zips</strong> in <strong>Customize</strong>,{' '}
@@ -174,8 +185,8 @@ function WithTranscripts({ plugin, host }: ClaudeSetupProps) {
           <strong>Sign in to the connector</strong> the plugin brings: when
           Claude asks, or in <code>{plugin}</code>&apos;s{' '}
           <strong>Connectors</strong> (or <strong>Customize</strong>,{' '}
-          <strong>Connectors</strong>, the one for <code>{host}</code>),{' '}
-          <strong>Connect</strong>.
+          <strong>Connectors</strong>, <code>{plugin}</code> at{' '}
+          <code>{host}</code>), <strong>Connect</strong>.
         </li>
         <li>
           <strong>Claude Code</strong>: the uploads arrive as{' '}
@@ -185,9 +196,9 @@ function WithTranscripts({ plugin, host }: ClaudeSetupProps) {
           <LocalTranscripts plugin={plugin} />
         </li>
         <li>
-          <strong>Cloud sessions</strong> (paid plans): set up your Default
-          environment and each environment your projects use, with the
-          transcript settings, as {CLOUD} describes.
+          <strong>Cloud sessions:</strong> set up your Default environment and
+          each environment your projects use, with the transcript settings, as{' '}
+          {CLOUD} describes.
         </li>
       </ol>
     </>
@@ -198,7 +209,10 @@ function WithTranscripts({ plugin, host }: ClaudeSetupProps) {
 function WithoutTranscripts({ plugin, skills, mcpUrl }: ClaudeSetupProps) {
   return (
     <>
-      <h4>Your own Claude plan: the tools and skills, no transcripts</h4>
+      <h4>
+        Your own Claude plan (any, Free included): the tools and skills, no
+        transcripts
+      </h4>
       <p>
         For when none of your sessions should reach this corpus: for example,
         working on a team&apos;s instance from your personal Claude account,
@@ -210,7 +224,9 @@ function WithoutTranscripts({ plugin, skills, mcpUrl }: ClaudeSetupProps) {
           <strong>Add the connector by hand:</strong> <strong>Customize</strong>
           , <strong>Connectors</strong>, <strong>Add</strong>,{' '}
           <strong>Add custom connector</strong>, at this address, then{' '}
-          <strong>Connect</strong> and sign in to this instance.
+          <strong>Connect</strong> and sign in to this instance (
+          <External href={CLAUDE_CONNECTOR_DOCS}>adding a connector</External>
+          ). The Free plan allows one custom connector.
           <span className="not-prose flex items-center gap-2 my-2">
             <code className="break-all" data-testid="claude-mcp-url">
               {mcpUrl}
@@ -240,9 +256,12 @@ function WithoutTranscripts({ plugin, skills, mcpUrl }: ClaudeSetupProps) {
         </li>
         <li>
           <strong>Cloud sessions:</strong> the PR review hooks in{' '}
-          <code>{skills}</code> need Node 24.14.0 or later, so give your Default
-          and other environments the Node part of the setup script ({CLOUD}),
-          without the plugin installs or the transcript settings.
+          <code>{skills}</code> need Node 24.14.0 or later. Set up your Default
+          and other environments as {CLOUD} describes, but tell Claude, when you
+          ask it to run <code>jeeves-cloud-setup</code>, that you use the
+          instance through a connector without its plugin: it then drafts the
+          Node block and the <code>{skills}</code> install only, with no
+          transcript settings.
         </li>
       </ol>
     </>

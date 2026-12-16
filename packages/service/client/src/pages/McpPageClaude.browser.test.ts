@@ -122,9 +122,21 @@ describe('Claude', () => {
         `/plugin marketplace add ${MARKET}`,
       );
     });
-    expect(byTestId('claude-code-install')?.textContent).toContain(
-      `claude plugin marketplace add ${MARKET}`,
+    expect(byTestId('claude-code-install')?.textContent).not.toContain(
+      'claude plugin',
     );
+    await vi.waitFor(() => {
+      expect(byTestId('claude-code-install-shell')?.textContent).toContain(
+        `claude plugin marketplace add ${MARKET}`,
+      );
+    });
+    // Every in-page link of the section leads to an element on the page.
+    const anchors = [
+      ...(document.getElementById('claude')?.querySelectorAll('a[href^="#"]') ??
+        []),
+    ].map((a) => a.getAttribute('href')?.slice(1) ?? '');
+    expect(anchors.length).toBeGreaterThan(0);
+    expect(anchors.filter((id) => !document.getElementById(id))).toEqual([]);
     expect(byTestId('claude-code-install')?.textContent).toContain(
       '/plugin install jeeves-skills@jeeves-jeeves-test',
     );

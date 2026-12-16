@@ -12,27 +12,28 @@ import {
 } from './claudeDashboard';
 
 describe('claudeCodeInstallCommands', () => {
-  it('adds the marketplace and installs both plugins from it', () => {
-    expect(
-      claudeCodeInstallCommands(
-        'https://x.test/claude/marketplace.json',
-        'jeeves-x-test',
-        'jeeves-skills',
-      ),
-    ).toBe(
-      [
-        '# In a Claude Code session in your terminal:',
-        '/plugin marketplace add https://x.test/claude/marketplace.json',
-        '/plugin install jeeves-x-test@jeeves-x-test',
-        '/plugin install jeeves-skills@jeeves-x-test',
-        '',
-        '# Or from your shell, without a session:',
-        'claude plugin marketplace add https://x.test/claude/marketplace.json',
-        'claude plugin install jeeves-x-test@jeeves-x-test',
-        'claude plugin install jeeves-skills@jeeves-x-test',
-      ].join('\n'),
-    );
-  });
+  it.each([
+    ['session', '/plugin'],
+    ['shell', 'claude plugin'],
+  ] as const)(
+    'adds the marketplace and installs both plugins (%s)',
+    (where, command) => {
+      expect(
+        claudeCodeInstallCommands(
+          where,
+          'https://x.test/claude/marketplace.json',
+          'jeeves-x-test',
+          'jeeves-skills',
+        ),
+      ).toBe(
+        [
+          `${command} marketplace add https://x.test/claude/marketplace.json`,
+          `${command} install jeeves-x-test@jeeves-x-test`,
+          `${command} install jeeves-skills@jeeves-x-test`,
+        ].join('\n'),
+      );
+    },
+  );
 });
 
 describe('instanceMcpUrl', () => {

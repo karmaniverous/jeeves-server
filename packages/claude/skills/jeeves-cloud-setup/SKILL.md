@@ -9,9 +9,11 @@ Run this in a cloud session a person started, when the user asks to set Jeeves u
 
 ## What the setup adds
 
-The claude.ai upload of the instance's plugin and of `jeeves-skills` stays required: only the upload brings the connector (the instance's MCP). The setup script adds the hooks, the researcher and the skills to the sessions the upload doesn't reach, such as sessions another session starts.
+The claude.ai upload of the instance's plugin and of `jeeves-skills` stays needed: only the upload brings the connector (the instance's MCP), unless the user added the connector by hand without the plugin (below). The setup script adds the hooks, the researcher and the skills to the sessions the upload doesn't reach, such as sessions another session starts.
 
 Cover every environment the user's sessions start on. A claude.ai project's main thread, and a session started without choosing an environment, run on the user's Default environment; a project's environment setting applies only to the threads that project starts. So set up the Default environment as well as each project's or repository's environment. The Default gets the reference script and nothing repository-specific; a repository's own steps stay in that repository's environment. Each environment needs its own settings (step 3): check its network allow list with the environment tools rather than assuming this session's, since a command that worked here may not reach the network there.
+
+**Without the instance's plugin.** Someone may use an instance through a connector they added by hand, with `jeeves-skills` alone and no `jeeves-<instance>`, so that none of their sessions reach that instance's corpus. Ask whether that is their setup when `claude plugin list` shows no `jeeves-<instance>` for a connected instance. For such an instance, draft the Node block (the PR review hooks in `jeeves-skills` need it too) and, from its marketplace, the `marketplace add` and the `jeeves-skills` install only: never install its `jeeves-<instance>`, and list no transcript settings, no network secret and no `JEEVES_*` variables for it. Its host still goes on the network allow list, for the marketplace.
 
 ## 1. Learn the instances
 

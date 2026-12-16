@@ -5,7 +5,7 @@ import { CodeViewer } from '@/components/CodeViewer';
 import { CopyButton } from '@/components/CopyButton';
 import { ClaudeCloud } from '@/components/mcp/ClaudeCloud';
 import { ClaudeSetup } from '@/components/mcp/ClaudeSetup';
-import type { ClaudeDashboard } from '@/lib/claudeDashboard';
+import type { ClaudeCodeWhere, ClaudeDashboard } from '@/lib/claudeDashboard';
 import {
   CLAUDE_INSTALL_CHECKED,
   CLAUDE_USER_GUIDE,
@@ -14,7 +14,7 @@ import {
   errorHeadline,
   instanceMcpUrl,
 } from '@/lib/claudeDashboard';
-import { MCP_SECTIONS } from '@/lib/mcpSections';
+import { CLAUDE_SUBSECTIONS, MCP_SECTIONS } from '@/lib/mcpSections';
 
 interface ClaudeSectionProps {
   /** The dashboard reply, once loaded. */
@@ -30,7 +30,7 @@ type Served = NonNullable<ClaudeDashboard['served']>;
 function Plugins({ served }: { served: Served }) {
   return (
     <>
-      <h3 id="claude-plugins">The two plugins</h3>
+      <h3 id={CLAUDE_SUBSECTIONS.plugins}>The two plugins</h3>
       <p>
         Each link below <strong>downloads a .zip file</strong>. Keep it zipped:
         claude.ai takes the zip as it is.
@@ -79,14 +79,16 @@ function Plugins({ served }: { served: Served }) {
 
 /** Claude Code on your computer: the marketplace, and where it can be added. */
 function ClaudeCode({ served }: { served: Served }) {
-  const commands = claudeCodeInstallCommands(
-    served.marketplaceUrl,
-    served.plugin.name,
-    served.skills.name,
-  );
+  const commands = (where: ClaudeCodeWhere) =>
+    claudeCodeInstallCommands(
+      where,
+      served.marketplaceUrl,
+      served.plugin.name,
+      served.skills.name,
+    );
   return (
     <>
-      <h3 id="claude-code-marketplace">Claude Code on your computer</h3>
+      <h3 id={CLAUDE_SUBSECTIONS.code}>Claude Code on your computer</h3>
       <p>
         Plugins on your claude.ai account (your uploads and your
         organisation&apos;s) arrive in Claude Code by themselves when you are
@@ -106,16 +108,21 @@ function ClaudeCode({ served }: { served: Served }) {
           terminal, so add it once from a terminal and they get it too.
         </li>
         <li>
-          <strong>Who:</strong> it is per person and per computer (your user
-          settings), on any plan: Pro, Max, Team or Enterprise alike, unless
-          your organisation&apos;s managed settings restrict marketplaces. Cloud
-          sessions never see it: they take plugins from your claude.ai account
-          and the environment&apos;s setup script (below).
+          <strong>Who:</strong> added this way, it is per person and per
+          computer (your user settings), on any plan with Claude Code: Pro, Max,
+          Ultra, Team or Enterprise alike, unless your organisation&apos;s
+          managed settings restrict marketplaces. A repository can declare it
+          for everyone who works in it (<code>extraKnownMarketplaces</code> in
+          its committed <code>.claude/settings.json</code>), and an organisation
+          for all its members through managed settings. Cloud sessions see none
+          of these: they take plugins from your claude.ai account and the
+          environment&apos;s setup script (below).
         </li>
         <li>
           <strong>Updates:</strong> turn on auto-update for the marketplace (
-          <code>/plugin</code>, <strong>Marketplaces</strong>). Install{' '}
-          <code>{served.skills.name}</code> from one instance only.
+          <code>/plugin</code>, <strong>Marketplaces</strong>). One{' '}
+          <code>{served.skills.name}</code> is enough, from any instance: a
+          second is loaded once.
         </li>
       </ul>
       <div className="not-prose flex items-center gap-2 my-2">
@@ -124,11 +131,20 @@ function ClaudeCode({ served }: { served: Served }) {
         </code>
         <CopyButton text={served.marketplaceUrl} label="Copy marketplace URL" />
       </div>
+      <p>In a Claude Code session in your terminal:</p>
       <div className="not-prose my-4" data-testid="claude-code-install">
         <CodeViewer
-          content={commands}
+          content={commands('session')}
+          fileName="commands.txt"
+          copyText={commands('session')}
+        />
+      </div>
+      <p>Or from your shell, without a session:</p>
+      <div className="not-prose my-4" data-testid="claude-code-install-shell">
+        <CodeViewer
+          content={commands('shell')}
           fileName="install.sh"
-          copyText={commands}
+          copyText={commands('shell')}
         />
       </div>
       <p>

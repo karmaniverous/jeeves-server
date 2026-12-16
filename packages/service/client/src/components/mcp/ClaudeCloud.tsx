@@ -2,7 +2,7 @@
  * The MCP page's cloud environments (Claude plugin spec Decisions 54, 63, 74): what a cloud environment is, why the Default always needs setting up (a claude.ai project's main thread runs there), what each environment needs (the setup script's Node 24 and plugin installs, the host on the network allow list, the transcript variables and the key as a network secret), how to get the script (`jeeves-cloud-setup`), and where each setting is entered.
  */
 import { CLAUDE_CLOUD_ENV_DOCS } from '@/lib/claudeDashboard';
-import { MCP_SECTIONS } from '@/lib/mcpSections';
+import { CLAUDE_SUBSECTIONS, MCP_SECTIONS } from '@/lib/mcpSections';
 
 interface ClaudeCloudProps {
   /** The instance's plugin name. */
@@ -14,14 +14,14 @@ interface ClaudeCloudProps {
 export function ClaudeCloud({ plugin, host }: ClaudeCloudProps) {
   return (
     <>
-      <h3 id="claude-cloud-environments">Cloud environments</h3>
+      <h3 id={CLAUDE_SUBSECTIONS.cloud}>Cloud environments</h3>
       <p>
         Claude Code&apos;s cloud sessions (at claude.ai/code, in the desktop and
         mobile apps, and every thread of a claude.ai project) run in a container
-        built from a cloud environment, on Pro, Max, Team and Enterprise plans.
-        Sessions get your claude.ai plugins without any setup, but there the
-        hooks stay off: the container starts on Node 22, and they need Node
-        24.14.0 or later.
+        built from a cloud environment, on Pro, Max, Ultra and Team plans, and
+        Enterprise seats that include Claude Code. Sessions get your claude.ai
+        plugins without any setup, but there the hooks stay off: the container
+        starts on Node 22, and they need Node 24.14.0 or later.
       </p>
       <ul data-testid="claude-cloud">
         <li>
@@ -56,8 +56,13 @@ export function ClaudeCloud({ plugin, host }: ClaudeCloudProps) {
               the header <code>X-Jeeves-Event-Key</code> with no prefix, whose
               value is your MCP key (
               <a href={`#${MCP_SECTIONS.key.slug}`}>{MCP_SECTIONS.key.text}</a>
-              ). Never put the key in a variable: every session can read those.
-              Cloud sessions ignore <code>{plugin}</code>&apos;s own settings.
+              ). On a Team or Enterprise plan, your own environment&apos;s{' '}
+              <strong>Add secret</strong> form is shorter: <strong>Host</strong>{' '}
+              <code>{host}</code>, <strong>Secret type</strong>{' '}
+              <strong>Token</strong> (the key), and <strong>Header</strong>{' '}
+              <code>X-Jeeves-Event-Key</code>. Never put the key in a variable:
+              every session can read those. Cloud sessions ignore{' '}
+              <code>{plugin}</code>&apos;s own settings.
             </li>
           </ul>
         </li>

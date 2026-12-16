@@ -14,6 +14,10 @@ export const CLAUDE_INSTALL_CHECKED = '2026-12-16';
 export const CLAUDE_ORG_PLUGINS_DOCS =
   'https://support.claude.com/en/articles/13837433-manage-plugins-for-your-organization';
 
+/** claude.ai's documentation on a plugin's connectors. */
+export const CLAUDE_BUNDLED_CONNECTORS_DOCS =
+  'https://claude.com/docs/plugins/overview#bundled-connectors';
+
 /** claude.ai's documentation on adding a connector by its URL. */
 export const CLAUDE_CONNECTOR_DOCS =
   'https://claude.com/docs/connectors/custom/add-unlisted';
@@ -26,27 +30,34 @@ export const CLAUDE_CLOUD_ENV_DOCS =
 export const CLAUDE_USER_GUIDE =
   'https://github.com/karmaniverous/jeeves-server/blob/main/packages/claude/guides/user-guide.md';
 
+/** Where Claude Code's plugin commands are typed: in a session, or in the shell. */
+export type ClaudeCodeWhere = 'session' | 'shell';
+
+/** The plugin command for each place. */
+const PLUGIN_COMMAND: Record<ClaudeCodeWhere, string> = {
+  session: '/plugin',
+  shell: 'claude plugin',
+};
+
 /**
- * Claude Code's commands for the instance's marketplace: in a terminal session, then the same from the shell. The marketplace is named after the instance's plugin.
+ * Claude Code's commands for the instance's marketplace, in a session or in the shell. The marketplace is named after the instance's plugin.
  *
+ * @param where - In a session (`/plugin`) or in the shell (`claude plugin`).
  * @param marketplaceUrl - The marketplace's URL.
  * @param plugin - The instance's plugin name.
  * @param skills - `jeeves-skills`'s name.
- * @returns The commands, one per line, each group under a comment.
+ * @returns The commands, one per line.
  */
 export const claudeCodeInstallCommands = (
+  where: ClaudeCodeWhere,
   marketplaceUrl: string,
   plugin: string,
   skills: string,
 ): string =>
   [
-    '# In a Claude Code session in your terminal:',
-    ...['/plugin', 'claude plugin'].flatMap((command, i) => [
-      ...(i ? ['', '# Or from your shell, without a session:'] : []),
-      `${command} marketplace add ${marketplaceUrl}`,
-      `${command} install ${plugin}@${plugin}`,
-      `${command} install ${skills}@${plugin}`,
-    ]),
+    `${PLUGIN_COMMAND[where]} marketplace add ${marketplaceUrl}`,
+    `${PLUGIN_COMMAND[where]} install ${plugin}@${plugin}`,
+    `${PLUGIN_COMMAND[where]} install ${skills}@${plugin}`,
   ].join('\n');
 
 /** The path the instance serves its marketplace at, below its public URL. */

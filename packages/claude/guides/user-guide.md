@@ -33,37 +33,37 @@ Whichever you are, set up your [cloud environments](#cloud-environments) too if 
 
    Give both plugins the same access. Either required or available works: a required copy can't be shadowed by a member's own marketplace install, but its settings can still be set (`claude plugin configure jeeves-<instance>@synced`), so members can share transcripts from it.
 
-3. **Add the connector for the organisation.** On a Team or Enterprise plan, a plugin's connector always belongs to the organisation, never to one member, whoever installed the plugin; only an Owner (or, on Enterprise, a role that manages the organisation's libraries) can add it. Open the plugin from **Customize**, **Plugins**, and add its connector under **Connectors** if it shows **Not added**; or add it in Organization settings, **Connectors**, **Add**, a custom connector of type **Web**, at `<publicUrl>/mcp`, signing in by OAuth. Adding it signs no one in: every member, the Owner included, then connects it with their own sign-in, and works within their own scopes.
-4. **Shared cloud environments** (Organization settings, **Cloud environments**) need the same setup as anyone's ([Cloud environments](#cloud-environments)). Their variables and network secret apply to every member's sessions, and the secret is one person's MCP key: replace it when that person leaves or their key is rotated. Members' Default environments are their own, so each member sets theirs up. If you turn personal environments off, members' sessions run on the shared ones only.
+3. **Add the connector for the organisation.** On a Team or Enterprise plan, a plugin's connector always belongs to the organisation, never to one member, whoever installed the plugin; only an Owner (or, on Enterprise, a role that manages the organisation's libraries) can add it. Open the plugin from **Customize**, **Plugins**, and add its connector under **Connectors** if it shows **Not added**. Don't add a separate custom connector to the instance as well: members would get the instance twice. Adding it signs no one in: every member, the Owner included, then connects it with their own sign-in, and works within their own scopes.
+4. **Shared cloud environments** (Organization settings, **Cloud environments**) need the same setup as anyone's ([Cloud environments](#cloud-environments)). Their variables and network secret apply to every member's sessions, and the secret is one person's MCP key: replace it when that person leaves or their key is rotated. Members' Default environments are their own, so each member sets theirs up. If you set an organisation default environment (Organization settings, **Claude Code**), members' sessions start there until they pick their own; if you turn personal environments off (which needs that default), members' sessions run on the shared ones only.
 5. **Updates:** when the instance's dashboard shows a new version, upload the new zip with the same plugin name. It becomes a new version, and members get it automatically. Earlier versions are kept, and you can go back to one.
 6. Then follow the member's steps for yourself.
 
 ### A Team or Enterprise member
 
 1. **Get both plugins** in **Customize**, **Plugins**. A required or installed-by-default plugin is already there; an available one, select and **Add**. If your organisation offers neither, upload both zips yourself (**Add**, **Upload plugin**): they install for you alone, but their connector still has to be added by an Owner for the organisation, as on every Team or Enterprise plan. Ask one.
-2. **Sign in to the connector.** Having the plugin isn't enough: until you connect, Claude has the skills but can't reach the instance. In **Customize**, **Connectors**, find the custom connector for the instance's host, select **Connect**, sign in to the instance, and choose what Claude may do (`read`, `write` or `destructive`).
+2. **Sign in to the connector.** Having the plugin isn't enough: until you connect, Claude has the skills but can't reach the instance. In **Customize**, **Connectors**, find `jeeves-<instance>`, the custom connector at the instance's host, select **Connect**, sign in to the instance, and choose what Claude may do (`read`, `write` or `destructive`).
 3. **Claude Code on your computer:** signed in with your Claude account, the plugins arrive as `jeeves-<instance>@synced` and `jeeves-skills@synced` (run `/reload-plugins`, or start Claude Code again). Otherwise, [install from the marketplace](#claude-code-and-the-marketplace). Then sign in with `/mcp` ([Signing in](#signing-in)).
 4. **Transcripts** are off until you turn them on ([Settings](#settings)): `/plugin`, **Installed**, the instance's plugin, **Configure options** (or `claude plugin configure jeeves-<instance>@synced` from your shell).
-5. **Cloud sessions:** set up your Default environment and your own environments ([Cloud environments](#cloud-environments)).
+5. **Cloud sessions:** set up your Default environment and your own environments ([Cloud environments](#cloud-environments)). Your Default is yours even on a team, unless your Owner turned personal environments off.
 
 ### On your own plan, with transcripts
 
-On Free, Pro, Max or Ultra:
+On Pro, Max or Ultra. Transcripts come from Claude Code, which the Free plan doesn't include: on Free, upload both zips for chat and Cowork (steps 1 and 2), or use the [setup without transcripts](#on-your-own-plan-without-transcripts).
 
 1. **Upload both zips** in **Customize**, **Plugins**, **Add**, **Upload plugin**. They reach chat, Cowork, cloud sessions and, as `@synced` copies, your Claude Code.
 2. **Sign in to the connector** the plugin brings: Claude may connect it as you add the plugin, or ask you to sign in; otherwise, open the plugin's **Connectors** (or **Customize**, **Connectors**) and **Connect**.
 3. **Claude Code:** sign in with `/mcp`, and turn sharing on in the plugin's settings ([Settings](#settings)).
-4. **Cloud sessions** (paid plans only): set up your Default environment and each environment your projects use, with the transcript variables and the network secret ([Cloud environments](#cloud-environments)).
+4. **Cloud sessions:** set up your Default environment and each environment your projects use, with the transcript variables and the network secret ([Cloud environments](#cloud-environments)).
 
 ### On your own plan, without transcripts
 
-For when you want the instance's tools and every skill, but none of your sessions should reach the instance's corpus: for example, when you work on a team's instance from your personal Claude account, so your personal transcripts stay out of the team's corpus.
+On any plan, Free included. For when you want the instance's tools and every skill, but none of your sessions should reach the instance's corpus: for example, when you work on a team's instance from your personal Claude account, so your personal transcripts stay out of the team's corpus.
 
 1. **Add the connector by hand:** **Customize**, **Connectors**, **Add**, **Add custom connector**, at the instance's `<publicUrl>/mcp` (the MCP page shows it), then **Connect** and sign in. The Free plan allows one custom connector.
 2. **Upload `jeeves-skills` only.** Leave the instance's plugin out: beside the connector, it would give Claude the instance twice. The skills name the instance's tools by their bare names (`server_search`), so they work with the connector.
 3. **Claude Code:** the connector and `jeeves-skills` arrive from your Claude account (sign the connector in under `/mcp` if asked). From the marketplace, install `jeeves-skills` alone.
 4. **What you go without:** the instance plugin's hooks (the corpus note at each session's start, the question before a delete, move or rename, the update notice), its `researcher`, and transcripts, which only those hooks send.
-5. **Cloud sessions:** `jeeves-skills`'s PR review hooks need Node 24.14.0 or later. Give your environments the Node block of `jeeves-cloud-setup`'s script, without the plugin installs or the transcript settings.
+5. **Cloud sessions:** `jeeves-skills`'s PR review hooks need Node 24.14.0 or later. Set up your environments as [Cloud environments](#cloud-environments) says, but tell Claude, when you ask it to run `jeeves-cloud-setup`, that you use the instance through a connector without its plugin: it then drafts the Node block and the `jeeves-skills` install only, with no transcript settings.
 
 ## Claude Code and the marketplace
 
@@ -78,7 +78,7 @@ Every instance serves a Claude Code marketplace at `<publicUrl>/claude/marketpla
 From your shell, without a session, the same commands start `claude plugin` instead of `/plugin`.
 
 - **Where:** a marketplace can be added by its URL only in Claude Code in a terminal (a session, or `claude plugin marketplace add` from your shell) and in the VS Code extension (`/plugins`, **Marketplaces**). The desktop app has no way to add one, and claude.ai's **Add marketplace** takes only Git repositories. The desktop app's local sessions read the same settings files as the terminal, so a marketplace and plugins added from a terminal appear there too.
-- **Who:** a marketplace is added per person and per computer, in your user settings. It works the same on every plan, personal or Team or Enterprise, unless your organisation's managed settings restrict which marketplaces may be added. An organisation can also add it for everyone through managed settings (`extraKnownMarketplaces`).
+- **Who:** a marketplace added this way is per person and per computer, in your user settings. It works the same on every plan with Claude Code, personal or Team or Enterprise, unless your organisation's managed settings restrict which marketplaces may be added. A repository can declare it for everyone who works in it (`extraKnownMarketplaces` in its committed `.claude/settings.json`), and an organisation for all its members through managed settings.
 - **When:** use it when your Claude account doesn't give you the plugins, or for Claude Code's auto-update. Locally, a marketplace install of the same name loads over a synced copy that isn't required. Installing `jeeves-skills` from a second instance does no harm: Claude Code loads it once.
 - **Cloud sessions never see it:** they take plugins from your claude.ai account and the environment's setup script.
 
