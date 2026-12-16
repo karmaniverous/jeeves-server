@@ -30,27 +30,51 @@ All three are public: they carry no secret, and a plugin connects to the instanc
 ## When it generates
 
 - At start and on each config reload (a config apply, a key rotation), from the package's files, the general skills, `publicUrl`, `branding.name`, the description and the privacy policy's URL. A build whose inputs haven't changed is skipped, so `/status` always reports what is served.
-- **Updating either package takes a service restart**: the service reads both at start, and a config reload reuses what it read then.
+- **Updating either package takes a service restart** ([Updating](#updating)): the service reads both at start, and a config reload reuses what it read then.
 - Each build is kept on disk in a folder beside the event queue named after it (`event-queue.jsonl.claude/` for `event-queue.jsonl`, so two instances whose queues share a folder keep separate caches), so a restart serves the last good one at once. A new build replaces it; the previous build's zips stay served for a day, so someone who read the marketplace just before can still download. Older builds are deleted at start and on each generation.
 - A failed generation (no `publicUrl`, no global `@karmaniverous/jeeves`, two skills of one name, a plugin over claude.ai's limits of 5,000 files and 200 MB) leaves the last good build served, and the log names the error.
 
-> **A new release of `@karmaniverous/jeeves-server-claude` needs no release of jeeves-server.** The service doesn't bundle the package: it declares it as an optional peer dependency with no upper bound (`>=0.1.0-0`; 3.20.0 alone capped it at `<0.2.0`) and loads whatever copy is installed beside it, or the one in `claude.pluginDir`, at start, once both range checks pass (item 2 above). So a plugin release reaches the downloads in two steps on the host:
->
-> ```bash
-> npm install -g @karmaniverous/jeeves-server-claude@latest
-> jeeves-server service restart    # or: nssm restart JeevesServer / systemctl restart jeeves-server
-> ```
->
-> The restart regenerates both plugins from the new package, each with a new version (the package's version plus a hash of its files), and serves them from the MCP page's zip links and the marketplace. Claude Code sessions with the instance's plugin show an update notice at their next start. A release whose `jeevesServer` range leaves out the running service is refused, and the log and the dashboard say so: update the service first. A config reload alone doesn't pick the new package up.
+## Updating
 
-> **New general skills need no release of the server or the plugin.** `jeeves-skills` takes its general skills from the host's global `@karmaniverous/jeeves` (or `claude.jeevesDir`), so shipping new or changed skills is two steps on the host:
->
-> ```bash
-> npm install -g @karmaniverous/jeeves@latest
-> jeeves-server service restart    # or: nssm restart JeevesServer / systemctl restart jeeves-server
-> ```
->
-> The restart regenerates `jeeves-skills` with a new version (its version carries a hash of its files) and leaves the instance's plugin as it was. Then each surface picks it up: Claude Code installs from the marketplace update themselves when auto-update is on, and whoever uploaded `jeeves-skills` to claude.ai (an Owner for the organisation, or a person for their own account) uploads the new zip from the MCP page under the same plugin name. Nothing announces a skills-only update at a session's start, since the instance's plugin compares only its own version: `jeeves-status` shows it when someone runs it (in chat and Cowork, as the version served, to compare with the one uploaded). With `claude.jeevesDir` set, update that folder instead of the global install. A config reload alone doesn't pick the new skills up.
+The two common updates each take a global install and a service restart, and neither takes a release of jeeves-server. The service reads both packages only at start: a config reload reuses what it read then, so it picks neither up.
+
+### Updating the general skills
+
+New or changed general skills ship in `@karmaniverous/jeeves`, which `jeeves-skills` takes them from. No release of jeeves-server or of `@karmaniverous/jeeves-server-claude` is needed.
+
+```bash
+npm install -g @karmaniverous/jeeves@latest
+jeeves-server service restart    # or: nssm restart JeevesServer / systemctl restart jeeves-server
+```
+
+With `claude.jeevesDir` set, update the package in that folder instead of the global install. The restart serves a new `jeeves-skills` version (its version carries a hash of its files) and leaves the instance's plugin as it was, so only the `jeeves-skills` zip is re-uploaded (below). Nothing announces a skills-only update at a session's start, since the instance's plugin compares only its own version: `jeeves-status` shows it when someone runs it (in chat and Cowork, as the version served, to compare with the one uploaded).
+
+### Updating the Claude plugin
+
+A new release of `@karmaniverous/jeeves-server-claude` (new hooks, the researcher, the package's own skills) needs no release of jeeves-server. The service doesn't bundle the package: it declares it as an optional peer dependency with no upper bound (`>=0.1.0-0`, from the release after 3.20.0; 3.20.0 accepts `<0.2.0` only) and loads whatever copy is installed beside it, or the one in `claude.pluginDir`, at start, once both range checks pass ([What it needs](#what-it-needs), item 2).
+
+```bash
+npm view @karmaniverous/jeeves-server-claude@latest jeevesServer    # must include the running service's version
+npm install -g @karmaniverous/jeeves-server-claude@latest
+jeeves-server service restart    # or: nssm restart JeevesServer / systemctl restart jeeves-server
+```
+
+With `claude.pluginDir` set, update the package in that folder instead of the global install. The restart regenerates both plugins, each with a new version (the package's version plus a hash of that plugin's files), so both zips are re-uploaded (below). Claude Code sessions with the instance's plugin show an update notice at their next start.
+
+**Check the range first.** A release out of either range (its `jeevesServer` leaves out the running service, or on 3.20.0 any release from 0.2.0 on) is refused at start, and unlike a failed generation the instance then serves **no** plugin, not the last good build: the marketplace and the zips answer 404 and `/status` loses its `claude` object. The log and the dashboard say why. Update the service, or reinstall the previous package version, and restart.
+
+### Who picks the update up
+
+Once the instance serves the new versions, each copy installed elsewhere is updated where it was installed:
+
+| Where it was installed | Who updates it, and how |
+| --- | --- |
+| claude.ai organisation (Team or Enterprise) | An Owner downloads the new zip from the MCP page and uploads it in the organisation's plugin settings as an update to the existing plugin, under the same name. Members get it with no step of their own, and the connector keeps its sign-in. |
+| claude.ai personal account, or a member's own upload | That person downloads and uploads the new zip the same way. |
+| Claude Code from the marketplace | Nothing to do with auto-update on for the instance's marketplace; otherwise each person updates it from `/plugin`. |
+| A cloud environment's setup script | Whoever owns the environment keeps its script and their claude.ai upload on one version. |
+
+After the general skills, that is the `jeeves-skills` zip alone; after the Claude plugin, both zips. A session already running keeps the old copy until `/reload-plugins` or a new session. The [user guide](https://github.com/karmaniverous/jeeves-server/blob/main/packages/claude/guides/user-guide.md#updates) has each surface's detail.
 
 ## Transcripts and records
 
