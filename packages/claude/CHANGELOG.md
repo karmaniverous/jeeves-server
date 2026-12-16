@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.3] - 2026-12-16
+
+### 🐛 Bug Fixes
+
+- *(claude)* Count a send the deadline's timeout cut off as cut off
+- *(claude)* A timeout that falls with the deadline is cut off too
+
+### 📚 Documentation
+
+- Highlight that a Claude plugin package release needs no server release
+- Named operator procedures for updating the general skills and the Claude plugin
+- Cloud setup script needs no edit on update; name the 3.20.0 cap
+- Wording of the cloud container and 3.20.0 notes
+- Give the CLI update command for an existing cloud container
+- State a cloud environment's four settings as one checklist
+- Name the shared secret's insider everywhere, and the skill's exception
+- Say where a shared environment's transcripts are filed
+- Match transcripts to insiders by Claude account email
 ## [0.3.2] - 2026-12-16
 
 ### 📚 Documentation
@@ -17,6 +35,10 @@ All notable changes to this project will be documented in this file.
 - *(service)* Answer the independent review of the MCP page's Claude setup
 - Answer the second review of the Claude setup
 - Put the update rule before the skills-only exception; jeeves-status in chat
+
+### ⚙️ Miscellaneous Tasks
+
+- Release @karmaniverous/jeeves-server-claude v0.3.2
 ## [0.3.1] - 2026-12-16
 
 ### 📚 Documentation
