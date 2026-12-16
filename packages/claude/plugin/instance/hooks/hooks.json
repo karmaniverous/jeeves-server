@@ -6,19 +6,28 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/node-check.mjs\"",
-            "timeout": 10
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/node-check.mjs"],
+            "timeout": 10,
+            "onFailure": "continue"
           },
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs\" session-start",
-            "timeout": 10
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs", "session-start"],
+            "timeout": 10,
+            "onFailure": "continue"
           },
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs\" session-catch-up",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs",
+              "session-catch-up"
+            ],
             "async": true,
-            "timeout": 25
+            "timeout": 25,
+            "onFailure": "continue"
           }
         ]
       }
@@ -28,8 +37,13 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs\" subagent-start",
-            "timeout": 10
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs",
+              "subagent-start"
+            ],
+            "timeout": 10,
+            "onFailure": "continue"
           }
         ]
       }
@@ -39,8 +53,13 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs\" user-prompt-submit",
-            "timeout": 10
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs",
+              "user-prompt-submit"
+            ],
+            "timeout": 10,
+            "onFailure": "continue"
           }
         ]
       }
@@ -51,8 +70,10 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs\" pre-tool-use",
-            "timeout": 10
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs", "pre-tool-use"],
+            "timeout": 10,
+            "onFailure": "continue"
           }
         ]
       }
@@ -63,8 +84,10 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs\" post-tool-use",
-            "timeout": 10
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs", "post-tool-use"],
+            "timeout": 10,
+            "onFailure": "continue"
           }
         ]
       }
@@ -74,9 +97,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs\" stop",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs", "stop"],
             "async": true,
-            "timeout": 25
+            "timeout": 25,
+            "onFailure": "continue"
           }
         ]
       }
@@ -86,9 +111,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs\" pre-compact",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs", "pre-compact"],
             "async": true,
-            "timeout": 25
+            "timeout": 25,
+            "onFailure": "continue"
           }
         ]
       }
@@ -98,9 +125,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs\" subagent-stop",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs", "subagent-stop"],
             "async": true,
-            "timeout": 25
+            "timeout": 25,
+            "onFailure": "continue"
           }
         ]
       }
@@ -110,8 +139,10 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs\" session-end",
-            "timeout": 10
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs", "session-end"],
+            "timeout": 10,
+            "onFailure": "continue"
           }
         ]
       }
