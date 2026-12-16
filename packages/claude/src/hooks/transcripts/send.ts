@@ -18,9 +18,12 @@ export const EVENT_KEY_HEADER = 'X-Jeeves-Event-Key';
 /** How long one send waits for its answer. */
 export const SEND_TIMEOUT_MS = 10_000;
 
-/** A send's outcome: acknowledged, or why not (an HTTP status or a reason). */
+/**
+ * A send's outcome: acknowledged, or why not (an HTTP status or a reason).
+ * A `network` failure says `timedOut` when the send's own timeout ended it.
+ */
 export type SendOutcome =
-  { acked: true } | { acked: false; status: number | string };
+  { acked: true } | { acked: false; status: number | string; timedOut?: true };
 
 /**
  * The statuses that turn down one chunk's content rather than every send, so
@@ -66,6 +69,7 @@ export const sendChunk = async (
 ): Promise<SendOutcome> => {
   let response: Response;
   let text: string;
+  const signal = AbortSignal.timeout(target.timeoutMs ?? SEND_TIMEOUT_MS);
   try {
     response = await target.fetch(`${target.publicUrl}/event`, {
       method: 'POST',
@@ -76,11 +80,13 @@ export const sendChunk = async (
       body: JSON.stringify(chunk),
       // A redirect is a failure: following it would carry the key elsewhere.
       redirect: 'manual',
-      signal: AbortSignal.timeout(target.timeoutMs ?? SEND_TIMEOUT_MS),
+      signal,
     });
     text = await response.text();
   } catch {
-    return { acked: false, status: 'network' };
+    return signal.aborted
+      ? { acked: false, status: 'network', timedOut: true }
+      : { acked: false, status: 'network' };
   }
   if (response.status !== 200) return { acked: false, status: response.status };
   const answer = eventAnswerSchema.safeParse(parseJson(text));

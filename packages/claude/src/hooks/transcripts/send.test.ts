@@ -85,6 +85,28 @@ describe('sendChunk', () => {
     ).toEqual({ acked: false, status: 'network' });
   });
 
+  it('says when its own timeout ended the send', async () => {
+    const hanging = vi.fn<HookFetch>(
+      (_, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new Error('aborted'));
+          });
+        }),
+    );
+    expect(
+      await sendChunk(
+        {
+          publicUrl: 'https://j.example',
+          key: 'k',
+          fetch: hanging,
+          timeoutMs: 20,
+        },
+        chunk,
+      ),
+    ).toEqual({ acked: false, status: 'network', timedOut: true });
+  });
+
   it('fails on a redirect without following it, so the key goes nowhere else', async () => {
     const keys: (string | undefined)[] = [];
     const elsewhere = await serve((req, res) => {

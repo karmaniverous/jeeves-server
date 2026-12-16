@@ -159,16 +159,20 @@ const sendTail = async (
     for (const chunk of unit.chunks) {
       const left = timeLeft(job.deadline);
       if (left <= 0) return sent();
+      const ownTimeout = job.target.timeoutMs ?? SEND_TIMEOUT_MS;
       const outcome = await sendChunk(
-        {
-          ...job.target,
-          timeoutMs: Math.min(job.target.timeoutMs ?? SEND_TIMEOUT_MS, left),
-        },
+        { ...job.target, timeoutMs: Math.min(ownTimeout, left) },
         chunk,
       );
       if (outcome.acked) continue;
-      // Cut off by the deadline, not the instance: not a failure.
-      if (outcome.status === 'network' && timeLeft(job.deadline) <= 0)
+      // Cut off by the deadline, not the instance: not a failure. A timeout
+      // set by the deadline counts even when it fires a moment before
+      // `Date.now()` reaches it (timers and the wall clock aren't in step).
+      if (
+        outcome.status === 'network' &&
+        (timeLeft(job.deadline) <= 0 ||
+          (outcome.timedOut === true && left < ownTimeout))
+      )
         return sent();
       return { acked, failure: outcome.status };
     }
