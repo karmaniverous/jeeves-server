@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.20.1] - 2026-12-16
+
+### 💼 Other
+
+- Merge remote-tracking branch 'origin/main' into feature/s6-transcript-hooks
+
+### 📚 Documentation
+
+- *(openclaw)* Skill checks a recipient's scope with server_config $.resolvedInsiders before an insider link
+- *(openclaw)* Review fixes for the insider scope check (directories, share-for)
 ## [0.20.0] - 2026-12-15
 
 ### 💼 Other
@@ -16,6 +26,7 @@ All notable changes to this project will be documented in this file.
 ### ⚙️ Miscellaneous Tasks
 
 - Move every package to @karmaniverous/jeeves ^0.17.0
+- Release @karmaniverous/jeeves-server-openclaw v0.20.0
 ## [0.19.0] - 2026-12-08
 
 ### 💼 Other
