@@ -38,13 +38,14 @@ It runs only when a container is built fresh.
 
 ## 3. List the settings
 
-Tell the user what to set in each environment's settings, the Default included:
+Give the user this checklist for each environment, the Default included. Every item is needed: don't drop one or call it optional.
 
-- each instance's host on the network allow list, and `nodejs.org` when the script keeps the Node download;
-- to share transcripts: the user's MCP key (from the instance's dashboard) as a network secret for that host, in the header `X-Jeeves-Event-Key`;
-- `JEEVES_SHARE_TRANSCRIPTS` (`true` to share) and `JEEVES_TRANSCRIPT_PROJECTS` (comma-separated folders or globs whose sessions may ship, matching the folders that environment's sessions work in).
+1. **Network access:** Full (recommended), or at least Limited with each instance's host in Allowed domains (and `nodejs.org` when the script keeps the Node download).
+2. **Network secret** for each instance's host: header `X-Jeeves-Event-Key`, no prefix (the instance's `/event` reads that header and no other, so not `Authorization: Bearer`). Its value is an MCP key from the instance's dashboard: an unscoped insider's for a team's shared environment, the user's own for their own environment (the Default included).
+3. **Setup script:** the one drafted in step 2.
+4. **Environment variables:** `JEEVES_SHARE_TRANSCRIPTS=true` and `JEEVES_TRANSCRIPT_PROJECTS=/home/user`, the folder cloud sessions work in, which covers every folder under it. Narrow it (comma-separated folders or globs) only when the user asks.
 
-On a shared environment, these variables apply to every member's sessions, and the network secret is its owner's key: say so.
+For an instance used without its plugin (above), only items 1 and 3 apply. On a shared environment, the variables and the secret apply to every member's sessions, which all post as that key's insider: say so.
 
 ## 4. Propose it
 

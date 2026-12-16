@@ -116,6 +116,13 @@ describe('Claude', () => {
     expect(byTestId('claude-cloud')?.textContent).toContain(
       'network secret for host jeeves.test',
     );
+    const settings = byTestId('claude-cloud-settings');
+    expect(settings?.children).toHaveLength(4);
+    expect(settings?.textContent).toContain('Full (recommended)');
+    expect(settings?.textContent).toContain('JEEVES_SHARE_TRANSCRIPTS=true');
+    expect(settings?.textContent).toContain(
+      'JEEVES_TRANSCRIPT_PROJECTS=/home/user',
+    );
     expect(text).toContain("The desktop app can't");
     expect(byTestId('claude-marketplace-url')?.textContent).toBe(MARKET);
     await vi.waitFor(() => {
