@@ -5,7 +5,7 @@ The skills for working with Jeeves, the same from every Jeeves instance. Install
 - **`jeeves-corpus-gateway`**: habits for reading and writing the corpus through an instance's MCP server.
 - **`jeeves-status`**: whether each connected instance is reachable, who is signed in, and whether your plugins are up to date (`/jeeves-skills:jeeves-status`).
 - **`jeeves-record`**: files a record of what a conversation settled.
-- **`jeeves-cloud-setup`**: drafts a cloud environment's setup script.
+- **`jeeves-cloud-setup`**: drafts the setup script of each cloud environment your sessions run on, the Default included.
 - **Engineering and spec practice** from the host's `@karmaniverous/jeeves` (`jeeves-coding`, `jeeves-specs` and others).
 
 ## PR review hooks

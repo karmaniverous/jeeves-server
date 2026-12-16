@@ -1,9 +1,9 @@
 ---
 name: jeeves-cloud-setup
-description: Draft a Claude Code cloud environment's setup script and settings for the connected Jeeves instances, so their plugins load in every session on that environment. Use in a cloud session when the user asks to set Jeeves up for a cloud environment.
+description: Draft the setup script and settings of the Claude Code cloud environments the user's sessions run on (the Default included) for the connected Jeeves instances, so their plugins load in every session. Use in a cloud session when the user asks to set Jeeves up for cloud sessions or a cloud environment.
 ---
 
-# Setting Jeeves up for a cloud environment
+# Setting Jeeves up for cloud environments
 
 Run this in a cloud session a person started, when the user asks to set Jeeves up for a cloud environment. Propose everything for the user's approval; change nothing without it.
 
@@ -11,7 +11,7 @@ Run this in a cloud session a person started, when the user asks to set Jeeves u
 
 The claude.ai upload of the instance's plugin and of `jeeves-skills` stays required: only the upload brings the connector (the instance's MCP). The setup script adds the hooks, the researcher and the skills to the sessions the upload doesn't reach, such as sessions another session starts.
 
-Cover every environment the user's sessions start on. A claude.ai project's main thread, and a session started without choosing an environment, runs on the user's Default environment; a project's environment setting applies only to the threads that project starts. So set up the Default environment as well as each project's or repository's environment. The Default gets only what every session needs (the reference script's Node and plugin blocks); a repository's own steps stay in that repository's environment.
+Cover every environment the user's sessions start on. A claude.ai project's main thread, and a session started without choosing an environment, run on the user's Default environment; a project's environment setting applies only to the threads that project starts. So set up the Default environment as well as each project's or repository's environment. The Default gets the reference script and nothing repository-specific; a repository's own steps stay in that repository's environment. Each environment needs its own settings (step 3): check its network allow list with the environment tools rather than assuming this session's, since a command that worked here may not reach the network there.
 
 ## 1. Learn the instances
 
@@ -36,14 +36,14 @@ It runs only when a container is built fresh.
 
 ## 3. List the settings
 
-Tell the user what to set in the environment's settings:
+Tell the user what to set in each environment's settings, the Default included:
 
 - each instance's host on the network allow list, and `nodejs.org` when the script keeps the Node download;
 - to share transcripts: the user's MCP key (from the instance's dashboard) as a network secret for that host, in the header `X-Jeeves-Event-Key`;
-- `JEEVES_SHARE_TRANSCRIPTS` (`true` to share) and `JEEVES_TRANSCRIPT_PROJECTS` (comma-separated folders or globs whose sessions may ship).
+- `JEEVES_SHARE_TRANSCRIPTS` (`true` to share) and `JEEVES_TRANSCRIPT_PROJECTS` (comma-separated folders or globs whose sessions may ship, matching the folders that environment's sessions work in).
 
 On a shared environment, these variables apply to every member's sessions, and the network secret is its owner's key: say so.
 
 ## 4. Propose it
 
-Where this session has tools for the cloud environment, read the environment it runs in and propose that environment's script and settings through them. A session can change only its own environment: for each other one (often the Default), and wherever this session has no such tools, print the whole script and the settings for the user to enter in that environment's settings, and say which environment each is for.
+Where this session has tools for the cloud environment, read the environment it runs in and propose that environment's script and settings through them. A session can change only its own environment, and can't read another one's script. For each other one (often the Default), look it up (`list_environments`, then `get_environment` with its id) and say which environment each part is for. With no setup script there, print the whole script and the settings for the user to enter. With one, print the blocks to add to it, not a replacement, and ask the user to leave out any block their script already covers (a Node link into `/opt/node22/bin`, the plugin installs). Wherever this session has no such tools, print the script and the settings for the user to enter.
