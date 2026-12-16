@@ -2,7 +2,7 @@
 
 Your AI client connects to this server's MCP endpoint, `YOUR_MCP_URL`, and then works on the files you can see here, as you.
 
-**Claude** (claude.ai, Claude Desktop and mobile, Claude Code) connects through this instance's Claude plugin: install it from the **MCP** page in the main menu, under **Claude**, and don't add a connector by hand, since the plugin brings its own (remove one you added before). Install one `jeeves-<instance>` plugin for each Jeeves instance you use, and one `jeeves-skills` plugin for all of them. The plugin's user guide covers installing, updating and removing it.
+**Claude** (claude.ai, Claude Desktop and mobile, Claude Code) connects through this instance's Claude plugins: the **MCP** page in the main menu, under **Claude**, has both as `.zip` downloads, with the steps for a Team or Enterprise Owner, a team member, and one person with or without transcripts, the Claude Code marketplace, and cloud environments. Install one `jeeves-<instance>` plugin for each Jeeves instance you use, and one `jeeves-skills` plugin for all of them. The plugin brings its own connector, so don't add one by hand beside it (remove one you added before). The one exception is a setup without transcripts: a connector added by hand with `jeeves-skills` alone, and no `jeeves-<instance>`. The plugin's user guide covers each setup in detail, and updating and removing the plugins.
 
 Other clients connect in one of two ways:
 
@@ -51,7 +51,7 @@ curl -T report.pdf -H "Authorization: Bearer YOUR_MCP_KEY" YOUR_SERVER_URL/api/u
 
 ## Connecting an app without a key
 
-ChatGPT connectors are supported: add a custom MCP server with the address, `YOUR_MCP_URL`, and OAuth as its authentication; each person connects it and signs in as themselves, so everyone works within their own scopes. The Claude plugin's connection works the same way once installed.
+ChatGPT connectors are supported: add a custom MCP server with the address, `YOUR_MCP_URL`, and OAuth as its authentication; each person connects it and signs in as themselves, so everyone works within their own scopes. The Claude plugin's connection works the same way once installed, and so does a Claude connector added by hand (the MCP page's setup without transcripts).
 
 The app sends you to this server's sign-in (Google or an emailed link, as you normally sign in), then to a consent page that names the app, the address its answer goes to and the permission it asks for. **You choose the level**, no higher than the app asked for (`write` unless you pick another):
 

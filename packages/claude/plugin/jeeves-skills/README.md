@@ -25,4 +25,4 @@ In Claude Code, from any instance's marketplace (its dashboard gives the URL):
 /plugin install jeeves-skills@jeeves-<instance>
 ```
 
-For claude.ai, upload the `jeeves-skills` zip from any instance's dashboard, once. The skills name MCP tools bare (`server_search`), so they work with every instance's plugin.
+For claude.ai, upload the `jeeves-skills` zip from any instance's dashboard, once. The skills name MCP tools bare (`server_search`), so they work with every instance's plugin, and with a connector to an instance added by hand in place of its plugin, for someone who wants the tools and skills without transcripts.

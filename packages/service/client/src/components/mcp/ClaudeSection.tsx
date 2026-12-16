@@ -1,15 +1,18 @@
 /**
- * The MCP page's **Claude** section (spec 3.20 Design 6; Claude plugin spec Decisions 25, 58, 60): install one `jeeves-<instance>` per instance and one `jeeves-skills` for all; the two zips for claude.ai (each person, or an organisation Owner once for everyone), the marketplace for Claude Code, the versions served, the last generation error, and the user guide. No connector to add by hand: the plugin brings it.
+ * The MCP page's **Claude** section (spec 3.20 Design 6; Claude plugin spec Decisions 25, 58, 60, 74, 75): what the two plugins are, with a zip download of each; a setup for each kind of reader (`ClaudeSetup`: a Team Owner, a Team member, one person with transcripts or without them); Claude Code's marketplace, and where a marketplace can be added by URL; cloud environments (`ClaudeCloud`); the last generation error. Each reader can set up from this page alone.
  */
 import { CodeViewer } from '@/components/CodeViewer';
 import { CopyButton } from '@/components/CopyButton';
+import { ClaudeCloud } from '@/components/mcp/ClaudeCloud';
+import { ClaudeSetup } from '@/components/mcp/ClaudeSetup';
 import type { ClaudeDashboard } from '@/lib/claudeDashboard';
 import {
   CLAUDE_INSTALL_CHECKED,
-  CLAUDE_ORG_PLUGINS_DOCS,
   CLAUDE_USER_GUIDE,
   claudeCodeInstallCommands,
+  downloadName,
   errorHeadline,
+  instanceMcpUrl,
 } from '@/lib/claudeDashboard';
 import { MCP_SECTIONS } from '@/lib/mcpSections';
 
@@ -20,12 +23,62 @@ interface ClaudeSectionProps {
   loadError: string | null;
 }
 
-/** What is served: the downloads, the marketplace and the versions. */
-function Served({
-  served,
-}: {
-  served: NonNullable<ClaudeDashboard['served']>;
-}) {
+/** What is served. */
+type Served = NonNullable<ClaudeDashboard['served']>;
+
+/** The two plugins: what each holds, and its zip. */
+function Plugins({ served }: { served: Served }) {
+  return (
+    <>
+      <h3 id="claude-plugins">The two plugins</h3>
+      <p>
+        Each link below <strong>downloads a .zip file</strong>. Keep it zipped:
+        claude.ai takes the zip as it is.
+      </p>
+      <ul data-testid="claude-downloads">
+        <li>
+          <strong>
+            <code>{served.plugin.name}</code>
+          </strong>{' '}
+          <span className="text-muted-foreground">
+            ({served.plugin.version})
+          </span>
+          : this instance&apos;s own plugin, one for each Jeeves instance you
+          use. It brings the instance&apos;s <strong>connector</strong> (its MCP
+          tools, signed in as you), <strong>hooks</strong> that tell Claude what
+          the corpus holds at each session&apos;s start, ask you before a
+          delete, move or rename, and send your transcripts here only when you
+          turn sharing on, and the read-only <strong>researcher</strong> agent.
+          Download{' '}
+          <a href={served.pluginUrl} download>
+            {downloadName(served.pluginUrl)}
+          </a>
+          .
+        </li>
+        <li>
+          <strong>
+            <code>{served.skills.name}</code>
+          </strong>{' '}
+          <span className="text-muted-foreground">
+            ({served.skills.version})
+          </span>
+          : the Jeeves <strong>skills</strong> (working in the corpus,{' '}
+          <code>jeeves-status</code>, <code>jeeves-record</code>,{' '}
+          <code>jeeves-cloud-setup</code>, and engineering and spec practice)
+          and <strong>hooks</strong> that hold pull requests to the PR review
+          skill. The same from every instance: install it once. Download{' '}
+          <a href={served.skillsUrl} download>
+            {downloadName(served.skillsUrl)}
+          </a>
+          .
+        </li>
+      </ul>
+    </>
+  );
+}
+
+/** Claude Code on your computer: the marketplace, and where it can be added. */
+function ClaudeCode({ served }: { served: Served }) {
   const commands = claudeCodeInstallCommands(
     served.marketplaceUrl,
     served.plugin.name,
@@ -33,41 +86,38 @@ function Served({
   );
   return (
     <>
+      <h3 id="claude-code-marketplace">Claude Code on your computer</h3>
       <p>
-        <strong>claude.ai</strong> (also Claude Desktop, mobile and cloud
-        sessions): download both zips and upload each as a plugin. On a Team or
-        Enterprise plan an Owner can upload them once for everyone, in
-        Organization settings, <strong>Plugins &amp; skills</strong>,{' '}
-        <strong>Add</strong>, <strong>Upload a plugin</strong> (see{' '}
-        <a href={CLAUDE_ORG_PLUGINS_DOCS} target="_blank" rel="noreferrer">
-          how to upload a plugin for your organization
-          <span className="sr-only"> (opens in a new tab)</span>
-        </a>
-        ). To update, upload the new zip as an update to the plugin you have.
+        Plugins on your claude.ai account (your uploads and your
+        organisation&apos;s) arrive in Claude Code by themselves when you are
+        signed in with that account, as <code>{served.plugin.name}@synced</code>
+        . Install from this instance&apos;s marketplace instead when your
+        account doesn&apos;t give you the plugins, or when you want Claude
+        Code&apos;s auto-update.
       </p>
-      <ul data-testid="claude-downloads">
+      <ul>
         <li>
-          <a href={served.pluginUrl} download>
-            {served.plugin.name}
-          </a>{' '}
-          <span className="text-muted-foreground">
-            ({served.plugin.version})
-          </span>
+          <strong>Where:</strong> only Claude Code in a terminal (a session, or
+          your shell) and the VS Code extension (<code>/plugins</code>,{' '}
+          <strong>Marketplaces</strong>, enter the URL) can add a marketplace by
+          its URL. The desktop app can&apos;t, and claude.ai&apos;s{' '}
+          <strong>Add marketplace</strong> takes only Git repositories. The
+          desktop app&apos;s local sessions read the same settings as the
+          terminal, so add it once from a terminal and they get it too.
         </li>
         <li>
-          <a href={served.skillsUrl} download>
-            {served.skills.name}
-          </a>{' '}
-          <span className="text-muted-foreground">
-            ({served.skills.version})
-          </span>
+          <strong>Who:</strong> it is per person and per computer (your user
+          settings), on any plan: Pro, Max, Team or Enterprise alike, unless
+          your organisation&apos;s managed settings restrict marketplaces. Cloud
+          sessions never see it: they take plugins from your claude.ai account
+          and the environment&apos;s setup script (below).
+        </li>
+        <li>
+          <strong>Updates:</strong> turn on auto-update for the marketplace (
+          <code>/plugin</code>, <strong>Marketplaces</strong>). Install{' '}
+          <code>{served.skills.name}</code> from one instance only.
         </li>
       </ul>
-      <p>
-        <strong>Claude Code</strong>: add this instance&apos;s marketplace and
-        install both plugins; turn on auto-update for the marketplace in{' '}
-        <code>/plugin</code> to stay current.
-      </p>
       <div className="not-prose flex items-center gap-2 my-2">
         <code className="break-all" data-testid="claude-marketplace-url">
           {served.marketplaceUrl}
@@ -81,6 +131,28 @@ function Served({
           copyText={commands}
         />
       </div>
+      <p>
+        Sign in with <code>/mcp</code> in a session: Claude Code&apos;s sign-in
+        is its own, apart from claude.ai&apos;s. In the desktop app, sign in
+        with <code>/mcp</code>, then start a new session.
+      </p>
+    </>
+  );
+}
+
+/** Everything that needs a served plugin. */
+function ServedSetup({ served }: { served: Served }) {
+  return (
+    <>
+      <Plugins served={served} />
+      <ClaudeSetup
+        plugin={served.plugin.name}
+        skills={served.skills.name}
+        host={served.publicHost}
+        mcpUrl={instanceMcpUrl(served.marketplaceUrl)}
+      />
+      <ClaudeCode served={served} />
+      <ClaudeCloud plugin={served.plugin.name} host={served.publicHost} />
       <p className="text-xs text-muted-foreground">
         Checked against the vendor&apos;s documentation on{' '}
         {CLAUDE_INSTALL_CHECKED}.
@@ -96,19 +168,18 @@ export function ClaudeSection({ dashboard, loadError }: ClaudeSectionProps) {
     <section id={MCP_SECTIONS.claude.slug}>
       <h2>{MCP_SECTIONS.claude.text}</h2>
       <p>
-        Install one <code>jeeves-&lt;instance&gt;</code> plugin for each Jeeves
-        instance you want Claude to use, and one <code>jeeves-skills</code>{' '}
-        plugin for all of them. The plugin brings this instance&apos;s MCP
-        connection, so there is no connector to add by hand; remove one you
-        added before. The{' '}
+        Claude reaches this instance through two plugins: install one{' '}
+        <code>jeeves-&lt;instance&gt;</code> plugin for each Jeeves instance you
+        use, and one <code>jeeves-skills</code> plugin for all of them. The
+        steps below are complete for each way of using Claude; the{' '}
         <a href={CLAUDE_USER_GUIDE} target="_blank" rel="noreferrer">
           user guide
           <span className="sr-only"> (opens in a new tab)</span>
         </a>{' '}
-        covers installing, updating and removing them.
+        explains each in more detail.
       </p>
       {loadError && <p data-testid="claude-load-error">{loadError}</p>}
-      {served && <Served served={served} />}
+      {served && <ServedSetup served={served} />}
       {dashboard && !served && (
         <p data-testid="claude-none">
           This instance serves no Claude plugin yet.
