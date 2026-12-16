@@ -167,7 +167,7 @@ An installed plugin is a copy. Its version is the package's version with a hash 
 
 - **Uninstalling** the instance's plugin leaves its state folder, `~/.claude/jeeves/<plugin name>/`, so a reinstall still sends what earlier sessions left unsent. Delete the folder to drop it.
 - **Removing a claude.ai upload** leaves the connector it brought. Remove the connector separately, in claude.ai's connectors.
-- **Each cloud environment you set up** keeps its variables (`JEEVES_SHARE_TRANSCRIPTS`, `JEEVES_TRANSCRIPT_PROJECTS`) and its network secret after the plugin is gone. Remove them in the environment's settings. When the owner of a shared environment leaves, the operator replaces its network secret, which is that owner's key.
+- **Each cloud environment you set up** keeps its variables (`JEEVES_SHARE_TRANSCRIPTS`, `JEEVES_TRANSCRIPT_PROJECTS`) and its network secret after the plugin is gone. Remove them in the environment's settings. When the insider whose key a shared environment's network secret holds leaves, the operator replaces the secret with another unscoped insider's key.
 
 ## Surfaces
 
@@ -186,5 +186,5 @@ An installed plugin is a copy. Its version is the package's version with a hash 
 ## Limits and changes
 
 - **A headless run** (`claude -p`) can't delete, move or rename on the instance: those ask you first, and a headless run has no one to ask.
-- **In a cloud session** with the network secret set, the environment's proxy adds the key to every request to the instance, so any code that runs in the session can post as the environment's owner.
+- **In a cloud session** with the network secret set, the environment's proxy adds the key to every request to the instance, so any code that runs in the session can post as the insider whose key it is.
 - **Renaming the instance** (`branding.name`) changes only what people read. The plugin's name, its tool names and any permission rules written for them come from the instance's host, so they stay. A new domain is a new plugin: uninstall the old one and install the new.

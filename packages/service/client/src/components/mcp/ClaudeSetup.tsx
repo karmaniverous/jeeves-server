@@ -103,9 +103,9 @@ function Owner({ plugin, skills }: ClaudeSetupProps) {
           <strong>Claude Code</strong>), members&apos; sessions start there
           until they pick their own, and if you turn personal environments off,
           they run only on shared ones: set those up. A shared
-          environment&apos;s network secret is one person&apos;s MCP key, sent
-          with every member&apos;s events, so replace it when that person leaves
-          or rotates the key.
+          environment&apos;s network secret is an unscoped insider&apos;s MCP
+          key, sent with every member&apos;s events, so replace it when that
+          insider leaves or rotates the key.
         </li>
         <li>
           <strong>Updates:</strong> when this page shows a new version, upload
