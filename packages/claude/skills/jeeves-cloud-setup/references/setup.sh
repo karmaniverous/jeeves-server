@@ -7,7 +7,8 @@
 # when new enough, else Node 24.22.2 (linux-x64) from nodejs.org. The claude binary there is
 # native and unaffected. Links nothing unless that Node 24 runs. When the script already
 # links Node 24.14.0 or later into /opt/node22/bin, keep only the prefix line at the end,
-# and only if `npm prefix -g` doesn't print /opt/node22.
+# with N set to that Node's folder, inside this subshell and log, and only if
+# `npm prefix -g` doesn't print /opt/node22.
 (
   N=/opt/node24
   OK='const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>24||(a==24&&b>=14)?0:1)'
@@ -20,9 +21,10 @@
   fi
   "$N/bin/node" -e "$OK" || exit 1
   for b in node npm npx corepack; do
-    ln -sf "$N/bin/$b" "/usr/local/bin/$b" || exit 1
     [ ! -d /opt/node22/bin ] || ln -sf "$N/bin/$b" "/opt/node22/bin/$b" || exit 1
+    ln -sf "$N/bin/$b" "/usr/local/bin/$b" || F=1
   done
+  [ -z "${F-}" ] || exit 1
   [ ! -d /opt/node22/bin ] || /opt/node22/bin/node -e "$OK" || exit 1
   # npm takes its global prefix from the node it runs on: keep it at /opt/node22, so
   # `npm i -g` still puts commands on PATH and the image's globals stay listed.
