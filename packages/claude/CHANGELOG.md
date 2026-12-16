@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.1] - 2026-12-16
+
+### 📚 Documentation
+
+- *(claude)* Give jeeves-cloud-setup's script the Node the hooks need
+- *(claude)* Answer the review of the cloud-setup Node block
+- *(claude)* Keep the npm prefix pin for scripts that link Node already
+- *(claude)* Link /opt/node22/bin first in the cloud-setup Node block
+- *(claude)* Clear the link-failure flag in the cloud-setup Node block
 ## [0.3.0] - 2026-12-15
 
 ### 🚀 Features
@@ -51,6 +60,10 @@ All notable changes to this project will be documented in this file.
 - *(claude)* Drop an unused import from the notice test
 - *(claude)* Fail a log read the same way on every platform
 - *(claude)* Say why a folder never fails a log read on Windows
+
+### ⚙️ Miscellaneous Tasks
+
+- Release @karmaniverous/jeeves-server-claude v0.3.0
 ## [0.1.0] - 2026-12-15
 
 ### 🚀 Features
