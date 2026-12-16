@@ -1,5 +1,29 @@
 #!/bin/bash
 # Jeeves plugins, drafted by jeeves-cloud-setup. Never fails: a failing setup script stops sessions from starting.
+
+# Node for the hooks: they need Node 24.14.0 or later and turn themselves off below it.
+# Sessions and hooks find node in /opt/node22/bin (early on PATH; the tool shell skips
+# /etc/profile.d), so point that folder's node commands at Node 24: the image's /opt/node24
+# when new enough, else Node 24.22.2 from nodejs.org. The claude binary there is native and
+# unaffected. Links nothing unless that Node 24 runs. Leave this block out when the script
+# already puts Node 24.14.0 or later on that PATH.
+(
+  N=/opt/node24
+  OK='const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>24||(a==24&&b>=14)?0:1)'
+  if ! "$N/bin/node" -e "$OK"; then
+    V=24.22.2; N=/opt/node-v$V-linux-x64
+    [ -x "$N/bin/node" ] || curl -fsSL "https://nodejs.org/dist/v$V/node-v$V-linux-x64.tar.xz" | tar -xJ -C /opt
+    # The tarball unpacks owned by its packager's account; tools that check that node
+    # can't be altered by another user refuse it, so own it as root.
+    chown -R root:root "$N"
+  fi
+  "$N/bin/node" -e "$OK" || exit 1
+  for b in node npm npx corepack; do
+    ln -sf "$N/bin/$b" "/opt/node22/bin/$b"
+    ln -sf "$N/bin/$b" "/usr/local/bin/$b"
+  done
+) > /var/tmp/jeeves-node.log 2>&1 || echo "node: Node 24 setup failed; see /var/tmp/jeeves-node.log"
+
 { claude plugin marketplace add <claude.marketplaceUrl>
   claude plugin install jeeves-<instance>@jeeves-<instance> -y
   claude plugin install jeeves-skills@jeeves-<instance> -y

@@ -17,12 +17,14 @@ Call `server_status` on each connected Jeeves server (tools whose names end in `
 
 ## 2. Draft the script
 
-Start from [the reference script](references/setup.sh). With several instances: one `marketplace add` and one install of its `jeeves-<instance>` per instance, all inside the one block, and `jeeves-skills` from the first instance only.
+Start from [the reference script](references/setup.sh). Its first block gives sessions the Node the hooks need: 24.14.0 or later, or the hooks turn themselves off. Check `node -v` in this session and what the environment's script already does: keep that block unless the script already links Node 24.14.0 or later into `/opt/node22/bin`. In a script that already installs its own Node, add only what it lacks (often the `chown` to root) rather than a second Node.
+
+With several instances: one `marketplace add` and one install of its `jeeves-<instance>` per instance, all inside the plugins' block, and `jeeves-skills` from the first instance only.
 
 The script must keep to the environment's limits:
 
 - at most 100 lines, each at most 200 bytes;
-- no step that can fail, since a failing setup script stops sessions from starting: every command's output goes to a log inside one block that ends `|| true`;
+- no step that can fail, since a failing setup script stops sessions from starting: every command's output goes to a log inside a block that cannot fail (the reference's blocks end `|| true` or `|| echo`);
 - only commands you have seen work in this session;
 - no secrets and no `--config`: cloud hooks read the environment's variables.
 
