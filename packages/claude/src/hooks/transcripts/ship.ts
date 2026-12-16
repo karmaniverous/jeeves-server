@@ -171,7 +171,7 @@ const sendTail = async (
       if (
         outcome.status === 'network' &&
         (timeLeft(job.deadline) <= 0 ||
-          (outcome.timedOut === true && left < ownTimeout))
+          (outcome.timedOut === true && left <= ownTimeout))
       )
         return sent();
       return { acked, failure: outcome.status };

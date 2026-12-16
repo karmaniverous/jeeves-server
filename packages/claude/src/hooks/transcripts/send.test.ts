@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { transcriptChunk } from '../../contracts/fixtures/index.js';
+import { hangingFetch } from '../../test/eventServer.js';
 import type { HookFetch } from '../context.js';
 import { EVENT_KEY_HEADER, rejectsContent, sendChunk } from './send.js';
 
@@ -86,14 +87,7 @@ describe('sendChunk', () => {
   });
 
   it('says when its own timeout ended the send', async () => {
-    const hanging = vi.fn<HookFetch>(
-      (_, init) =>
-        new Promise((_resolve, reject) => {
-          init?.signal?.addEventListener('abort', () => {
-            reject(new Error('aborted'));
-          });
-        }),
-    );
+    const hanging = hangingFetch();
     expect(
       await sendChunk(
         {

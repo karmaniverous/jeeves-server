@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { StateFile } from '../../contracts/stateFile.js';
-import { eventServer } from '../../test/eventServer.js';
+import { eventServer, hangingFetch } from '../../test/eventServer.js';
 import type { HookFetch } from '../context.js';
 import { statePaths } from '../state/paths.js';
 import { newState, readState } from '../state/store.js';
@@ -132,14 +132,7 @@ describe('shipLog', () => {
   });
 
   it("waits no longer than its deadline, and a send it cuts off isn't a failure", async () => {
-    const hanging = vi.fn<HookFetch>(
-      (_, init) =>
-        new Promise((_resolve, reject) => {
-          init?.signal?.addEventListener('abort', () => {
-            reject(new Error('aborted'));
-          });
-        }),
-    );
+    const hanging = hangingFetch();
     const start = Date.now();
     expect(
       await shipLog({
@@ -153,14 +146,7 @@ describe('shipLog', () => {
   });
 
   it("counts a send the deadline's timeout cut off as cut off, even when the clock lags the timer", async () => {
-    const hanging = vi.fn<HookFetch>(
-      (_, init) =>
-        new Promise((_resolve, reject) => {
-          init?.signal?.addEventListener('abort', () => {
-            reject(new Error('aborted'));
-          });
-        }),
-    );
+    const hanging = hangingFetch();
     // The wall clock never reaches the deadline; only the timer ends the send.
     const now = Date.now();
     vi.spyOn(Date, 'now').mockReturnValue(now);
@@ -178,15 +164,25 @@ describe('shipLog', () => {
     expect((await readState(job.paths.file))?.failures.count).toBe(0);
   });
 
-  it('counts its own timeout as a failure when the deadline is further off', async () => {
-    const hanging = vi.fn<HookFetch>(
-      (_, init) =>
-        new Promise((_resolve, reject) => {
-          init?.signal?.addEventListener('abort', () => {
-            reject(new Error('aborted'));
-          });
+  it('counts a send cut off when its own timeout and the deadline fall together', async () => {
+    const now = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(now);
+    try {
+      expect(
+        await shipLog({
+          ...job,
+          target: { ...job.target, fetch: hangingFetch(), timeoutMs: 20 },
+          deadline: now + 20,
         }),
-    );
+      ).toBeNull();
+    } finally {
+      vi.restoreAllMocks();
+    }
+    expect((await readState(job.paths.file))?.failures.count).toBe(0);
+  });
+
+  it('counts its own timeout as a failure when the deadline is further off', async () => {
+    const hanging = hangingFetch();
     expect(
       await shipLog({
         ...job,
@@ -194,6 +190,7 @@ describe('shipLog', () => {
         deadline: Date.now() + 60_000,
       }),
     ).toEqual({ acked: 0, failure: 'network' });
+    expect((await readState(job.paths.file))?.failures.count).toBe(1);
   });
 
   it('starts no part of a long line past its deadline', async () => {

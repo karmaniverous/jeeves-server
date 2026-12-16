@@ -51,3 +51,19 @@ export const eventServer = (): EventServer => {
   };
   return server;
 };
+
+/**
+ * A `fetch` that never answers: it fails only when its signal aborts, as a
+ * send's timeout ends it.
+ *
+ * @returns The `fetch`.
+ */
+export const hangingFetch = () =>
+  vi.fn<HookFetch>(
+    (_, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          reject(new Error('aborted'));
+        });
+      }),
+  );
