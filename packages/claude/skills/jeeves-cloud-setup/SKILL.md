@@ -17,12 +17,16 @@ Call `server_status` on each connected Jeeves server (tools whose names end in `
 
 ## 2. Draft the script
 
-Start from [the reference script](references/setup.sh). With several instances: one `marketplace add` and one install of its `jeeves-<instance>` per instance, all inside the one block, and `jeeves-skills` from the first instance only.
+Start from [the reference script](references/setup.sh). Its first block gives sessions the Node the hooks need: 24.14.0 or later, or the hooks turn themselves off. When the environment's script already links Node 24.14.0 or later into `/opt/node22/bin`, add only what it lacks: the `chown` to root if it unpacks its own Node, and the block's last line (npm's global prefix, run with that Node's own `node` and `npm`) unless `npm prefix -g` already prints `/opt/node22`. Otherwise run `/opt/node24/bin/node -v`: at 24.14.0 or later, drop the block's download branch (the `if` and its body); with no such Node, keep it and list `nodejs.org` in step 3. The download is linux-x64 only.
+
+Running the block relinks this session's Node, so say so before you run it once here. If the download branch fails, or is skipped because its folder already exists, tell the user it hasn't been seen to work in this session.
+
+With several instances: one `marketplace add` and one install of its `jeeves-<instance>` per instance, all inside the plugins' block, and `jeeves-skills` from the first instance only.
 
 The script must keep to the environment's limits:
 
 - at most 100 lines, each at most 200 bytes;
-- no step that can fail, since a failing setup script stops sessions from starting: every command's output goes to a log inside one block that ends `|| true`;
+- no step that can fail, since a failing setup script stops sessions from starting: every command's output goes to a log inside a block that cannot fail (the reference's blocks end `|| true` or `|| echo`);
 - only commands you have seen work in this session;
 - no secrets and no `--config`: cloud hooks read the environment's variables.
 
@@ -32,7 +36,7 @@ It runs only when a container is built fresh.
 
 Tell the user what to set in the environment's settings:
 
-- each instance's host on the network allow list;
+- each instance's host on the network allow list, and `nodejs.org` when the script keeps the Node download;
 - to share transcripts: the user's MCP key (from the instance's dashboard) as a network secret for that host, in the header `X-Jeeves-Event-Key`;
 - `JEEVES_SHARE_TRANSCRIPTS` (`true` to share) and `JEEVES_TRANSCRIPT_PROJECTS` (comma-separated folders or globs whose sessions may ship).
 
