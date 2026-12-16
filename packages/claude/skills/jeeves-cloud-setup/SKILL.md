@@ -11,9 +11,9 @@ Run this in a cloud session a person started, when the user asks to set Jeeves u
 
 The claude.ai upload of the instance's plugin and of `jeeves-skills` stays needed: only the upload brings the connector (the instance's MCP), unless the user added the connector by hand without the plugin (below). The setup script adds the hooks, the researcher and the skills to the sessions the upload doesn't reach, such as sessions another session starts.
 
-Cover every environment the user's sessions start on. A claude.ai project's main thread, and a session started without choosing an environment, run on the user's Default environment; a project's environment setting applies only to the threads that project starts. So set up the Default environment as well as each project's or repository's environment. The Default gets the reference script and nothing repository-specific; a repository's own steps stay in that repository's environment. Each environment needs its own settings (step 3): check its network allow list with the environment tools rather than assuming this session's, since a command that worked here may not reach the network there.
+Cover every environment the user's sessions start on. A claude.ai project's main thread, and a session started without choosing an environment, run on the user's Default environment; a project's environment setting applies only to the threads that project starts. So set up the Default environment as well as each project's or repository's environment. The Default gets the reference script and nothing repository-specific; a repository's own steps stay in that repository's environment. Each environment needs its own settings (step 3): check its network access with the environment tools rather than assuming this session's, since a command that worked here may not reach the network there.
 
-**Without the instance's plugin.** Someone may use an instance through a connector they added by hand, with `jeeves-skills` alone and no `jeeves-<instance>`, so that none of their sessions reach that instance's corpus. Ask whether that is their setup when `claude plugin list` shows no `jeeves-<instance>` for a connected instance. For such an instance, draft the Node block (the PR review hooks in `jeeves-skills` need it too) and, from its marketplace, the `marketplace add` and the `jeeves-skills` install only: never install its `jeeves-<instance>`, and list no transcript settings, no network secret and no `JEEVES_*` variables for it. Its host still goes on the network allow list, for the marketplace.
+**Without the instance's plugin.** Someone may use an instance through a connector they added by hand, with `jeeves-skills` alone and no `jeeves-<instance>`, so that none of their sessions reach that instance's corpus. Ask whether that is their setup when `claude plugin list` shows no `jeeves-<instance>` for a connected instance. For such an instance, draft the Node block (the PR review hooks in `jeeves-skills` need it too) and, from its marketplace, the `marketplace add` and the `jeeves-skills` install only: never install its `jeeves-<instance>`, and list no transcript settings, no network secret and no `JEEVES_*` variables for it. Its host must still be reachable (step 3, item 1), for the marketplace.
 
 ## 1. Learn the instances
 
@@ -38,13 +38,14 @@ It runs only when a container is built fresh.
 
 ## 3. List the settings
 
-Tell the user what to set in each environment's settings, the Default included:
+Give the user this checklist for each environment, the Default included. Every item is needed (except as the next paragraph says): don't drop one or call it optional.
 
-- each instance's host on the network allow list, and `nodejs.org` when the script keeps the Node download;
-- to share transcripts: the user's MCP key (from the instance's dashboard) as a network secret for that host, in the header `X-Jeeves-Event-Key`;
-- `JEEVES_SHARE_TRANSCRIPTS` (`true` to share) and `JEEVES_TRANSCRIPT_PROJECTS` (comma-separated folders or globs whose sessions may ship, matching the folders that environment's sessions work in).
+1. **Network access:** Full (recommended), or at least Limited with each instance's host in Allowed domains (and `nodejs.org` when the script keeps the Node download).
+2. **Network secret** for each instance's host: header `X-Jeeves-Event-Key`, no prefix (the instance's `/event` reads that header and no other, so not `Authorization: Bearer`). Its value is an MCP key from the instance's dashboard: an unscoped insider's for a team's shared environment, the user's own for their own environment (the Default included).
+3. **Setup script:** the one drafted in step 2.
+4. **Environment variables:** `JEEVES_SHARE_TRANSCRIPTS=true` and `JEEVES_TRANSCRIPT_PROJECTS=/home/user`, the folder cloud sessions work in, which covers every folder under it. Narrow it (comma-separated folders or globs) only when the user asks.
 
-On a shared environment, these variables apply to every member's sessions, and the network secret is its owner's key: say so.
+For an instance used without its plugin (above), only items 1 and 3 apply. On a shared environment, the variables and the secret apply to every member's sessions. Every member's events are sent with that key, but a member whose Claude account email is one of the instance's insiders has their transcripts filed under themselves; anyone else's go under the key's insider. Say both.
 
 ## 4. Propose it
 

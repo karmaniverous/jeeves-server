@@ -34,7 +34,7 @@ Whichever you are, set up your [cloud environments](#cloud-environments) too if 
    Give both plugins the same access. Either required or available works: a required copy can't be shadowed by a member's own marketplace install, but its settings can still be set (`claude plugin configure jeeves-<instance>@synced`), so members can share transcripts from it.
 
 3. **Add the connector for the organisation.** On a Team or Enterprise plan, a plugin's connector always belongs to the organisation, never to one member, whoever installed the plugin; only an Owner (or, on Enterprise, a role that manages the organisation's libraries) can add it. Open the plugin from **Customize**, **Plugins**, and add its connector under **Connectors** if it shows **Not added**. Don't add a separate custom connector to the instance as well: members would get the instance twice. Adding it signs no one in: every member, the Owner included, then connects it with their own sign-in, and works within their own scopes.
-4. **Shared cloud environments** (Organization settings, **Cloud environments**) need the same setup as anyone's ([Cloud environments](#cloud-environments)). Their variables and network secret apply to every member's sessions, and the secret is one person's MCP key: replace it when that person leaves or their key is rotated. Members' Default environments are their own, so each member sets theirs up. If you set an organisation default environment (Organization settings, **Claude Code**), members' sessions start there until they pick their own; if you turn personal environments off (which needs that default), members' sessions run on the shared ones only.
+4. **Shared cloud environments** (Organization settings, **Cloud environments**) need the same setup as anyone's ([Cloud environments](#cloud-environments)). Their variables and network secret apply to every member's sessions, and the secret is an unscoped insider's MCP key: replace it when that insider leaves or their key is rotated. Members' Default environments are their own, so each member sets theirs up. If you set an organisation default environment (Organization settings, **Claude Code**), members' sessions start there until they pick their own; if you turn personal environments off (which needs that default), members' sessions run on the shared ones only.
 5. **Updates:** when the instance's dashboard shows a new version, upload the new zip with the same plugin name. It becomes a new version, and members get it automatically. Earlier versions are kept, and you can go back to one.
 6. Then follow the member's steps for yourself.
 
@@ -88,10 +88,11 @@ Claude Code's cloud sessions (claude.ai/code, cloud sessions in the desktop and 
 
 - **The Default environment always needs setting up.** Every user has a personal environment called **Default**, on a team too. A claude.ai project's main thread runs on your Default; the project's environment setting applies only to the threads the project starts. So set up the Default, then each environment your projects or repositories use.
 - **Without setup,** sessions you start get your claude.ai plugins, but their hooks are off: the container's Node is 22, and the hooks need Node 24.14.0 or later. Sessions another session starts may not get the plugins at all.
-- **Each environment needs:**
-  - a **setup script** that gives sessions Node 24.14.0 or later and installs the plugins from the instance's marketplace. It runs when a container is first built, and must never fail: a failing script stops sessions from starting;
-  - **network access** set to **Limited**, with the instance's host in **Allowed domains** (and `nodejs.org` when the script downloads Node);
-  - to share transcripts: the variables `JEEVES_SHARE_TRANSCRIPTS=true` and `JEEVES_TRANSCRIPT_PROJECTS` (comma-separated folders or globs, such as `/home/user/*`), and a **network secret** for the instance's host, sent in the header `X-Jeeves-Event-Key` with no prefix, whose value is your MCP key ([Settings](#settings)).
+- **Each environment needs all four:**
+  1. **Network access:** **Full** (recommended), or at least **Limited** with the instance's host in **Allowed domains** (and `nodejs.org` when the script downloads Node).
+  2. A **network secret** for the instance's host, in the header `X-Jeeves-Event-Key` with no prefix (the instance reads no other header for it, so not `Authorization: Bearer`). Its value is an MCP key from the instance's dashboard: an unscoped insider's for a team's shared environment, your own for your own environment ([Settings](#settings)).
+  3. A **setup script** that gives sessions Node 24.14.0 or later and installs the plugins from the instance's marketplace. It runs when a container is first built, and must never fail: a failing script stops sessions from starting.
+  4. The **environment variables** `JEEVES_SHARE_TRANSCRIPTS=true` and `JEEVES_TRANSCRIPT_PROJECTS=/home/user`, the folder cloud sessions work in, which covers every folder under it (or narrower comma-separated folders or globs).
 - **Getting the script:** in a cloud session with the plugins, ask Claude to run `jeeves-cloud-setup`. It reads each connected instance's status, drafts the script and the settings, and proposes them for the environment it runs in. A session can change only its own environment, so for every other one (often the Default) it prints the whole script, or the blocks to add to the script already there, for you to paste.
 - **Where to enter it:** at claude.ai/code, open the environment selector under the message box, hover over the environment and select its settings icon: **Setup script**, **Network access**, **Environment variables**, **Network secrets**. In a running session, the **⋯** menu's **Edit environment** opens the same. A shared environment opens read-only there: an Owner edits it in Organization settings, **Cloud environments**. On a Team or Enterprise plan, the network secret form for your own environment takes one host: enter the host and a **Token** in the header `X-Jeeves-Event-Key`.
 
@@ -114,7 +115,7 @@ The instance's plugin has three settings. Claude Code asks for them when you ena
 
 - **Locally,** the hooks read each setting, and where a setting is unset, its cloud variable (the table's third column) from your environment. The key comes from the setting alone. A `transcript_projects` value that isn't a JSON list reads as a comma-separated list.
 - **In a cloud session,** the hooks read only the cloud environment's variables, set in the environment's settings: a claude.ai upload carries no plugin settings. `JEEVES_SHARE_TRANSCRIPTS` is on when it is `true` (or `1`, `yes`, `on`), and `JEEVES_TRANSCRIPT_PROJECTS` is a comma-separated list, so a folder whose path holds a comma can't be listed. The key is never a variable there: add it as a network secret for the instance's host, sent in the header `X-Jeeves-Event-Key`, so that the environment's proxy adds it and it never enters the container. Set them on each environment your sessions use, the Default included, or that environment's sessions send nothing.
-- **A shared cloud environment's** variables and network secret apply to every member's sessions. With sharing on there, each member's sessions in the listed folders are sent, each filed under its own member.
+- **A shared cloud environment's** variables and network secret apply to every member's sessions. With sharing on there, each member's sessions in the listed folders are sent with that key, and filed under the member when their Claude account email is one of the instance's insiders, otherwise under the key's insider.
 
 ## What the hooks do
 
@@ -166,7 +167,7 @@ An installed plugin is a copy. Its version is the package's version with a hash 
 
 - **Uninstalling** the instance's plugin leaves its state folder, `~/.claude/jeeves/<plugin name>/`, so a reinstall still sends what earlier sessions left unsent. Delete the folder to drop it.
 - **Removing a claude.ai upload** leaves the connector it brought. Remove the connector separately, in claude.ai's connectors.
-- **Each cloud environment you set up** keeps its variables (`JEEVES_SHARE_TRANSCRIPTS`, `JEEVES_TRANSCRIPT_PROJECTS`) and its network secret after the plugin is gone. Remove them in the environment's settings. When the owner of a shared environment leaves, the operator replaces its network secret, which is that owner's key.
+- **Each cloud environment you set up** keeps its variables (`JEEVES_SHARE_TRANSCRIPTS`, `JEEVES_TRANSCRIPT_PROJECTS`) and its network secret after the plugin is gone. Remove them in the environment's settings. When the insider whose key a shared environment's network secret holds leaves, the operator replaces the secret with another unscoped insider's key.
 
 ## Surfaces
 
@@ -185,5 +186,5 @@ An installed plugin is a copy. Its version is the package's version with a hash 
 ## Limits and changes
 
 - **A headless run** (`claude -p`) can't delete, move or rename on the instance: those ask you first, and a headless run has no one to ask.
-- **In a cloud session** with the network secret set, the environment's proxy adds the key to every request to the instance, so any code that runs in the session can post as the environment's owner.
+- **In a cloud session** with the network secret set, the environment's proxy adds the key to every request to the instance, so any code that runs in the session can post as the insider whose key it is.
 - **Renaming the instance** (`branding.name`) changes only what people read. The plugin's name, its tool names and any permission rules written for them come from the instance's host, so they stay. A new domain is a new plugin: uninstall the old one and install the new.
