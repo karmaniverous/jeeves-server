@@ -211,6 +211,15 @@ jeeves-server service restart    # or: nssm restart JeevesServer / systemctl res
 
 The service reads the Claude plugin's packages at start, so an update to either takes this restart too.
 
+**To ship a new release of the Claude plugin, update `@karmaniverous/jeeves-server-claude` alone.** The service loads that package from beside its own install (or `claude.pluginDir`) at start instead of bundling it, so a plugin release needs no jeeves-server release, as long as the package's own `jeevesServer` range names the running service:
+
+```bash
+npm install -g @karmaniverous/jeeves-server-claude@latest
+jeeves-server service restart    # or: nssm restart JeevesServer / systemctl restart jeeves-server
+```
+
+The instance then serves both plugins at new versions ([The Claude plugin](claude-plugin.md#when-it-generates)).
+
 **To ship new Jeeves skills, update `@karmaniverous/jeeves` alone.** The Claude plugin's `jeeves-skills` takes the general skills from the global `@karmaniverous/jeeves`, so a new skill or a changed one needs no release of jeeves-server or of its Claude plugin package: install the new `jeeves` and restart. With `claude.jeevesDir` set, the server reads that folder instead: update it there.
 
 ```bash

@@ -34,6 +34,15 @@ All three are public: they carry no secret, and a plugin connects to the instanc
 - Each build is kept on disk in a folder beside the event queue named after it (`event-queue.jsonl.claude/` for `event-queue.jsonl`, so two instances whose queues share a folder keep separate caches), so a restart serves the last good one at once. A new build replaces it; the previous build's zips stay served for a day, so someone who read the marketplace just before can still download. Older builds are deleted at start and on each generation.
 - A failed generation (no `publicUrl`, no global `@karmaniverous/jeeves`, two skills of one name, a plugin over claude.ai's limits of 5,000 files and 200 MB) leaves the last good build served, and the log names the error.
 
+> **A new release of `@karmaniverous/jeeves-server-claude` needs no release of jeeves-server.** The service doesn't bundle the package: it declares it as an optional peer dependency with no upper bound (`>=0.1.0-0`; 3.20.0 alone capped it at `<0.2.0`) and loads whatever copy is installed beside it, or the one in `claude.pluginDir`, at start, once both range checks pass (item 2 above). So a plugin release reaches the downloads in two steps on the host:
+>
+> ```bash
+> npm install -g @karmaniverous/jeeves-server-claude@latest
+> jeeves-server service restart    # or: nssm restart JeevesServer / systemctl restart jeeves-server
+> ```
+>
+> The restart regenerates both plugins from the new package, each with a new version (the package's version plus a hash of its files), and serves them from the MCP page's zip links and the marketplace. Claude Code sessions with the instance's plugin show an update notice at their next start. A release whose `jeevesServer` range leaves out the running service is refused, and the log and the dashboard say so: update the service first. A config reload alone doesn't pick the new package up.
+
 > **New general skills need no release of the server or the plugin.** `jeeves-skills` takes its general skills from the host's global `@karmaniverous/jeeves` (or `claude.jeevesDir`), so shipping new or changed skills is two steps on the host:
 >
 > ```bash
