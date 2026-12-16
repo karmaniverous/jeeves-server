@@ -45,7 +45,7 @@ Give the user this checklist for each environment, the Default included. Every i
 3. **Setup script:** the one drafted in step 2.
 4. **Environment variables:** `JEEVES_SHARE_TRANSCRIPTS=true` and `JEEVES_TRANSCRIPT_PROJECTS=/home/user`, the folder cloud sessions work in, which covers every folder under it. Narrow it (comma-separated folders or globs) only when the user asks.
 
-For an instance used without its plugin (above), only items 1 and 3 apply. On a shared environment, the variables and the secret apply to every member's sessions, which all post as that key's insider: say so.
+For an instance used without its plugin (above), only items 1 and 3 apply. On a shared environment, the variables and the secret apply to every member's sessions: say so. Every member's events are sent with that key, but a member who is one of the instance's insiders has their transcripts filed under themselves; anyone else's go under the key's insider.
 
 ## 4. Propose it
 
