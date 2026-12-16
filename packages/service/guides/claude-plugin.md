@@ -30,9 +30,18 @@ All three are public: they carry no secret, and a plugin connects to the instanc
 ## When it generates
 
 - At start and on each config reload (a config apply, a key rotation), from the package's files, the general skills, `publicUrl`, `branding.name`, the description and the privacy policy's URL. A build whose inputs haven't changed is skipped, so `/status` always reports what is served.
-- **Updating either package takes a service restart**: the service reads both at start.
+- **Updating either package takes a service restart**: the service reads both at start, and a config reload reuses what it read then.
 - Each build is kept on disk in a folder beside the event queue named after it (`event-queue.jsonl.claude/` for `event-queue.jsonl`, so two instances whose queues share a folder keep separate caches), so a restart serves the last good one at once. A new build replaces it; the previous build's zips stay served for a day, so someone who read the marketplace just before can still download. Older builds are deleted at start and on each generation.
 - A failed generation (no `publicUrl`, no global `@karmaniverous/jeeves`, two skills of one name, a plugin over claude.ai's limits of 5,000 files and 200 MB) leaves the last good build served, and the log names the error.
+
+> **New general skills need no release of the server or the plugin.** `jeeves-skills` takes its general skills from the host's global `@karmaniverous/jeeves` (or `claude.jeevesDir`), so shipping new or changed skills is two steps on the host:
+>
+> ```bash
+> npm install -g @karmaniverous/jeeves@latest
+> jeeves-server service restart    # or: nssm restart JeevesServer / systemctl restart jeeves-server
+> ```
+>
+> The restart regenerates `jeeves-skills` with a new version (its version carries a hash of its files) and leaves the instance's plugin as it was. Then each surface picks it up: Claude Code installs from the marketplace update themselves when auto-update is on, `jeeves-status` tells everyone else, and an organisation Owner uploads the new `jeeves-skills` zip from the MCP page under the same plugin name. With `claude.jeevesDir` set, update that folder instead of the global install. A config reload alone doesn't pick the new skills up.
 
 ## Transcripts and records
 
