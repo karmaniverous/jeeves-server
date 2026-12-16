@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.20.2] - 2026-12-16
+
+### 📚 Documentation
+
+- *(service)* Set every kind of Claude user up from the MCP page
+- Highlight that new general skills ship with a jeeves update and a restart
+- *(service)* Answer the independent review of the MCP page's Claude setup
+- Answer the second review of the Claude setup
+- Put the update rule before the skills-only exception; jeeves-status in chat
 ## [3.20.1] - 2026-12-15
 
 ### 🐛 Bug Fixes
@@ -19,6 +28,10 @@ All notable changes to this project will be documented in this file.
 ### 🧪 Testing
 
 - *(service)* Pin pre-releases at the peer range's floor; say what to install on 3.20.0
+
+### ⚙️ Miscellaneous Tasks
+
+- Release @karmaniverous/jeeves-server v3.20.1
 ## [3.20.0] - 2026-12-15
 
 ### 🚀 Features
