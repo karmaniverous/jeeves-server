@@ -20,6 +20,7 @@
     chown -R root:root "$N"
   fi
   "$N/bin/node" -e "$OK" || exit 1
+  F=
   for b in node npm npx corepack; do
     [ ! -d /opt/node22/bin ] || ln -sf "$N/bin/$b" "/opt/node22/bin/$b" || exit 1
     ln -sf "$N/bin/$b" "/usr/local/bin/$b" || F=1
