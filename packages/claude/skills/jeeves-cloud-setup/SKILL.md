@@ -9,7 +9,9 @@ Run this in a cloud session a person started, when the user asks to set Jeeves u
 
 ## What the setup adds
 
-The claude.ai upload of the instance's plugin and of `jeeves-skills` stays required: only the upload brings the connector (the instance's MCP). The setup script adds the hooks, the researcher and the skills to the sessions the upload doesn't reach, such as sessions another session starts. Recommend a personal environment for the repository over the Default one.
+The claude.ai upload of the instance's plugin and of `jeeves-skills` stays required: only the upload brings the connector (the instance's MCP). The setup script adds the hooks, the researcher and the skills to the sessions the upload doesn't reach, such as sessions another session starts.
+
+Cover every environment the user's sessions start on. A claude.ai project's main thread, and a session started without choosing an environment, runs on the user's Default environment; a project's environment setting applies only to the threads that project starts. So set up the Default environment as well as each project's or repository's environment. The Default gets only what every session needs (the reference script's Node and plugin blocks); a repository's own steps stay in that repository's environment.
 
 ## 1. Learn the instances
 
@@ -44,4 +46,4 @@ On a shared environment, these variables apply to every member's sessions, and t
 
 ## 4. Propose it
 
-Where this session has tools for the cloud environment, read the environment and propose the script and settings through them. Otherwise print the script and the settings for the user to enter.
+Where this session has tools for the cloud environment, read the environment it runs in and propose that environment's script and settings through them. A session can change only its own environment: for each other one (often the Default), and wherever this session has no such tools, print the whole script and the settings for the user to enter in that environment's settings, and say which environment each is for.

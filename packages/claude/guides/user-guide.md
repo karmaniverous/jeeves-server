@@ -92,6 +92,7 @@ An installed plugin is a copy. Its version is the package's version with a hash 
 | Transcripts | When you turn sharing on | When the environment turns sharing on | Not verified | No |
 
 - **Chat** gets the skills and the instance's MCP, as a connector. It runs no hooks and no agents, so nothing of a chat reaches the corpus except a record you ask for (`jeeves-record`).
+- **Cloud sessions** get the hooks, the `researcher` and the skills from the environment's setup script, which installs the plugins and gives the hooks Node 24.14.0 or later: ask Claude to run `jeeves-cloud-setup`. A claude.ai project's main thread runs on your Default environment, and a project's environment setting applies only to the threads the project starts, so set up the Default as well as each project's environment.
 - **Cowork** loads the plugin from the claude.ai upload, hooks included, but nothing there has been verified.
 
 ## Limits and changes
