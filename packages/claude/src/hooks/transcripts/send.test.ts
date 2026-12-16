@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { transcriptChunk } from '../../contracts/fixtures/index.js';
+import { hangingFetch } from '../../test/eventServer.js';
 import type { HookFetch } from '../context.js';
 import { EVENT_KEY_HEADER, rejectsContent, sendChunk } from './send.js';
 
@@ -83,6 +84,21 @@ describe('sendChunk', () => {
         chunk,
       ),
     ).toEqual({ acked: false, status: 'network' });
+  });
+
+  it('says when its own timeout ended the send', async () => {
+    const hanging = hangingFetch();
+    expect(
+      await sendChunk(
+        {
+          publicUrl: 'https://j.example',
+          key: 'k',
+          fetch: hanging,
+          timeoutMs: 20,
+        },
+        chunk,
+      ),
+    ).toEqual({ acked: false, status: 'network', timedOut: true });
   });
 
   it('fails on a redirect without following it, so the key goes nowhere else', async () => {
