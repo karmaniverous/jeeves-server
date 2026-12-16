@@ -4,9 +4,9 @@
 # Node for the hooks: they need Node 24.14.0 or later and turn themselves off below it.
 # Sessions and hooks find node in /opt/node22/bin (early on PATH; the tool shell skips
 # /etc/profile.d), so point that folder's node commands at Node 24: the image's /opt/node24
-# when new enough, else Node 24.22.2 from nodejs.org. The claude binary there is native and
-# unaffected. Links nothing unless that Node 24 runs. Leave this block out when the script
-# already puts Node 24.14.0 or later on that PATH.
+# when new enough, else Node 24.22.2 (linux-x64) from nodejs.org. The claude binary there is
+# native and unaffected. Links nothing unless that Node 24 runs. Leave this block out when
+# the script already links Node 24.14.0 or later into /opt/node22/bin.
 (
   N=/opt/node24
   OK='const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>24||(a==24&&b>=14)?0:1)'
@@ -19,9 +19,13 @@
   fi
   "$N/bin/node" -e "$OK" || exit 1
   for b in node npm npx corepack; do
-    ln -sf "$N/bin/$b" "/opt/node22/bin/$b"
     ln -sf "$N/bin/$b" "/usr/local/bin/$b"
+    [ ! -d /opt/node22/bin ] || ln -sf "$N/bin/$b" "/opt/node22/bin/$b" || exit 1
   done
+  [ ! -d /opt/node22/bin ] || /opt/node22/bin/node -e "$OK" || exit 1
+  # npm takes its global prefix from the node it runs on: keep it at /opt/node22, so
+  # `npm i -g` still puts commands on PATH and the image's globals stay listed.
+  [ ! -d /opt/node22/bin ] || "$N/bin/node" "$N/bin/npm" config set prefix /opt/node22 --location=global
 ) > /var/tmp/jeeves-node.log 2>&1 || echo "node: Node 24 setup failed; see /var/tmp/jeeves-node.log"
 
 { claude plugin marketplace add <claude.marketplaceUrl>

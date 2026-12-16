@@ -17,7 +17,7 @@ Call `server_status` on each connected Jeeves server (tools whose names end in `
 
 ## 2. Draft the script
 
-Start from [the reference script](references/setup.sh). Its first block gives sessions the Node the hooks need: 24.14.0 or later, or the hooks turn themselves off. Check `node -v` in this session and what the environment's script already does: keep that block unless the script already links Node 24.14.0 or later into `/opt/node22/bin`. In a script that already installs its own Node, add only what it lacks (often the `chown` to root) rather than a second Node.
+Start from [the reference script](references/setup.sh). Its first block gives sessions the Node the hooks need: 24.14.0 or later, or the hooks turn themselves off. Leave it out when the environment's script already links Node 24.14.0 or later into `/opt/node22/bin`; in a script that installs its own Node, add only what it lacks (often the `chown` to root) rather than a second Node. Otherwise run `/opt/node24/bin/node -v`: at 24.14.0 or later, drop the block's download branch (the `if` and its body) and run the rest of the block once in this session; with no such Node, keep the download, run the block once here, and list `nodejs.org` in step 3. The download is linux-x64 only.
 
 With several instances: one `marketplace add` and one install of its `jeeves-<instance>` per instance, all inside the plugins' block, and `jeeves-skills` from the first instance only.
 
@@ -34,7 +34,7 @@ It runs only when a container is built fresh.
 
 Tell the user what to set in the environment's settings:
 
-- each instance's host on the network allow list;
+- each instance's host on the network allow list, and `nodejs.org` when the script keeps the Node download;
 - to share transcripts: the user's MCP key (from the instance's dashboard) as a network secret for that host, in the header `X-Jeeves-Event-Key`;
 - `JEEVES_SHARE_TRANSCRIPTS` (`true` to share) and `JEEVES_TRANSCRIPT_PROJECTS` (comma-separated folders or globs whose sessions may ship).
 
