@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.20.3] - 2026-12-16
+
+### 📚 Documentation
+
+- Highlight that a Claude plugin package release needs no server release
+- Named operator procedures for updating the general skills and the Claude plugin
+- Tighten the update procedures after review
+- Cloud setup script needs no edit on update; name the 3.20.0 cap
+- Wording of the cloud container and 3.20.0 notes
+- Give the CLI update command for an existing cloud container
+- State a cloud environment's four settings as one checklist
+- Name the shared secret's insider everywhere, and the skill's exception
 ## [3.20.2] - 2026-12-16
 
 ### 📚 Documentation
@@ -11,6 +23,10 @@ All notable changes to this project will be documented in this file.
 - *(service)* Answer the independent review of the MCP page's Claude setup
 - Answer the second review of the Claude setup
 - Put the update rule before the skills-only exception; jeeves-status in chat
+
+### ⚙️ Miscellaneous Tasks
+
+- Release @karmaniverous/jeeves-server v3.20.2
 ## [3.20.1] - 2026-12-15
 
 ### 🐛 Bug Fixes
