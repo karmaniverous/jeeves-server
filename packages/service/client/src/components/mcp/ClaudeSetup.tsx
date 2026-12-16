@@ -271,7 +271,7 @@ function WithoutTranscripts({ plugin, skills, mcpUrl }: ClaudeSetupProps) {
 export function ClaudeSetup(props: ClaudeSetupProps) {
   return (
     <>
-      <h3 id="claude-setup">Set up</h3>
+      <h3 id={CLAUDE_SUBSECTIONS.setup}>Set up</h3>
       <p>Find your case below. Each is complete on its own.</p>
       <Owner {...props} />
       <Member {...props} />

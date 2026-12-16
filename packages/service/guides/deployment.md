@@ -211,7 +211,7 @@ jeeves-server service restart    # or: nssm restart JeevesServer / systemctl res
 
 The service reads the Claude plugin's packages at start, so an update to either takes this restart too.
 
-**To ship new Jeeves skills, update `@karmaniverous/jeeves` alone.** The Claude plugin's `jeeves-skills` takes the general skills from the global `@karmaniverous/jeeves`, so a new skill or a changed one needs no release of jeeves-server or of its Claude plugin package: install the new `jeeves` and restart.
+**To ship new Jeeves skills, update `@karmaniverous/jeeves` alone.** The Claude plugin's `jeeves-skills` takes the general skills from the global `@karmaniverous/jeeves`, so a new skill or a changed one needs no release of jeeves-server or of its Claude plugin package: install the new `jeeves` and restart. With `claude.jeevesDir` set, the server reads that folder instead: update it there.
 
 ```bash
 npm install -g @karmaniverous/jeeves@latest

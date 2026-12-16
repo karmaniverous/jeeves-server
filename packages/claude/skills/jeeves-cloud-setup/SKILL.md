@@ -25,7 +25,7 @@ Start from [the reference script](references/setup.sh). Its first block gives se
 
 Running the block relinks this session's Node, so say so before you run it once here. If the download branch fails, or is skipped because its folder already exists, tell the user it hasn't been seen to work in this session.
 
-With several instances: one `marketplace add` and one install of its `jeeves-<instance>` per instance, all inside the plugins' block, and `jeeves-skills` from the first instance only.
+With several instances: one `marketplace add` and one install of its `jeeves-<instance>` per instance (except a connector-only instance, above), all inside the plugins' block, and `jeeves-skills` from the first instance only.
 
 The script must keep to the environment's limits:
 

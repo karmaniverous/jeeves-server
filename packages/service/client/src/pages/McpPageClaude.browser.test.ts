@@ -12,6 +12,7 @@ import {
   serverError,
   setUpMcpPageTests,
 } from '@/test/mcpPageHarness';
+import { MCP_SECTIONS } from '@/lib/mcpSections';
 
 const server = vi.hoisted(() => ({
   mcpKey: vi.fn(),
@@ -132,8 +133,9 @@ describe('Claude', () => {
     });
     // Every in-page link of the section leads to an element on the page.
     const anchors = [
-      ...(document.getElementById('claude')?.querySelectorAll('a[href^="#"]') ??
-        []),
+      ...(document
+        .getElementById(MCP_SECTIONS.claude.slug)
+        ?.querySelectorAll('a[href^="#"]') ?? []),
     ].map((a) => a.getAttribute('href')?.slice(1) ?? '');
     expect(anchors.length).toBeGreaterThan(0);
     expect(anchors.filter((id) => !document.getElementById(id))).toEqual([]);

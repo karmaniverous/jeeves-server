@@ -41,7 +41,7 @@ All three are public: they carry no secret, and a plugin connects to the instanc
 > jeeves-server service restart    # or: nssm restart JeevesServer / systemctl restart jeeves-server
 > ```
 >
-> The restart regenerates `jeeves-skills` with a new version (its version carries a hash of its files) and leaves the instance's plugin as it was. Then each surface picks it up: Claude Code installs from the marketplace update themselves when auto-update is on, `jeeves-status` tells everyone else, and an organisation Owner uploads the new `jeeves-skills` zip from the MCP page under the same plugin name. With `claude.jeevesDir` set, update that folder instead of the global install. A config reload alone doesn't pick the new skills up.
+> The restart regenerates `jeeves-skills` with a new version (its version carries a hash of its files) and leaves the instance's plugin as it was. Then each surface picks it up: Claude Code installs from the marketplace update themselves when auto-update is on, and whoever uploaded `jeeves-skills` to claude.ai (an Owner for the organisation, or a person for their own account) uploads the new zip from the MCP page under the same plugin name. Nothing announces a skills-only update at a session's start, since the instance's plugin compares only its own version: `jeeves-status` shows it when someone runs it. With `claude.jeevesDir` set, update that folder instead of the global install. A config reload alone doesn't pick the new skills up.
 
 ## Transcripts and records
 
