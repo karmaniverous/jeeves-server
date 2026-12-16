@@ -17,7 +17,9 @@ Call `server_status` on each connected Jeeves server (tools whose names end in `
 
 ## 2. Draft the script
 
-Start from [the reference script](references/setup.sh). Its first block gives sessions the Node the hooks need: 24.14.0 or later, or the hooks turn themselves off. Leave it out when the environment's script already links Node 24.14.0 or later into `/opt/node22/bin`; in a script that installs its own Node, add only what it lacks (often the `chown` to root) rather than a second Node. Otherwise run `/opt/node24/bin/node -v`: at 24.14.0 or later, drop the block's download branch (the `if` and its body) and run the rest of the block once in this session; with no such Node, keep the download, run the block once here, and list `nodejs.org` in step 3. The download is linux-x64 only.
+Start from [the reference script](references/setup.sh). Its first block gives sessions the Node the hooks need: 24.14.0 or later, or the hooks turn themselves off. When the environment's script already links Node 24.14.0 or later into `/opt/node22/bin`, add only what it lacks: the `chown` to root if it unpacks its own Node, and the block's last line (npm's global prefix, run with that Node's own `node` and `npm`) unless `npm prefix -g` already prints `/opt/node22`. Otherwise run `/opt/node24/bin/node -v`: at 24.14.0 or later, drop the block's download branch (the `if` and its body); with no such Node, keep it and list `nodejs.org` in step 3. The download is linux-x64 only.
+
+Running the block relinks this session's Node, so say so before you run it once here. If the download branch fails, or is skipped because its folder already exists, tell the user it hasn't been seen to work in this session.
 
 With several instances: one `marketplace add` and one install of its `jeeves-<instance>` per instance, all inside the plugins' block, and `jeeves-skills` from the first instance only.
 
