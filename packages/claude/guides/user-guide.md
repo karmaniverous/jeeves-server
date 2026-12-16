@@ -159,7 +159,7 @@ An installed plugin is a copy. Its version is the package's version with a hash 
 
 - **Claude Code:** turn on auto-update for the instance's marketplace (`/plugin`, then **Marketplaces**). For an organisation, set `autoUpdate: true` for the marketplace in managed settings. Auto-update runs after a random delay of up to ten minutes. `DISABLE_UPDATES`, `DISABLE_AUTOUPDATER` and `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` each stop it, silently.
 - **claude.ai:** download the new zip from the instance's dashboard and upload it as an update to the existing plugin, not as a new one. The plugin keeps its connector, the connector's name and its sign-in.
-- **A cloud environment's setup script:** update the claude.ai upload and the setup script together, so the two copies stay at one version.
+- **A cloud environment's setup script:** nothing to change in the script: it installs what the marketplace serves when a container is built. Keep your claude.ai upload current so the two copies match. A container built before the update keeps the old copy until it is rebuilt.
 - **Mid-session:** after an update installed during a session, the hooks run the old copy until you run `/reload-plugins` or start a new session.
 
 ## Removing
