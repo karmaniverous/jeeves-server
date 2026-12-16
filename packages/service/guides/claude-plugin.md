@@ -72,7 +72,7 @@ Once the instance serves the new versions, each copy installed elsewhere is upda
 | claude.ai organisation (Team or Enterprise) | An Owner downloads the new zip from the MCP page and uploads it in the organisation's plugin settings as an update to the existing plugin, under the same name. Members get it with no step of their own, and the connector keeps its sign-in. |
 | claude.ai personal account, or a member's own upload | That person downloads and uploads the new zip the same way. |
 | Claude Code from the marketplace | Nothing to do with auto-update on for the instance's marketplace; otherwise each person updates it from `/plugin`. |
-| A cloud environment's setup script | Nothing in the script: it installs whatever the marketplace serves when a container is built, so a container built before the update keeps the old copy (update it from `/plugin` in a session there). Its owner updates their claude.ai upload above, so the two match. |
+| A cloud environment's setup script | Nothing in the script: it installs whatever the marketplace serves when a container is built. Whoever made the claude.ai upload (an Owner, for an organisation) updates it above, so the two match. A container built before the update keeps the old copy until `claude plugin update` is run for each plugin in a session there. |
 | Claude Code's `@synced` copies | Nothing: they follow the claude.ai upload. |
 
 After the general skills, that is the `jeeves-skills` zip alone; after the Claude plugin, both zips. A session already running keeps the old copy until `/reload-plugins` or a new session. The [user guide](https://github.com/karmaniverous/jeeves-server/blob/main/packages/claude/guides/user-guide.md#updates) has each surface's detail.
