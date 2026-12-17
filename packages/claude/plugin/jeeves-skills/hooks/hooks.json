@@ -6,7 +6,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/review.mjs\" session-start",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/review.mjs", "session-start"],
             "timeout": 10,
             "onFailure": "continue"
           }
@@ -18,7 +19,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/review.mjs\" user-prompt-expansion",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/review.mjs",
+              "user-prompt-expansion"
+            ],
             "timeout": 10,
             "onFailure": "continue"
           }
@@ -31,7 +36,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/review.mjs\" pre-tool-use",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/review.mjs", "pre-tool-use"],
             "timeout": 10,
             "onFailure": "continue"
           }
@@ -44,7 +50,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/review.mjs\" post-tool-use",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/review.mjs", "post-tool-use"],
             "timeout": 10,
             "onFailure": "continue"
           }

@@ -119,7 +119,7 @@ The instance's plugin has three settings. Claude Code asks for them when you ena
 
 ## What the hooks do
 
-The instance's plugin runs its hooks on Node 24.14.0 or later; on an older Node it says so once, at the session's start, and the hooks stay off. Cloud sessions start on Node 22; the setup script `jeeves-cloud-setup` drafts gives them Node 24. The hooks send their requests through `HTTPS_PROXY` when it is set.
+The instance's plugin runs its hooks on Node 24.14.0 or later; on an older Node it says so once, at the session's start, and the hooks stay off. On a machine with no Node at all, the hooks can't start: Claude Code notes that a hook failed and carries on, and nothing is refused. They need no shell, so Git Bash doesn't matter on Windows. Cloud sessions start on Node 22; the setup script `jeeves-cloud-setup` drafts gives them Node 24. The hooks send their requests through `HTTPS_PROXY` when it is set.
 
 - **At a session's start** (and again after compaction or a resume), they tell Claude what the instance's corpus holds, to search it first, and the session's thread id for `jeeves-record`. At the start only, they check the instance's `/status`: Claude learns when its server is outside the range the plugin supports, and tells you when it serves a different version of the plugin.
 - **Subagents** get the same note about the corpus.

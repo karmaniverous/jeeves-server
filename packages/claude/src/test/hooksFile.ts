@@ -1,0 +1,78 @@
+/**
+ * Reads a plugin's `hooks/hooks.json` as flat entries, one per hook, so the tests of both plugins check the same launch contract (Claude plugin spec §4.6). Reads the package's `plugin/` folder. Test support only.
+ *
+ * @packageDocumentation
+ */
+
+import { readFile } from 'node:fs/promises';
+
+import { z } from 'zod';
+
+const hookSchema = z.object({
+  type: z.literal('command'),
+  command: z.string(),
+  args: z.array(z.string()).optional(),
+  shell: z.enum(['bash', 'powershell']).optional(),
+  async: z.boolean().optional(),
+  timeout: z.number().optional(),
+  onFailure: z.enum(['continue', 'block']).optional(),
+});
+
+const hooksFileSchema = z.object({
+  description: z.string(),
+  hooks: z.record(
+    z.string(),
+    z.array(
+      z.object({
+        matcher: z.string().optional(),
+        hooks: z.array(hookSchema),
+      }),
+    ),
+  ),
+});
+
+/** One hook of a `hooks.json`, with its event and matcher. */
+export type HookEntry = z.infer<typeof hookSchema> & {
+  /** The event it runs on. */
+  event: string;
+  /** Its group's matcher. */
+  matcher?: string;
+};
+
+/**
+ * Reads a plugin's hooks.
+ *
+ * @param plugin - The folder under `plugin/` (`instance`, `jeeves-skills`).
+ * @returns Its hooks, in file order.
+ */
+export const hookEntries = async (plugin: string): Promise<HookEntry[]> => {
+  const file = hooksFileSchema.parse(
+    JSON.parse(
+      await readFile(
+        new URL(`../../plugin/${plugin}/hooks/hooks.json`, import.meta.url),
+        'utf8',
+      ),
+    ),
+  );
+  return Object.entries(file.hooks).flatMap(([event, groups]) =>
+    groups.flatMap((group) =>
+      group.hooks.map((hook) => ({ event, matcher: group.matcher, ...hook })),
+    ),
+  );
+};
+
+/**
+ * The event argument a hook passes its script: the argument after the
+ * script's path.
+ *
+ * @param entry - The hook.
+ * @param script - The script's file name (`jeeves.mjs`, `review.mjs`).
+ * @returns The argument, or `undefined` when the hook runs another script.
+ */
+export const eventArgument = (
+  entry: HookEntry,
+  script: string,
+): string | undefined =>
+  entry.args?.[0] === `\${CLAUDE_PLUGIN_ROOT}/hooks/${script}`
+    ? entry.args[1]
+    : undefined;

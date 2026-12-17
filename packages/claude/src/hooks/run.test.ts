@@ -12,6 +12,7 @@ import {
   tempPlugin,
   VERSION,
 } from '../test/hookPlugin.js';
+import { eventArgument, hookEntries } from '../test/hooksFile.js';
 import { HOOKS, runHook } from './run.js';
 
 let plugin: TempPlugin | undefined;
@@ -169,16 +170,8 @@ describe('runHook: failing open', () => {
 
 describe('HOOKS', () => {
   it('names each hook hooks.json runs', async () => {
-    const hooksJson = JSON.parse(
-      await readFile(
-        new URL('../../plugin/instance/hooks/hooks.json', import.meta.url),
-        'utf8',
-      ),
-    ) as { hooks: Record<string, { hooks: { command: string }[] }[]> };
-    const events = Object.values(hooksJson.hooks)
-      .flat()
-      .flatMap((group) => group.hooks)
-      .map((hook) => /jeeves\.mjs" (\S+)$/.exec(hook.command)?.[1])
+    const events = (await hookEntries('instance'))
+      .map((entry) => eventArgument(entry, 'jeeves.mjs'))
       .filter((event) => event !== undefined);
     expect(events.sort()).toEqual(Object.keys(HOOKS).sort());
   });

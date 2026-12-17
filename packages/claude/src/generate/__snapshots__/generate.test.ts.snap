@@ -14,7 +14,7 @@ exports[`generate > writes jeeves-skills (golden) 1`] = `
     "icon": "icon.svg",
     "license": "BSD-3-Clause",
     "name": "jeeves-skills",
-    "version": "0.1.0+ac6fe802",
+    "version": "0.1.0+3958dc2a",
   },
   "name": "jeeves-skills",
   "paths": [
@@ -32,7 +32,7 @@ exports[`generate > writes jeeves-skills (golden) 1`] = `
     "skills/jeeves-specs/SKILL.md",
     "skills/jeeves-status/SKILL.md",
   ],
-  "version": "0.1.0+ac6fe802",
+  "version": "0.1.0+3958dc2a",
 }
 `;
 
@@ -85,7 +85,7 @@ exports[`generate > writes the instance plugin (golden) 1`] = `
         "type": "string",
       },
     },
-    "version": "0.1.0+8e33ef05",
+    "version": "0.1.0+2ee9e20d",
   },
   "mcp": {
     "mcpServers": {
@@ -107,6 +107,6 @@ exports[`generate > writes the instance plugin (golden) 1`] = `
     "hooks/node-check.mjs",
     "icon.svg",
   ],
-  "version": "0.1.0+8e33ef05",
+  "version": "0.1.0+2ee9e20d",
 }
 `;
