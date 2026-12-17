@@ -53,7 +53,10 @@ describe('nodeCheck', () => {
     expect(context).toContain('runs Node v22.11.0');
     expect(context).toContain('main thread of a claude.ai project');
     expect(context).toContain(
-      "If you are not sure you are the project's main thread, tell the user, once",
+      "Otherwise, and whenever you are not sure you are the project's main thread, tell the user, once",
+    );
+    expect(context).toContain(
+      `setup script should install Node ${MIN_NODE} or later (the \`jeeves-cloud-setup\` skill`,
     );
     expect(context).toContain("don't mention it");
     expect(context).toContain('is not its main thread');
