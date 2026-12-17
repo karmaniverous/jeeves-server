@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { hookInputs, stdinOf } from '../test/hookInputs.js';
-import { meetsMinimum, MIN_NODE, nodeCheck } from './nodeVersion.js';
+import { isCloud, meetsMinimum, MIN_NODE, nodeCheck } from './nodeVersion.js';
 
 describe('meetsMinimum', () => {
   it.each([
@@ -26,7 +26,49 @@ describe('meetsMinimum', () => {
   });
 });
 
+describe('isCloud', () => {
+  it.each([
+    [undefined, false],
+    ['', false],
+    [' ', false],
+    ['true', true],
+    ['1', true],
+  ])('CLAUDE_CODE_REMOTE=%j: %s', (remote, cloud) => {
+    expect(isCloud({ CLAUDE_CODE_REMOTE: remote })).toBe(cloud);
+  });
+});
+
 describe('nodeCheck', () => {
+  const cloud = { CLAUDE_CODE_REMOTE: 'true' };
+
+  it('tells Claude alone on an older Node in a cloud session, to pass on unless it is a project main thread', () => {
+    const output = nodeCheck(
+      'v22.11.0',
+      stdinOf(hookInputs.sessionStart),
+      cloud,
+    );
+    expect(output?.systemMessage).toBeUndefined();
+    const context = output?.hookSpecificOutput?.additionalContext ?? '';
+    expect(context).toContain(`need Node ${MIN_NODE} or later`);
+    expect(context).toContain('runs Node v22.11.0');
+    expect(context).toContain('main thread of a claude.ai project');
+    expect(context).toContain("don't mention it");
+    expect(context).toContain('Otherwise tell the user, once');
+  });
+
+  it('says nothing in a cloud session on a new enough Node', () => {
+    expect(
+      nodeCheck('v24.14.0', stdinOf(hookInputs.sessionStart), cloud),
+    ).toBeNull();
+  });
+
+  it.each([hookInputs.sessionCompact, hookInputs.sessionResume])(
+    'says nothing again in a cloud session on $source',
+    (input) => {
+      expect(nodeCheck('v22.11.0', stdinOf(input), cloud)).toBeNull();
+    },
+  );
+
   it('says nothing on a new enough Node', () => {
     expect(nodeCheck('v24.14.0', stdinOf(hookInputs.sessionStart))).toBeNull();
   });
