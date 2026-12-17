@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.4] - 2026-12-17
+
+### 🐛 Bug Fixes
+
+- *(claude)* Launch plugin hooks without a shell and let them fail open
+
+### 📚 Documentation
+
+- *(claude)* Say Git Bash plays no part in launching the hooks
 ## [0.3.3] - 2026-12-16
 
 ### 🐛 Bug Fixes
@@ -20,6 +29,10 @@ All notable changes to this project will be documented in this file.
 - Name the shared secret's insider everywhere, and the skill's exception
 - Say where a shared environment's transcripts are filed
 - Match transcripts to insiders by Claude account email
+
+### ⚙️ Miscellaneous Tasks
+
+- Release @karmaniverous/jeeves-server-claude v0.3.3
 ## [0.3.2] - 2026-12-16
 
 ### 📚 Documentation
