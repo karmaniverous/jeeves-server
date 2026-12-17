@@ -97,7 +97,7 @@ export const isCloud = (env: Record<string, string | undefined>): boolean =>
 export const nodeCheck = (
   version: string,
   stdin: string,
-  env: Record<string, string | undefined> = {},
+  env: Record<string, string | undefined>,
 ): HookOutput | null => {
   if (meetsMinimum(version)) return null;
   if (continuesSession(sourceOf(stdin))) return null;
