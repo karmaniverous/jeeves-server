@@ -7,7 +7,7 @@
 import readyDenied from '../../content/review/ready-denied.md';
 import reminder from '../../content/review/reminder.md';
 import reminderReady from '../../content/review/reminder-ready.md';
-import { fillTemplate } from '../hooks/text.js';
+import { fillTemplate } from '../hooks/template.js';
 
 /**
  * The reminder after a pull request is opened.

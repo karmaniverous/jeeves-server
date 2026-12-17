@@ -18,6 +18,7 @@ import serverRange from '../../content/hooks/server-range.md';
 import thread from '../../content/hooks/thread.md';
 import updateCloud from '../../content/hooks/update-cloud.md';
 import updateLocal from '../../content/hooks/update-local.md';
+import { fillTemplate } from './template.js';
 
 /** The templates, by name. */
 export const TEMPLATES = {
@@ -39,24 +40,6 @@ export const TEMPLATES = {
 
 /** A template's name. */
 export type TemplateName = keyof typeof TEMPLATES;
-
-/**
- * A template's text filled in: each `{{name}}` replaced by its value, the
- * text trimmed. A name without a value is left as it is.
- *
- * @param template - The template's text.
- * @param values - The values, by name.
- * @returns The text.
- */
-export const fillTemplate = (
-  template: string,
-  values: Readonly<Record<string, string>>,
-): string =>
-  template
-    .trim()
-    .replace(/\{\{(\w+)\}\}/g, (match, key: string) =>
-      Object.hasOwn(values, key) ? values[key] : match,
-    );
 
 /**
  * A template filled in, by {@link fillTemplate}.

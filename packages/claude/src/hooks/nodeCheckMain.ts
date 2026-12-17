@@ -8,5 +8,5 @@ import { nodeCheck } from './nodeVersion.js';
 import { runStdio } from './stdio.js';
 
 await runStdio(process.stdin, process.stdout, (stdin) =>
-  Promise.resolve(nodeCheck(process.version, stdin)),
+  Promise.resolve(nodeCheck(process.version, stdin, process.env)),
 );

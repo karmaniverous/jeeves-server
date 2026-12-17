@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
@@ -43,14 +43,17 @@ describe("the Node check's script", () => {
       .filter((spec) => !spec.startsWith('.') && !spec.startsWith('node:'));
     expect(external).toEqual([]);
     expect(
-      [...modules.keys()].map((file) => file.slice(here.length + 1)).sort(),
+      [...modules.keys()].map((file) => relative(here, file)).sort(),
     ).toEqual([
+      join('..', '..', 'content', 'hooks', 'node-cloud.md'),
+      join('..', '..', 'content', 'hooks', 'node-local.md'),
       'json.ts',
       'nodeCheckMain.ts',
       'nodeVersion.ts',
       'output.ts',
       'sessionStart.ts',
       'stdio.ts',
+      'template.ts',
     ]);
   });
 
