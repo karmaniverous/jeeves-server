@@ -86,7 +86,7 @@ From your shell, without a session, the same commands start `claude plugin` inst
 
 Claude Code's cloud sessions (claude.ai/code, cloud sessions in the desktop and mobile apps, and every thread of a claude.ai project) run in a container built from a cloud environment. They come with Pro, Max, Ultra and Team plans, and with Enterprise seats that include Claude Code.
 
-- **The Default environment always needs setting up.** Every user has a personal environment called **Default**, on a team too. A claude.ai project's main thread runs on your Default; the project's environment setting applies only to the threads the project starts. So set up the Default, then each environment your projects or repositories use.
+- **The Default environment always needs setting up.** Every user has a personal environment called **Default**, on a team too. A session you start without choosing an environment runs on your Default; a claude.ai project's environment setting applies to the threads the project starts. So set up the Default, then each environment your projects or repositories use. A project's main thread is the exception: it runs on a generic environment that nobody can set up, so its hooks stay off there.
 - **Without setup,** sessions you start get your claude.ai plugins, but their hooks are off: the container's Node is 22, and the hooks need Node 24.14.0 or later. Claude tells you so once at the session's start, except in a claude.ai project's main thread, where it says nothing unless you ask. Sessions another session starts may not get the plugins at all.
 - **Each environment needs all four:**
   1. **Network access:** **Full** (recommended), or at least **Limited** with the instance's host in **Allowed domains** (and `nodejs.org` when the script downloads Node).
@@ -180,7 +180,7 @@ An installed plugin is a copy. Its version is the package's version with a hash 
 | Transcripts | When you turn sharing on | When the environment turns sharing on | Not verified | No |
 
 - **Chat** gets the skills and the instance's MCP, as a connector. It runs no hooks and no agents, so nothing of a chat reaches the corpus except a record you ask for (`jeeves-record`).
-- **Cloud sessions** get the hooks, the `researcher` and the skills from the environment's setup script, which installs the plugins and gives the hooks Node 24.14.0 or later: ask Claude to run `jeeves-cloud-setup`. A claude.ai project's main thread runs on your Default environment, and a project's environment setting applies only to the threads the project starts, so set up the Default as well as each project's environment.
+- **Cloud sessions** get the hooks, the `researcher` and the skills from the environment's setup script, which installs the plugins and gives the hooks Node 24.14.0 or later: ask Claude to run `jeeves-cloud-setup`. Set up the Default, which a session started without choosing an environment runs on, as well as each project's environment, which the threads a project starts run on. A project's main thread runs on a generic environment nobody can set up, so it has no hooks.
 - **Cowork** loads the plugin from the claude.ai upload, hooks included, but nothing there has been verified.
 
 ## Limits and changes

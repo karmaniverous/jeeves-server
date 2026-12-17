@@ -1,5 +1,5 @@
 /**
- * The MCP page's cloud environments (Claude plugin spec Decisions 54, 63, 74): what a cloud environment is, why the Default always needs setting up (a claude.ai project's main thread runs there), what each environment needs, as a checklist of four (network access, the key as a network secret, the setup script's Node 24 and plugin installs, the transcript variables), how to get the script (`jeeves-cloud-setup`), and where each setting is entered.
+ * The MCP page's cloud environments (Claude plugin spec Decisions 54, 63, 74): what a cloud environment is, why the Default always needs setting up (a session started without choosing an environment runs there; a project's main thread runs on a generic one nobody can set up, Decision 77), what each environment needs, as a checklist of four (network access, the key as a network secret, the setup script's Node 24 and plugin installs, the transcript variables), how to get the script (`jeeves-cloud-setup`), and where each setting is entered.
  */
 import { CLAUDE_CLOUD_ENV_DOCS } from '@/lib/claudeDashboard';
 import { CLAUDE_SUBSECTIONS, MCP_SECTIONS } from '@/lib/mcpSections';
@@ -27,10 +27,12 @@ export function ClaudeCloud({ plugin, host }: ClaudeCloudProps) {
         <li>
           <strong>Your Default environment always needs setting up.</strong>{' '}
           Everyone has a personal <strong>Default</strong> environment, on a
-          team too. A claude.ai project&apos;s main thread runs on it; the
-          project&apos;s own environment setting applies only to the threads the
-          project starts. So set up the Default, then each environment your
-          projects or repositories use.
+          team too. A session you start without choosing an environment runs on
+          it; a claude.ai project&apos;s environment setting applies to the
+          threads the project starts. So set up the Default, then each
+          environment your projects or repositories use. A project&apos;s main
+          thread is the exception: it runs on a generic environment nobody can
+          set up, so its hooks stay off there.
         </li>
         <li>
           <strong>Each environment needs all four:</strong>

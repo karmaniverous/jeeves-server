@@ -20,7 +20,7 @@ In Claude Code, add the instance's marketplace (its dashboard gives the URL), th
 /plugin install jeeves-skills@jeeves-<instance>
 ```
 
-For claude.ai (chat, Cowork and cloud sessions), upload both zips from the instance's dashboard. For cloud sessions, also ask Claude to run `jeeves-cloud-setup` for your Default environment (a claude.ai project's main thread runs there) and for each project's environment, so the hooks load with the Node they need.
+For claude.ai (chat, Cowork and cloud sessions), upload both zips from the instance's dashboard. For cloud sessions, also ask Claude to run `jeeves-cloud-setup` for your Default environment (sessions started without choosing an environment run there) and for each project's environment, so the hooks load with the Node they need.
 
 ## Updates and removal
 
