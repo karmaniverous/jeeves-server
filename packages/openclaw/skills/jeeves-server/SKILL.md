@@ -78,6 +78,7 @@ Other codes (`SERVER_MACHINE_KEY_NOT_ROTATABLE`, `SERVER_SIGN_IN_REJECTED`, `SER
 
 - Markdown is `.md`, `.markdown`, or any file jeeves-watcher renders as Markdown; all render and export (PDF needs Chrome; DOCX too). Title: front-matter `title`, else the file name.
 - **`jeeves:` front matter** is the platform's reserved directive namespace and is hidden from displayed front matter. `jeeves: { print: <name> }` picks a print style from server config `printStyles` for the PDF (not DOCX); the response header `X-Print-Style` names it, or `default` for an unknown name (never an error).
+- **Known PDF export faults (workaround until [#401](https://github.com/karmaniverous/jeeves-server/issues/401) is fixed; remove this bullet then).** An exported PDF ends with a blank last page: a one-line document has `/Count 2`, so real pages = page count - 1. Check page limits against that. Front matter (other than the hidden `jeeves:` keys) prints at the top of page 1 as a code box, so leave it out of documents that people will print.
 - Exports are cached by content, style, server version and referenced images; `server_export_cache_clear` forces a re-render.
 - Check formats with `server_link_info` before exporting. When handing documents to people, prefer share links over file uploads, and Markdown over DOCX/PDF unless they need a file.
 
