@@ -4,16 +4,16 @@
     "url": "https://github.com/karmaniverous/jeeves-server/issues"
   },
   "dependencies": {
-    "@karmaniverous/jeeves": "^0.17.0",
+    "@karmaniverous/jeeves": "^0.17.2",
     "@karmaniverous/jeeves-server-core": "^0.9.0"
   },
   "description": "What jeeves-server's MCP endpoint gives MCP clients: the tool set and its settings, and the server instructions and the guide (the skill) as content recipes. Browser-safe; the server evaluates the guide at runtime, client plugins at build.",
   "devDependencies": {
     "@dotenvx/dotenvx": "^2.38.2",
-    "@rollup/plugin-typescript": "^12.3.1",
+    "@rollup/plugin-typescript": "^12.4.0",
     "@vitest/coverage-v8": "^5.1.2",
-    "release-it": "^21.2.0",
-    "rollup": "^4.70.0",
+    "release-it": "^21.3.0",
+    "rollup": "^5.1.0",
     "tslib": "^2.9.1",
     "vitest": "^5.1.2"
   },

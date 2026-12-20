@@ -10,12 +10,12 @@
   "description": "The Claude plugin a jeeves-server instance generates and serves: generate(), which builds the instance's plugin and jeeves-skills, their skills and researcher, and the contracts its hooks, the server and the transcript drain share.",
   "devDependencies": {
     "@dotenvx/dotenvx": "^2.38.2",
-    "@karmaniverous/jeeves": "^0.17.0",
+    "@karmaniverous/jeeves": "^0.17.2",
     "@rollup/plugin-node-resolve": "^16.1.0",
-    "@rollup/plugin-typescript": "^12.3.1",
+    "@rollup/plugin-typescript": "^12.4.0",
     "@vitest/coverage-v8": "^5.1.2",
-    "release-it": "^21.2.0",
-    "rollup": "^4.70.0",
+    "release-it": "^21.3.0",
+    "rollup": "^5.1.0",
     "tslib": "^2.9.1",
     "vitest": "^5.1.2"
   },
