@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.0] - 2026-12-21
+
+### 🐛 Bug Fixes
+
+- *(claude)* Leave the Node notice to Claude in cloud sessions
+- *(claude)* Make the cloud Node note default to telling the user; require env
+- *(claude)* The cloud Node note tells every other session to speak
+
+### 📚 Documentation
+
+- *(claude)* A project's main thread doesn't run on the Default environment
+
+### 🧪 Testing
+
+- *(claude)* Cover the Node check script's environment; docs: the cloud notice
+- *(claude)* Re-record the generator golden for the new tree hashes
 ## [0.3.4] - 2026-12-17
 
 ### 🐛 Bug Fixes
@@ -11,6 +27,10 @@ All notable changes to this project will be documented in this file.
 ### 📚 Documentation
 
 - *(claude)* Say Git Bash plays no part in launching the hooks
+
+### ⚙️ Miscellaneous Tasks
+
+- Release @karmaniverous/jeeves-server-claude v0.3.4
 ## [0.3.3] - 2026-12-16
 
 ### 🐛 Bug Fixes
