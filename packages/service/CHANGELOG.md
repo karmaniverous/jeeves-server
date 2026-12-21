@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.21.0] - 2026-12-21
+
+### 💼 Other
+
+- Updated core
+- Updated sdk
+- Updated mcp
+
+### 📚 Documentation
+
+- *(claude)* A project's main thread doesn't run on the Default environment
 ## [3.20.3] - 2026-12-16
 
 ### 📚 Documentation
@@ -14,6 +25,10 @@ All notable changes to this project will be documented in this file.
 - Give the CLI update command for an existing cloud container
 - State a cloud environment's four settings as one checklist
 - Name the shared secret's insider everywhere, and the skill's exception
+
+### ⚙️ Miscellaneous Tasks
+
+- Release @karmaniverous/jeeves-server v3.20.3
 ## [3.20.2] - 2026-12-16
 
 ### 📚 Documentation
