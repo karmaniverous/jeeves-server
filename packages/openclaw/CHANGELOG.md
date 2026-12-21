@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.21.0] - 2026-12-21
+
+### 💼 Other
+
+- Updated core
+- Updated sdk
 ## [0.20.1] - 2026-12-16
 
 ### 💼 Other
@@ -12,6 +18,10 @@ All notable changes to this project will be documented in this file.
 
 - *(openclaw)* Skill checks a recipient's scope with server_config $.resolvedInsiders before an insider link
 - *(openclaw)* Review fixes for the insider scope check (directories, share-for)
+
+### ⚙️ Miscellaneous Tasks
+
+- Release @karmaniverous/jeeves-server-openclaw v0.20.1
 ## [0.20.0] - 2026-12-15
 
 ### 💼 Other
