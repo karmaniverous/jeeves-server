@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.10.0] - 2026-12-21
+
+### 💼 Other
+
+- Merge remote-tracking branch 'origin/main' into feature/s5-hook-foundation
 ## [0.9.0] - 2026-12-15
 
 ### 🚀 Features
@@ -26,6 +31,7 @@ All notable changes to this project will be documented in this file.
 ### ⚙️ Miscellaneous Tasks
 
 - Move every package to @karmaniverous/jeeves ^0.17.0
+- Release @karmaniverous/jeeves-server-core v0.9.0
 ## [0.8.0] - 2026-12-08
 
 ### 🚀 Features
