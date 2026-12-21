@@ -11,7 +11,7 @@
     "@karmaniverous/jeeves": "^0.17.2",
     "@karmaniverous/jeeves-server-core": "^0.10.0",
     "@karmaniverous/jeeves-server-mcp": "^0.4.0",
-    "@karmaniverous/jeeves-server-sdk": "^0.6.0",
+    "@karmaniverous/jeeves-server-sdk": "^0.7.0",
     "@karmaniverous/jeeves-watcher-sdk": "^0.6.0",
     "@karmaniverous/jsonmap": "^2.1.1",
     "@mermaid-js/mermaid-cli": "^12.2.0",
