@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.5.0] - 2026-12-21
+
+### 💼 Other
+
+- Merge remote-tracking branch 'origin/main' into feature/s5-hook-foundation
+
+# Conflicts:
+#	package-lock.json
+- Updated core
 ## [0.4.0] - 2026-12-15
 
 ### 🚀 Features
@@ -19,6 +28,7 @@ All notable changes to this project will be documented in this file.
 ### ⚙️ Miscellaneous Tasks
 
 - Move every package to @karmaniverous/jeeves ^0.17.0
+- Release @karmaniverous/jeeves-server-mcp v0.4.0
 ## [0.3.0] - 2026-12-08
 
 ### 🐛 Bug Fixes
