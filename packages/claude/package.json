@@ -9,7 +9,7 @@
   },
   "description": "The Claude plugin a jeeves-server instance generates and serves: generate(), which builds the instance's plugin and jeeves-skills, their skills and researcher, and the contracts its hooks, the server and the transcript drain share.",
   "devDependencies": {
-    "@karmaniverous/jeeves": "^0.17.2"
+    "@karmaniverous/jeeves": "^0.18.0"
   },
   "engines": {
     "node": ">=24.22.2"
