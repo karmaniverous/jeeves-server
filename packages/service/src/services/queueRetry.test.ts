@@ -43,7 +43,7 @@ const entry = (event: string, insider?: string, cmd = FAIL): QueueEntry => ({
   event,
   cmd,
   body: { event },
-  timeoutMs: 10_000,
+  timeoutMs: 30_000,
   ...(insider === undefined ? {} : { insiders: true, insider }),
 });
 const line = (e: QueueEntry) => `${JSON.stringify(e)}\n`;
