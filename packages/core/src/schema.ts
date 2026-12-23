@@ -126,7 +126,7 @@ const jeevesConfigObjectSchema = z.object({
     })
     .optional(),
   /**
-   * Directory for cached rendered diagrams (content-addressed by source hash).
+   * Directory for cached rendered diagrams, each file named by its cache key.
    * Defaults to `.diagram-cache` in the server working directory.
    */
   diagramCachePath: z.string().optional(),
