@@ -128,7 +128,8 @@ Enforced by the lefthook pre-commit hook:
 - `chore/<name>`
 - `docs/<name>`
 - `hotfix/<name>`
-- `release/<semver>`
+- `ci/<name>`, `perf/<name>`, `refactor/<name>`, `revert/<name>`, `style/<name>`, `test/<name>`
+- `release/<semver>`, or `release/<package folder>/<semver>`
 
 ## Commit & PR Guidelines
 

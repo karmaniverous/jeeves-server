@@ -43,7 +43,6 @@ npm run verify
 
 - `npm run verify` at the root runs every package's own `verify`, then the docs build and `verify:repo`, the smoke test of the built server (`scripts/smoke-test.mts`). In a package, it covers that package alone.
 - The web client's browser tests need Chromium: `npx playwright install chromium`, once.
-
 - For `packages/claude`, `claude plugin validate --strict` on a generated sample plugin also runs, once the generator exists (S1b on). CI installs Claude Code (`@anthropic-ai/claude-code`, latest) for it on Linux.
 - CI must be green on the pushed head.
 - **Never** add `eslint-disable`, `@ts-ignore`/`@ts-expect-error` or lint `ignores`, and never turn a lint, typecheck, knip or coverage rule off, tests included. Fix the code. The single exception is test-only: one line may carry `eslint-disable-next-line <rule> -- <why>` when the test genuinely can't be written another way. Every such line is listed in the PR description.
