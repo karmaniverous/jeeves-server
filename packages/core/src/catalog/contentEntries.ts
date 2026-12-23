@@ -138,8 +138,8 @@ export const CONTENT_ENTRIES = [
     /** The share parameters, and whether to force a download. */
     query: shareQuerySchema.extend({
       /**
-       * `1` or `true` saves the file instead of opening it in the browser. Left
-       * out, the browser decides by type.
+       * `1` or `true` downloads any file. Left out, types that are safe to show
+       * open in the browser and the rest download.
        */
       download: z
         .string()
@@ -184,7 +184,7 @@ export const CONTENT_ENTRIES = [
     ...BROWSE_PATH,
     /** The share parameters, and the format. */
     query: shareQuerySchema.extend({
-      /** `svg` when left out. Also `png` and `pdf`, on every host. */
+      /** `svg` when left out. Also `png` and `pdf`. */
       format: formatQuery(
         'svg (default), png or pdf; any other format answers 400 SERVER_EXPORT_UNSUPPORTED.',
       ),
@@ -228,8 +228,9 @@ export const CONTENT_ENTRIES = [
       /** The language of its source. */
       type: z.enum(['mermaid', 'plantuml']).describe('Diagram type.'),
       /**
-       * The SHA-256 (hex) of its source, with or without `.svg`. Knowing it is
-       * what gives access.
+       * The diagram's cache key (64 hex characters), as the rendered document
+       * names it, with or without `.svg`. Knowing it is what gives access, and
+       * a PlantUML key can't be worked out from the source.
        */
       hash: z
         .string()
@@ -265,7 +266,9 @@ export const CONTENT_ENTRIES = [
     /** Which public page. */
     params: z.object({
       /**
-       * `readme`, `privacy`, `terms` or `mcp-for-users`; any other answers 404.
+       * `readme`, `privacy`, `terms` or `mcp-for-users`. An unknown page
+       * answers 404, a name with other characters than letters, digits, `-` and
+       * `_` 400.
        */
       slug: z
         .string()

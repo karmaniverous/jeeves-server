@@ -37,25 +37,29 @@ export const stateFileSchema = z.strictObject({
   sessionId: z.string().min(1),
   /** When the session's first hook wrote the file (ISO). */
   createdAt: isoSchema,
-  /** When a hook last changed the file (ISO). */
+  /**
+   * When the session's own hooks last changed the file (ISO). A change made
+   * from another session leaves it as it is.
+   */
   updatedAt: isoSchema,
   /** The working directory at `SessionStart`. */
   cwd: z.string().min(1),
   /** The transcript gate, decided at `SessionStart`. */
   share: z.boolean(),
   /**
-   * Once-per-session work, and which copy of the plugin did it: a session can
-   * load more than one.
+   * Once-per-session work, and which copy of the plugin claimed it: a session
+   * can load more than one.
    */
   claims: z.strictObject({
     /**
-     * The start-of-session notices and catch-up. Absent until a copy does them.
+     * The grounding note, the status check and the failure notice. Absent until
+     * a copy claims them, which it does before doing them.
      */
     sessionStart: z
       .strictObject({
-        /** The version of the copy that did it. */
+        /** The version of the copy that claimed it. */
         version: z.string().min(1),
-        /** When it did (ISO). */
+        /** When it claimed it (ISO). */
         at: isoSchema,
       })
       .optional(),

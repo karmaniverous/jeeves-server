@@ -14,17 +14,17 @@ const state = {
   sessionId: SESSION_ID,
   /** When the session's first hook ran. */
   createdAt: '2026-12-14T05:20:00.000Z',
-  /** When a hook last changed the file. */
+  /** When one of the session's hooks last changed the file. */
   updatedAt: '2026-12-14T05:29:59.500Z',
   /** The folder the session started in. */
   cwd: '/home/user/jeeves-server',
   /** The session's transcript is sent. */
   share: true,
-  /** Work done once a session has been claimed. */
+  /** Once-per-session work, and which copy of the plugin claimed it. */
   claims: {
-    /** One copy of the plugin did the start-of-session work. */
+    /** One copy of the plugin claimed the start-of-session work. */
     sessionStart: {
-      /** The copy that did it. */
+      /** The copy that claimed it. */
       version: '0.1.0+1a2b3c4d',
       /** At the start of the session. */
       at: '2026-12-14T05:20:00.000Z',

@@ -37,8 +37,8 @@ import {
 /** The path field of an entry that makes a new file or folder. */
 const NEW_PATH = {
   /**
-   * Where the new item goes. Its parent folder must exist, and must be in the
-   * caller's scopes.
+   * Where the new item goes. Its parent folder must exist, and the new path
+   * must be in the caller's scopes.
    */
   params: wildcardParams(
     'Browse path of the new file or folder (e.g. "<drive>/path/to/new.md"); its folder must exist.',

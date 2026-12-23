@@ -50,7 +50,7 @@ export const SERVER_CATALOG = defineCatalog([
     /** jeeves' standard status, with the Claude plugin's versions added. */
     response: statusEntry.response.extend({
       /**
-       * What the instance serves to Claude Code. Absent until a first good
+       * What the instance serves to Claude Code. Absent while it has no good
        * plugin build.
        */
       claude: claudeStatusSchema.optional(),

@@ -21,8 +21,8 @@ const isoMillis = z.iso.datetime({ precision: 3 });
 /** `record` body: strict, so an unknown field is refused, never dropped. */
 export const recordBodySchema = z.strictObject({
   /**
-   * A UUID the caller mints. The same one on a retry keeps the time the server
-   * first saw it.
+   * A UUID the caller mints. The same insider sending it again within a day
+   * keeps the time the server first saw it.
    */
   recordId: z
     .uuid()

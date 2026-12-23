@@ -72,9 +72,15 @@ export const brandingSchema = z.object({
   /** CSS variable overrides grouped by theme mode */
   theme: z
     .object({
-      /** CSS custom properties and their values, set on `:root`. */
+      /**
+       * CSS custom properties, named without the leading `--` (such as
+       * `primary`), and their values. Set on `:root`.
+       */
       light: themeOverridesSchema.optional(),
-      /** CSS custom properties and their values, set on `.dark`. */
+      /**
+       * CSS custom properties, named without the leading `--` (such as
+       * `primary`), and their values. Set on `.dark`.
+       */
       dark: themeOverridesSchema.optional(),
     })
     .optional(),

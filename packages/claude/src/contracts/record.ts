@@ -83,7 +83,10 @@ export const recordAnswerSchema = z.strictObject({
   matched: z.literal(DRAIN_ROUTES.record).nullable(),
   /** The id the caller sent. */
   recordId: z.uuid(),
-  /** When the server first saw that id: a retry gets the first time back. */
+  /**
+   * When the server first saw that id. A retry within a day gets that time
+   * back; a later one gets a new time.
+   */
   receivedAt: isoMillisSchema,
 });
 

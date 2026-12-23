@@ -41,7 +41,7 @@ export const filedEnvelopeSchema = z.strictObject({
       keyVia: z.enum(['local', 'networkSecret']).optional(),
     }),
     /**
-     * The plugin that sent it, as it named itself. Absent when it sent none the
+     * The client that sent it, as it named itself. Absent when it sent none the
      * server could copy.
      */
     client: copiedClientSchema.optional(),

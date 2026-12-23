@@ -71,8 +71,9 @@ const jeevesConfigObjectSchema = z.object({
    */
   keys: z.record(z.string(), keyEntrySchema).default({}),
   /**
-   * Webhook events by name, tried in this order: the first whose schema accepts
-   * a body takes it.
+   * Events by name, tried in this order: the first whose schema accepts a body
+   * takes it. A webhook's body is tried only on routes without `insiders`, an
+   * insider's only on routes with it.
    */
   events: z.record(z.string(), eventConfigSchema).default({}),
   /**
@@ -102,7 +103,8 @@ const jeevesConfigObjectSchema = z.object({
    * - servers: fallback PlantUML server URLs, tried in order.
    *   The public community server (https://www.plantuml.com/plantuml) is always
    *   appended as the last resort unless explicitly listed.
-   * If omitted entirely, only the community server is used.
+   * If omitted entirely, the bundled jar is used when it is there, then the
+   * community server.
    */
   plantuml: z
     .object({

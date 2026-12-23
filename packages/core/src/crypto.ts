@@ -22,7 +22,7 @@ export {
  */
 export interface DeepShareParams {
   /**
-   * How many links the recipient may follow from the shared page; 0 opens that
+   * How many links deep the recipient may go from the shared page; 0 opens that
    * page alone.
    */
   depth: number;

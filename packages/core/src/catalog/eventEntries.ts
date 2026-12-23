@@ -110,8 +110,8 @@ export const EVENT_ENTRIES = [
         .describe('Entries to return (default 20, at most 100).'),
     }),
     /**
-     * Newest first. An entry with `kind` is the server's own; any other is a
-     * webhook's.
+     * Newest first. An entry with `kind` is the server's own. Any other is an
+     * event's: an insider's when it has `insider`, else a webhook's.
      */
     response: z.array(z.union([eventLogEntrySchema, operationLogEntrySchema])),
     ...access(INSIDER_ONLY, 'read'),

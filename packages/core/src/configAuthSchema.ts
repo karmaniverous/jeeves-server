@@ -56,14 +56,15 @@ export const authSchema = z.object({
 export const eventConfigSchema = z.object({
   /**
    * A JSON Schema. The event takes a body the schema accepts, unless an earlier
-   * event took it first.
+   * event on the same side (see `insiders`) took it first.
    */
   schema: z.record(z.string(), z.unknown()),
   /** The shell command to run, with the body as JSON on its standard input. */
   cmd: z.string(),
   /**
    * A JsonMap that reshapes the body before the command gets it. Left out, the
-   * command gets the body as sent.
+   * body goes as sent. On an insider route the server then adds `identity` and
+   * `receivedAt`.
    */
   map: z.record(z.string(), z.unknown()).optional(),
   /**
@@ -100,8 +101,9 @@ export const scopesObjectSchema = z.object({
    */
   allow: z.array(z.string()).optional(),
   /**
-   * Path patterns, none of which may match: a match wins over `allow`. Left
-   * out, nothing is excluded.
+   * Path patterns, none of which may match: a match wins over `allow`, except
+   * an entry's own extra `allow` over the scope it names. Left out, nothing is
+   * excluded.
    */
   deny: z.array(z.string()).optional(),
 });
@@ -116,8 +118,8 @@ export const scopesSchema = z.union([
 /** Insider entry (identity + scopes + optional persisted seed) */
 export const insiderEntrySchema = z.object({
   /**
-   * What the insider may reach. Left out, everything, which also makes them an
-   * admin.
+   * What the insider may reach. Left out with no `allow` or `deny` below
+   * either, everything, which also makes them an admin.
    */
   scopes: scopesSchema.optional(),
   /** Extra allow patterns merged on top of named scope references */
@@ -145,7 +147,10 @@ export const keyEntrySchema = z.union([
      * this value never goes in a URL.
      */
     key: z.string().min(1),
-    /** What the key may reach. Left out, everything. */
+    /**
+     * What the key may reach. Left out with no `allow` or `deny` below either,
+     * everything.
+     */
     scopes: scopesSchema.optional(),
     /** Extra allow patterns merged on top of named scope references */
     allow: z.array(z.string()).optional(),

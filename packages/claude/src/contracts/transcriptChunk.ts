@@ -44,8 +44,9 @@ export const transcriptChunkFields = z.strictObject({
   /** The session's working directory. */
   cwd: z.string().min(1),
   /**
-   * The byte in the log where the chunk starts. A retry sends the same one, so
-   * a drain can drop repeats.
+   * The byte in the log where the first line starts. Every part of a long line
+   * carries that line's, so a repeat has the same `offset` and the same
+   * `part.index`.
    */
   offset,
   /** Exclusive. */

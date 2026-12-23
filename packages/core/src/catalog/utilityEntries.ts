@@ -60,8 +60,8 @@ export const UTILITY_ENTRIES = [
     /** What the key should open. */
     query: z.object({
       /**
-       * The path as it appears in the URL, `/<root>/<path>`. The key opens this
-       * path.
+       * The path as it appears in the URL, `/<root>/<path>`. The key opens it,
+       * and everything below it when it is a directory.
        */
       path: z.string().describe('Path to compute the outsider key for.'),
     }),
@@ -85,7 +85,10 @@ export const UTILITY_ENTRIES = [
   },
   {
     ...route('searchFacets', 'GET', '/api/search/facets'),
-    /** Whatever jeeves-watcher answers, passed on unchecked. */
+    /**
+     * Whatever jeeves-watcher answers, passed on unchecked. It can be a minute
+     * old, since the server caches it.
+     */
     response: z.unknown(),
     ...access(INSIDER_OR_BEARER, 'read'),
   },
