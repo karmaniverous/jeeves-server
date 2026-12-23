@@ -51,7 +51,7 @@ npm run typecheck    # Type-check all packages
 npm run lint         # ESLint, every package
 npm run format       # Check formatting (npm run format:fix writes it)
 npm run knip         # Find unused files, exports and dependencies
-npm run verify       # Every check in one command; CI adds package contents and security scans
+npm run verify       # Every local check; CI adds package contents, plugin validation and security scans
 npm run verify:repo  # Smoke-test the built server alone (scripts/smoke-test.mts)
 npm run sync         # Rewrite the files shared through @karmaniverous/repo-tools
 ```

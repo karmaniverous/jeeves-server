@@ -16,9 +16,13 @@ import { URL } from 'node:url';
 const folder = new URL('../packages/', import.meta.url);
 const packages = fs
   .readdirSync(folder)
-  .filter((name) => fs.existsSync(new URL(`${name}/.release-it.ts`, folder)));
+  .filter((name) => fs.existsSync(new URL(`${name}/package.json`, folder)));
 
 describe('.release-it.ts', () => {
+  it('is checked in at least one package', () => {
+    assert.notEqual(packages.length, 0);
+  });
+
   for (const name of packages)
     it(`${name} requires its workspace dependencies`, async () => {
       const root = new URL(`${name}/`, folder);
