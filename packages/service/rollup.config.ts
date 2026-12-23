@@ -1,62 +1,29 @@
-import fs from 'node:fs';
+/**
+ * Rollup config: the shared preset's JavaScript build from
+ * `@karmaniverous/repo-tools`, written as one file per module. The layout is
+ * part of what the package promises: installed system services name
+ * `dist/src/cli/index.js` (see guides/deployment.md), `service install`
+ * registers `dist/src/cli/start-server.js`, and modules find the package root
+ * and `dist/client` from their own folder.
+ *
+ * @module
+ */
+import { createRollupConfig } from '@karmaniverous/repo-tools/rollup';
 
-import commonjs from '@rollup/plugin-commonjs';
-import json from '@rollup/plugin-json';
-import resolve from '@rollup/plugin-node-resolve';
-import typescriptPlugin from '@rollup/plugin-typescript';
-import type { RollupOptions } from 'rollup';
-
-const pkg = JSON.parse(
-  fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
-) as {
-  dependencies?: Record<string, string>;
-  peerDependencies?: Record<string, string>;
+const entries = {
+  server: 'src/server.ts',
+  cli: 'src/cli/index.ts',
+  'start-server': 'src/cli/start-server.ts',
 };
+const [build] = createRollupConfig({ entries });
 
-// A dependency or peer stays external with its subpath exports too
-// (`@karmaniverous/jeeves/catalog`).
-const external = [
-  /^node:/,
-  ...Object.keys({ ...pkg.dependencies, ...pkg.peerDependencies }).map(
-    (name) =>
-      new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(/|$)`),
-  ),
-];
-
-const tsPlugin = () =>
-  typescriptPlugin({
-    tsconfig: './tsconfig.build.json',
-    outputToFilesystem: false,
-    noEmit: false,
-    declaration: false,
-    incremental: false,
-    // Type against the built core package, not the source path mapping
-    // used by typecheck/tests (see tsconfig.json).
-    paths: {},
-  });
-
-const serverConfig: RollupOptions = {
-  input: 'src/server.ts',
+export default {
+  ...build,
+  input: Object.values(entries),
   output: {
     dir: 'dist',
     format: 'esm',
     preserveModules: true,
     preserveModulesRoot: '.',
   },
-  external,
-  plugins: [resolve({ preferBuiltins: true }), commonjs(), json(), tsPlugin()],
 };
-
-const cliConfig: RollupOptions = {
-  input: 'src/cli/index.ts',
-  output: {
-    dir: 'dist',
-    format: 'esm',
-    preserveModules: true,
-    preserveModulesRoot: '.',
-  },
-  external,
-  plugins: [resolve({ preferBuiltins: true }), commonjs(), json(), tsPlugin()],
-};
-
-export default [serverConfig, cliConfig];
