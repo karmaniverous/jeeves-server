@@ -8,7 +8,7 @@
 
 ## Repository Structure
 
-This is a monorepo with five packages:
+This is a monorepo with six packages:
 
 ```
 packages/
@@ -19,6 +19,7 @@ packages/
     client/         # Vite + React client source
     src/            # Server TypeScript source
   openclaw/         # OpenClaw plugin (skills, prompt injection)
+  claude/           # Claude plugin templates, generator and hooks
 ```
 
 ## Setup
@@ -45,9 +46,14 @@ Set these before running the dev server if your paths differ from the defaults.
 From the repo root:
 
 ```bash
-npm run build        # Builds core + MCP + SDK + server + client (Vite) + OpenClaw plugin
+npm run build        # Builds core + MCP + SDK + server + client (Vite) + plugins
 npm run typecheck    # Type-check all packages
-npm run lint         # ESLint (root and client), then prettier --check (also: npm run format:check)
+npm run lint         # ESLint, every package
+npm run format       # Check formatting (npm run format:fix writes it)
+npm run knip         # Find unused files, exports and dependencies
+npm run verify       # Every check, as CI runs it
+npm run verify:repo  # Smoke-test the built server alone (scripts/smoke-test.mts)
+npm run sync         # Rewrite the files shared through @karmaniverous/repo-tools
 ```
 
 ### Running the Dev Server
@@ -115,7 +121,7 @@ kill -9 <pid>
 
 ## Branch Naming
 
-Enforced by lefthook pre-commit hook:
+Enforced by the lefthook pre-commit hook:
 
 - `bugfix/<name>`
 - `feature/<name>`
@@ -128,5 +134,5 @@ Enforced by lefthook pre-commit hook:
 
 - Conventional commits: `fix:`, `feat:`, `chore:`, `docs:`, etc.
 - Include the issue number: `fix: description (#123)`
-- Run `npm run typecheck` and `npm run lint` before pushing
+- Run `npm run verify` before pushing
 - PRs target `main`

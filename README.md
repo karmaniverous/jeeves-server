@@ -6,15 +6,16 @@ A self-hosted file browser, document viewer, and webhook gateway. Author documen
 
 ## Packages
 
-This is a monorepo with five packages:
+This is a monorepo with six packages:
 
 | Package | Description |
 | --- | --- |
-| [`@karmaniverous/jeeves-server`](packages/service/) | The server — file browser, document renderer, export engine, event gateway |
-| [`@karmaniverous/jeeves-server-openclaw`](packages/openclaw/) | OpenClaw plugin — gives AI agents tools for browsing, sharing, and exporting |
-| [`@karmaniverous/jeeves-server-mcp`](packages/mcp/) | What the server's MCP endpoint gives MCP clients: the tool set and its settings, the server instructions and the guide (skill), as data for the server and for client plugins |
-| [`@karmaniverous/jeeves-server-sdk`](packages/sdk/) | Typed, browser-safe client for the server's HTTP API, built from the endpoint catalog |
-| [`@karmaniverous/jeeves-server-core`](packages/core/) | Endpoint catalog and schemas, error codes, OpenAPI document, config schema and key utilities, shared by the other packages |
+| [`@karmaniverous/jeeves-server`](https://github.com/karmaniverous/jeeves-server/tree/main/packages/service) | The server — file browser, document renderer, export engine, event gateway |
+| [`@karmaniverous/jeeves-server-openclaw`](https://github.com/karmaniverous/jeeves-server/tree/main/packages/openclaw) | OpenClaw plugin — gives AI agents tools for browsing, sharing, and exporting |
+| [`@karmaniverous/jeeves-server-mcp`](https://github.com/karmaniverous/jeeves-server/tree/main/packages/mcp) | What the server's MCP endpoint gives MCP clients: the tool set and its settings, the server instructions and the guide (skill), as data for the server and for client plugins |
+| [`@karmaniverous/jeeves-server-sdk`](https://github.com/karmaniverous/jeeves-server/tree/main/packages/sdk) | Typed, browser-safe client for the server's HTTP API, built from the endpoint catalog |
+| [`@karmaniverous/jeeves-server-core`](https://github.com/karmaniverous/jeeves-server/tree/main/packages/core) | Endpoint catalog and schemas, error codes, OpenAPI document, config schema and key utilities, shared by the other packages |
+| [`@karmaniverous/jeeves-server-claude`](https://github.com/karmaniverous/jeeves-server/tree/main/packages/claude) | Claude plugin templates and generator: the server builds its own Claude plugin from them |
 
 ## Quick Start
 
@@ -140,7 +141,7 @@ jeeves-server service start|stop|restart|status [--name <service-name>]
 - **Windows:** File browser auto-discovers drive letters (A–Z). Chrome path defaults to Program Files.
 - **Linux:** File browser uses configurable `roots` (e.g. `{ home: '/home', projects: '/opt/projects' }`). Chromium path is typically `/usr/bin/chromium-browser`.
 
-Both platforms are tested in CI (GitHub Actions on Ubuntu, Node 24.22.2 and the latest Node 24). Node.js 24.22.2 or later is required (the floor for every Jeeves component: the built-in SQLite in Node 24.16.0-24.18.0 left WAL files un-checkpointed); the CLI exits with an error on an older Node.
+Both platforms are tested in CI (GitHub Actions, on Node 24.22.2 and the current Node releases). Node.js 24.22.2 or later is required (the floor for every Jeeves component: the built-in SQLite in Node 24.16.0-24.18.0 left WAL files un-checkpointed); the CLI exits with an error on an older Node.
 
 ## Development
 
@@ -149,15 +150,18 @@ git clone https://github.com/karmaniverous/jeeves-server.git
 cd jeeves-server
 npm install
 
+# Once: the browser that the web client's layout tests run in
+npx playwright install chromium
+
 # Build everything
 npm run build
 
-# Run all checks
-npm run typecheck
-npm run lint
-npm test
-npm run knip
+# Run every check: synced files, formatting, lint, types, unused code, tests,
+# builds, package contents, docs, and a smoke test of the built server
+npm run verify
 ```
+
+The build, test, lint and release setup comes from [`@karmaniverous/repo-tools`](https://github.com/karmaniverous/repo-tools), and CI runs through [`karmaniverous/ci`](https://github.com/karmaniverous/ci).
 
 The monorepo uses npm workspaces. The dev server runs on port 19340 by default.
 
@@ -169,7 +173,7 @@ Each package is released separately with release-it (`npm run release` in its di
 2. **MCP** (`packages/mcp`) and **SDK** (`packages/sdk`), after core is published. If core's version changed, raise its `@karmaniverous/jeeves-server-core` range to the new version (e.g. `^0.4.0`) in the release commit.
 3. **Server** (`packages/service`) and **plugin** (`packages/openclaw`) together, after core, the MCP package and the SDK are published. Raise their `@karmaniverous/jeeves-server-core`, `@karmaniverous/jeeves-server-mcp` (the server) and `@karmaniverous/jeeves-server-sdk` ranges to the versions just released in the release commit.
 
-The SDK, server and plugin bundles import core (the server and plugin also the SDK, and the server the MCP package) at runtime, so a range that excludes the new version would install an older one without the exports they need. `before:init` hooks (`scripts/check-core-range.mjs`) stop a release when its declared core range, or its SDK or MCP range (`--sibling ../sdk/package.json`, `--sibling ../mcp/package.json`), doesn't admit the version in the workspace.
+The SDK, server and plugin bundles import core (the server and plugin also the SDK, and the server the MCP package) at runtime, so a range that excludes the new version would install an older one without the exports they need. Each package's `.release-it.ts` names the workspace packages it needs, and `repo-tools check-siblings` stops a release when a declared range doesn't admit the version in the workspace. The **Claude plugin package** (`packages/claude`) has its own version line and is released on its own.
 
 ## License
 

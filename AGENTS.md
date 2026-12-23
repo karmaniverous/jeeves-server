@@ -38,14 +38,13 @@ Every gate must pass with **zero errors and zero warnings**, at the repo root **
 
 ```bash
 npm run build
-npm run typecheck
-npm run lint
-npm test
-npm run knip
-npm run docs        # repo root only
+npm run verify
 ```
 
-- For `packages/claude`, `claude plugin validate --strict` on a generated sample plugin also runs, once the generator exists (S1b on). CI installs Claude Code (`@anthropic-ai/claude-code`, latest) for it in the package's job.
+- `npm run verify` at the root runs every package's own `verify`, then the docs build and `verify:repo`, the smoke test of the built server (`scripts/smoke-test.mts`). In a package, it covers that package alone.
+- The web client's browser tests need Chromium: `npx playwright install chromium`, once.
+
+- For `packages/claude`, `claude plugin validate --strict` on a generated sample plugin also runs, once the generator exists (S1b on). CI installs Claude Code (`@anthropic-ai/claude-code`, latest) for it on Linux.
 - CI must be green on the pushed head.
 - **Never** add `eslint-disable`, `@ts-ignore`/`@ts-expect-error` or lint `ignores`, and never turn a lint, typecheck, knip or coverage rule off, tests included. Fix the code. The single exception is test-only: one line may carry `eslint-disable-next-line <rule> -- <why>` when the test genuinely can't be written another way. Every such line is listed in the PR description.
 - No test is skipped silently. A skip is explicit in code (`it.skipIf(...)`, with a comment giving the reason) and named in the PR description.
@@ -78,3 +77,15 @@ npm run docs        # repo root only
 - The changes 3.20.0 allows to the ranges between workspace packages are these two (server Decision 177):
   - the service's optional peer dependency on `@karmaniverous/jeeves-server-claude`, range `>=0.1.0-0` (no upper bound, owner 2026-12-15; 3.20.0 shipped `<0.2.0`);
   - the service's workspace devDependency on it, for the fixtures.
+
+<!-- repo-tools: managed block start (do not edit) -->
+
+## Shared gates
+
+`npm run verify` is the one definition of green: run it before every push. It checks the synced files, formatting, lint, types and unused code, then tests and builds, and in a repository with workspaces runs each package's own `verify`. The scripts in `package.json` show exactly what it runs. Add this repository's own gates in `verify:repo`.
+
+Every gate passes with zero errors and zero warnings. Never weaken a gate to pass it: fix the code. CI runs the commands that the repository's CI workflow lists.
+
+Synced files are written by `npm run sync`. Edit only the lines outside a managed block; change shared content in `repo-tools` itself.
+
+<!-- repo-tools: managed block end -->
