@@ -26,9 +26,19 @@ export type LoggingConfig = z.infer<typeof loggingConfigSchema>;
 
 /** OAuth provider configuration */
 export const oauthProviderSchema = z.object({
+  /** The provider's authorization endpoint, where the user is sent to agree. */
   authUrl: z.string().pipe(z.url()),
+  /**
+   * The provider's token endpoint, which the server calls to get and refresh
+   * tokens.
+   */
   tokenUrl: z.string().pipe(z.url()),
+  /**
+   * Whether to add a PKCE challenge. Off by default: turn it on where the
+   * provider supports it.
+   */
   pkce: z.boolean().default(false),
+  /** The scopes asked for when `oauthStart` names none. */
   defaultScopes: z.array(z.string()).default([]),
   /**
    * Lifetime (seconds) of an access token whose token response has no
@@ -41,7 +51,12 @@ export const oauthProviderSchema = z.object({
 
 /** OAuth configuration */
 export const oauthSchema = z.object({
+  /**
+   * The folder credentials are stored in, one file per provider and account.
+   * Its files hold live tokens.
+   */
   credentialDir: z.string(),
+  /** Known providers by name, so `oauthStart` can leave their endpoints out. */
   providers: z.record(z.string(), oauthProviderSchema).default({}),
 });
 
@@ -57,7 +72,9 @@ export const brandingSchema = z.object({
   /** CSS variable overrides grouped by theme mode */
   theme: z
     .object({
+      /** CSS custom properties and their values, set on `:root`. */
       light: themeOverridesSchema.optional(),
+      /** CSS custom properties and their values, set on `.dark`. */
       dark: themeOverridesSchema.optional(),
     })
     .optional(),
@@ -73,6 +90,7 @@ export const brandingSchema = z.object({
  * the server's origin.
  */
 export const rawConfigSchema = z.object({
+  /** Browse path globs. None by default, so every active file is sandboxed. */
   trustedPaths: z
     .array(
       z

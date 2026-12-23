@@ -15,7 +15,9 @@ export const authModeSchema = z.enum(['google', 'keys', 'email']);
 
 /** Google OAuth configuration */
 export const googleAuthSchema = z.object({
+  /** The OAuth client's id, from the Google Cloud console. */
   clientId: z.string().min(1),
+  /** That client's secret. Keep it out of version control. */
   clientSecret: z.string().min(1),
 });
 
@@ -52,9 +54,22 @@ export const authSchema = z.object({
 
 /** Event webhook configuration */
 export const eventConfigSchema = z.object({
+  /**
+   * A JSON Schema. The event takes a body the schema accepts, unless an earlier
+   * event took it first.
+   */
   schema: z.record(z.string(), z.unknown()),
+  /** The shell command to run, with the body as JSON on its standard input. */
   cmd: z.string(),
+  /**
+   * A JsonMap that reshapes the body before the command gets it. Left out, the
+   * command gets the body as sent.
+   */
   map: z.record(z.string(), z.unknown()).optional(),
+  /**
+   * Milliseconds before the command and everything it started are killed. Left
+   * out, `eventTimeoutMs` applies.
+   */
   timeoutMs: z.number().positive().optional(),
   /**
    * An insider route (Decision 171): it matches only an event an insider
@@ -79,7 +94,15 @@ export const eventConfigSchema = z.object({
  * - Omitting scopes entirely = unrestricted access
  */
 export const scopesObjectSchema = z.object({
+  /**
+   * Path patterns, at least one of which must match. Left out, every path is
+   * allowed.
+   */
   allow: z.array(z.string()).optional(),
+  /**
+   * Path patterns, none of which may match: a match wins over `allow`. Left
+   * out, nothing is excluded.
+   */
   deny: z.array(z.string()).optional(),
 });
 
@@ -92,6 +115,10 @@ export const scopesSchema = z.union([
 
 /** Insider entry (identity + scopes + optional persisted seed) */
 export const insiderEntrySchema = z.object({
+  /**
+   * What the insider may reach. Left out, everything, which also makes them an
+   * admin.
+   */
   scopes: scopesSchema.optional(),
   /** Extra allow patterns merged on top of named scope references */
   allow: z.array(z.string()).optional(),
@@ -113,7 +140,12 @@ export const insiderEntrySchema = z.object({
 export const keyEntrySchema = z.union([
   z.string().min(1),
   z.object({
+    /**
+     * The seed, a random secret. The key callers send is derived from it, so
+     * this value never goes in a URL.
+     */
     key: z.string().min(1),
+    /** What the key may reach. Left out, everything. */
     scopes: scopesSchema.optional(),
     /** Extra allow patterns merged on top of named scope references */
     allow: z.array(z.string()).optional(),

@@ -21,9 +21,22 @@ export {
  * Deep share key parameters
  */
 export interface DeepShareParams {
+  /**
+   * How many links the recipient may follow from the shared page; 0 opens that
+   * page alone.
+   */
   depth: number;
+  /** Whether a followed link may lead to a directory. */
   dirs: boolean;
+  /**
+   * The paths followed so far, the shared one first, as compressed JSON. Its
+   * length is what uses up `depth`.
+   */
   stack: string; // lz-string compressToEncodedURIComponent'd path stack
+  /**
+   * When the link expires, as Unix milliseconds in a string. Absent, it never
+   * does.
+   */
   exp?: string;
 }
 

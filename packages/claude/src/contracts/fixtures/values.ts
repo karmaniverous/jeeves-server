@@ -33,13 +33,17 @@ export const RECEIVED_AT = '2026-12-14T05:30:00.123Z';
 
 /** The instance plugin's client claim. */
 export const PLUGIN_CLIENT = {
+  /** The instance's own plugin. */
   name: PLUGIN,
+  /** The package version, then the build's hash. */
   version: '0.1.0+1a2b3c4d',
 } as const;
 
 /** The skills plugin's client claim. */
 export const SKILLS_CLIENT = {
+  /** The plugin every instance shares. */
   name: 'jeeves-skills',
+  /** The same package version as the instance's plugin, with its own hash. */
   version: '0.1.0+5e6f7a8b',
 } as const;
 

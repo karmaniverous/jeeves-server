@@ -47,7 +47,12 @@ export const SERVER_CATALOG = defineCatalog([
   // `status` also carries the Claude plugin's versions (spec 3.20 Design 5).
   {
     ...statusEntry,
+    /** jeeves' standard status, with the Claude plugin's versions added. */
     response: statusEntry.response.extend({
+      /**
+       * What the instance serves to Claude Code. Absent until a first good
+       * plugin build.
+       */
       claude: claudeStatusSchema.optional(),
     }),
   },
@@ -77,7 +82,10 @@ export type ServerEntryName = ServerCatalog['entries'][number]['name'];
 /** The catalog entry named `N`. */
 export type ServerEntry<N extends ServerEntryName> = Extract<
   ServerCatalog['entries'][number],
-  { name: N }
+  {
+    /** The name that picks one entry out of the catalog's union. */
+    name: N;
+  }
 >;
 
 /** Request input of entry `N` (params, query and body fields, flat). */

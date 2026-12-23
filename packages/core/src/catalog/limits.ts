@@ -42,15 +42,25 @@ export const CONFIG_LIMIT_CEILINGS = {
 
 /** What a server uses for each limit config leaves out. */
 export const CONFIG_LIMIT_DEFAULTS = {
+  /** `mcp.maxImageBytes`: 5 MiB, already the ceiling. */
   mcpMaxImageBytes: 5 * MiB,
+  /** `mcp.maxTextBytes`: 1 MiB. */
   mcpMaxTextBytes: MiB,
+  /** `files.createBase64MaxBytes`: 1 MiB, already the ceiling. */
   filesCreateBase64MaxBytes: MiB,
+  /** `files.uploadMaxMb`, in MiB. */
   filesUploadMaxMb: 50,
+  /** `files.downloadLinkTtlMinutes`: an hour. */
   filesDownloadLinkTtlMinutes: 60,
+  /** `files.uploadLinkTtlMinutes`: a quarter of an hour. */
   filesUploadLinkTtlMinutes: 15,
+  /** `files.textMaxMb`, in MiB. */
   filesTextMaxMb: 32,
+  /** `diagrams.render.timeoutMs`: 30 seconds. */
   diagramsRenderTimeoutMs: 30_000,
+  /** `diagrams.render.maxSourceBytes`: 256 KiB. */
   diagramsRenderMaxSourceBytes: 256 * KiB,
+  /** `diagrams.render.maxConcurrent`: renders at once, across every caller. */
   diagramsRenderMaxConcurrent: 4,
   /** `browse.sortCacheSeconds`: the sorted-listing cache (no ceiling). */
   browseSortCacheSeconds: 30,

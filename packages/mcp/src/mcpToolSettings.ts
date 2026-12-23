@@ -47,8 +47,13 @@ export const MCP_BROWSE_LIMIT = 100;
  * file's links listed (Decision 75).
  */
 export const MCP_FILE_CONTENT_FIXED = {
+  /** The source text, never rendered HTML. */
   raw: '1',
+  /** Answers 415 for a file that isn't text, instead of only its name. */
   binary: 'refuse',
+  /**
+   * Lists where a Markdown file's links lead, so the client can follow them.
+   */
   links: '1',
 } as const;
 

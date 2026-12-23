@@ -6,7 +6,7 @@
 
 import { z } from 'zod';
 
-import { INSIDER_ONLY, route } from './route.js';
+import { access, INSIDER_ONLY, route } from './route.js';
 
 /** `oauthStart` body. */
 export const oauthStartBodySchema = z.object({
@@ -101,23 +101,37 @@ export const oauthTokenResponseSchema = z.object({
 export const OAUTH_ENTRIES = [
   {
     ...route('oauthStart', 'POST', '/api/oauth/start'),
+    /**
+     * The client, and any endpoints or scopes the configured provider doesn't
+     * supply.
+     */
     body: oauthStartBodySchema,
+    /**
+     * Where to send the user. The credential is stored once they come back to
+     * `/oauth/callback`.
+     */
     response: oauthStartResponseSchema,
-    auth: INSIDER_ONLY,
-    kind: 'write',
+    ...access(INSIDER_ONLY, 'write'),
   },
   {
     ...route('oauthStatus', 'GET', '/api/oauth/status'),
+    /** Which stored credential. */
     query: oauthCredentialQuerySchema,
+    /**
+     * Whether the credential is there and still good. It never refreshes one.
+     */
     response: oauthStatusResponseSchema,
-    auth: INSIDER_ONLY,
-    kind: 'read',
+    ...access(INSIDER_ONLY, 'read'),
   },
   {
     ...route('oauthToken', 'GET', '/api/oauth/token'),
+    /**
+     * Which stored credential, and whether to refresh it even if it hasn't
+     * expired.
+     */
     query: oauthTokenQuerySchema,
+    /** A usable access token. The refresh token never leaves the server. */
     response: oauthTokenResponseSchema,
-    auth: INSIDER_ONLY,
-    kind: 'read',
+    ...access(INSIDER_ONLY, 'read'),
   },
 ] as const;

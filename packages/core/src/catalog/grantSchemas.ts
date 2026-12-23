@@ -51,7 +51,10 @@ export const permissionIncludes = (
  * The resources tokens are issued for, by id, with their path on the public
  * origin (Decision 127). `/mcp` is the first and only one.
  */
-export const RESOURCES = { mcp: '/mcp' } as const;
+export const RESOURCES = {
+  /** The MCP endpoint. */
+  mcp: '/mcp',
+} as const;
 
 /** A resource id. */
 export const resourceIdSchema = z
@@ -94,8 +97,15 @@ export const grantSchema = z.object({
   permission: permissionSchema,
   /** The refresh token's SHA-256s: current, and previous with when it rotated. */
   refresh: z.object({
+    /** The hash of the token the client should present next. */
     current: sha256Hex,
+    /**
+     * The hash of the token before it, absent until the first refresh.
+     * Presented within 30 seconds of the rotation it still works; later it
+     * counts as stolen and ends the grant.
+     */
     previous: sha256Hex.optional(),
+    /** When `previous` was replaced; absent until the first refresh. */
     rotatedAt: isoTime.optional(),
   }),
   /** When consent created it. */
@@ -109,15 +119,32 @@ export type Grant = z.infer<typeof grantSchema>;
 
 /** One of the calling insider's grants, as `grants` lists it. */
 export const grantSummarySchema = z.object({
+  /** What `grantRevoke` takes. */
   id: grantIdSchema,
+  /** The connected app's OAuth `client_id`. */
   clientId: z.string().describe('The client_id of the connected app.'),
+  /** The app's name, as the app or config gives it: not verified. */
   clientName: z.string().describe('Name of the connected app.'),
+  /** What the app may reach. */
   resource: resourceIdSchema,
+  /**
+   * The highest level the insider allowed; each level includes the ones before
+   * it.
+   */
   permission: permissionSchema,
+  /** When the insider allowed the app (ISO). */
   createdAt: z.string().describe('When the app was connected (ISO time).'),
+  /**
+   * When the app last refreshed its access (ISO); the same as `createdAt` until
+   * it first does.
+   */
   lastRefreshedAt: z
     .string()
     .describe('When the app last refreshed its access (ISO time).'),
+  /**
+   * When the grant ends if the app doesn't refresh first (ISO). Every refresh
+   * moves it on.
+   */
   expiresAt: z
     .string()
     .describe(

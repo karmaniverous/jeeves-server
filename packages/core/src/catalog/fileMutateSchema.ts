@@ -20,10 +20,23 @@ type FileMutationAction = (typeof FILE_MUTATION_ACTIONS)[number];
 
 /** Fields each action requires. */
 export const FILE_MUTATION_REQUIRED_FIELDS = {
+  /**
+   * Replaces the lines `startLine` to `endLine`, both included, with `content`.
+   */
   'edit-block': ['startLine', 'endLine', 'content'],
+  /** Removes the lines `startLine` to `endLine`, both included. */
   'delete-block': ['startLine', 'endLine'],
+  /** Puts `content` before or after the line `atLine`. */
   'insert-block': ['atLine', 'position', 'content'],
+  /**
+   * Replaces one table cell: `line` is the row's line in the file (from 1),
+   * `col` its column (from 0).
+   */
   'edit-cell': ['line', 'col', 'content'],
+  /**
+   * Sets the checkbox numbered `index` (from 0, in document order) to
+   * `checked`, whatever it was.
+   */
   'toggle-checkbox': ['index', 'checked'],
 } as const satisfies Record<FileMutationAction, readonly string[]>;
 

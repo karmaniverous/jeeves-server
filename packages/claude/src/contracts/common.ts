@@ -32,7 +32,9 @@ export const instancePluginNameSchema = pluginNameSchema.refine(
  * Decision 181).
  */
 export const clientSchema = z.strictObject({
+  /** The plugin that sends. */
   name: pluginNameSchema,
+  /** That plugin's version, build hash included. */
   version: z.string().min(1),
 });
 
@@ -49,7 +51,9 @@ export type Client = z.infer<typeof clientSchema>;
  * a client it would refuse.
  */
 export const copiedClientSchema = z.strictObject({
+  /** The sender's name for itself: any string, not only a plugin's name. */
   name: z.string(),
+  /** The sender's version of itself, which may be empty. */
   version: z.string(),
 });
 

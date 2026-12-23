@@ -15,15 +15,24 @@ import {
 
 /** Claude Code's `archive` plugin source: an HTTPS zip and its digest. */
 export const archiveSourceSchema = z.strictObject({
+  /** Tells Claude Code to download a zip. */
   source: z.literal('archive'),
+  /**
+   * The zip's address. The version is in its name, so its content never
+   * changes.
+   */
   url: z.url({ protocol: /^https$/ }),
+  /** The zip's digest, which Claude Code checks before installing it. */
   sha256: sha256Schema,
 });
 
 /** A marketplace entry: no `version`, which `plugin.json` alone carries. */
 export const marketplaceEntrySchema = z.strictObject({
+  /** The name in the plugin's own `plugin.json`. */
   name: pluginNameSchema,
+  /** What a user sees when choosing a plugin. Optional. */
   description: z.string().min(1).optional(),
+  /** Where to get the plugin. */
   source: archiveSourceSchema,
 });
 
@@ -37,9 +46,18 @@ export type MarketplaceEntry = z.infer<typeof marketplaceEntrySchema>;
  */
 export const marketplaceSchema = z
   .strictObject({
+    /**
+     * The same as the instance plugin's, so a user installs `<name>@<name>`.
+     */
     name: instancePluginNameSchema,
+    /** What a user sees when choosing a marketplace. */
     description: z.string().min(1),
-    owner: z.strictObject({ name: z.string().min(1) }),
+    /** Who publishes it. */
+    owner: z.strictObject({
+      /** A display name, not an account. */
+      name: z.string().min(1),
+    }),
+    /** The instance's plugin, then `jeeves-skills`. */
     plugins: z.tuple([marketplaceEntrySchema, marketplaceEntrySchema]),
   })
   .refine(

@@ -70,11 +70,16 @@ function isMatchableOriginEntry(entry: string): boolean {
 
 /** MCP limits, the MCP fence and the origins `/mcp` accepts (Decisions 63, 71, 149). */
 export const mcpConfigSchema = z.object({
+  /** The largest image an MCP client is sent, in bytes. */
   maxImageBytes: limit(
     CEILING.mcpMaxImageBytes,
     DEFAULT.mcpMaxImageBytes,
     'Largest image fileImage returns (bytes); also jeeves maxImageBytes.',
   ),
+  /**
+   * The largest file the MCP `fileContent` tool returns whole, in bytes. A
+   * larger one is read in parts or downloaded.
+   */
   maxTextBytes: limit(
     CEILING.mcpMaxTextBytes,
     DEFAULT.mcpMaxTextBytes,
@@ -113,11 +118,15 @@ export const mcpConfigSchema = z.object({
 
 /** File operation limits (Decisions 43, 53, 55, 97, 111). */
 export const filesConfigSchema = z.object({
+  /**
+   * The largest `contentBase64` that `fileCreate` takes, in bytes once decoded.
+   */
   createBase64MaxBytes: limit(
     CEILING.filesCreateBase64MaxBytes,
     DEFAULT.filesCreateBase64MaxBytes,
     'Largest decoded contentBase64 fileCreate accepts (bytes).',
   ),
+  /** The largest `fileUpload` body, in MiB. */
   uploadMaxMb: limit(
     CEILING.filesUploadMaxMb,
     DEFAULT.filesUploadMaxMb,
@@ -131,16 +140,26 @@ export const filesConfigSchema = z.object({
     .describe(
       'Largest total size of a copy or cross-drive move (MiB). Default maxZipSizeMb.',
     ),
+  /**
+   * Minutes a new download link lasts. Links already issued keep their expiry.
+   */
   downloadLinkTtlMinutes: limit(
     CEILING.filesDownloadLinkTtlMinutes,
     DEFAULT.filesDownloadLinkTtlMinutes,
     'Expiry of a downloadLink (minutes).',
   ),
+  /**
+   * Minutes a new upload link lasts. Links already issued keep their expiry.
+   */
   uploadLinkTtlMinutes: limit(
     CEILING.filesUploadLinkTtlMinutes,
     DEFAULT.filesUploadLinkTtlMinutes,
     'Expiry of an uploadLink (minutes).',
   ),
+  /**
+   * The largest text file the server loads to edit it, search it or return some
+   * of its lines, in MiB.
+   */
   textMaxMb: limit(
     CEILING.filesTextMaxMb,
     DEFAULT.filesTextMaxMb,
@@ -154,18 +173,28 @@ export const filesConfigSchema = z.object({
  * shares (rows T27b, T27c).
  */
 export const diagramsConfigSchema = z.object({
+  /** Every limit has a default, so the object can be left out. */
   render: z
     .object({
+      /**
+       * Milliseconds one `renderDiagram` render may take, and the longest any
+       * render waits for its turn.
+       */
       timeoutMs: limit(
         CEILING.diagramsRenderTimeoutMs,
         DEFAULT.diagramsRenderTimeoutMs,
         'Time limit of one renderDiagram render (ms), and the longest any diagram render waits for a render slot.',
       ),
+      /** The largest source `renderDiagram` takes, in bytes. */
       maxSourceBytes: limit(
         CEILING.diagramsRenderMaxSourceBytes,
         DEFAULT.diagramsRenderMaxSourceBytes,
         'Largest renderDiagram source (bytes).',
       ),
+      /**
+       * How many local renders run at once, whoever asks. Read at startup, so a
+       * change needs a restart.
+       */
       maxConcurrent: limit(
         CEILING.diagramsRenderMaxConcurrent,
         DEFAULT.diagramsRenderMaxConcurrent,
@@ -177,6 +206,11 @@ export const diagramsConfigSchema = z.object({
 
 /** Folder listing settings (Decision 40). */
 export const browseConfigSchema = z.object({
+  /**
+   * Seconds the sizes and times behind a sorted listing are reused. A file
+   * changed outside the server can keep its old place that long; new and
+   * deleted files show at once.
+   */
   sortCacheSeconds: z
     .number()
     .int()

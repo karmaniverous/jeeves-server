@@ -15,6 +15,9 @@ import {
 /** A plugin and the version the instance serves. */
 const servedPluginSchema = z.strictObject({
   name: pluginNameSchema,
+  /**
+   * `<package version>+<hash>`: it changes whenever the plugin's content does.
+   */
   version: z.string().min(1),
 });
 
@@ -23,11 +26,20 @@ const servedPluginSchema = z.strictObject({
  * instance generates nothing (no `publicUrl`, no plugin package).
  */
 export const claudeStatusSchema = z.strictObject({
+  /** The host in the instance's public URL, without a port. */
   publicHost: z.string().min(1),
   /** `<publicUrl>/claude/marketplace.json` (server Decision 170). */
   marketplaceUrl: z.url({ protocol: /^https$/ }),
-  plugin: servedPluginSchema.extend({ name: instancePluginNameSchema }),
-  skills: servedPluginSchema.extend({ name: z.literal(SKILLS_PLUGIN) }),
+  /** The instance's own plugin. */
+  plugin: servedPluginSchema.extend({
+    /** `jeeves-<instance>`. */
+    name: instancePluginNameSchema,
+  }),
+  /** The plugin every instance serves beside its own. */
+  skills: servedPluginSchema.extend({
+    /** The same on every instance. */
+    name: z.literal(SKILLS_PLUGIN),
+  }),
 });
 
 /** The `claude` status object. */

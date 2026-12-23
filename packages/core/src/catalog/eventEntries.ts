@@ -7,7 +7,13 @@
 import { z } from 'zod';
 
 import { recordBodySchema, recordResponseSchema } from './recordSchemas.js';
-import { BEARER_ONLY, EVENT_KEY, INSIDER_ONLY, route } from './route.js';
+import {
+  access,
+  BEARER_ONLY,
+  EVENT_KEY,
+  INSIDER_ONLY,
+  route,
+} from './route.js';
 
 /** `receiveEvent` response. */
 export const receiveEventResponseSchema = z.object({
@@ -81,36 +87,52 @@ export type OperationLogEntry = z.infer<typeof operationLogEntrySchema>;
 export const EVENT_ENTRIES = [
   {
     ...route('receiveEvent', 'POST', '/event'),
+    /**
+     * Any JSON object: the configured events' own schemas decide what matches.
+     */
     body: z.looseObject({}),
+    /**
+     * Which event took the body. It answers once the command is queued, not
+     * when it has run.
+     */
     response: receiveEventResponseSchema,
-    auth: EVENT_KEY,
-    kind: 'write',
+    ...access(EVENT_KEY, 'write'),
   },
   {
     ...route('listEvents', 'GET', '/api/events'),
+    /** How much of the log to read. */
     query: z.object({
       // A string, as today: a value that isn't a number gives the default.
+      /** Entries to return: 20 when left out or not a number, 100 at most. */
       limit: z
         .string()
         .optional()
         .describe('Entries to return (default 20, at most 100).'),
     }),
+    /**
+     * Newest first. An entry with `kind` is the server's own; any other is a
+     * webhook's.
+     */
     response: z.array(z.union([eventLogEntrySchema, operationLogEntrySchema])),
-    auth: INSIDER_ONLY,
-    kind: 'read',
+    ...access(INSIDER_ONLY, 'read'),
   },
   {
     ...route('eventLink', 'POST', '/api/event-link'),
+    /** When the URL should stop working, if ever. */
     body: eventLinkBodySchema,
+    /** The signed URL. Rotating the signer's key ends it. */
     response: eventLinkResponseSchema,
-    auth: INSIDER_ONLY,
-    kind: 'read',
+    ...access(INSIDER_ONLY, 'read'),
   },
   {
     ...route('record', 'POST', '/api/record'),
+    /**
+     * What was settled, and who files it. The server adds the insider and the
+     * time.
+     */
     body: recordBodySchema,
+    /** The route that took the record, and when the server first saw its id. */
     response: recordResponseSchema,
-    auth: BEARER_ONLY,
-    kind: 'write',
+    ...access(BEARER_ONLY, 'write'),
   },
 ] as const;

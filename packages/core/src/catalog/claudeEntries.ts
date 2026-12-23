@@ -11,7 +11,7 @@
 
 import { z } from 'zod';
 
-import { PUBLIC, route, SESSION_ONLY } from './route.js';
+import { access, PUBLIC, route, SESSION_ONLY } from './route.js';
 
 /** A plugin and the version the instance serves. */
 const servedPluginSchema = z.object({
@@ -60,7 +60,10 @@ export const claudeMarketplaceResponseSchema = z.object({
   /** What it serves. */
   description: z.string(),
   /** Who publishes it. */
-  owner: z.object({ name: z.string() }),
+  owner: z.object({
+    /** The publisher's display name. */
+    name: z.string(),
+  }),
   /** The instance's plugin, then `jeeves-skills`. */
   plugins: z.array(marketplaceEntrySchema),
 });
@@ -131,28 +134,38 @@ export const claudeDashboardResponseSchema = z.object({
 export const CLAUDE_ENTRIES = [
   {
     ...route('claudeMarketplace', 'GET', '/claude/marketplace.json'),
+    /**
+     * The marketplace file itself, as Claude Code reads it. 404 while the
+     * instance serves no plugin.
+     */
     response: claudeMarketplaceResponseSchema,
-    auth: PUBLIC,
-    kind: 'read',
+    ...access(PUBLIC, 'read'),
   },
   {
     ...route('claudeArchive', 'GET', '/claude/:file'),
+    /** Which zip. */
     params: z.object({
+      /**
+       * `jeeves-<instance>-<version>.zip` or `jeeves-skills-<version>.zip`,
+       * exactly as the marketplace's `url` ends. The previous build's names
+       * keep working for a day.
+       */
       file: z
         .string()
         .describe(
           'A zip the marketplace names: jeeves-<instance>-<version>.zip or jeeves-skills-<version>.zip.',
         ),
     }),
+    /** The zip's bytes, never changed for a given name. */
     response: z.instanceof(Uint8Array),
+    /** Always a zip. */
     contentType: 'application/zip',
-    auth: PUBLIC,
-    kind: 'read',
+    ...access(PUBLIC, 'read'),
   },
   {
     ...route('claudeDashboard', 'GET', '/api/claude'),
+    /** What the MCP page shows about Claude, for the calling insider only. */
     response: claudeDashboardResponseSchema,
-    auth: SESSION_ONLY,
-    kind: 'read',
+    ...access(SESSION_ONLY, 'read'),
   },
 ] as const;

@@ -10,6 +10,10 @@ import { instancePluginNameSchema } from './common.js';
 
 /** The instance file, version 1 (Claude plugin spec §4.13). */
 export const instanceFileSchema = z.strictObject({
+  /**
+   * The file's version, which grows only when the hooks must read it
+   * differently.
+   */
   v: z.literal(1),
   /** `jeeves-<instance>`; the hooks derive their tool prefixes from it. */
   plugin: instancePluginNameSchema,
@@ -18,6 +22,10 @@ export const instanceFileSchema = z.strictObject({
     .url({ protocol: /^https$/ })
     .regex(/[^/]$/, 'no trailing slash')
     .refine((url) => !/[?#]/.test(url), 'no query or fragment'),
+  /**
+   * The host of `publicUrl`, without a port. The hooks recognise fetches of the
+   * instance by it.
+   */
   publicHost: z.string().min(1),
   /** `<branding.name> (<public host>)`. */
   displayName: z.string().min(1),

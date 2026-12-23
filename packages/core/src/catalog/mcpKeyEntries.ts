@@ -6,7 +6,7 @@
 
 import { z } from 'zod';
 
-import { route, SESSION_ONLY } from './route.js';
+import { access, route, SESSION_ONLY } from './route.js';
 
 /** The `/mcp` URL field of every MCP-key reply. */
 const mcpUrlSchema = z
@@ -30,6 +30,10 @@ export const mcpKeyResponseSchema = z.object({
     .string()
     .nullable()
     .describe('When the key was created or last rotated (ISO time), or null.'),
+  /**
+   * What an MCP client connects to; null when the instance knows no public
+   * origin.
+   */
   url: mcpUrlSchema,
 });
 
@@ -45,6 +49,10 @@ export const mcpKeyIssuedResponseSchema = z.object({
   createdAt: z
     .string()
     .describe('When the key was created or last rotated (ISO time).'),
+  /**
+   * What an MCP client connects to; null when the instance knows no public
+   * origin.
+   */
   url: mcpUrlSchema,
 });
 
@@ -52,20 +60,20 @@ export const mcpKeyIssuedResponseSchema = z.object({
 export const MCP_KEY_ENTRIES = [
   {
     ...route('mcpKey', 'GET', '/api/mcp-key'),
+    /** The key in full, or nulls before the insider has one. */
     response: mcpKeyResponseSchema,
-    auth: SESSION_ONLY,
-    kind: 'read',
+    ...access(SESSION_ONLY, 'read'),
   },
   {
     ...route('mcpKeyCreate', 'POST', '/api/mcp-key'),
+    /** The key in full: the existing one when there already is one. */
     response: mcpKeyIssuedResponseSchema,
-    auth: SESSION_ONLY,
-    kind: 'write',
+    ...access(SESSION_ONLY, 'write'),
   },
   {
     ...route('mcpKeyRotate', 'POST', '/api/mcp-key/rotate'),
+    /** The new key in full. The old one no longer works. */
     response: mcpKeyIssuedResponseSchema,
-    auth: SESSION_ONLY,
-    kind: 'destructive',
+    ...access(SESSION_ONLY, 'destructive'),
   },
 ] as const;

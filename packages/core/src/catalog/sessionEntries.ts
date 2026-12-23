@@ -6,7 +6,7 @@
 
 import { z } from 'zod';
 
-import { route, SESSION_ONLY } from './route.js';
+import { access, route, SESSION_ONLY } from './route.js';
 
 /** Whose sessions `revokeSessions` ends. */
 export const revokeSessionsTargetSchema = z
@@ -47,9 +47,12 @@ export const revokeSessionsResponseSchema = z.object({
 export const SESSION_ENTRIES = [
   {
     ...route('revokeSessions', 'POST', '/api/revoke-sessions'),
+    /** Whose sessions to end, and for everyone's, the typed host name. */
     body: revokeSessionsBodySchema,
+    /**
+     * Whose sessions ended, and the time before which any session is refused.
+     */
     response: revokeSessionsResponseSchema,
-    auth: SESSION_ONLY,
-    kind: 'destructive',
+    ...access(SESSION_ONLY, 'destructive'),
   },
 ] as const;
