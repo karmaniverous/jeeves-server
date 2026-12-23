@@ -1,5 +1,9 @@
 {
-  "entryPoints": ["./packages/service/src/config/schema.ts"],
+  "$schema": "https://typedoc.org/schema.json",
+  "extends": ["@karmaniverous/repo-tools/typedoc/base.json"],
+  "entryPointStrategy": "packages",
+  "entryPoints": ["./packages/*"],
+  "out": "./docs/",
   "highlightLanguages": [
     "bash",
     "console",
@@ -21,29 +25,13 @@
     "yml"
   ],
   "hostedBaseUrl": "https://docs.karmanivero.us/jeeves-server",
+  "name": "jeeves-server",
   "navigationLinks": {
     "GitHub": "https://github.com/karmaniverous/jeeves-server"
   },
-  "out": "./docs/",
-  "plugin": ["typedoc-plugin-mdn-links", "typedoc-plugin-replace-text"],
   "projectDocuments": [
     "./packages/service/guides/index.md",
     "./packages/openclaw/guides/index.md",
     "./packages/claude/guides/index.md"
-  ],
-  "replaceText": {
-    "replacements": [
-      {
-        "pattern": "<!-- TYPEDOC_EXCLUDE -->.*?<!-- /TYPEDOC_EXCLUDE -->",
-        "flags": "gis",
-        "replace": ""
-      }
-    ]
-  },
-  "searchInComments": true,
-  "searchInDocuments": true,
-  "validation": {
-    "notDocumented": false
-  },
-  "tsconfig": "./packages/service/tsconfig.json"
+  ]
 }

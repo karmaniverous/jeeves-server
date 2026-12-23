@@ -1,9 +1,16 @@
+/**
+ * Vitest config: the shared preset from `@karmaniverous/repo-tools`, testing
+ * against the other packages' source, never their build output (dist/).
+ *
+ * @module
+ */
 import { fileURLToPath } from 'node:url';
 
 import { markdownPlugin } from '@karmaniverous/jeeves/build';
-import { defineConfig } from 'vitest/config';
+import { createVitestConfig } from '@karmaniverous/repo-tools/vitest';
 
-export default defineConfig({
+export default createVitestConfig({
+  root: import.meta.dirname,
   // The mcp package, resolved to its source, imports its Markdown content.
   plugins: [markdownPlugin()],
   resolve: {
@@ -37,7 +44,6 @@ export default defineConfig({
     },
   },
   test: {
-    globals: true,
     environment: 'happy-dom',
     env: {
       // Runtime content reads this global root, never the machine's global
@@ -48,16 +54,9 @@ export default defineConfig({
       ),
     },
     exclude: [
-      'dist/**',
-      '.rollup.cache/**',
-      '**/node_modules/**',
       // The client's real-browser tests run in its own Vitest
       // (client/vitest.config.ts), in Chromium.
       'client/src/**/*.browser.test.ts',
     ],
-    coverage: {
-      provider: 'v8',
-      reporter: ['text', 'lcov'],
-    },
   },
 });

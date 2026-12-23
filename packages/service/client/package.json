@@ -6,12 +6,12 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "eslint .",
     "preview": "vite preview",
-    "knip": "knip --directory ../../.. --workspace packages/service/client",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "lint": "eslint .",
     "lint:fix": "eslint --fix .",
-    "typecheck": "tsc -b --noEmit",
-    "test": "vitest run"
+    "verify": "npm run lint && npm run typecheck && npm run test && npm run build --if-present"
   },
   "dependencies": {
     "@codemirror/lang-cpp": "^6.0.3",
@@ -46,21 +46,11 @@
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/browser-playwright": "^5.1.2",
-    "@vitest/coverage-v8": "^5.1.2",
-    "eslint": "^10.17.0",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-react-refresh": "^0.5.8",
-    "globals": "^17.15.0",
     "playwright": "^1.66.1",
-    "typescript": "~6.0.3",
-    "typescript-eslint": "^8.76.0",
-    "vite": "^8.4.4",
-    "vitest": "^5.1.2"
+    "vite": "^8.4.4"
   }
 }

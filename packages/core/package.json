@@ -6,16 +6,7 @@
   },
   "description": "Endpoint catalog, OpenAPI document, error codes, config schema and shared key utilities for jeeves-server packages.",
   "devDependencies": {
-    "@dotenvx/dotenvx": "^2.38.2",
-    "@rollup/plugin-commonjs": "^29.1.2",
-    "@rollup/plugin-json": "^6.2.0",
-    "@rollup/plugin-node-resolve": "^16.1.0",
-    "@rollup/plugin-typescript": "^12.4.0",
     "@seriousme/openapi-schema-validator": "^2.12.0",
-    "release-it": "^21.3.0",
-    "rollup": "^5.1.0",
-    "tslib": "^2.9.1",
-    "vitest": "^5.1.2",
     "zod-openapi": "^6.0.3"
   },
   "engines": {
@@ -24,14 +15,14 @@
   "exports": {
     ".": {
       "import": {
-        "types": "./dist/src/index.d.ts",
-        "default": "./dist/src/index.js"
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
       }
     },
     "./catalog": {
       "import": {
-        "types": "./dist/src/catalog/index.d.ts",
-        "default": "./dist/src/catalog/index.js"
+        "types": "./dist/catalog.d.ts",
+        "default": "./dist/catalog.js"
       }
     },
     "./openapi.json": "./openapi.json"
@@ -45,64 +36,24 @@
   "publishConfig": {
     "access": "public"
   },
-  "release-it": {
-    "git": {
-      "changelog": "npx git-cliff --unreleased --strip header",
-      "commitMessage": "chore: release @karmaniverous/jeeves-server-core v${version}",
-      "requireBranch": "main",
-      "tagName": "core/${version}"
-    },
-    "github": {
-      "release": true,
-      "releaseName": "${name.split('/').pop()}@${version}",
-      "releaseNotes": "npx git-cliff --tag core/${version} --unreleased --strip header"
-    },
-    "hooks": {
-      "after:bump": [
-        "npx git-cliff --tag core/${version} -o CHANGELOG.md",
-        "npm install --package-lock-only --ignore-scripts",
-        "npm run openapi",
-        "npm run build",
-        "git add ../../package-lock.json openapi.json"
-      ],
-      "after:init": [
-        "npm run lint",
-        "npm run typecheck",
-        "npm run test",
-        "npm run build"
-      ],
-      "after:release": [
-        "git switch -c release/core/${version}",
-        "git push -u origin release/core/${version}",
-        "git switch ${branchName}"
-      ],
-      "before:npm:release": [
-        "git add -A"
-      ]
-    },
-    "npm": {
-      "publish": true
-    }
-  },
   "repository": {
     "directory": "packages/core",
     "type": "git",
     "url": "git+https://github.com/karmaniverous/jeeves-server.git"
   },
   "scripts": {
-    "build": "rollup --config rollup.config.ts --configPlugin @rollup/plugin-typescript",
-    "changelog": "git-cliff -o CHANGELOG.md",
+    "openapi": "tsx scripts/write-openapi.ts",
+    "test": "vitest run",
     "lint": "eslint .",
     "lint:fix": "eslint --fix .",
-    "openapi": "tsx scripts/write-openapi.ts",
-    "postbuild": "npx rimraf dist/rollup.config.d.ts dist/rollup.config.d.ts.map",
-    "prebuild": "npx rimraf dist",
+    "verify": "npm run lint && npm run typecheck && npm run test && npm run build --if-present",
+    "changelog": "repo-tools changelog",
     "release": "dotenvx run -f ../../.env.local -- release-it",
-    "release:pre": "dotenvx run -f ../../.env.local -- release-it --no-git.requireBranch --github.preRelease --preRelease",
-    "test": "vitest run --passWithNoTests",
-    "typecheck": "tsc --noEmit"
+    "release:pre": "dotenvx run -f ../../.env.local -- release-it --github.preRelease --preRelease --no-git.requireBranch",
+    "typecheck": "tsc",
+    "build": "rimraf dist && rollup --config rollup.config.ts --configPlugin \"typescript={incremental:false,outputToFilesystem:false}\""
   },
   "type": "module",
-  "types": "dist/src/index.d.ts",
+  "types": "dist/index.d.ts",
   "version": "0.10.0"
 }

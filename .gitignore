@@ -1,9 +1,18 @@
-# Dependencies
+# --- repo-tools: managed block start (do not edit) ---
+.nyc_output/
+.rollup.cache/
+.tsbuildinfo
+*.local
+/local/
+coverage/
+dist/
+docs/
+/esm/
 node_modules/
+/context/
+# --- repo-tools: managed block end ---
 
 # Local environment (contains secrets)
-*.local
-.env.local
 jeeves-server.config.json
 jeeves-server.config.yaml
 jeeves-server.config.toml
@@ -22,17 +31,11 @@ desktop.ini
 
 # IDE
 .idea/
-.vscode/
 *.swp
 *.swo
 
 # Build output
-dist/
 build/
-.tsbuildinfo
-
-# Coverage
-coverage/
 
 # Vitest browser mode (failure screenshots)
 .vitest/
@@ -50,10 +53,6 @@ _do.cjs
 
 # PlantUML jar (downloaded at postinstall)
 packages/service/vendor/
-
-
-# Generated docs
-docs/
 
 # Stray links to the live server config (committed by mistake in 2fb9bb8)
 jeeves-server/

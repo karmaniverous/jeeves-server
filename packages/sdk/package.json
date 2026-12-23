@@ -8,16 +8,6 @@
     "@karmaniverous/jeeves-server-core": "^0.10.0"
   },
   "description": "Typed TypeScript client for the jeeves-server HTTP API: browse, read, write, share, export and every other route, from the server's endpoint catalog. Browser-safe.",
-  "devDependencies": {
-    "@dotenvx/dotenvx": "^2.38.2",
-    "@rollup/plugin-node-resolve": "^16.1.0",
-    "@rollup/plugin-typescript": "^12.4.0",
-    "@vitest/coverage-v8": "^5.1.2",
-    "release-it": "^21.3.0",
-    "rollup": "^5.1.0",
-    "tslib": "^2.9.1",
-    "vitest": "^5.1.2"
-  },
   "engines": {
     "node": ">=24.22.2"
   },
@@ -45,63 +35,26 @@
   "publishConfig": {
     "access": "public"
   },
-  "release-it": {
-    "git": {
-      "changelog": "npx git-cliff --unreleased --strip header",
-      "commitMessage": "chore: release @karmaniverous/jeeves-server-sdk v${version}",
-      "requireBranch": "main",
-      "tagName": "sdk/${version}"
-    },
-    "github": {
-      "release": true,
-      "releaseName": "${name.split('/').pop()}@${version}",
-      "releaseNotes": "npx git-cliff --tag sdk/${version} --unreleased --strip header"
-    },
-    "hooks": {
-      "before:init": [
-        "node ../../scripts/check-core-range.mjs"
-      ],
-      "after:bump": [
-        "npx git-cliff --tag sdk/${version} -o CHANGELOG.md",
-        "npm install --package-lock-only --ignore-scripts",
-        "git add ../../package-lock.json"
-      ],
-      "after:init": [
-        "npm run lint",
-        "npm run typecheck",
-        "npm run test",
-        "npm run build"
-      ],
-      "after:release": [
-        "git switch -c release/sdk/${version}",
-        "git push -u origin release/sdk/${version}",
-        "git switch ${branchName}"
-      ],
-      "before:npm:release": [
-        "git add -A"
-      ]
-    },
-    "npm": {
-      "publish": true
-    }
-  },
   "repository": {
     "directory": "packages/sdk",
     "type": "git",
     "url": "git+https://github.com/karmaniverous/jeeves-server.git"
   },
   "scripts": {
-    "build": "rollup --config rollup.config.ts --configPlugin @rollup/plugin-typescript",
-    "changelog": "git-cliff -o CHANGELOG.md",
+    "test": "vitest run",
     "lint": "eslint .",
     "lint:fix": "eslint --fix .",
-    "prebuild": "npx rimraf dist",
+    "verify": "npm run lint && npm run typecheck && npm run test && npm run build --if-present",
+    "changelog": "repo-tools changelog",
     "release": "dotenvx run -f ../../.env.local -- release-it",
-    "release:pre": "dotenvx run -f ../../.env.local -- release-it --no-git.requireBranch --github.preRelease --preRelease",
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "release:pre": "dotenvx run -f ../../.env.local -- release-it --github.preRelease --preRelease --no-git.requireBranch",
+    "typecheck": "tsc",
+    "build": "rimraf dist && rollup --config rollup.config.ts --configPlugin \"typescript={incremental:false,outputToFilesystem:false}\""
   },
   "type": "module",
   "types": "dist/index.d.ts",
-  "version": "0.7.0"
+  "version": "0.7.0",
+  "devDependencies": {
+    "@rollup/plugin-node-resolve": "^16.1.0"
+  }
 }
