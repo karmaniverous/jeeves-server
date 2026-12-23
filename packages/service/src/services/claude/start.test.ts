@@ -40,7 +40,7 @@ vi.mock('./claudePlugin.js', async (importOriginal) => ({
 const { claudePlugin, setClaudePlugin } = await import('./claudePlugin.js');
 const { startClaude } = await import('./start.js');
 
-const logger = { info() {}, warn() {} };
+const logger = { info: () => undefined, warn: () => undefined };
 const AT_START = { port: 1 } as RuntimeConfig;
 const RELOADED = { port: 2 } as RuntimeConfig;
 

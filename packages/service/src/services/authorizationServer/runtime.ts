@@ -80,7 +80,6 @@ export function activeAuthorizationServer(
   config: RuntimeConfig,
 ): ActiveAuthorizationServer | undefined {
   const settings = authorizationServerOf(config);
-  if (!state || !settings || settings.grantDir !== state.store.grantDir)
-    return undefined;
+  if (!state || settings?.grantDir !== state.store.grantDir) return undefined;
   return { ...state, settings };
 }

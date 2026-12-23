@@ -108,9 +108,7 @@ export async function eventsOf(
     url: '/api/events?limit=100',
     headers: adminSession(),
   });
-  return res
-    .json<Record<string, unknown>[]>()
-    .filter((e) => e['kind'] === kind);
+  return res.json<Record<string, unknown>[]>().filter((e) => e.kind === kind);
 }
 
 /** The parts of the config file the tests change. */

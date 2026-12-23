@@ -44,7 +44,7 @@ const { withFileLock, withTreeLock } =
 
 /** Hold a lock until the returned `release` is called. */
 function holdLock(lock: (fn: () => Promise<void>) => Promise<void>) {
-  let release = () => {};
+  let release: () => void = () => undefined;
   const held = lock(
     () =>
       new Promise<void>((resolve) => {

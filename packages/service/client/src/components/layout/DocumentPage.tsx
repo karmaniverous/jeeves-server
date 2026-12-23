@@ -3,8 +3,8 @@
  */
 import { useRef, useState } from 'react';
 
-import { Loading } from '@/components/Loading';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { Loading } from '@/components/Loading';
 import { MarkdownView } from '@/components/MarkdownView';
 import { useTopBar } from '@/hooks/useTopBar';
 import type { BreadcrumbItem, FileContent } from '@/lib/apiTypes';

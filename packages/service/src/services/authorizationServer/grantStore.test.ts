@@ -241,7 +241,7 @@ describe('loadGrantStore', () => {
     const store = await loadGrantStore(grantDir);
     await store.create(grant('A'));
     const order: string[] = [];
-    let release = () => {};
+    let release: () => void = () => undefined;
     const held = new Promise<void>((resolve) => {
       release = resolve;
     });

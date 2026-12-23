@@ -3,6 +3,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 
+import { MCP_SECTIONS } from '@/lib/mcpSections';
 import {
   byTestId,
   KEY,
@@ -12,7 +13,6 @@ import {
   serverError,
   setUpMcpPageTests,
 } from '@/test/mcpPageHarness';
-import { MCP_SECTIONS } from '@/lib/mcpSections';
 
 const server = vi.hoisted(() => ({
   mcpKey: vi.fn(),

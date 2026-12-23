@@ -10,6 +10,7 @@
 import type { FileContent } from '@/lib/apiTypes';
 import { withPageCredential } from '@/lib/pageAuth';
 import { pageCredential } from '@/lib/server';
+
 import { createPanzoomWrapper } from './panzoom';
 
 /** Prefix of raw-file URLs. */

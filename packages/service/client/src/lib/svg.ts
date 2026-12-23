@@ -33,7 +33,7 @@ export function normalizeSvg(svgText: string): string {
 
   // Ensure viewBox exists
   if (!svg.getAttribute('viewBox') && w > 0 && h > 0) {
-    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.setAttribute('viewBox', `0 0 ${String(w)} ${String(h)}`);
   }
 
   // Fix PlantUML preserveAspectRatio="none"

@@ -104,7 +104,9 @@ describe('serviceProbe', () => {
       expect((await services()).watcher.reachable).toBe(true);
     });
     const before = await services();
-    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const logged = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
 
     urls.broken = true;
     await vi.advanceTimersByTimeAsync(60_000);

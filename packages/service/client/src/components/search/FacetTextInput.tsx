@@ -22,7 +22,9 @@ export function FacetTextInput({
       <input
         type={inputType}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => {
+          onChange(e.target.value);
+        }}
         placeholder={`Filter by ${label.toLowerCase()}...`}
         className="text-xs px-2 py-0.5 rounded border border-border bg-muted text-foreground placeholder:text-muted-foreground w-64 outline-none focus:border-primary"
       />

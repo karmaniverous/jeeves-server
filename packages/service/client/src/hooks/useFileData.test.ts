@@ -13,7 +13,10 @@ vi.mock('@/lib/server', () => ({ server }));
 
 const { useFileData } = await import('./useFileData');
 
-type Props = { path: string; query: string };
+interface Props {
+  path: string;
+  query: string;
+}
 const useProbe = ({ path, query }: Props) =>
   useFileData(path, new URLSearchParams(query));
 

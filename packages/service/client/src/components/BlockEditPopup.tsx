@@ -3,10 +3,10 @@
  */
 import { lazy, Suspense, useCallback } from 'react';
 
-import { Loading } from '@/components/Loading';
 import { expectedFor } from '@/components/blockHoverDom';
-import { errorMessage } from '@/lib/serverErrors';
+import { Loading } from '@/components/Loading';
 import { server } from '@/lib/server';
+import { errorMessage } from '@/lib/serverErrors';
 import { useUndo } from '@/lib/useUndo';
 
 const CodeEditor = lazy(() =>
@@ -80,7 +80,7 @@ export function BlockEditPopup({
             ...(mode.context ? { context: mode.context } : {}),
             expected: expectedFor(mode, fileContent),
           });
-        } else if (mode.kind === 'edit-cell') {
+        } else {
           await server.fileMutate({
             '*': reqPath,
             action: 'edit-cell',

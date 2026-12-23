@@ -57,7 +57,7 @@ function jsonOf(result: ToolResult): Record<string, unknown> {
 
 /** A successful call's JSON reply, as a listing. */
 const entriesOf = (result: ToolResult): string[] =>
-  (jsonOf(result)['entries'] as { name: string }[]).map((e) => e.name);
+  (jsonOf(result).entries as { name: string }[]).map((e) => e.name);
 
 describe('tool list', () => {
   it('offers exactly MCP_TOOL_ENTRIES, never fileMutate', async () => {
@@ -114,15 +114,15 @@ describe('each tool reaches its route', () => {
         await call('resolvePath', {
           fsPath: `${mcp.wire.contentDir}/public/shared.md`,
         }),
-      )['browsePath'],
+      ).browsePath,
     ).toContain('public/shared.md');
   });
 
   it('fileContent: source text with its hash and links, never rendered', async () => {
     const doc = jsonOf(await call('fileContent', { path: at('doc.md') }));
-    expect(doc['content']).toBe(WIRE_CORPUS['doc.md']);
-    expect(doc['sha256']).toMatch(/^[0-9a-f]{64}$/);
-    expect(doc['links']).toContainEqual(
+    expect(doc.content).toBe(WIRE_CORPUS['doc.md']);
+    expect(doc.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(doc.links).toContainEqual(
       expect.objectContaining({ href: 'sub%20dir/inner.md' }),
     );
     expect(doc).not.toHaveProperty('html');
@@ -142,7 +142,7 @@ describe('each tool reaches its route', () => {
 
   it('downloadLink', async () => {
     expect(
-      jsonOf(await call('downloadLink', { path: at('report.pdf') }))['url'],
+      jsonOf(await call('downloadLink', { path: at('report.pdf') })).url,
     ).toContain('download=1');
   });
 
@@ -180,8 +180,8 @@ describe('each tool reaches its route', () => {
     const created = jsonOf(
       await call('fileCreate', { path: at('new.md'), content: 'x' }),
     );
-    expect(created['created']).toContain('new.md');
-    expect(created['size']).toBe(1);
+    expect(created.created).toContain('new.md');
+    expect(created.size).toBe(1);
   });
 
   it('directoryCreate, pathCopy, pathMove, pathRename, pathDelete', async () => {

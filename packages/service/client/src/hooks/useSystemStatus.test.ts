@@ -34,7 +34,10 @@ describe('useSystemStatus', () => {
 
   it('checks at once and shows the reply', async () => {
     server.systemStatus.mockResolvedValue(reply('t1'));
-    const hook = await renderHook(useSystemStatus, true);
+    const hook = await renderHook<boolean, ReturnType<typeof useSystemStatus>>(
+      useSystemStatus,
+      true,
+    );
     await settle();
     expect(hook.result.current?.status).toEqual(reply('t1'));
     expect(hook.result.current?.loading).toBe(false);
@@ -48,7 +51,10 @@ describe('useSystemStatus', () => {
 
   it('starts no check while one is running', async () => {
     const finish = pending();
-    const hook = await renderHook(useSystemStatus, true);
+    const hook = await renderHook<boolean, ReturnType<typeof useSystemStatus>>(
+      useSystemStatus,
+      true,
+    );
     await settle(() => {
       hook.result.current?.checkNow();
       hook.result.current?.checkNow();
@@ -63,7 +69,10 @@ describe('useSystemStatus', () => {
 
   it('drops a reply that arrives once checks stopped', async () => {
     const finish = pending();
-    const hook = await renderHook(useSystemStatus, true as boolean);
+    const hook = await renderHook<boolean, ReturnType<typeof useSystemStatus>>(
+      useSystemStatus,
+      true,
+    );
     await hook.rerender(false);
     await settle(() => {
       finish(reply('late'));
@@ -78,7 +87,10 @@ describe('useSystemStatus', () => {
         fail = reject;
       }),
     );
-    const hook = await renderHook(useSystemStatus, true as boolean);
+    const hook = await renderHook<boolean, ReturnType<typeof useSystemStatus>>(
+      useSystemStatus,
+      true,
+    );
     await hook.rerender(false);
     await settle(() => {
       fail(new Error('late'));
@@ -89,7 +101,10 @@ describe('useSystemStatus', () => {
   it('checks again on the refresh interval', async () => {
     vi.useFakeTimers({ toFake: ['setInterval'] });
     server.systemStatus.mockResolvedValue(reply('t'));
-    await renderHook(useSystemStatus, true);
+    await renderHook<boolean, ReturnType<typeof useSystemStatus>>(
+      useSystemStatus,
+      true,
+    );
     await settle();
     await settle(() => {
       vi.advanceTimersByTime(SYSTEM_STATUS_REFRESH_MS);
@@ -99,7 +114,10 @@ describe('useSystemStatus', () => {
 
   it('shows the error of a failed check', async () => {
     server.systemStatus.mockRejectedValue(new Error('boom'));
-    const hook = await renderHook(useSystemStatus, true);
+    const hook = await renderHook<boolean, ReturnType<typeof useSystemStatus>>(
+      useSystemStatus,
+      true,
+    );
     await settle();
     expect(hook.result.current?.error).toBeTruthy();
   });

@@ -7,8 +7,8 @@ import { userEvent } from 'vitest/browser';
 import {
   click,
   confirmRotate,
-  copySnippet,
   control,
+  copySnippet,
   dialog,
   dialogAlert,
   KEY,

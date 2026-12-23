@@ -72,7 +72,7 @@ const exportOf = (path: string, format: string, share?: object) =>
 /** The formats and absolute URLs link-info lists for a path. */
 async function linksOf(path: string): Promise<Record<string, string>> {
   const info = jsonOf(await runTool(tools(), 'server_link_info', { path }));
-  const links = info['exportLinks'] as { format: string; url: string }[];
+  const links = info.exportLinks as { format: string; url: string }[];
   return Object.fromEntries(
     links.map(({ format, url }) => [
       format,
@@ -129,7 +129,7 @@ describe('server_export on the real app', () => {
       expect(Object.keys(links).length).toBeGreaterThan(0);
       for (const [format, url] of Object.entries(links)) {
         if (!['pdf', 'docx', 'svg', 'png'].includes(format)) continue;
-        expect(jsonOf(await exportOf(path, format))['url']).toBe(url);
+        expect(jsonOf(await exportOf(path, format)).url).toBe(url);
       }
     },
   );
@@ -137,14 +137,14 @@ describe('server_export on the real app', () => {
   it('a share-signed PDF of a watcher-rendered file opens without a session', async () => {
     await seedDataPdf();
     const url = String(
-      jsonOf(await exportOf(`${root}/data.json`, 'pdf', {}))['url'],
+      jsonOf(await exportOf(`${root}/data.json`, 'pdf', {})).url,
     );
     expect(url).toMatch(/\/api\/export\/.*data\.json\?k=[^&]+&format=pdf$/);
     expect(await statusOf(wire, url)).toBe(200);
   });
 
   it('exports a Mermaid source to PDF on the Mermaid route', async () => {
-    expect(jsonOf(await exportOf(`${root}/flow.mmd`, 'pdf'))['url']).toBe(
+    expect(jsonOf(await exportOf(`${root}/flow.mmd`, 'pdf')).url).toBe(
       `${SDK_BASE_URL}/api/mermaid-export/${root}/flow.mmd?format=pdf`,
     );
   });
@@ -159,9 +159,7 @@ describe('server_export on the real app', () => {
   it.each(['zip', 'tar'])(
     'archives a directory as %s, insider-only',
     async (format) => {
-      const url = String(
-        jsonOf(await exportOf(`${root}/sub dir`, format))['url'],
-      );
+      const url = String(jsonOf(await exportOf(`${root}/sub dir`, format)).url);
       expect(url).toBe(
         `${SDK_BASE_URL}/api/export/${root}/sub%20dir?format=${format}`,
       );

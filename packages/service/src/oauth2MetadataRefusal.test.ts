@@ -118,7 +118,7 @@ async function refusalOf(name: string, answer: () => Promise<Response>) {
     authorizeQuery(challenge, { client_id: clientId, redirect_uri: REDIRECT }),
   );
   const event = (await eventsOf(fx.mcp, 'grant_refused')).find(
-    (e) => e['clientId'] === clientId,
+    (e) => e.clientId === clientId,
   );
   return { clientId, page, event };
 }

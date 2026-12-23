@@ -90,8 +90,7 @@ export const statusNotes = (
   const served = status.claude?.plugin;
   if (
     version !== null &&
-    served !== undefined &&
-    served.name === instance.plugin &&
+    served?.name === instance.plugin &&
     served.version !== version
   )
     notes.push(

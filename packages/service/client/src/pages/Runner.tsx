@@ -6,11 +6,11 @@ import { RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ErrorBanner } from '@/components/ErrorBanner';
-import { Loading } from '@/components/Loading';
 import { StandalonePage } from '@/components/layout/StandalonePage';
+import { Loading } from '@/components/Loading';
+import type { SortColumn, SortState } from '@/components/runner/JobTable';
 import { JobTableBody, JobTableHeader } from '@/components/runner/JobTable';
 import { nextSort, sortJobs } from '@/components/runner/jobTableUtils';
-import type { SortColumn, SortState } from '@/components/runner/JobTable';
 import { StatsBar } from '@/components/runner/StatsBar';
 import { Button } from '@/components/ui/button';
 import { useDocumentTitle } from '@/lib/documentTitle';
@@ -98,7 +98,9 @@ export function Runner() {
             <input
               type="checkbox"
               checked={autoRefresh}
-              onChange={(e) => setAutoRefresh(e.target.checked)}
+              onChange={(e) => {
+                setAutoRefresh(e.target.checked);
+              }}
               className="rounded"
             />
             Auto-refresh

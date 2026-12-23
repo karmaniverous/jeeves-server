@@ -179,7 +179,7 @@ export function cacheDiagramBuffer(
 export async function getOrRenderDiagram(
   key: string,
   renderFn: () => string | null | Promise<string | null>,
-  format: string = 'svg',
+  format = 'svg',
 ): Promise<string | null> {
   const cached = getCachedDiagramBuffer(key, format);
   if (cached) return cached.toString('utf8');

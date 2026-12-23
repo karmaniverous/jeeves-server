@@ -89,7 +89,9 @@ describe('parseJsonObject', () => {
 
 describe('parseJsonlObjects', () => {
   it('skips blank and malformed lines, counting and logging the malformed', () => {
-    const debug = vi.spyOn(console, 'debug').mockImplementation(() => {});
+    const debug = vi
+      .spyOn(console, 'debug')
+      .mockImplementation(() => undefined);
     const { entries, skipped } = parseJsonlObjects(
       '{"a":1}\n\n{"torn":\n[2]\n{"b":2}\n',
       'log',
@@ -102,7 +104,9 @@ describe('parseJsonlObjects', () => {
   });
 
   it('logs nothing when every line parses', () => {
-    const debug = vi.spyOn(console, 'debug').mockImplementation(() => {});
+    const debug = vi
+      .spyOn(console, 'debug')
+      .mockImplementation(() => undefined);
     expect(parseJsonlObjects('{"a":1}\n', 'log').skipped).toBe(0);
     expect(debug).not.toHaveBeenCalled();
   });

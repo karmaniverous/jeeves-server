@@ -12,8 +12,8 @@ import {
 
 import { BlockHoverControls } from '@/components/BlockHoverControls';
 import { initEmbeddedDiagramPanzoom } from '@/components/EmbeddedDiagramPanzoom';
-import { initLazyDiagrams } from '@/components/LazyDiagram';
 import { initInlineSvgPanzoom } from '@/components/InlineSvgPanzoom';
+import { initLazyDiagrams } from '@/components/LazyDiagram';
 import { TocSection } from '@/components/TocSection';
 import { TocSidebar } from '@/components/TocSidebar';
 import { buildTocTree, findAncestorSlugs } from '@/components/tocUtils';
@@ -27,6 +27,7 @@ import {
   type ProseWidth,
 } from '@/lib/proseStyle';
 import { useTheme } from '@/lib/theme';
+
 import { scrollToIdInContainer } from './scrollUtils';
 
 interface MarkdownViewProps {
@@ -72,7 +73,9 @@ export function MarkdownView({
       savedScrollRef.current = mainEl.scrollTop;
     };
     mainEl.addEventListener('scroll', handleScroll, { passive: true });
-    return () => mainEl.removeEventListener('scroll', handleScroll);
+    return () => {
+      mainEl.removeEventListener('scroll', handleScroll);
+    };
   }, [mainRef]);
 
   useLayoutEffect(() => {
@@ -139,15 +142,17 @@ export function MarkdownView({
       if (popupOpenRef.current) return;
       if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
         e.preventDefault();
-        handleUndo();
+        void handleUndo();
       }
       if ((e.ctrlKey || e.metaKey) && e.key === 'z' && e.shiftKey) {
         e.preventDefault();
-        handleRedo();
+        void handleRedo();
       }
     }
     document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, [isInsider, handleUndo, handleRedo]);
 
   useTaskCheckboxes(articleRef, fileRendered.html, isInsider, reqPath);
@@ -159,11 +164,13 @@ export function MarkdownView({
         <>
           <div
             className="lg:hidden fixed inset-0 z-40"
-            onClick={() => setMobileTocOpen(false)}
+            onClick={() => {
+              setMobileTocOpen(false);
+            }}
           />
           <div
             className="lg:hidden fixed left-2 right-2 z-50 bg-popover text-popover-foreground border border-border rounded-lg shadow-lg max-h-[60vh] overflow-y-auto px-4 py-3"
-            style={{ top: `${topBarHeight + 4}px` }}
+            style={{ top: `${String(topBarHeight + 4)}px` }}
           >
             <nav>
               {tocTree.map((node) => (

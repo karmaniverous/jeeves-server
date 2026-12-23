@@ -32,19 +32,19 @@ describe('uploadLink', () => {
     const reply = await issue('new.bin', { mode: 'create' });
     expect(reply.status).toBe(200);
     expect(Object.keys(reply.body)).toEqual(['url', 'exp', 'mode']);
-    const url = new URL(String(reply.body['url']));
+    const url = new URL(String(reply.body.url));
     expect(url.origin).toBe('https://wire.test');
     expect(url.pathname).toBe(`/api/upload/${at('new.bin')}`);
     expect([...url.searchParams.keys()]).toEqual(['k', 'exp']);
-    expect(url.searchParams.get('exp')).toBe(reply.body['exp']);
-    const exp = Number(reply.body['exp']);
+    expect(url.searchParams.get('exp')).toBe(reply.body.exp);
+    const exp = Number(reply.body.exp);
     expect(exp).toBeGreaterThanOrEqual(before + 15 * MINUTE);
     expect(exp).toBeLessThanOrEqual(Date.now() + 15 * MINUTE);
     expect(await eventsOf('upload_link_issued')).toEqual([
       expect.objectContaining({
         actor: 'admin@wire.test',
         path: `/${at('new.bin')}`,
-        exp: reply.body['exp'],
+        exp: reply.body.exp,
         mode: 'create',
       }),
     ]);
@@ -53,12 +53,10 @@ describe('uploadLink', () => {
 
   it('expires after files.uploadLinkTtlMinutes', async () => {
     patchConfig((c) => {
-      c['files'] = { uploadLinkTtlMinutes: 2 };
+      c.files = { uploadLinkTtlMinutes: 2 };
     });
     const reply = await issue('new.bin', { mode: 'create' });
-    expect(Number(reply.body['exp'])).toBeLessThanOrEqual(
-      Date.now() + 2 * MINUTE,
-    );
+    expect(Number(reply.body.exp)).toBeLessThanOrEqual(Date.now() + 2 * MINUTE);
   });
 
   it('refuses a create link for an existing path (409), a missing folder (404), a reserved name or a hash (400)', async () => {
@@ -83,7 +81,7 @@ describe('uploadLink', () => {
       mode: 'replace',
       expectedSha256: OLD_SHA,
     });
-    const url = new URL(String(reply.body['url']));
+    const url = new URL(String(reply.body.url));
     expect(url.searchParams.get('replace')).toBe('1');
     expect(url.searchParams.get('expectedSha256')).toBe(OLD_SHA);
     expect((await eventsOf('upload_link_issued'))[0]).toMatchObject({
@@ -96,7 +94,7 @@ describe('uploadLink', () => {
       mode: 'replace',
       expectedSha256: OLD_SHA.toUpperCase(),
     });
-    expect(given.body['expectedSha256']).toBe(OLD_SHA);
+    expect(given.body.expectedSha256).toBe(OLD_SHA);
     const stale = await issue('old.bin', {
       mode: 'replace',
       expectedSha256: sha256Of('other'),
@@ -120,7 +118,7 @@ describe('uploadLink', () => {
       200,
     );
     expect(
-      (await eventsOf('upload_link_issued')).map((e) => e['actor']).sort(),
+      (await eventsOf('upload_link_issued')).map((e) => e.actor).sort(),
     ).toEqual(['admin@wire.test', 'primary']);
   });
 

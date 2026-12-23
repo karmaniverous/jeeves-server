@@ -37,7 +37,7 @@ async function click(label: string) {
   await vi.waitFor(() => {
     expect(control(label)).toBeDefined();
   });
-  await userEvent.click(control(label) as HTMLElement);
+  await userEvent.click(control(label)!);
 }
 
 afterEach(() => {
@@ -86,7 +86,7 @@ describe('operations in the folder listing', () => {
     server.directoryCreate.mockResolvedValue({ created: '/r/n' });
     const before = server.browse.mock.calls.length;
     await click('New folder');
-    await userEvent.type(nameInput() as HTMLInputElement, 'n');
+    await userEvent.type(nameInput()!, 'n');
     await click('Create');
     await vi.waitFor(() => {
       expect(server.browse.mock.calls.length).toBe(before + 1);

@@ -47,7 +47,7 @@ async function intro(): Promise<HTMLElement> {
   await vi.waitFor(() => {
     expect(document.body.querySelector('[data-testid="intro"]')).not.toBeNull();
   });
-  return document.body.querySelector('[data-testid="intro"]') as HTMLElement;
+  return document.body.querySelector('[data-testid="intro"]')!;
 }
 
 describe('the MCP user guide page', () => {
@@ -98,7 +98,7 @@ describe('the MCP user guide page', () => {
     expect(contents).toEqual(
       expect.arrayContaining(['What your key can do', 'Keep your key safe']),
     );
-    const frame = document.body.querySelector('.text-foreground') as Element;
+    const frame = document.body.querySelector('.text-foreground')!;
     expect(getComputedStyle(paragraph).color).toBe(
       getComputedStyle(frame).color,
     );

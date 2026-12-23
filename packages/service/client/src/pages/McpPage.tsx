@@ -3,8 +3,8 @@
  */
 import { useCallback, useRef, useState } from 'react';
 
-import { Loading } from '@/components/Loading';
 import { StandalonePage } from '@/components/layout/StandalonePage';
+import { Loading } from '@/components/Loading';
 import { ClaudeSection } from '@/components/mcp/ClaudeSection';
 import { ConnectedApps } from '@/components/mcp/ConnectedApps';
 import { InstanceSection } from '@/components/mcp/InstanceSection';
@@ -26,8 +26,8 @@ import {
   MCP_PAGE_TITLE,
   MCP_SECTIONS,
 } from '@/lib/mcpSections';
-import { client } from '@/lib/server';
 import { PROSE_THEME_STYLE, proseCardClass } from '@/lib/proseStyle';
+import { client } from '@/lib/server';
 
 const breadcrumbs = [{ label: 'MCP', path: MCP_PAGE_PATH }];
 

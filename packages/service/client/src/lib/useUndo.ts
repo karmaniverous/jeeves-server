@@ -1,7 +1,7 @@
 import { useContext } from 'react';
 
-import { UndoContext } from '@/lib/undoState';
 import type { UndoState } from '@/lib/undoState';
+import { UndoContext } from '@/lib/undoState';
 
 export function useUndo(): UndoState {
   const ctx = useContext(UndoContext);

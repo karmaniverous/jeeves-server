@@ -24,7 +24,7 @@ export function pageShareCredential(
   search: string,
 ): ShareCredential | undefined {
   const params = new URLSearchParams(search);
-  const k = params.get('k') || params.get('key');
+  const k = [params.get('k'), params.get('key')].find(Boolean);
   if (!k) return undefined;
   const credential: ShareCredential = { k };
   for (const field of SHARE_FIELDS) {

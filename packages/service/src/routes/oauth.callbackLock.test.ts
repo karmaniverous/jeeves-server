@@ -57,7 +57,7 @@ describe('GET /oauth/callback under the credential lock', () => {
     );
     const credPath = path.join(tmpDir, 'github-myuser-oauth2.json');
 
-    let release = () => {};
+    let release: () => void = () => undefined;
     const held = withFileLock(
       credPath,
       () =>

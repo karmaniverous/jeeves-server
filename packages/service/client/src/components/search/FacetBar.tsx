@@ -30,9 +30,15 @@ export function FacetBar({
           facet={f}
           selected={filters.selections[f.field] ?? new Set<string>()}
           text={filters.textInputs[f.field] ?? ''}
-          onToggle={(v) => filters.toggleValue(f.field, v)}
-          onTextChange={(v) => filters.setText(f.field, v)}
-          onRemove={() => filters.removeField(f.field)}
+          onToggle={(v) => {
+            filters.toggleValue(f.field, v);
+          }}
+          onTextChange={(v) => {
+            filters.setText(f.field, v);
+          }}
+          onRemove={() => {
+            filters.removeField(f.field);
+          }}
         />
       ))}
       <div className="flex items-center gap-2">

@@ -139,7 +139,7 @@ describe('GET /oauth2/authorize: before any redirect', () => {
     );
     expect(res.body).not.toContain(long);
     const [event] = await events('grant_refused');
-    expect(Array.from(String(event['clientId']))).toHaveLength(300);
+    expect(Array.from(String(event.clientId))).toHaveLength(300);
   });
 });
 

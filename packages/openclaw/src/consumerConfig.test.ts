@@ -43,7 +43,7 @@ describe('jeeves.consumerConfig', () => {
   it('writes the secret to a plugin-config field the manifest declares', () => {
     // jeeves install checks this after the install, before writing it.
     expect(manifest.id).toBe(PLUGIN_ID);
-    expect(manifest.configSchema.properties['pluginKey']?.type).toBe('string');
+    expect(manifest.configSchema.properties.pluginKey?.type).toBe('string');
   });
 });
 
@@ -104,7 +104,7 @@ describe('registering without pluginKey', () => {
     expect(lastRequest()).not.toContain(computeInsiderKey(SEED));
     expect(lastRequest()).not.toMatch(/[?&]k=/);
 
-    pluginConfig['pluginKey'] = SEED;
+    pluginConfig.pluginKey = SEED;
     await drives.execute('call-2', {});
     expect(lastRequest()).toContain(computeInsiderKey(SEED));
   });

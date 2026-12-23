@@ -27,6 +27,8 @@ export function isRenderable(file: FileContent): boolean {
 }
 
 export function isRenderableExt(reqPath: string): boolean {
-  const ext = reqPath ? `.${reqPath.split('.').pop()?.toLowerCase()}` : '';
+  const ext = reqPath
+    ? `.${reqPath.split('.').pop()?.toLowerCase() ?? ''}`
+    : '';
   return RENDERABLE_EXTENSIONS.has(ext);
 }

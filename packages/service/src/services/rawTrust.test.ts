@@ -149,7 +149,7 @@ describe('rawTarget', () => {
   it('never trusts a file under no root, even one whose path reads like a trusted browse path', () => {
     // The root's id is the temp folder's first segment, so the outside
     // file's own path spells a browse path under that root.
-    const id = dir.split(path.sep).filter(Boolean)[0];
+    const id = dir.split(path.sep).find(Boolean)!;
     const inner = at('root');
     fs.mkdirSync(path.join(inner, 'apps'), { recursive: true });
     fs.mkdirSync(at('evil'));

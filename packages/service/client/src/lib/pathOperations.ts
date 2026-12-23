@@ -102,19 +102,19 @@ export function operationConsequences(
   operation: PathOperation,
   preview: PathOperationPreview,
 ): string[] {
-  const [from, to] = preview.paths;
+  const [from = '', to = ''] = preview.paths;
   const count = `${String(preview.entries)} ${preview.entries === 1 ? 'item' : 'items'} (${readableSize(preview.bytes)})`;
   const lines: string[] =
     operation === 'delete'
       ? [
           preview.entries === 1
-            ? `${from ?? ''}: ${count}.`
-            : `${from ?? ''} and everything in it: ${count}.`,
+            ? `${from}: ${count}.`
+            : `${from} and everything in it: ${count}.`,
           'It may not be recoverable: deleted items cannot be restored from here.',
         ]
-      : [`${from ?? ''} → ${to ?? ''}: ${count}.`];
+      : [`${from} → ${to}: ${count}.`];
   if (operation !== 'copy')
-    lines.push(`Share links to ${from ?? ''} will stop working.`);
+    lines.push(`Share links to ${from} will stop working.`);
   lines.push(
     operation === 'delete'
       ? 'Search drops what goes, and metadata stored against it is lost.'

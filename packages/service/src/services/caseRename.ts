@@ -36,8 +36,7 @@ export function isCaseOnlyRename(
   const name = path.basename(target);
   return (
     path.dirname(target) === path.dirname(source) &&
-    targetId !== null &&
-    targetId.dev === sourceId.dev &&
+    targetId?.dev === sourceId.dev &&
     targetId.ino === sourceId.ino &&
     !names.includes(name)
   );

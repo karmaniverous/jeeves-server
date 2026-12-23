@@ -99,7 +99,7 @@ export function createServerCli(): ServerCli {
         ),
       ],
       resolve: (opts) => {
-        const file = nonBlank(opts['config']);
+        const file = nonBlank(opts.config);
         const seed = file === undefined ? undefined : pluginSeedIn(file);
         return seed === undefined ? undefined : computeInsiderKey(seed);
       },

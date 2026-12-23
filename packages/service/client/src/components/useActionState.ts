@@ -25,7 +25,9 @@ export function useActionState(
     try {
       await action();
       setState('done');
-      setTimeout(() => setState('idle'), 1500);
+      setTimeout(() => {
+        setState('idle');
+      }, 1500);
     } catch (err) {
       const msg = errorMessage(err, 'Action failed');
       setErrorMsg(msg);

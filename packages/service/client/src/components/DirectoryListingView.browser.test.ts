@@ -16,7 +16,8 @@ beforeEach(async () => {
   sessionStorage.clear();
   page = await mountListing();
   await vi.waitFor(() => {
-    expect(page.rows()).toHaveLength(100);
+    if (page.rows().length !== 100)
+      throw new Error('the listing has not loaded');
   });
 });
 

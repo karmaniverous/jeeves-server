@@ -9,6 +9,7 @@
 import { client } from '@/lib/server';
 import { errorMessage } from '@/lib/serverErrors';
 import { normalizeSvg } from '@/lib/svg';
+
 import { createPanzoomWrapper } from './panzoom';
 
 /** An element with a class and, optionally, text (never markup). */
@@ -39,7 +40,7 @@ export function initLazyDiagrams(article: HTMLElement): () => void {
     '.embedded-diagram-lazy',
   );
 
-  if (placeholders.length === 0) return () => {};
+  if (placeholders.length === 0) return () => undefined;
 
   for (const placeholder of placeholders) {
     showLoading(placeholder, placeholder.dataset.diagramType ?? 'diagram');

@@ -79,8 +79,8 @@ function runner(failing: Set<string>) {
 beforeEach(() => {
   fx = makeQueueFixture();
   vi.useFakeTimers({ toFake: ['Date'], now: T0 });
-  vi.spyOn(console, 'error').mockImplementation(() => {});
-  vi.spyOn(console, 'debug').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  vi.spyOn(console, 'debug').mockImplementation(() => undefined);
 });
 
 afterEach(() => {

@@ -10,12 +10,12 @@ const CodeViewer = lazy(() =>
   import('@/components/CodeViewer').then((m) => ({ default: m.CodeViewer })),
 );
 import { Loading } from '@/components/Loading';
+import { MarkdownView } from '@/components/MarkdownView';
 import { MermaidViewer } from '@/components/MermaidViewer';
 import { PlantUmlViewer } from '@/components/PlantUmlViewer';
-import { SvgViewer } from '@/components/SvgViewer';
-import { MarkdownView } from '@/components/MarkdownView';
-import { scrollToIdInContainer } from '@/components/scrollUtils';
 import { isRenderable } from '@/components/renderableUtils';
+import { scrollToIdInContainer } from '@/components/scrollUtils';
+import { SvgViewer } from '@/components/SvgViewer';
 import { useScrollAnchor } from '@/hooks/useScrollAnchor';
 import type { FileContent } from '@/lib/apiTypes';
 import { pageRawUrl } from '@/lib/pageAuth';
@@ -67,11 +67,12 @@ export function FileContentView({
   useEffect(() => {
     const hash = window.location.hash.slice(1);
     if (hash && file) {
-      const timer = setTimeout(
-        () => scrollToIdInContainer(mainRef.current, hash),
-        100,
-      );
-      return () => clearTimeout(timer);
+      const timer = setTimeout(() => {
+        scrollToIdInContainer(mainRef.current, hash);
+      }, 100);
+      return () => {
+        clearTimeout(timer);
+      };
     }
   }, [file, mainRef]);
 
@@ -103,12 +104,16 @@ export function FileContentView({
             <Loading label="Loading editor…" className="py-8 justify-center" />
           }
         >
-          <div style={{ height: `calc(100vh - ${topBarHeight + 16}px)` }}>
+          <div
+            style={{ height: `calc(100vh - ${String(topBarHeight + 16)}px)` }}
+          >
             <CodeEditor
               content={(fileRaw ?? file)!.content!}
               fileName={(fileRaw ?? file)!.fileName}
               onSave={onSave}
-              onCancel={() => setEditing(false)}
+              onCancel={() => {
+                setEditing(false);
+              }}
             />
           </div>
         </Suspense>

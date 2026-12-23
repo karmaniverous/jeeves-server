@@ -201,7 +201,7 @@ export const shipLog = async (job: ShipJob): Promise<ShipResult | null> => {
     // No longer than the deadline allows: the lock may be busy.
     { waitMs: Math.min(LOCK_WAIT_MS, left) },
   );
-  if (before === null || !before.state.share) return null;
+  if (!before?.state.share) return null;
   const result = await sendTail(job, before.state);
   if (result === null) return null;
   const counted = job.countFailure === false ? { acked: result.acked } : result;

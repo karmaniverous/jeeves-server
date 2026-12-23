@@ -71,7 +71,9 @@ describe('useUndoRedo', () => {
       pending = hook.result.current!.handleUndo().catch((e: unknown) => e);
     });
     expect(hook.result.current?.saving).toBe(true);
-    await settle(() => fail(new Error('down')));
+    await settle(() => {
+      fail(new Error('down'));
+    });
     await expect(pending).resolves.toMatchObject({ message: 'down' });
     expect(undo.confirmUndo).not.toHaveBeenCalled();
     expect(hook.result.current?.saving).toBe(false);

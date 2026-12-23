@@ -18,7 +18,9 @@ export function useTopBar(depsKey = '') {
   useEffect(() => {
     measureTopBar();
     window.addEventListener('resize', measureTopBar);
-    return () => window.removeEventListener('resize', measureTopBar);
+    return () => {
+      window.removeEventListener('resize', measureTopBar);
+    };
   }, [measureTopBar]);
 
   useEffect(() => {

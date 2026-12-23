@@ -28,7 +28,7 @@ function createIcon(
   return createElement(iconData, {
     width: size,
     height: size,
-  }) as unknown as SVGSVGElement;
+  });
 }
 
 /** The paths of the icons drawn inline (their lucide d.ts exports are not resolvable by tsc -b). */

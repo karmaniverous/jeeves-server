@@ -98,26 +98,26 @@ describe('blockHoverDom', () => {
   it('knows the header row', () => {
     const host = html(TABLE);
     const [head, body] = Array.from(host.querySelectorAll('tr'));
-    expect(isHeaderRow(head!)).toBe(true);
-    expect(isHeaderRow(body!)).toBe(false);
+    expect(isHeaderRow(head)).toBe(true);
+    expect(isHeaderRow(body)).toBe(false);
   });
 
   it('edits a cell at its row line and column (header at the table start, body rows after the delimiter)', () => {
     const host = html(TABLE);
     const cells = host.querySelectorAll('th, td');
-    expect(editFor(cells[1]!, SOURCE)).toEqual({
+    expect(editFor(cells[1], SOURCE)).toEqual({
       label: 'cell',
       mode: { kind: 'edit-cell', line: 3, col: 1, content: 'B' },
     });
-    expect(editFor(cells[3]!, SOURCE)?.mode).toEqual({
+    expect(editFor(cells[3], SOURCE)?.mode).toEqual({
       kind: 'edit-cell',
       line: 5,
       col: 1,
       content: 'two',
     });
-    expect(editFor(cells[4]!, SOURCE)?.mode).toMatchObject({ line: 6, col: 0 });
+    expect(editFor(cells[4], SOURCE)?.mode).toMatchObject({ line: 6, col: 0 });
     // An empty cell opens empty.
-    expect(editFor(cells[5]!, SOURCE)?.mode).toMatchObject({
+    expect(editFor(cells[5], SOURCE)?.mode).toMatchObject({
       line: 6,
       col: 1,
       content: '',
@@ -130,8 +130,8 @@ describe('blockHoverDom', () => {
     );
     const source = '| a | b |\n|---|---|\n| `a` | **b** \\| [c](/x) |';
     const [, , first, second] = host.querySelectorAll('th, td');
-    expect(editFor(first!, source)?.mode).toMatchObject({ content: '`a`' });
-    expect(editFor(second!, source)?.mode).toMatchObject({
+    expect(editFor(first, source)?.mode).toMatchObject({ content: '`a`' });
+    expect(editFor(second, source)?.mode).toMatchObject({
       content: '**b** \\| [c](/x)',
     });
   });
@@ -173,7 +173,7 @@ describe('blockHoverDom', () => {
       content: undefined,
     });
     expect(insertFor(p, 'after')?.mode).toMatchObject({ atLine: 9 });
-    const row = host.querySelectorAll('tr')[1]!;
+    const row = host.querySelectorAll('tr')[1];
     row.setAttribute('data-source-start', '5');
     row.setAttribute('data-source-end', '5');
     expect(insertFor(row, 'after')?.mode).toMatchObject({
@@ -196,8 +196,8 @@ describe('blockHoverDom', () => {
 </table>`);
     const source = 'K | V\n--- | ---\n`a` | **b** \\| [c](/x)';
     const [first, second] = Array.from(host.querySelectorAll('td'));
-    expect(copyTextOf(first!, source)).toBe('`a`');
-    expect(copyTextOf(second!, source)).toBe('**b** \\| [c](/x)');
+    expect(copyTextOf(first, source)).toBe('`a`');
+    expect(copyTextOf(second, source)).toBe('**b** \\| [c](/x)');
     expect(copyTextOf(host.querySelector('th')!, source)).toBe('K');
   });
 
@@ -211,8 +211,8 @@ describe('blockHoverDom', () => {
       `${TABLE}<p data-source-start="1" data-source-end="1">p</p><div>u</div>`,
     );
     const cells = host.querySelectorAll('td');
-    expect(copyTextOf(cells[1]!, SOURCE)).toBe('two');
-    expect(copyTextOf(cells[3]!, SOURCE)).toBeNull();
+    expect(copyTextOf(cells[1], SOURCE)).toBe('two');
+    expect(copyTextOf(cells[3], SOURCE)).toBeNull();
     expect(copyTextOf(host.querySelector('p')!, SOURCE)).toBe('l1');
     expect(copyTextOf(host.querySelector('div')!, SOURCE)).toBeNull();
   });

@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import { ChevronDown, ChevronRight, FileText } from 'lucide-react';
+import { useState } from 'react';
 
 import type { SearchFacet, SearchResult } from '@/lib/apiTypes';
 import { buildChips, type ResultChip } from '@/lib/resultChips';
@@ -53,7 +53,11 @@ export function ResultRow({
   const hasMore = allChips.length > COLLAPSED_CHIP_COUNT;
 
   const renderChip = (chip: ResultChip, i: number) => (
-    <MetaChip key={`${chip.field}-${i}`} chip={chip} onClick={onChipClick} />
+    <MetaChip
+      key={`${chip.field}-${String(i)}`}
+      chip={chip}
+      onClick={onChipClick}
+    />
   );
 
   return (
@@ -63,7 +67,9 @@ export function ResultRow({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <button
-              onClick={() => onNavigate(`/browse/${result.browsePath}`)}
+              onClick={() => {
+                onNavigate(`/browse/${result.browsePath}`);
+              }}
               className="text-blue-500 hover:underline text-sm font-medium truncate"
             >
               {result.fileName}
@@ -81,7 +87,9 @@ export function ResultRow({
               </span>
             )}
             <button
-              onClick={() => setExpanded(!expanded)}
+              onClick={() => {
+                setExpanded(!expanded);
+              }}
               className="ml-auto text-muted-foreground hover:text-foreground shrink-0"
               title={expanded ? 'Collapse chunks' : 'Expand chunks'}
             >
@@ -101,7 +109,9 @@ export function ResultRow({
               {collapsedChips.map(renderChip)}
               {hasMore && (
                 <button
-                  onClick={() => setExpanded(true)}
+                  onClick={() => {
+                    setExpanded(true);
+                  }}
                   className="text-[10px] text-blue-500 hover:underline cursor-pointer"
                 >
                   +{allChips.length - COLLAPSED_CHIP_COUNT} more

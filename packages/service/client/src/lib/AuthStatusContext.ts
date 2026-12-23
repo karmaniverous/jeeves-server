@@ -31,7 +31,7 @@ export const AuthStatusContext = createContext<AuthStatusState>({
   isAdmin: false,
   loaded: true,
   searchEnabled: false,
-  rotateKey: async () => {},
+  rotateKey: () => Promise.resolve(),
 });
 
 /**

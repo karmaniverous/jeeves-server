@@ -12,8 +12,8 @@ import { useDirectoryListing } from '@/hooks/useDirectoryListing';
 import type { DirectoryListing } from '@/lib/apiTypes';
 import {
   type ListingParams,
-  type ListingSort,
   listingParamsOf,
+  type ListingSort,
   sortedBy,
   withListingParams,
 } from '@/lib/listingParams';

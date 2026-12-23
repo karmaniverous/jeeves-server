@@ -82,7 +82,9 @@ export function RunHistory({ runs }: RunHistoryProps) {
               key={run.id}
               run={run}
               isExpanded={expanded.has(String(run.id))}
-              onToggle={() => toggle(run.id)}
+              onToggle={() => {
+                toggle(run.id);
+              }}
             />
           ))}
         </tbody>

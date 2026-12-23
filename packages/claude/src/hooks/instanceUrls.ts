@@ -20,9 +20,7 @@ const URL_IN_TEXT = /https?:\/\/[^\s'"`<>()[\]{}]+/gi;
 export const instanceUrls = (text: string, instance: InstanceFile): URL[] =>
   [...text.matchAll(URL_IN_TEXT)].flatMap((match) => {
     const url = URL.parse(match[0].replace(/[.,;:!?]+$/, ''));
-    return url !== null && url.host === instance.publicHost.toLowerCase()
-      ? [url]
-      : [];
+    return url?.host === instance.publicHost.toLowerCase() ? [url] : [];
   });
 
 /** The signed routes: a raw file with a share key, and an upload link. */

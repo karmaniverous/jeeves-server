@@ -46,7 +46,7 @@ export function isCell(el: Element): boolean {
 /** Check if a <tr> is the header row (first <tr> inside <thead>). */
 export function isHeaderRow(tr: Element): boolean {
   const parent = tr.parentElement;
-  if (!parent || parent.tagName.toLowerCase() !== 'thead') return false;
+  if (parent?.tagName.toLowerCase() !== 'thead') return false;
   return parent.querySelector('tr') === tr;
 }
 

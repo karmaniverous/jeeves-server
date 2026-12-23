@@ -113,7 +113,7 @@ describe('fileUpload', () => {
 describe('fileUpload under the file lock (T13a)', () => {
   it('waits for the lock, then checks the folder inside it', async () => {
     h.writeFiles({ 'fresh/keep.md': 'k' });
-    let release = () => {};
+    let release: () => void = () => undefined;
     const held = withFileLock(
       path.join(h.content, 'fresh', 'up.bin'),
       () =>

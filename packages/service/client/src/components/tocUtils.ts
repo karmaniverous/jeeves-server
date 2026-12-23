@@ -24,7 +24,7 @@ export function buildTocTree(
     // Pop stack until we find a parent with a lower level
     while (
       stack.length > 0 &&
-      stack[stack.length - 1]!.heading.level >= heading.level
+      stack[stack.length - 1].heading.level >= heading.level
     ) {
       stack.pop();
     }
@@ -32,7 +32,7 @@ export function buildTocTree(
     if (stack.length === 0) {
       root.push(node);
     } else {
-      stack[stack.length - 1]!.children.push(node);
+      stack[stack.length - 1].children.push(node);
     }
 
     stack.push(node);

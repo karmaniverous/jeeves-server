@@ -8,6 +8,7 @@ import { checkOpenApiDrift } from '@karmaniverous/jeeves/openapi';
 import { Validator } from '@seriousme/openapi-schema-validator';
 import { describe, expect, it } from 'vitest';
 
+import releaseConfig from '../.release-it.js';
 import {
   OPENAPI_FILE,
   openApiInfo,
@@ -44,7 +45,6 @@ const pkg = JSON.parse(
   exports: Record<string, unknown>;
   dependencies?: Record<string, string>;
   scripts: Record<string, string>;
-  'release-it': { hooks: Record<string, string[]> };
 };
 
 describe('openapi.json', () => {
@@ -124,7 +124,7 @@ describe('openapi.json', () => {
 
 describe('the oauth2 scheme (spec 3.19 §8.1, Decision 148)', () => {
   it('is an authorization-code flow with relative URLs and the three levels', () => {
-    expect(doc.components.securitySchemes['oauth2']).toEqual({
+    expect(doc.components.securitySchemes.oauth2).toEqual({
       type: 'oauth2',
       description: expect.stringContaining(
         "only where the instance's authorization server is enabled",
@@ -146,7 +146,7 @@ describe('the oauth2 scheme (spec 3.19 §8.1, Decision 148)', () => {
 
   it('offers each bearer entry the level its kind needs, and no other entry', () => {
     const oauth = (op: Operation) =>
-      op.security?.find((s) => 'oauth2' in s)?.['oauth2'];
+      op.security?.find((s) => 'oauth2' in s)?.oauth2;
     for (const op of operations) {
       const entry = SERVER_CATALOG.entries.find(
         (e) => e.name === op.operationId,
@@ -165,15 +165,15 @@ describe('package.json', () => {
     expect(pkg.exports['./openapi.json']).toBe('./openapi.json');
     expect(pkg.exports['./catalog']).toEqual({
       import: {
-        types: './dist/src/catalog/index.d.ts',
-        default: './dist/src/catalog/index.js',
+        types: './dist/catalog.d.ts',
+        default: './dist/catalog.js',
       },
     });
   });
 
-  it('regenerates openapi.json after each release bump, then rebuilds', () => {
+  it('regenerates openapi.json after each release bump, then rebuilds', async () => {
     expect(pkg.scripts.openapi).toBe('tsx scripts/write-openapi.ts');
-    const hooks = pkg['release-it'].hooks['after:bump'];
+    const hooks = (await releaseConfig).hooks?.['after:bump'] as string[];
     // dist inlines the document, so it must be rebuilt after regeneration
     // or the published SERVER_OPENAPI_DOCUMENT carries the old version.
     expect(hooks.indexOf('npm run openapi')).toBeGreaterThanOrEqual(0);

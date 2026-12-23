@@ -28,11 +28,12 @@ export function buildChips(
   result: SearchResult,
   facets: SearchFacet[],
 ): ResultChip[] {
-  const meta = result.metadata ?? {};
+  // The watcher's results pass through unchecked, so one may have no metadata.
+  const metadata = result.metadata as SearchResult['metadata'] | undefined;
   const chips: ResultChip[] = [];
   const facetMap = new Map(facets.map((f) => [f.field, f]));
 
-  for (const [key, raw] of Object.entries(meta)) {
+  for (const [key, raw] of Object.entries(metadata ?? {})) {
     if (META_INTERNAL_KEYS.has(key)) continue;
     const facet = facetMap.get(key);
     if (!facet) continue; // only show facet-connected props

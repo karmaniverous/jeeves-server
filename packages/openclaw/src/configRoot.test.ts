@@ -53,7 +53,9 @@ describe('createConfigRootResolver', () => {
   });
 
   it('falls back to console.warn without a host logger', () => {
-    const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const consoleWarn = vi
+      .spyOn(console, 'warn')
+      .mockImplementation(() => undefined);
     createConfigRootResolver({ registerTool: vi.fn() }).warnIfUnset();
 
     expect(consoleWarn).toHaveBeenCalledWith(CONFIG_ROOT_UNSET_WARNING);
@@ -100,7 +102,7 @@ describe('createConfigRootResolver', () => {
     expect(resolver.resolve()).toBe('/cfg-a');
     expect(getConfigRoot()).toBe('/cfg-a');
 
-    pluginConfig['configRoot'] = '/cfg-b';
+    pluginConfig.configRoot = '/cfg-b';
     expect(resolver.resolve()).toBe('/cfg-b');
     expect(getConfigRoot()).toBe('/cfg-b');
   });
@@ -139,7 +141,7 @@ describe('guardTool', () => {
     const guarded = guardTool(
       tool,
       { resolve, warnIfUnset: vi.fn() },
-      (params) => params['action'] === 'install',
+      (params) => params.action === 'install',
     );
 
     await expect(guarded.execute('id', { action: 'status' })).resolves.toBe(
@@ -155,7 +157,7 @@ describe('guardTool', () => {
 describe('CONFIG_ROOT_GATES', () => {
   it('gates only server_service install', () => {
     expect(Object.keys(CONFIG_ROOT_GATES)).toEqual(['server_service']);
-    const gate = CONFIG_ROOT_GATES['server_service'];
+    const gate = CONFIG_ROOT_GATES.server_service;
     expect(gate({ action: 'install' })).toBe(true);
     for (const action of ['uninstall', 'start', 'stop', 'restart', 'status']) {
       expect(gate({ action })).toBe(false);

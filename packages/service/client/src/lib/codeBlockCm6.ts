@@ -58,7 +58,7 @@ export function initCodeBlockCm6(
 
     const ext = langClassToExt(code.className) ?? '';
 
-    const text = code.textContent ?? '';
+    const text = code.textContent;
     if (!text.trim()) continue;
 
     // Create a wrapper div for the CM6 instance

@@ -37,9 +37,9 @@ const size = () => fs.statSync(fx.eventQueuePath).size;
 
 beforeEach(() => {
   fx = makeQueueFixture();
-  vi.spyOn(console, 'warn').mockImplementation(() => {});
-  vi.spyOn(console, 'error').mockImplementation(() => {});
-  vi.spyOn(console, 'debug').mockImplementation(() => {});
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  vi.spyOn(console, 'debug').mockImplementation(() => undefined);
 });
 
 afterEach(() => {
@@ -175,7 +175,7 @@ describe('drainOnce', () => {
   it('advances the cursor only once the whole batch has settled', async () => {
     const { drainOnce } = await load();
     fs.writeFileSync(fx.eventQueuePath, queueLine('a') + queueLine('b'));
-    let finish = () => {};
+    let finish: () => void = () => undefined;
     const slow = new Promise<boolean>((r) => {
       finish = () => {
         r(true);

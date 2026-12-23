@@ -1,5 +1,6 @@
 import Panzoom from '@panzoom/panzoom';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
 import { normalizeSvg } from '@/lib/svg';
 
 interface SvgViewerProps {
@@ -55,8 +56,8 @@ export function SvgViewer({ content }: SvgViewerProps) {
     // Inner div fills the container; the SVG inside zoom-to-fits via
     // viewBox + preserveAspectRatio. Panzoom then handles user zoom/pan
     // starting from this natural fit.
-    inner.style.width = `${cw}px`;
-    inner.style.height = `${ch}px`;
+    inner.style.width = `${String(cw)}px`;
+    inner.style.height = `${String(ch)}px`;
 
     const pz = Panzoom(inner, {
       maxScale: 20,
@@ -69,8 +70,9 @@ export function SvgViewer({ content }: SvgViewerProps) {
       pz.zoomWithWheel(e);
     };
     container.addEventListener('wheel', wheelHandler, { passive: false });
-    wheelCleanupRef.current = () =>
+    wheelCleanupRef.current = () => {
       container.removeEventListener('wheel', wheelHandler);
+    };
 
     setReady(true);
   }, []);

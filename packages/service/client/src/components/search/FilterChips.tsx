@@ -22,7 +22,9 @@ export function FilterChips({
       {values.map((v) => (
         <button
           key={v}
-          onClick={() => onToggle(v)}
+          onClick={() => {
+            onToggle(v);
+          }}
           className={`text-xs px-2 py-0.5 rounded-full border transition-colors ${
             selected.has(v)
               ? 'bg-primary text-primary-foreground border-primary'

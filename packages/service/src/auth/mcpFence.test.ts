@@ -98,7 +98,7 @@ describe('mcpFence', () => {
   fs.mkdirSync(path.dirname(configPath));
   fs.writeFileSync(configPath, '{}');
   const roots = { base: dir };
-  const urlOf = (p: string) => rootUrlOf(p, getRoots(roots)) as string;
+  const urlOf = (p: string) => rootUrlOf(p, getRoots(roots))!;
 
   afterAll(() => {
     fs.rmSync(dir, { recursive: true, force: true });

@@ -91,7 +91,7 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
                 setFileRaw(raw);
                 setLoading(false);
               })
-              .catch(() => {});
+              .catch(() => undefined);
             getFile(path)
               .then(setFileRendered)
               .catch((e: unknown) => {

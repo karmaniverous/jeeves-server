@@ -195,7 +195,7 @@ async function exportDOCX(options: ExportOptions): Promise<Buffer> {
             p.style.margin = '0';
             p.style.lineHeight = '1.3';
             // Preserve leading whitespace with &nbsp;
-            const leadingSpaces = line.match(/^( +)/);
+            const leadingSpaces = /^( +)/.exec(line);
             if (leadingSpaces) {
               const nbsp = '\u00A0'.repeat(leadingSpaces[1].length);
               p.textContent = nbsp + line.slice(leadingSpaces[1].length);

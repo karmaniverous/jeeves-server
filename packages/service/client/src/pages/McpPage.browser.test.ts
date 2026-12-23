@@ -7,8 +7,8 @@ import { userEvent } from 'vitest/browser';
 import {
   byTestId,
   click,
-  copySnippet,
   control,
+  copySnippet,
   KEY,
   keyShown,
   keyText,
@@ -16,11 +16,11 @@ import {
   pageAlert,
   reply,
   serverError,
-  URL,
   setUpMcpPageTests,
   snippetCopyButton,
   snippetText,
   snippetToolbars,
+  URL,
 } from '@/test/mcpPageHarness';
 
 const server = vi.hoisted(() => ({

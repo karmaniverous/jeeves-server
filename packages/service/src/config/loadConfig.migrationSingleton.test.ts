@@ -54,7 +54,9 @@ describe('deprecated config property migration', () => {
   });
 
   it('logs deprecation warnings for each deprecated property', () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const warnSpy = vi
+      .spyOn(console, 'warn')
+      .mockImplementation(() => undefined);
     try {
       const configWithDeprecated = {
         ...VALID_CONFIG,
@@ -82,7 +84,9 @@ describe('deprecated config property migration', () => {
   });
 
   it('strips mermaidCliPath with a warning that gives its own reason (#294)', () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const warnSpy = vi
+      .spyOn(console, 'warn')
+      .mockImplementation(() => undefined);
     try {
       const configPath = writeConfig(tmpDir, {
         ...VALID_CONFIG,
@@ -93,7 +97,7 @@ describe('deprecated config property migration', () => {
         unknown
       >;
 
-      expect(config['mermaidCliPath']).toBeUndefined();
+      expect(config.mermaidCliPath).toBeUndefined();
       expect(warnSpy).toHaveBeenCalledTimes(1);
       const message = String(warnSpy.mock.calls[0]?.[0]);
       expect(message).toContain('"mermaidCliPath"');
@@ -105,7 +109,9 @@ describe('deprecated config property migration', () => {
   });
 
   it('strips deprecated properties from the resulting RuntimeConfig', () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const warnSpy = vi
+      .spyOn(console, 'warn')
+      .mockImplementation(() => undefined);
     try {
       const configWithDeprecated = {
         ...VALID_CONFIG,
@@ -116,10 +122,10 @@ describe('deprecated config property migration', () => {
       const config = loadConfig(configPath);
 
       const configAsRecord = config as unknown as Record<string, unknown>;
-      expect(configAsRecord['host']).toBeUndefined();
-      expect(configAsRecord['watcherUrl']).toBeUndefined();
-      expect(configAsRecord['runnerUrl']).toBeUndefined();
-      expect(configAsRecord['metaUrl']).toBeUndefined();
+      expect(configAsRecord.host).toBeUndefined();
+      expect(configAsRecord.watcherUrl).toBeUndefined();
+      expect(configAsRecord.runnerUrl).toBeUndefined();
+      expect(configAsRecord.metaUrl).toBeUndefined();
     } finally {
       warnSpy.mockRestore();
     }

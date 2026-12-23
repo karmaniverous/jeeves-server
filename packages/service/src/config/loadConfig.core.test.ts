@@ -80,8 +80,8 @@ describe('loadConfig', () => {
   });
 
   it('applies env var substitution', () => {
-    const original = process.env['TEST_CHROME_PATH'];
-    process.env['TEST_CHROME_PATH'] = '/custom/chrome';
+    const original = process.env.TEST_CHROME_PATH;
+    process.env.TEST_CHROME_PATH = '/custom/chrome';
     try {
       const configPath = writeConfig(tmpDir, {
         ...VALID_CONFIG,
@@ -90,8 +90,8 @@ describe('loadConfig', () => {
       const config = loadConfig(configPath);
       expect(config.chromePath).toBe('/custom/chrome');
     } finally {
-      if (original === undefined) delete process.env['TEST_CHROME_PATH'];
-      else process.env['TEST_CHROME_PATH'] = original;
+      if (original === undefined) delete process.env.TEST_CHROME_PATH;
+      else process.env.TEST_CHROME_PATH = original;
     }
   });
 

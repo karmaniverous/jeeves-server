@@ -164,7 +164,7 @@ describe('a temporary sibling as the target of a request', () => {
 
   it('keeps a parked entry reachable', async () => {
     const read = await send('GET', `/api/file/${at(PARKED)}`);
-    expect([read.status, read.body['content']]).toEqual([200, '# Parked\n']);
+    expect([read.status, read.body.content]).toEqual([200, '# Parked\n']);
     const renamed = await send(
       'POST',
       `/api/rename/${at(PARKED)}`,

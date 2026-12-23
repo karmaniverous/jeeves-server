@@ -47,7 +47,7 @@ describe('initLazyDiagrams with a planted diagram type', () => {
     expect(el.querySelector('.diagram-error-label')?.textContent).toContain(
       '<img id="x" src="y"> render failed',
     );
-    (el.querySelector('.diagram-retry-btn') as HTMLButtonElement).click();
+    el.querySelector<HTMLElement>('.diagram-retry-btn')!.click();
     expect(added().some((n) => n.tagName === 'IMG')).toBe(false);
     observer.disconnect();
   });

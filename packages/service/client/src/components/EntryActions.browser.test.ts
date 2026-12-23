@@ -40,12 +40,12 @@ async function click(label: string) {
   await vi.waitFor(() => {
     expect(control(label)).toBeDefined();
   });
-  await userEvent.click(control(label) as HTMLElement);
+  await userEvent.click(control(label)!);
 }
 
 /** Replace the name in the dialog. */
 async function typeName(name: string) {
-  const input = nameInput() as HTMLInputElement;
+  const input = nameInput()!;
   await userEvent.clear(input);
   await userEvent.type(input, name);
 }
@@ -140,7 +140,7 @@ describe('Rename on the file page', () => {
     await vi.waitFor(() => {
       expect(consequences()).not.toEqual([]);
     });
-    await userEvent.type(nameInput() as HTMLInputElement, 'x');
+    await userEvent.type(nameInput()!, 'x');
     expect(consequences()).toEqual([]);
     expect(control('Review')).toBeDefined();
   });
@@ -198,7 +198,7 @@ describe('Rename on the file page', () => {
       expect(consequences()).not.toEqual([]);
     });
     await click('Rename');
-    await userEvent.type(nameInput() as HTMLInputElement, 'x');
+    await userEvent.type(nameInput()!, 'x');
     refuse(
       serverError(
         403,

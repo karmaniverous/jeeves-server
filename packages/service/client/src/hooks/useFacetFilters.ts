@@ -42,11 +42,8 @@ const withValue = (
   return { ...prev, [field]: next };
 };
 
-const without = <T>(prev: Record<string, T>, field: string) => {
-  const n = { ...prev };
-  delete n[field];
-  return n;
-};
+const without = <T>(prev: Record<string, T>, field: string) =>
+  Object.fromEntries(Object.entries(prev).filter(([key]) => key !== field));
 
 /** Hold the search modal's facet filters. */
 export function useFacetFilters(): FacetFilters {

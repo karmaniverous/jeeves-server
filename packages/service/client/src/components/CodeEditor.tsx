@@ -2,6 +2,7 @@
  * Lazy-loaded CodeMirror editor for in-browser text editing.
  * Only imported when the user clicks Edit on a text file's Raw tab.
  */
+import type { EditorView } from '@codemirror/view';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useLatestRef } from '@/hooks/useLatestRef';
@@ -37,7 +38,7 @@ export function CodeEditor({
   contained = false,
 }: CodeEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const viewRef = useRef<import('@codemirror/view').EditorView | null>(null);
+  const viewRef = useRef<EditorView | null>(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -75,15 +76,16 @@ export function CodeEditor({
     const container = containerRef.current;
     if (!container) return;
     let destroyed = false;
+    const isDestroyed = () => destroyed;
 
-    (async () => {
+    void (async () => {
       const { EditorView, EditorState, Prec, basicSetup, keymap, oneDark } =
         await loadCodeMirror();
-      if (destroyed) return;
+      if (isDestroyed()) return;
 
       const ext = initial.fileName.split('.').pop() ?? '';
       const langExt = await getLanguageExtension(ext);
-      if (destroyed) return;
+      if (isDestroyed()) return;
 
       const keybindings: { key: string; run: () => boolean }[] = [
         {
@@ -181,7 +183,9 @@ export function CodeEditor({
             </button>
           )}
           <button
-            onClick={handleSave}
+            onClick={() => {
+              void handleSave();
+            }}
             disabled={saving || !dirty}
             className="px-3 py-1 text-sm rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >

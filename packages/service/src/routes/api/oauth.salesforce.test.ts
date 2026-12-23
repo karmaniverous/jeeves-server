@@ -250,7 +250,7 @@ describe('extra fields (#275)', () => {
 
 describe('concurrent refreshes', () => {
   it('refresh once: the second call uses the first call\u2019s token', async () => {
-    let release = () => {};
+    let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });

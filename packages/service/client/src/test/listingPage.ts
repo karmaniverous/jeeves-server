@@ -79,7 +79,7 @@ export async function mountListing(isInsider = false): Promise<ListingPage> {
     header: (label) =>
       [...scroller.querySelectorAll('th')].find((th) =>
         th.textContent.includes(label),
-      ) as HTMLTableCellElement,
+      )!,
     button: (label) =>
       [...scroller.querySelectorAll('button')].find(
         (b) => b.textContent === label,

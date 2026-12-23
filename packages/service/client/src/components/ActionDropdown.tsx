@@ -78,7 +78,7 @@ export function ActionDropdown({
   const trigger = isMenuItem ? (
     <button
       className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-accent transition-colors w-full text-left"
-      disabled={disabled || state === 'loading'}
+      disabled={disabled === true || state === 'loading'}
     >
       <Icon className={`h-4 w-4 shrink-0 ${iconColor} ${spin}`} />
       {label}

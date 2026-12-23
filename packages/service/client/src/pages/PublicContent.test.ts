@@ -51,7 +51,7 @@ async function headerFor(auth: Partial<AuthStatusState>, slug = 'privacy') {
     {},
   );
   unmount = page.unmount;
-  return page.container.querySelector('header') as HTMLElement;
+  return page.container.querySelector('header')!;
 }
 
 /** The titles of the header's controls. */

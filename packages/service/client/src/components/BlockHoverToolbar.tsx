@@ -87,7 +87,9 @@ export function BlockHoverToolbar({
           <>
             {/* INSERT ABOVE */}
             <button
-              onClick={() => onInsert('before')}
+              onClick={() => {
+                onInsert('before');
+              }}
               className={BUTTON}
               title="Insert above"
             >
@@ -99,7 +101,9 @@ export function BlockHoverToolbar({
             {!isHeaderTr && (
               <>
                 <button
-                  onClick={() => onInsert('after')}
+                  onClick={() => {
+                    onInsert('after');
+                  }}
                   className={BUTTON}
                   title="Insert below"
                 >

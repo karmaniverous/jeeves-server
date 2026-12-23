@@ -4,9 +4,13 @@ import { renderHook } from '@/test/reactHarness';
 
 import { useRerunSearch } from './useRerunSearch';
 
-type Props = { query: string; search: (q: string) => Promise<void> };
+interface Props {
+  query: string;
+  search: (q: string) => Promise<void>;
+}
 
-const searchFn = () => vi.fn((q: string) => Promise.resolve(void q));
+const searchFn = () =>
+  vi.fn<(q: string) => Promise<void>>(() => Promise.resolve());
 
 describe('useRerunSearch', () => {
   it('re-runs the search with the current query when the filters change', async () => {

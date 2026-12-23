@@ -66,12 +66,12 @@ describe('front door', () => {
     const res = await initialize(ADMIN);
     expect(res.statusCode).toBe(200);
     // The instance line, then the rules recipe evaluated here on its own: not the guide.
-    expect(resultOf(res)['instructions']).toBe(
+    expect(resultOf(res).instructions).toBe(
       'This connector is Wire (wire.test).\n\n' +
         (await composeContent(SERVER_RULES, {
           context: 'runtime',
           from: import.meta.url,
-          logger: { info() {}, warn() {} },
+          logger: { info: () => undefined, warn: () => undefined },
         })),
     );
   });
@@ -171,12 +171,12 @@ describe('settings read at startup', () => {
       string,
       Record<string, unknown>
     >;
-    config['mcp'] = {
-      ...config['mcp'],
+    config.mcp = {
+      ...config.mcp,
       maxTextBytes: LIMITS.maxTextBytes,
       maxImageBytes: LIMITS.maxImageBytes,
     };
-    config['files'] = { createBase64MaxBytes: LIMITS.createBase64MaxBytes };
+    config.files = { createBase64MaxBytes: LIMITS.createBase64MaxBytes };
     fs.writeFileSync(configPath, JSON.stringify(config));
     initConfig(configPath);
     app = await buildServerApp();

@@ -61,7 +61,7 @@ describe('standard tools apiUrl', () => {
   it('reads apiUrl per call, not at registration', async () => {
     const pluginConfig: Record<string, unknown> = {};
     const tools = registerTools(pluginConfig);
-    pluginConfig['apiUrl'] = 'http://later.test:4321';
+    pluginConfig.apiUrl = 'http://later.test:4321';
 
     await tools.get('server_status')?.execute('id', {});
 

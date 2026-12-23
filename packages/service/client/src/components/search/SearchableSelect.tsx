@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
 import { ChevronDown, X } from 'lucide-react';
+import { useRef, useState } from 'react';
 
 import { useOutsideClick } from '@/hooks/useOutsideClick';
 import { cn } from '@/lib/utils';
@@ -55,7 +55,7 @@ export function SearchableSelect({
       ? allLabel
       : selected.size <= 2
         ? [...selected].join(', ')
-        : `${selected.size} selected`;
+        : `${String(selected.size)} selected`;
 
   return (
     <div
@@ -74,7 +74,9 @@ export function SearchableSelect({
         <button
           aria-label={`${label}: ${selectedLabel}`}
           aria-expanded={open}
-          onClick={() => setOpen(!open)}
+          onClick={() => {
+            setOpen(!open);
+          }}
           className={cn(
             'text-xs px-2 py-0.5 rounded border transition-colors flex items-center gap-1 min-w-[100px]',
             selected.size > 0
@@ -97,7 +99,9 @@ export function SearchableSelect({
               <input
                 type="text"
                 value={filter}
-                onChange={(e) => setFilter(e.target.value)}
+                onChange={(e) => {
+                  setFilter(e.target.value);
+                }}
                 placeholder="Search..."
                 className="text-xs w-full px-2 py-1 rounded border border-border bg-muted text-foreground placeholder:text-muted-foreground outline-none focus:border-primary"
                 autoFocus
@@ -165,7 +169,9 @@ export function SearchableSelect({
         [...selected].map((v) => (
           <button
             key={v}
-            onClick={() => onToggle(v)}
+            onClick={() => {
+              onToggle(v);
+            }}
             className="text-xs px-1.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/30 hover:bg-primary/20 flex items-center gap-0.5"
             title={`Remove ${v}`}
           >

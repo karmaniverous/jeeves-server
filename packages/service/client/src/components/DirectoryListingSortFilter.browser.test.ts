@@ -2,7 +2,6 @@
  * Sorting and filtering the folder listing in real Chromium (Decision 40; T10b harness): a header click and the filters put the view in the URL and restart from the top, a batch still loading for the old view is dropped, a failed restart leaves no rows of the old view (and Retry loads the new one), the URL stays put while the filter is unchanged, and a type filter the folder no longer holds stays selectable, the type filter's button alone says the chosen type (no chip), and Clear filters drops both filters. The server is a fake folder of 250 files (`test/listingHarness.ts`).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
 import { page as browser, userEvent } from 'vitest/browser';
 
 import { fakeBrowse, type FakeBrowseInput, seen } from '@/test/listingHarness';
@@ -19,7 +18,8 @@ beforeEach(async () => {
   sessionStorage.clear();
   page = await mountListing();
   await vi.waitFor(() => {
-    expect(page.rows()).toHaveLength(100);
+    if (page.rows().length !== 100)
+      throw new Error('the listing has not loaded');
   });
 });
 
@@ -32,7 +32,7 @@ const sortByName = () =>
   page.click(page.header('Name').querySelector('button'));
 /** The type menu's button (it says the chosen type, or All Types). */
 const typeButton = () =>
-  page.scroller.querySelector('button[aria-label^="Type: "]') as HTMLElement;
+  page.scroller.querySelector<HTMLElement>('button[aria-label^="Type: "]')!;
 /** The choices of the opened type menu. */
 const typeOptions = () => [
   ...(typeButton().parentElement?.querySelectorAll<HTMLElement>(
@@ -46,13 +46,13 @@ const chooseType = async (label: string) => {
 };
 /** The button that clears both filters. */
 const clearButton = () =>
-  page.scroller.querySelector(
+  page.scroller.querySelector<HTMLButtonElement>(
     'button[aria-label="Clear filters"]',
-  ) as HTMLButtonElement;
+  )!;
 const nameInput = () =>
-  page.scroller.querySelector(
+  page.scroller.querySelector<HTMLInputElement>(
     'input[aria-label="Filter by name"]',
-  ) as HTMLInputElement;
+  )!;
 
 describe('sorting and filtering the folder listing', () => {
   it('sorts from a header click, in the URL, from the top', async () => {
@@ -216,7 +216,7 @@ describe('sorting and filtering the folder listing', () => {
   });
 
   it('keeps the filter controls on one row', () => {
-    const row = nameInput().parentElement as HTMLElement;
+    const row = nameInput().parentElement!;
     const tops = [nameInput(), typeButton(), clearButton()].map(
       (el) => el.getBoundingClientRect().top + el.offsetHeight / 2,
     );
@@ -225,8 +225,7 @@ describe('sorting and filtering the folder listing', () => {
   });
 
   it('puts the count beside Clear filters, or below when too narrow', async () => {
-    const status = () =>
-      page.scroller.querySelector('[role="status"]') as HTMLElement;
+    const status = () => page.scroller.querySelector('[role="status"]')!;
     const size = { w: window.innerWidth, h: window.innerHeight };
     try {
       await browser.viewport(1000, 800);
@@ -248,11 +247,8 @@ describe('sorting and filtering the folder listing', () => {
   it('applies the name filter once typing pauses', async () => {
     const input = nameInput();
     await settle(() => {
-      const setValue = Object.getOwnPropertyDescriptor(
-        HTMLInputElement.prototype,
-        'value',
-      )?.set;
-      setValue?.call(input, 'f01');
+      // The prototype's setter, past the one React puts on the element.
+      Reflect.set(HTMLInputElement.prototype, 'value', 'f01', input);
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
     expect(seen.search).toBe('');

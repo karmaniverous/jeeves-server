@@ -19,9 +19,12 @@ export const isFreeTextFacet = (facet: Pick<SearchFacet, 'uiHint'>): boolean =>
   facet.uiHint === 'text' || facet.uiHint === 'number';
 
 /** Why a facet value is garbage, or undefined when it is a good value. */
-function garbageReason(value: string): string | undefined {
+function garbageReason(
+  // The watcher's values pass through unchecked, so one may not be a string.
+  value: string | number | boolean | null | undefined,
+): string | undefined {
   const s = String(value ?? '');
-  if (!s || !s.trim()) return 'empty';
+  if (!s.trim()) return 'empty';
   if (s.includes('[object Object]')) return 'object-to-string';
   if (/^\$\{.*\}$/.test(s)) return 'unresolved-template';
   return undefined;
@@ -90,7 +93,7 @@ export function partitionFacets(facets: SearchFacet[]): {
 }
 
 /** A search filter: every clause must match. */
-export type SearchFilter = { must: Record<string, unknown>[] };
+export type SearchFilter = Record<'must', Record<string, unknown>[]>;
 
 /**
  * Build the search filter from the selected facet values and free-text

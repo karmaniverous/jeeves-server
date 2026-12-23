@@ -87,7 +87,7 @@ const write = (content: string, expectedSha256: string) =>
 
 it('compares the hash once it holds the lock, after a change made under it', async () => {
   lockCalls.length = 0;
-  let release = () => {};
+  let release: () => void = () => undefined;
   const held = withFileLock(
     file,
     () =>

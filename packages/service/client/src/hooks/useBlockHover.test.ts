@@ -7,7 +7,10 @@ import { useBlockHover } from './useBlockHover';
 /** Past the hover debounce. */
 const DEBOUNCE = 250;
 
-type Props = { html: string; disabled: boolean };
+interface Props {
+  html: string;
+  disabled: boolean;
+}
 
 describe('useBlockHover', () => {
   let container: HTMLElement;
@@ -71,7 +74,9 @@ describe('useBlockHover', () => {
     expect(hook.result.current?.hoveredEl).toBeNull();
 
     await settle(() => over(p), DEBOUNCE);
-    await settle(() => hook.result.current!.clearHover());
+    await settle(() => {
+      hook.result.current!.clearHover();
+    });
     expect(hook.result.current?.hoveredEl).toBeNull();
     await hook.unmount();
   });

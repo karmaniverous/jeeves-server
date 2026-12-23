@@ -134,9 +134,8 @@ describe('collapsible frontmatter', () => {
   it('preview section contains only the first 10 lines', () => {
     const md = makeFrontmatter(20);
     const { html } = parseMarkdown(md);
-    const previewMatch = html.match(
-      /frontmatter-preview.*?<code[^>]*>([\s\S]*?)<\/code>/,
-    );
+    const previewMatch =
+      /frontmatter-preview.*?<code[^>]*>([\s\S]*?)<\/code>/.exec(html);
     expect(previewMatch).not.toBeNull();
     const previewContent = previewMatch![1];
     const previewLines = previewContent.split('\n');
