@@ -52,15 +52,39 @@ export {
 
 /** Top-level Jeeves Server configuration, before the cross-field checks. */
 const jeevesConfigObjectSchema = z.object({
+  /** The port the server listens on. */
   port: z.number().int().positive().default(SERVER_PORT),
+  /**
+   * The Chrome or Chromium executable that makes PDF and DOCX exports and
+   * Mermaid diagrams. Without a working one, those fail and the rest runs.
+   */
   chromePath: z.string().min(1),
+  /** How people sign in. */
   auth: authSchema,
   /** Named scope definitions, referenced by insiders/keys/outsiderPolicy */
   scopes: z.record(z.string(), scopesObjectSchema).default({}),
+  /** The people who may sign in, by email. Empty by default. */
   insiders: z.record(z.email(), insiderEntrySchema).default({}),
+  /**
+   * Machine keys by name. `_internal` and `_plugin` are reserved, and must have
+   * no scopes.
+   */
   keys: z.record(z.string(), keyEntrySchema).default({}),
+  /**
+   * Events by name, tried in this order: the first whose schema accepts a body
+   * takes it. A webhook's body is tried only on routes without `insiders`, an
+   * insider's only on routes with it.
+   */
   events: z.record(z.string(), eventConfigSchema).default({}),
+  /**
+   * Milliseconds an event's command may run when the event sets no `timeoutMs`
+   * of its own.
+   */
   eventTimeoutMs: z.number().positive().default(30_000),
+  /**
+   * Milliseconds an event log entry is kept: 30 days by default. Old entries go
+   * when something new is logged.
+   */
   eventLogPurgeMs: z.number().positive().default(2_592_000_000),
   /** Maximum directory size in MB for ZIP export. Directories exceeding this are refused. */
   maxZipSizeMb: z.number().positive().default(100),
@@ -79,12 +103,25 @@ const jeevesConfigObjectSchema = z.object({
    * - servers: fallback PlantUML server URLs, tried in order.
    *   The public community server (https://www.plantuml.com/plantuml) is always
    *   appended as the last resort unless explicitly listed.
-   * If omitted entirely, only the community server is used.
+   * If omitted entirely, the bundled jar is used when it is there, then the
+   * community server.
    */
   plantuml: z
     .object({
+      /**
+       * A PlantUML jar to render with. Left out, the copy in the package's
+       * `vendor` folder is used if it is there.
+       */
       jarPath: z.string().optional(),
+      /**
+       * The Java executable that runs the jar. Left out, `java` from the
+       * `PATH`.
+       */
       javaPath: z.string().optional(),
+      /**
+       * Servers tried in order when the jar can't render. They are sent the
+       * diagram's source.
+       */
       servers: z.array(z.url()).optional(),
     })
     .optional(),
@@ -213,6 +250,8 @@ export type Branding = z.infer<typeof brandingSchema>;
 
 /** Default branding values. Single source of truth for all fallbacks. */
 export const DEFAULT_BRANDING = {
+  /** Shown in the page title, the navigation bar and emails. */
   name: 'Jeeves Server',
+  /** Used as the home icon. */
   emoji: '🎩',
 } as const;

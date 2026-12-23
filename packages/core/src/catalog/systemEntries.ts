@@ -6,7 +6,7 @@
 
 import { z } from 'zod';
 
-import { INSIDER_ONLY, route } from './route.js';
+import { access, INSIDER_ONLY, route } from './route.js';
 
 /** The components `systemStatus` reports, in display order. */
 export const SYSTEM_COMPONENTS = [
@@ -51,8 +51,11 @@ export const systemStatusResponseSchema = z.object({
 export const SYSTEM_ENTRIES = [
   {
     ...route('systemStatus', 'GET', '/api/system-status'),
+    /**
+     * Every component's state from one round of checks. A component that is
+     * down is reported, not an error.
+     */
     response: systemStatusResponseSchema,
-    auth: INSIDER_ONLY,
-    kind: 'read',
+    ...access(INSIDER_ONLY, 'read'),
   },
 ] as const;

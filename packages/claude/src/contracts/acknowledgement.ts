@@ -8,12 +8,21 @@ import { z } from 'zod';
 
 /** The drain's routes, as jeeves-scripts-core ships them. */
 export const DRAIN_ROUTES = {
+  /**
+   * Takes transcript chunks. Only this route's answer moves a hook's `acked`
+   * offset on.
+   */
   transcript: 'claude-transcript',
+  /** Takes records from `server_record`. */
   record: 'claude-record',
 } as const;
 
 /** `/event`'s answer: the route that matched, or null. */
 export const eventAnswerSchema = z.strictObject({
+  /**
+   * The route that queued the event; null when none did, so nothing will file
+   * it.
+   */
   matched: z.string().min(1).nullable(),
 });
 

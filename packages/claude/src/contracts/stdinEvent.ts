@@ -13,7 +13,12 @@ import { transcriptChunkFields, withChunkRules } from './transcriptChunk.js';
 
 /** The fields the server stamps on every insider-route event. */
 const stampSchema = {
+  /**
+   * Who sent the event. The server works it out from the credential; a sender
+   * can't set it.
+   */
   identity: identitySchema,
+  /** When the server took the event. */
   receivedAt: isoMillisSchema,
 };
 

@@ -20,17 +20,41 @@ const isoMillis = z.iso.datetime({ precision: 3 });
 
 /** `record` body: strict, so an unknown field is refused, never dropped. */
 export const recordBodySchema = z.strictObject({
+  /**
+   * A UUID the caller mints. The same insider sending it again within a day
+   * keeps the time the server first saw it.
+   */
   recordId: z
     .uuid()
     .describe('A UUID you mint for this record; send the same one on a retry.'),
+  /**
+   * Groups the records of one conversation: a session id, or an id minted for a
+   * chat.
+   */
   thread: z
     .string()
     .min(1)
     .describe('The session id, or an id you mint for a chat.'),
+  /** What was settled, in one line of at most 200 characters. */
   title: z.string().min(1).max(200).describe('What was settled, in a line.'),
+  /**
+   * One decision per item; an empty list when there is none, never left out.
+   */
   decided: lines.describe('What was decided.'),
+  /**
+   * One rejected option per item; an empty list when there is none, never left
+   * out.
+   */
   rejected: lines.describe('What was considered and rejected.'),
+  /**
+   * One verified fact per item; an empty list when there is none, never left
+   * out.
+   */
   checked: lines.describe('What was checked, and holds.'),
+  /**
+   * The reasoning in Markdown, at most 64 KiB as UTF-8. Left out when the lists
+   * say it all.
+   */
   body: z
     .string()
     .refine(
@@ -39,11 +63,21 @@ export const recordBodySchema = z.strictObject({
     )
     .optional()
     .describe('Markdown: the reasoning, at most 64 KiB.'),
+  /** The project it belongs to. Left out when it belongs to none. */
   project: z.string().min(1).optional().describe('The project, if any.'),
+  /**
+   * The working folder on the caller's machine. Left out in a chat, which has
+   * none.
+   */
   cwd: z.string().min(1).optional().describe('The working folder, if any.'),
+  /**
+   * What files the record. A claim by the caller, never used to decide access.
+   */
   client: z
     .strictObject({
+      /** Always the skills plugin: nothing else files records. */
       name: z.literal(RECORD_CLIENT_NAME),
+      /** The plugin version that filed it. */
       version: z.string().min(1),
     })
     .describe('The client filing it: its name and version.'),

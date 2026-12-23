@@ -44,10 +44,27 @@ export interface ShareCredential {
  *   `credentials: 'same-origin'`.
  */
 export type ServerAuth =
-  | { key: string }
-  | { bearer: string }
-  | { share: ShareCredential }
-  | { session: true };
+  | {
+      /** An insider or machine key, already derived: never the seed. */
+      key: string;
+    }
+  | {
+      /** An MCP key as the MCP page shows it, without `Bearer`. */
+      bearer: string;
+    }
+  | {
+      /**
+       * The parameters copied from a share URL's query, unchanged: the server
+       * signed them together.
+       */
+      share: ShareCredential;
+    }
+  | {
+      /**
+       * Always true: the browser holds the cookie, so there is nothing to pass.
+       */
+      session: true;
+    };
 
 /** The share parameters, in the order a share URL carries them. */
 const SHARE_PARAMS = ['k', 'exp', 'd', 'dirs', 's'] as const;

@@ -45,7 +45,12 @@ export const DESTRUCTIVE_CONFIRMATION_PART = packageSource(
 
 /** The skill resource `/mcp` serves the guide as, and its name. The Claude plugin installs no copy of it: its clients read it from `/mcp`. */
 export const MCP_SKILL = {
+  /**
+   * What a client reads. It ends in `SKILL.md` so clients that know skills
+   * recognise it.
+   */
   uri: 'skill://jeeves-server/SKILL.md',
+  /** What clients list the skill as. */
   name: 'jeeves-server',
 } as const;
 

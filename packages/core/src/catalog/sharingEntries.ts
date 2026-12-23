@@ -6,7 +6,13 @@
 
 import { z } from 'zod';
 
-import { INSIDER_ONLY, INSIDER_OR_BEARER, PUBLIC, route } from './route.js';
+import {
+  access,
+  INSIDER_ONLY,
+  INSIDER_OR_BEARER,
+  PUBLIC,
+  route,
+} from './route.js';
 
 /** `share` body. */
 export const shareBodySchema = z.object({
@@ -108,46 +114,61 @@ export const rotateKeyResponseSchema = z.object({
 export const SHARING_ENTRIES = [
   {
     ...route('share', 'POST', '/api/share'),
+    /** What to share, for how long, and how far the link reaches. */
     body: shareBodySchema,
+    /** The link, with the options it was signed with. */
     response: shareResponseSchema,
-    auth: INSIDER_ONLY,
-    kind: 'read',
+    ...access(INSIDER_ONLY, 'read'),
   },
   {
     ...route('shareFor', 'POST', '/api/util/share-for'),
+    /** What to share and with whom. */
     body: shareForBodySchema,
+    /**
+     * The link to send, or why there is none. A refusal is a 200 with
+     * `url: null`, not an error status.
+     */
     response: shareForResponseSchema,
-    auth: INSIDER_ONLY,
-    kind: 'read',
+    ...access(INSIDER_ONLY, 'read'),
   },
   {
     ...route('contentLink', 'GET', '/api/content-link/:file'),
+    /** Which page. */
     params: z.object({
+      /** `privacy` or `terms`. */
       file: z.string().describe('Content page: privacy or terms.'),
     }),
+    /** The page's link, which needs no sign-in. */
     response: linkResponseSchema,
-    auth: PUBLIC,
-    kind: 'read',
+    ...access(PUBLIC, 'read'),
   },
   {
     ...route('readmeLink', 'GET', '/api/readme-link'),
+    /** The README's link, which needs no sign-in. */
     response: linkResponseSchema,
-    auth: PUBLIC,
-    kind: 'read',
+    ...access(PUBLIC, 'read'),
   },
   {
     ...route('resolvePath', 'GET', '/api/resolve-path'),
+    /** What to convert. */
     query: z.object({
+      /**
+       * An absolute path on the server's own file system, under one of its
+       * roots.
+       */
       fsPath: z.string().describe('Absolute filesystem path to resolve'),
     }),
+    /** The same place as a browse path and as URLs. */
     response: resolvePathResponseSchema,
-    auth: INSIDER_OR_BEARER,
-    kind: 'read',
+    ...access(INSIDER_OR_BEARER, 'read'),
   },
   {
     ...route('rotateKey', 'POST', '/api/rotate-key'),
+    /**
+     * When the new key was made and what stopped working. The key itself isn't
+     * sent.
+     */
     response: rotateKeyResponseSchema,
-    auth: INSIDER_ONLY,
-    kind: 'destructive',
+    ...access(INSIDER_ONLY, 'destructive'),
   },
 ] as const;

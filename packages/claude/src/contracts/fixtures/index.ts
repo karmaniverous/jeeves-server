@@ -4,17 +4,18 @@
  * @packageDocumentation
  */
 
-export {
-  filedEnvelope,
-  recordAnswer,
-  recordEventFile as recordEvent,
-  recordInput,
-  stdinEvent,
-} from './filing.js';
+export { filedEnvelope } from './envelope.js';
 export {
   claudeStatus,
   instanceFile,
   marketplaceFile as marketplace,
 } from './plugin.js';
-export { eventAnswer, stateFile, transcriptChunk } from './session.js';
+export {
+  recordAnswer,
+  recordEventFile as recordEvent,
+  recordInput,
+} from './record.js';
+export { eventAnswer, transcriptChunk } from './session.js';
+export { stateFile } from './stateFile.js';
+export { stdinEvent } from './stdinEvent.js';
 export * as values from './values.js';

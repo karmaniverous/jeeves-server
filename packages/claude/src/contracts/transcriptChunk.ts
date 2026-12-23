@@ -18,28 +18,57 @@ const offset = z.int().nonnegative();
 
 /** One long log line sent in parts: which part, of how many. */
 const partSchema = z
-  .strictObject({ index: z.int().nonnegative(), of: z.int().min(2) })
+  .strictObject({
+    /** Which part, counting from 0. */
+    index: z.int().nonnegative(),
+    /** How many parts the line was cut into. */
+    of: z.int().min(2),
+  })
   .refine(({ index, of }) => index < of, 'index is below of');
 
 /** The fields of a chunk, before the cross-field rules. */
 export const transcriptChunkFields = z.strictObject({
+  /** What a drain route matches on. */
   type: z.literal(TRANSCRIPT_TYPE),
+  /**
+   * The chunk's version, which grows only when a drain must read it
+   * differently.
+   */
   v: z.literal(1),
+  /** Claude Code's id for the session, also for a subagent's log. */
   sessionId: z.string().min(1),
   /** Null for the session's own log. */
   agentId: z.string().min(1).nullable(),
   /** `CLAUDE_CODE_USER_EMAIL` in a cloud session; null elsewhere. */
   participant: z.string().min(1).nullable(),
+  /** The session's working directory. */
   cwd: z.string().min(1),
+  /**
+   * The byte in the log where the first line starts. Every part of a long line
+   * carries that line's, so a repeat has the same `offset` and the same
+   * `part.index`.
+   */
   offset,
   /** Exclusive. */
   endOffset: offset,
   /** Complete JSONL lines without newlines, or one fragment with `part`. */
   lines: z.array(z.string()),
+  /**
+   * Which fragment of a long line `lines` holds; null when its lines are whole.
+   */
   part: partSchema.nullable(),
   /** A claim the hook makes; kept in metadata only. */
   keyVia: z.enum(['local', 'networkSecret']),
-  client: clientSchema.extend({ name: instancePluginNameSchema }),
+  /** The plugin that sends it: a claim, never used to decide access. */
+  client: clientSchema.extend({
+    /** Always an instance's own plugin, never `jeeves-skills`. */
+    name: instancePluginNameSchema,
+  }),
+  /**
+   * True on the last chunk of the session's own log, sent as the session ends.
+   * No chunk has it when the log was already sent in full, and a subagent's
+   * never does.
+   */
   final: z.boolean(),
 });
 

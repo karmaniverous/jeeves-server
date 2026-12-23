@@ -48,7 +48,9 @@ export const authStatusResponseSchema = z.object({
   /** A grant only: the client it was given to. */
   client: z
     .object({
+      /** The app's OAuth `client_id`. */
       id: z.string().describe('The client_id of the app.'),
+      /** The app's name, as the app or config gives it: not verified. */
       name: z.string().describe('The name of the app.'),
     })
     .optional()

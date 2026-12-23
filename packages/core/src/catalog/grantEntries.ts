@@ -7,7 +7,7 @@
 import { z } from 'zod';
 
 import { grantIdSchema, grantSummarySchema } from './grantSchemas.js';
-import { route, SESSION_ONLY } from './route.js';
+import { access, route, SESSION_ONLY } from './route.js';
 
 /** `grantRevoke` params. */
 export const grantRevokeParamsSchema = z.object({
@@ -25,15 +25,19 @@ export const grantRevokeResponseSchema = z.object({
 export const GRANT_ENTRIES = [
   {
     ...route('grants', 'GET', '/api/grants'),
+    /**
+     * Every grant that still counts. Empty when there is none, or when the
+     * authorization server is off.
+     */
     response: z.array(grantSummarySchema),
-    auth: SESSION_ONLY,
-    kind: 'read',
+    ...access(SESSION_ONLY, 'read'),
   },
   {
     ...route('grantRevoke', 'DELETE', '/api/grants/:id'),
+    /** Which grant. */
     params: grantRevokeParamsSchema,
+    /** The grant that ended, with its tokens. */
     response: grantRevokeResponseSchema,
-    auth: SESSION_ONLY,
-    kind: 'destructive',
+    ...access(SESSION_ONLY, 'destructive'),
   },
 ] as const;

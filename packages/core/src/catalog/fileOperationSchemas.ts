@@ -95,6 +95,7 @@ export const pathDeleteBodySchema = z.object({ userConfirmed, dryRun });
 /** `pathCopy` body (no confirmation: a copy destroys nothing). */
 export const pathCopyBodySchema = z.object({
   destination,
+  /** The copy's name; the source's own when left out. */
   name: optionalName,
   dryRun,
 });
@@ -102,6 +103,7 @@ export const pathCopyBodySchema = z.object({
 /** `pathMove` body. */
 export const pathMoveBodySchema = z.object({
   destination,
+  /** The item's name after the move; unchanged when left out. */
   name: optionalName,
   userConfirmed,
   dryRun,
@@ -109,6 +111,7 @@ export const pathMoveBodySchema = z.object({
 
 /** `pathRename` body. */
 export const pathRenameBodySchema = z.object({
+  /** A name, not a path: the item stays in its folder. */
   name: z.string().min(1).describe('New name, in the same folder.'),
   userConfirmed,
   dryRun,
@@ -152,19 +155,34 @@ export const pathDeleteResponseSchema = z.union([
 
 /** `pathCopy` response: entries copied, or the preview. */
 export const pathCopyResponseSchema = z.union([
-  z.object({ copied: z.number(), ...fromTo }),
+  z.object({
+    /** Files and folders copied, the source itself included. */
+    copied: z.number(),
+    ...fromTo,
+  }),
   pathOperationPreviewSchema,
 ]);
 
 /** `pathMove` response: entries moved, or the preview. */
 export const pathMoveResponseSchema = z.union([
-  z.object({ moved: z.number(), ...fromTo }),
+  z.object({
+    /** Files and folders moved, the source itself included. */
+    moved: z.number(),
+    ...fromTo,
+  }),
   pathOperationPreviewSchema,
 ]);
 
 /** `pathRename` response: entries renamed, or the preview. */
 export const pathRenameResponseSchema = z.union([
-  z.object({ renamed: z.number(), ...fromTo }),
+  z.object({
+    /**
+     * Files and folders whose path changed: the item, and everything in it when
+     * it is a folder.
+     */
+    renamed: z.number(),
+    ...fromTo,
+  }),
   pathOperationPreviewSchema,
 ]);
 
