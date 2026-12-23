@@ -600,7 +600,7 @@ Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see
 
 `GET /api/diagram/:type/:hash`
 
-Get a diagram embedded in a rendered document, as SVG, by its type and content hash.
+Get a diagram embedded in a rendered document, as SVG, by its type and cache key.
 
 **Access:** `public`: anyone (a credential, when sent, is resolved but never refused).
 
@@ -609,7 +609,7 @@ Get a diagram embedded in a rendered document, as SVG, by its type and content h
 | Field | In | Type | Description |
 | --- | --- | --- | --- |
 | `type` | path | `"mermaid" \| "plantuml"` | Diagram type. |
-| `hash` | path | `string` | SHA-256 of the diagram source (hex), optionally with .svg. |
+| `hash` | path | `string` | The diagram's cache key (64 hex characters), as the rendered document names it, optionally with .svg. |
 
 **Response:** `image/svg+xml` bytes.
 
