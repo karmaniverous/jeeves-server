@@ -67,7 +67,7 @@ export async function folderDetails(
     folders.delete(key);
     folders.set(key, cached);
     if (folders.size > MAX_FOLDERS)
-      folders.delete(folders.keys().next().value as string);
+      folders.delete(folders.keys().next().value!);
   }
   const { details } = cached;
   await Promise.all(

@@ -107,7 +107,7 @@ describe('sanitizeConfig', () => {
       ],
     });
     const result = sanitizeConfig(config) as Record<string, unknown>;
-    const keys = result.resolvedKeys as Array<{ name: string; seed: string }>;
+    const keys = result.resolvedKeys as { name: string; seed: string }[];
     expect(keys).toHaveLength(2);
     expect(keys[0].name).toBe('a');
     expect(keys[0].seed).toBe('[REDACTED]');
@@ -116,11 +116,11 @@ describe('sanitizeConfig', () => {
 
   it('redacts all insider seeds but preserves other fields', () => {
     const result = sanitizeConfig(makeConfig()) as Record<string, unknown>;
-    const insiders = result.resolvedInsiders as Array<{
+    const insiders = result.resolvedInsiders as {
       email: string;
       seed: string;
       keyCreatedAt: string;
-    }>;
+    }[];
     expect(insiders[0].email).toBe('jason@example.com');
     expect(insiders[0].seed).toBe('[REDACTED]');
     expect(insiders[0].keyCreatedAt).toBe('2026-01-01T00:00:00Z');

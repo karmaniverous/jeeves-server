@@ -1,6 +1,6 @@
+import { RotateCcw, Search, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { RotateCcw, Search, X } from 'lucide-react';
 
 import { useFacetFilters } from '@/hooks/useFacetFilters';
 import { useFacets } from '@/hooks/useFacets';
@@ -46,7 +46,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
   const handleNavigate = useCallback(
     (path: string) => {
       onClose();
-      navigate(path);
+      void navigate(path);
     },
     [navigate, onClose],
   );
@@ -72,7 +72,9 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
       <div
         className="relative bg-background border border-border rounded-lg shadow-2xl w-full max-w-4xl max-h-[85vh] flex flex-col"
-        onClick={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation();
+        }}
       >
         {/* Search input */}
         <div className="flex items-center gap-3 px-4 py-3 border-b border-border">
@@ -81,7 +83,9 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
             ref={inputRef}
             type="text"
             value={query}
-            onChange={(e) => search.setQuery(e.target.value)}
+            onChange={(e) => {
+              search.setQuery(e.target.value);
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Escape') onClose();
             }}
@@ -114,7 +118,9 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
           facets={facetState}
           filters={filters}
           showIssues={showIssues}
-          onToggleIssues={() => setShowIssues(!showIssues)}
+          onToggleIssues={() => {
+            setShowIssues(!showIssues);
+          }}
         />
 
         {/* Results */}

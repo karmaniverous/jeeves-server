@@ -9,6 +9,8 @@
 import Fastify from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { waitFor } from '../testing/waitFor.js';
+
 const urls = vi.hoisted(() => ({ broken: false }));
 vi.mock('@karmaniverous/jeeves', async (importOriginal) => {
   const mod = await importOriginal<Record<string, unknown>>();
@@ -77,7 +79,7 @@ describe('serviceProbe', () => {
     const app = Fastify();
     await app.register(serviceProbe);
     await app.ready();
-    await vi.waitFor(async () => {
+    await waitFor(async () => {
       expect((await services()).watcher).toMatchObject({
         reachable: true,
         version: '1.0.0',
@@ -88,7 +90,7 @@ describe('serviceProbe', () => {
     const probes = fetchMock.mock.calls.length;
     await vi.advanceTimersByTimeAsync(60_000);
     expect(fetchMock.mock.calls.length).toBeGreaterThan(probes);
-    await vi.waitFor(async () => {
+    await waitFor(async () => {
       expect((await services()).watcher.reachable).toBe(false);
     });
 
@@ -100,11 +102,13 @@ describe('serviceProbe', () => {
     const app = Fastify();
     await app.register(serviceProbe);
     await app.ready();
-    await vi.waitFor(async () => {
+    await waitFor(async () => {
       expect((await services()).watcher.reachable).toBe(true);
     });
     const before = await services();
-    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const logged = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
 
     urls.broken = true;
     await vi.advanceTimersByTimeAsync(60_000);

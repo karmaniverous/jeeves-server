@@ -83,7 +83,9 @@ export function JobTableHeader({ sort, onSort }: JobTableHeaderProps) {
               <th
                 key={col.key}
                 className={`${colClass[col.key]} font-medium text-muted-foreground cursor-pointer select-none hover:text-foreground transition-colors`}
-                onClick={() => onSort(col.key)}
+                onClick={() => {
+                  onSort(col.key);
+                }}
               >
                 <span className="inline-flex items-center gap-1">
                   {col.label}
@@ -120,7 +122,9 @@ export function JobTableBody({ jobs, onRunNow }: JobTableBodyProps) {
             <tr
               key={job.id}
               className="border-b border-border hover:bg-muted/50 cursor-pointer transition-colors"
-              onClick={() => navigate(`/runner/${job.id}`)}
+              onClick={() => {
+                void navigate(`/runner/${job.id}`);
+              }}
             >
               <td className={`${colClass.name} font-medium`}>{job.name}</td>
               <td className={`${colClass.type} text-muted-foreground`}>

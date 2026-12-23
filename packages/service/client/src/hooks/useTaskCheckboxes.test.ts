@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderHook } from '@/test/reactHarness';
+import { waitFor } from '@/test/waitFor';
 
 const server = vi.hoisted(() => ({ fileMutate: vi.fn() }));
 vi.mock('@/lib/server', () => ({ server }));
@@ -15,12 +16,16 @@ function article(): HTMLElement {
   return el;
 }
 
-type Props = { isInsider: boolean; html: string };
+interface Props {
+  isInsider: boolean;
+  html: string;
+}
 
 describe('useTaskCheckboxes', () => {
   let el: HTMLElement;
-  const useProbe = ({ isInsider, html }: Props) =>
+  const useProbe = ({ isInsider, html }: Props) => {
     useTaskCheckboxes({ current: el }, html, isInsider, 'j/a.md');
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -34,12 +39,12 @@ describe('useTaskCheckboxes', () => {
   it('enables task checkboxes for an insider and sends a toggle as a mutation', async () => {
     const hook = await renderHook(useProbe, { isInsider: true, html: 'a' });
     const [first, second, plain] = boxes();
-    expect(first!.hasAttribute('disabled')).toBe(false);
-    expect(second!.style.cursor).toBe('pointer');
-    expect(plain!.style.cursor).toBe('');
+    expect(first.hasAttribute('disabled')).toBe(false);
+    expect(second.style.cursor).toBe('pointer');
+    expect(plain.style.cursor).toBe('');
 
-    second!.checked = true;
-    second!.dispatchEvent(new Event('change', { bubbles: true }));
+    second.checked = true;
+    second.dispatchEvent(new Event('change', { bubbles: true }));
     expect(server.fileMutate).toHaveBeenCalledExactlyOnceWith({
       '*': 'j/a.md',
       action: 'toggle-checkbox',
@@ -47,7 +52,7 @@ describe('useTaskCheckboxes', () => {
       checked: true,
     });
     // A checkbox without an index is not a task checkbox.
-    plain!.dispatchEvent(new Event('change', { bubbles: true }));
+    plain.dispatchEvent(new Event('change', { bubbles: true }));
     expect(server.fileMutate).toHaveBeenCalledOnce();
     await hook.unmount();
   });
@@ -55,8 +60,8 @@ describe('useTaskCheckboxes', () => {
   it('keeps them disabled for others and sends nothing', async () => {
     const hook = await renderHook(useProbe, { isInsider: false, html: 'a' });
     const [first] = boxes();
-    expect(first!.hasAttribute('disabled')).toBe(true);
-    first!.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(first.hasAttribute('disabled')).toBe(true);
+    first.dispatchEvent(new Event('change', { bubbles: true }));
     expect(server.fileMutate).not.toHaveBeenCalled();
     await hook.unmount();
   });
@@ -65,7 +70,7 @@ describe('useTaskCheckboxes', () => {
     const hook = await renderHook(useProbe, { isInsider: true, html: 'a' });
     el.innerHTML = '<input type="checkbox" data-checkbox-index="0" disabled>';
     await hook.rerender({ isInsider: true, html: 'b' });
-    expect(boxes()[0]!.hasAttribute('disabled')).toBe(false);
+    expect(boxes()[0].hasAttribute('disabled')).toBe(false);
     await hook.unmount();
   });
 
@@ -73,10 +78,10 @@ describe('useTaskCheckboxes', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     server.fileMutate.mockRejectedValue(new Error('down'));
     const hook = await renderHook(useProbe, { isInsider: true, html: 'a' });
-    boxes()[0]!.dispatchEvent(new Event('change', { bubbles: true }));
-    await vi.waitFor(() =>
-      expect(warn).toHaveBeenCalledWith('Checkbox toggle failed for index', 0),
-    );
+    boxes()[0].dispatchEvent(new Event('change', { bubbles: true }));
+    await waitFor(() => {
+      expect(warn).toHaveBeenCalledWith('Checkbox toggle failed for index', 0);
+    });
     warn.mockRestore();
     await hook.unmount();
   });

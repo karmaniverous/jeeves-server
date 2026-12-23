@@ -28,7 +28,7 @@ useReachFixture();
 
 describe('temporary siblings in listings and what is built on them', () => {
   const names = (reply: CallReply) =>
-    (reply.body['entries'] as { name: string; itemCount: number | null }[]).map(
+    (reply.body.entries as { name: string; itemCount: number | null }[]).map(
       (e) => e.name,
     );
 
@@ -44,13 +44,13 @@ describe('temporary siblings in listings and what is built on them', () => {
       `/api/path/${at('box')}?sort=size&limit=10`,
       caller(),
     );
-    expect([names(batch), batch.body['total']]).toEqual([['a.md'], 1]);
+    expect([names(batch), batch.body.total]).toEqual([['a.md'], 1]);
   });
 
   it('leaves them out of a folder count, with scopes and without', async () => {
     const counts = async (headers: CallHeaders) => {
       const reply = await send('GET', `/api/path/${at('')}`, headers);
-      const entries = reply.body['entries'] as {
+      const entries = reply.body.entries as {
         name: string;
         itemCount: number | null;
       }[];
@@ -67,7 +67,7 @@ describe('temporary siblings in listings and what is built on them', () => {
       `[t](${TEMP}) [p](${PARKED}) [n](note.md)\n`,
     );
     const reply = await send('GET', `/api/file/${at('links.md')}?links=1`);
-    const links = reply.body['links'] as { href: string }[];
+    const links = reply.body.links as { href: string }[];
     expect(links.map((l) => l.href)).toEqual([PARKED, 'note.md']);
   });
 
@@ -90,11 +90,11 @@ describe('temporary siblings in listings and what is built on them', () => {
         dryRun: true,
       },
     );
-    expect([preview.status, preview.body['entries']]).toEqual([200, 2]);
+    expect([preview.status, preview.body.entries]).toEqual([200, 2]);
     const reply = await send('POST', `/api/copy/${at('box')}`, adminSession(), {
       destination: `/${at('dest')}`,
     });
-    expect([reply.status, reply.body['copied']]).toEqual([200, 2]);
+    expect([reply.status, reply.body.copied]).toEqual([200, 2]);
     expect(fs.readdirSync(path.join(reach.folder, 'dest', 'box'))).toEqual([
       'a.md',
     ]);
@@ -108,7 +108,7 @@ describe('temporary siblings in listings and what is built on them', () => {
       userConfirmed: true,
     });
     // Everything moved and counted: the folder, a.md and the three temporary entries.
-    expect([reply.status, reply.body['moved']]).toEqual([200, 5]);
+    expect([reply.status, reply.body.moved]).toEqual([200, 5]);
     expect(
       fs.readdirSync(path.join(reach.folder, 'dest', 'box')).sort(),
     ).toEqual([TEMP_DIR, TEMP, 'a.md'].sort());
@@ -123,7 +123,7 @@ describe('temporary siblings in listings and what is built on them', () => {
         userConfirmed: true,
       },
     );
-    expect([reply.status, reply.body['deleted']]).toEqual([200, 5]);
+    expect([reply.status, reply.body.deleted]).toEqual([200, 5]);
     expect(fs.existsSync(path.join(reach.folder, 'box'))).toBe(false);
   });
 });

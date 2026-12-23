@@ -11,7 +11,8 @@ import { startWireApp, type WireApp } from '../wire/wireApp.js';
 import { failure, SDK_KEYS, sdkClient } from './sdkHarness.js';
 
 /** The guide as the route serves it, its content warnings dropped. */
-const mcpGuideText = () => serverGuide({ info() {}, warn() {} });
+const mcpGuideText = () =>
+  serverGuide({ info: () => undefined, warn: () => undefined });
 
 let wire: WireApp;
 let admin: ServerClient;

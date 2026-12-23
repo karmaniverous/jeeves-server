@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useEffect, useState } from 'react';
+
 import {
   BrandingContext,
-  DEFAULT_BRANDING,
   type BrandingData,
+  DEFAULT_BRANDING,
 } from './BrandingContext';
 import { client } from './server';
 
@@ -16,7 +17,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
       .then(({ health }) => {
         setBranding({ ...DEFAULT_BRANDING, ...health.branding });
       })
-      .catch(() => {});
+      .catch(() => undefined);
   }, []);
 
   // Pages set the tab title (useDocumentTitle, #262): not overwritten here.
@@ -58,7 +59,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     style.textContent = lines.join('\n');
 
     return () => {
-      style?.remove();
+      style.remove();
     };
   }, [branding.theme]);
 

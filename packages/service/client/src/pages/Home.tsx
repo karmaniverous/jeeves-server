@@ -12,7 +12,7 @@ import { Loading } from '@/components/Loading';
 export function Home() {
   const navigate = useNavigate();
   useEffect(() => {
-    navigate('/browse', { replace: true });
+    void navigate('/browse', { replace: true });
   }, [navigate]);
 
   return (

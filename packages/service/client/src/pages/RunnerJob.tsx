@@ -7,8 +7,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import { ErrorBanner } from '@/components/ErrorBanner';
-import { Loading } from '@/components/Loading';
 import { StandalonePage } from '@/components/layout/StandalonePage';
+import { Loading } from '@/components/Loading';
 import { RunHistory } from '@/components/runner/RunHistory';
 import { StatusPill } from '@/components/runner/StatusPill';
 import { Button } from '@/components/ui/button';
@@ -78,7 +78,7 @@ export function RunnerJob() {
 
   const breadcrumbs = [
     { label: 'Runner', path: 'runner' },
-    { label: job?.name ?? jobId ?? '', path: `runner/${jobId}` },
+    { label: job?.name ?? jobId ?? '', path: `runner/${jobId ?? ''}` },
   ];
 
   return (

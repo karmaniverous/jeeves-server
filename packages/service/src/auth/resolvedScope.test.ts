@@ -34,8 +34,7 @@ fs.symlinkSync(
 );
 const roots = getRoots({ base: dir });
 const rootsOf = () => roots;
-const url = (...parts: string[]) =>
-  rootUrlOf(path.join(dir, ...parts), roots) as string;
+const url = (...parts: string[]) => rootUrlOf(path.join(dir, ...parts), roots)!;
 
 afterAll(() => {
   fs.rmSync(path.join(dir, 'open'), { force: true });
@@ -108,7 +107,7 @@ describe('realPathOfNearest', () => {
         .find((d) => !fs.existsSync(`${d}:\\`));
       // Skipped explicitly when every candidate drive letter is mapped.
       context.skip(free === undefined, 'no unmapped drive letter');
-      const missing = `${free as string}:\\a\\b.md`;
+      const missing = `${free!}:\\a\\b.md`;
       expect(realPathOfNearest(missing)).toBe(missing);
     },
   );

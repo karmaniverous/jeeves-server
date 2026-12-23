@@ -12,6 +12,11 @@
  * Requires dev server running on port 3457.
  */
 
+import console from 'node:console';
+import process from 'node:process';
+import { URL } from 'node:url';
+
+const { fetch } = globalThis;
 const BASE = 'http://localhost:3457';
 const INSIDER_KEY = '90db6073c9ee033c10745aa794f70fc5';
 
@@ -100,13 +105,6 @@ function extractExternalLinks(html) {
     links.push({ url: m[1], text: m[2] });
   }
   return links;
-}
-
-/** Extract dead (stripped) link texts — text that was a link but is now plain */
-function extractDeadLinkTexts(html) {
-  // Dead links become plain text (no <a> wrapper). We look for known link texts
-  // that are NOT inside <a> tags.
-  return html;
 }
 
 async function runTests() {

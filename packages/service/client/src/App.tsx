@@ -1,17 +1,17 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
 
-import { BrandingProvider } from '@/lib/BrandingProvider';
 import { KeyDialogsProvider } from '@/components/KeyDialogs';
 import { AuthStatusProvider } from '@/lib/AuthStatusProvider';
+import { BrandingProvider } from '@/lib/BrandingProvider';
+import { MCP_GUIDE_PATH, MCP_PAGE_PATH } from '@/lib/mcpPagePath';
 import { UndoProvider } from '@/lib/UndoContext';
 import { FileBrowser } from '@/pages/FileBrowser';
 import { Home } from '@/pages/Home';
-import { Runner } from '@/pages/Runner';
-import { SystemStatus } from '@/pages/SystemStatus';
-import { RunnerJob } from '@/pages/RunnerJob';
-import { MCP_GUIDE_PATH, MCP_PAGE_PATH } from '@/lib/mcpPagePath';
 import { PublicContent } from '@/pages/PublicContent';
+import { Runner } from '@/pages/Runner';
+import { RunnerJob } from '@/pages/RunnerJob';
+import { SystemStatus } from '@/pages/SystemStatus';
 
 /**
  * The MCP page, loaded on first visit: it carries the MCP tool selection

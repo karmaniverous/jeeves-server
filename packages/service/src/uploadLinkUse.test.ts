@@ -46,7 +46,7 @@ async function linkFor(
 ): Promise<string> {
   const reply = await issue(rel, { mode }, headers);
   expect(reply.status).toBe(200);
-  return String(reply.body['url']);
+  return String(reply.body.url);
 }
 
 /** A link's URL with one query parameter set (or removed, for null). */
@@ -217,7 +217,7 @@ describe('an upload link', () => {
     // Rotate MCP key leaves a browser's link alone.
     expect((await useLink(login, NEW)).status).toBe(200);
     patchConfig((c) => {
-      c.keys['primary'] = 'rotated-machine-seed';
+      c.keys.primary = 'rotated-machine-seed';
     });
     expect(outcome(await useLink(machine, NEW))).toEqual([
       401,
@@ -274,7 +274,7 @@ describe('an upload link', () => {
     const url = await linkFor('new.bin', 'create', ADMIN_BEARER);
     const browserUrl = await linkFor('other.bin', 'create');
     patchConfig((c) => {
-      c.mcp['scopes'] = { deny: [`${up.mcp.wire.rootUrl}/up/**`] };
+      c.mcp.scopes = { deny: [`${up.mcp.wire.rootUrl}/up/**`] };
     });
     expect(outcome(await useLink(url, NEW))).toEqual([
       403,

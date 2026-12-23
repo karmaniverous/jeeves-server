@@ -136,7 +136,7 @@ const refuseStatus = (
  */
 function isCimdUrl(clientId: string): boolean {
   const url = parsePlainHttpsUrl(clientId);
-  return url !== undefined && url.href === clientId && url.pathname !== '/';
+  return url?.href === clientId && url.pathname !== '/';
 }
 
 /**

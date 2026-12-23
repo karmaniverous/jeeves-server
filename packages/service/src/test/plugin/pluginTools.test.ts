@@ -140,11 +140,9 @@ describe('plugin tools on the real app', () => {
       expiryDays: 1,
     });
     expect(
-      await statusOf(
-        String(shared['pageUrl']).replace('/browse/', '/api/file/'),
-      ),
+      await statusOf(String(shared.pageUrl).replace('/browse/', '/api/file/')),
     ).toBe(200);
-    expect(await statusOf(String(shared['rawUrl']))).toBe(200);
+    expect(await statusOf(String(shared.rawUrl))).toBe(200);
     await expect(
       json(tools(), 'server_share', {
         path: `${root}/doc.md`,
@@ -158,7 +156,7 @@ describe('plugin tools on the real app', () => {
       path: `${root}/doc.md`,
       format: 'pdf',
     });
-    const url = String(unkeyed['url']);
+    const url = String(unkeyed.url);
     expect(new URL(url).search).toBe('?format=pdf');
     expect(await statusOf(url)).toBe(401);
     expect(await statusOf(url, true)).toBe(200);
@@ -168,7 +166,7 @@ describe('plugin tools on the real app', () => {
       format: 'pdf',
       share: {},
     });
-    const res = await injectFetch(wire.app)(String(signed['url']), {});
+    const res = await injectFetch(wire.app)(String(signed.url), {});
     expect(res.status).toBe(200);
     expect(Buffer.from(await res.arrayBuffer()).equals(CACHED_EXPORT)).toBe(
       true,

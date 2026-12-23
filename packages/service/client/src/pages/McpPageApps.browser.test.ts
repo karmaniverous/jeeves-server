@@ -18,6 +18,7 @@ import {
   setUpMcpPageTests,
   URL,
 } from '@/test/mcpPageHarness';
+import { waitFor } from '@/test/waitFor';
 
 const server = vi.hoisted(() => ({
   mcpKey: vi.fn(),
@@ -69,7 +70,7 @@ async function mountWith(grants: unknown[]): Promise<void> {
   server.grants.mockResolvedValue(grants);
   await mountPage();
   await keyShown();
-  await vi.waitFor(() => {
+  await waitFor(() => {
     expect(server.grants).toHaveBeenCalled();
   });
 }
@@ -100,14 +101,14 @@ describe('connecting without a key', () => {
 describe('Connected apps', () => {
   it('says when nothing is connected', async () => {
     await mountWith([]);
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(byTestId('no-connected-apps')).not.toBeNull();
     });
   });
 
   it('lists each app with its host, level in words and dates', async () => {
     await mountWith([CLAUDE, STATIC]);
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(apps()).toHaveLength(2);
     });
     const [claude, mine] = apps().map((a) => a.textContent);
@@ -136,7 +137,7 @@ describe('Connected apps', () => {
     expect(apps()).toHaveLength(2);
     await click('Disconnect Claude');
     await confirmDisconnect();
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(apps()).toHaveLength(1);
     });
     expect(server.grantRevoke).toHaveBeenCalledExactlyOnceWith({ id: 'g1' });
@@ -151,7 +152,7 @@ describe('Connected apps', () => {
     await mountWith([CLAUDE]);
     await click('Disconnect Claude');
     await confirmDisconnect();
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(dialogAlert()).toBe('The grant store is busy');
     });
     expect(apps()).toHaveLength(1);
@@ -168,7 +169,7 @@ describe('Connected apps', () => {
     server.grants.mockResolvedValue([STATIC]);
     await click('Disconnect Claude');
     await confirmDisconnect();
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(apps()).toHaveLength(1);
     });
     expect(server.grants).toHaveBeenCalledTimes(2);
@@ -182,7 +183,7 @@ describe('Connected apps', () => {
     );
     await mountPage();
     await keyShown();
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(document.body.textContent).toContain('Boom');
     });
   });
@@ -197,13 +198,13 @@ describe('Connected apps', () => {
     await mountWith([CLAUDE]);
     await click('Disconnect Claude');
     await confirmDisconnect();
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(control('Cancel')?.hasAttribute('disabled')).toBe(true);
     });
     await userEvent.keyboard('{Escape}');
     expect(dialog()?.getAttribute('data-state')).toBe('open');
     fail(serverError(500, 'SERVER_INTERNAL', 'The grant store is busy'));
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(dialogAlert()).toBe('The grant store is busy');
     });
   });
@@ -218,7 +219,7 @@ describe('Connected apps', () => {
     );
     await click('Disconnect Claude');
     await confirmDisconnect();
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(document.body.textContent).toContain('List unavailable');
     });
     expect(dialog()).toBeNull();
@@ -231,7 +232,7 @@ describe('Connected apps', () => {
     await mountWith([CLAUDE]);
     await click('Disconnect Claude');
     await confirmDisconnect();
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(dialogAlert()).toBe('Failed to fetch');
     });
     expect(apps()).toHaveLength(1);

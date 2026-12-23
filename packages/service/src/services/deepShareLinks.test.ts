@@ -81,8 +81,8 @@ describe('rewriteLinksForDeepShare', () => {
       );
 
       // Extract key from both — should be identical since fragment is not part of path
-      const keyWith = resultWith.match(/[?&]k=([a-f0-9]+)/)?.[1];
-      const keyWithout = resultWithout.match(/[?&]k=([a-f0-9]+)/)?.[1];
+      const keyWith = /[?&]k=([a-f0-9]+)/.exec(resultWith)?.[1];
+      const keyWithout = /[?&]k=([a-f0-9]+)/.exec(resultWithout)?.[1];
       expect(keyWith).toBe(keyWithout);
     });
 

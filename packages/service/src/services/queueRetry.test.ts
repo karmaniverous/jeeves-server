@@ -43,7 +43,7 @@ const entry = (event: string, insider?: string, cmd = FAIL): QueueEntry => ({
   event,
   cmd,
   body: { event },
-  timeoutMs: 10_000,
+  timeoutMs: 30_000,
   ...(insider === undefined ? {} : { insiders: true, insider }),
 });
 const line = (e: QueueEntry) => `${JSON.stringify(e)}\n`;
@@ -79,8 +79,8 @@ function runner(failing: Set<string>) {
 beforeEach(() => {
   fx = makeQueueFixture();
   vi.useFakeTimers({ toFake: ['Date'], now: T0 });
-  vi.spyOn(console, 'error').mockImplementation(() => {});
-  vi.spyOn(console, 'debug').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  vi.spyOn(console, 'debug').mockImplementation(() => undefined);
 });
 
 afterEach(() => {

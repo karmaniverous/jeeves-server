@@ -117,7 +117,7 @@ function descendantRss(pid: number): number {
   let total = 0;
   const stack = [...(parents.get(pid) ?? [])];
   while (stack.length > 0) {
-    const child = stack.pop() as number;
+    const child = stack.pop()!;
     total += rss.get(child) ?? 0;
     stack.push(...(parents.get(child) ?? []));
   }

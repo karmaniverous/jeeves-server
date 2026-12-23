@@ -14,8 +14,8 @@ export const oauthErrorOf = (res: {
   return {
     status: res.statusCode,
     cache: res.headers['cache-control'],
-    error: body['error'],
-    described: typeof body['error_description'] === 'string',
+    error: body.error,
+    described: typeof body.error_description === 'string',
     keys: Object.keys(body).sort(),
   };
 };

@@ -14,6 +14,7 @@ import {
   serverError,
   setUpMcpPageTests,
 } from '@/test/mcpPageHarness';
+import { waitFor } from '@/test/waitFor';
 
 const server = vi.hoisted(() => ({
   mcpKey: vi.fn(),
@@ -47,7 +48,7 @@ it('limits the contents sidebar by the header’s measured height', async () => 
 
 describe('laid out as the document pages are (#356)', () => {
   /** The page's scrolling area. */
-  const main = () => document.body.querySelector('main') as HTMLElement;
+  const main = () => document.body.querySelector('main')!;
 
   it('lists its title and sections in a contents sidebar that scrolls to them', async () => {
     await page.viewport(1280, 600);
@@ -74,11 +75,10 @@ describe('laid out as the document pages are (#356)', () => {
     ).toBe('block');
     const tools = document.getElementById('the-tools-your-client-gets');
     const offset = () =>
-      (tools as HTMLElement).getBoundingClientRect().top -
-      main().getBoundingClientRect().top;
+      tools!.getBoundingClientRect().top - main().getBoundingClientRect().top;
     expect(offset()).toBeGreaterThan(100);
-    await userEvent.click(entries.at(-1) as HTMLElement);
-    await vi.waitFor(() => {
+    await userEvent.click(entries.at(-1)!);
+    await waitFor(() => {
       expect(Math.abs(offset() - 16)).toBeLessThan(2);
     });
   });
@@ -98,7 +98,7 @@ describe('laid out as the document pages are (#356)', () => {
     // The key's refusal alone decides it: the dashboard keeps its default reply.
     server.mcpKey.mockRejectedValue(refused);
     await mountPage();
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(pageAlert()).not.toBeNull();
       expect(contents()).toEqual(['MCP']);
     });
@@ -112,7 +112,7 @@ describe('laid out as the document pages are (#356)', () => {
     server.mcpKey.mockRejectedValue(new Error('key store offline'));
     server.claudeDashboard.mockRejectedValue(new Error('dashboard offline'));
     await mountPage();
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(byTestId('claude-load-error')?.textContent).toBe(
         'dashboard offline',
       );
@@ -129,7 +129,7 @@ describe('laid out as the document pages are (#356)', () => {
   it('lists the sections that load on their own when the key cannot load', async () => {
     server.mcpKey.mockRejectedValue(new Error('key store offline'));
     await mountPage();
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(pageAlert()).not.toBeNull();
       expect(contents()).toEqual([
         'MCP',
@@ -144,7 +144,7 @@ describe('laid out as the document pages are (#356)', () => {
     server.mcpKey.mockResolvedValue(reply(KEY));
     await mountPage();
     await keyShown();
-    const card = document.body.querySelector('article.prose') as HTMLElement;
+    const card = document.body.querySelector('article.prose')!;
     expect(card.querySelector('h1')?.textContent).toBe('MCP');
     const sections = [...card.querySelectorAll('section')];
     expect(sections.map((x) => x.querySelector('h2')?.textContent)).toEqual([
@@ -161,17 +161,11 @@ describe('laid out as the document pages are (#356)', () => {
     for (const section of sections)
       expect(getComputedStyle(section).borderTopWidth).toBe('0px');
     const size = (selector: string) =>
-      parseFloat(
-        getComputedStyle(card.querySelector(selector) as Element).fontSize,
-      );
+      parseFloat(getComputedStyle(card.querySelector(selector)!).fontSize);
     expect(size('h1')).toBeGreaterThan(size('h2'));
     expect(size('h2')).toBeGreaterThan(size('section p'));
-    expect(
-      getComputedStyle(card.querySelector('section p') as Element).color,
-    ).toBe(
-      getComputedStyle(
-        document.body.querySelector('.text-foreground') as Element,
-      ).color,
+    expect(getComputedStyle(card.querySelector('section p')!).color).toBe(
+      getComputedStyle(document.body.querySelector('.text-foreground')!).color,
     );
   });
 

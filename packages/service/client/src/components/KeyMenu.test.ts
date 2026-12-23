@@ -52,7 +52,7 @@ async function mountMenu(isAdmin: boolean) {
 /** Elements matching `selector` whose text includes `text`. */
 const byText = (selector: string, text: string) =>
   Array.from(document.body.querySelectorAll<HTMLElement>(selector)).filter(
-    (el) => el.textContent?.includes(text),
+    (el) => el.textContent.includes(text),
   );
 
 /** Open the key menu and choose an item. */
@@ -83,11 +83,8 @@ async function typeHost(value: string) {
   );
   expect(input).not.toBeNull();
   await settle(() => {
-    const setter = Object.getOwnPropertyDescriptor(
-      HTMLInputElement.prototype,
-      'value',
-    )!.set!;
-    setter.call(input, value);
+    // The prototype's setter, past the one React puts on the element.
+    Reflect.set(HTMLInputElement.prototype, 'value', value, input);
     input!.dispatchEvent(new Event('input', { bubbles: true }));
   });
 }
@@ -154,7 +151,10 @@ describe('Revoke all sessions dialog', () => {
 
   it('lets an unscoped insider revoke every insider once the host is typed', async () => {
     server.revokeSessions.mockResolvedValue({ target: 'all' });
-    vi.stubGlobal('location', { ...window.location, hostname: HOST });
+    vi.stubGlobal(
+      'location',
+      Object.assign({}, window.location, { hostname: HOST }),
+    );
     try {
       await mountMenu(true);
       await choose('Revoke all sessions');

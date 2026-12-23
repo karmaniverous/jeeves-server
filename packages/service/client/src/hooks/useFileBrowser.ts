@@ -9,6 +9,7 @@ import { useAuthStatus } from '@/lib/AuthStatusContext';
 import { useDocumentTitle } from '@/lib/documentTitle';
 import { applyRenderState, computeRenderState } from '@/lib/renderState';
 import { useTheme } from '@/lib/theme';
+
 import { useFileData } from './useFileData';
 import { useShareSettings } from './useShareSettings';
 import { useTopBar } from './useTopBar';
@@ -106,7 +107,7 @@ export function useFileBrowser() {
   const [proseWidth, setProseWidth] = useState<'narrow' | 'medium' | 'wide'>(
     () =>
       (localStorage.getItem('jeeves-prose-width') as
-        'narrow' | 'medium' | 'wide') ?? 'medium',
+        'narrow' | 'medium' | 'wide' | null) ?? 'medium',
   );
   const toggleProseWidth = (w: 'narrow' | 'medium' | 'wide') => {
     setProseWidth(w);

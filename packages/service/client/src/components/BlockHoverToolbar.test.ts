@@ -33,7 +33,9 @@ async function toolbar(hoveredEl: Element) {
     view,
     handlers,
     titles: buttons.map((b) => b.title),
-    click: (title: string) => buttons.find((b) => b.title === title)!.click(),
+    click: (title: string) => {
+      buttons.find((b) => b.title === title)!.click();
+    },
   };
 }
 

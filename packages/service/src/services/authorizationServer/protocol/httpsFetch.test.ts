@@ -91,7 +91,7 @@ describe('httpsFetch', () => {
   const init = {
     headers: {},
     redirect: 'manual' as const,
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(30_000),
   };
 
   it('refuses an http URL', async () => {

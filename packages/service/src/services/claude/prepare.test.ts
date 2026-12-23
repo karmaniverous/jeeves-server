@@ -3,7 +3,6 @@
  */
 
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -16,6 +15,8 @@ import { peerRangeOf, prepare, serviceRoot } from './prepare.js';
 
 /** The workspace plugin package. */
 const CLAUDE_ROOT = path.resolve(serviceRoot(), '..', 'claude');
+/** Where the test folders go: ignored by git. */
+const SCRATCH = path.resolve(serviceRoot(), '../../node_modules/.cache');
 
 let dir: string;
 let root: string;
@@ -61,7 +62,10 @@ const config = (claude: RuntimeConfig['claude']) =>
   ({ claude }) as RuntimeConfig;
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'claude-prepare-'));
+  // On the checkout's drive: `main` below is a relative path to its build, and
+  // Windows has none from one drive to another.
+  fs.mkdirSync(SCRATCH, { recursive: true });
+  dir = fs.mkdtempSync(path.join(SCRATCH, 'claude-prepare-'));
   root = path.join(dir, 'service');
   fs.mkdirSync(root);
 });

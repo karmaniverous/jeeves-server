@@ -8,7 +8,7 @@
     "@fastify/cookie": "^11.1.6",
     "@fastify/cors": "^11.4.3",
     "@fastify/static": "^11.0.0",
-    "@karmaniverous/jeeves": "^0.17.2",
+    "@karmaniverous/jeeves": "^0.18.0",
     "@karmaniverous/jeeves-server-core": "^0.10.0",
     "@karmaniverous/jeeves-server-mcp": "^0.5.0",
     "@karmaniverous/jeeves-server-sdk": "^0.7.0",
@@ -43,27 +43,15 @@
   },
   "description": "Secure file browser, markdown viewer, and webhook gateway with PDF/DOCX export and expiring share links",
   "devDependencies": {
-    "@dotenvx/dotenvx": "^2.38.2",
     "@karmaniverous/jeeves-server-claude": "*",
     "@modelcontextprotocol/client": "^2.6.0",
-    "@rollup/plugin-commonjs": "^29.1.2",
-    "@rollup/plugin-json": "^6.2.0",
-    "@rollup/plugin-node-resolve": "^16.1.0",
-    "@rollup/plugin-typescript": "^12.4.0",
     "@types/archiver": "^8.0.0",
     "@types/jsdom": "^30.0.0",
     "@types/mime-types": "^3.0.1",
-    "@types/node": "^26.6.12",
     "@types/nodemailer": "^8.0.2",
     "@types/picomatch": "^4.0.3",
     "@types/semver": "^7.8.0",
-    "@vitest/coverage-v8": "^5.1.2",
-    "happy-dom": "^21.0.4",
-    "release-it": "^21.3.0",
-    "rimraf": "^6.1.5",
-    "rollup": "^5.1.0",
-    "tslib": "^2.9.1",
-    "vitest": "^5.1.2"
+    "happy-dom": "^21.0.4"
   },
   "engines": {
     "node": ">=24.22.2"
@@ -105,70 +93,27 @@
   "publishConfig": {
     "access": "public"
   },
-  "release-it": {
-    "git": {
-      "changelog": "npx git-cliff --unreleased --strip header",
-      "commitMessage": "chore: release @karmaniverous/jeeves-server v${version}",
-      "requireBranch": "main",
-      "tagName": "service/${version}"
-    },
-    "github": {
-      "release": true,
-      "releaseName": "${name.split('/').pop()}@${version}",
-      "releaseNotes": "npx git-cliff --tag service/${version} --unreleased --strip header"
-    },
-    "hooks": {
-      "before:init": [
-        "node ../../scripts/check-core-range.mjs",
-        "node ../../scripts/check-core-range.mjs --sibling ../sdk/package.json",
-        "node ../../scripts/check-core-range.mjs --sibling ../mcp/package.json"
-      ],
-      "after:bump": [
-        "npx git-cliff --tag service/${version} -o CHANGELOG.md",
-        "npm install --package-lock-only --ignore-scripts",
-        "git add ../../package-lock.json"
-      ],
-      "after:init": [
-        "npm run lint",
-        "npm run typecheck",
-        "npm run test",
-        "npm run build"
-      ],
-      "after:release": [
-        "git switch -c release/service/${version}",
-        "git push -u origin release/service/${version}",
-        "git switch ${branchName}"
-      ],
-      "before:npm:release": [
-        "git add -A"
-      ]
-    },
-    "npm": {
-      "publish": true
-    }
-  },
   "repository": {
+    "directory": "packages/service",
     "type": "git",
     "url": "git+https://github.com/karmaniverous/jeeves-server.git"
   },
   "scripts": {
     "api-reference": "tsx scripts/write-api-reference.ts",
-    "build": "rollup --config rollup.config.ts --configPlugin @rollup/plugin-typescript",
-    "changelog": "git-cliff -o CHANGELOG.md",
+    "build": "rimraf dist && rollup --config rollup.config.ts --configPlugin \"typescript={incremental:false,outputToFilesystem:false}\" && npm run build --prefix client",
     "dev": "tsx watch src/server.ts",
-    "knip": "knip --directory ../.. --workspace packages/service",
-    "lint": "eslint .",
-    "lint:fix": "eslint --fix .",
     "measure-renders": "tsx scripts/measure-renders.ts",
-    "postbuild": "cd client && npm run build",
     "postinstall": "node scripts/download-plantuml.js",
-    "prebuild": "npx rimraf dist .tsbuildinfo",
-    "release": "dotenvx run -f ../../.env.local -- release-it",
-    "release:pre": "dotenvx run -f ../../.env.local -- release-it --no-git.requireBranch --github.preRelease --preRelease",
     "start": "node dist/src/server.js",
     "test": "vitest run",
     "typecheck": "dotenvx run --ignore=MISSING_ENV_FILE -e \"NODE_OPTIONS=--max-old-space-size=4096\" -- tsc --noEmit",
-    "wire:capture": "tsx scripts/capture-wire.ts"
+    "wire:capture": "tsx scripts/capture-wire.ts",
+    "lint": "eslint .",
+    "lint:fix": "eslint --fix .",
+    "verify": "npm run lint && npm run typecheck && npm run test && npm run build --if-present",
+    "changelog": "repo-tools changelog",
+    "release": "dotenvx run -f ../../.env.local -- release-it",
+    "release:pre": "dotenvx run -f ../../.env.local -- release-it --github.preRelease --preRelease --no-git.requireBranch"
   },
   "type": "module",
   "version": "3.21.0"

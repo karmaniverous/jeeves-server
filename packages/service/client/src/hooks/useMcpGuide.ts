@@ -7,7 +7,7 @@ import {
   type PublicContentState,
   usePublicContent,
 } from '@/hooks/usePublicContent';
-import { fillGuide, type GuideValues, guidePageValues } from '@/lib/mcpPage';
+import { fillGuide, guidePageValues, type GuideValues } from '@/lib/mcpPage';
 import { client } from '@/lib/server';
 
 /** The guide's `publicContent` slug. */
@@ -24,7 +24,7 @@ export function useMcpGuide(): PublicContentState {
 
   useEffect(() => {
     let active = true;
-    client
+    void client
       .mcpKey()
       .then(guidePageValues, () => guidePageValues(null))
       .then((settled) => {

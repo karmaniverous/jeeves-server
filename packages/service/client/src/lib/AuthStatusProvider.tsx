@@ -5,8 +5,8 @@
  * state (email, picture, isInsider). No auth gating — the server-side gate
  * (#253) guarantees authentication before the SPA loads.
  */
-import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { AuthStatusContext, isInsiderSession } from './AuthStatusContext';
 import { client, server } from './server';
@@ -35,7 +35,7 @@ export function AuthStatusProvider({ children }: { children: ReactNode }) {
         setSearchEnabled(!!status.searchEnabled);
         setKeyCreatedAt(status.keyCreatedAt);
       })
-      .catch(() => {})
+      .catch(() => undefined)
       .finally(() => {
         setLoaded(true);
       });

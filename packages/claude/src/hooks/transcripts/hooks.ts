@@ -109,7 +109,7 @@ export const sessionEndHook: HookHandler = async (context) => {
     // No longer than the budget: the lock may be busy.
     { waitMs: Math.min(LOCK_WAIT_MS, timeLeft(deadline)) },
   );
-  if (ended === null || !ended.state.share) return null;
+  if (!ended?.state.share) return null;
   const logs = [
     MAIN_LOG,
     ...Object.keys(ended.state.logs).filter((log) => log !== MAIN_LOG),

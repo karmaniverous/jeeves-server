@@ -5,8 +5,8 @@ import { Link } from 'react-router-dom';
 
 import { useLoaded } from '@/hooks/useLoaded';
 import { MCP_SECTIONS } from '@/lib/mcpSections';
-import { uptimeText } from '@/lib/uptime';
 import { client } from '@/lib/server';
+import { uptimeText } from '@/lib/uptime';
 
 /** The status call (stable, for the hook). */
 const loadStatus = () => client.status();

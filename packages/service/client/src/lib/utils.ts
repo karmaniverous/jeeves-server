@@ -10,5 +10,5 @@ export function computeKeyAge(
   keyCreatedAt: string | null | undefined,
 ): string | null {
   if (!keyCreatedAt) return null;
-  return `${Math.floor((Date.now() - new Date(keyCreatedAt).getTime()) / 86_400_000)}d`;
+  return `${String(Math.floor((Date.now() - new Date(keyCreatedAt).getTime()) / 86_400_000))}d`;
 }

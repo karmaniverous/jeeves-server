@@ -50,7 +50,7 @@ beforeAll(async () => {
       start: { ...inputs, digest: startDigest(inputs) },
       workspace: false,
     },
-    logger: { info() {}, warn() {} },
+    logger: { info: () => undefined, warn: () => undefined },
   });
 });
 afterAll(async () => {
@@ -214,7 +214,7 @@ describe('with a build served', () => {
   it('carries the claude object in /status and server_status', async () => {
     const status = (await get('/status')).json<{ claude: unknown }>();
     expect(claudeStatusSchema.parse(status.claude)).toEqual(plugin.status());
-    expect((await serverStatus())['claude']).toEqual(plugin.status());
+    expect((await serverStatus()).claude).toEqual(plugin.status());
   });
 });
 

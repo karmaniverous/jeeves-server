@@ -49,7 +49,7 @@ const { version: PLUGIN_VERSION } = require('../package.json') as {
  */
 function getPublicUrl(configRoot: string): string | undefined {
   // Env var override
-  const envUrl = process.env['JEEVES_SERVER_PUBLIC_URL'];
+  const envUrl = process.env.JEEVES_SERVER_PUBLIC_URL;
   if (envUrl) return envUrl;
 
   // Read from server config
@@ -59,7 +59,7 @@ function getPublicUrl(configRoot: string): string | undefined {
       string,
       unknown
     >;
-    return typeof raw['publicUrl'] === 'string' ? raw['publicUrl'] : undefined;
+    return typeof raw.publicUrl === 'string' ? raw.publicUrl : undefined;
   } catch {
     return undefined;
   }
@@ -67,8 +67,7 @@ function getPublicUrl(configRoot: string): string | undefined {
 
 /** Resolve the globally installed service CLI entry point on Windows. */
 function getGlobalServiceCliEntry(): string {
-  const appData =
-    process.env['APPDATA'] ?? join(homedir(), 'AppData', 'Roaming');
+  const appData = process.env.APPDATA ?? join(homedir(), 'AppData', 'Roaming');
   return join(
     appData,
     'npm',

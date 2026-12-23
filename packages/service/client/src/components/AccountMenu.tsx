@@ -20,10 +20,6 @@ interface AccountMenuProps {
 }
 
 /**
- * Maps breakpoint to Tailwind class that shows the item only BELOW that breakpoint.
- * e.g. breakpoint 'sm' → item is in menu when < sm → "sm:hidden" (visible below sm, hidden at sm+)
- */
-/**
  * Maps breakpoint key to Tailwind class that hides the item AT OR ABOVE that width.
  * Items appear in the menu only below their breakpoint.
  * Using arbitrary min-width values for tighter control over when items fold.
@@ -51,14 +47,17 @@ export function AccountMenu({ collapsedItems = [] }: AccountMenuProps) {
   useEffect(() => {
     if (!open) return;
     function handleClickOutside(e: Event) {
-      const target = e.target as HTMLElement;
+      const target = e.target as Node;
       // Don't close if click is inside the account menu
       if (menuRef.current?.contains(target)) return;
       // Don't close if a nested Radix dropdown is open anywhere
       if (nestedDropdownOpen()) return;
       // Don't close if click is inside any Radix portal
-      if (target.closest?.('[data-radix-popper-content-wrapper]')) return;
-      if (target.closest?.('[role="menu"]')) return;
+      if (
+        target instanceof Element &&
+        target.closest('[data-radix-popper-content-wrapper], [role="menu"]')
+      )
+        return;
       setOpen(false);
     }
     document.addEventListener('pointerdown', handleClickOutside, true);
@@ -74,9 +73,11 @@ export function AccountMenu({ collapsedItems = [] }: AccountMenuProps) {
   return (
     <div className="relative" ref={menuRef}>
       <button
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          setOpen(!open);
+        }}
         className="flex items-center gap-2 px-2 py-1 rounded-md hover:bg-zinc-700 transition-colors"
-        title={hasSession ? (email ?? 'Account') : 'Menu'}
+        title={hasSession ? email : 'Menu'}
       >
         {hasSession ? (
           picture ? (
@@ -115,7 +116,9 @@ export function AccountMenu({ collapsedItems = [] }: AccountMenuProps) {
           {collapsedItems.map((item, i) => (
             <div key={i} className={BREAKPOINT_CLASS[item.breakpoint]}>
               {typeof item.node === 'function'
-                ? item.node(() => setOpen(false))
+                ? item.node(() => {
+                    setOpen(false);
+                  })
                 : item.node}
             </div>
           ))}
@@ -145,7 +148,9 @@ export function AccountMenu({ collapsedItems = [] }: AccountMenuProps) {
           >
             <Link
               to="/privacy"
-              onClick={() => setOpen(false)}
+              onClick={() => {
+                setOpen(false);
+              }}
               className="flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground hover:bg-accent transition-colors"
             >
               <Shield className="h-3 w-3" />
@@ -153,7 +158,9 @@ export function AccountMenu({ collapsedItems = [] }: AccountMenuProps) {
             </Link>
             <Link
               to="/terms"
-              onClick={() => setOpen(false)}
+              onClick={() => {
+                setOpen(false);
+              }}
               className="flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground hover:bg-accent transition-colors"
             >
               <Scale className="h-3 w-3" />

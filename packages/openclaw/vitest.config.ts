@@ -1,8 +1,15 @@
+/**
+ * Vitest config: the shared preset from `@karmaniverous/repo-tools`, testing
+ * against the other packages' source, never their build output (dist/).
+ *
+ * @module
+ */
 import { fileURLToPath } from 'node:url';
 
-import { defineConfig } from 'vitest/config';
+import { createVitestConfig } from '@karmaniverous/repo-tools/vitest';
 
-export default defineConfig({
+export default createVitestConfig({
+  root: import.meta.dirname,
   resolve: {
     // Test against workspace source, never build output (dist/).
     // More specific keys first: an alias also matches its sub-paths.
@@ -17,8 +24,5 @@ export default defineConfig({
         new URL('../core/src/index.ts', import.meta.url),
       ),
     },
-  },
-  test: {
-    environment: 'node',
   },
 });

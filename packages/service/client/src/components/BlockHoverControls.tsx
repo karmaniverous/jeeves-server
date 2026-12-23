@@ -4,9 +4,8 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 
-import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { BlockEditPopup } from '@/components/BlockEditPopup';
 import type { BlockEditMode } from '@/components/BlockEditPopup';
+import { BlockEditPopup } from '@/components/BlockEditPopup';
 import {
   type BlockEdit,
   computeOverlayRect,
@@ -19,10 +18,11 @@ import {
   sourceRangeOf,
 } from '@/components/blockHoverDom';
 import { BlockHoverToolbar } from '@/components/BlockHoverToolbar';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useBlockHover } from '@/hooks/useBlockHover';
 import type { FileContent } from '@/lib/apiTypes';
-import { errorMessage } from '@/lib/serverErrors';
 import { server } from '@/lib/server';
+import { errorMessage } from '@/lib/serverErrors';
 import { useUndo } from '@/lib/useUndo';
 
 interface BlockHoverControlsProps {
@@ -31,7 +31,7 @@ interface BlockHoverControlsProps {
   fileRaw: FileContent | null;
   reqPath: string;
   refetch: () => Promise<void>;
-  popupOpenRef: React.MutableRefObject<boolean>;
+  popupOpenRef: React.RefObject<boolean>;
 }
 
 export function BlockHoverControls({
@@ -77,8 +77,9 @@ export function BlockHoverControls({
   const handleCopy = useCallback(
     (el: Element) => {
       const text = copyTextOf(el, rawContent);
-      if (text !== null && navigator.clipboard)
-        navigator.clipboard.writeText(text).catch(() => {});
+      // Browsers leave the clipboard out of pages served without HTTPS.
+      const clipboard = navigator.clipboard as Clipboard | undefined;
+      if (text !== null) clipboard?.writeText(text).catch(() => undefined);
     },
     [rawContent],
   );
@@ -135,8 +136,12 @@ export function BlockHoverControls({
   // Clear error after 5 seconds
   useEffect(() => {
     if (!errorMsg) return;
-    const timer = setTimeout(() => setErrorMsg(null), 5000);
-    return () => clearTimeout(timer);
+    const timer = setTimeout(() => {
+      setErrorMsg(null);
+    }, 5000);
+    return () => {
+      clearTimeout(timer);
+    };
   }, [errorMsg]);
 
   if (skip) return null;
@@ -166,9 +171,15 @@ export function BlockHoverControls({
           hoveredEl={hoveredEl}
           hoverRect={hoverRect}
           controlsRef={controlsRef}
-          onEdit={() => openEdit(editFor(hoveredEl, rawContent))}
-          onCopy={() => handleCopy(hoveredEl)}
-          onInsert={(position) => openEdit(insertFor(hoveredEl, position))}
+          onEdit={() => {
+            openEdit(editFor(hoveredEl, rawContent));
+          }}
+          onCopy={() => {
+            handleCopy(hoveredEl);
+          }}
+          onInsert={(position) => {
+            openEdit(insertFor(hoveredEl, position));
+          }}
           onDelete={() => {
             const range = sourceRangeOf(hoveredEl);
             if (range.startLine && range.endLine) setDeleteTarget(range);
@@ -185,7 +196,9 @@ export function BlockHoverControls({
         title="Delete Block"
         description="Are you sure you want to delete this block? This cannot be undone."
         confirmLabel="Delete"
-        onConfirm={handleDeleteConfirm}
+        onConfirm={() => {
+          void handleDeleteConfirm();
+        }}
       />
 
       {/* Edit popup */}
@@ -195,8 +208,12 @@ export function BlockHoverControls({
           reqPath={reqPath}
           blockLabel={editBlockLabel}
           fileContent={rawContent}
-          onClose={() => setEditMode(null)}
-          onSaved={handleSaved}
+          onClose={() => {
+            setEditMode(null);
+          }}
+          onSaved={() => {
+            void handleSaved();
+          }}
           onError={handleSaveError}
         />
       )}

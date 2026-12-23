@@ -19,7 +19,7 @@ const { eventsHandlers } = await import('./events.js');
 
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'events-'));
-  vi.spyOn(console, 'debug').mockImplementation(() => {});
+  vi.spyOn(console, 'debug').mockImplementation(() => undefined);
 });
 
 afterEach(() => {

@@ -56,10 +56,10 @@ export function dropPublicOrigin(trustProxyHeaders = false): void {
     string,
     unknown
   >;
-  delete config['publicUrl'];
-  delete config['oauth'];
-  config['auth'] = { modes: ['keys'], sessionSecret: WIRE_SESSION_SECRET };
-  if (trustProxyHeaders) config['trustProxyHeaders'] = true;
+  delete config.publicUrl;
+  delete config.oauth;
+  config.auth = { modes: ['keys'], sessionSecret: WIRE_SESSION_SECRET };
+  if (trustProxyHeaders) config.trustProxyHeaders = true;
   fs.writeFileSync(configPath, JSON.stringify(config));
   initConfig(configPath);
 }

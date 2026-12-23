@@ -77,7 +77,7 @@ export async function call(
   const body = jsonBody<Record<string, unknown>>(res);
   return {
     status: res.statusCode,
-    code: typeof body['code'] === 'string' ? body['code'] : undefined,
+    code: typeof body.code === 'string' ? body.code : undefined,
     body,
     keys: Object.keys(body),
     raw: res.rawPayload,

@@ -53,16 +53,16 @@ export type ConfigRootGate = (params: Record<string, unknown>) => boolean;
  *   Its other actions only drive the OS service manager by service name.
  */
 export const CONFIG_ROOT_GATES: Readonly<Record<string, ConfigRootGate>> = {
-  server_service: (params) => params['action'] === 'install',
+  server_service: (params) => params.action === 'install',
 };
 
 /** Lazily resolves `configRoot` and initializes jeeves core on first use. */
-export type ConfigRootResolver = {
+export interface ConfigRootResolver {
   /** Resolve the root, initializing core when found; `undefined` when unset. */
   resolve: () => string | undefined;
   /** Log the missing-config warning (at most once) when the root is unset. */
   warnIfUnset: () => void;
-};
+}
 
 /** Return a non-empty trimmed string, or `undefined`. */
 function nonEmpty(value: unknown): string | undefined {
@@ -72,7 +72,7 @@ function nonEmpty(value: unknown): string | undefined {
 /** Read `configRoot`: plugin-scoped config, OpenClaw config entry, then env. */
 function readConfigRoot(api: PluginApi): string | undefined {
   return (
-    nonEmpty(api.pluginConfig?.['configRoot']) ??
+    nonEmpty(api.pluginConfig?.configRoot) ??
     nonEmpty(
       resolveOptionalPluginSetting(
         api,

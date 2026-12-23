@@ -50,7 +50,7 @@ describe('fileMutate under the lock manager', () => {
   async function editWhileHeld(
     lock: (fn: () => Promise<void>) => Promise<void>,
   ) {
-    let release = () => {};
+    let release: () => void = () => undefined;
     const held = lock(
       () =>
         new Promise<void>((resolve) => {

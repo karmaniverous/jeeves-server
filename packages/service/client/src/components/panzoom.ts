@@ -28,7 +28,7 @@ const HINT_FULLSCREEN_TEXT = 'Scroll to zoom · Drag to pan · Esc to close';
 // ── Icon helpers ─────────────────────────────────────────────────────
 
 function createIcon(iconData: typeof Maximize): SVGSVGElement {
-  return createElement(iconData, { size: 16 }) as unknown as SVGSVGElement;
+  return createElement(iconData, { size: 16 });
 }
 
 function setButtonIcon(

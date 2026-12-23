@@ -62,7 +62,7 @@ describe('mcpToolSettings', () => {
 
   it('follows the config limit', () => {
     expect(
-      mcpToolSettings({ maxTextBytes: 10 }).fileContent.fixed?.['maxBytes'],
+      mcpToolSettings({ maxTextBytes: 10 }).fileContent.fixed?.maxBytes,
     ).toBe(10);
   });
 

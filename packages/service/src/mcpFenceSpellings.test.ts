@@ -83,7 +83,7 @@ describe('every spelling of a fenced path is fenced', () => {
     const link = path.join(mcp.wire.contentDir, 'config-link');
     fs.symlinkSync(path.dirname(configPath), link, 'junction');
     try {
-      const url = rootUrlOf(link, getRoots(getConfig().roots)) as string;
+      const url = rootUrlOf(link, getRoots(getConfig().roots))!;
       expect(await send(`/api/raw${url}/config.json`)).toEqual(DENIED);
       // The folder itself isn't fenced: it lists, without the config file.
       const listing = await mcp.wire.app.inject({
@@ -132,7 +132,7 @@ describe('a link inside an allowed folder still works for a scoped caller', () =
     const link = path.join(mcp.wire.contentDir, 'public', 'elsewhere');
     fs.symlinkSync(path.join(mcp.wire.contentDir, 'sub dir'), link, 'junction');
     try {
-      const linkUrl = rootUrlOf(link, getRoots(getConfig().roots)) as string;
+      const linkUrl = rootUrlOf(link, getRoots(getConfig().roots))!;
       const url = `/api/file${linkUrl}/inner.md`;
       const cookie = `jeeves_session=${createSessionCookie(WIRE_EMAILS.scoped, WIRE_SESSION_SECRET)}`;
       const session = await mcp.wire.app.inject({ url, headers: { cookie } });

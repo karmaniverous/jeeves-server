@@ -42,6 +42,22 @@ describe('getPublicOrigin', () => {
     expect(getPublicOrigin({ trustProxyHeaders: false }, forged)).toBeNull();
   });
 
+  it('falls back to Host and the protocol when forwarded headers are empty', () => {
+    expect(
+      getPublicOrigin(
+        { trustProxyHeaders: true },
+        {
+          headers: {
+            host: 'docs.example.com',
+            'x-forwarded-host': '',
+            'x-forwarded-proto': ' ',
+          },
+          protocol: 'https',
+        },
+      ),
+    ).toBe('https://docs.example.com');
+  });
+
   it('uses the first forwarded values when headers are trusted', () => {
     expect(
       getPublicOrigin(

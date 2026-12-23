@@ -49,8 +49,8 @@ export const serverDescriptor = jeevesComponentDescriptorSchema.parse({
     // Ensure core init() runs before server modules that depend on
     // getServiceUrl() / getBindAddress()
     init({
-      workspacePath: process.env['JEEVES_WORKSPACE'] ?? '.',
-      configRoot: process.env['JEEVES_CONFIG_ROOT'] ?? './config',
+      workspacePath: process.env.JEEVES_WORKSPACE ?? '.',
+      configRoot: process.env.JEEVES_CONFIG_ROOT ?? './config',
     });
     const { initConfig } = await import('./config/index.js');
     initConfig(configPath);

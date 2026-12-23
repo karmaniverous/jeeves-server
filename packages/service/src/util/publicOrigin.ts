@@ -62,7 +62,7 @@ const HOST_RE =
 function firstHeader(value: string | string[] | undefined): string | undefined {
   const raw = Array.isArray(value) ? value[0] : value;
   const first = raw?.split(',')[0]?.trim();
-  return first || undefined;
+  return first === '' ? undefined : first;
 }
 
 /**

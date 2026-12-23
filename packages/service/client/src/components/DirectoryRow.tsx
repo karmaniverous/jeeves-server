@@ -5,8 +5,8 @@ import { DownloadDropdown } from '@/components/DownloadDropdown';
 import { EntryActions, type OperationDone } from '@/components/EntryActions';
 import { LinkDropdown } from '@/components/LinkDropdown';
 import type { DirectoryEntry } from '@/lib/apiTypes';
-import type { ShareSettings } from '@/lib/shareLinks';
 import { entryLinkTarget } from '@/lib/directoryEntryLink';
+import type { ShareSettings } from '@/lib/shareLinks';
 
 function formatSize(bytes: number | null): string {
   if (bytes === null) return '-';
@@ -14,7 +14,7 @@ function formatSize(bytes: number | null): string {
   const units = ['B', 'KB', 'MB', 'GB'];
   const i = Math.floor(Math.log(bytes) / Math.log(1024));
   const val = bytes / Math.pow(1024, i);
-  return `${val < 10 ? val.toFixed(1) : Math.round(val)} ${units[i]}`;
+  return `${String(val < 10 ? val.toFixed(1) : Math.round(val))} ${units[i]}`;
 }
 
 interface DirectoryRowProps {
@@ -118,7 +118,7 @@ export function DirectoryRow({
       <td className="px-4 py-2.5 text-muted-foreground text-sm">
         {isDir
           ? entry.itemCount != null
-            ? `${entry.itemCount} ${entry.itemCount === 1 ? 'item' : 'items'}`
+            ? `${String(entry.itemCount)} ${entry.itemCount === 1 ? 'item' : 'items'}`
             : '-'
           : formatSize(entry.size)}
       </td>

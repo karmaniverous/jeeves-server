@@ -53,7 +53,7 @@ afterEach(() => {
 
 /** A lock held until `release` is called, with whether it has started. */
 function hold(lock: (fn: () => Promise<void>) => Promise<void>) {
-  let release = () => {};
+  let release: () => void = () => undefined;
   const state = { started: false };
   const held = lock(() => {
     state.started = true;

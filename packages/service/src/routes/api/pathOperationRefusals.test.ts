@@ -204,7 +204,7 @@ describe('locks at the destination', () => {
   it.each(['copy', 'move'])(
     '%s waits for an edit held at its target',
     async (route) => {
-      let release = () => {};
+      let release: () => void = () => undefined;
       const held = withFileLock(
         path.join(h.content, 'dest', 'a.md'),
         () =>

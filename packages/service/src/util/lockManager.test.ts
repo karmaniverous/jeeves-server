@@ -17,7 +17,7 @@ const spelled = (...parts: string[]) => [root, ...parts].join(path.sep);
 
 /** A promise the test opens by hand. */
 function gate() {
-  let open = () => {};
+  let open: () => void = () => undefined;
   const promise = new Promise<void>((resolve) => {
     open = resolve;
   });

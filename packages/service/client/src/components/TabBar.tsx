@@ -1,10 +1,10 @@
 /**
  * Tab bar for file views — Rendered/Raw tabs, prose width toggle, and edit button.
  */
-import { Menu, Minus, Minimize2, Maximize2, Pencil, X } from 'lucide-react';
+import { Maximize2, Menu, Minimize2, Minus, Pencil, X } from 'lucide-react';
 
-import type { FileContent } from '@/lib/apiTypes';
 import { Tabs } from '@/components/Tabs';
+import type { FileContent } from '@/lib/apiTypes';
 
 import { isRenderable, isRenderableExt } from './renderableUtils';
 
@@ -65,7 +65,9 @@ export function TabBar({
     <div className="flex items-center gap-1 border-b border-border bg-background px-4 md:px-6">
       {fileRendered?.headings && fileRendered.headings.length > 2 && (
         <button
-          onClick={() => setMobileTocOpen(!mobileTocOpen)}
+          onClick={() => {
+            setMobileTocOpen(!mobileTocOpen);
+          }}
           className="lg:hidden p-1.5 mr-1 text-muted-foreground hover:text-foreground transition-colors"
           title="Table of contents"
         >
@@ -88,7 +90,9 @@ export function TabBar({
           {(['narrow', 'medium', 'wide'] as const).map((w) => (
             <button
               key={w}
-              onClick={() => toggleProseWidth(w)}
+              onClick={() => {
+                toggleProseWidth(w);
+              }}
               className={`p-1.5 transition-colors ${
                 proseWidth === w
                   ? 'bg-muted text-foreground'

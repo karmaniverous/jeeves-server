@@ -9,6 +9,8 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { waitFor } from '../../testing/waitFor.js';
+
 const appendEvent = vi.hoisted(() => vi.fn());
 vi.mock('../eventQueue.js', () => ({ appendEvent }));
 
@@ -127,12 +129,12 @@ describe('scheduleGrantSweep', () => {
     const as = { ...state, settings: (await activeFixture(grantDir)).settings };
     await connect(as, GRANT_INSIDER, 'a', T0);
     const stop = scheduleGrantSweep(() => config, vi.fn());
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(state.store.list()).toEqual([]);
     });
     await connect(as, GRANT_INSIDER, 'b', T0);
     await vi.advanceTimersByTimeAsync(SWEEP_INTERVAL_MS);
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(state.store.list()).toEqual([]);
     });
     stop();
@@ -158,7 +160,7 @@ describe('scheduleGrantSweep', () => {
     });
     const onError = vi.fn();
     const stop = scheduleGrantSweep(() => config, onError);
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(onError).toHaveBeenCalledWith(new Error('disk on fire'));
     });
     stop();

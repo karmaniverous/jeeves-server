@@ -12,6 +12,7 @@ import {
   nameInput,
   preview,
 } from '@/test/operationsHarness';
+import { waitFor } from '@/test/waitFor';
 
 const server = vi.hoisted(() => ({
   browse: vi.fn(),
@@ -27,17 +28,17 @@ async function open(isInsider: boolean) {
   server.browse.mockImplementation(fakeBrowse);
   sessionStorage.clear();
   page = await mountListing(isInsider);
-  await vi.waitFor(() => {
+  await waitFor(() => {
     expect(page.rows()).toHaveLength(100);
   });
 }
 
 /** Click a control once it is shown. */
 async function click(label: string) {
-  await vi.waitFor(() => {
+  await waitFor(() => {
     expect(control(label)).toBeDefined();
   });
-  await userEvent.click(control(label) as HTMLElement);
+  await userEvent.click(control(label)!);
 }
 
 afterEach(() => {
@@ -69,11 +70,11 @@ describe('operations in the folder listing', () => {
     const before = server.browse.mock.calls.length;
     await click('Actions for f000.md');
     await click('Delete');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(consequences()).not.toEqual([]);
     });
     await click('Delete');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(server.browse.mock.calls.length).toBe(before + 1);
     });
     expect(server.browse).toHaveBeenLastCalledWith(
@@ -86,9 +87,9 @@ describe('operations in the folder listing', () => {
     server.directoryCreate.mockResolvedValue({ created: '/r/n' });
     const before = server.browse.mock.calls.length;
     await click('New folder');
-    await userEvent.type(nameInput() as HTMLInputElement, 'n');
+    await userEvent.type(nameInput()!, 'n');
     await click('Create');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(server.browse.mock.calls.length).toBe(before + 1);
     });
     expect(server.directoryCreate).toHaveBeenCalledWith({ '*': 'r/n' });

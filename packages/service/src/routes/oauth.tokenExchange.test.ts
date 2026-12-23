@@ -195,7 +195,7 @@ describe('GET /oauth/callback', () => {
 
   it('creates credential directory if it does not exist', async () => {
     const nestedDir = path.join(tmpDir, 'nested', 'creds');
-    (mockConfig as Record<string, unknown>).oauth = {
+    mockConfig!.oauth = {
       credentialDir: nestedDir,
       providers: {},
     };

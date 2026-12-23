@@ -68,7 +68,7 @@ describe('fileContent with find', () => {
     });
     const next = await content('?find=row&startLine=51', 'rows.txt');
     expect(next.body).toMatchObject({ totalMatches: 20, truncated: false });
-    expect((next.body['matches'] as { line: number }[])[0].line).toBe(51);
+    expect((next.body.matches as { line: number }[])[0].line).toBe(51);
   });
 
   it('refuses a find with a line break, an empty one and one over 1,000 characters', async () => {

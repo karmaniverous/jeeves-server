@@ -6,7 +6,6 @@
  * @packageDocumentation
  */
 
-import { CatalogClientError } from '@karmaniverous/jeeves/catalog';
 import { WatcherError } from '@karmaniverous/jeeves-watcher-sdk';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -23,22 +22,12 @@ vi.mock('@karmaniverous/jeeves-watcher-sdk', async (importOriginal) => ({
   createWatcherClient,
 }));
 
-const {
-  toWatcherPath,
-  transportCause,
-  transportMessage,
-  watcherAnswered,
-  watcherClient,
-} = await import('./watcher.js');
+const { toWatcherPath, watcherAnswered, watcherClient } =
+  await import('./watcher.js');
 
-const fetchFailed = new TypeError('fetch failed');
 const unreachable = new WatcherError({
   code: 'network_error',
   message: 'search request failed: fetch failed',
-  cause: new CatalogClientError('search request failed', {
-    status: 0,
-    cause: fetchFailed,
-  }),
 });
 
 describe('watcherClient', () => {
@@ -97,41 +86,5 @@ describe('watcherAnswered', () => {
     ['a non-SDK error', new Error('x'), false],
   ])('is %s answered: %s', (_label, err, expected) => {
     expect(watcherAnswered(err)).toBe(expected);
-  });
-});
-
-describe('transportCause / transportMessage', () => {
-  it("unwraps the SDK and catalog errors to fetch's error", () => {
-    expect(transportCause(unreachable)).toBe(fetchFailed);
-    expect(String(transportCause(unreachable))).toBe('TypeError: fetch failed');
-    expect(transportMessage(unreachable)).toBe('fetch failed');
-  });
-
-  it('keeps a catalog error that has no cause', () => {
-    const inner = new CatalogClientError('render request failed', {
-      status: 0,
-    });
-    const err = new WatcherError({ code: 'x', message: 'y', cause: inner });
-    expect(transportCause(err)).toBe(inner);
-  });
-
-  it('returns a non-catalog cause as is', () => {
-    const cause = new RangeError('boom');
-    const err = new WatcherError({ code: 'x', message: 'y', cause });
-    expect(transportCause(err)).toBe(cause);
-  });
-
-  it('returns a cause-less SDK error itself', () => {
-    const err = new WatcherError({
-      code: 'invalid_options',
-      message: 'bad url',
-    });
-    expect(transportCause(err)).toBe(err);
-    expect(transportMessage(err)).toBe('bad url');
-  });
-
-  it('passes other values through', () => {
-    expect(transportCause('raw')).toBe('raw');
-    expect(transportMessage('raw')).toBe('raw');
   });
 });

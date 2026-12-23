@@ -1,6 +1,7 @@
 /**
  * Delete, Copy, Move and Rename for one entry (Decision 39; next-file-operations.md, Web UI): a per-row menu in folder listings, or buttons on the file page. Each opens the operation's dialog; `onDone` reports what changed so the page can reload or go to the entry's new path. Insiders only (the caller decides).
  */
+import type { LucideIcon } from 'lucide-react';
 import {
   Copy,
   FolderInput,
@@ -8,7 +9,6 @@ import {
   PencilLine,
   Trash2,
 } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { PathOperationDialog } from '@/components/PathOperationDialog';

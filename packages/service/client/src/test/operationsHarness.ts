@@ -42,7 +42,7 @@ export const reported: { done: OperationDone[]; created: string[] } = {
   created: [],
 };
 
-let unmountCurrent = () => undefined as void;
+let unmountCurrent: () => void = () => undefined;
 
 /**
  * Mount the operation controls of `path`.

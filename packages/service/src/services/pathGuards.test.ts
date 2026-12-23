@@ -23,7 +23,10 @@ let root = '';
 let guards: PathGuards;
 
 beforeEach(() => {
-  top = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'jeeves-g-')));
+  // `.native` expands a Windows short name in the temp path; realpathSync doesn't.
+  top = fs.realpathSync.native(
+    fs.mkdtempSync(path.join(os.tmpdir(), 'jeeves-g-')),
+  );
   root = path.join(top, 'root');
   fs.mkdirSync(path.join(root, 'srv', 'cache'), { recursive: true });
   fs.writeFileSync(path.join(root, 'srv', 'config.json'), '{}');

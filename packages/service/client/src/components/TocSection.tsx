@@ -32,7 +32,9 @@ export function TocSection({
         {hasChildren ? (
           <button
             type="button"
-            onClick={() => toggleCollapse(node.heading.slug)}
+            onClick={() => {
+              toggleCollapse(node.heading.slug);
+            }}
             className="w-4 h-4 flex items-center justify-center text-muted-foreground shrink-0"
           >
             <ChevronRight
@@ -44,13 +46,17 @@ export function TocSection({
         )}
         <button
           type="button"
-          onClick={() => scrollTo(node.heading.slug)}
+          onClick={() => {
+            scrollTo(node.heading.slug);
+          }}
           className={`text-left text-sm py-0.5 transition-colors truncate ${
             isActive
               ? 'text-foreground font-medium'
               : 'text-muted-foreground hover:text-foreground'
           }`}
-          style={{ paddingLeft: `${(node.heading.level - 1) * 0.75}rem` }}
+          style={{
+            paddingLeft: `${String((node.heading.level - 1) * 0.75)}rem`,
+          }}
         >
           {node.heading.text}
         </button>

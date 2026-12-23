@@ -6,8 +6,8 @@ import { Link } from 'react-router-dom';
 
 import type { CollapsedItem } from '@/components/AccountMenu';
 import { KeyMenu } from '@/components/KeyMenu';
-import { MCP_PAGE_PATH } from '@/lib/mcpPagePath';
 import { GITHUB_URL, GitHubLogo } from '@/components/layout/GitHubLogo';
+import { MCP_PAGE_PATH } from '@/lib/mcpPagePath';
 
 const menuItemClass =
   'flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-accent transition-colors w-full text-left cursor-pointer';

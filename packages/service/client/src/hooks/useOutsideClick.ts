@@ -30,6 +30,8 @@ export function useOutsideClick(
       }
     };
     document.addEventListener('mousedown', handler, capture);
-    return () => document.removeEventListener('mousedown', handler, capture);
+    return () => {
+      document.removeEventListener('mousedown', handler, capture);
+    };
   }, [active, capture, ref, onOutsideRef]);
 }

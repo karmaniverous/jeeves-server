@@ -34,7 +34,7 @@ afterEach(() => {
 describe('catalog tool definitions', () => {
   it.each(CATALOG_TOOLS)('$entry has no share-credential parameters', (c) => {
     const { parameters } = catalogToolDefinitionFor(c);
-    const names = Object.keys(parameters['properties'] as object);
+    const names = Object.keys(parameters.properties as object);
     for (const field of ['exp', 'd', 'dirs', 's', 'key'])
       expect(names).not.toContain(field);
   });
@@ -44,7 +44,7 @@ describe('catalog tool definitions', () => {
       entry: 'authStatus',
       omit: ['path'],
     });
-    expect(parameters['properties']).toEqual({});
+    expect(parameters.properties).toEqual({});
     expect(parameters).not.toHaveProperty('required');
   });
 });

@@ -58,14 +58,16 @@ describe('shipped text', () => {
     // A hook's matcher selects tools by their full names; it isn't text.
     const prefixed = Object.entries(shippedText)
       .filter(([, content]) =>
-        /mcp__/.test(content.replaceAll(/"matcher": "[^"]*"/g, '')),
+        content.replaceAll(/"matcher": "[^"]*"/g, '').includes('mcp__'),
       )
       .map(([path]) => path);
     expect(prefixed).toEqual([]);
   });
 
   it('names every skill jeeves-* (Decision 18)', () => {
-    expect(skillNames.filter((name) => !/^jeeves-/.test(name))).toEqual([]);
+    expect(skillNames.filter((name) => !name.startsWith('jeeves-'))).toEqual(
+      [],
+    );
   });
 
   it("names each of this package's skills as its folder, with a description", () => {

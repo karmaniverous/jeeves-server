@@ -1,14 +1,16 @@
 /**
  * FileBrowser — thin composition root that wires hooks and components together.
  */
+import { useNavigate } from 'react-router-dom';
+
 import { DirectoryListingView } from '@/components/DirectoryListingView';
 import { DownloadDropdown } from '@/components/DownloadDropdown';
 import { DriveList } from '@/components/DriveList';
 import { EntryActions } from '@/components/EntryActions';
 import { FileContentView } from '@/components/FileContentView';
 import { Header } from '@/components/layout/Header';
-import { Loading } from '@/components/Loading';
 import { LinkDropdown } from '@/components/LinkDropdown';
+import { Loading } from '@/components/Loading';
 import { TabBar } from '@/components/TabBar';
 import { UndoRedoControls } from '@/components/UndoRedoControls';
 import { useFileBrowser } from '@/hooks/useFileBrowser';
@@ -17,7 +19,6 @@ import { useAuthStatus } from '@/lib/AuthStatusContext';
 import { browseRoute } from '@/lib/pageAuth';
 import { pathAfter } from '@/lib/pathOperations';
 import { linkMenuFlags } from '@/lib/shareLinks';
-import { useNavigate } from 'react-router-dom';
 
 /** A menu item's `onStateChange`: dismiss the menu shortly after `done`. */
 const dismissWhenDone = (onDismiss: () => void) => (s: string) => {
@@ -68,7 +69,7 @@ export function FileBrowser() {
     refetch,
   );
 
-  const showFileView = file || (loading && !!reqPath);
+  const showFileView = !!file || (loading && !!reqPath);
 
   // What the download control exports (none while editing).
   const download = editing
@@ -169,8 +170,12 @@ export function FileBrowser() {
                   canUndo={canUndo}
                   canRedo={canRedo}
                   saving={saving}
-                  onUndo={handleUndo}
-                  onRedo={handleRedo}
+                  onUndo={() => {
+                    void handleUndo();
+                  }}
+                  onRedo={() => {
+                    void handleRedo();
+                  }}
                 />
               ) : undefined
             }
@@ -186,8 +191,8 @@ export function FileBrowser() {
             : 'p-4 pb-32 md:px-6 md:pt-6 overflow-y-auto'
         }
         style={{
-          marginTop: `${topBarHeight}px`,
-          height: `calc(100vh - ${topBarHeight}px)`,
+          marginTop: `${String(topBarHeight)}px`,
+          height: `calc(100vh - ${String(topBarHeight)}px)`,
         }}
       >
         {loading && !reqPath && <Loading />}

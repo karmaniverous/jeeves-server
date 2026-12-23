@@ -1,14 +1,14 @@
 import { Link as LinkIcon } from 'lucide-react';
 
 import {
+  ActionDropdown,
+  type ActionState,
+  DropdownErrorBanner,
+} from '@/components/ActionDropdown';
+import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
-import {
-  ActionDropdown,
-  DropdownErrorBanner,
-  type ActionState,
-} from '@/components/ActionDropdown';
 import { useActionState } from '@/components/useActionState';
 import { copyShareLink } from '@/lib/copyLink';
 import type { LinkType, ShareSettings } from '@/lib/shareLinks';
@@ -93,10 +93,12 @@ export function LinkDropdown({
         <select
           className="text-xs bg-popover text-popover-foreground border border-border rounded px-1 py-0.5 focus:outline-none focus:ring-1 focus:ring-ring min-w-0"
           value={shareSettings.expiry}
-          onChange={(e) =>
-            onShareSettingsChange({ ...shareSettings, expiry: e.target.value })
-          }
-          onClick={(e) => e.stopPropagation()}
+          onChange={(e) => {
+            onShareSettingsChange({ ...shareSettings, expiry: e.target.value });
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+          }}
         >
           {EXPIRY_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -118,13 +120,15 @@ export function LinkDropdown({
               max={10}
               className="text-xs bg-popover text-popover-foreground border border-border rounded px-1 py-0.5 w-14 text-right focus:outline-none focus:ring-1 focus:ring-ring"
               value={shareSettings.depth}
-              onChange={(e) =>
+              onChange={(e) => {
                 onShareSettingsChange({
                   ...shareSettings,
                   depth: Math.max(0, parseInt(e.target.value, 10) || 0),
-                })
-              }
-              onClick={(e) => e.stopPropagation()}
+                });
+              }}
+              onClick={(e) => {
+                e.stopPropagation();
+              }}
             />
           </div>
 
@@ -136,13 +140,15 @@ export function LinkDropdown({
               type="checkbox"
               className="rounded border-border"
               checked={shareSettings.dirs}
-              onChange={(e) =>
+              onChange={(e) => {
                 onShareSettingsChange({
                   ...shareSettings,
                   dirs: e.target.checked,
-                })
-              }
-              onClick={(e) => e.stopPropagation()}
+                });
+              }}
+              onClick={(e) => {
+                e.stopPropagation();
+              }}
             />
           </div>
         </>

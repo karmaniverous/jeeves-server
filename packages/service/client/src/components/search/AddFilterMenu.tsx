@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
+import { useRef, useState } from 'react';
 
 import { useOutsideClick } from '@/hooks/useOutsideClick';
 import type { SearchFacet } from '@/lib/apiTypes';
@@ -57,7 +57,9 @@ export function AddFilterMenu({
             <input
               type="text"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+              }}
               placeholder="Search filters..."
               className="text-xs w-full px-2 py-1 rounded border border-border bg-muted text-foreground placeholder:text-muted-foreground outline-none focus:border-primary"
               autoFocus
@@ -90,7 +92,7 @@ export function AddFilterMenu({
                   {formatFieldLabel(f.field)}
                 </span>
                 <span className="text-[10px] text-muted-foreground">
-                  {isFreeTextFacet(f) ? f.uiHint : `${f.values.length}`}
+                  {isFreeTextFacet(f) ? f.uiHint : String(f.values.length)}
                 </span>
               </button>
             ))}

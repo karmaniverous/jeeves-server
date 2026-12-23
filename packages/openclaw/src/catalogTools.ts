@@ -83,7 +83,7 @@ export function catalogToolDefinitionFor(config: CatalogToolConfig): {
   );
   const dropped = new Set([...SHARE_FIELDS, ...(config.omit ?? [])]);
   const properties = Object.fromEntries(
-    Object.entries(inputSchema['properties'] as Record<string, unknown>)
+    Object.entries(inputSchema.properties as Record<string, unknown>)
       .filter(([field]) => !dropped.has(field))
       .map(([field, schema]) =>
         wildcard && field === PATH_ALIAS
@@ -95,11 +95,11 @@ export function catalogToolDefinitionFor(config: CatalogToolConfig): {
       ),
   );
   const required = (
-    (inputSchema['required'] as string[] | undefined) ?? []
+    (inputSchema.required as string[] | undefined) ?? []
   ).filter((field) => !dropped.has(field));
   const parameters: Record<string, unknown> = { ...inputSchema, properties };
-  if (required.length === 0) delete parameters['required'];
-  else parameters['required'] = required;
+  if (required.length === 0) delete parameters.required;
+  else parameters.required = required;
   return { name, description, parameters };
 }
 
@@ -140,7 +140,7 @@ export function createCatalogTools(context: ToolContext): ToolDescriptor[] {
   return CATALOG_TOOLS.map((config) => {
     const definition = catalogToolDefinitionFor(config);
     const names = Object.keys(
-      definition.parameters['properties'] as Record<string, unknown>,
+      definition.parameters.properties as Record<string, unknown>,
     );
     return {
       ...definition,

@@ -212,7 +212,7 @@ describe('loadPlugin', () => {
     const manifest = JSON.parse(
       fs.readFileSync(path.join(dir, 'package.json'), 'utf8'),
     ) as Record<string, unknown>;
-    delete manifest['version'];
+    delete manifest.version;
     fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify(manifest));
     const load = await loadPlugin({
       pluginDir: dir,

@@ -1,6 +1,7 @@
 /**
  * A folder listing loaded in server-side batches (Decision 40): starts from the first batch the page loaded, appends the next batch on `loadMore` (by cursor), restarts from the top when the sort or a filter changes (a failed restart clears the rows, so no old cursor is sent with the new view; `retry` runs it again), and on Back loads to the remembered depth and restores the scroll position. Remembers depth and scroll per history entry, at most once a frame while the user scrolls.
  */
+import { BROWSE_LIMIT_MAX } from '@karmaniverous/jeeves-server-sdk';
 import {
   type RefObject,
   useCallback,
@@ -9,8 +10,6 @@ import {
   useRef,
   useState,
 } from 'react';
-
-import { BROWSE_LIMIT_MAX } from '@karmaniverous/jeeves-server-sdk';
 
 import type { DirectoryEntry, DirectoryListing } from '@/lib/apiTypes';
 import { loadListingDepth, saveListingDepth } from '@/lib/listingDepth';

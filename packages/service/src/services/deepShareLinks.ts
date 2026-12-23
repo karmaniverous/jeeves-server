@@ -225,7 +225,7 @@ export function rewriteImageAuth(
   $('img').each((_i, el) => {
     const $el = $(el);
     const src = $el.attr('src');
-    if (!src || !src.startsWith('/api/raw/')) return;
+    if (!src?.startsWith('/api/raw/')) return;
 
     $el.attr('src', authenticateRawUrl(src, seed, deepParams));
   });

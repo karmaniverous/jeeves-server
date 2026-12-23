@@ -215,7 +215,7 @@ describe('register', () => {
       PUBLIC_URL,
     );
 
-    pluginConfig['configRoot'] = root;
+    pluginConfig.configRoot = root;
 
     expect((await run(tools, 'server_drives')).content[0]?.text).toContain(
       PUBLIC_URL,

@@ -45,7 +45,7 @@ export function StateIconButton({
       variant="ghost"
       size="icon"
       className={`${compact ? 'h-7 w-7' : 'h-8 w-8'} ${stateColor || idleColor}`}
-      disabled={disabled || state === 'loading'}
+      disabled={disabled === true || state === 'loading'}
     >
       <Icon className={`${compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} ${spin}`} />
       {children}

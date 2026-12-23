@@ -9,6 +9,8 @@ import type { AddressInfo } from 'node:net';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
+import { waitFor } from '../testing/waitFor.js';
+
 vi.mock('../config/index.js', () => ({
   getConfig: () => ({ files: { uploadMaxMb: 1 } }),
 }));
@@ -72,12 +74,9 @@ function abortedUpload(url: string): void {
 
 it('ends an aborted upload’s body parse with an error', async () => {
   abortedUpload('/upload');
-  await vi.waitFor(
-    () => {
-      expect(errors.length).toBe(1);
-    },
-    { timeout: 2000 },
-  );
+  await waitFor(() => {
+    expect(errors.length).toBe(1);
+  });
 });
 
 it('leaves another route’s body as it is', async () => {

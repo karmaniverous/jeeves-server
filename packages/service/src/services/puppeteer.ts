@@ -194,7 +194,7 @@ export async function addPrintStyles(page: Page): Promise<void> {
 export async function waitForSpaContent(page: Page): Promise<void> {
   await page
     .waitForSelector('article.prose', { timeout: RENDER_TIMEOUT_MS })
-    .catch(() => {});
+    .catch(() => undefined);
   await page
     .waitForFunction(
       () => {
@@ -206,7 +206,7 @@ export async function waitForSpaContent(page: Page): Promise<void> {
       },
       { timeout: RENDER_TIMEOUT_MS },
     )
-    .catch(() => {});
+    .catch(() => undefined);
   // Wait for CM6 code blocks to mount
   await page
     .waitForFunction(
@@ -220,7 +220,7 @@ export async function waitForSpaContent(page: Page): Promise<void> {
       },
       { timeout: RENDER_TIMEOUT_MS },
     )
-    .catch(() => {});
+    .catch(() => undefined);
   await new Promise((r) => setTimeout(r, 1000));
 }
 

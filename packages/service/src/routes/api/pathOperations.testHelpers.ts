@@ -34,7 +34,11 @@ export let content = '';
  * @returns The content folder.
  */
 export function freshContent(): string {
-  const top = fs.mkdtempSync(path.join(os.tmpdir(), 'jeeves-ops-'));
+  // The real path, so scopes written for it hold for links resolved into it
+  // where the temp path has a Windows short name.
+  const top = fs.realpathSync.native(
+    fs.mkdtempSync(path.join(os.tmpdir(), 'jeeves-ops-')),
+  );
   content = path.join(top, 'content');
   fs.mkdirSync(content);
   const server = path.join(top, 'server');

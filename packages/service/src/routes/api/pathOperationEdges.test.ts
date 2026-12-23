@@ -124,7 +124,7 @@ async function whileLocked(
   send: () => Promise<{ status: number; body: Record<string, unknown> }>,
   swap: () => void,
 ) {
-  let release = () => {};
+  let release: () => void = () => undefined;
   const held = withTreeLock(
     [path.join(h.content, rel)],
     () =>

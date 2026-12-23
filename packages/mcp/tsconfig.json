@@ -1,6 +1,7 @@
 {
-  "extends": "../../tsconfig.json",
+  "extends": ["@karmaniverous/repo-tools/tsconfig/base.json"],
   "compilerOptions": {
+    "tsBuildInfoFile": "./.tsbuildinfo",
     "types": ["node", "@karmaniverous/jeeves/markdown"],
     "paths": {
       "@karmaniverous/jeeves-server-core/catalog": [
@@ -8,6 +9,6 @@
       ]
     }
   },
-  "include": ["src/**/*", "rollup.config.ts", "vitest.config.ts"],
-  "exclude": ["dist", "node_modules"]
+  "exclude": ["coverage", "dist", "docs", "node_modules"],
+  "include": ["**/*", ".release-it.ts"]
 }

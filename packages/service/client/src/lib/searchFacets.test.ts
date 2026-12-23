@@ -22,6 +22,11 @@ describe('searchFacets', () => {
     ).toEqual(['a', 'b']);
   });
 
+  it('takes values that are not strings, as the watcher may send them', () => {
+    const values = [2026, null, true] as unknown as string[];
+    expect(cleanFacetValues(values)).toEqual([2026, true]);
+  });
+
   it('labels fields in title case', () => {
     expect(formatFieldLabel('doc_type')).toBe('Doc Type');
   });

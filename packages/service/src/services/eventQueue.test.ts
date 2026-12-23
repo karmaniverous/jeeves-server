@@ -113,7 +113,7 @@ describe('enqueue', () => {
 
   it('appends under the queue mutex: an append waits while it is held', async () => {
     const queuePath = path.join(tmpDir, 'event-queue.jsonl');
-    let release = () => {};
+    let release: () => void = () => undefined;
     const held = withQueueLock(() => new Promise<void>((r) => (release = r)));
     const appended = enqueue('waits', 'cmd', {}, 1000);
     await new Promise((r) => setTimeout(r, 20));

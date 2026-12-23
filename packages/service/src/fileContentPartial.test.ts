@@ -40,7 +40,7 @@ describe('fileContent with startLine and lineCount', () => {
     const plain = await content('?startLine=1&lineCount=2');
     const raw = await content('?startLine=1&lineCount=2&raw=1&links=1');
     expect(raw.body).toEqual(plain.body);
-    expect(plain.body['content']).toBe('---\ntitle: Big\n');
+    expect(plain.body.content).toBe('---\ntitle: Big\n');
   });
 
   it('reads to the end without lineCount, and from line 1 without startLine', async () => {
@@ -78,7 +78,7 @@ describe('fileContent with startLine and lineCount', () => {
     const whole = await content('?maxBytes=20&raw=1');
     expect([whole.status, whole.body.code]).toEqual([413, 'SERVER_TOO_LARGE']);
     const part = await content('?maxBytes=20&startLine=7&lineCount=2');
-    expect([part.status, part.body['content']]).toEqual([
+    expect([part.status, part.body.content]).toEqual([
       200,
       'Beta\nbeta again\n',
     ]);
@@ -112,7 +112,7 @@ describe('fileContent with startLine and lineCount', () => {
 describe('fileContent partial reads: what they refuse and leave alone', () => {
   it('answers a request without the new fields as before', async () => {
     const { body, keys } = await content('?raw=1');
-    expect(body['content']).toBe(DOC);
+    expect(body.content).toBe(DOC);
     for (const absent of ['lineStart', 'lineEnd', 'totalLines', 'matches'])
       expect(keys).not.toContain(absent);
   });
@@ -127,7 +127,7 @@ describe('fileContent partial reads: what they refuse and leave alone', () => {
       expect([status, body.code]).toEqual([415, 'SERVER_UNSUPPORTED_MEDIA']);
     }
     // Without them it is still described, as in 3.17.
-    expect((await content('', 'blob.bin')).body['type']).toBe('binary');
+    expect((await content('', 'blob.bin')).body.type).toBe('binary');
   });
 
   it('refuses a file over files.textMaxMb with 413, and reads one at the limit', async () => {

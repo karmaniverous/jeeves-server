@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 type Theme = 'light' | 'dark';
 
@@ -13,7 +13,7 @@ function applyThemeClass(theme: Theme) {
 export function useTheme(): [Theme, () => void] {
   const [theme, setTheme] = useState<Theme>(() => {
     const saved = localStorage.getItem('jeeves-theme');
-    const t = (saved === 'dark' ? 'dark' : 'light') as Theme;
+    const t = saved === 'dark' ? 'dark' : 'light';
     applyThemeClass(t);
     return t;
   });

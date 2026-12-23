@@ -125,9 +125,7 @@ export async function eventsOf(
     url: '/api/events?limit=100',
     headers: sessionOf('admin'),
   });
-  return res
-    .json<Record<string, unknown>[]>()
-    .filter((e) => e['kind'] === kind);
+  return res.json<Record<string, unknown>[]>().filter((e) => e.kind === kind);
 }
 
 /** The pending request a redirect to the continue URL names. */
@@ -233,7 +231,7 @@ export function oauthClient(mcp: McpWire): OAuthClient {
       const res = await client.token({
         grant_type: 'authorization_code',
         code,
-        redirect_uri: options.query?.['redirect_uri'] ?? REDIRECT_URI,
+        redirect_uri: options.query?.redirect_uri ?? REDIRECT_URI,
         client_id: TEST_CLIENT_ID,
         code_verifier: verifier,
         resource: MCP_RESOURCE,

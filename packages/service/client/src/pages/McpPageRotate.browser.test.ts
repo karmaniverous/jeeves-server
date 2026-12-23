@@ -7,8 +7,8 @@ import { userEvent } from 'vitest/browser';
 import {
   click,
   confirmRotate,
-  copySnippet,
   control,
+  copySnippet,
   dialog,
   dialogAlert,
   KEY,
@@ -22,6 +22,7 @@ import {
   snippetToolbars,
   URL,
 } from '@/test/mcpPageHarness';
+import { waitFor } from '@/test/waitFor';
 
 const server = vi.hoisted(() => ({
   mcpKey: vi.fn(),
@@ -53,7 +54,7 @@ describe('Rotate MCP key', () => {
     expect(server.mcpKeyRotate).not.toHaveBeenCalled();
     await click('Rotate MCP key');
     await confirmRotate();
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(keyText().startsWith('f9e8')).toBe(true);
     });
     expect(server.mcpKeyRotate).toHaveBeenCalledTimes(1);
@@ -72,7 +73,7 @@ describe('Rotate MCP key', () => {
     await copySnippet('mcpServers');
     await click('Rotate MCP key');
     await confirmRotate();
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(keyText().startsWith('f9e8')).toBe(true);
     });
     // The masked snippet shows the new key's first characters once mounted again.
@@ -103,7 +104,7 @@ describe('Rotate MCP key', () => {
     await click('Rotate MCP key');
     await confirmRotate();
     // The reason shows in the dialog itself, which covers the page.
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(dialogAlert()).toBe('Config file is busy');
     });
     expect(keyText().startsWith('a1b2')).toBe(true);
@@ -125,13 +126,13 @@ describe('Rotate MCP key', () => {
     await keyShown();
     await click('Rotate MCP key');
     await confirmRotate();
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(control('Cancel')?.hasAttribute('disabled')).toBe(true);
     });
     await userEvent.keyboard('{Escape}');
     expect(dialog()?.getAttribute('data-state')).toBe('open');
     fail(busy());
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(dialogAlert()).toBe('Config file is busy');
     });
   });

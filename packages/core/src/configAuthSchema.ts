@@ -83,6 +83,7 @@ export const scopesObjectSchema = z.object({
   deny: z.array(z.string()).optional(),
 });
 
+/** An entry's scopes: a named scope or a list of them, path patterns, or an allow and a deny list. */
 export const scopesSchema = z.union([
   z.string(),
   z.array(z.string()),

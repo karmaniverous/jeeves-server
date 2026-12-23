@@ -26,9 +26,9 @@ function parseArg(name: string): string | undefined {
 
 const configPath = parseArg('--config');
 const workspace =
-  parseArg('--workspace') ?? process.env['JEEVES_WORKSPACE'] ?? '.';
+  parseArg('--workspace') ?? process.env.JEEVES_WORKSPACE ?? '.';
 const configRoot =
-  parseArg('--config-root') ?? process.env['JEEVES_CONFIG_ROOT'] ?? './config';
+  parseArg('--config-root') ?? process.env.JEEVES_CONFIG_ROOT ?? './config';
 
 init({ workspacePath: workspace, configRoot });
 initConfig(configPath);

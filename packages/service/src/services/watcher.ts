@@ -1,14 +1,13 @@
 /**
  * jeeves-watcher access: a `@karmaniverous/jeeves-watcher-sdk` client at the
  * core-resolved watcher URL with a per-call budget, the watcher's path
- * form, and the reading of a failed call (reached or unreachable, and the
- * transport error behind it). No I/O beyond the client itself.
+ * form, and the reading of a failed call (reached or unreachable). No I/O
+ * beyond the client itself.
  *
  * @packageDocumentation
  */
 
 import { getServiceUrl } from '@karmaniverous/jeeves';
-import { CatalogClientError } from '@karmaniverous/jeeves/catalog';
 import {
   createWatcherClient,
   isWatcherError,
@@ -70,30 +69,4 @@ export function watcherAnswered(err: unknown): err is WatcherError {
     isWatcherError(err) &&
     (err.status !== undefined || err.code === 'invalid_request')
   );
-}
-
-/**
- * The error the request itself failed with (fetch's `TypeError`, a timeout
- * abort), unwrapped from the SDK's `WatcherError` and jeeves's catalog
- * error; the error itself when there is nothing to unwrap.
- *
- * @param err - What the call threw.
- * @returns The transport error.
- */
-export function transportCause(err: unknown): unknown {
-  if (!isWatcherError(err)) return err;
-  const inner = err.cause;
-  if (inner instanceof CatalogClientError) return inner.cause ?? inner;
-  return inner ?? err;
-}
-
-/**
- * The message of {@link transportCause}.
- *
- * @param err - What the call threw.
- * @returns The transport error's message, or its string form.
- */
-export function transportMessage(err: unknown): string {
-  const cause = transportCause(err);
-  return cause instanceof Error ? cause.message : String(cause);
 }

@@ -9,7 +9,9 @@ vi.mock('@/lib/server', () => ({ server }));
 
 const { SEARCH_DEBOUNCE_MS, useSearch } = await import('./useSearch');
 
-type Props = { filter: SearchFilter | undefined };
+interface Props {
+  filter: SearchFilter | undefined;
+}
 
 const render = (filter?: SearchFilter) =>
   renderHook(({ filter }: Props) => useSearch(filter), { filter });

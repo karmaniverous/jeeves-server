@@ -4,19 +4,10 @@
     "url": "https://github.com/karmaniverous/jeeves-server/issues"
   },
   "dependencies": {
-    "@karmaniverous/jeeves": "^0.17.2",
+    "@karmaniverous/jeeves": "^0.18.0",
     "@karmaniverous/jeeves-server-core": "^0.10.0"
   },
   "description": "What jeeves-server's MCP endpoint gives MCP clients: the tool set and its settings, and the server instructions and the guide (the skill) as content recipes. Browser-safe; the server evaluates the guide at runtime, client plugins at build.",
-  "devDependencies": {
-    "@dotenvx/dotenvx": "^2.38.2",
-    "@rollup/plugin-typescript": "^12.4.0",
-    "@vitest/coverage-v8": "^5.1.2",
-    "release-it": "^21.3.0",
-    "rollup": "^5.1.0",
-    "tslib": "^2.9.1",
-    "vitest": "^5.1.2"
-  },
   "engines": {
     "node": ">=24.22.2"
   },
@@ -44,61 +35,21 @@
   "publishConfig": {
     "access": "public"
   },
-  "release-it": {
-    "git": {
-      "changelog": "npx git-cliff --unreleased --strip header",
-      "commitMessage": "chore: release @karmaniverous/jeeves-server-mcp v${version}",
-      "requireBranch": "main",
-      "tagName": "mcp/${version}"
-    },
-    "github": {
-      "release": true,
-      "releaseName": "${name.split('/').pop()}@${version}",
-      "releaseNotes": "npx git-cliff --tag mcp/${version} --unreleased --strip header"
-    },
-    "hooks": {
-      "before:init": [
-        "node ../../scripts/check-core-range.mjs"
-      ],
-      "after:bump": [
-        "npx git-cliff --tag mcp/${version} -o CHANGELOG.md",
-        "npm install --package-lock-only --ignore-scripts",
-        "git add ../../package-lock.json"
-      ],
-      "after:init": [
-        "npm run lint",
-        "npm run typecheck",
-        "npm run test",
-        "npm run build"
-      ],
-      "after:release": [
-        "git switch -c release/mcp/${version}",
-        "git push -u origin release/mcp/${version}",
-        "git switch ${branchName}"
-      ],
-      "before:npm:release": [
-        "git add -A"
-      ]
-    },
-    "npm": {
-      "publish": true
-    }
-  },
   "repository": {
     "directory": "packages/mcp",
     "type": "git",
     "url": "git+https://github.com/karmaniverous/jeeves-server.git"
   },
   "scripts": {
-    "build": "rollup --config rollup.config.ts --configPlugin @rollup/plugin-typescript",
-    "changelog": "git-cliff -o CHANGELOG.md",
+    "test": "vitest run",
     "lint": "eslint .",
     "lint:fix": "eslint --fix .",
-    "prebuild": "npx rimraf dist",
+    "verify": "npm run lint && npm run typecheck && npm run test && npm run build --if-present",
+    "changelog": "repo-tools changelog",
     "release": "dotenvx run -f ../../.env.local -- release-it",
-    "release:pre": "dotenvx run -f ../../.env.local -- release-it --no-git.requireBranch --github.preRelease --preRelease",
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "release:pre": "dotenvx run -f ../../.env.local -- release-it --github.preRelease --preRelease --no-git.requireBranch",
+    "typecheck": "tsc",
+    "build": "rimraf dist && rollup --config rollup.config.ts --configPlugin \"typescript={incremental:false,outputToFilesystem:false}\""
   },
   "type": "module",
   "types": "dist/index.d.ts",

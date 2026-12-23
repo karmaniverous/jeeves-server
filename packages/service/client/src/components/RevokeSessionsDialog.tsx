@@ -11,9 +11,9 @@ import { useAuthStatus } from '@/lib/AuthStatusContext';
 import { MCP_PAGE_PATH } from '@/lib/mcpPagePath';
 import {
   canRevoke,
-  type RevokeTarget,
   revokeConsequences,
   revokeSuccessMessage,
+  type RevokeTarget,
 } from '@/lib/revokeSessions';
 import { server } from '@/lib/server';
 import { errorMessage } from '@/lib/serverErrors';

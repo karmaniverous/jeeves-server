@@ -76,11 +76,11 @@ interface GroupedResult {
   author?: string;
   participants?: string;
   metadata: Record<string, unknown>;
-  chunks: Array<{
+  chunks: {
     text: string;
     index: number;
     score: number;
-  }>;
+  }[];
 }
 
 /** How long a fetched facets manifest is served from cache. */
@@ -126,7 +126,7 @@ export function createSearchHandlers(): HandlersFor<'search' | 'searchFacets'> {
       }
 
       // Filter by insider scope and map paths
-      const permitted: Array<WatcherResult & { browsePath: string }> = [];
+      const permitted: (WatcherResult & { browsePath: string })[] = [];
       for (const r of rawResults) {
         const fp = r.payload.file_path;
         if (!fp) continue;
@@ -167,7 +167,7 @@ export function createSearchHandlers(): HandlersFor<'search' | 'searchFacets'> {
             if (internalKeys.has(k) || v == null || v === '') continue;
             // Normalize singular 'domain' to 'domains' array to match facet field name
             if (k === 'domain') {
-              meta['domains'] = Array.isArray(v) ? v : [v];
+              meta.domains = Array.isArray(v) ? v : [v];
             } else {
               meta[k] = v;
             }
@@ -254,17 +254,15 @@ export function createSearchHandlers(): HandlersFor<'search' | 'searchFacets'> {
 
       try {
         // Guard against cache stampede: reuse in-flight fetch
-        if (!facetsFetchPromise) {
-          facetsFetchPromise = (async () => {
-            const data = await watcherClient(
-              WATCHER_TIMEOUT_MS.facets,
-            ).listFacets({});
-            facetsCache = { data, fetchedAt: Date.now() };
-            return data;
-          })().finally(() => {
-            facetsFetchPromise = null;
-          });
-        }
+        facetsFetchPromise ??= (async () => {
+          const data = await watcherClient(
+            WATCHER_TIMEOUT_MS.facets,
+          ).listFacets({});
+          facetsCache = { data, fetchedAt: Date.now() };
+          return data;
+        })().finally(() => {
+          facetsFetchPromise = null;
+        });
 
         const data = await facetsFetchPromise;
         return ok(data);

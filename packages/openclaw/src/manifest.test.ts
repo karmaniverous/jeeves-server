@@ -3,7 +3,10 @@ import { readFileSync } from 'node:fs';
 import { validateSkillFrontmatter } from '@karmaniverous/jeeves';
 import { describe, expect, it } from 'vitest';
 
-type ConfigProperty = { type: string; default?: unknown };
+interface ConfigProperty {
+  type: string;
+  default?: unknown;
+}
 
 const MAX_DESCRIPTION_CHARS = 160;
 
@@ -25,9 +28,9 @@ describe('openclaw.plugin.json', () => {
       manifest.configSchema;
 
     expect(additionalProperties).toBe(false);
-    expect(properties['configRoot']?.type).toBe('string');
-    expect(properties['configRoot']).not.toHaveProperty('default');
-    expect(properties['apiUrl']?.type).toBe('string');
+    expect(properties.configRoot?.type).toBe('string');
+    expect(properties.configRoot).not.toHaveProperty('default');
+    expect(properties.apiUrl?.type).toBe('string');
     // Registration must succeed before `jeeves install` writes config.
     expect(required ?? []).not.toContain('configRoot');
   });

@@ -53,7 +53,7 @@ const PART = path.join(
 );
 
 const ADMIN = bearer(MCP_KEYS.admin);
-const SILENT = { info() {}, warn() {} };
+const SILENT = { info: () => undefined, warn: () => undefined };
 let mcp: McpWire;
 
 beforeAll(async () => {
@@ -92,7 +92,7 @@ const instructions = async () =>
   String(
     resultOf(
       await rpcTo(mcp.wire.app, 'initialize', INITIALIZE, { headers: ADMIN }),
-    )['instructions'],
+    ).instructions,
   );
 
 describe('the guide', () => {

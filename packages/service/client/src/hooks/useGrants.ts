@@ -1,10 +1,9 @@
 /**
  * The Connected apps card's data (spec 3.19 §8.2; Decision 144): the calling insider's grants (`grants`, an empty list where the authorization server is off) and revoking one (`grantRevoke`). A revoked grant leaves the list; a 404 (already gone: revoked elsewhere, idle-expired or ended with the sessions) reloads the list rather than failing. Calls go through `client`, so a caller without a browser session gets a message instead of a sign-in redirect loop.
  */
-import { useCallback, useEffect, useState } from 'react';
-
 import type { GrantSummary } from '@karmaniverous/jeeves-server-core';
 import { isServerError } from '@karmaniverous/jeeves-server-sdk';
+import { useCallback, useEffect, useState } from 'react';
 
 import { client } from '@/lib/server';
 import { errorMessage } from '@/lib/serverErrors';

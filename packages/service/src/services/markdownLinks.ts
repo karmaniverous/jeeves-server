@@ -45,7 +45,7 @@ const htmlHrefs = (html: string): string[] =>
   cheerio
     .load(html)('a[href]')
     .toArray()
-    .map((a) => a.attribs['href'] ?? '');
+    .map((a) => a.attribs.href);
 
 /**
  * The link targets written in one token stream level.

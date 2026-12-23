@@ -13,6 +13,7 @@ import {
   serverError,
   unmountControls,
 } from '@/test/operationsHarness';
+import { waitFor } from '@/test/waitFor';
 
 const server = vi.hoisted(() => ({
   fileCreate: vi.fn(),
@@ -28,10 +29,10 @@ afterEach(() => {
 
 /** Click a control once it is shown. */
 async function click(label: string) {
-  await vi.waitFor(() => {
+  await waitFor(() => {
     expect(control(label)).toBeDefined();
   });
-  await userEvent.click(control(label) as HTMLElement);
+  await userEvent.click(control(label)!);
 }
 
 describe('New file and New folder', () => {
@@ -57,13 +58,13 @@ describe('New file and New folder', () => {
         [
           ...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]'),
         ].find((el) => el.textContent.trim() === 'New file');
-      await vi.waitFor(() => {
+      await waitFor(() => {
         expect(item()).toBeDefined();
       });
-      await userEvent.click(item() as HTMLElement);
-      await userEvent.type(nameInput() as HTMLInputElement, 'a.md');
+      await userEvent.click(item()!);
+      await userEvent.type(nameInput()!, 'a.md');
       await click('Create');
-      await vi.waitFor(() => {
+      await waitFor(() => {
         expect(reported.created).toEqual(['r/a.md']);
       });
     } finally {
@@ -75,9 +76,9 @@ describe('New file and New folder', () => {
     server.directoryCreate.mockResolvedValue({ created: '/r/new' });
     await mountControls('toolbar', 'r');
     await click('New folder');
-    await userEvent.type(nameInput() as HTMLInputElement, 'new');
+    await userEvent.type(nameInput()!, 'new');
     await click('Create');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(reported.created).toEqual(['r/new']);
     });
     expect(server.directoryCreate).toHaveBeenCalledWith({ '*': 'r/new' });
@@ -92,9 +93,9 @@ describe('New file and New folder', () => {
     async (name, problem) => {
       await mountControls('toolbar', 'r');
       await click('New file');
-      await userEvent.type(nameInput() as HTMLInputElement, name);
+      await userEvent.type(nameInput()!, name);
       await click('Create');
-      await vi.waitFor(() => {
+      await waitFor(() => {
         expect(alertText()).toBe(`Name ${JSON.stringify(name)} ${problem}`);
       });
       expect(server.fileCreate).not.toHaveBeenCalled();
@@ -108,9 +109,9 @@ describe('New file and New folder', () => {
     );
     await mountControls('toolbar', 'r');
     await click('New file');
-    await userEvent.type(nameInput() as HTMLInputElement, 'a.md');
+    await userEvent.type(nameInput()!, 'a.md');
     await click('Create');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(alertText()).toBe('/r/a.md already exists');
     });
     expect(reported.created).toEqual([]);
@@ -123,12 +124,12 @@ describe('New file and New folder', () => {
     server.linkInfo.mockResolvedValue({ exists: false });
     await mountControls('toolbar', 'r');
     await click('New file');
-    await userEvent.type(nameInput() as HTMLInputElement, 'a.md');
+    await userEvent.type(nameInput()!, 'a.md');
     await click('Create');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(control('Use “a (copy).md”')).toBeDefined();
     });
-    await userEvent.type(nameInput() as HTMLInputElement, 'x');
+    await userEvent.type(nameInput()!, 'x');
     expect(control('Use “a (copy).md”')).toBeUndefined();
   });
 
@@ -141,7 +142,7 @@ describe('New file and New folder', () => {
     );
     await mountControls('toolbar', 'r');
     await click('New file');
-    await userEvent.type(nameInput() as HTMLInputElement, 'a.md');
+    await userEvent.type(nameInput()!, 'a.md');
     await click('Create');
     await click('Use “a (2).md”');
     expect(nameInput()?.value).toBe('a (2).md');

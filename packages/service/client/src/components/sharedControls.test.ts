@@ -76,9 +76,9 @@ describe('Tabs on one line', () => {
         nowrap,
       }),
     );
-    const classes = (
-      container.querySelector('[role="tablist"]') as HTMLElement
-    ).className.split(' ');
+    const classes = container
+      .querySelector('[role="tablist"]')!
+      .className.split(' ');
     expect(classes).toContain(has);
     expect(classes).not.toContain(hasNot);
   });
@@ -153,8 +153,7 @@ describe('StatusPill', () => {
 
 describe('ActionDialog', () => {
   /** The open dialog. */
-  const dialog = () =>
-    document.body.querySelector('[role="alertdialog"]') as HTMLElement;
+  const dialog = () => document.body.querySelector('[role="alertdialog"]')!;
 
   it('shows the error as an alert with its hint, and submits as a form', async () => {
     const onSubmit = vi.fn();
@@ -177,7 +176,7 @@ describe('ActionDialog', () => {
     expect(dialog().querySelector('[role="alert"]')?.textContent).toBe(
       'Name taken',
     );
-    const form = dialog().querySelector('form') as HTMLFormElement;
+    const form = dialog().querySelector('form')!;
     expect(
       [...form.querySelectorAll('input, [role="alert"], [data-testid], button')]
         .map((el) => el.textContent || el.getAttribute('aria-label'))
@@ -202,7 +201,7 @@ describe('ActionDialog', () => {
     );
     expect(dialog().querySelector('[role="alert"]')).toBeNull();
     expect(dialog().querySelector('form')).toBeNull();
-    const cancel = dialog().querySelector('button') as HTMLButtonElement;
+    const cancel = dialog().querySelector('button')!;
     expect(cancel.textContent).toBe('Close');
     expect(cancel.disabled).toBe(true);
   });

@@ -44,12 +44,12 @@ function reconfigure(change: (config: Record<string, unknown>) => void): void {
 /** Add keys to the wire config's `keys`. */
 const withKeys =
   (keys: Record<string, string>) => (c: Record<string, unknown>) => {
-    c['keys'] = { ...(c['keys'] as object), ...keys };
+    c.keys = { ...(c.keys as object), ...keys };
   };
 
 /** Set the plugin's slice. */
 const withSlice = (slice: object) => (c: Record<string, unknown>) => {
-  c['consumers'] = { [CONSUMER]: slice };
+  c.consumers = { [CONSUMER]: slice };
 };
 
 /** `authStatus` with an insider key in `k`. */

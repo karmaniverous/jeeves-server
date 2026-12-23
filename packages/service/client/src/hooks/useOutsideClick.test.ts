@@ -4,7 +4,11 @@ import { renderHook, settle } from '@/test/reactHarness';
 
 import { useOutsideClick } from './useOutsideClick';
 
-type Props = { active: boolean; onOutside: () => void; capture?: boolean };
+interface Props {
+  active: boolean;
+  onOutside: () => void;
+  capture?: boolean;
+}
 
 const inside = document.createElement('div');
 const child = document.createElement('span');

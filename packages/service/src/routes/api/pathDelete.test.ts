@@ -190,7 +190,7 @@ describe('pathDelete refusals', () => {
 
 describe('pathDelete locks', () => {
   it('waits for an edit beneath the folder, then deletes', async () => {
-    let release = () => {};
+    let release: () => void = () => undefined;
     const held = withFileLock(
       path.join(h.content, 'r', 'sub', 'b.md'),
       () =>

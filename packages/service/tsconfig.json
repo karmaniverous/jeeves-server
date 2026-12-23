@@ -1,16 +1,9 @@
 {
+  "extends": ["@karmaniverous/repo-tools/tsconfig/base.json"],
   "compilerOptions": {
-    "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true,
-    "isolatedModules": true,
-    "lib": ["ES2022", "DOM"],
-    "module": "ESNext",
-    "moduleResolution": "Bundler",
-    "resolveJsonModule": true,
-    "skipLibCheck": true,
-    "strict": true,
-    "target": "ES2022",
-    "types": ["node", "vitest/globals", "@karmaniverous/jeeves/markdown"],
+    "tsBuildInfoFile": "./.tsbuildinfo",
+    "lib": ["ES2023", "DOM"],
+    "types": ["node", "@karmaniverous/jeeves/markdown"],
     "paths": {
       "@karmaniverous/jeeves-server-claude": ["../claude/src/index.ts"],
       "@karmaniverous/jeeves-server-claude/contracts": [
@@ -27,13 +20,6 @@
       "@karmaniverous/jeeves-server-sdk": ["../sdk/src/index.ts"]
     }
   },
-  "exclude": [
-    "coverage",
-    "dist",
-    "node_modules",
-    "logs",
-    "server.js",
-    "jeeves.config.template.ts"
-  ],
-  "include": ["src/**/*", "scripts/**/*.ts", "*.config.ts", "rollup.config.ts"]
+  "exclude": ["coverage", "dist", "docs", "node_modules", "client"],
+  "include": ["**/*", ".release-it.ts"]
 }

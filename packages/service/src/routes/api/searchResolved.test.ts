@@ -33,7 +33,7 @@ vi.mock('../../config/index.js', () => ({ getConfig: () => config }));
 const { createSearchHandlers } = await import('./search.js');
 
 const HITS = [path.join(dir, 'docs', 'a.md'), path.join(dir, 'open', 'key.md')];
-const urlOf = (p: string) => rootUrlOf(p, getRoots({ base: dir })) as string;
+const urlOf = (p: string) => rootUrlOf(p, getRoots({ base: dir }))!;
 
 let app: FastifyInstance;
 

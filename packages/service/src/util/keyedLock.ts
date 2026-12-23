@@ -66,12 +66,12 @@ export function acquire(key: string, mode: LockMode): Promise<void> {
  * @param mode - The mode it was taken in.
  */
 export function release(key: string, mode: LockMode): void {
-  const state = table.get(key) as KeyState;
+  const state = table.get(key)!;
   if (mode === 'exclusive') state.exclusive = false;
   else state.shared -= 1;
 
   while (state.queue.length > 0 && fits(state, state.queue[0].mode)) {
-    const next = state.queue.shift() as Waiter;
+    const next = state.queue.shift()!;
     take(state, next.mode);
     next.grant();
   }

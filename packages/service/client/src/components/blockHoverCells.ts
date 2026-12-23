@@ -39,7 +39,7 @@ export function cellPosition(el: Element): CellPosition | null {
     const tbody = row.closest('tbody');
     if (!tbody) return null;
     const bodyRows = Array.from(tbody.querySelectorAll(':scope > tr'));
-    const rowIndex = bodyRows.indexOf(row as HTMLTableRowElement);
+    const rowIndex = bodyRows.indexOf(row);
     rowLine = tableStart + 2 + rowIndex;
   }
 

@@ -13,7 +13,10 @@ import { expect, it } from 'vitest';
 import { serverGuide } from '../services/mcpContent.js';
 import { ROUTE_ACCESS, routeAccess } from './routeAccess.js';
 
-const guideText = await serverGuide({ info() {}, warn() {} });
+const guideText = await serverGuide({
+  info: () => undefined,
+  warn: () => undefined,
+});
 
 const tools: readonly string[] = MCP_TOOL_ENTRIES;
 const names = Object.keys(ROUTE_ACCESS) as (keyof typeof ROUTE_ACCESS)[];

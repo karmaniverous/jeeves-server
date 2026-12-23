@@ -9,15 +9,7 @@
   },
   "description": "The Claude plugin a jeeves-server instance generates and serves: generate(), which builds the instance's plugin and jeeves-skills, their skills and researcher, and the contracts its hooks, the server and the transcript drain share.",
   "devDependencies": {
-    "@dotenvx/dotenvx": "^2.38.2",
-    "@karmaniverous/jeeves": "^0.17.2",
-    "@rollup/plugin-node-resolve": "^16.1.0",
-    "@rollup/plugin-typescript": "^12.4.0",
-    "@vitest/coverage-v8": "^5.1.2",
-    "release-it": "^21.3.0",
-    "rollup": "^5.1.0",
-    "tslib": "^2.9.1",
-    "vitest": "^5.1.2"
+    "@karmaniverous/jeeves": "^0.18.0"
   },
   "engines": {
     "node": ">=24.22.2"
@@ -31,13 +23,13 @@
     },
     "./contracts": {
       "import": {
-        "types": "./dist/contracts/index.d.ts",
+        "types": "./dist/contracts.d.ts",
         "default": "./dist/contracts.js"
       }
     },
     "./contracts/fixtures": {
       "import": {
-        "types": "./dist/contracts/fixtures/index.d.ts",
+        "types": "./dist/fixtures.d.ts",
         "default": "./dist/fixtures.js"
       }
     }
@@ -62,60 +54,23 @@
   "publishConfig": {
     "access": "public"
   },
-  "release-it": {
-    "git": {
-      "changelog": "npx git-cliff --unreleased --strip header",
-      "commitMessage": "chore: release @karmaniverous/jeeves-server-claude v${version}",
-      "requireBranch": "main",
-      "tagName": "claude/${version}"
-    },
-    "github": {
-      "release": true,
-      "releaseName": "${name.split('/').pop()}@${version}",
-      "releaseNotes": "npx git-cliff --tag claude/${version} --unreleased --strip header"
-    },
-    "hooks": {
-      "after:bump": [
-        "npx git-cliff --tag claude/${version} -o CHANGELOG.md",
-        "npm install --package-lock-only --ignore-scripts",
-        "git add ../../package-lock.json"
-      ],
-      "after:init": [
-        "npm run lint",
-        "npm run typecheck",
-        "npm run test",
-        "npm run build"
-      ],
-      "after:release": [
-        "git switch -c release/claude/${version}",
-        "git push -u origin release/claude/${version}",
-        "git switch ${branchName}"
-      ],
-      "before:npm:release": [
-        "git add -A"
-      ]
-    },
-    "npm": {
-      "publish": true
-    }
-  },
   "repository": {
     "directory": "packages/claude",
     "type": "git",
     "url": "git+https://github.com/karmaniverous/jeeves-server.git"
   },
   "scripts": {
-    "build": "rollup --config rollup.config.ts --configPlugin @rollup/plugin-typescript",
-    "changelog": "git-cliff -o CHANGELOG.md",
+    "prevalidate:plugin": "npm run build",
+    "test": "vitest run",
+    "validate:plugin": "tsx scripts/validate-sample.ts",
     "lint": "eslint .",
     "lint:fix": "eslint --fix .",
-    "prebuild": "npx rimraf dist",
-    "prevalidate:plugin": "npm run build",
+    "verify": "npm run lint && npm run typecheck && npm run test && npm run build --if-present",
+    "changelog": "repo-tools changelog",
     "release": "dotenvx run -f ../../.env.local -- release-it",
-    "release:pre": "dotenvx run -f ../../.env.local -- release-it --no-git.requireBranch --github.preRelease --preRelease",
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit",
-    "validate:plugin": "tsx scripts/validate-sample.ts"
+    "release:pre": "dotenvx run -f ../../.env.local -- release-it --github.preRelease --preRelease --no-git.requireBranch",
+    "typecheck": "tsc",
+    "build": "rimraf dist && rollup --config rollup.config.ts --configPlugin \"typescript={incremental:false,outputToFilesystem:false}\""
   },
   "type": "module",
   "version": "0.4.0"

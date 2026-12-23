@@ -51,7 +51,7 @@ export const shareForHandlers: HandlersFor<'shareFor'> = {
 
     for (const id of audienceIds) {
       const insider = findInsider(config.resolvedInsiders, id);
-      if (!insider || !insider.seed) {
+      if (!insider?.seed) {
         unknownIds.push(id);
         continue;
       }
