@@ -58,5 +58,10 @@ export default createVitestConfig({
       // (client/vitest.config.ts), in Chromium.
       'client/src/**/*.browser.test.ts',
     ],
+    // The client's sources, beside the preset's own src/.
+    coverage: {
+      include: ['client/src/**/*.{ts,tsx}'],
+      exclude: ['client/src/**/*.test.ts', 'client/src/test/**'],
+    },
   },
 });
