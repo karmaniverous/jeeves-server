@@ -18,9 +18,9 @@ export interface ShareRequest {
    */
   expiry?: string;
   /**
-   * How many links deep the recipient may go from the shared page. Left out
-   * with no `dirs` either, a plain share: the path, and everything below it
-   * when it is a directory.
+   * How many links deep the recipient may go from the shared page. Left out or
+   * 0, with no `dirs`, a plain share: the path, and everything below it when it
+   * is a directory.
    */
   depth?: number;
   /** Whether a followed link may lead to a directory. Off when left out. */
@@ -35,7 +35,10 @@ export interface ShareResponse {
   path: string;
   /** The expiry as sent, or null for a link that doesn't expire. */
   exp: string | null;
-  /** The depth signed into the link; 0 when no links may be followed. */
+  /**
+   * The depth asked for, 0 when it was left out. 0 with no `dirs` is a plain
+   * share (see the request's `depth`).
+   */
   depth?: number;
   /** The `dirs` option signed into the link. */
   dirs?: boolean;

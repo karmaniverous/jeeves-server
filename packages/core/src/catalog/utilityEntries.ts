@@ -60,7 +60,7 @@ export const UTILITY_ENTRIES = [
     /** What the key should open. */
     query: z.object({
       /**
-       * The path as it appears in the URL, `/<root>/<path>`. The key opens it,
+       * The browse path, `/<root>/<path>`, not URL-encoded. The key opens it,
        * and everything below it when it is a directory.
        */
       path: z.string().describe('Path to compute the outsider key for.'),

@@ -38,8 +38,9 @@ export const stateFileSchema = z.strictObject({
   /** When the session's first hook wrote the file (ISO). */
   createdAt: isoSchema,
   /**
-   * When the session's own hooks last changed the file (ISO). A change made
-   * from another session leaves it as it is.
+   * When the file last changed (ISO), by the session's own hooks or by another
+   * session catching its log up. Another session's failure notice leaves it as
+   * it is.
    */
   updatedAt: isoSchema,
   /** The working directory at `SessionStart`. */

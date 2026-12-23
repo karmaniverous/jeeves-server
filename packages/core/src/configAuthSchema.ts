@@ -101,9 +101,9 @@ export const scopesObjectSchema = z.object({
    */
   allow: z.array(z.string()).optional(),
   /**
-   * Path patterns, none of which may match: a match wins over `allow`, except
-   * an entry's own extra `allow` over the scope it names. Left out, nothing is
-   * excluded.
+   * Path patterns, none of which may match: a match wins over `allow`. Left
+   * out, nothing is excluded. An entry's own `allow`, set beside its `scopes`,
+   * wins over the `deny` of those scopes.
    */
   deny: z.array(z.string()).optional(),
 });
