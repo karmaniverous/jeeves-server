@@ -1,6 +1,7 @@
 /**
- * Tests that each package's release checks every workspace package it
- * imports at runtime, run with `node --test`.
+ * Tests that each package's release checks every workspace package in its
+ * `dependencies`, run with `node --test`. The Claude plugin package is an
+ * optional peer of the service, so no release needs it.
  *
  * `repo-tools check-siblings` stops a release whose declared range excludes
  * the version in the workspace. It stops one whose range is missing only for
@@ -12,12 +13,15 @@ import fs from 'node:fs';
 import { describe, it } from 'node:test';
 import { URL } from 'node:url';
 
-const packages = ['claude', 'core', 'mcp', 'openclaw', 'sdk', 'service'];
+const folder = new URL('../packages/', import.meta.url);
+const packages = fs
+  .readdirSync(folder)
+  .filter((name) => fs.existsSync(new URL(`${name}/.release-it.ts`, folder)));
 
 describe('.release-it.ts', () => {
   for (const name of packages)
-    it(`${name} requires its runtime workspace packages`, async () => {
-      const root = new URL(`../packages/${name}/`, import.meta.url);
+    it(`${name} requires its workspace dependencies`, async () => {
+      const root = new URL(`${name}/`, folder);
       const manifest = JSON.parse(
         fs.readFileSync(new URL('package.json', root), 'utf8'),
       );

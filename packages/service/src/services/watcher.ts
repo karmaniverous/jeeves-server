@@ -1,7 +1,8 @@
 /**
  * jeeves-watcher access: a `@karmaniverous/jeeves-watcher-sdk` client at the
  * core-resolved watcher URL with a per-call budget, the watcher's path
- * form, and the reading of a failed call (reached or unreachable). No I/O beyond the client itself.
+ * form, and the reading of a failed call (reached or unreachable). No I/O
+ * beyond the client itself.
  *
  * @packageDocumentation
  */
