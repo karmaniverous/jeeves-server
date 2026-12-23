@@ -11,6 +11,7 @@ import {
   setUpMcpPageTests,
   URL,
 } from '@/test/mcpPageHarness';
+import { waitFor } from '@/test/waitFor';
 
 import { McpGuidePage } from './McpGuidePage';
 
@@ -44,7 +45,7 @@ const GUIDE = {
 
 /** The guide's first paragraph, once the page shows it. */
 async function intro(): Promise<HTMLElement> {
-  await vi.waitFor(() => {
+  await waitFor(() => {
     expect(document.body.querySelector('[data-testid="intro"]')).not.toBeNull();
   });
   return document.body.querySelector('[data-testid="intro"]')!;
@@ -121,7 +122,7 @@ describe('the MCP user guide page', () => {
     );
     server.mcpKey.mockResolvedValue(reply(KEY));
     await mountPage(McpGuidePage);
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(
         document.body.querySelector('[role="alert"]')?.textContent,
       ).toContain('Not found');

@@ -7,6 +7,7 @@ import { page as browser, userEvent } from 'vitest/browser';
 import { fakeBrowse, type FakeBrowseInput, seen } from '@/test/listingHarness';
 import { type ListingPage, mountListing } from '@/test/listingPage';
 import { settle } from '@/test/reactHarness';
+import { waitFor } from '@/test/waitFor';
 
 const server = vi.hoisted(() => ({ browse: vi.fn() }));
 vi.mock('@/lib/server', () => ({ server, client: server }));
@@ -17,7 +18,7 @@ beforeEach(async () => {
   server.browse.mockImplementation(fakeBrowse);
   sessionStorage.clear();
   page = await mountListing();
-  await vi.waitFor(() => {
+  await waitFor(() => {
     if (page.rows().length !== 100)
       throw new Error('the listing has not loaded');
   });
@@ -58,7 +59,7 @@ describe('sorting and filtering the folder listing', () => {
   it('sorts from a header click, in the URL, from the top', async () => {
     await page.scrollTo(1500);
     await sortByName();
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(page.firstRow()).toContain('f249.md');
     });
     expect(seen.search).toBe('?sort=name&order=desc');
@@ -79,7 +80,7 @@ describe('sorting and filtering the folder listing', () => {
     );
     await page.click(page.button('Load more'));
     await sortByName();
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(page.firstRow()).toContain('f249.md');
     });
     await settle(release, 50);
@@ -100,7 +101,7 @@ describe('sorting and filtering the folder listing', () => {
     );
     await page.click(page.button('Load more'));
     await sortByName();
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(page.firstRow()).toContain('f249.md');
     });
     await settle(fail, 50);
@@ -111,7 +112,7 @@ describe('sorting and filtering the folder listing', () => {
   it('a failed restart shows no old rows and no old cursor; Retry loads the new view', async () => {
     server.browse.mockRejectedValueOnce(new Error('offline'));
     await sortByName();
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(page.scroller.textContent).toContain('Error: offline');
     });
     expect(page.rows()).toHaveLength(0);
@@ -123,7 +124,7 @@ describe('sorting and filtering the folder listing', () => {
       'Error: offline',
     );
     await page.click(page.button('Retry'));
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(page.firstRow()).toContain('f249.md');
     });
     expect(server.browse).toHaveBeenLastCalledWith(
@@ -147,7 +148,7 @@ describe('sorting and filtering the folder listing', () => {
       'MD',
     ]);
     await page.click(typeOptions()[1]);
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(seen.search).toBe('?type=folders');
     });
     expect(server.browse).toHaveBeenLastCalledWith(
@@ -157,7 +158,7 @@ describe('sorting and filtering the folder listing', () => {
 
   it('says the chosen type on its button, and All Types clears it', async () => {
     await chooseType('Files');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(seen.search).toBe('?type=files');
     });
     expect(typeButton().getAttribute('aria-label')).toBe('Type: Files');
@@ -166,7 +167,7 @@ describe('sorting and filtering the folder listing', () => {
       'Files',
     );
     await chooseType('All Types');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(seen.search).toBe('');
     });
     expect(typeButton().getAttribute('aria-label')).toBe('Type: All Types');
@@ -177,7 +178,7 @@ describe('sorting and filtering the folder listing', () => {
     await page.click(typeButton());
     expect(typeButton().getAttribute('aria-expanded')).toBe('true');
     await userEvent.keyboard('{Escape}');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(typeButton().getAttribute('aria-expanded')).toBe('false');
     });
     expect(typeOptions()).toEqual([]);
@@ -185,7 +186,7 @@ describe('sorting and filtering the folder listing', () => {
 
   it('keeps a type filter the folder no longer holds selectable', async () => {
     await page.go('/browse/r?type=.pdf');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(typeButton().textContent).toBe('PDF');
     });
     await page.click(typeButton());
@@ -201,12 +202,12 @@ describe('sorting and filtering the folder listing', () => {
   it('clears the name and the type from one button, off when neither is set', async () => {
     expect(clearButton().disabled).toBe(true);
     await page.go('/browse/r?sort=size&name=f01&type=.md');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(page.rows()).toHaveLength(10);
     });
     expect(clearButton().disabled).toBe(false);
     await page.click(clearButton());
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(page.rows()).toHaveLength(100);
     });
     expect(seen.search).toBe('?sort=size');
@@ -252,7 +253,7 @@ describe('sorting and filtering the folder listing', () => {
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
     expect(seen.search).toBe('');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(page.rows()).toHaveLength(10);
     });
     expect(seen.search).toBe('?name=f01');

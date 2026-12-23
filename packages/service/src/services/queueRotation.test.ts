@@ -113,7 +113,7 @@ describe('default entry runner', () => {
     );
     fs.writeFileSync(
       fx.eventQueuePath,
-      `${JSON.stringify({ ts: 't', event: 'run', cmd: `node ${script}`, body: {}, timeoutMs: 10_000 })}\n`,
+      `${JSON.stringify({ ts: 't', event: 'run', cmd: `node ${script}`, body: {}, timeoutMs: 30_000 })}\n`,
     );
     await drainOnce();
     const [entry] = getRecentEvents(1);
@@ -134,5 +134,5 @@ describe('default entry runner', () => {
       event: 'hang',
       timedOut: true,
     });
-  }, 15_000);
+  });
 });

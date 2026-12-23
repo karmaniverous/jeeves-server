@@ -16,6 +16,7 @@ import {
   serverError,
   unmountControls,
 } from '@/test/operationsHarness';
+import { waitFor } from '@/test/waitFor';
 
 const server = vi.hoisted(() => ({
   pathDelete: vi.fn(),
@@ -37,7 +38,7 @@ afterEach(() => {
 
 /** Click a control once it is shown. */
 async function click(label: string) {
-  await vi.waitFor(() => {
+  await waitFor(() => {
     expect(control(label)).toBeDefined();
   });
   await userEvent.click(control(label)!);
@@ -62,7 +63,7 @@ describe('Delete from a listing row', () => {
     await mountControls('menu', 'r/docs');
     await click('Actions for docs');
     await click('Delete');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(consequences()[0]).toBe(
         '/r/docs and everything in it: 4 items (5 B).',
       );
@@ -76,7 +77,7 @@ describe('Delete from a listing row', () => {
       dryRun: true,
     });
     await click('Delete');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(reported.done).toEqual([
         { operation: 'delete', source: 'r/docs', target: 'r/docs' },
       ]);
@@ -93,7 +94,7 @@ describe('Delete from a listing row', () => {
     await mountControls('menu', 'r/a.md');
     await click('Actions for a.md');
     await click('Delete');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(consequences()).not.toEqual([]);
     });
     await click('Cancel');
@@ -115,11 +116,11 @@ describe('Rename on the file page', () => {
     await click('Rename');
     await typeName('b.md');
     await click('Review');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(consequences()[0]).toBe('/r/a.md → /r/b.md: 4 items (5 B).');
     });
     await click('Rename');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(reported.done).toEqual([
         { operation: 'rename', source: 'r/a.md', target: 'r/b.md' },
       ]);
@@ -137,7 +138,7 @@ describe('Rename on the file page', () => {
     await click('Rename');
     await typeName('b.md');
     await click('Review');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(consequences()).not.toEqual([]);
     });
     await userEvent.type(nameInput()!, 'x');
@@ -168,11 +169,11 @@ describe('Rename on the file page', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(consequences()).toEqual([]);
     await click('Review');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(consequences()[0]).toBe('/r/a.md → /r/c.md: 4 items (5 B).');
     });
     await click('Rename');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(server.pathRename).toHaveBeenLastCalledWith({
         '*': 'r/a.md',
         name: 'c.md',
@@ -194,7 +195,7 @@ describe('Rename on the file page', () => {
     await click('Rename');
     await typeName('b.md');
     await click('Review');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(consequences()).not.toEqual([]);
     });
     await click('Rename');
@@ -206,7 +207,7 @@ describe('Rename on the file page', () => {
         'Path is outside your access scope',
       ),
     );
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(alertText()).toBe('Path is outside your access scope');
     });
   });
@@ -223,7 +224,7 @@ describe('Rename on the file page', () => {
     await mountControls('buttons', 'r/a.md');
     await click('Copy');
     await click('Review');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(alertText()).toBe('/r/a.md already exists');
     });
     await click('Use “a (2).md”');
@@ -250,7 +251,7 @@ describe('Move with the folder picker', () => {
     await click('Move');
     await click('dest');
     await click('Review');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(consequences()).toContain(
         'This move crosses drives: every byte is copied, then the source is deleted, which takes longer.',
       );
@@ -261,7 +262,7 @@ describe('Move with the folder picker', () => {
       limit: 500,
     });
     await click('Move');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(server.pathMove).toHaveBeenLastCalledWith({
         '*': 'r/a.md',
         destination: '/r/dest',

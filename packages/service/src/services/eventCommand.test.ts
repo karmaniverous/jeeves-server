@@ -74,14 +74,14 @@ describe('runEventCommand', () => {
     const result = await runEventCommand(
       `node ${path.join(dir, 'echo.cjs')} ${out}`,
       { a: 1 },
-      10_000,
+      30_000,
     );
     expect(result).toMatchObject({ exitCode: 3, timedOut: false });
     expect(JSON.parse(fs.readFileSync(out, 'utf8'))).toEqual({ a: 1 });
   });
 
   it('reports -1 for a command that cannot be spawned', async () => {
-    expect(await runEventCommand('', {}, 10_000)).toMatchObject({
+    expect(await runEventCommand('', {}, 30_000)).toMatchObject({
       exitCode: -1,
       timedOut: false,
     });

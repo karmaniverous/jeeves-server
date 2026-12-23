@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderHook } from '@/test/reactHarness';
+import { waitFor } from '@/test/waitFor';
 
 const server = vi.hoisted(() => ({ fileMutate: vi.fn() }));
 vi.mock('@/lib/server', () => ({ server }));
@@ -78,7 +79,7 @@ describe('useTaskCheckboxes', () => {
     server.fileMutate.mockRejectedValue(new Error('down'));
     const hook = await renderHook(useProbe, { isInsider: true, html: 'a' });
     boxes()[0].dispatchEvent(new Event('change', { bubbles: true }));
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(warn).toHaveBeenCalledWith('Checkbox toggle failed for index', 0);
     });
     warn.mockRestore();

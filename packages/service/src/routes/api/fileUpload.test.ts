@@ -8,6 +8,7 @@ import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { waitFor } from '../../testing/waitFor.js';
 import type * as LockManager from '../../util/lockManager.js';
 
 vi.mock('../../config/index.js', async () => {
@@ -124,7 +125,7 @@ describe('fileUpload under the file lock (T13a)', () => {
     lockCalls.length = 0;
     const uploading = h.upload(app, 'fresh/up.bin', Buffer.from('x'));
     // The upload now waits on the held lock.
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(lockCalls).toEqual([path.join(h.content, 'fresh', 'up.bin')]);
     });
     // The folder goes while it waits: a check made before the lock would

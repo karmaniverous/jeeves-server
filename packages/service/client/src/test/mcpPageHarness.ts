@@ -12,6 +12,7 @@ import {
   MemoryRouter,
   mountComponent,
 } from '@/test/reactHarness';
+import { waitFor } from '@/test/waitFor';
 
 /** A key, and the key a rotation gives. */
 export const KEY = 'a1b2'.padEnd(64, 'c');
@@ -141,14 +142,14 @@ export const pageAlert = () =>
 
 /** Wait for the key card. */
 export async function keyShown(): Promise<void> {
-  await vi.waitFor(() => {
+  await waitFor(() => {
     expect(byTestId('mcp-key')).not.toBeNull();
   });
 }
 
 /** Click a button or tab once it is shown. */
 export async function click(label: string): Promise<void> {
-  await vi.waitFor(() => {
+  await waitFor(() => {
     expect(control(label)).toBeDefined();
   });
   await userEvent.click(control(label)!);
@@ -169,7 +170,7 @@ export const snippetCopyButton = () =>
 
 /** Press the code viewer's copy button of the connection snippet, once it shows `text`. */
 export async function copySnippet(text: string): Promise<void> {
-  await vi.waitFor(() => {
+  await waitFor(() => {
     expect(snippetText()).toContain(text);
     expect(snippetCopyButton()?.title).toBe('Copy to clipboard');
   });

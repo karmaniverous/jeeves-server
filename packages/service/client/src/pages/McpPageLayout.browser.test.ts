@@ -14,6 +14,7 @@ import {
   serverError,
   setUpMcpPageTests,
 } from '@/test/mcpPageHarness';
+import { waitFor } from '@/test/waitFor';
 
 const server = vi.hoisted(() => ({
   mcpKey: vi.fn(),
@@ -77,7 +78,7 @@ describe('laid out as the document pages are (#356)', () => {
       tools!.getBoundingClientRect().top - main().getBoundingClientRect().top;
     expect(offset()).toBeGreaterThan(100);
     await userEvent.click(entries.at(-1)!);
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(Math.abs(offset() - 16)).toBeLessThan(2);
     });
   });
@@ -97,7 +98,7 @@ describe('laid out as the document pages are (#356)', () => {
     // The key's refusal alone decides it: the dashboard keeps its default reply.
     server.mcpKey.mockRejectedValue(refused);
     await mountPage();
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(pageAlert()).not.toBeNull();
       expect(contents()).toEqual(['MCP']);
     });
@@ -111,7 +112,7 @@ describe('laid out as the document pages are (#356)', () => {
     server.mcpKey.mockRejectedValue(new Error('key store offline'));
     server.claudeDashboard.mockRejectedValue(new Error('dashboard offline'));
     await mountPage();
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(byTestId('claude-load-error')?.textContent).toBe(
         'dashboard offline',
       );
@@ -128,7 +129,7 @@ describe('laid out as the document pages are (#356)', () => {
   it('lists the sections that load on their own when the key cannot load', async () => {
     server.mcpKey.mockRejectedValue(new Error('key store offline'));
     await mountPage();
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(pageAlert()).not.toBeNull();
       expect(contents()).toEqual([
         'MCP',

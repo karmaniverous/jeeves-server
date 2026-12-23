@@ -10,6 +10,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { grantConfig } from '../../testing/authorizationServerFixture.js';
+import { waitFor } from '../../testing/waitFor.js';
 import { loadGrantStore } from './grantStore.js';
 import {
   activeAuthorizationServer,
@@ -140,7 +141,7 @@ describe('startGrants', () => {
     );
     const log = { warn: vi.fn(), error: vi.fn() };
     const stop = await startGrants(() => config, log);
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(log.error).toHaveBeenCalledWith('Grant sweep failed: Error: boom');
     });
     stop();

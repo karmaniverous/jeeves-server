@@ -1,5 +1,6 @@
+import { createVitestConfig } from '@karmaniverous/repo-tools/vitest';
 import { playwright } from '@vitest/browser-playwright';
-import { defineConfig, mergeConfig } from 'vitest/config';
+import { mergeConfig } from 'vitest/config';
 
 import viteConfig from './vite.config.ts';
 
@@ -13,7 +14,8 @@ import viteConfig from './vite.config.ts';
  */
 export default mergeConfig(
   viteConfig,
-  defineConfig({
+  await createVitestConfig({
+    root: import.meta.dirname,
     test: {
       include: ['src/**/*.browser.test.ts'],
       setupFiles: ['src/test/browserSetup.ts'],
@@ -23,6 +25,8 @@ export default mergeConfig(
         provider: playwright(),
         instances: [{ browser: 'chromium' }],
       },
+      // The service package's Vitest measures the client's coverage.
+      coverage: { enabled: false },
     },
   }),
 );

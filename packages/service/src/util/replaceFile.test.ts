@@ -10,6 +10,7 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { waitFor } from '../testing/waitFor.js';
 import { replaceFile, replaceFileSync } from './replaceFile.js';
 import { isClaimedTemp, isTempSiblingName } from './tempSibling.js';
 
@@ -204,7 +205,7 @@ describe('a write sweeps its folder (Decision 112)', () => {
   it('after an asynchronous write', async () => {
     const temp = orphan();
     await replaceFile(file, 'new');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(fs.existsSync(temp)).toBe(false);
     });
     expect(names()).toEqual(['a.md']);
@@ -213,7 +214,7 @@ describe('a write sweeps its folder (Decision 112)', () => {
   it('after a synchronous write', async () => {
     const temp = orphan();
     replaceFileSync(file, 'new');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(fs.existsSync(temp)).toBe(false);
     });
     expect(names()).toEqual(['a.md']);

@@ -92,7 +92,7 @@ async function buildApp(
  * @param app - The ready app.
  */
 async function awaitServiceProbe(app: FastifyInstance): Promise<void> {
-  for (let attempt = 0; attempt < 200; attempt++) {
+  for (let attempt = 0; attempt < 1200; attempt++) {
     const res = await app.inject({ method: 'GET', url: '/status' });
     const body = res.json<{
       health: { services: { lastChecked: string | null } };

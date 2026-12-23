@@ -22,6 +22,7 @@ import {
   snippetToolbars,
   URL,
 } from '@/test/mcpPageHarness';
+import { waitFor } from '@/test/waitFor';
 
 const server = vi.hoisted(() => ({
   mcpKey: vi.fn(),
@@ -78,7 +79,7 @@ describe('reveal and copy', () => {
     expect(document.body.textContent).not.toContain(KEY);
     await click('Reveal');
     expect(keyText()).toBe(KEY);
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(snippetText()).toContain(KEY);
     });
     await click('Hide');
@@ -109,7 +110,7 @@ describe('reveal and copy', () => {
         ),
       ],
     ]);
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(control('Copy MCP key')?.textContent).toContain('Copied');
     });
   });
@@ -124,7 +125,7 @@ describe('the connection settings’ copy button', () => {
     await mountPage();
     await keyShown();
     await copySnippet('curl -sS');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(snippetCopyButton()?.title).toBe('Copy failed');
     });
   });
@@ -133,16 +134,16 @@ describe('the connection settings’ copy button', () => {
     server.mcpKey.mockResolvedValue(reply(KEY));
     await mountPage();
     await keyShown();
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(snippetCopyButton()).toBeDefined();
     });
     const opacity = () => getComputedStyle(snippetToolbars()[0]).opacity;
     await userEvent.unhover(snippetToolbars()[0]);
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(opacity()).toBe('0');
     });
     snippetCopyButton()?.focus();
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(opacity()).toBe('1');
     });
   });
@@ -177,7 +178,7 @@ describe('what the page says', () => {
     expect(
       document.body.querySelector('[role="status"]')?.textContent,
     ).toContain('no public URL configured');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(snippetText()).toContain('https://<this server>/mcp');
     });
   });
@@ -200,7 +201,7 @@ describe('what the page says', () => {
   ])('says why loading failed: %s', async (_name, error, text) => {
     server.mcpKey.mockRejectedValue(error);
     await mountPage();
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(pageAlert()).toBe(text);
     });
     expect(server.mcpKeyCreate).not.toHaveBeenCalled();

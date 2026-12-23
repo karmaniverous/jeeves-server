@@ -13,6 +13,7 @@ import {
   serverError,
   setUpMcpPageTests,
 } from '@/test/mcpPageHarness';
+import { waitFor } from '@/test/waitFor';
 
 const server = vi.hoisted(() => ({
   mcpKey: vi.fn(),
@@ -61,7 +62,7 @@ async function mountWith(dashboard: unknown): Promise<void> {
 
 /** A shown element's text, once it shows. */
 async function textOf(id: string): Promise<string> {
-  await vi.waitFor(() => {
+  await waitFor(() => {
     expect(byTestId(id)).not.toBeNull();
   });
   return byTestId(id)?.textContent ?? '';
@@ -125,7 +126,7 @@ describe('Claude', () => {
     );
     expect(text).toContain("The desktop app can't");
     expect(byTestId('claude-marketplace-url')?.textContent).toBe(MARKET);
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(byTestId('claude-code-install')?.textContent).toContain(
         `/plugin marketplace add ${MARKET}`,
       );
@@ -133,7 +134,7 @@ describe('Claude', () => {
     expect(byTestId('claude-code-install')?.textContent).not.toContain(
       'claude plugin',
     );
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(byTestId('claude-code-install-shell')?.textContent).toContain(
         `claude plugin marketplace add ${MARKET}`,
       );
@@ -214,7 +215,7 @@ describe('Claude', () => {
     );
     server.claudeDashboard.mockRejectedValue(new Error('dashboard offline'));
     await mountPage();
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(server.claudeDashboard).toHaveBeenCalled();
     });
     // Let the dashboard's rejection land before looking for its error.

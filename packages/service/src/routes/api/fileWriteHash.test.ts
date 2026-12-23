@@ -14,6 +14,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { catalogRoutes } from '../../testing/catalogRoutes.js';
 import { testApp } from '../../testing/testApp.js';
+import { waitFor } from '../../testing/waitFor.js';
 import type * as LockManager from '../../util/lockManager.js';
 
 let tmpDir = '';
@@ -98,7 +99,7 @@ it('compares the hash once it holds the lock, after a change made under it', asy
   // Sent with the hash of the file as read; it waits for the lock.
   const pending = write('mine\n', hash('read\n'));
   // The holder's call, then the write's: it is waiting on this file's lock.
-  await vi.waitFor(() => {
+  await waitFor(() => {
     expect(lockCalls.filter((p) => p === file)).toHaveLength(2);
   });
   fs.writeFileSync(file, 'theirs\n');

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { fakeBrowse } from '@/test/listingHarness';
 import { type ListingPage, mountListing } from '@/test/listingPage';
+import { waitFor } from '@/test/waitFor';
 
 const server = vi.hoisted(() => ({ browse: vi.fn() }));
 vi.mock('@/lib/server', () => ({ server, client: server }));
@@ -15,7 +16,7 @@ beforeEach(async () => {
   server.browse.mockImplementation(fakeBrowse);
   sessionStorage.clear();
   page = await mountListing();
-  await vi.waitFor(() => {
+  await waitFor(() => {
     if (page.rows().length !== 100)
       throw new Error('the listing has not loaded');
   });
@@ -29,7 +30,7 @@ afterEach(() => {
 /** Scroll to the bottom and wait for the second batch. */
 async function loadSecondBatch() {
   await page.scrollTo(page.scroller.scrollHeight);
-  await vi.waitFor(() => {
+  await waitFor(() => {
     expect(page.rows()).toHaveLength(200);
   });
 }
@@ -58,7 +59,7 @@ describe('the folder listing in a browser', () => {
 
   it('loads the next batch from Load more', async () => {
     await page.click(page.button('Load more'));
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(page.rows()).toHaveLength(200);
     });
   });
@@ -66,12 +67,12 @@ describe('the folder listing in a browser', () => {
   it('shows a failed batch and loads it again from Load more', async () => {
     server.browse.mockRejectedValueOnce(new Error('offline'));
     await page.click(page.button('Load more'));
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(page.scroller.textContent).toContain('Error: offline');
     });
     expect(page.rows()).toHaveLength(100);
     await page.click(page.button('Load more'));
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(page.rows()).toHaveLength(200);
     });
     expect(page.scroller.textContent).not.toContain('Error:');
@@ -81,12 +82,12 @@ describe('the folder listing in a browser', () => {
     await loadSecondBatch();
     await page.scrollTo(5000);
     await page.go('/browse/r/f005.md');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(page.rows()).toHaveLength(100);
     });
     await page.scrollTo(0);
     await page.go(-1);
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(page.rows()).toHaveLength(200);
       expect(page.scroller.scrollTop).toBe(5000);
     });
@@ -94,11 +95,11 @@ describe('the folder listing in a browser', () => {
 
   it('keeps a scroll made in the frame the user leaves the folder', async () => {
     await page.scrollAndLeave(1200, '/browse/r/f005.md');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(page.scroller.scrollTop).toBe(0);
     });
     await page.go(-1);
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(page.scroller.scrollTop).toBe(1200);
     });
   });
@@ -107,18 +108,18 @@ describe('the folder listing in a browser', () => {
     await loadSecondBatch();
     await page.scrollTo(5000);
     await page.go('/browse/r/sub');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(page.rows()).toHaveLength(100);
       expect(page.scroller.scrollTop).toBe(0);
     });
     await page.scrollTo(800);
     await page.go(-1);
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(page.rows()).toHaveLength(200);
       expect(page.scroller.scrollTop).toBe(5000);
     });
     await page.go(1);
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(page.rows()).toHaveLength(100);
       expect(page.scroller.scrollTop).toBe(800);
     });
