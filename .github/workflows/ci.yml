@@ -29,13 +29,12 @@ jobs:
     secrets: inherit
     with:
       # 1. The browser that the web client's *.browser.test.ts files run in.
-      # 2. Every check, with the smoke test of the built server (verify:repo).
+      # 2. Every check and build, with the smoke test of the built server (verify:repo).
       # 3. Claude Code's own check of a generated plugin, on Linux only: the
       #    plugin is the same on every platform.
       package-commands: >-
         [
           "npx playwright install --with-deps chromium",
-          "npm run build",
           "npm run verify",
           "[ \"$RUNNER_OS\" != Linux ] || (npm install --global @anthropic-ai/claude-code@latest && npm run validate:plugin --workspace=packages/claude)"
         ]
