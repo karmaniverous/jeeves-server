@@ -3106,7 +3106,7 @@
     "/api/diagram/{type}/{hash}": {
       "get": {
         "operationId": "diagram",
-        "description": "Get a diagram embedded in a rendered document, as SVG, by its type and content hash.",
+        "description": "Get a diagram embedded in a rendered document, as SVG, by its type and cache key.",
         "security": [],
         "parameters": [
           {
@@ -3128,10 +3128,10 @@
             "name": "hash",
             "schema": {
               "type": "string",
-              "description": "SHA-256 of the diagram source (hex), optionally with .svg."
+              "description": "The diagram's cache key (64 hex characters), as the rendered document names it, optionally with .svg."
             },
             "required": true,
-            "description": "SHA-256 of the diagram source (hex), optionally with .svg."
+            "description": "The diagram's cache key (64 hex characters), as the rendered document names it, optionally with .svg."
           }
         ],
         "responses": {

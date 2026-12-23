@@ -58,7 +58,7 @@ export const ENTRY_DESCRIPTIONS = {
   linkInfo:
     'Query available link types for a path (exists, page URL, raw URL, export links for PDF/DOCX/SVG/PNG).',
   diagram:
-    'Get a diagram embedded in a rendered document, as SVG, by its type and content hash.',
+    'Get a diagram embedded in a rendered document, as SVG, by its type and cache key.',
   renderDiagram:
     'Render a Mermaid or PlantUML diagram from a file (path) or from source text, as PNG (default) or SVG. PlantUML renders on the local jar only: URL and standard-library includes work, local file includes do not, and a source PlantUML refuses (such an include, a syntax error) is an error carrying the message PlantUML gives. Source size and render time are limited, and an output over the image cap is refused.',
   publicContent:

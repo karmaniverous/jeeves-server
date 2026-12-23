@@ -234,7 +234,9 @@ export const CONTENT_ENTRIES = [
        */
       hash: z
         .string()
-        .describe('SHA-256 of the diagram source (hex), optionally with .svg.'),
+        .describe(
+          "The diagram's cache key (64 hex characters), as the rendered document names it, optionally with .svg.",
+        ),
     }),
     /** The SVG's bytes. */
     response: bytes,
