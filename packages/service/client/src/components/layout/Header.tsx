@@ -10,7 +10,7 @@ import {
   Search,
   Sun,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 import { AccountMenu } from '@/components/AccountMenu';
@@ -19,6 +19,7 @@ import { GITHUB_URL, GitHubLogo } from '@/components/layout/GitHubLogo';
 import { headerMenuItems } from '@/components/layout/headerMenuItems';
 import { SearchModal } from '@/components/SearchModal';
 import { Button } from '@/components/ui/button';
+import { useSearchShortcut } from '@/hooks/useSearchShortcut';
 import type { BreadcrumbItem } from '@/lib/apiTypes';
 import { useAuthStatus } from '@/lib/AuthStatusContext';
 import { useBranding } from '@/lib/BrandingContext';
@@ -72,22 +73,10 @@ export function Header({
 
   const [searchOpen, setSearchOpen] = useState(false);
 
-  // Ctrl/Cmd+K keyboard shortcut
-  const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-      e.preventDefault();
-      setSearchOpen(true);
-    }
+  const openSearch = useCallback(() => {
+    setSearchOpen(true);
   }, []);
-
-  useEffect(() => {
-    if (searchEnabled && isInsider) {
-      window.addEventListener('keydown', handleKeyDown);
-      return () => {
-        window.removeEventListener('keydown', handleKeyDown);
-      };
-    }
-  }, [searchEnabled, isInsider, handleKeyDown]);
+  useSearchShortcut(!!searchEnabled && isInsider, openSearch);
 
   // Account menu collapsed items in left-to-right header order
   const collapsedItems = headerMenuItems({
@@ -157,9 +146,7 @@ export function Header({
               size="icon"
               className="text-zinc-300 hover:text-white hover:bg-white/10 h-8 w-8"
               title="Search (Ctrl+K)"
-              onClick={() => {
-                setSearchOpen(true);
-              }}
+              onClick={openSearch}
             >
               <Search className="h-4 w-4" />
             </Button>
