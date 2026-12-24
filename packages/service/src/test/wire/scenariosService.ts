@@ -211,6 +211,8 @@ const SPA: WireScenario[] = [
   get('spa browse dotfile fallback', '/browse/.hidden', { cred: CRED.session }),
   get('spa runner none', '/runner'),
   get('spa runner job session', '/runner/alpha', { cred: CRED.session }),
+  get('spa mcp page session', '/mcp-key', { cred: CRED.session }),
+  get('spa mcp guide session', '/mcp-key/guide', { cred: CRED.session }),
   get('spa readme', '/readme'),
   get('spa privacy', '/privacy'),
   get('spa terms', '/terms'),

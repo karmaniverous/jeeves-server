@@ -3,8 +3,8 @@
  * Every {@link WIRE_DEPARTURES} key (the departing scenario's name) is named
  * in the migration guide of each release that changed its reply
  * (`guides/migrating-to-<release>.md`, its `guides`), so operators can find
- * why a reply changed from the `wire-baseline.json` recorded from 3.19.0,
- * the 3.20 branch base. The 3.20 guide must also say so while nothing
+ * why a reply changed from the `wire-baseline.json` recorded from 3.21.0,
+ * the 3.22 branch base. The 3.22 guide must also say so while nothing
  * departs.
  */
 
@@ -54,9 +54,9 @@ describe('migration guides', () => {
   });
 });
 
-describe('migrating-to-3.20 guide', () => {
+describe('migrating-to-3.22 guide', () => {
   it('says None only while no reply departs', () => {
-    expect(guideOf('3.20').includes('## Changed replies\n\nNone.')).toBe(
+    expect(guideOf('3.22').includes('## Changed replies\n\nNone.')).toBe(
       Object.keys(WIRE_DEPARTURES).length === 0,
     );
   });

@@ -1,5 +1,5 @@
 /**
- * The closed list of approved wire departures from the branch-base baseline (`wire-baseline.json`): each departing scenario, what the base sent, and the spec decision that allows the change, with the error code the new body must carry. The baseline was re-recorded from 3.19.0 for 3.20.0, which is additive, so the 3.19 departures went with the baseline they departed from. A task that changes a reply adds a `departures<Group>.ts` module to the list merged here, and names it in `guides/migrating-to-3.20.md`. Pure data.
+ * The closed list of approved wire departures from the branch-base baseline (`wire-baseline.json`): each departing scenario, what the base sent, and the spec decision that allows the change, with the error code the new body must carry. The baseline was re-recorded from 3.21.0 for 3.22.0. A task that changes a reply adds a `departures<Group>.ts` module to the list merged here, and names it in `guides/migrating-to-3.22.md`. Pure data.
  *
  * @packageDocumentation
  */
