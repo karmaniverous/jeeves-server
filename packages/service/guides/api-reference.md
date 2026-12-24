@@ -636,7 +636,7 @@ Render a Mermaid or PlantUML diagram from a file (path) or from source text, as 
 
 `GET /api/public-content/:slug`
 
-Get one of the public pages of the server (readme, privacy, terms, and mcp-for-users: the guide of the MCP page) rendered as Markdown.
+Get one of the public pages of the server (readme, privacy, terms, and mcp-for-users: the guide of the Connect page) rendered as Markdown.
 
 **Access:** `public`: anyone (a credential, when sent, is resolved but never refused).
 
@@ -1492,7 +1492,7 @@ A plugin zip the marketplace names, served immutable; the previous build stays s
 
 `GET /api/claude`
 
-What the MCP page shows the calling insider about Claude: the plugins this instance serves with both zip URLs, the last generation error (or why no plugin is served), and their own transcripts: their folder under claude.transcriptRoot and when their newest claude-transcript event ran. Browser sessions only; never cached.
+What the Connect page shows the calling insider about Claude: the plugins this instance serves with both zip URLs, the last generation error (or why no plugin is served), and their own transcripts: their folder under claude.transcriptRoot and when their newest claude-transcript event ran. Browser sessions only; never cached.
 
 **Access:** `insider`: a browser session only (the `jeeves_session` cookie); every other identity is refused.
 

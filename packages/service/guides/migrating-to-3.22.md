@@ -6,6 +6,15 @@ title: Migrating to 3.22
 
 What changes for existing callers, configs and documents in jeeves-server 3.22.0.
 
+## The MCP page is now the Connect page
+
+The web UI's **MCP** page is now **Connect**, in the header, the account menu, its title and its breadcrumbs. It moves from `/mcp-key` to `/connect`, and its user guide from `/mcp-key/guide` to `/connect/guide`. The old addresses redirect to the new ones, so bookmarks and shared links keep working.
+
+Nothing a client uses changes: the MCP endpoint is still `/mcp`, the key's API routes are still `/api/mcp-key` and `/api/mcp-key/rotate`, and every existing MCP key and client setting keeps working.
+
 ## Changed replies
 
-None. Every reply a request got from 3.21.0 is the reply it gets from 3.22.0; the wire baseline, recorded from 3.21.0, holds for every recorded request. A reply that changes is listed here by the name of the test scenario that records it.
+Each is listed by the name of the test scenario that records it. Every other recorded reply is the one 3.21.0 sent.
+
+- **`spa mcp page session`**: `GET /mcp-key` answers **302** to `/connect`, keeping the query, instead of serving the page.
+- **`spa mcp guide session`**: `GET /mcp-key/guide` answers **302** to `/connect/guide`, the same way.

@@ -51,13 +51,13 @@ describe('headerMenuItems', () => {
     expect(labels()).toEqual(['runner']);
   });
 
-  it('adds the MCP page after Runner for an insider session only (Decision 35)', () => {
+  it('adds the Connect page after Runner for an insider session only (Decision 35)', () => {
     const links = (hasSession?: boolean) =>
       headerMenuItems({ ...base, isInsider: true, hasSession })
         .map((i) => JSON.stringify(i.node))
-        .filter((s) => s.includes('/runner') || s.includes('/mcp-key'))
-        .map((s) => (s.includes('/mcp-key') ? 'mcp' : 'runner'));
-    expect(links(true)).toEqual(['runner', 'mcp']);
+        .filter((s) => s.includes('/runner') || s.includes('/connect'))
+        .map((s) => (s.includes('/connect') ? 'connect' : 'runner'));
+    expect(links(true)).toEqual(['runner', 'connect']);
     expect(links(false)).toEqual(['runner']);
     expect(links()).toEqual(['runner']);
   });

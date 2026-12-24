@@ -1,5 +1,5 @@
 /**
- * The look of a document's reading card (a rendered Markdown file, the MCP page): Tailwind Typography's `prose` on a bordered card, coloured from the theme, at one of three widths. One place, so every document-style page reads the same.
+ * The look of a document's reading card (a rendered Markdown file, the Connect page): Tailwind Typography's `prose` on a bordered card, coloured from the theme, at one of three widths. One place, so every document-style page reads the same.
  */
 import type { CSSProperties } from 'react';
 

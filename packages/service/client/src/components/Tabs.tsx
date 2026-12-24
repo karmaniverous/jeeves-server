@@ -1,5 +1,5 @@
 /**
- * The site's tabs: a row of underlined tab buttons, the selected one in blue. Used by the file view (Rendered/Raw) and the MCP page (one tab per AI client).
+ * The site's tabs: a row of underlined tab buttons, the selected one in blue. Used by the file view (Rendered/Raw) and the Connect page (one tab per AI client).
  */
 
 /** One tab. */

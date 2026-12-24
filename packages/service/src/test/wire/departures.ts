@@ -5,6 +5,7 @@
  */
 
 import type { WireDeparture } from './departuresCommon.js';
+import { CONNECT_DEPARTURES } from './departuresConnect.js';
 
 export type { WireDeparture } from './departuresCommon.js';
 
@@ -31,4 +32,4 @@ export function mergeDepartures(
 }
 
 /** Approved departures by scenario name. */
-export const WIRE_DEPARTURES = mergeDepartures([]);
+export const WIRE_DEPARTURES = mergeDepartures([CONNECT_DEPARTURES]);

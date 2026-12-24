@@ -17,7 +17,7 @@ interface HeaderMenuOptions {
   isInsider: boolean;
   /** An insider with no scopes: shows System status (Decision 76). */
   isAdmin?: boolean;
-  /** An insider's browser session: shows the MCP page (Decision 35). */
+  /** An insider's browser session: shows the Connect page (Decision 35). */
   hasSession?: boolean;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
@@ -89,14 +89,14 @@ export function headerMenuItems({
     });
   }
 
-  // MCP page (insider sessions) - hidden below md (768px), Decision 35
+  // Connect page (insider sessions) - hidden below md (768px), Decision 35
   if (hasSession) {
     collapsedItems.push({
       breakpoint: 'md',
       node: (
         <Link to={`/${MCP_PAGE_PATH}`} className={menuItemClass}>
           <Plug className="h-4 w-4 shrink-0" />
-          MCP
+          Connect
         </Link>
       ),
     });

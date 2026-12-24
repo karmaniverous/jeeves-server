@@ -1,5 +1,5 @@
 /**
- * The MCP user guide as its page shows it (next-mcp.md, MCP page): `guides/mcp-for-users.md`, rendered and sanitized by the server (`publicContent`, slug `mcp-for-users`), with this server's URL and the caller's masked key filled in. The key is only read (`mcpKey`), never created: a caller without a browser session, or without a key yet, gets the guide with its placeholders.
+ * The Connect user guide as its page shows it (next-mcp.md, MCP page): `guides/mcp-for-users.md`, rendered and sanitized by the server (`publicContent`, slug `mcp-for-users`), with this server's URL and the caller's masked key filled in. The key is only read (`mcpKey`), never created: a caller without a browser session, or without a key yet, gets the guide with its placeholders.
  */
 import { useEffect, useMemo, useState } from 'react';
 

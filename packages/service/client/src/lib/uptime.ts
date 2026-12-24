@@ -1,5 +1,5 @@
 /**
- * An uptime in words, for the MCP page's **The instance** section: minutes under an hour, hours under two days, then days. Pure.
+ * An uptime in words, for the Connect page's **The instance** section: minutes under an hour, hours under two days, then days. Pure.
  */
 
 /**

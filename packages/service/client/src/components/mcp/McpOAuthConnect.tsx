@@ -1,5 +1,5 @@
 /**
- * The MCP page's key-less connections (spec 3.19 §8.2; Decisions 150, 166): connectors other than Claude's (ChatGPT), each person signing in to this server and choosing what the app may do. Works only where this server's operator turned the authorization server on.
+ * The Connect page's key-less connections (spec 3.19 §8.2; Decisions 150, 166): connectors other than Claude's (ChatGPT), each person signing in to this server and choosing what the app may do. Works only where this server's operator turned the authorization server on.
  */
 import { CopyButton } from '@/components/CopyButton';
 import { MCP_OAUTH_APPS, MCP_OAUTH_CHECKED } from '@/lib/mcpOAuthConnect';

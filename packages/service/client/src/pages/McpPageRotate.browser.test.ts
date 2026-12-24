@@ -1,5 +1,5 @@
 /**
- * Rotate MCP key on the MCP page in real Chromium (Decision 35; next-mcp.md, MCP page; T12a): it rotates only once confirmed and then shows the new key, which the connection settings then copy; a failure keeps the dialog open with the reason, which a reopened dialog no longer shows; the dialog can't be closed while the rotation runs. The server is a set of mocks.
+ * Rotate MCP key on the Connect page in real Chromium (Decision 35; next-mcp.md, MCP page; T12a): it rotates only once confirmed and then shows the new key, which the connection settings then copy; a failure keeps the dialog open with the reason, which a reopened dialog no longer shows; the dialog can't be closed while the rotation runs. The server is a set of mocks.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';

@@ -68,7 +68,7 @@ export const claudeMarketplaceResponseSchema = z.object({
   plugins: z.array(marketplaceEntrySchema),
 });
 
-/** `claudeDashboard` response: what the MCP page's Claude and transcript sections show. */
+/** `claudeDashboard` response: what the Connect page's Claude and transcript sections show. */
 export const claudeDashboardResponseSchema = z.object({
   /** What is served now, or null while no plugin is. */
   served: claudeStatusSchema
@@ -164,7 +164,7 @@ export const CLAUDE_ENTRIES = [
   },
   {
     ...route('claudeDashboard', 'GET', '/api/claude'),
-    /** What the MCP page shows about Claude, for the calling insider only. */
+    /** What the Connect page shows about Claude, for the calling insider only. */
     response: claudeDashboardResponseSchema,
     ...access(SESSION_ONLY, 'read'),
   },

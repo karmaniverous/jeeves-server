@@ -14,7 +14,7 @@ export interface AuthStatusState {
   isInsider: boolean;
   /**
    * An insider signed in with a browser session (not a key in the URL): the
-   * MCP page is for them (Decision 35).
+   * Connect page is for them (Decision 35).
    */
   hasSession?: boolean;
   /** An insider with no scopes: may copy Event links (#298). */

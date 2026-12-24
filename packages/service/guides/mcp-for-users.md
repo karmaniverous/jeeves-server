@@ -2,17 +2,17 @@
 
 Your AI client connects to this server's MCP endpoint, `YOUR_MCP_URL`, and then works on the files you can see here, as you.
 
-**Claude** (claude.ai, Claude Desktop and mobile, Claude Code) connects through this instance's Claude plugins: the **MCP** page in the main menu, under **Claude**, has both as `.zip` downloads, with the steps for a Team or Enterprise Owner, a team member, and one person with or without transcripts, the Claude Code marketplace, and cloud environments. Install one `jeeves-<instance>` plugin for each Jeeves instance you use, and one `jeeves-skills` plugin for all of them. The plugin brings its own connector, so don't add one by hand beside it (remove one you added before). The one exception is a setup without transcripts: a connector added by hand with `jeeves-skills` alone, and no `jeeves-<instance>`. The plugin's user guide covers each setup in detail, and updating and removing the plugins.
+**Claude** (claude.ai, Claude Desktop and mobile, Claude Code) connects through this instance's Claude plugins: the **Connect** page in the main menu, under **Claude**, has both as `.zip` downloads, with the steps for a Team or Enterprise Owner, a team member, and one person with or without transcripts, the Claude Code marketplace, and cloud environments. Install one `jeeves-<instance>` plugin for each Jeeves instance you use, and one `jeeves-skills` plugin for all of them. The plugin brings its own connector, so don't add one by hand beside it (remove one you added before). The one exception is a setup without transcripts: a connector added by hand with `jeeves-skills` alone, and no `jeeves-<instance>`. The plugin's user guide covers each setup in detail, and updating and removing the plugins.
 
 Other clients connect in one of two ways:
 
-- **With your MCP key**: your own client (Cursor, Codex, VS Code, Gemini CLI, Windsurf, …) sends the key. The **MCP** page shows your key and ready-made settings for each client, with your URL and key filled in.
+- **With your MCP key**: your own client (Cursor, Codex, VS Code, Gemini CLI, Windsurf, …) sends the key. The **Connect** page shows your key and ready-made settings for each client, with your URL and key filled in.
 - **Without a key, by signing in** (OAuth): ChatGPT connectors. You sign in to this server and choose what the app may do ([Connecting an app without a key](#connecting-an-app-without-a-key)). This works where the server's operator has turned the authorization server on. The Claude plugin signs in the same way.
 
 ## What your key can do
 
 - It acts as **you**: within your scopes, and within the instance's MCP fence, which keeps every MCP key away from the server's own configuration and other administrative files, even if you can reach them in the browser.
-- It reaches this server through the MCP tools listed on the MCP page, plus two plain HTTP routes: downloading a file (`/api/raw/…`) and uploading one (`/api/upload/…`). Nothing else.
+- It reaches this server through the MCP tools listed on the Connect page, plus two plain HTTP routes: downloading a file (`/api/raw/…`) and uploading one (`/api/upload/…`). Nothing else.
 - It can create, copy, move, rename and delete files and folders within your scopes. These changes are live: everyone who can see the folder sees them at once.
 - It can't create share links to give out (only short-lived download links to one file), export documents, change settings or reach the runner. Use the browser for those.
 - Download links it gets keep working until they expire, even after you rotate your MCP key or revoke your sessions. **Rotate share key** (the key menu) ends them.
@@ -46,12 +46,12 @@ curl -T report.pdf -H "Authorization: Bearer YOUR_MCP_KEY" YOUR_SERVER_URL/api/u
 **The key is you.** Anyone holding it can do everything above as you.
 
 - Put it in your client's **user-level** settings, an environment variable or the client's own prompt, never in a project file that gets committed (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`).
-- If it leaks, press **Rotate MCP key** on the MCP page: the old key stops working at once, and every client you connected needs the new one.
+- If it leaks, press **Rotate MCP key** on the Connect page: the old key stops working at once, and every client you connected needs the new one.
 - If your browser session may have leaked too, use **Revoke all sessions** in the key menu: it signs you out everywhere else, rotates your MCP key and disconnects the apps you connected without a key.
 
 ## Connecting an app without a key
 
-ChatGPT connectors are supported: add a custom MCP server with the address, `YOUR_MCP_URL`, and OAuth as its authentication; each person connects it and signs in as themselves, so everyone works within their own scopes. The Claude plugin's connection works the same way once installed, and so does a Claude connector added by hand (the MCP page's setup without transcripts).
+ChatGPT connectors are supported: add a custom MCP server with the address, `YOUR_MCP_URL`, and OAuth as its authentication; each person connects it and signs in as themselves, so everyone works within their own scopes. The Claude plugin's connection works the same way once installed, and so does a Claude connector added by hand (the Connect page's setup without transcripts).
 
 The app sends you to this server's sign-in (Google or an emailed link, as you normally sign in), then to a consent page that names the app, the address its answer goes to and the permission it asks for. **You choose the level**, no higher than the app asked for (`write` unless you pick another):
 
@@ -65,4 +65,4 @@ The app sends you to this server's sign-in (Google or an emailed link, as you no
 
 What the app can do is otherwise what your key can do (above): your scopes, within the MCP fence. It keeps working without asking again while it uses the connection: a connection unused for 30 days (unless the operator changed it) ends by itself.
 
-**Disconnecting.** The MCP page's **Connected apps** lists every app you connected, with its level and when it last refreshed; **Disconnect** ends one at once, with the download and upload links it was given. **Revoke all sessions** (the key menu) also disconnects every app, as well as rotating your MCP key. Rotating your MCP key doesn't touch the apps.
+**Disconnecting.** The Connect page's **Connected apps** lists every app you connected, with its level and when it last refreshed; **Disconnect** ends one at once, with the download and upload links it was given. **Revoke all sessions** (the key menu) also disconnects every app, as well as rotating your MCP key. Rotating your MCP key doesn't touch the apps.

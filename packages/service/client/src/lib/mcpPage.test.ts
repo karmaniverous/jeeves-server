@@ -1,5 +1,5 @@
 /**
- * The MCP page's pure helpers (next-mcp.md, MCP page): the key is masked to its first characters; the guide's placeholders are filled, escaped, on the guide page with the masked key or left as placeholders; the tool list is the code's selection, by MCP tool name; an auth status is a session only for an insider named by email.
+ * The Connect page's pure helpers (next-mcp.md, MCP page): the key is masked to its first characters; the guide's placeholders are filled, escaped, on the guide page with the masked key or left as placeholders; the tool list is the code's selection, by MCP tool name; an auth status is a session only for an insider named by email.
  */
 import { MCP_TOOL_ENTRIES } from '@karmaniverous/jeeves-server-mcp';
 import { describe, expect, it } from 'vitest';

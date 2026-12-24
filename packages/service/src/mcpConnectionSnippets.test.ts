@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * The MCP page's connection scenarios against the real `/mcp` (next-mcp.md, MCP page; verification row "page shows working connection snippets"): the curl test's exact requests list the tools and answer who the key is; the page's tool list is exactly what `tools/list` gives; every snippet carries the URL, and the key wherever the snippet holds it.
+ * The Connect page's connection scenarios against the real `/mcp` (next-mcp.md, MCP page; verification row "page shows working connection snippets"): the curl test's exact requests list the tools and answer who the key is; the page's tool list is exactly what `tools/list` gives; every snippet carries the URL, and the key wherever the snippet holds it.
  *
  * @packageDocumentation
  */

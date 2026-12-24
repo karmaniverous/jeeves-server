@@ -82,7 +82,7 @@ describe('publicContent', () => {
     });
   });
 
-  it("serves the MCP page's guide from guides/ (next-mcp.md, MCP page)", async () => {
+  it("serves the Connect page's guide from guides/ (next-mcp.md, MCP page)", async () => {
     reads.length = 0;
     await expect(get('mcp-for-users')).resolves.toMatchObject({
       body: { fileName: 'mcp-for-users.md', content: PAGE },

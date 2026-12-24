@@ -1,5 +1,5 @@
 /**
- * The MCP page's pointers for use (next-mcp.md, MCP page): as document text (no cards), a link to the user guide (`guides/mcp-for-users.md`, its own document page) and the tool list from the code's MCP tool selection, so the page can't drift from what clients get.
+ * The Connect page's pointers for use (next-mcp.md, MCP page): as document text (no cards), a link to the user guide (`guides/mcp-for-users.md`, its own document page) and the tool list from the code's MCP tool selection, so the page can't drift from what clients get.
  */
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';

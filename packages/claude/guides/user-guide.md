@@ -9,7 +9,7 @@ Each Jeeves instance serves two Claude plugins: its own, `jeeves-<instance>` (th
 - **`jeeves-<instance>`** brings the instance's connector (its MCP tools, signed in as you), hooks that tell Claude what the corpus holds, ask you before a delete, move or rename, and send your transcripts only when you turn sharing on, and the read-only `researcher` agent.
 - **`jeeves-skills`** brings the Jeeves skills (`jeeves-corpus-gateway`, `jeeves-status`, `jeeves-record`, `jeeves-cloud-setup`, and engineering and spec practice) and the [PR review hooks](#pr-review-hooks). It is the same from every instance.
 
-The instance's **MCP** page, under **Claude**, has both as `.zip` downloads, this instance's marketplace, and a short form of the setups below.
+The instance's **Connect** page, under **Claude**, has both as `.zip` downloads, this instance's marketplace, and a short form of the setups below.
 
 ## Choose your setup
 
@@ -59,7 +59,7 @@ On Pro, Max or Ultra. Transcripts come from Claude Code, which the Free plan doe
 
 On any plan, Free included. For when you want the instance's tools and every skill, but none of your sessions should reach the instance's corpus: for example, when you work on a team's instance from your personal Claude account, so your personal transcripts stay out of the team's corpus.
 
-1. **Add the connector by hand:** **Customize**, **Connectors**, **Add**, **Add custom connector**, at the instance's `<publicUrl>/mcp` (the MCP page shows it), then **Connect** and sign in. The Free plan allows one custom connector.
+1. **Add the connector by hand:** **Customize**, **Connectors**, **Add**, **Add custom connector**, at the instance's `<publicUrl>/mcp` (the Connect page shows it), then **Connect** and sign in. The Free plan allows one custom connector.
 2. **Upload `jeeves-skills` only.** Leave the instance's plugin out: beside the connector, it would give Claude the instance twice. The skills name the instance's tools by their bare names (`server_search`), so they work with the connector.
 3. **Claude Code:** the connector and `jeeves-skills` arrive from your Claude account (sign the connector in under `/mcp` if asked). From the marketplace, install `jeeves-skills` alone.
 4. **What you go without:** the instance plugin's hooks (the corpus note at each session's start, the question before a delete, move or rename, the update notice), its `researcher`, and transcripts, which only those hooks send.
