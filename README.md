@@ -141,7 +141,7 @@ jeeves-server service start|stop|restart|status [--name <service-name>]
 - **Windows:** File browser auto-discovers drive letters (A–Z). Chrome path defaults to Program Files.
 - **Linux:** File browser uses configurable `roots` (e.g. `{ home: '/home', projects: '/opt/projects' }`). Chromium path is typically `/usr/bin/chromium-browser`.
 
-Both platforms are tested in CI (GitHub Actions, on Node 24.22.2 and the latest Node 24). Node.js 24.22.2 or later is required (the floor for every Jeeves component: the built-in SQLite in Node 24.16.0-24.18.0 left WAL files un-checkpointed); the CLI exits with an error on an older Node.
+Both platforms are tested in CI (GitHub Actions, on Node 24.22.2). Node.js 24.22.2 or later is required (the floor for every Jeeves component: the built-in SQLite in Node 24.16.0-24.18.0 left WAL files un-checkpointed); the CLI exits with an error on an older Node.
 
 ## Development
 
@@ -170,8 +170,16 @@ The monorepo uses npm workspaces. The dev server runs on port 19340 by default.
 Each package is released separately with release-it (`npm run release` in its directory), in this order:
 
 1. **Core** (`packages/core`) first, whenever it has changed.
-2. **MCP** (`packages/mcp`) and **SDK** (`packages/sdk`), after core is published. If core's version changed, raise its `@karmaniverous/jeeves-server-core` range to the new version (e.g. `^0.4.0`) in the release commit.
-3. **Server** (`packages/service`) and **plugin** (`packages/openclaw`) together, after core, the MCP package and the SDK are published. Raise their `@karmaniverous/jeeves-server-core`, `@karmaniverous/jeeves-server-mcp` (the server) and `@karmaniverous/jeeves-server-sdk` ranges to the versions just released in the release commit.
+2. **MCP** (`packages/mcp`) and **SDK** (`packages/sdk`), after core is published.
+3. **Server** (`packages/service`) and **plugin** (`packages/openclaw`) together, after core, the MCP package and the SDK are published.
+
+Before you release a package that needs one just published, raise its range in its directory:
+
+```bash
+npm run check-siblings -- --fix --commit
+```
+
+This waits until npm shows the new version, raises each range that leaves it out, updates `package-lock.json` and commits both files. It commits nothing when every range already takes the version in the repo.
 
 The SDK, server and plugin bundles import core (the server and plugin also the SDK, and the server the MCP package) at runtime, so a range that excludes the new version would install an older one without the exports they need. Each package's `.release-it.ts` names the workspace packages it needs, and `repo-tools check-siblings` stops a release when a declared range doesn't admit the version in the workspace. The **Claude plugin package** (`packages/claude`) has its own version line and is released on its own.
 
