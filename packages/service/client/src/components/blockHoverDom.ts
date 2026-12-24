@@ -9,6 +9,7 @@ import {
   sourceLines,
 } from '@/components/blockHoverCells';
 import { blockLabel, blockLanguage } from '@/components/blockUtils';
+import { TABLE_SCROLL_SELECTOR } from '@/lib/tableScroll';
 
 /** Padding (px) inside the hover border highlight. */
 export const BORDER_PADDING = 6;
@@ -131,17 +132,25 @@ export function findHoverTarget(
   return innermost;
 }
 
-/** Compute overlay rect relative to container, with padding. */
+/**
+ * Compute overlay rect relative to container, with padding: only the part
+ * of a table (or its row or cell) that its scrolling wrapper shows, and
+ * `null` when it shows none.
+ */
 export function computeOverlayRect(
   el: Element,
   container: HTMLElement,
-): OverlayRect {
+): OverlayRect | null {
   const rect = el.getBoundingClientRect();
+  const view = el.closest(TABLE_SCROLL_SELECTOR)?.getBoundingClientRect();
+  const left = Math.max(rect.left, view?.left ?? rect.left);
+  const right = Math.min(rect.right, view?.right ?? rect.right);
+  if (right < left) return null;
   const cRect = container.getBoundingClientRect();
   return {
     top: rect.top - cRect.top + container.scrollTop - BORDER_PADDING,
-    left: rect.left - cRect.left - BORDER_PADDING,
-    width: rect.width + BORDER_PADDING * 2,
+    left: left - cRect.left - BORDER_PADDING,
+    width: right - left + BORDER_PADDING * 2,
     height: rect.height + BORDER_PADDING * 2,
   };
 }

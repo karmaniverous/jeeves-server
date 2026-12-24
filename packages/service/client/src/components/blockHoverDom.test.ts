@@ -22,7 +22,14 @@ function html(markup: string): HTMLElement {
 /** Give `el` a fixed bounding rectangle. */
 function rectOf(el: Element, top: number, bottom: number, left = 0): void {
   el.getBoundingClientRect = () =>
-    ({ top, bottom, left, width: 100, height: bottom - top }) as DOMRect;
+    ({
+      top,
+      bottom,
+      left,
+      right: left + 100,
+      width: 100,
+      height: bottom - top,
+    }) as DOMRect;
 }
 
 const TABLE = `<table data-source-start="3" data-source-end="6">
@@ -75,6 +82,25 @@ describe('blockHoverDom', () => {
       width: 112,
       height: 32,
     });
+  });
+
+  it('covers only what a scrolled table shows of a cell, and nothing of a hidden one', () => {
+    const container = html(
+      '<div class="table-scroll"><table><tr><td>x</td></tr></table></div>',
+    );
+    const cell = container.querySelector('td')!;
+    rectOf(container, 0, 1000);
+    rectOf(container.querySelector('.table-scroll')!, 0, 50);
+    const across = (left: number) => {
+      rectOf(cell, 0, 20, left);
+      const rect = computeOverlayRect(cell, container);
+      return rect && { left: rect.left + 6, width: rect.width - 12 };
+    };
+    expect(across(0)).toEqual({ left: 0, width: 100 });
+    expect(across(70)).toEqual({ left: 70, width: 30 });
+    expect(across(-60)).toEqual({ left: 0, width: 40 });
+    expect(across(101)).toBeNull();
+    expect(across(-101)).toBeNull();
   });
 
   it("reads an element's source range, a cell's from its table, zero when unmapped", () => {

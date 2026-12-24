@@ -103,6 +103,23 @@ body {
   margin-bottom: 2em;
 }
 
+/* Tables: one wider than its card scrolls inside it (lib/tableScroll.ts).
+   The wrapper takes the table's margins, in a layer below the typography
+   plugin's, whose rules for what follows a heading or opens a card win. */
+@layer components {
+  .table-scroll {
+    margin-block: 1.75em;
+  }
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.prose .table-scroll > table {
+  margin-block: 0;
+}
+
 /* Code blocks */
 .prose pre {
   background-color: var(--color-muted);
