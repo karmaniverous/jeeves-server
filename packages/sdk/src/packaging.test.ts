@@ -59,7 +59,7 @@ describe('packaging', () => {
     const { git, hooks } = await releaseConfig;
     expect(git).toMatchObject({ tagName: 'sdk/${version}' });
     expect((hooks?.['after:init'] as string[])[0]).toBe(
-      'npx repo-tools check-siblings --requires "@karmaniverous/jeeves-server-core"',
+      'npx --no repo-tools check-siblings --requires "@karmaniverous/jeeves-server-core"',
     );
   });
 });

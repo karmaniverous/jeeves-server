@@ -177,7 +177,7 @@ describe('package.json', () => {
     // dist inlines the document, so it must be rebuilt after regeneration
     // or the published SERVER_OPENAPI_DOCUMENT carries the old version.
     expect(hooks.indexOf('npm run openapi')).toBeGreaterThanOrEqual(0);
-    expect(hooks.indexOf('npm run build')).toBeGreaterThan(
+    expect(hooks.indexOf('npm run --no-workspaces build')).toBeGreaterThan(
       hooks.indexOf('npm run openapi'),
     );
   });
