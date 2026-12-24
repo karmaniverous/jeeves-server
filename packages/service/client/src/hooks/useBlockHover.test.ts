@@ -81,6 +81,31 @@ describe('useBlockHover', () => {
     await hook.unmount();
   });
 
+  it('moves the rectangle with a table cell as the table scrolls, not with other scrolling content', async () => {
+    container.innerHTML =
+      '<div class="table-scroll"><table data-source-start="1"><tr><td>x</td></tr></table></div><pre>code</pre>';
+    const cell = container.querySelector('td')!;
+    const place = (el: Element, left: number) => {
+      el.getBoundingClientRect = () => new DOMRect(left, 0, 50, 10);
+    };
+    place(container.querySelector('.table-scroll')!, 0);
+    place(cell, 20);
+    const hook = await renderHook(useProbe, { html: 'a', disabled: false });
+    await settle(() => over(cell), DEBOUNCE);
+    const left = () => hook.result.current?.hoverRect?.left;
+    expect(left()).toBe(14);
+    place(cell, 5);
+    const scroll = (selector: string) =>
+      settle(() =>
+        container.querySelector(selector)!.dispatchEvent(new Event('scroll')),
+      );
+    await scroll('pre');
+    expect(left()).toBe(14);
+    await scroll('.table-scroll');
+    expect(left()).toBe(-1);
+    await hook.unmount();
+  });
+
   it('tracks nothing when disabled', async () => {
     const hook = await renderHook(useProbe, { html: 'a', disabled: true });
     await settle(() => over(container.querySelector('p')!), DEBOUNCE);

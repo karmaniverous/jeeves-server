@@ -16,8 +16,7 @@ export const TABLE_SCROLL_SELECTOR = `.${TABLE_SCROLL_CLASS}`;
  */
 export function initTableScroll(container: HTMLElement): void {
   for (const table of container.querySelectorAll('table')) {
-    if (table.parentElement?.closest(`table, ${TABLE_SCROLL_SELECTOR}`))
-      continue;
+    if (table.closest(TABLE_SCROLL_SELECTOR)) continue;
     const wrapper = document.createElement('div');
     wrapper.className = TABLE_SCROLL_CLASS;
     table.replaceWith(wrapper);
