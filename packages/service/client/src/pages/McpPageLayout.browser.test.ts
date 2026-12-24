@@ -146,6 +146,9 @@ describe('laid out as the document pages are (#356)', () => {
     await keyShown();
     const card = document.body.querySelector('article.prose')!;
     expect(card.querySelector('h1')?.textContent).toBe('Connect');
+    expect(document.body.querySelector('header nav')?.textContent).toContain(
+      'Connect',
+    );
     const sections = [...card.querySelectorAll('section')];
     expect(sections.map((x) => x.querySelector('h2')?.textContent)).toEqual([
       'Claude',

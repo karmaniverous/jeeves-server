@@ -114,6 +114,7 @@ describe('the Connect user guide page', () => {
       (a) => [a.textContent, a.getAttribute('href')],
     );
     expect(crumbs).toEqual([['Connect', '/connect']]);
+    expect(document.title).toMatch(/^Connect user guide - /);
   });
 
   it('says why the guide failed to load', async () => {

@@ -62,6 +62,15 @@ describe('headerMenuItems', () => {
     expect(links()).toEqual(['runner']);
   });
 
+  it('calls that page Connect (Decision 212)', () => {
+    const labels = headerMenuItems({
+      ...base,
+      isInsider: true,
+      hasSession: true,
+    }).map((i) => JSON.stringify(i.node));
+    expect(labels.find((s) => s.includes('/connect'))).toContain('"Connect"');
+  });
+
   it('leaves out link, download, key and runner items when absent or not an insider', () => {
     expect(
       headerMenuItems({ ...base, isInsider: false }).map((i) => i.breakpoint),
