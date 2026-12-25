@@ -4,10 +4,12 @@
  * client's browser tests install). A page shaped like the web client's is
  * exported with a print style of CSS margin boxes, and the PDF is read back:
  * header, page numbers, Title, page count, and no second print but for a
- * one-page document.
+ * one-page document. Skipped, with a warning, where that Chromium isn't
+ * installed, so a local release doesn't need it; never skipped in CI.
  *
  * @packageDocumentation
  */
+import { existsSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
@@ -32,6 +34,14 @@ const { exportPage } = await import('./export.js');
 const { pdfOptionsFor } = await import('./printStyles.js');
 
 const TIMEOUT_MS = 60_000;
+
+/** No browser to print with. CI installs one, so there a missing one fails. */
+const noBrowser = !process.env.CI && !existsSync(chromium.executablePath());
+// Vitest drops the console output of a file whose tests are all skipped.
+if (noBrowser)
+  process.stderr.write(
+    `PDF print style tests skipped: no Chromium at ${chromium.executablePath()}. Install it with: npx playwright install chromium\n`,
+  );
 
 const CSS = `
   @page {
@@ -106,76 +116,82 @@ async function exported(
 
 const LONG = `<h1>First<br><em>heading</em><a class="anchor">#</a></h1>${'<p>Text.</p>'.repeat(60)}`;
 
-describe('PDF export with a margin-box print style, in Chrome', () => {
-  it(
-    'numbers the pages and prints the header from page 2 on',
-    async () => {
-      const { pages, title } = await exported(LONG, null);
-      expect(title).toBe('First heading');
-      expect(pages.length).toBeGreaterThan(1);
-      pages.forEach((text, i) => {
-        expect(text).toContain(
-          `Page ${String(i + 1)} of ${String(pages.length)}`,
+// No Chromium installed (see noBrowser).
+describe.skipIf(noBrowser)(
+  'PDF export with a margin-box print style, in Chrome',
+  () => {
+    it(
+      'numbers the pages and prints the header from page 2 on',
+      async () => {
+        const { pages, title } = await exported(LONG, null);
+        expect(title).toBe('First heading');
+        expect(pages.length).toBeGreaterThan(1);
+        pages.forEach((text, i) => {
+          expect(text).toContain(
+            `Page ${String(i + 1)} of ${String(pages.length)}`,
+          );
+          expect(text.includes('[First heading]')).toBe(i > 0);
+          expect(text).not.toContain('single:');
+        });
+        // The last page holds the document's end, not a blank.
+        expect(pages.at(-1)).toContain('Text.');
+      },
+      TIMEOUT_MS,
+    );
+
+    it(
+      'prints values as written, and the short title in the header only',
+      async () => {
+        const { pages, title } = await exported(LONG, {
+          title: 'Long "title" — 名',
+          client: 'A "b" \\ é\nz',
+          draft: true,
+          jeeves: { printTitle: 'Short' },
+        });
+        expect(title).toBe('Long "title" — 名');
+        expect(pages[1]).toContain('[Short]');
+        expect(pages[1]).toMatch(/<A "b" \\ é\s*z>/);
+        expect(pages[1]).toContain('draft:yes');
+      },
+      TIMEOUT_MS,
+    );
+
+    it.each([
+      ['of one line', '<p>One line.</p>'],
+      // Fits its page only without the space the web page leaves under it.
+      ['that nearly fills it', '<div style="height: 880px">One line.</div>'],
+    ])(
+      'prints one page, without a number, for a document %s',
+      async (_name, html) => {
+        const { pages } = await exported(html, null);
+        expect(pages).toHaveLength(1);
+        expect(pages[0]).toContain('single:1');
+        expect(pages[0]).not.toContain('Page 1');
+      },
+      TIMEOUT_MS,
+    );
+
+    it(
+      'keeps the first print when its pages cannot be counted',
+      async () => {
+        vi.spyOn(PDFDocument, 'load').mockRejectedValue(new Error('odd PDF'));
+        const log = vi.spyOn(console, 'error').mockReturnValue(undefined);
+        const { pages } = await exported('<p>One line.</p>', null);
+        expect(pages[0]).toContain('Page 1 of 1');
+        expect(log).toHaveBeenCalledWith(
+          'PDF pages not counted: Error: odd PDF',
         );
-        expect(text.includes('[First heading]')).toBe(i > 0);
-        expect(text).not.toContain('single:');
-      });
-      // The last page holds the document's end, not a blank.
-      expect(pages.at(-1)).toContain('Text.');
-    },
-    TIMEOUT_MS,
-  );
+      },
+      TIMEOUT_MS,
+    );
 
-  it(
-    'prints values as written, and the short title in the header only',
-    async () => {
-      const { pages, title } = await exported(LONG, {
-        title: 'Long "title" — 名',
-        client: 'A "b" \\ é\nz',
-        draft: true,
-        jeeves: { printTitle: 'Short' },
-      });
-      expect(title).toBe('Long "title" — 名');
-      expect(pages[1]).toContain('[Short]');
-      expect(pages[1]).toMatch(/<A "b" \\ é\s*z>/);
-      expect(pages[1]).toContain('draft:yes');
-    },
-    TIMEOUT_MS,
-  );
-
-  it.each([
-    ['of one line', '<p>One line.</p>'],
-    // Fits its page only without the space the web page leaves under it.
-    ['that nearly fills it', '<div style="height: 880px">One line.</div>'],
-  ])(
-    'prints one page, without a number, for a document %s',
-    async (_name, html) => {
-      const { pages } = await exported(html, null);
-      expect(pages).toHaveLength(1);
-      expect(pages[0]).toContain('single:1');
-      expect(pages[0]).not.toContain('Page 1');
-    },
-    TIMEOUT_MS,
-  );
-
-  it(
-    'keeps the first print when its pages cannot be counted',
-    async () => {
-      vi.spyOn(PDFDocument, 'load').mockRejectedValue(new Error('odd PDF'));
-      const log = vi.spyOn(console, 'error').mockReturnValue(undefined);
-      const { pages } = await exported('<p>One line.</p>', null);
-      expect(pages[0]).toContain('Page 1 of 1');
-      expect(log).toHaveBeenCalledWith('PDF pages not counted: Error: odd PDF');
-    },
-    TIMEOUT_MS,
-  );
-
-  it(
-    'leaves a PDF without a named style as it was',
-    async () => {
-      const { title } = await exported(LONG, { title: 'Mine' }, false);
-      expect(title).toBe('a.md - Jeeves Server');
-    },
-    TIMEOUT_MS,
-  );
-});
+    it(
+      'leaves a PDF without a named style as it was',
+      async () => {
+        const { title } = await exported(LONG, { title: 'Mine' }, false);
+        expect(title).toBe('a.md - Jeeves Server');
+      },
+      TIMEOUT_MS,
+    );
+  },
+);
