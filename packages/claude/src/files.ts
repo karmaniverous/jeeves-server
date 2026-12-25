@@ -50,18 +50,25 @@ export const readTree = async (dir: string): Promise<FileTree> => {
   return Object.fromEntries(contents);
 };
 
+/** The files npm publishes from a package's root, besides its `files`. */
+const PUBLISHED_ROOT_FILES =
+  /^(?:package\.json|(?:readme|licen[cs]e)(?:\.\w+)?)$/i;
+
 /**
  * An installed package's own files, as `generateAdmin()` takes jeeves-tools'
- * (`toolsFiles`). Left out at the package's root: `node_modules`, and every
- * name with a leading dot, which npm's published files don't have there and a
- * source checkout does (`.git`, `.env.local`).
+ * (`toolsFiles`): what npm publishes of it (`package.json`, the README and
+ * licence, and `dist/`). Anything else in the folder stays out, since a source
+ * checkout there also holds private files (`.env.local`, local settings).
  *
  * @param root - The package's root folder.
  * @returns Its files, by path inside it.
  */
 export const readToolsFiles = async (root: string): Promise<FileTree> => {
   const entries = (await readdir(root, { withFileTypes: true })).filter(
-    ({ name }) => name !== 'node_modules' && !name.startsWith('.'),
+    (entry) =>
+      entry.isDirectory()
+        ? entry.name === 'dist'
+        : PUBLISHED_ROOT_FILES.test(entry.name),
   );
   const trees = await Promise.all(
     entries.map(async (entry): Promise<FileTree> => {

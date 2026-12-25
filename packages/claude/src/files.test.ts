@@ -109,7 +109,7 @@ describe('readPackageFiles', () => {
 });
 
 describe('readToolsFiles', () => {
-  it("reads a package's own files, not its dependencies or a checkout's dot files", async () => {
+  it("reads what npm publishes, not a checkout's private files", async () => {
     const root = await mkdtemp(join(tmpdir(), 'jeeves-tools-'));
     try {
       const write = async (path: string): Promise<void> => {
@@ -117,6 +117,8 @@ describe('readToolsFiles', () => {
         await writeFile(join(root, path), path);
       };
       const own = [
+        'LICENSE',
+        'README.md',
         'dist/cli/index.js',
         'dist/skills/a/.hidden',
         'package.json',
@@ -127,6 +129,9 @@ describe('readToolsFiles', () => {
           'node_modules/zod/package.json',
           '.env.local',
           '.git/config',
+          'e2e-config.local.json',
+          'package.json.bak',
+          'src/index.ts',
         ].map(write),
       );
       const files = await readToolsFiles(root);
