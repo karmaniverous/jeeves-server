@@ -103,7 +103,12 @@ export const SERVER_ERROR_CODES = [
 export type ServerErrorCode = (typeof SERVER_ERROR_CODES)[number];
 
 /** The HTTP status each `SERVER_*` code is sent with (one per code). */
-export const SERVER_ERROR_STATUS: Readonly<Record<ServerErrorCode, number>> = {
+export const SERVER_ERROR_STATUS: Readonly<
+  Record<
+    ServerErrorCode,
+    400 | 401 | 403 | 404 | 409 | 413 | 415 | 428 | 500 | 501 | 502 | 503
+  >
+> = {
   SERVER_UNAUTHORIZED: 401,
   SERVER_FORBIDDEN: 403,
   SERVER_OUT_OF_SCOPE: 403,
