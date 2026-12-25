@@ -9,6 +9,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
+  ADMIN_BUILD,
   claudeAdminDirOf,
   claudeDirOf,
   INSTANCE_BUILD,
@@ -96,6 +97,25 @@ describe('build store', () => {
     expect(readBuild(dir, 'd3', INSTANCE_BUILD)).toBeUndefined();
     expect(readBuild(dir, 'none', INSTANCE_BUILD)).toBeUndefined();
   });
+
+  it.each(['../../secret', '/etc/passwd', 'a/b.zip', String.raw`..\b`, '..'])(
+    'counts no build whose build.json names the file %s',
+    (file) => {
+      const admin = {
+        digest: 'd1',
+        generatedAt: 'x',
+        publicUrl: 'https://x',
+        plugin: { ...buildOf('d1').plugin },
+        tools: { file: 't.tgz', version: '1' },
+      };
+      expect(ADMIN_BUILD.schema.safeParse(admin).success).toBe(true);
+      admin.tools.file = file;
+      expect(ADMIN_BUILD.schema.safeParse(admin).success).toBe(false);
+      const instance = buildOf('d1');
+      instance.skills.file = file;
+      expect(INSTANCE_BUILD.schema.safeParse(instance).success).toBe(false);
+    },
+  );
 
   it('reads a missing or malformed state as empty', () => {
     expect(readState(dir)).toEqual({});

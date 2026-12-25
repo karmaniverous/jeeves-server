@@ -242,3 +242,20 @@ describe('an error', () => {
     });
   });
 });
+
+it('never serves a file outside its cache that build.json was made to name', async () => {
+  await start();
+  const { current } = JSON.parse(
+    fs.readFileSync(path.join(cache, 'state.json'), 'utf8'),
+  ) as { current: string };
+  fs.writeFileSync(path.join(dir, 'secret'), 'secret');
+  const record = path.join(cache, current, 'build.json');
+  const build = JSON.parse(fs.readFileSync(record, 'utf8')) as {
+    tools: { file: string };
+  };
+  build.tools.file = '../../secret';
+  fs.writeFileSync(record, JSON.stringify(build));
+  const plugin = await start();
+  expect(plugin.file('jeeves-tools.tgz')?.name).toBe('jeeves-tools-0.13.0.tgz');
+  expect(plugin.file('../../secret')).toBeUndefined();
+});

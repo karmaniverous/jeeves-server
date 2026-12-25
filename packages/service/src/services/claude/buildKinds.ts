@@ -6,12 +6,19 @@
 
 import { z } from 'zod';
 
+/**
+ * A file of a build, by its bare name. `build.json` is read again at start,
+ * and whoever may write to the cache folder can change it: a path in it would
+ * serve any file of the host.
+ */
+const fileSchema = z.string().regex(/^[A-Za-z0-9][\w.+-]*$/);
+
 /** One served plugin: its name, version, zip file and digest. */
 const servedSchema = z.object({
   name: z.string().min(1),
   version: z.string().min(1),
   /** The zip's file name in the build folder (and in its URL). */
-  file: z.string().min(1),
+  file: fileSchema,
   sha256: z.string().min(1),
 });
 
@@ -72,7 +79,7 @@ export const INSTANCE_BUILD: BuildKind<InstanceBuild> = {
 const adminBuildSchema = baseSchema.extend({
   /** The jeeves-tools package file. */
   tools: z.object({
-    file: z.string().min(1),
+    file: fileSchema,
     version: z.string().min(1),
     policyVersion: z.int().nonnegative().optional(),
   }),
