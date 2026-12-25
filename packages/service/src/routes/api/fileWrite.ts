@@ -1,7 +1,7 @@
 /**
  * Whole-file write API route for insiders.
  *
- * Handler: `fileWrite` (PUT /api/file/*; replaces an existing file's content through the write path, `util/replaceFile.ts`, under the lock of its real path; scope-checked; logs `file_written`)
+ * Handler: `fileWrite` (PUT /api/file/*; replaces an existing file's content through `fileWriting.ts`, under the lock of its real path; the server's config file is loaded at once; scope-checked; logs `file_written`)
  *
  * @packageDocumentation
  */
@@ -10,13 +10,11 @@ import { InvalidRequest } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { isMcpIdentity } from '../../auth/mcpIdentity.js';
 import { getConfig } from '../../config/index.js';
-import { invalidateListing } from '../../services/listingDetails.js';
 import { sha256Of } from '../../util/fileSha256.js';
 import { getRoots } from '../../util/platform.js';
-import { withRealFileLock } from '../../util/realFileLock.js';
-import { replaceFile } from '../../util/replaceFile.js';
 import { requireExistingFile, requireVersion } from './fileVersion.js';
 import { logFileWrite } from './fileWriteEvent.js';
+import { writeExistingFile } from './fileWriting.js';
 import { browseUrl } from './pathOperationContext.js';
 import { fsPathOf } from './routePath.js';
 import { requireInScope, requireInsider } from './scopeGuard.js';
@@ -49,21 +47,22 @@ export const fileWriteHandlers: HandlersFor<'fileWrite'> = {
     // removed while the write waited is not made again; the hash is
     // compared under the same lock (T13a). A write failure is a logged,
     // masked 500 (the cause names the path) and leaves the old content.
-    await withRealFileLock(resolved, async (real) => {
-      await requireExistingFile(real, {
-        notFound: 'File not found',
-        notAFile: 'Can only write to files',
-      });
-      if (expectedSha256 !== undefined)
-        await requireVersion(
-          real,
-          expectedSha256,
-          'The file changed since it was read, so nothing was written: read it again, reapply your change and write with the new sha256',
-        );
-      await replaceFile(real, bytes);
-      invalidateListing(real);
-    });
-    invalidateListing(resolved);
+    const { configReport } = await writeExistingFile(
+      resolved,
+      async (real, replace) => {
+        await requireExistingFile(real, {
+          notFound: 'File not found',
+          notAFile: 'Can only write to files',
+        });
+        if (expectedSha256 !== undefined)
+          await requireVersion(
+            real,
+            expectedSha256,
+            'The file changed since it was read, so nothing was written: read it again, reapply your change and write with the new sha256',
+          );
+        await replace(bytes);
+      },
+    );
     const written = {
       // The browse path, as every other reply (T30, #351 finding 30): 3.16
       // answered the file system path, showing the host's layout.
@@ -72,6 +71,6 @@ export const fileWriteHandlers: HandlersFor<'fileWrite'> = {
       sha256: sha256Of(bytes),
     };
     logFileWrite('file_written', request, written);
-    return ok({ ok: true as const, ...written });
+    return ok({ ok: true as const, ...written, ...configReport });
   },
 };

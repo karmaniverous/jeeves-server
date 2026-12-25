@@ -15,7 +15,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createSessionCookie } from './auth/session.js';
-import { getConfig } from './config/index.js';
+import { getConfig, reloadConfig } from './config/index.js';
 import { startDigest } from './services/claude/buildInputs.js';
 import {
   type ClaudePlugin,
@@ -216,6 +216,23 @@ describe('with a build served', () => {
           reason: expect.stringContaining('no longer limits') as unknown,
         },
       ]);
+      expect(await told(WIRE_EMAILS.scoped)).toBeUndefined();
+    } finally {
+      mcp.apply();
+    }
+  });
+
+  it("says why the config file can't be loaded to an insider without scopes only (#402)", async () => {
+    const told = async (email: string) =>
+      (await dashboard(email)).json<{ configError?: unknown }>().configError;
+    expect(await told(WIRE_EMAILS.admin)).toBeUndefined();
+    fs.writeFileSync(getConfig().configPath, '[]');
+    try {
+      expect(reloadConfig()).toBeInstanceOf(Error);
+      expect(await told(WIRE_EMAILS.admin)).toEqual({
+        message: 'Not a JSON object',
+        at: expect.any(String) as unknown,
+      });
       expect(await told(WIRE_EMAILS.scoped)).toBeUndefined();
     } finally {
       mcp.apply();

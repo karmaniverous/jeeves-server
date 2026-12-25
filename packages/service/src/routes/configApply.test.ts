@@ -103,6 +103,32 @@ describe('POST /config/apply', () => {
     expect(res.body).not.toContain('b'.repeat(64));
   });
 
+  it('names the settings that wait for a restart, and only then (#402)', async () => {
+    const live = await apply({ patch: { maxZipSizeMb: 7 } });
+    expect(live.json()).not.toHaveProperty('restartRequired');
+    const res = await apply({
+      patch: { port: 4321, logging: { level: 'debug' } },
+    });
+    expect(res.json()).toMatchObject({
+      applied: true,
+      restartRequired: ['port', 'logging.level'],
+    });
+  });
+
+  it('puts event routes, claude and raw into effect at once (#402)', async () => {
+    const res = await apply({
+      patch: {
+        events: { added: { schema: { type: 'object' }, cmd: 'true' } },
+        claude: { description: 'Applied' },
+        raw: { trustedPaths: ['/j/**'] },
+      },
+    });
+    expect(res.json()).not.toHaveProperty('restartRequired');
+    expect(Object.keys(getConfig().events)).toEqual(['added']);
+    expect(getConfig().claude?.description).toBe('Applied');
+    expect(getConfig().raw?.trustedPaths).toEqual(['/j/**']);
+  });
+
   it('passes a failure through unredacted', () => {
     const failure = { status: 400, body: { message: 'bad' } };
     expect(redactApplyResult(failure)).toBe(failure);

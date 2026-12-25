@@ -250,9 +250,43 @@ jeeves-server config '$.auth.modes'         # Nested query
 
 On Windows, `roots` is ignored. On Linux, if omitted, it defaults to `{ "root": "/" }`. Every root keeps its id in URLs, the default one too: `/home/me/a.md` is `/browse/root/home/me/a.md`. Paths written in Markdown documents become links only when they exist under a root, mapped the same way (with the example above, `/opt/projects/x.md` links to `/browse/projects/x.md`).
 
+### Changing the config
+
+A change takes effect at once, however it is made, except for [the settings that need a restart](#what-needs-a-restart):
+
+- **`POST /config/apply`** (or `jeeves-server config apply`) checks the change, writes it and loads it. Its reply names, in `restartRequired`, each setting that now waits for a restart.
+- **The file routes and their MCP tools** (writing, editing or replacing the config file through the server, by scope) write the file under its lock and load it. When the file as written isn't valid, it is still written and the reply says so: `config: { loaded: false, error }`.
+- **By hand on the host**, or by any other program: the server looks at the file about once a second and loads a change within a couple of seconds.
+
+A file that can't be loaded (not JSON, or refused by validation) leaves the running server on its earlier settings. The reason is in the log and, for insiders without scopes, on the **Connect** page until the file is repaired. Repair it soon: meanwhile a key rotation or a session revocation can fail, and the server wouldn't start again. Values from environment variables (`${VAR}`) are those the server started with.
+
+### What needs a restart
+
+These settings are read only when the server starts. A change to one is loaded with the rest, but the server goes on with the earlier value until `jeeves-server service restart`:
+
+| Setting | What waits |
+| --- | --- |
+| `port` | The port it listens on |
+| `logging.level` | The log level |
+| `logging.file` | Where the log goes |
+| `diagramCachePath` | The folder of cached diagrams |
+| `exportCachePath` | The folder of cached exports |
+| `eventQueue` | The folder of the Claude plugin's builds, beside the queue. The queue and the event log themselves move at once |
+| `diagrams.render.maxConcurrent` | How many diagrams render at once |
+| `mcp.maxTextBytes` | The largest file an MCP client reads whole |
+| `mcp.maxImageBytes` | The largest image an MCP client is sent |
+| `mcp.allowedOrigins` | The browser origins `/mcp` accepts |
+| `files.createBase64MaxBytes` | The size of a request `/mcp` takes, set from it. The limit itself changes at once |
+| `auth.email.smtpUrl` | The mail server, also when email sign-in is turned on for the first time |
+| `authorizationServer` | Turning it on for the first time, or another `grantDir`. Turning it off, and its other settings, take effect at once |
+| `claude.jeevesDir` | The folder the general skills are read from |
+| `claude.pluginDir` | The folder the plugin package is loaded from |
+
+An updated `@karmaniverous/jeeves` or `@karmaniverous/jeeves-server-claude` package takes a restart too ([The Claude plugin](./claude-plugin.md#updating)).
+
 ### Config persistence
 
-The config file is loaded at startup and validated against the Zod schema. The server writes back to `config.json` when an insider's key seed is auto-generated on first login (Google OAuth or email magic link), when an insider rotates their key, when an insider creates or rotates their MCP key on the Connect page (`mcpSeed`), when an insider revokes sessions (`sessionsValidFrom` and new MCP seeds, see [Sharing → Key rotation and session revocation](sharing.md#key-rotation-and-session-revocation)), and on `POST /config/apply`. Each write is made under the config file's lock, checked as start-up would check it, written atomically, and followed by a reload of the running config. A write that fails is an error, never a warning: key rotation and session revocation answer 500, and a first sign-in whose key can't be saved fails. While one write holds the lock, another (a rotation, a revocation, an MCP key created or rotated, a first sign-in, `POST /config/apply`) answers 409 `SERVER_CONFLICT` and changes nothing.
+The config file is loaded at startup and validated against the Zod schema. The server writes back to `config.json` when an insider's key seed is auto-generated on first login (Google OAuth or email magic link), when an insider rotates their key, when an insider creates or rotates their MCP key on the Connect page (`mcpSeed`), when an insider revokes sessions (`sessionsValidFrom` and new MCP seeds, see [Sharing → Key rotation and session revocation](sharing.md#key-rotation-and-session-revocation)), and on `POST /config/apply`. Each write is made under the config file's lock, checked as start-up would check it, written atomically, and followed by a reload of the running config. A write that fails is an error, never a warning: key rotation and session revocation answer 500, and a first sign-in whose key can't be saved fails. While one write holds the lock, another (a rotation, a revocation, an MCP key created or rotated, a first sign-in, `POST /config/apply`, or a write to the file through the file routes or MCP) answers 409 `SERVER_CONFLICT` and changes nothing.
 
 ---
 

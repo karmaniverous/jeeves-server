@@ -19,7 +19,9 @@ import { MASKED_500, serverError, testApp } from '../../testing/testApp.js';
 
 let tmpDir = '';
 
-vi.mock('../../config/index.js', () => ({ getConfig: () => ({ roots: {} }) }));
+vi.mock('../../config/index.js', () => ({
+  getConfig: () => ({ roots: {}, configPath: '/nowhere/config.json' }),
+}));
 // The events the handler logs (`file_written`, `file_block_edited`).
 const logged = vi.hoisted((): Record<string, unknown>[] => []);
 // Set to make the event log fail, as a full disk would.

@@ -1,107 +1,44 @@
 /**
- * @packageDocumentation
+ * The running config: a singleton loaded from the config file (`loadConfig.ts`), kept while the file can't be loaded, and reloaded on demand. Exposes getConfig(), initConfig(), resetConfig(), reloadConfig() and onConfigReload(), why the file can't be loaded (configLoadError()) and what waits for a restart (pendingRestartSettings()). Reads the config file.
  *
- * Config loading and singleton management.
- * Loads config from a JSON file, validates with Zod, applies env var substitution,
- * resolves runtime types via resolve.ts, and exposes getConfig()/resetConfig()
- * and onConfigReload().
+ * @packageDocumentation
  */
 
 import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-import {
-  deprecatedSettingWarning,
-  readConfigSettings,
-} from './deprecatedSettings.js';
-import { migrateConfigPath } from './migration.js';
-import { buildRuntimeConfig } from './resolve.js';
-import { jeevesConfigSchema } from './schema.js';
+import { configProblem } from './configFileError.js';
+import { configFileOf, parseConfig } from './loadConfig.js';
+import { restartSettingsOf } from './restartSettings.js';
 import type { RuntimeConfig } from './types.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const rootDir = path.resolve(__dirname, '../../..');
-
-/**
- * Load and validate jeeves-server configuration from a JSON file.
- *
- * @param configPath - Optional explicit path to a config file.
- * @returns Resolved runtime configuration.
- */
-export function loadConfig(configPath?: string): RuntimeConfig {
-  const resolvedPath = configPath
-    ? migrateConfigPath(configPath)
-    : findDefaultConfig();
-
-  if (!fs.existsSync(resolvedPath)) {
-    throw new Error(
-      `Configuration file not found: ${resolvedPath}\n` +
-        `Create a jeeves-server config.json file or pass --config <path>.`,
-    );
-  }
-
-  // Reject non-JSON config files
-  const ext = path.extname(resolvedPath).toLowerCase();
-  if (ext && ext !== '.json') {
-    throw new Error(
-      `Unsupported config file format: ${ext}\n` +
-        `Only JSON configuration files are supported. ` +
-        `Please convert your config to JSON format.`,
-    );
-  }
-
-  const rawContent = fs.readFileSync(resolvedPath, 'utf8');
-  let rawConfig: Record<string, unknown>;
-  try {
-    rawConfig = JSON.parse(rawContent) as Record<string, unknown>;
-  } catch (err) {
-    throw new Error(
-      `Failed to parse config file ${resolvedPath}: ${err instanceof Error ? err.message : String(err)}`,
-      { cause: err },
-    );
-  }
-
-  // Strip deprecated properties (each warned with its reason) and
-  // substitute ${VAR}s, as `config validate` and config apply do (#294).
-  const { prepared, deprecated } = readConfigSettings(rawConfig);
-  for (const setting of deprecated)
-    console.warn(
-      `[jeeves-server] ${deprecatedSettingWarning(setting, resolvedPath)}`,
-    );
-
-  const parseResult = jeevesConfigSchema.safeParse(prepared);
-  if (!parseResult.success) {
-    const issues = parseResult.error.issues
-      .map((i) => `  - ${i.path.join('.')}: ${i.message}`)
-      .join('\n');
-    throw new Error(`Invalid configuration in ${resolvedPath}:\n${issues}`);
-  }
-
-  return {
-    ...buildRuntimeConfig(parseResult.data, rootDir, resolvedPath),
-    ...(deprecated.length > 0 ? { deprecatedSettings: deprecated } : {}),
-  };
-}
-
-/**
- * Find the default config file in the package root directory.
- */
-function findDefaultConfig(): string {
-  // Try new convention first
-  const newPath = path.join(rootDir, 'jeeves-server', 'config.json');
-  if (fs.existsSync(newPath)) return newPath;
-
-  // Fall back to old convention
-  const oldPath = path.join(rootDir, 'jeeves-server.config.json');
-  if (fs.existsSync(oldPath)) return oldPath;
-
-  // Return new path for error message
-  return newPath;
-}
+export { loadConfig } from './loadConfig.js';
 
 let configInstance: RuntimeConfig | null = null;
 let lastConfigPath: string | undefined;
+
+/** The config the process started with: what is read only at start. */
+let startedConfig: RuntimeConfig | null = null;
+
+/** The file's text at the last load, good or bad; null when unread. */
+let lastText: string | null = null;
+
+/** Why the config file as it is now isn't the one running. */
+export interface ConfigLoadError {
+  /** What is wrong, without the host's path. */
+  message: string;
+  /** When the load failed (ISO). */
+  at: string;
+}
+
+let loadError: ConfigLoadError | undefined;
+
+/** Load the file, remembering its text for {@link configFileChanged}. */
+function loadRemembered(configPath?: string): RuntimeConfig {
+  lastText = null;
+  const file = configFileOf(configPath);
+  lastText = fs.readFileSync(file, 'utf8');
+  return parseConfig(file, lastText);
+}
 
 /**
  * Check if the config singleton has been initialized.
@@ -129,25 +66,89 @@ export function getConfig(): RuntimeConfig {
  */
 export function initConfig(configPath?: string): RuntimeConfig {
   lastConfigPath = configPath;
-  configInstance = loadConfig(configPath);
+  configInstance = loadRemembered(configPath);
+  startedConfig = configInstance;
+  loadError = undefined;
   return configInstance;
 }
 
 /**
  * Reload the config singleton from the last-used config path.
  * Call after mutating state that affects resolved config (e.g., key rotation).
+ *
+ * @throws When the file can't be loaded; the running config stays, and
+ *   {@link configLoadError} says why until a load succeeds.
  */
 export function resetConfig(): void {
-  configInstance = loadConfig(lastConfigPath);
+  try {
+    configInstance = loadRemembered(lastConfigPath);
+    loadError = undefined;
+  } catch (err) {
+    loadError = { message: configProblem(err), at: new Date().toISOString() };
+    throw err;
+  }
   for (const listener of reloadListeners) listener(configInstance);
 }
+
+/**
+ * {@link resetConfig} for a file somebody else wrote: one that can't be
+ * loaded is an answer, not an exception.
+ *
+ * @returns What was thrown when the file can't be loaded (the running
+ *   config stays), or undefined once it is loaded.
+ */
+export function reloadConfig(): Error | undefined {
+  try {
+    resetConfig();
+    return undefined;
+  } catch (err) {
+    // A listener's own failure isn't the file's.
+    if (!loadError) throw err;
+    return err instanceof Error ? err : new Error(String(err));
+  }
+}
+
+/**
+ * Why the config file can't be loaded, while the server runs on older
+ * settings.
+ *
+ * @returns It, or undefined while the file is the one running.
+ */
+export const configLoadError = (): ConfigLoadError | undefined => loadError;
+
+/**
+ * Whether the config file's text differs from the last one loaded (or
+ * refused): false after the server's own writes, which load at once.
+ *
+ * @returns Whether it does.
+ */
+export function configFileChanged(): boolean {
+  let text: string | null = null;
+  try {
+    text = fs.readFileSync(getConfig().configPath, 'utf8');
+  } catch {
+    // Missing or unreadable: a change, unless it already was.
+  }
+  return text !== lastText;
+}
+
+/**
+ * The settings whose loaded value waits for a restart: those read only at
+ * start that now differ from what the process started with.
+ *
+ * @returns Their dotted paths in the config file.
+ */
+export const pendingRestartSettings = (): string[] =>
+  configInstance && startedConfig
+    ? restartSettingsOf(startedConfig, configInstance)
+    : [];
 
 /** What runs after each {@link resetConfig}. */
 const reloadListeners = new Set<(config: RuntimeConfig) => void>();
 
 /**
  * Run a listener after each config reload ({@link resetConfig}): a config
- * apply, a key rotation or any other change written to the file.
+ * apply, a key rotation or any other change made to the file.
  *
  * @param listener - Called with the reloaded config; must not throw.
  * @returns A function that removes the listener.
@@ -166,4 +167,7 @@ export function onConfigReload(
  */
 export function clearConfig(): void {
   configInstance = null;
+  startedConfig = null;
+  lastText = null;
+  loadError = undefined;
 }

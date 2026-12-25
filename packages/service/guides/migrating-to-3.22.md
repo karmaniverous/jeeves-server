@@ -37,6 +37,15 @@ The web UI's **MCP** page is now **Connect**, in the header, the account menu, i
 
 Nothing a client uses changes: the MCP endpoint is still `/mcp`, the key's API routes are still `/api/mcp-key` and `/api/mcp-key/rotate`, and every existing MCP key and client setting keeps working.
 
+## Config changes load without a restart
+
+Until now only `POST /config/apply` and the server's own writes (a key rotation, for one) were loaded at once. A config file edited on the host, or through the file routes, was not loaded until a restart or the next such write. Now:
+
+- **A change made to the file by hand is loaded within a couple of seconds.** If a script or a habit relies on an edit waiting for the restart, make the edit when it may take effect.
+- **Writing the config file through the server** (`fileWrite`, `fileEdit` or a replacing upload, from the browser or over MCP) loads it at once. The write takes the config's lock, so it can't undo a key rotation made meanwhile, and answers `409 SERVER_CONFLICT` while another write holds it.
+- **A file that can't be loaded** changes nothing in the running server. The reply to such a write carries `config: { loaded: false, error }`, and the reason is in the log and, for insiders without scopes, on the Connect page (`configError` in `claudeDashboard`'s reply) until the file is repaired. Before upgrading, run `jeeves-server config validate`: a file broken since the last start would stop the next one.
+- **`POST /config/apply` answers `restartRequired`**, the dotted paths of the settings that wait for a restart, when there are any. [Setup → What needs a restart](./setup.md#what-needs-a-restart) lists them all.
+
 ## New: wide tables scroll inside their card
 
 In the web UI, a Markdown table wider than its reading card now scrolls sideways inside the card instead of running past its border. PDF and Word exports are unchanged.

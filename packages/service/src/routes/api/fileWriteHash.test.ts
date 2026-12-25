@@ -19,7 +19,9 @@ import type * as LockManager from '../../util/lockManager.js';
 
 let tmpDir = '';
 
-vi.mock('../../config/index.js', () => ({ getConfig: () => ({ roots: {} }) }));
+vi.mock('../../config/index.js', () => ({
+  getConfig: () => ({ roots: {}, configPath: '/nowhere/config.json' }),
+}));
 // The events the handler logs (`file_written`, `file_block_edited`).
 const logged = vi.hoisted((): Record<string, unknown>[] => []);
 vi.mock('../../services/operationEvents.js', () => ({
