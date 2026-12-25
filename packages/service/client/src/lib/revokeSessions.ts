@@ -41,14 +41,14 @@ export function revokeConsequences(target: RevokeTarget): string[] {
         'Your MCP key is rotated: connected MCP clients stop working until you give them the new key.',
         'Every app you connected without a key (Connected apps, on the Connect page) is disconnected, with the links it was given; connect it again to use it.',
         'This browser stays signed in.',
-        'Share links, machine keys and the download links to files minted with your MCP key are untouched: those links keep working until they expire. If links may have leaked, use Rotate share key as well.',
+        'Share links, machine keys and the download links to your files minted with your MCP key are untouched: those links keep working until they expire. If links may have leaked, use Rotate share key as well.',
       ]
     : [
         'Every insider is signed out, on every device.',
         "Every insider's MCP key is rotated: everyone's MCP clients disconnect until each insider collects a new key.",
         "Every insider's connected apps (those connected without a key) are disconnected, with the links they were given.",
         'This browser stays signed in.',
-        "Share links, machine keys (the plugin's included) and the download links to files minted with MCP keys are untouched: those links keep working until they expire. If links may have leaked, use Rotate share key as well.",
+        "Share links, machine keys (the plugin's included) and the download links to people's files minted with MCP keys are untouched: those links keep working until they expire. If links may have leaked, use Rotate share key as well.",
       ];
 }
 
@@ -67,4 +67,4 @@ export function revokeSuccessMessage(target: RevokeTarget): string {
 
 /** Rotate share key's confirmation text. */
 export const ROTATE_SHARE_KEY_DESCRIPTION =
-  'Every link you have shared (MCP download links to files included) and your insider key stop working. Your sessions and MCP key are not affected. This cannot be undone.';
+  'Every link you have shared (MCP download links to your files included) and your insider key stop working. Your sessions and MCP key are not affected. This cannot be undone.';
