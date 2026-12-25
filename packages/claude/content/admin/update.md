@@ -1,0 +1,1 @@
+Tell the user, once: {{name}} serves another version of the `jeeves-admin` plugin ({{installed}} installed, {{served}} served). Download it from the instance's Connect page ({{url}}/connect), upload it to your own claude.ai account as an update to the existing plugin, never to the organisation, and start a new session.

@@ -23,6 +23,8 @@ export const hookInputSchema = z.looseObject({
   transcript_path: z.string().optional(),
   cwd: z.string().min(1),
   hook_event_name: z.string().min(1),
+  /** `default`, `plan`, `acceptEdits`, `auto`, `dontAsk` or `bypassPermissions`. */
+  permission_mode: z.string().optional(),
   /** `SessionStart`: `startup`, `resume`, `clear`, `compact` or `fork`. */
   source: z.string().optional(),
   /** Present inside a subagent. */

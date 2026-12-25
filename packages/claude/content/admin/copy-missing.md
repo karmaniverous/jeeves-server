@@ -1,0 +1,1 @@
+- jeeves-tools isn't installed. To install it: `{{command}}`

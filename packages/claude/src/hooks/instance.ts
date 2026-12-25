@@ -7,6 +7,8 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import type { z } from 'zod';
+
 import {
   type InstanceFile,
   instanceFileSchema,
@@ -19,7 +21,7 @@ import { parseJson } from './json.js';
  * @param path - The file.
  * @returns Its value, or `undefined` when it can't be read or parsed.
  */
-const readJson = async (path: string): Promise<unknown> => {
+export const readJson = async (path: string): Promise<unknown> => {
   try {
     return parseJson(await readFile(path, 'utf8'));
   } catch {
@@ -28,19 +30,30 @@ const readJson = async (path: string): Promise<unknown> => {
 };
 
 /**
- * The instance file.
+ * A plugin's instance file, by its contract.
  *
  * @param hooksDir - The plugin's `hooks/` folder.
+ * @param schema - The contract.
  * @returns The instance file, or `null` when it is missing or invalid.
  */
-export const readInstance = async (
+export const readInstanceFile = async <T extends z.ZodType>(
   hooksDir: string,
-): Promise<InstanceFile | null> => {
-  const parsed = instanceFileSchema.safeParse(
+  schema: T,
+): Promise<z.output<T> | null> => {
+  const parsed = schema.safeParse(
     await readJson(join(hooksDir, 'instance.json')),
   );
   return parsed.success ? parsed.data : null;
 };
+
+/**
+ * The instance plugin's instance file.
+ *
+ * @param hooksDir - The plugin's `hooks/` folder.
+ * @returns The instance file, or `null` when it is missing or invalid.
+ */
+export const readInstance = (hooksDir: string): Promise<InstanceFile | null> =>
+  readInstanceFile(hooksDir, instanceFileSchema);
 
 /**
  * The installed plugin's version, from its own manifest.

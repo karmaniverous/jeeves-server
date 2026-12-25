@@ -20,6 +20,14 @@ const statusSchema = z.looseObject({
   claude: z
     .looseObject({
       plugin: z.looseObject({ name: z.string(), version: z.string() }),
+      /** Where the instance offers `jeeves-admin`; read by its hooks alone. */
+      admin: z
+        .looseObject({
+          version: z.string(),
+          tools: z.looseObject({ policyVersion: z.number().optional() }),
+        })
+        .optional()
+        .catch(undefined),
     })
     .optional()
     .catch(undefined),

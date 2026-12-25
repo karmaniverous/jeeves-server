@@ -1,0 +1,33 @@
+{
+  "description": "Jeeves administration hooks: at a session's start, the jeeves-tools this plugin carries is installed in a cloud session, or checked on a person's computer, and the plugin is compared with the one its instance serves; and a question before a jeeves-tools command that can destroy or overwrite something.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/admin.mjs", "session-start"],
+            "timeout": 180,
+            "statusMessage": "Checking jeeves-tools",
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^(Bash|PowerShell)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/admin.mjs", "pre-tool-use"],
+            "timeout": 10,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ]
+  }
+}

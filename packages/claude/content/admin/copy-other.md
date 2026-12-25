@@ -1,0 +1,1 @@
+- The jeeves-tools that runs here, `{{path}}`, is {{found}}. To replace it with {{version}}: `{{command}}`
