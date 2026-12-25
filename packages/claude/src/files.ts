@@ -1,5 +1,5 @@
 /**
- * Reads file trees from disk for `generate()`: this package's own files (`package.json`, `assets/`, `plugin/`, `skills/`, and the built hook scripts) and any folder, such as the host's `skills/general/`. Node file system reads only.
+ * Reads file trees from disk for `generate()` and `generateAdmin()`: this package's own files (`package.json`, `assets/`, `plugin/`, `skills/`, and the built hook scripts), an installed jeeves-tools, and any folder, such as the host's `skills/general/`. Node file system reads only.
  *
  * @packageDocumentation
  */
@@ -20,10 +20,14 @@ export const HOOK_SCRIPTS_DIR = 'dist/plugin-hooks';
 /** Where the build writes `jeeves-skills`' hook scripts. */
 export const SKILLS_HOOK_SCRIPTS_DIR = 'dist/skills-hooks';
 
+/** Where the build writes `jeeves-admin`'s hook script. */
+export const ADMIN_HOOK_SCRIPTS_DIR = 'dist/admin-hooks';
+
 /** Each build folder of hook scripts, and the plugin `hooks/` it goes to among the package files. */
 const HOOK_SCRIPTS = [
   [HOOK_SCRIPTS_DIR, 'plugin/instance/hooks'],
   [SKILLS_HOOK_SCRIPTS_DIR, 'plugin/jeeves-skills/hooks'],
+  [ADMIN_HOOK_SCRIPTS_DIR, 'plugin/jeeves-admin/hooks'],
 ] as const;
 
 /**
@@ -44,6 +48,39 @@ export const readTree = async (dir: string): Promise<FileTree> => {
     }),
   );
   return Object.fromEntries(contents);
+};
+
+/** The files npm publishes from a package's root, besides its `files`. */
+const PUBLISHED_ROOT_FILES =
+  /^(?:package\.json|(?:readme|licen[cs]e)(?:\.\w+)?)$/i;
+
+/**
+ * An installed package's own files, as `generateAdmin()` takes jeeves-tools'
+ * (`toolsFiles`): what npm publishes of it (`package.json`, the README and
+ * licence, and `dist/`). Anything else in the folder stays out, since a source
+ * checkout there also holds private files (`.env.local`, local settings).
+ *
+ * @param root - The package's root folder.
+ * @returns Its files, by path inside it.
+ */
+export const readToolsFiles = async (root: string): Promise<FileTree> => {
+  const entries = (await readdir(root, { withFileTypes: true })).filter(
+    (entry) =>
+      entry.isDirectory()
+        ? entry.name === 'dist'
+        : PUBLISHED_ROOT_FILES.test(entry.name),
+  );
+  const trees = await Promise.all(
+    entries.map(async (entry): Promise<FileTree> => {
+      const path = join(root, entry.name);
+      if (entry.isDirectory())
+        return prefixed(await readTree(path), entry.name);
+      return entry.isFile()
+        ? { [entry.name]: new Uint8Array(await readFile(path)) }
+        : {};
+    }),
+  );
+  return Object.assign({}, ...trees) as FileTree;
 };
 
 /** This package's name, which marks its root. */
@@ -130,8 +167,8 @@ export const readHookScripts = async (
  * @param root - The package's root; defaults to this installed package.
  * @returns `package.json`, the files under `assets/`, `plugin/` and
  *   `skills/`, and the built hook scripts under
- *   `plugin/instance/hooks/` and `plugin/jeeves-skills/hooks/`, by path
- *   inside the package.
+ *   `plugin/instance/hooks/`, `plugin/jeeves-skills/hooks/` and
+ *   `plugin/jeeves-admin/hooks/`, by path inside the package.
  * @throws Error when the package wasn't built.
  */
 export const readPackageFiles = async (

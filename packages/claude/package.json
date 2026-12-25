@@ -7,7 +7,7 @@
     "fflate": "^0.8.4",
     "zod": "^4.6.7"
   },
-  "description": "The Claude plugin a jeeves-server instance generates and serves: generate(), which builds the instance's plugin and jeeves-skills, their skills and researcher, and the contracts its hooks, the server and the transcript drain share.",
+  "description": "The Claude plugin a jeeves-server instance generates and serves: generate(), which builds the instance's plugin and jeeves-skills, their skills and researcher; generateAdmin(), which builds jeeves-admin around the host's jeeves-tools; and the contracts its hooks, the server and the transcript drain share.",
   "devDependencies": {
     "@karmaniverous/jeeves": "^0.18.0"
   },
@@ -42,6 +42,7 @@
   ],
   "homepage": "https://github.com/karmaniverous/jeeves-server/tree/main/packages/claude#readme",
   "jeevesServer": ">=3.20.0-0 <4.0.0",
+  "jeevesTools": ">=0.13.0-0",
   "keywords": [
     "jeeves-server",
     "claude",

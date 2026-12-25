@@ -1,6 +1,6 @@
 # @karmaniverous/jeeves-server-claude
 
-The Claude plugin that a [jeeves-server](https://github.com/karmaniverous/jeeves-server) instance generates and serves. The instance writes in its own name, URL and description, then serves the result as `jeeves-<instance>` (its MCP entry, hooks and researcher). It also serves `jeeves-skills` (every skill), both as zips for claude.ai and as a hosted marketplace for Claude Code. Users never install this package directly: it is installed beside the server, which generates from it.
+The Claude plugin that a [jeeves-server](https://github.com/karmaniverous/jeeves-server) instance generates and serves. The instance writes in its own name, URL and description, then serves the result as `jeeves-<instance>` (its MCP entry, hooks and researcher). It also serves `jeeves-skills` (every skill), both as zips for claude.ai and as a hosted marketplace for Claude Code. From a jeeves-tools installed on the host, it can also generate `jeeves-admin`, for the people who run instances. Users never install this package directly: it is installed beside the server, which generates from it.
 
 This release carries the **contracts**, the **generator**, the skills, the researcher and the **hooks**: grounding, guards and transcripts.
 
@@ -38,9 +38,35 @@ const { plugin, skills, instance } = generate({
 
 Each version is `<package version>+<first 8 hex of the sha256 of the plugin's files>` (the manifest's `version` left out), so any change in what an instance serves is a new version. `generate()` throws a `GenerateError` whose `code` says why it refused: `NO_PUBLIC_URL`, `DUPLICATE_SKILL`, `OVER_LIMITS` (claude.ai's 5,000 files or 200 MB), `MISSING_PACKAGE_FILE` or `INVALID_INPUTS`.
 
-`readPackageFiles()` reads the hook scripts from the package's build (`dist/plugin-hooks/`), so a checkout must be built first (`npm run build`); it throws otherwise.
+`readPackageFiles()` reads the hook scripts from the package's build (`dist/`), so a checkout must be built first (`npm run build`); it throws otherwise.
 
-`npm run validate:plugin` builds the package, generates a sample of both plugins and runs `claude plugin validate --strict --profile directory` on each; CI runs it with the latest Claude Code.
+`npm run validate:plugin` builds the package, generates a sample of all three plugins and runs `claude plugin validate --strict` on each (with `--profile directory`, claude.ai's directory rules, except for `jeeves-admin`, which nobody lists there); CI runs it with the latest Claude Code.
+
+### jeeves-admin
+
+`generateAdmin(inputs)` builds the plugin that carries jeeves-tools, and jeeves-tools' npm package file on its own, from the jeeves-tools installed on the host. Like `generate()`, it does no I/O and gives the same bytes for the same input:
+
+```ts
+import {
+  generateAdmin,
+  readPackageFiles,
+  readToolsFiles,
+} from '@karmaniverous/jeeves-server-claude';
+
+const { plugin, tools } = generateAdmin({
+  packageFiles: await readPackageFiles(),
+  toolsFiles: await readToolsFiles(toolsRoot), // the installed @karmaniverous/jeeves-tools
+  publicUrl: 'https://jeeves.example.com',
+  brandingName: 'Jeeves',
+});
+// plugin: { name, version, zip, sha256 }
+// tools: { tgz, file, version, policyVersion? }
+```
+
+- **The plugin** is `jeeves-admin`, the same name from every instance. It holds jeeves-tools' skills, `tools/<file>` (the package file), the [hooks](#jeeves-admins-hooks) with `hooks/instance.json`, a README and an icon. It has no MCP server and no settings. Its version is jeeves-tools' version with a hash of the content.
+- **The package file** is an npm package file like the one `npm pack` makes, written byte-reproducibly, so a server can offer the same file on its own.
+- **`readToolsFiles(root)`** reads what npm publishes of jeeves-tools: `package.json`, the README and licence, and `dist/`. Nothing else in the folder is read, so a checkout's private files (`.env.local`, local settings) can't end up in the package file.
+- **The supported range** is `jeevesTools` in this package's `package.json`, beside `jeevesServer`. A jeeves-tools outside it is refused with `TOOLS_OUT_OF_RANGE`, and files that aren't a jeeves-tools package with `INVALID_TOOLS` (`GenerateError.code`).
 
 ## Hooks
 
@@ -76,6 +102,13 @@ MCP tools are matched by the end of their name (`__server_search$`), whatever th
 
 Their state is one file per session in `~/.claude/jeeves/jeeves-skills/`, under the same lock and atomic write as the instance plugin's.
 
+### jeeves-admin's hooks
+
+`jeeves-admin` carries its own `hooks/hooks.json` and `admin.mjs <event>` (from `src/admin/`, built into `dist/admin-hooks/`), launched as the others are: exec form, `onFailure: "continue"`. A hook that can't read its input or its instance file writes nothing.
+
+- `SessionStart` (180 seconds; not after a compaction) looks for the `jeeves-tools` commands on `PATH`, one for each installed package; one that is only a launcher (pnpm's, a version manager's) is asked for its version, except on Windows. In a Claude Code cloud session (`CLAUDE_CODE_REMOTE` set) it runs `npm install -g` on the plugin's own package file unless the first copy found is that version, and tells Claude how it went: installed, failed (with npm's last lines), or installed but behind another copy on `PATH`. On a Node older than 24.22.2, which jeeves-tools needs, it installs nothing and says so. Elsewhere it installs nothing: it says when the command is missing, another version or there more than once, with the command that fixes it. Either way it asks the instance's `/status` for `claude.admin` and says when the version served is another one, and when its `policyVersion` is higher.
+- `PreToolUse` (`Bash`, `PowerShell`) answers `ask` for a command that runs jeeves-tools' `destroy`, `restore`, `move`, `fleet init` or `fleet retire`, naming it, a dry run included; `--help` goes through. In bypass-permissions mode it stays silent. It reads commands as the review hooks do, so it sees one behind `npx` and the like, `exec` (`npm exec`, `nvm exec 24`), a wrapper, a nested shell or a heredoc that a shell runs, or after a `--` (`aws-vault exec ops -- jeeves-tools …`). It doesn't see one inside a script file, piped into a shell, run from a checkout through `npm run`, or behind a launcher it doesn't know.
+
 The [user guide](guides/user-guide.md) covers installing, updating and removing the plugins.
 
 ## Contracts
@@ -85,7 +118,8 @@ The [user guide](guides/user-guide.md) covers installing, updating and removing 
 | Schema | Shape | Written by | Read by |
 | --- | --- | --- | --- |
 | `instanceFileSchema` | `hooks/instance.json`: the plugin's name, URL, host, display name, server range and corpus description | the generator | the hooks |
-| `claudeStatusSchema` | the `claude` object of `/status` and `server_status` | jeeves-server | the hooks, `jeeves-status` |
+| `adminInstanceFileSchema` | `jeeves-admin`'s `hooks/instance.json`: the instance's URL, host and display name, and the jeeves-tools version, file and policy version | the generator | the `jeeves-admin` hooks |
+| `claudeStatusSchema` | the `claude` object of `/status` and `server_status`, with `admin` (the `jeeves-admin` version and its jeeves-tools) only where the instance offers it | jeeves-server | the hooks, `jeeves-status` |
 | `marketplaceSchema` | the instance's `marketplace.json`: two `archive` entries, no `version` | jeeves-server | Claude Code |
 | `stateFileSchema` | the per-session state file | the hooks | the hooks |
 | `transcriptChunkSchema` | a `jeeves.claude.transcript` chunk posted to `/event` (under 900 KiB) | the transcript hooks | jeeves-server |
@@ -96,11 +130,11 @@ The [user guide](guides/user-guide.md) covers installing, updating and removing 
 | `filedEnvelopeSchema` | a filed file, `{ v, metadata, message }` | the drain | jeeves-watcher's rule, readers |
 | `READ_TOOLS` | the server's read tools by bare name (`server_search`, …), the only MCP tools the `researcher` may call | jeeves-server's catalog (its tests check the list) | the hooks |
 
-Each schema's type is exported beside it (`InstanceFile`, `TranscriptChunk`, …). The building blocks are exported too: `pluginNameSchema` (`jeeves-<name>`), `instancePluginNameSchema` (any of those but `SKILLS_PLUGIN`, `jeeves-skills`), `clientSchema` (what a sender claims) and `isoMillisSchema`.
+Each schema's type is exported beside it (`InstanceFile`, `TranscriptChunk`, …). The building blocks are exported too: `pluginNameSchema` (`jeeves-<name>`), `instancePluginNameSchema` (any of those but `SKILLS_PLUGIN`, `jeeves-skills`, and `ADMIN_PLUGIN`, `jeeves-admin`), `clientSchema` (what a sender claims) and `isoMillisSchema`.
 
 ## Fixtures
 
-`@karmaniverous/jeeves-server-claude/contracts/fixtures` exports, for each shape, `valid` examples its schema accepts and `invalid` ones it refuses: `instanceFile`, `claudeStatus`, `marketplace`, `stateFile`, `transcriptChunk`, `eventAnswer`, `recordInput`, `recordEvent`, `recordAnswer`, `stdinEvent` and `filedEnvelope`. It also exports the shared `values` (one instance, insider, session and record). The plugin, jeeves-server and jeeves-scripts-core test their sides against the same fixtures:
+`@karmaniverous/jeeves-server-claude/contracts/fixtures` exports, for each shape, `valid` examples its schema accepts and `invalid` ones it refuses: `instanceFile`, `adminInstanceFile`, `claudeStatus`, `marketplace`, `stateFile`, `transcriptChunk`, `eventAnswer`, `recordInput`, `recordEvent`, `recordAnswer`, `stdinEvent` and `filedEnvelope`. It also exports the shared `values` (one instance, insider, session and record). The plugin, jeeves-server and jeeves-scripts-core test their sides against the same fixtures:
 
 ```ts
 import { stdinEvent } from '@karmaniverous/jeeves-server-claude/contracts/fixtures';

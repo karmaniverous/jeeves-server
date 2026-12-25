@@ -1,5 +1,5 @@
 /**
- * What `generate()` takes (Claude plugin spec §4.13): the package's files and version, the host's general skills, and the instance's URL, names, description and privacy policy. A Zod schema and its parser; no I/O.
+ * What `generate()` and `generateAdmin()` take (Claude plugin spec §4.13; server spec 3.22 Design 10): the package's files, the host's general skills or jeeves-tools' files, and the instance's URL and names. Zod schemas and their parser; no I/O.
  *
  * @packageDocumentation
  */
@@ -38,6 +38,27 @@ export const generateInputsSchema = z.strictObject({
 /** `generate()`'s inputs. */
 export type GenerateInputs = z.input<typeof generateInputsSchema>;
 
+/** `generateAdmin()`'s inputs. */
+export const generateAdminInputsSchema = z.strictObject({
+  /**
+   * This package's files, as `generate()` takes them (`readPackageFiles()`):
+   * `package.json`'s `jeevesTools` is the supported jeeves-tools range.
+   */
+  packageFiles: fileTreeSchema,
+  /**
+   * The installed `@karmaniverous/jeeves-tools`' files, by path inside the
+   * package, without `node_modules`. `readToolsFiles()` reads them.
+   */
+  toolsFiles: fileTreeSchema,
+  /** The instance's `publicUrl`; generation refuses without one. */
+  publicUrl: z.string().optional(),
+  /** `branding.name`. */
+  brandingName: z.string().min(1),
+});
+
+/** `generateAdmin()`'s inputs. */
+export type GenerateAdminInputs = z.input<typeof generateAdminInputsSchema>;
+
 /** The instance's URL, split as the generator uses it. */
 export interface InstanceUrl {
   /** The URL without a trailing slash. */
@@ -47,20 +68,22 @@ export interface InstanceUrl {
 }
 
 /**
- * Checks the inputs.
+ * Checks a generator's inputs.
  *
+ * @param schema - The inputs' schema.
  * @param inputs - What the server passed.
  * @returns The parsed inputs.
  * @throws GenerateError (`INVALID_INPUTS`) naming the problems.
  */
-export const parseInputs = (
-  inputs: GenerateInputs,
-): z.output<typeof generateInputsSchema> => {
-  const parsed = generateInputsSchema.safeParse(inputs);
+export const parseInputs = <T extends z.ZodType>(
+  schema: T,
+  inputs: z.input<T>,
+): z.output<T> => {
+  const parsed = schema.safeParse(inputs);
   if (parsed.success) return parsed.data;
   throw new GenerateError(
     'INVALID_INPUTS',
-    `Invalid generate() inputs: ${z.prettifyError(parsed.error)}`,
+    `Invalid generator inputs: ${z.prettifyError(parsed.error)}`,
   );
 };
 

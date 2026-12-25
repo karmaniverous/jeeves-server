@@ -87,6 +87,14 @@ export const runsInput = (name: string): boolean =>
   POWERSHELLS.has(name) ||
   EVALUATORS.has(name);
 
+/**
+ * Whether a program is PowerShell.
+ *
+ * @param name - The program's name.
+ * @returns Whether it is.
+ */
+export const isPowershell = (name: string): boolean => POWERSHELLS.has(name);
+
 /** `env`'s option whose value is a command line to split and run (`-S` may end a cluster of `env`'s flags, `-iS`). */
 const SPLIT_STRING = /^(?:-[0iv]*S|--split-string=?)(.*)$/s;
 
@@ -127,22 +135,27 @@ export const programName = (word: string): string =>
  * @param words - The simple command's words.
  * @param at - The wrapper's position.
  * @param name - The wrapper's name.
+ * @param reads - Further programs the caller reads.
  * @returns The position of the word after the wrapper's own words.
  */
-const afterWrapper = (words: string[], at: number, name: string): number => {
+const afterWrapper = (
+  words: string[],
+  at: number,
+  name: string,
+  reads: ReadonlySet<string>,
+): number => {
+  const known = (word: string): boolean =>
+    KNOWN.has(programName(word)) || reads.has(programName(word));
   const valued = WRAPPER_VALUE_OPTIONS[name] ?? [];
   let next = at + 1;
   while (next < words.length && words[next].startsWith('-'))
     next += valued.includes(words[next]) ? 2 : 1;
   next += WRAPPER_POSITIONALS[name] ?? 0;
   const word = words.at(next) ?? '';
-  const named = programName(word);
-  if (KNOWN.has(named) || WRAPPERS.has(named) || ASSIGNMENT.test(word))
+  if (known(word) || WRAPPERS.has(programName(word)) || ASSIGNMENT.test(word))
     return next;
-  const known = words.findIndex(
-    (later, index) => index > next && KNOWN.has(programName(later)),
-  );
-  return known === -1 ? next : known;
+  const later = words.findIndex((other, index) => index > next && known(other));
+  return later === -1 ? next : later;
 };
 
 /**
@@ -174,9 +187,14 @@ const envSplit = (words: string[], at: number): string[] | null => {
  * are skipped, and `env -S` runs its string as `eval` would.
  *
  * @param words - The simple command's words.
+ * @param reads - Programs the caller reads besides the PR review hooks' own,
+ *   so that one after a wrapper's unknown options is found too.
  * @returns The program's name and its arguments.
  */
-export const program = (words: string[]): { name: string; args: string[] } => {
+export const program = (
+  words: string[],
+  reads: ReadonlySet<string> = new Set(),
+): { name: string; args: string[] } => {
   let at = 0;
   while (at < words.length) {
     const word = words[at];
@@ -185,7 +203,7 @@ export const program = (words: string[]): { name: string; args: string[] } => {
     if (LEADERS.has(word) || ASSIGNMENT.test(word)) at += 1;
     else if (word === 'function') at += 2;
     else if (split !== null) return { name: 'eval', args: split };
-    else if (WRAPPERS.has(name)) at = afterWrapper(words, at, name);
+    else if (WRAPPERS.has(name)) at = afterWrapper(words, at, name, reads);
     else return { name, args: words.slice(at + 1) };
   }
   return { name: '', args: [] };

@@ -1,0 +1,1 @@
+- jeeves-tools {{version}} wasn't found. To install it: `{{command}}`

@@ -33,7 +33,8 @@ const onLog = (level: LogLevel, log: RollupLog, handler: LogHandler): void => {
  * @param name - The script's name, without `.mjs`.
  * @param input - Its entry module.
  * @param dir - `dist/plugin-hooks` for the instance plugin's scripts,
- *   `dist/skills-hooks` for `jeeves-skills`'.
+ *   `dist/skills-hooks` for `jeeves-skills`', `dist/admin-hooks` for
+ *   `jeeves-admin`'s.
  * @returns Its configuration.
  */
 const hookScript = (
@@ -64,4 +65,5 @@ export default [
   hookScript('jeeves', 'src/hooks/jeevesMain.ts'),
   hookScript('node-check', 'src/hooks/nodeCheckMain.ts'),
   hookScript('review', 'src/review/main.ts', 'dist/skills-hooks'),
+  hookScript('admin', 'src/admin/main.ts', 'dist/admin-hooks'),
 ];

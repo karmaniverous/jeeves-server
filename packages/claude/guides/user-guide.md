@@ -4,7 +4,7 @@ title: User Guide
 
 # Jeeves for Claude: user guide
 
-Each Jeeves instance serves two Claude plugins: its own, `jeeves-<instance>` (the instance's MCP server, its hooks and the read-only `researcher`), and `jeeves-skills` (every Jeeves skill and the PR review hooks, the same from every instance). Install one `jeeves-<instance>` for each instance you use, and one `jeeves-skills` for all of them.
+Each Jeeves instance serves two Claude plugins: its own, `jeeves-<instance>` (the instance's MCP server, its hooks and the read-only `researcher`), and `jeeves-skills` (every Jeeves skill and the PR review hooks, the same from every instance). Install one `jeeves-<instance>` for each instance you use, and one `jeeves-skills` for all of them. An instance may also offer a third, [`jeeves-admin`](#jeeves-admin), to the people who run instances with jeeves-tools.
 
 - **`jeeves-<instance>`** brings the instance's connector (its MCP tools, signed in as you), hooks that tell Claude what the corpus holds, ask you before a delete, move or rename, and send your transcripts only when you turn sharing on, and the read-only `researcher` agent.
 - **`jeeves-skills`** brings the Jeeves skills (`jeeves-corpus-gateway`, `jeeves-status`, `jeeves-record`, `jeeves-cloud-setup`, and engineering and spec practice) and the [PR review hooks](#pr-review-hooks). It is the same from every instance.
@@ -95,6 +95,30 @@ Claude Code's cloud sessions (claude.ai/code, cloud sessions in the desktop and 
   4. The **environment variables** `JEEVES_SHARE_TRANSCRIPTS=true` and `JEEVES_TRANSCRIPT_PROJECTS=/home/user`, the folder cloud sessions work in, which covers every folder under it (or narrower comma-separated folders or globs).
 - **Getting the script:** in a cloud session with the plugins, ask Claude to run `jeeves-cloud-setup`. It reads each connected instance's status, drafts the script and the settings, and proposes them for the environment it runs in. A session can change only its own environment, so for every other one (often the Default) it prints the whole script, or the blocks to add to the script already there, for you to paste.
 - **Where to enter it:** at claude.ai/code, open the environment selector under the message box, hover over the environment and select its settings icon: **Setup script**, **Network access**, **Environment variables**, **Network secrets**. In a running session, the **⋯** menu's **Edit environment** opens the same. A shared environment opens read-only there: an Owner edits it in Organization settings, **Cloud environments**. On a Team or Enterprise plan, the network secret form for your own environment takes one host: enter the host and a **Token** in the header `X-Jeeves-Event-Key`.
+
+## jeeves-admin
+
+`jeeves-admin` is for people who create, check and manage Jeeves instances. It carries **jeeves-tools**, the command-line tool that does it, and the skills that use it, always at the same version. Most people don't need it.
+
+**Who can get it.** Anyone whose scopes on the instance allow `/jeeves-tools`, not administrators only: the instance's operator grants or denies that path like any other. When you have it and the instance offers the plugin, the **Connect** page shows the plugin's download and an install command for jeeves-tools alone. Having the plugin gives you no access to anyone's AWS account: jeeves-tools works with your own AWS sign-in.
+
+**Install it:**
+
+1. **Download the plugin** from the instance's Connect page.
+2. **Upload it to your own claude.ai account:** **Customize**, **Plugins**, **Add**, **Upload plugin**. Never upload it for the organisation: every member would get it.
+3. **Start a new session.** The plugin checks jeeves-tools when a session starts, so a session that was already running when you uploaded it doesn't.
+
+One is enough, from any instance: every instance's has the same name.
+
+**In a cloud session,** the plugin installs its jeeves-tools as the session starts, in a few seconds, and does nothing when that version is there already. jeeves-tools needs Node 24.22.2 or later, npm's registry within the environment's network access, and, to work on instances, AWS CLI 2.22 or later, the Session Manager plugin and OpenSSH. With `jeeves-admin` installed, `jeeves-cloud-setup` adds all of these, and the AWS sign-in profiles you name, to the setup it drafts ([Cloud environments](#cloud-environments)).
+
+**On your own computer,** the plugin installs nothing. It tells you when jeeves-tools is missing, is another version, or is there more than once, with the command that fixes it.
+
+**Where there is no Claude,** such as a server or a terminal of your own, use the install command on the Connect page. It needs no npm account.
+
+**Before a dangerous command,** Claude asks you first: jeeves-tools' `destroy`, `restore`, `move`, `fleet init` and `fleet retire`, their dry runs included. In bypass-permissions mode it doesn't ask. This is a reminder, not a protection: it doesn't see every way to run one, such as from inside a script. Your AWS permissions and jeeves-tools' own confirmations are the protection.
+
+**Update it** when a session tells you that the instance serves another version: download the plugin again from the Connect page, upload it as an update to the one you have, and start a new session. When the new jeeves-tools needs newer operator policies, the message says so: a fleet administrator then runs `fleet init` first.
 
 ## Signing in
 

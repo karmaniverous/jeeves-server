@@ -1,0 +1,1 @@
+- `{{path}}` ({{found}}) isn't needed. Each Node version has its own global installs, so a terminal and Claude can use different ones. To remove it: `{{command}}`

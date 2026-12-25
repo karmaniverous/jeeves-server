@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { sampleInputs } from '../test/sample.js';
 import { GenerateError } from './errors.js';
-import { instanceUrl, parseInputs } from './inputs.js';
+import { generateInputsSchema, instanceUrl, parseInputs } from './inputs.js';
 
 describe('instanceUrl', () => {
   it.each([
@@ -36,7 +36,9 @@ describe('instanceUrl', () => {
 
 describe('parseInputs', () => {
   it('accepts the sample', () => {
-    expect(parseInputs(sampleInputs).brandingName).toBe('Jeeves');
+    expect(parseInputs(generateInputsSchema, sampleInputs).brandingName).toBe(
+      'Jeeves',
+    );
   });
 
   it.each([
@@ -45,8 +47,12 @@ describe('parseInputs', () => {
     ['an empty brandingName', { brandingName: '' }],
     ['a privacy policy that is no URL', { privacyPolicyUrl: 'privacy' }],
   ])('refuses %s, naming it', (_case, change) => {
-    const run = () => parseInputs({ ...sampleInputs, ...change } as never);
+    const run = () =>
+      parseInputs(generateInputsSchema, {
+        ...sampleInputs,
+        ...change,
+      } as never);
     expect(run).toThrow(GenerateError);
-    expect(run).toThrow(/Invalid generate\(\) inputs/);
+    expect(run).toThrow(/Invalid generator inputs/);
   });
 });

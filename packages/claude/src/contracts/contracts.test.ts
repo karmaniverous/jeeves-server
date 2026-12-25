@@ -3,6 +3,7 @@ import type { z } from 'zod';
 
 import * as fixtures from './fixtures/index.js';
 import {
+  adminInstanceFileSchema,
   claudeStatusSchema,
   eventAnswerSchema,
   filedEnvelopeSchema,
@@ -37,7 +38,14 @@ const reasons: Record<string, Record<string, string>> = {
     badPluginName: 'plugin',
     longDescription: 'description',
   },
+  'admin instance file': {
+    unknownVersion: 'v',
+    otherPlugin: 'plugin',
+    fileOutside: 'tools.file',
+  },
   'claude status': {
+    adminWithoutTools: 'admin.tools',
+    adminAsPlugin: 'plugin.name',
     wrongSkillsName: 'skills.name',
     missingPlugin: 'plugin',
     skillsAsPlugin: 'plugin.name',
@@ -102,6 +110,7 @@ const issuePaths = (issues: readonly z.core.$ZodIssue[]): string[] =>
 
 const contracts: [string, z.ZodType, FixtureSet][] = [
   ['instance file', instanceFileSchema, fixtures.instanceFile],
+  ['admin instance file', adminInstanceFileSchema, fixtures.adminInstanceFile],
   ['claude status', claudeStatusSchema, fixtures.claudeStatus],
   ['marketplace', marketplaceSchema, fixtures.marketplace],
   ['state file', stateFileSchema, fixtures.stateFile],

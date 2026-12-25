@@ -1,0 +1,1 @@
+- `{{path}}` is {{found}}. To replace it with {{version}}: `{{command}}`

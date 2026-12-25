@@ -1,0 +1,57 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`generateAdmin > writes jeeves-admin (golden) 1`] = `
+{
+  "instance": {
+    "displayName": "Jeeves (jeeves.johngalt.id)",
+    "plugin": "jeeves-admin",
+    "publicHost": "jeeves.johngalt.id",
+    "publicUrl": "https://jeeves.johngalt.id",
+    "tools": {
+      "file": "jeeves-tools-0.13.0.tgz",
+      "policyVersion": 1,
+      "version": "0.13.0",
+    },
+    "v": 1,
+  },
+  "manifest": {
+    "author": {
+      "name": "Jeeves",
+    },
+    "description": "Administer Jeeves instances and fleets: jeeves-tools 0.13.0 and its skills, from Jeeves (jeeves.johngalt.id).",
+    "displayName": "Jeeves admin",
+    "engines": {
+      "claude-code": ">=2.1.337",
+    },
+    "icon": "icon.svg",
+    "name": "jeeves-admin",
+    "network": {
+      "hosts": [
+        "jeeves.johngalt.id",
+        "registry.npmjs.org",
+      ],
+    },
+    "version": "0.13.0+af43fdd8",
+  },
+  "name": "jeeves-admin",
+  "paths": [
+    ".claude-plugin/plugin.json",
+    "README.md",
+    "hooks/admin.mjs",
+    "hooks/hooks.json",
+    "hooks/instance.json",
+    "icon.svg",
+    "skills/jeeves-admin/SKILL.md",
+    "skills/jeeves-admin/hand-upgrade.md",
+    "skills/jeeves-instance-destroy/SKILL.md",
+    "tools/jeeves-tools-0.13.0.tgz",
+  ],
+  "tools": {
+    "file": "jeeves-tools-0.13.0.tgz",
+    "policyVersion": 1,
+    "tgz": "742490251b94f4279a0e5743471dd12bd2d4bbc2c697dc54e4ad9b4ff3274cc8",
+    "version": "0.13.0",
+  },
+  "version": "0.13.0+af43fdd8",
+}
+`;

@@ -1,0 +1,1 @@
+That version of jeeves-tools also needs newer operator policies (version {{served}}, against {{installed}} now): its commands stop until a fleet administrator has run `jeeves-tools fleet init` with it. Tell the user that too.

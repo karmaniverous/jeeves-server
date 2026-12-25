@@ -7,13 +7,17 @@
 import { SKILLS_PLUGIN } from '../contracts/common.js';
 import type { InstanceFile } from '../contracts/instanceFile.js';
 import {
-  checkUploadLimits,
-  pluginVersion,
-  sha256,
-  zipTree,
-} from './archive.js';
-import { GenerateError } from './errors.js';
-import { type GenerateInputs, instanceUrl, parseInputs } from './inputs.js';
+  buildPlugin,
+  type GeneratedPlugin,
+  packageFile,
+  supportedRange,
+} from './build.js';
+import {
+  type GenerateInputs,
+  generateInputsSchema,
+  instanceUrl,
+  parseInputs,
+} from './inputs.js';
 import {
   ICON,
   type InstanceFacts,
@@ -24,19 +28,7 @@ import {
 } from './manifest.js';
 import { pluginNameFromHost } from './names.js';
 import { collectSkills } from './skills.js';
-import { type FileTree, jsonFile, subtree, text } from './tree.js';
-
-/** One generated plugin. */
-export interface GeneratedPlugin {
-  /** The plugin's name. */
-  name: string;
-  /** `<package version>+<hash 8>`. */
-  version: string;
-  /** The plugin as a zip, the same bytes for the same inputs. */
-  zip: Uint8Array;
-  /** The zip's SHA-256, lowercase hex, as the marketplace pins it. */
-  sha256: string;
-}
+import { jsonFile, subtree } from './tree.js';
 
 /** What `generate()` returns. */
 export interface GenerateResult {
@@ -48,69 +40,6 @@ export interface GenerateResult {
   instance: InstanceFile;
 }
 
-const MANIFEST = '.claude-plugin/plugin.json';
-
-/**
- * A file the package must carry.
- *
- * @param files - The package's files.
- * @param path - The file's path in the package.
- * @returns Its bytes.
- * @throws GenerateError (`MISSING_PACKAGE_FILE`).
- */
-const packageFile = (files: FileTree, path: string): Uint8Array => {
-  if (!Object.hasOwn(files, path))
-    throw new GenerateError(
-      'MISSING_PACKAGE_FILE',
-      `The plugin package has no ${path}.`,
-    );
-  return files[path];
-};
-
-/**
- * The package's supported server range, `package.json`'s `jeevesServer`.
- *
- * @param files - The package's files.
- * @returns The range.
- * @throws GenerateError (`MISSING_PACKAGE_FILE`) without one.
- */
-const serverRange = (files: FileTree): string => {
-  const pkg = JSON.parse(text(packageFile(files, 'package.json'))) as {
-    jeevesServer?: unknown;
-  };
-  if (typeof pkg.jeevesServer !== 'string' || !pkg.jeevesServer)
-    throw new GenerateError(
-      'MISSING_PACKAGE_FILE',
-      "The plugin package's package.json has no jeevesServer range.",
-    );
-  return pkg.jeevesServer;
-};
-
-/**
- * Versions, zips and checks one plugin's tree.
- *
- * @param name - The plugin's name.
- * @param packageVersion - The package's version.
- * @param tree - Its files, without the manifest.
- * @param manifest - Its manifest for a version, or without one.
- * @returns The plugin.
- */
-const build = (
-  name: string,
-  packageVersion: string,
-  tree: FileTree,
-  manifest: (version?: string) => Record<string, unknown>,
-): GeneratedPlugin => {
-  const version = pluginVersion(packageVersion, {
-    ...tree,
-    [MANIFEST]: jsonFile(manifest()),
-  });
-  const files = { ...tree, [MANIFEST]: jsonFile(manifest(version)) };
-  const zip = zipTree(files);
-  checkUploadLimits(name, Object.keys(files).length, zip.length);
-  return { name, version, zip, sha256: sha256(zip) };
-};
-
 /**
  * Generates both plugins. Same inputs, same bytes.
  *
@@ -121,7 +50,7 @@ const build = (
  *   a plugin over claude.ai's limits, a missing package file or bad inputs.
  */
 export const generate = (inputs: GenerateInputs): GenerateResult => {
-  const parsed = parseInputs(inputs);
+  const parsed = parseInputs(generateInputsSchema, inputs);
   const { publicUrl, publicHost } = instanceUrl(parsed.publicUrl);
   const files = parsed.packageFiles;
   const facts: InstanceFacts = {
@@ -130,7 +59,7 @@ export const generate = (inputs: GenerateInputs): GenerateResult => {
     publicHost,
     brandingName: parsed.brandingName,
     description: parsed.description,
-    serverRange: serverRange(files),
+    serverRange: supportedRange(files, 'jeevesServer'),
     ...(parsed.privacyPolicyUrl === undefined
       ? {}
       : { privacyPolicyUrl: parsed.privacyPolicyUrl }),
@@ -138,7 +67,7 @@ export const generate = (inputs: GenerateInputs): GenerateResult => {
   const icon = packageFile(files, `assets/${ICON}`);
   const instance = instanceFile(facts);
 
-  const plugin = build(
+  const plugin = buildPlugin(
     facts.plugin,
     parsed.packageVersion,
     {
@@ -149,7 +78,7 @@ export const generate = (inputs: GenerateInputs): GenerateResult => {
     },
     (version) => instanceManifest(facts, version),
   );
-  const skills = build(
+  const skills = buildPlugin(
     SKILLS_PLUGIN,
     parsed.packageVersion,
     {

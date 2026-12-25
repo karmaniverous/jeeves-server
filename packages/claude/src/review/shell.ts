@@ -10,8 +10,8 @@
  * @packageDocumentation
  */
 
-import { innerCommand, program } from './programs.js';
 import { namesReady } from './readyText.js';
+import { type ProgramRun, programRuns } from './runs.js';
 import { readCommands } from './words.js';
 
 /** What a command does, as far as the hooks care. */
@@ -131,22 +131,15 @@ const gitPushes = (args: string[]): boolean => {
 };
 
 /**
- * What one simple command does.
+ * What one program does.
  *
- * @param words - Its words.
- * @param powershell - It is PowerShell.
- * @param depth - How many shells and `eval`s it is inside.
+ * @param run - The program and its arguments, or `null` when a part of the
+ *   command can't be read.
  * @returns Its actions.
  */
-const simpleActions = (
-  words: string[],
-  powershell: boolean,
-  depth: number,
-): PullRequestActions => {
-  const { name, args } = program(words);
-  const inner = innerCommand(name, args, powershell);
-  if (inner !== null)
-    return commandActions(inner.command, inner.powershell, depth + 1);
+const runActions = (run: ProgramRun | null): PullRequestActions => {
+  if (run === null) return UNREADABLE;
+  const { name, args } = run;
   if (name === 'git') return { ...NO_ACTIONS, pushes: gitPushes(args) };
   if (name === 'curl') return apiActions(args, true);
   if (name !== 'gh') return NO_ACTIONS;
@@ -164,9 +157,6 @@ const simpleActions = (
   return NO_ACTIONS;
 };
 
-/** How deep shells and `eval`s may nest before a command can't be read. */
-const MAX_DEPTH = 16;
-
 /** What a command the reader can't follow is taken to do. */
 const UNREADABLE: PullRequestActions = {
   ...NO_ACTIONS,
@@ -175,33 +165,13 @@ const UNREADABLE: PullRequestActions = {
 };
 
 /**
- * What a shell command does: each action, if any simple command in it does
- * it. A command whose text names marking ready ({@link namesReady})
- * counts as marking ready however it is written, since no reader follows
- * every shell form. A command nested more than `MAX_DEPTH` shells deep, or
- * one whose reading throws, counts as pushing and marking ready.
+ * Several programs' actions together: each one, if any of them does it.
  *
- * @param command - The command, as Claude sent it.
- * @param powershell - It is a PowerShell command.
- * @param depth - How many shells and `eval`s it is inside.
- * @returns Its actions.
+ * @param each - Their actions.
+ * @returns The actions.
  */
-export function commandActions(
-  command: string,
-  powershell = false,
-  depth = 0,
-): PullRequestActions {
-  if (depth > MAX_DEPTH) return UNREADABLE;
-  let read: ReturnType<typeof readCommands>;
-  try {
-    read = readCommands(command, powershell);
-  } catch {
-    return UNREADABLE;
-  }
-  const each = read.commands.map(({ words }) =>
-    simpleActions(words, powershell, depth),
-  );
-  const actions = each.reduce(
+const together = (each: PullRequestActions[]): PullRequestActions =>
+  each.reduce(
     (all, part) => ({
       creates: all.creates || part.creates,
       createsReady: all.createsReady || part.createsReady,
@@ -210,8 +180,34 @@ export function commandActions(
     }),
     NO_ACTIONS,
   );
+
+/**
+ * What a shell command does: each action, if any program it runs does it
+ * ({@link programRuns}). A command whose text names marking ready
+ * ({@link namesReady}) counts as marking ready however it is written, since
+ * no reader follows every shell form. A command with a part nested too deep
+ * to read, or one whose reading throws, counts as pushing and marking ready.
+ *
+ * @param command - The command, as Claude sent it.
+ * @param powershell - It is a PowerShell command.
+ * @returns Its actions.
+ */
+export const commandActions = (
+  command: string,
+  powershell = false,
+): PullRequestActions => {
+  let read: ReturnType<typeof readCommands>;
+  try {
+    read = readCommands(command, powershell);
+  } catch {
+    return UNREADABLE;
+  }
+  const each = read.commands.map(({ words }) =>
+    together(programRuns(words, powershell).map(runActions)),
+  );
+  const actions = together(each);
   const creates = each.map((part) => part.creates);
-  return depth === 0 && namesReady(command, read, creates)
+  return namesReady(command, read, creates)
     ? { ...actions, marksReady: true }
     : actions;
-}
+};

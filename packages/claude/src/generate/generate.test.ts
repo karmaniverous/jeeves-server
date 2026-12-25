@@ -4,8 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { claudeStatusSchema } from '../contracts/claudeStatus.js';
 import { generalSkills, packageFiles, sampleInputs } from '../test/sample.js';
 import { pluginVersion, sha256 } from './archive.js';
+import type { GeneratedPlugin } from './build.js';
 import { GenerateError } from './errors.js';
-import { generate, type GeneratedPlugin } from './generate.js';
+import { generate } from './generate.js';
 import { type FileTree, jsonFile, text, utf8 } from './tree.js';
 
 /** A plugin's files, unzipped. */

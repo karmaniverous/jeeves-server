@@ -22,7 +22,7 @@ const servedPluginSchema = z.object({
 });
 
 /**
- * The `claude` object of `GET /status`: the versions of both plugins the
+ * The `claude` object of `GET /status`: the versions of the plugins the
  * instance serves now. Absent until a first good build (which needs
  * `publicUrl`), and while the plugin package is missing or refused; a later
  * failed build, even for a removed `publicUrl`, keeps the last good one.
@@ -36,6 +36,30 @@ export const claudeStatusSchema = z.object({
   plugin: servedPluginSchema,
   /** `jeeves-skills`. */
   skills: servedPluginSchema,
+  /**
+   * `jeeves-admin`, the plugin that carries jeeves-tools.
+   * Present only while the instance offers it; it gives no access to it.
+   */
+  admin: servedPluginSchema
+    .extend({
+      /** The jeeves-tools it carries. */
+      tools: z.object({
+        /** Its version. */
+        version: z.string(),
+        /** The version of its operator policies, when its package says one. */
+        policyVersion: z
+          .int()
+          .nonnegative()
+          .optional()
+          .describe(
+            'The version of the operator policies this jeeves-tools needs: when it goes up, a fleet administrator runs fleet init first. Left out when its package.json has none.',
+          ),
+      }),
+    })
+    .optional()
+    .describe(
+      'jeeves-admin, the plugin that carries jeeves-tools, and the jeeves-tools version in it. Present only while this instance offers it.',
+    ),
 });
 
 /** A marketplace entry: an `archive` source, and no `version`. */
@@ -72,6 +96,8 @@ export const claudeMarketplaceResponseSchema = z.object({
 export const claudeDashboardResponseSchema = z.object({
   /** What is served now, or null while no plugin is. */
   served: claudeStatusSchema
+    // Not in this reply: only some callers may know the plugin is offered.
+    .omit({ admin: true })
     .extend({
       /** The instance plugin's zip, for claude.ai's upload. */
       pluginUrl: z.string(),

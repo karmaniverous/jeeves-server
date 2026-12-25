@@ -1,11 +1,13 @@
 /**
- * The generated files that are data, not content: both plugins' `plugin.json`, the instance plugin's `.mcp.json` and its hooks' instance file (Claude plugin spec §4.2, §4.3, §4.13). Pure.
+ * The generated files that are data, not content: each plugin's `plugin.json`, the instance plugin's `.mcp.json`, and the hooks' instance files (Claude plugin spec §4.2, §4.3, §4.13). Pure.
  *
  * @packageDocumentation
  */
 
-import { SKILLS_PLUGIN } from '../contracts/common.js';
+import { ADMIN_PLUGIN, SKILLS_PLUGIN } from '../contracts/common.js';
 import {
+  type AdminInstanceFile,
+  adminInstanceFileSchema,
   type InstanceFile,
   instanceFileSchema,
 } from '../contracts/instanceFile.js';
@@ -17,10 +19,13 @@ import {
  */
 export const CLAUDE_CODE_ENGINE = '>=2.1.337';
 
-/** Both plugins' licence (SPDX). */
+/** The licence of the instance's plugin and `jeeves-skills` (SPDX). */
 export const LICENSE = 'BSD-3-Clause';
 
-/** Both plugins' icon, at the plugin's root. */
+/** Where the start hook's install fetches jeeves-tools' dependencies. */
+const NPM_REGISTRY_HOST = 'registry.npmjs.org';
+
+/** Every plugin's icon, at the plugin's root. */
 export const ICON = 'icon.svg';
 
 /** The instance plugin's settings (§4.3); the hooks apply the defaults. */
@@ -48,15 +53,24 @@ export const USER_CONFIG = {
   },
 } as const;
 
-/** What the instance plugin's files are written from. */
-export interface InstanceFacts {
-  plugin: string;
+/** What names the instance in its plugins' files. */
+interface InstanceNames {
   publicUrl: string;
   publicHost: string;
   brandingName: string;
+}
+
+/** What the instance plugin's files are written from. */
+export interface InstanceFacts extends InstanceNames {
+  plugin: string;
   description: string;
   serverRange: string;
   privacyPolicyUrl?: string;
+}
+
+/** What `jeeves-admin`'s files are written from. */
+export interface AdminFacts extends InstanceNames {
+  tools: AdminInstanceFile['tools'];
 }
 
 /**
@@ -65,7 +79,7 @@ export interface InstanceFacts {
  * @param facts - The instance.
  * @returns The display name.
  */
-export const displayName = (facts: InstanceFacts): string =>
+export const displayName = (facts: InstanceNames): string =>
   `${facts.brandingName} (${facts.publicHost})`;
 
 /**
@@ -115,6 +129,28 @@ export const skillsManifest = (version?: string): Record<string, unknown> => ({
 });
 
 /**
+ * `jeeves-admin`'s `plugin.json`. It declares no licence: the plugin carries
+ * jeeves-tools, which is private.
+ *
+ * @param facts - The instance, and the jeeves-tools it carries.
+ * @param version - The plugin's version, left out for the hash.
+ * @returns The manifest.
+ */
+export const adminManifest = (
+  facts: AdminFacts,
+  version?: string,
+): Record<string, unknown> => ({
+  name: ADMIN_PLUGIN,
+  displayName: 'Jeeves admin',
+  ...(version === undefined ? {} : { version }),
+  description: `Administer Jeeves instances and fleets: jeeves-tools ${facts.tools.version} and its skills, from ${displayName(facts)}.`,
+  author: { name: facts.brandingName },
+  icon: ICON,
+  engines: { 'claude-code': CLAUDE_CODE_ENGINE },
+  network: { hosts: [facts.publicHost, NPM_REGISTRY_HOST] },
+});
+
+/**
  * `.mcp.json`: one HTTP server keyed by the plugin's name, no headers
  * (Decisions 8, 59).
  *
@@ -142,4 +178,20 @@ export const instanceFile = (facts: InstanceFacts): InstanceFile =>
     displayName: displayName(facts),
     serverRange: facts.serverRange,
     description: facts.description,
+  });
+
+/**
+ * `jeeves-admin`'s instance file, checked against its contract.
+ *
+ * @param facts - The instance, and the jeeves-tools it carries.
+ * @returns The instance file.
+ */
+export const adminInstanceFile = (facts: AdminFacts): AdminInstanceFile =>
+  adminInstanceFileSchema.parse({
+    v: 1,
+    plugin: ADMIN_PLUGIN,
+    publicUrl: facts.publicUrl,
+    publicHost: facts.publicHost,
+    displayName: displayName(facts),
+    tools: facts.tools,
   });

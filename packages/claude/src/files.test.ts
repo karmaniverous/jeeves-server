@@ -5,11 +5,13 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import {
+  ADMIN_HOOK_SCRIPTS_DIR,
   findPackageRoot,
   HOOK_SCRIPTS_DIR,
   packageRoot,
   readPackageFiles,
   readSourceFiles,
+  readToolsFiles,
   readTree,
   SKILLS_HOOK_SCRIPTS_DIR,
 } from './files.js';
@@ -70,6 +72,8 @@ describe('readPackageFiles', () => {
         join(root, SKILLS_HOOK_SCRIPTS_DIR, 'review.mjs'),
         'review',
       );
+      await mkdir(join(root, ADMIN_HOOK_SCRIPTS_DIR), { recursive: true });
+      await writeFile(join(root, ADMIN_HOOK_SCRIPTS_DIR, 'admin.mjs'), 'admin');
     }
     return root;
   };
@@ -81,6 +85,7 @@ describe('readPackageFiles', () => {
       'package.json',
       'plugin/instance/hooks/a.txt',
       'plugin/instance/hooks/jeeves.mjs',
+      'plugin/jeeves-admin/hooks/admin.mjs',
       'plugin/jeeves-skills/hooks/review.mjs',
       'skills/a.txt',
     ]);
@@ -100,6 +105,41 @@ describe('readPackageFiles', () => {
     await expect(readPackageFiles(await fakePackage(false))).rejects.toThrow(
       /No hook scripts in .*plugin-hooks: build the package first/,
     );
+  });
+});
+
+describe('readToolsFiles', () => {
+  it("reads what npm publishes, not a checkout's private files", async () => {
+    const root = await mkdtemp(join(tmpdir(), 'jeeves-tools-'));
+    try {
+      const write = async (path: string): Promise<void> => {
+        await mkdir(join(root, path, '..'), { recursive: true });
+        await writeFile(join(root, path), path);
+      };
+      const own = [
+        'LICENSE',
+        'README.md',
+        'dist/cli/index.js',
+        'dist/skills/a/.hidden',
+        'package.json',
+      ];
+      await Promise.all(
+        [
+          ...own,
+          'node_modules/zod/package.json',
+          '.env.local',
+          '.git/config',
+          'e2e-config.local.json',
+          'package.json.bak',
+          'src/index.ts',
+        ].map(write),
+      );
+      const files = await readToolsFiles(root);
+      expect(Object.keys(files).sort()).toEqual(own);
+      expect(text(files['dist/cli/index.js'])).toBe('dist/cli/index.js');
+    } finally {
+      await rm(root, { recursive: true });
+    }
   });
 });
 

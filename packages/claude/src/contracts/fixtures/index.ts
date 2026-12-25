@@ -5,11 +5,8 @@
  */
 
 export { filedEnvelope } from './envelope.js';
-export {
-  claudeStatus,
-  instanceFile,
-  marketplaceFile as marketplace,
-} from './plugin.js';
+export { adminInstanceFile, instanceFile } from './instanceFile.js';
+export { claudeStatus, marketplaceFile as marketplace } from './plugin.js';
 export {
   recordAnswer,
   recordEventFile as recordEvent,
