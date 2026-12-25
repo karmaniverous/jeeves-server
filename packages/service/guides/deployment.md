@@ -209,12 +209,14 @@ npm install -g @karmaniverous/jeeves-server-claude @karmaniverous/jeeves
 jeeves-server service restart    # or: nssm restart JeevesServer / systemctl restart jeeves-server
 ```
 
-The service reads the Claude plugin's packages at start, so an update to either takes this restart too.
+The service reads the Claude plugin's packages, and jeeves-tools where it is installed, at start, so an update to any of them takes this restart too.
 
 Two common updates take only their own package and this restart, with no release of jeeves-server. [The Claude plugin](claude-plugin.md#updating) guide gives each procedure, the range check that comes first, and who re-uploads what:
 
 - **[Updating the general skills](claude-plugin.md#updating-the-general-skills):** `npm install -g @karmaniverous/jeeves@latest` (or the package in `claude.jeevesDir`, where set), then restart. Serves a new `jeeves-skills`.
 - **[Updating the Claude plugin](claude-plugin.md#updating-the-claude-plugin):** check `npm view @karmaniverous/jeeves-server-claude@latest jeevesServer` names the running service, `npm install -g @karmaniverous/jeeves-server-claude@latest` (or the package in `claude.pluginDir`, where set), then restart. Serves both plugins at new versions. A release out of range leaves the instance serving no plugin at all.
+
+An instance can also offer jeeves-tools to the people who manage instances: see [Offering jeeves-tools](claude-plugin.md#offering-jeeves-tools), and read who gets it before you install it.
 
 ## File Permissions
 

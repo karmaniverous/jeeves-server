@@ -47,6 +47,28 @@ Until now only `POST /config/apply` and the server's own writes (a key rotation,
 - **A file that can't be loaded** changes nothing in the running server. The reply to such a write carries `config: { loaded: false, error }`, and the reason is in the log and, for insiders without scopes, on the Connect page (`configError` in `claudeDashboard`'s reply) until the file is repaired. Before upgrading, run `jeeves-server config validate`: a file broken since the last start would stop the next one.
 - **`POST /config/apply` answers `restartRequired`**, the dotted paths of the settings that wait for a restart, when there are any. [Setup → What needs a restart](./setup.md#what-needs-a-restart) lists them all.
 
+## New: offering jeeves-tools and the jeeves-admin plugin
+
+An instance can now give the people who manage instances their tool, jeeves-tools, and `jeeves-admin`, the Claude plugin that carries it, from the Connect page. **It does so only once an operator installs `@karmaniverous/jeeves-tools` beside the service** (or names its folder in `claude.toolsDir`, a new setting) and restarts it. Without the package nothing changes.
+
+**Before you install it on a host, check who would get it.** Anyone whose scopes allow the path `/jeeves-tools` gets it, whatever they use (browser, machine key, MCP key, connected app). That includes everyone without scopes, and **everyone whose scopes only deny other paths**.
+
+1. Look through the insiders in the config, and add `/jeeves-tools/**` to the `deny` of those who shouldn't have it.
+2. Look through the machine keys (`keys`, and the `key` of each consumer) the same way: one without scopes has access, as it has to every file.
+3. Check that nobody's scopes cover `<queue>.claude-admin`, the new folder beside the event queue that holds both files. File access to it follows scopes like any other folder's.
+4. If a root is named `jeeves-tools`, in any case, rename it: nothing is offered beside one.
+
+[Offering jeeves-tools](./claude-plugin.md#offering-jeeves-tools) has the whole procedure, CI installs included.
+
+What callers may notice:
+
+- `GET /status` and `server_status` carry `claude.admin` (both versions) while it is offered, for everyone. That gives no access to the files.
+- `claudeDashboard` carries `admin` for insiders with access to `/jeeves-tools`.
+- `GET /jeeves-tools/<file>` is a new route. It is the only one that takes a machine key as a bearer token.
+- `downloadLink` for a path under `jeeves-tools/` makes a link to one of the two files.
+
+**Going back to a release before 3.22.0:** delete `<queue>.claude-admin` by hand. The older service doesn't.
+
 ## New: wide tables scroll inside their card
 
 In the web UI, a Markdown table wider than its reading card now scrolls sideways inside the card instead of running past its border. PDF and Word exports are unchanged.

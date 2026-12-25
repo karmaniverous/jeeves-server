@@ -4,7 +4,7 @@ title: The Claude Plugin (Operators)
 
 # The Claude plugin: for operators
 
-From 3.20.0 an instance generates and serves its own Claude plugin, `jeeves-<instance>`, and `jeeves-skills`, the skills every instance serves alike. This guide is for whoever runs the instance: what it needs, where the plugin comes from, and what administering the host means. People who use the plugin follow the user guide that ships with it.
+From 3.20.0 an instance generates and serves its own Claude plugin, `jeeves-<instance>`, and `jeeves-skills`, the skills every instance serves alike. This guide is for whoever runs the instance: what it needs, where the plugin comes from, and what administering the host means. People who use the plugin follow the user guide that ships with it. From 3.22.0 it can also offer a third, `jeeves-admin`, with jeeves-tools, to the people who manage instances: [Offering jeeves-tools](#offering-jeeves-tools).
 
 ## What the instance serves
 
@@ -14,7 +14,7 @@ From 3.20.0 an instance generates and serves its own Claude plugin, `jeeves-<ins
 | `GET /claude/jeeves-<instance>-<version>.zip` | The instance's plugin, for claude.ai's plugin upload or the marketplace. |
 | `GET /claude/jeeves-skills-<version>.zip` | `jeeves-skills`, the same bytes from every instance on the same versions. |
 
-All three are public: they carry no secret, and a plugin connects to the instance's `/mcp`, where the person signs in. `GET /status` and the MCP tool `server_status` carry a `claude` object, `{ publicHost, marketplaceUrl, plugin: { name, version }, skills: { name, version } }`: the versions served now, which the plugin compares with its own to tell people when an update is out. While no plugin is served, the routes answer 404 and the object is absent.
+These three are public: they carry no secret, and a plugin connects to the instance's `/mcp`, where the person signs in. `GET /status` and the MCP tool `server_status` carry a `claude` object, `{ publicHost, marketplaceUrl, plugin: { name, version }, skills: { name, version } }`: the versions served now, which the plugin compares with its own to tell people when an update is out. While no plugin is served, the routes answer 404 and the object is absent. While the instance offers jeeves-tools, the object also has `admin`, `{ name, version, tools: { version, policyVersion? } }`.
 
 ## What it needs
 
@@ -77,20 +77,100 @@ Once the instance serves the new versions, each copy installed elsewhere is upda
 
 After the general skills, that is the `jeeves-skills` zip alone; after the Claude plugin, both zips. A session already running keeps the old copy until `/reload-plugins` or a new session. The [user guide](https://github.com/karmaniverous/jeeves-server/blob/main/packages/claude/guides/user-guide.md#updates) has each surface's detail.
 
+## Offering jeeves-tools
+
+[jeeves-tools](https://github.com/karmaniverous/jeeves-tools) is the command-line tool that creates, checks and manages Jeeves instances. Its npm package and repository are private. An instance can hand it to the people who need it, so that none of them needs an npm account: as `jeeves-admin`, a Claude plugin that carries jeeves-tools and its skills, and as an npm package file. Both are built from the one copy you install on the host.
+
+This protects the code of jeeves-tools. It doesn't protect the instances it manages: each person's AWS permissions do that.
+
+### Before you install it: who gets it
+
+Anyone whose scopes allow the path `/jeeves-tools` gets both files as soon as the service has restarted, whatever they use: a browser, a machine key, an MCP key or a connected app. [Sharing → jeeves-tools](./sharing.md#jeeves-tools) has the table. So first:
+
+1. **Look through the insiders.** Everyone without scopes gets it. So does everyone whose scopes only deny other paths: add `/jeeves-tools/**` to that `deny` to keep it from them. A scoped insider who should have it needs `/jeeves-tools/**` in their own `allow`.
+2. **Look through the machine keys** in the same way, the `key` of each entry under `consumers` included, which is always unscoped.
+3. **Check that nobody's scopes cover `<queue>.claude-admin`** (`event-queue.jsonl.claude-admin/` for `event-queue.jsonl`), the folder both files are kept in. A scoped insider whose scopes cover it could read them there, with or without access to `/jeeves-tools`.
+4. **Rename any root called `jeeves-tools`,** in any case. Access to that folder and access to this package would be the same scope, so nothing is offered until it has another name.
+
+### Install it
+
+On the host, with an npm sign-in that can read the private package:
+
+```bash
+npm install -g @karmaniverous/jeeves-tools
+jeeves-server service restart    # or: nssm restart JeevesServer / systemctl restart jeeves-server
+```
+
+- The service looks for it beside itself, in the same global folder, and nowhere else, so a copy you installed elsewhere for your own use is never offered. `claude.toolsDir` names another folder: the package's root, as an absolute path.
+- It needs `@karmaniverous/jeeves-server-claude` 0.5.0 or later, and jeeves-tools 0.13.0 or later.
+- The Connect page then shows **jeeves-admin, for running instances** to those who have access, and nothing to anyone else. `GET /status` shows both versions as `claude.admin`.
+- If something is wrong (a folder without the package, a version out of range, a build that fails, a root of that name), the log and the Connect page say so, the page to insiders without scopes only. The instance's own two plugins are served as before. An error at start offers nothing; one on a later rebuild keeps the last good build.
+
+### What it serves
+
+| Address | What it gives |
+| --- | --- |
+| `/jeeves-tools/jeeves-tools.tgz` | The npm package file served now |
+| `/jeeves-tools/jeeves-tools-<version>.tgz` | That version |
+| `/jeeves-tools/jeeves-admin.zip` | The plugin served now |
+| `/jeeves-tools/jeeves-admin-<version>.zip` | That version |
+
+A version the instance no longer serves answers 404; the one before the current stays for a day. Neither file is in the marketplace or under `/claude/`. A caller without access gets 403, and one without a valid credential 401.
+
+- **People** download the zip from the Connect page and upload it to their **own** claude.ai account. Never add it to an organisation's plugins: every member would get it.
+- **A terminal without Claude** uses the page's install command, whose link expires (`files.downloadLinkTtlMinutes`). An MCP client gets such a link from `server_download_link`. Each link made is in the event log as `download_link_issued`.
+- **A CI job** uses a machine key of its own (below).
+
+### Install it in a CI job
+
+Give the job a machine key that opens nothing else:
+
+```json
+{
+  "keys": {
+    "ci": { "key": "random-seed-string", "scopes": { "allow": ["/jeeves-tools/**"] } }
+  }
+}
+```
+
+Get the key that goes with that seed, its **insider key**, from the instance:
+
+```bash
+curl -H "X-API-Key: random-seed-string" https://jeeves.example.com/insider-key
+```
+
+Store the key it answers, never the seed, in the job's secrets, here as `JEEVES_KEY`. In the job:
+
+```sh
+echo '//jeeves.example.com/jeeves-tools/:_authToken=${JEEVES_KEY}' >> ~/.npmrc
+npm install -g https://jeeves.example.com/jeeves-tools/jeeves-tools.tgz
+```
+
+The single quotes matter: npm fills in the variable when it runs, so the key is written to no file, and npm sends it only to addresses under `/jeeves-tools/` on that host. The package's public dependencies come from npm's registry as usual.
+
+The name without a version always gives the version served now. A job that needs one version asks for it by name, and fails with 404 once the instance has moved on. So install jeeves-tools globally in the job and keep it out of a project's lock file, where the next release would break `npm ci`.
+
+### Update it, go back, or remove it
+
+- **Update:** install the new version and restart. Then every copy of `jeeves-admin` says at its next start that this instance serves another version, and each person downloads and uploads it again.
+- **When `policyVersion` rises** (the release notes say so, and `/status` shows it), a fleet administrator runs `jeeves-tools fleet init` with the new version **before** you install it on the host. Otherwise people get a jeeves-tools whose AWS permissions aren't there yet.
+- **Go back:** install the older version and restart. Copies of the plugin report the difference in the same way.
+- **Remove:** uninstall the package (or take out `claude.toolsDir`) and restart. The service empties `<queue>.claude-admin`. A service before 3.22.0 doesn't, so delete that folder by hand when you go back to one.
+
 ## Transcripts and records
 
 The plugin sends each insider's Claude transcripts (`claude-transcript`) and records (`claude-record`, also from `server_record`) to `/event` as that insider ([Event Gateway](./event-gateway.md#insider-routes)). Nothing files them until the instance has insider routes of those names: [jeeves-scripts-core](https://github.com/karmaniverous/jeeves-scripts-core)'s route config block adds both, with the drain that files them under its root, one folder per insider. Set `claude.transcriptRoot` to that root's browse path so the dashboard can link each insider's folder, and give insiders scopes so that each one's folder is readable only by whoever should read it: an insider whose scopes cover the root can read every transcript through `server_search` and `server_browse`.
 
 ## The dashboard
 
-Every insider's **Connect** page opens with **Claude**: what each plugin holds and its zip to download, the versions served, the setup steps for a Team or Enterprise Owner, a team member, and one person with or without transcripts (a connector added by hand beside `jeeves-skills` alone, at the instance's `/mcp`), the marketplace URL with Claude Code's commands and where a marketplace can be added by URL, cloud environments (the Default first), and the last generation error or why no plugin is served (a missing or refused package says how to install one). An Owner can set up their organisation from it alone. Everyone sees what went wrong in plain words; only an admin sees the error's own message, since it can name the host's paths. Its **Your transcripts** section says when the insider's last Claude transcript arrived, from the event log's `claude-transcript` entries (filing it counts as failed only once its retries are spent), and links their folder when `claude.transcriptRoot` names the drain's root (the folder is `<transcriptRoot>/<email>/`). The page reads `GET /api/claude`, which only a browser session can call.
+Every insider's **Connect** page opens with **Claude**: what each plugin holds and its zip to download, the versions served, the setup steps for a Team or Enterprise Owner, a team member, and one person with or without transcripts (a connector added by hand beside `jeeves-skills` alone, at the instance's `/mcp`), the marketplace URL with Claude Code's commands and where a marketplace can be added by URL, cloud environments (the Default first), and the last generation error or why no plugin is served (a missing or refused package says how to install one). An Owner can set up their organisation from it alone. Everyone sees what went wrong in plain words; only an admin sees the error's own message, since it can name the host's paths. Its **Your transcripts** section says when the insider's last Claude transcript arrived, from the event log's `claude-transcript` entries (filing it counts as failed only once its retries are spent), and links their folder when `claude.transcriptRoot` names the drain's root (the folder is `<transcriptRoot>/<email>/`). For those with access to `/jeeves-tools`, **Claude** ends with `jeeves-admin` and the install command ([Offering jeeves-tools](#offering-jeeves-tools)). The page reads `GET /api/claude`, which only a browser session can call.
 
 ## Security
 
 What an instance serves runs on its insiders' machines: the plugin's hooks run Node with each person's privileges, and its skills steer Claude. So **administering the host means shipping code to every insider's machine**:
 
-- Anyone who can change the host's installed packages (`@karmaniverous/jeeves-server-claude`, `@karmaniverous/jeeves`) or the server's config, or who controls the instance's domain or its TLS certificate, changes what is served.
-- The generator lets config change only names, the URL, the description and the privacy policy's URL in the plugins, written into fixed places as text, never code. Two `claude` keys are as sensitive as the global installs, though: `claude.pluginDir` chooses the package the service imports and runs at its next start, and `claude.jeevesDir` chooses the skills shipped to every insider. Whoever can write the config file, or apply config as an admin, can point either at a folder they control.
+- Anyone who can change the host's installed packages (`@karmaniverous/jeeves-server-claude`, `@karmaniverous/jeeves`, `@karmaniverous/jeeves-tools`) or the server's config, or who controls the instance's domain or its TLS certificate, changes what is served.
+- The generator lets config change only names, the URL, the description and the privacy policy's URL in the plugins, written into fixed places as text, never code. Three `claude` keys are as sensitive as the global installs, though: `claude.pluginDir` chooses the package the service imports and runs at its next start, `claude.jeevesDir` chooses the skills shipped to every insider, and `claude.toolsDir` chooses the command-line tool that people with access to `/jeeves-tools` install and run with their own AWS sign-in. Whoever can write the config file, or apply config as an admin, can point any of them at a folder they control.
 - Everything is served over HTTPS, and the marketplace pins each zip's `sha256`. The pin comes from the same host, so it guards against a corrupted download, not a compromised host.
 - A shared cloud environment sends events with an unscoped insider's MCP key as its network secret (`X-Jeeves-Event-Key`), so whatever runs in it posts as that insider. When the insider leaves, or their key is rotated, replace the secret with another unscoped insider's key.
 - With auto-update on, a compromised host can push code to every machine within minutes. An organisation that wants to review each version leaves auto-update off and updates by hand.
