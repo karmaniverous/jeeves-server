@@ -54,6 +54,7 @@ describe.skipIf(process.platform === 'win32')('in a cloud session', () => {
       const said = await start({ ...cloud(path), install }, input);
       expect(said).toMatch(READY);
       expect(said).toContain(ASKED);
+      expect(said).toContain('--use-device-code');
       expect(install).not.toHaveBeenCalled();
     },
   );
@@ -81,6 +82,7 @@ describe.skipIf(process.platform === 'win32')('in a cloud session', () => {
     const said = await start({ ...run, install });
     expect(install).toHaveBeenCalledExactlyOnceWith(admin.tgz, run.env);
     expect(said).toMatch(READY);
+    expect(said).toContain('--use-device-code');
   });
 
   it('installs again on resume, and does nothing on compaction', async () => {
@@ -174,6 +176,7 @@ describe.skipIf(process.platform === 'win32')("on a person's computer", () => {
     const bin = await installCopy(prefix('a'), VERSION);
     const said = await start(local(bin, bin));
     expect(said).toMatch(READY);
+    expect(said).not.toContain('aws sso login');
     expect(said).toContain(ASKED);
     expect(said).not.toContain('Tell the user');
   });

@@ -18,6 +18,7 @@ import nodeCloud from '../../content/admin/node-cloud.md';
 import nodeLocal from '../../content/admin/node-local.md';
 import notReadyLocal from '../../content/admin/not-ready-local.md';
 import ready from '../../content/admin/ready.md';
+import signInCloud from '../../content/admin/sign-in-cloud.md';
 import update from '../../content/admin/update.md';
 import updatePolicy from '../../content/admin/update-policy.md';
 import { fillTemplate } from '../hooks/template.js';
@@ -38,6 +39,7 @@ export const ADMIN_TEMPLATES = {
   nodeLocal,
   notReadyLocal,
   ready,
+  signInCloud,
   update,
   updatePolicy,
 } as const;

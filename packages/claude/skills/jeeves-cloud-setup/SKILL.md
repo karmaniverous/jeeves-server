@@ -35,7 +35,7 @@ Running the block relinks this session's Node, so say so before you run it once 
   OK='const [a,b,c]=process.versions.node.split(".").map(Number);process.exit(a>24||(a==24&&(b>22||(b==22&&c>=2)))?0:1)'
 ```
 
-Then add [the jeeves-admin block](references/admin.sh) after the Node block: OpenSSH, the Session Manager plugin, AWS CLI 2.22 or later, and AWS sign-in profiles. The profiles are the user's own and can't be known beforehand: you asked for them in step 1. Write their `section` lines from the answers, as the same reference says, and leave no placeholder. Never write an access key. The block doesn't install jeeves-tools, and neither do you: the plugin's start hook installs the one it carries.
+Then add [the jeeves-admin block](references/admin.sh) after the Node block: OpenSSH, the Session Manager plugin, AWS CLI 2.32 or later, and AWS sign-in profiles. The profiles are the user's own and can't be known beforehand: you asked for them in step 1. Write their `section` lines from the answers, as the same reference says, and leave no placeholder. Never write an access key. The block doesn't install jeeves-tools, and neither do you: the plugin's start hook installs the one it carries.
 
 With several instances: one `marketplace add` and one install of its `jeeves-<instance>` per instance (except a connector-only instance, above), all inside the plugins' block, and `jeeves-skills` from the first instance only.
 

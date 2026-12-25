@@ -25,6 +25,7 @@ const read = (path: string): string =>
 const skill = read('SKILL.md');
 const setup = read('references/setup.sh');
 const admin = read('references/admin.sh');
+const signIns = read('references/aws-sign-ins.md');
 
 /** Whether the Node check (`OK='…'`) in a text lets a version through. */
 const accepts = (source: string, version: string): boolean => {
@@ -88,14 +89,14 @@ describe.skipIf(process.platform === 'win32')('the jeeves-admin block', () => {
   };
 
   /** Runs the block and returns what it prints; a failure throws. */
-  const run = (): string =>
-    execFileSync('bash', ['-c', admin.replaceAll('/var/tmp/', `${dir}/`)], {
+  const run = (script = admin): string =>
+    execFileSync('bash', ['-c', script.replaceAll('/var/tmp/', `${dir}/`)], {
       encoding: 'utf8',
       env: { HOME: dir, PATH: `${dir}/bin:/usr/bin:/bin` },
     });
 
   it('writes the profiles, and keeps them on a second run', async () => {
-    await commands('2.22.0');
+    await commands('2.32.0');
     expect(run()).toBe('');
     const config = await readFile(join(dir, '.aws', 'config'), 'utf8');
     expect(config.match(/^\[.*\]$/gm)).toEqual([
@@ -107,8 +108,21 @@ describe.skipIf(process.platform === 'win32')('the jeeves-admin block', () => {
     await expect(readFile(join(dir, 'downloads'))).rejects.toThrow('ENOENT');
   });
 
+  it('writes the profile of an IAM account from the line for it', async () => {
+    await commands('2.32.0');
+    const line = /^ {2}section 'profile .*$/m.exec(signIns)?.[0] ?? '';
+    const script = admin.replace(
+      / {2}section 'sso-session[^]*?(?=\n {2}rm )/,
+      () => line.replace('<profile>', 'side').replace('<region>', 'us-east-1'),
+    );
+    expect(run(script)).toBe('');
+    expect(await readFile(join(dir, '.aws', 'config'), 'utf8')).toBe(
+      '\n[profile side]\nregion = us-east-1\n',
+    );
+  });
+
   it('replaces an older AWS CLI, and never fails when it cannot', async () => {
-    await commands('2.9.1');
+    await commands('2.31.39');
     expect(run()).toContain('jeeves-admin: setup incomplete');
     expect(await readFile(join(dir, 'downloads'), 'utf8')).toContain(
       'awscli-exe-linux-x86_64.zip',

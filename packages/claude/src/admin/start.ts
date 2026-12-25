@@ -80,6 +80,20 @@ const notReady = (why: string, there: ToolsCopy | undefined): string =>
     : `${why}\n\n${fill('copyThere', { path: there.path, found: versionText(there) })}`;
 
 /**
+ * That the carried version is ready and, in a cloud session, how to sign in to
+ * AWS there: the sign-in jeeves-tools starts or names needs a terminal or a
+ * browser on the same machine.
+ *
+ * @param env - The hook's environment.
+ * @param version - The carried version.
+ * @returns What to tell Claude.
+ */
+const readyNote = (env: AdminContext['env'], version: string): string =>
+  isCloud(env)
+    ? `${fill('ready', { version })}\n\n${fill('signInCloud', {})}`
+    : fill('ready', { version });
+
+/**
  * In a cloud session: the carried version is there, or is installed.
  *
  * @param context - The hook's context.
@@ -97,7 +111,7 @@ const cloudNote = async (
       fill('nodeCloud', { version, min: MIN_TOOLS_NODE, node: nodeVersion }),
       there,
     );
-  if (there?.version === version) return fill('ready', { version });
+  if (there?.version === version) return readyNote(env, version);
   const reason = await install(file, env);
   const now = await firstCopy(context);
   if (reason !== null)
@@ -109,7 +123,7 @@ const cloudNote = async (
       }),
       now,
     );
-  if (now?.version === version) return fill('ready', { version });
+  if (now?.version === version) return readyNote(env, version);
   const found =
     now === undefined
       ? 'not on `PATH`'
@@ -179,7 +193,7 @@ const localNote = async (
   const first = copies.at(0);
   const state =
     nodeFits && first?.version === version
-      ? fill('ready', { version })
+      ? readyNote(env, version)
       : notReady(fill('notReadyLocal', { version }), first);
   return findings.length === 0
     ? state
@@ -230,7 +244,7 @@ const compactNote = async (
 ): Promise<string | null> =>
   meetsMinimum(context.nodeVersion, MIN_TOOLS_NODE) &&
   (await firstCopy(context))?.version === version
-    ? fill('ready', { version })
+    ? readyNote(context.env, version)
     : null;
 
 /**

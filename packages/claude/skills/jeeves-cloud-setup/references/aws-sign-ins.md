@@ -20,7 +20,7 @@ Someone who has these on their own computer can paste the `[sso-session …]` an
 Don't ask for these. Show them with the rest before the script is used, so that the user can correct them.
 
 - **The profiles' names.** jeeves-tools expects no particular name. Take what the user calls the account, in lower case, with `-` for anything but letters and digits, and add the permission set where one account has two (`acme-jeevesuser`). Keep the names of profiles the user pasted or already has.
-- **The SSO page's region.** The page names it: `curl -sL <address> | grep -oE 'portal\.sso\.[a-z0-9-]+\.amazonaws' | head -n 1`. Ask only when that prints nothing: it is the "SSO Region" shown by **Access keys**, beside the permission set.
+- **The SSO page's region.** The page names it: `curl -sL <address> | grep -oE 'portal\.sso\.[a-z0-9-]+\.amazonaws' | head -n 1`. An address such as `https://ssoins-1234.portal.eu-west-1.app.aws` holds the region itself. Ask only when neither gives it: it is the "SSO Region" shown by **Access keys**, beside the permission set.
 - **Each profile's default region.** The one the user said their instances run in, else the SSO page's; for an IAM account, else `us-east-1`. jeeves-tools takes a fleet's own region from the fleet.
 
 ## What to check
@@ -35,10 +35,10 @@ Don't ask for these. Show them with the rest before the script is used, so that 
 In the jeeves-admin block:
 
 - **SSO:** one `section 'sso-session …'` line for each page, named after the organisation, and one `section 'profile …'` line for each account and permission set (`sso_role_name` is the permission set).
-- **IAM:** no session, and this line for each account. Its sign-in needs AWS CLI 2.32.0, so put 2.32.0 in both places where the block says 2.22.0, and 2.32 in its comment:
+- **IAM:** no session, and this line for each account:
 
 ```bash
-  section 'profile <profile>' '# Sign in first: aws login --remote --profile <profile>' 'region = <region>' || F=1
+  section 'profile <profile>' 'region = <region>' || F=1
 ```
 
 With no SSO account, drop the `sso-session` line.
@@ -47,7 +47,11 @@ Before the user uses the script, list the sign-ins in it for them to confirm: ac
 
 ## What to tell the user
 
-- **SSO:** jeeves-tools shows a link and a code the first time a command needs that sign-in.
-- **IAM:** jeeves-tools doesn't sign in to these by itself. In each new session, before its first command there, they ask Claude to sign them in: it runs `aws login --remote --profile <profile>` and keeps it running, gives them the link, and passes it the code they get back. The IAM user needs the AWS policy `SignInLocalDevelopmentAccess`. The sign-in lasts at most 12 hours.
+In each new session they sign in once Claude needs an account: Claude gives them a link to open. Nothing is stored in the environment.
+
+- **SSO:** the page asks them to confirm a code. One sign-in covers every account on the same SSO page.
+- **IAM:** the page gives them a code to paste back to Claude. The IAM user needs the AWS policy `SignInLocalDevelopmentAccess`. The sign-in lasts at most 12 hours.
+
+The `jeeves-admin` plugin tells Claude how to do this as the session starts.
 
 Leave the `section` lines out only when the user, asked, says that they want no sign-in in this environment. Then say plainly that jeeves-tools will be installed there but can't reach any AWS account until one is added.
