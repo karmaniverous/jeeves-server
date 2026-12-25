@@ -122,6 +122,8 @@ export const ENTRY_DESCRIPTIONS = {
     "The instance's Claude Code marketplace: its plugin and jeeves-skills, each a version-named zip with its sha256. 404 while the instance serves no plugin.",
   claudeArchive:
     'A plugin zip the marketplace names, served immutable; the previous build stays served for a day after a new one. 404 for any other name.',
+  toolsDownload:
+    'Download jeeves-tools (an npm package file) or jeeves-admin (the Claude plugin that carries it), for a caller whose scopes allow /jeeves-tools: a browser session, a machine key (as k, or as a bearer token on this route only), an MCP key, a connected app, or a link, which downloadLink makes from the same path (jeeves-tools/jeeves-tools.tgz). A name without a version gives the file served now; a version no longer served answers 404, as does everything while the instance offers none.',
   claudeDashboard:
-    'What the Connect page shows the calling insider about Claude: the plugins this instance serves with both zip URLs, the last generation error (or why no plugin is served), and their own transcripts: their folder under claude.transcriptRoot and when their newest claude-transcript event ran; for an admin, also the ignored settings the config file still holds. Browser sessions only; never cached.',
+    'What the Connect page shows the calling insider about Claude: the plugins this instance serves with both zip URLs, the last generation error (or why no plugin is served), and their own transcripts: their folder under claude.transcriptRoot and when their newest claude-transcript event ran; for a caller with access to /jeeves-tools, also jeeves-admin and jeeves-tools with the addresses of both files; for an admin, also the ignored settings the config file still holds. Browser sessions only; never cached.',
 } as const;

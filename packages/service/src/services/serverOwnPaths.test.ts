@@ -1,5 +1,5 @@
 /**
- * The server's own files: the config file as itself and, as folders, its lock, the lock's takeover guard, both caches and, only when configured, the grant folder; each also by its real path when a link leads to it.
+ * The server's own files: the config file as itself and, as folders, its lock, the lock's takeover guard, both caches, the cache of `jeeves-admin` and, only when configured, the grant folder; each also by its real path when a link leads to it.
  */
 
 import fs from 'node:fs';
@@ -33,6 +33,7 @@ function ownPaths(configFolder: string, grantDir?: string) {
     configPath: path.join(dir, configFolder, 'config.json'),
     exportCachePath: path.join(dir, 'exports'),
     diagramCachePath: path.join(dir, 'diagrams'),
+    eventQueuePath: path.join(dir, 'queue.jsonl'),
     ...(grantDir === undefined
       ? {}
       : { authorizationServer: { enabled: false, grantDir } as never }),
@@ -45,7 +46,7 @@ function ownPaths(configFolder: string, grantDir?: string) {
 }
 
 describe('serverOwnPaths', () => {
-  it('names the config, its lock and both caches', () => {
+  it('names the config, its lock, both caches and the one of jeeves-admin', () => {
     expect(ownPaths('real')).toEqual({
       files: ['real/config.json'],
       folders: [
@@ -53,6 +54,7 @@ describe('serverOwnPaths', () => {
         'real/config.json.lock.takeover',
         'exports',
         'diagrams',
+        'queue.jsonl.claude-admin',
       ],
     });
   });

@@ -193,6 +193,7 @@ By default the event queue is stored inside the npm install directory, which is 
 | `claude.privacyPolicyUrl` | string | — | Written into the instance plugin's manifest |
 | `claude.jeevesDir` | string | — | Absolute path of the `@karmaniverous/jeeves` package whose skills the plugin carries, instead of the one installed beside the service |
 | `claude.pluginDir` | string | — | Absolute path of the `@karmaniverous/jeeves-server-claude` package to load, instead of the one installed beside the service |
+| `claude.toolsDir` | string | — | Absolute path of the `@karmaniverous/jeeves-tools` package to offer with the `jeeves-admin` plugin, instead of the one installed beside the service. With neither, nothing is offered ([Offering jeeves-tools](./claude-plugin.md#offering-jeeves-tools)) |
 | `claude.transcriptRoot` | string | — | Browse path of the transcript drain's root (for example `/j/domains/claude`), for the dashboard's link to each insider's transcripts |
 | `eventQueue` | string | `{installDir}/logs/event-queue.jsonl` | Absolute path to the durable event queue file. The cursor file is created alongside as `eventQueue + '.cursor'`. |
 | `eventQueueConcurrency` | number | `3` | Maximum concurrent event queue entries per batch. |
@@ -271,7 +272,7 @@ These settings are read only when the server starts. A change to one is loaded w
 | `logging.file` | Where the log goes |
 | `diagramCachePath` | The folder of cached diagrams |
 | `exportCachePath` | The folder of cached exports |
-| `eventQueue` | The folder of the Claude plugin's builds, beside the queue. The queue and the event log themselves move at once |
+| `eventQueue` | The folders of the Claude plugins' builds, beside the queue. The queue and the event log themselves move at once |
 | `diagrams.render.maxConcurrent` | How many diagrams render at once |
 | `mcp.maxTextBytes` | The largest file an MCP client reads whole |
 | `mcp.maxImageBytes` | The largest image an MCP client is sent |
@@ -281,8 +282,9 @@ These settings are read only when the server starts. A change to one is loaded w
 | `authorizationServer` | Turning it on for the first time, or another `grantDir`, which turns it off, connected apps included, until the restart. Turning it off, and its other settings, take effect at once |
 | `claude.jeevesDir` | The folder the general skills are read from |
 | `claude.pluginDir` | The folder the plugin package is loaded from |
+| `claude.toolsDir` | The folder jeeves-tools is read from |
 
-An updated `@karmaniverous/jeeves` or `@karmaniverous/jeeves-server-claude` package takes a restart too ([The Claude plugin](./claude-plugin.md#updating)).
+An updated `@karmaniverous/jeeves`, `@karmaniverous/jeeves-server-claude` or `@karmaniverous/jeeves-tools` package takes a restart too ([The Claude plugin](./claude-plugin.md#updating)).
 
 ### Config persistence
 

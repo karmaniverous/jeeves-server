@@ -9,9 +9,13 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
-  type Build,
+  claudeAdminDirOf,
   claudeDirOf,
+  INSTANCE_BUILD,
+  type InstanceBuild,
   MARKETPLACE_FILE,
+} from './buildKinds.js';
+import {
   PREVIOUS_BUILD_TTL_MS,
   previousServed,
   pruneBuilds,
@@ -24,7 +28,7 @@ import {
 const T0 = Date.parse('2026-12-14T06:00:00.000Z');
 let dir: string;
 
-const buildOf = (digest: string): Build => ({
+const buildOf = (digest: string): InstanceBuild => ({
   digest,
   generatedAt: new Date(T0).toISOString(),
   publicUrl: 'https://jeeves.example.com',
@@ -62,24 +66,35 @@ describe('build store', () => {
     expect(claudeDirOf('/var/state/dev-queue.jsonl')).not.toBe(
       claudeDirOf('/var/state/live-queue.jsonl'),
     );
+    // jeeves-admin's is apart from the public one.
+    expect(claudeAdminDirOf('/var/state/event-queue.jsonl')).toBe(
+      '/var/state/event-queue.jsonl.claude-admin',
+    );
   });
 
   it('writes a build whole, and keeps one already there', () => {
-    writeBuild(dir, buildOf('d1'), files);
-    expect(readBuild(dir, 'd1')).toEqual(buildOf('d1'));
-    writeBuild(dir, { ...buildOf('d1'), generatedAt: 'later' }, files);
-    expect(readBuild(dir, 'd1')?.generatedAt).toBe(buildOf('d1').generatedAt);
+    writeBuild(dir, buildOf('d1'), files, INSTANCE_BUILD);
+    expect(readBuild(dir, 'd1', INSTANCE_BUILD)).toEqual(buildOf('d1'));
+    writeBuild(
+      dir,
+      { ...buildOf('d1'), generatedAt: 'later' },
+      files,
+      INSTANCE_BUILD,
+    );
+    expect(readBuild(dir, 'd1', INSTANCE_BUILD)?.generatedAt).toBe(
+      buildOf('d1').generatedAt,
+    );
     expect(fs.readdirSync(dir)).toEqual(['d1']);
   });
 
   it('counts a build only when whole and named as its folder', () => {
-    writeBuild(dir, buildOf('d1'), files);
+    writeBuild(dir, buildOf('d1'), files, INSTANCE_BUILD);
     fs.rmSync(path.join(dir, 'd1', 's.zip'));
-    expect(readBuild(dir, 'd1')).toBeUndefined();
-    writeBuild(dir, buildOf('d2'), files);
+    expect(readBuild(dir, 'd1', INSTANCE_BUILD)).toBeUndefined();
+    writeBuild(dir, buildOf('d2'), files, INSTANCE_BUILD);
     fs.renameSync(path.join(dir, 'd2'), path.join(dir, 'd3'));
-    expect(readBuild(dir, 'd3')).toBeUndefined();
-    expect(readBuild(dir, 'none')).toBeUndefined();
+    expect(readBuild(dir, 'd3', INSTANCE_BUILD)).toBeUndefined();
+    expect(readBuild(dir, 'none', INSTANCE_BUILD)).toBeUndefined();
   });
 
   it('reads a missing or malformed state as empty', () => {
@@ -102,7 +117,8 @@ describe('build store', () => {
   });
 
   it('prunes all but the served builds, and an expired previous one', () => {
-    for (const d of ['d1', 'd2', 'd3']) writeBuild(dir, buildOf(d), files);
+    for (const d of ['d1', 'd2', 'd3'])
+      writeBuild(dir, buildOf(d), files, INSTANCE_BUILD);
     fs.mkdirSync(path.join(dir, 'd4.tmp-1'));
     const state = {
       current: 'd3',

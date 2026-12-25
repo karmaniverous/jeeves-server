@@ -9,10 +9,10 @@ import type { FastifyRequest } from 'fastify';
 
 import { Conflict, InvalidRequest, Unauthorized } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
+import { linkSignerOf } from '../../auth/issuerLinks.js';
 import {
   computeUploadLinkKey,
   uploadLinkQuery,
-  uploadLinkSignerOf,
   type UploadLinkTerms,
 } from '../../auth/uploadLinks.js';
 import { getConfig } from '../../config/index.js';
@@ -112,7 +112,7 @@ export const uploadLinkHandlers: HandlersFor<'uploadLink'> = {
     const config = getConfig();
     const origin = requireLinkOrigin(request, 'an upload link');
     const identity = request.access?.identity;
-    const signer = identity && uploadLinkSignerOf(config, identity);
+    const signer = identity && linkSignerOf(config, identity);
     // The access hook admits no identity without one.
     if (!signer) throw new Unauthorized('An identity is required');
 

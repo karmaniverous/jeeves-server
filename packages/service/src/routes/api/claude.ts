@@ -1,10 +1,8 @@
 /**
- * The Claude plugin routes (spec 3.20 Designs 5 and 6, Decision 170): `claudeMarketplace` serves the current build's `marketplace.json` and `claudeArchive` the version-named zips it names (immutable, the previous build's for a day after a new one), both public and credential-free, 404 while no build is served and for any other name; `claudeDashboard` tells a browser session what is served, the last generation error (its message to admins only), the caller's own transcripts and, to admins only, the deprecated settings the config file still holds and why the file can't be loaded. Reads the build cache and the event log's index.
+ * The Claude plugin routes (spec 3.20 Designs 5 and 6, Decision 170): `claudeMarketplace` serves the current build's `marketplace.json` and `claudeArchive` the version-named zips it names (immutable, the previous build's for a day after a new one), both public and credential-free, 404 while no build is served and for any other name; `claudeDashboard` tells a browser session what is served, the last generation error (its message to admins only), `jeeves-admin` and jeeves-tools to a caller who may have them, the caller's own transcripts and, to admins only, the deprecated settings the config file still holds and why the file can't be loaded. Reads the build cache and the event log's index.
  *
  * @packageDocumentation
  */
-
-import fs from 'node:fs/promises';
 
 import type { ServerResponse } from '@karmaniverous/jeeves-server-core';
 
@@ -15,6 +13,8 @@ import { isAdminIdentity } from '../../auth/admin.js';
 import { configLoadError, getConfig } from '../../config/index.js';
 import { claudePlugin } from '../../services/claude/claudePlugin.js';
 import { transcriptFacts } from '../../services/claude/transcripts.js';
+import { streamFile } from './streamFile.js';
+import { toolsDashboard } from './toolsFiles.js';
 
 /** Why there is nothing to serve. */
 const NO_PLUGIN = 'This instance serves no Claude plugin.';
@@ -32,6 +32,7 @@ export const claudeHandlers: HandlersFor<
     const { claude, deprecatedSettings } = getConfig();
     const plugin = claudePlugin();
     const error = plugin?.lastError();
+    const admin = toolsDashboard(identity);
     const configError = configLoadError();
     return Promise.resolve(
       ok(
@@ -44,6 +45,7 @@ export const claudeHandlers: HandlersFor<
                 message: isAdmin ? error.message : null,
               }
             : null,
+          ...(admin ? { admin } : {}),
           transcripts: transcriptFacts(identity.email, claude?.transcriptRoot),
           ...(isAdmin && deprecatedSettings ? { deprecatedSettings } : {}),
           ...(isAdmin && configError ? { configError } : {}),
@@ -67,29 +69,12 @@ export const claudeHandlers: HandlersFor<
       ),
     );
   },
-  claudeArchive: async ({ params }) => {
+  claudeArchive: ({ params }) => {
     const file = claudePlugin()?.zipPath(params.file);
     if (!file) throw new NotFound(NO_PLUGIN);
-    // Streamed: a zip may be large, and the route is public. Opened first, so
-    // a build pruned since zipPath answers 404 rather than a broken stream;
-    // any other failure is a server fault (500, logged).
-    const handle = await fs.open(file).catch((error: unknown) => {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT')
-        throw new NotFound(NO_PLUGIN);
-      throw error;
-    });
-    let size: number;
-    try {
-      ({ size } = await handle.stat());
-    } catch (error) {
-      await handle.close();
-      throw error;
-    }
-    return ok(handle.createReadStream(), {
-      'content-length': String(size),
+    return streamFile(file, params.file, NO_PLUGIN, {
       'content-type': 'application/zip',
       'cache-control': IMMUTABLE,
-      'content-disposition': `attachment; filename="${params.file}"`,
     });
   },
 };

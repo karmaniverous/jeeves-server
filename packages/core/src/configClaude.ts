@@ -1,5 +1,5 @@
 /**
- * The `claude` config block (spec 3.20 Design 2): what the instance writes into the Claude plugin it generates and serves (`description`, `privacyPolicyUrl`), the operator's orientation text for the MCP guide (`orientationFile`), where the host's `@karmaniverous/jeeves` and the plugin package are found when not beside the service (`jeevesDir`, `pluginDir`, Decision 185), and the drain's root for the dashboard's transcript link (`transcriptRoot`, Decision 172). Every key optional; the block is optional. Pure.
+ * The `claude` config block (spec 3.20 Design 2): what the instance writes into the Claude plugin it generates and serves (`description`, `privacyPolicyUrl`), the operator's orientation text for the MCP guide (`orientationFile`), where the host's `@karmaniverous/jeeves` and the plugin package are found when not beside the service (`jeevesDir`, `pluginDir`, Decision 185), where the jeeves-tools it offers is found (`toolsDir`, spec 3.22 Design 2), and the drain's root for the dashboard's transcript link (`transcriptRoot`, Decision 172). Every key optional; the block is optional. Pure.
  *
  * @packageDocumentation
  */
@@ -47,6 +47,12 @@ export const claudeConfigSchema = z.object({
     .optional()
     .describe(
       'Absolute path of the @karmaniverous/jeeves-server-claude package to load, instead of the one installed beside the service.',
+    ),
+  /** Where `@karmaniverous/jeeves-tools` is found, instead of beside the service. */
+  toolsDir: absolutePathSchema('claude.toolsDir')
+    .optional()
+    .describe(
+      'Absolute path of the @karmaniverous/jeeves-tools package to offer with the jeeves-admin plugin, instead of the one installed beside the service.',
     ),
   /** The drain's root, for the dashboard's link to each insider's transcripts. */
   transcriptRoot: z

@@ -179,6 +179,14 @@ describe('SDK round trip: Claude plugin entries', () => {
       failure(anonymous.claudeArchive({ file: 'jeeves-skills-0.1.0.zip' })),
     ).resolves.toMatchObject({ status: 404, code: 'SERVER_NOT_FOUND' });
   });
+
+  it('toolsDownload, 404 while nothing is offered', async () => {
+    calls('toolsDownload');
+    // toolsDownload.test.ts has an app that offers the files.
+    await expect(
+      failure(admin.toolsDownload({ file: 'jeeves-tools.tgz' })),
+    ).resolves.toMatchObject({ status: 404, code: 'SERVER_NOT_FOUND' });
+  });
 });
 
 describe('SDK round trip: credentials', () => {

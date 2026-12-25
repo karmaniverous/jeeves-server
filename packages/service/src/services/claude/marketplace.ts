@@ -6,7 +6,7 @@
 
 import type { Marketplace } from '@karmaniverous/jeeves-server-claude/contracts';
 
-import type { Served } from './buildStore.js';
+import type { Served } from './buildKinds.js';
 
 /** The route prefix of the plugin files. */
 export const CLAUDE_ROUTE_PREFIX = '/claude';

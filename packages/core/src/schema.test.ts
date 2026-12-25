@@ -71,6 +71,7 @@ describe('jeevesConfigSchema claude (spec 3.20 Design 2)', () => {
       privacyPolicyUrl: 'https://example.com/privacy',
       jeevesDir: '/usr/lib/node_modules/@karmaniverous/jeeves',
       pluginDir: '/srv/plugin',
+      toolsDir: '/srv/tools',
       transcriptRoot: '/j/domains/claude',
     };
     expect(jeevesConfigSchema.parse({ ...minimal, claude }).claude).toEqual(
@@ -91,6 +92,7 @@ describe('jeevesConfigSchema claude (spec 3.20 Design 2)', () => {
     { orientationFile: 'orientation.md' },
     { jeevesDir: 'relative/jeeves' },
     { pluginDir: './plugin' },
+    { toolsDir: 'tools' },
     { privacyPolicyUrl: 'not a url' },
     { transcriptRoot: '' },
   ])('refuses %j', (claude) => {

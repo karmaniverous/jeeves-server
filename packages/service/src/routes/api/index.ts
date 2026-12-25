@@ -41,6 +41,7 @@ import { createSearchHandlers } from './search.js';
 import { shareForHandlers } from './shareFor.js';
 import { sharingHandlers } from './sharing.js';
 import { systemStatusHandlers } from './systemStatus.js';
+import { toolsFilesHandlers } from './toolsFiles.js';
 import { uploadLinkHandlers } from './uploadLink.js';
 
 /**
@@ -57,6 +58,7 @@ export function createServerHandlers(): ServerHandlers {
     ...eventHandlers,
     ...authStatusHandlers,
     ...claudeHandlers,
+    ...toolsFilesHandlers,
     ...diagramExportHandlers,
     ...diagramsHandlers,
     ...renderDiagramHandlers,

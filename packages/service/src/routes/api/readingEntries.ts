@@ -1,5 +1,5 @@
 /**
- * The reading entries for MCP clients beside `fileContent`: `fileImage` (an image's bytes with its real type, up to `mcp.maxImageBytes`; Decision 42), `downloadLink` (an expiring link to exactly one file on the raw route, signed with a key derived from the caller's seed, logged; Decisions 43, 47, 50) and `guide` (the jeeves-server guide for MCP clients, its recipe evaluated per call; Decision 72). Reads the file system; `downloadLink` appends to the event log.
+ * The reading entries for MCP clients beside `fileContent`: `fileImage` (an image's bytes with its real type, up to `mcp.maxImageBytes`; Decision 42), `downloadLink` (an expiring link to exactly one file on the raw route, signed with a key derived from the caller's seed, logged; Decisions 43, 47, 50; or to jeeves-tools and `jeeves-admin`, `toolsFiles.ts`) and `guide` (the jeeves-server guide for MCP clients, its recipe evaluated per call; Decision 72). Reads the file system; `downloadLink` appends to the event log.
  *
  * @packageDocumentation
  */
@@ -15,6 +15,7 @@ import {
   UnsupportedMedia,
 } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
+import { toolsFileOf } from '../../auth/toolsAccess.js';
 import { getConfig } from '../../config/index.js';
 import { serverGuide } from '../../services/mcpContent.js';
 import { logOperationEvent } from '../../services/operationEvents.js';
@@ -26,6 +27,7 @@ import { getRoots } from '../../util/platform.js';
 import { expiryAfter, requireLinkOrigin } from './linkIssue.js';
 import { actorOf } from './pathOperationContext.js';
 import { fsPathOf, NOT_FOUND_MESSAGE, requirePath } from './routePath.js';
+import { issueToolsLink } from './toolsFiles.js';
 
 /**
  * The file a reading entry addresses: its browse path (leading `/`) and
@@ -70,6 +72,11 @@ export const readingEntryHandlers: HandlersFor<
     );
   },
   downloadLink: ({ params }, request) => {
+    const toolsFile = toolsFileOf(`/${params['*']}`, () =>
+      getRoots(getConfig().roots),
+    );
+    if (toolsFile !== undefined)
+      return Promise.resolve(ok(issueToolsLink(request, toolsFile)));
     const { urlPath } = requireFile(
       params['*'],
       'downloadLink links one file, not a folder',
