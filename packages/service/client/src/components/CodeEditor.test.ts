@@ -63,7 +63,7 @@ const binding = (key: string) => cm.keymaps.at(-1)?.find((b) => b.key === key);
 
 describe('CodeEditor', () => {
   it('builds the editor once and keys call the latest handlers', async () => {
-    const firstSave = vi.fn(() => Promise.resolve());
+    const firstSave = vi.fn(() => Promise.resolve(undefined));
     const firstCancel = vi.fn();
     const mounted = await mountComponent(CodeEditor, {
       content: 'initial',
@@ -75,7 +75,7 @@ describe('CodeEditor', () => {
     expect(cm.views).toHaveLength(1);
     expect(cm.views[0]).toMatchObject({ doc: 'initial', focused: true });
 
-    const latestSave = vi.fn(() => Promise.resolve());
+    const latestSave = vi.fn(() => Promise.resolve(undefined));
     const latestCancel = vi.fn();
     await mounted.rerender({
       content: 'changed',
@@ -99,9 +99,9 @@ describe('CodeEditor', () => {
     expect(cm.views[0].destroyed).toBe(true);
   });
 
-  it('says why a save failed, until one succeeds', async () => {
+  it('says why a save failed or what it warns of, until one just succeeds', async () => {
     const onSave = vi
-      .fn<() => Promise<void>>()
+      .fn<() => Promise<string | undefined>>()
       .mockRejectedValueOnce(new Error('The file changed since it was read'))
       .mockResolvedValue(undefined);
     const mounted = await mountComponent(CodeEditor, {
@@ -115,6 +115,9 @@ describe('CodeEditor', () => {
     expect(alert()?.textContent).toBe(
       'Not saved: The file changed since it was read',
     );
+    onSave.mockResolvedValueOnce('Saved, but not in effect');
+    await settle(() => binding('Mod-s')?.run());
+    expect(alert()?.textContent).toBe('Saved, but not in effect');
     await settle(() => binding('Mod-s')?.run());
     expect(alert()).toBeNull();
     await mounted.unmount();
@@ -124,7 +127,7 @@ describe('CodeEditor', () => {
     const mounted = await mountComponent(CodeEditor, {
       content: 'x',
       fileName: 'note.txt',
-      onSave: () => Promise.resolve(),
+      onSave: () => Promise.resolve(undefined),
       saveShortcut: 'ctrl-enter',
     });
     expect(binding('Mod-Enter')).toBeDefined();

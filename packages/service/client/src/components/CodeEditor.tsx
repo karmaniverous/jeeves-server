@@ -13,7 +13,7 @@ import { useTheme } from '@/lib/theme';
 interface CodeEditorProps {
   content: string;
   fileName: string;
-  onSave: (content: string) => Promise<void>;
+  onSave: (content: string) => Promise<string | undefined>;
   onCancel?: () => void;
   /** Keyboard shortcut for save. Default: 'ctrl-s'. */
   saveShortcut?: 'ctrl-s' | 'ctrl-enter';
@@ -42,23 +42,25 @@ export function CodeEditor({
   const viewRef = useRef<EditorView | null>(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
-  /** Why the last save failed. */
-  const [saveError, setSaveError] = useState<string | null>(null);
+  /** What to know of the last save: it failed, or came with a warning. */
+  const [saveNote, setSaveNote] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [theme] = useTheme();
   const savedContentRef = useRef(content);
 
   const handleSave = useCallback(async () => {
-    if (!viewRef.current) return;
-    const newContent = viewRef.current.state.doc.toString();
+    const view = viewRef.current;
+    if (!view) return;
+    const newContent = view.state.doc.toString();
     setSaving(true);
-    setSaveError(null);
+    setSaveNote(null);
     try {
-      await onSave(newContent);
+      const warning = await onSave(newContent);
       savedContentRef.current = newContent;
-      setDirty(false);
+      setDirty(view.state.doc.toString() !== newContent);
+      setSaveNote(warning ?? null);
     } catch (e: unknown) {
-      setSaveError(errorMessage(e));
+      setSaveNote(`Not saved: ${errorMessage(e)}`);
     } finally {
       setSaving(false);
     }
@@ -203,12 +205,12 @@ export function CodeEditor({
         </div>
       )}
 
-      {saveError && (
+      {saveNote && (
         <p
           role="alert"
           className="px-3 py-2 text-sm border-b border-border bg-red-500/10 text-red-600 dark:text-red-400"
         >
-          Not saved: {saveError}
+          {saveNote}
         </p>
       )}
 

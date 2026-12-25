@@ -8,6 +8,7 @@ import { LISTING_BATCH, listingParamsOf } from '@/lib/listingParams';
 import { server } from '@/lib/server';
 import { errorMessage } from '@/lib/serverErrors';
 
+import { useFileSave } from './useFileSave';
 import { useLatestRef } from './useLatestRef';
 
 /** A file's rendered view; forwards `render_diagrams` from the page URL (PDF/DOCX export via Puppeteer). */
@@ -146,19 +147,19 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
     }
   }, [reqPath]);
 
-  const handleSave = async (content: string) => {
-    // Only over the version being edited: somebody else's change made since
-    // (a rotated key in the server's config, say) is not overwritten.
-    const opened = (fileRaw ?? fileRendered)?.sha256;
-    const { sha256 } = await server.fileWrite({
-      '*': reqPath,
-      content,
-      ...(opened ? { expectedSha256: opened } : {}),
+  const onWritten = (content: string, sha256: string | undefined) => {
+    setFileRaw((raw) => {
+      const shown = raw ?? fileRendered;
+      return shown && { ...shown, content, sha256 };
     });
-    setFileRaw((raw) => raw && { ...raw, content, sha256 });
-    await refetch();
-    setEditing(false);
   };
+  const { setEditing: openEditor, handleSave } = useFileSave({
+    reqPath,
+    sha256: (fileRaw ?? fileRendered)?.sha256,
+    setEditing,
+    onWritten,
+    refetch,
+  });
 
   return {
     drives,
@@ -171,7 +172,7 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
     error,
     renderError,
     editing,
-    setEditing,
+    setEditing: openEditor,
     viewTab,
     setViewTab: setViewTabInternal,
     handleSave,

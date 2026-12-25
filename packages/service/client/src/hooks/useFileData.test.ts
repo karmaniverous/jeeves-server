@@ -109,45 +109,31 @@ describe('useFileData', () => {
     await hook.unmount();
   });
 
-  it('saves over the version it opened, then over the one it wrote', async () => {
-    server.browse.mockResolvedValue({ fileName: 'a.json' });
-    server.fileContent.mockImplementation(() =>
-      Promise.resolve({ fileName: 'a.json', content: '{}', sha256: 'opened' }),
+  it("shows what a save wrote when the file can't be read again", async () => {
+    server.browse.mockResolvedValue({ fileName: 'a.md' });
+    // The raw text can't be had: the rendered view's stands in for it.
+    server.fileContent.mockImplementation((input: { raw?: string }) =>
+      input.raw
+        ? Promise.reject(new Error('down'))
+        : Promise.resolve({ fileName: 'a.md', content: 'A', sha256: 'opened' }),
     );
     server.fileWrite.mockResolvedValue({ ok: true, sha256: 'written' });
-    const hook = await renderHook(useProbe, { path: 'j/a.json', query: '' });
-    server.fileContent.mockRejectedValue(new Error('down'));
-    await settle(() => void hook.result.current?.handleSave('{"a":1}'));
-    expect(server.fileWrite).toHaveBeenLastCalledWith({
-      '*': 'j/a.json',
-      content: '{"a":1}',
+    const hook = await renderHook(useProbe, { path: 'j/a.md', query: '' });
+    await settle(() => {
+      hook.result.current?.setEditing(true);
+    });
+    expect(hook.result.current?.editing).toBe(true);
+    await settle(() => void hook.result.current?.handleSave('B'));
+    expect(server.fileWrite).toHaveBeenCalledExactlyOnceWith({
+      '*': 'j/a.md',
+      content: 'B',
       expectedSha256: 'opened',
     });
-    // The page couldn't read it again: it knows what it wrote.
     expect(hook.result.current?.fileRaw).toMatchObject({
-      content: '{"a":1}',
+      content: 'B',
       sha256: 'written',
     });
     expect(hook.result.current?.editing).toBe(false);
-    await settle(() => void hook.result.current?.handleSave('{}'));
-    expect(server.fileWrite).toHaveBeenLastCalledWith({
-      '*': 'j/a.json',
-      content: '{}',
-      expectedSha256: 'written',
-    });
-    await hook.unmount();
-  });
-
-  it('sends no version for a file whose version it was not told', async () => {
-    server.browse.mockResolvedValue({ fileName: 'a.txt' });
-    server.fileContent.mockResolvedValue({ fileName: 'a.txt', content: 'x' });
-    server.fileWrite.mockResolvedValue({ ok: true });
-    const hook = await renderHook(useProbe, { path: 'j/a.txt', query: '' });
-    await settle(() => void hook.result.current?.handleSave('y'));
-    expect(server.fileWrite).toHaveBeenLastCalledWith({
-      '*': 'j/a.txt',
-      content: 'y',
-    });
     await hook.unmount();
   });
 

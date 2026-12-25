@@ -34,7 +34,7 @@ interface FileContentViewProps {
   mainRef: React.RefObject<HTMLElement | null>;
   mobileTocOpen: boolean;
   setMobileTocOpen: (open: boolean) => void;
-  onSave: (content: string) => Promise<void>;
+  onSave: (content: string) => Promise<string | undefined>;
   refetch: () => Promise<void>;
   loading: boolean;
 }

@@ -95,6 +95,7 @@ export function BlockEditPopup({
       } catch (e: unknown) {
         onError(errorMessage(e));
       }
+      return undefined;
     },
     [mode, reqPath, fileContent, pushUndo, onSaved, onError],
   );
