@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * What signs a link that acts as its issuer (Decisions 105, 113): an MCP key the insider's MCP seed, a machine key its own seed, a browser session the login seed with its session cut-offs; and nothing for an identity whose insider is gone or has no MCP seed, which the handlers answer 401.
  */

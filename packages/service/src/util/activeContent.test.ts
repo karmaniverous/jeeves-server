@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Active document types (Decision 51): HTML, XHTML, SVG and XML, whatever
  * their parameters or case, are sandboxed; nothing else is.

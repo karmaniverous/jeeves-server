@@ -12,6 +12,10 @@
  */
 
 import { defineError } from '@karmaniverous/jeeves/fastify';
+import {
+  SERVER_ERROR_STATUS,
+  type ServerErrorCode,
+} from '@karmaniverous/jeeves-server-core';
 
 /** Longest caller-supplied `%s` argument a message carries. */
 export const MESSAGE_ARG_MAX = 300;
@@ -31,145 +35,127 @@ export function capArg(value: string): string {
     : `${chars.slice(0, MESSAGE_ARG_MAX - 1).join('')}…`;
 }
 
+/**
+ * Define the error class of a code, with the status core gives it.
+ *
+ * @param code - The error code.
+ * @param message - The message, `%s` where an argument goes.
+ * @returns The error class.
+ */
+const serverError = (code: ServerErrorCode, message: string) =>
+  defineError(code, message, SERVER_ERROR_STATUS[code]);
+
 /** No valid credential for the route; `%s` says which one was expected. */
-export const Unauthorized = defineError('SERVER_UNAUTHORIZED', '%s', 401);
+export const Unauthorized = serverError('SERVER_UNAUTHORIZED', '%s');
 
 /**
  * The caller is known but may not use the route or path: an admin route, an
  * MCP key on an entry without `mcpKey`, a non-session identity on a
  * `sessionOnly` entry, a protected path.
  */
-export const Forbidden = defineError('SERVER_FORBIDDEN', '%s', 403);
+export const Forbidden = serverError('SERVER_FORBIDDEN', '%s');
 
 /** A path outside the caller's scopes. */
-export const OutOfScope = defineError(
+export const OutOfScope = serverError(
   'SERVER_OUT_OF_SCOPE',
   'Path is outside your access scope',
-  403,
 );
 
 /** A share credential on a route that needs an insider. */
-export const InsiderRequired = defineError(
-  'SERVER_INSIDER_REQUIRED',
-  '%s',
-  403,
-);
+export const InsiderRequired = serverError('SERVER_INSIDER_REQUIRED', '%s');
 
 /** An empty path, a `..` segment, a path that must be absolute, or a refused name. */
-export const InvalidPath = defineError('SERVER_INVALID_PATH', '%s', 400);
+export const InvalidPath = serverError('SERVER_INVALID_PATH', '%s');
 
 /** Nothing there: file, directory, page, route or credential. */
-export const NotFound = defineError('SERVER_NOT_FOUND', '%s', 404);
+export const NotFound = serverError('SERVER_NOT_FOUND', '%s');
 
 /** A file route (`downloadLink` included) addressed a directory. */
-export const NotAFile = defineError('SERVER_NOT_A_FILE', '%s', 400);
+export const NotAFile = serverError('SERVER_NOT_A_FILE', '%s');
 
 /** A directory route addressed a file. */
-export const NotADirectory = defineError('SERVER_NOT_A_DIRECTORY', '%s', 400);
+export const NotADirectory = serverError('SERVER_NOT_A_DIRECTORY', '%s');
 
 /** No export in that format for that path. */
-export const ExportUnsupported = defineError(
-  'SERVER_EXPORT_UNSUPPORTED',
-  '%s',
-  400,
-);
+export const ExportUnsupported = serverError('SERVER_EXPORT_UNSUPPORTED', '%s');
 
 /** The document or diagram did not render. */
-export const ExportFailed = defineError('SERVER_EXPORT_FAILED', '%s', 502);
+export const ExportFailed = serverError('SERVER_EXPORT_FAILED', '%s');
 
 /** The directory exceeds `maxZipSizeMb`; the arguments are both sizes in MB. */
-export const ArchiveTooLarge = defineError(
+export const ArchiveTooLarge = serverError(
   'SERVER_ARCHIVE_TOO_LARGE',
   'Directory too large for archive export (%sMB, max %sMB)',
-  413,
 );
 
 /** No usable Chrome for an export. */
-export const ChromeUnavailable = defineError(
+export const ChromeUnavailable = serverError(
   'SERVER_CHROME_UNAVAILABLE',
   'Export unavailable: Chrome could not be started (check chromePath)',
-  503,
 );
 
 /** jeeves-watcher failed or could not be reached. */
-export const WatcherUnavailable = defineError(
+export const WatcherUnavailable = serverError(
   'SERVER_WATCHER_UNAVAILABLE',
   '%s',
-  502,
 );
 
 /** jeeves-runner could not be reached. */
-export const RunnerUnavailable = defineError(
+export const RunnerUnavailable = serverError(
   'SERVER_RUNNER_UNAVAILABLE',
   'Runner unreachable',
-  503,
 );
 
 /** Key rotation with a machine key: machine seeds rotate through config. */
-export const MachineKeyNotRotatable = defineError(
+export const MachineKeyNotRotatable = serverError(
   'SERVER_MACHINE_KEY_NOT_ROTATABLE',
   'Machine keys are rotated in the server config, not through this route',
-  403,
-);
-
-/** The sign-in email could not be sent. */
-export const EmailUnavailable = defineError(
-  'SERVER_EMAIL_UNAVAILABLE',
-  'The sign-in email could not be sent',
-  500,
 );
 
 /** The server has no `_internal` key, which the route needs. */
-export const InternalKeyMissing = defineError(
+export const InternalKeyMissing = serverError(
   'SERVER_INTERNAL_KEY_MISSING',
   'Unavailable: no _internal key is configured',
-  500,
 );
 
 /** A change raced another change to the same file, or its target exists. */
-export const Conflict = defineError('SERVER_CONFLICT', '%s', 409);
+export const Conflict = serverError('SERVER_CONFLICT', '%s');
 
 /** Sign-in refused for that account; `%s` names the reason (#304). */
-export const SignInRejected = defineError('SERVER_SIGN_IN_REJECTED', '%s', 403);
+export const SignInRejected = serverError('SERVER_SIGN_IN_REJECTED', '%s');
 
 /** A request field the route checks itself is missing or invalid. */
-export const InvalidRequest = defineError('SERVER_INVALID_REQUEST', '%s', 400);
+export const InvalidRequest = serverError('SERVER_INVALID_REQUEST', '%s');
 
 /**
  * The feature the route serves is not configured on this server (OAuth, a
  * public origin for download links, Java for PlantUML renders).
  */
-export const NotConfigured = defineError('SERVER_NOT_CONFIGURED', '%s', 501);
+export const NotConfigured = serverError('SERVER_NOT_CONFIGURED', '%s');
 
 /** A stored OAuth credential expired and could not be refreshed. */
-export const OAuthRefreshFailed = defineError(
+export const OAuthRefreshFailed = serverError(
   'SERVER_OAUTH_REFRESH_FAILED',
   'Re-authorization required',
-  401,
 );
 
 /**
  * A destructive operation without `userConfirmed: true` (Decision 44);
  * `%s` says nothing was done, what would happen, and the next step.
  */
-export const ConfirmationRequired = defineError(
+export const ConfirmationRequired = serverError(
   'SERVER_CONFIRMATION_REQUIRED',
   '%s',
-  428,
 );
 
 /** A file the route can't return in the asked form; `%s` names `downloadLink`. */
-export const UnsupportedMedia = defineError(
-  'SERVER_UNSUPPORTED_MEDIA',
-  '%s',
-  415,
-);
+export const UnsupportedMedia = serverError('SERVER_UNSUPPORTED_MEDIA', '%s');
 
 /** Content over a size limit the route checks itself; `%s` names the limit. */
-export const TooLarge = defineError('SERVER_TOO_LARGE', '%s', 413);
+export const TooLarge = serverError('SERVER_TOO_LARGE', '%s');
 
 /**
  * An operation that failed part-way (Decision 55); `%s` lists what was done
  * and what is left.
  */
-export const Incomplete = defineError('SERVER_INCOMPLETE', '%s', 500);
+export const Incomplete = serverError('SERVER_INCOMPLETE', '%s');

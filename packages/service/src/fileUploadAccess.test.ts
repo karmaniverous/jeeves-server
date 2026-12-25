@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * `fileUpload` through the real app over real HTTP (Decisions 43, 46, 48): an MCP key uploads with `curl -T`'s headers (no `Content-Type`), a session with `application/octet-stream`, and a chunked body works; another media type is 415; an existing path is 409; a share credential, a path out of scope and the server's own config are refused as for `fileCreate`. The size limits are in `fileUploadLimits.test.ts`.
  */

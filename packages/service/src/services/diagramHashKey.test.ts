@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The diagram hash key: created once in the cache folder and reused after,
  * a file that isn't a key replaced, two processes starting together left

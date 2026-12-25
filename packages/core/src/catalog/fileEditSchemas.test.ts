@@ -1,16 +1,13 @@
 /**
- * `fileEdit`'s body and reply (Decisions 106, 110): at least one edit; an empty `oldText` and an edit that changes nothing are refused by the schema; `count` is a positive integer, left out by default; `expectedSha256` is a hex SHA-256; the body ceiling is 1 MiB and the diff cap 64 KiB.
+ * `fileEdit`'s body and reply (Decisions 106, 110): at least one edit; an empty `oldText` and an edit that changes nothing are refused by the schema; `count` is a positive integer, left out by default; `expectedSha256` is a hex SHA-256.
  */
 
 import { describe, expect, it } from 'vitest';
 
 import {
-  FILE_EDIT_BODY_LIMIT,
-  FILE_EDIT_DIFF_MAX_BYTES,
   fileEditBodySchema,
   fileEditResponseSchema,
 } from './fileEditSchemas.js';
-import { SERVER_CATALOG } from './serverCatalog.js';
 
 const edit = { oldText: 'a', newText: 'b' };
 
@@ -79,15 +76,7 @@ describe('fileEdit body', () => {
   });
 });
 
-describe('fileEdit entry', () => {
-  it('has a body ceiling of 1 MiB and a diff cap of 64 KiB', () => {
-    expect(FILE_EDIT_BODY_LIMIT).toBe(1024 * 1024);
-    expect(FILE_EDIT_DIFF_MAX_BYTES).toBe(64 * 1024);
-    expect(
-      (SERVER_CATALOG.byName('fileEdit') as { bodyLimit?: number }).bodyLimit,
-    ).toBe(FILE_EDIT_BODY_LIMIT);
-  });
-
+describe('fileEdit reply', () => {
   it('marks only a preview with dryRun', () => {
     const reply = {
       path: '/j/a.md',

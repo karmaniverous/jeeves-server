@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The drain loop (fake timers): continues at once after a batch, sleeps
  * 5 s when idle, and survives an iteration that throws. Malformed lines

@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * `renderDiagram` through the real app, over REST and `/mcp`, with a stand-in
  * jar that writes PlantUML's refusal to stderr in both forms PlantUML uses

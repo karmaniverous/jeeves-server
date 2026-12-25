@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * `/mcp`'s front door and startup settings (Decisions 47, 53, 59, 63; T27): only a valid MCP key as `Authorization: Bearer` gets in (no credential, an invalid or non-MCP key, the session cookie and `X-API-Key` are 401), any browser origin is admitted by default (Decision 149; `mcpOrigins.test.ts` narrows it), a tool call carries the caller's `authorization` and no other header, and the tool settings, image cap and body limit are the config's at startup.
  */

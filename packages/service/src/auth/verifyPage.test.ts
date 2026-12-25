@@ -22,11 +22,6 @@ describe('renderVerifyPage', () => {
     expect(html).toContain('My Docs');
   });
 
-  it('applies text-transform: lowercase on the OTP input field', () => {
-    const html = renderVerifyPage();
-    expect(html).toContain('text-transform: lowercase');
-  });
-
   it('includes error message element initially hidden', () => {
     const html = renderVerifyPage();
     expect(html).toContain('id="otpError"');

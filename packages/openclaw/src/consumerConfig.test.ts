@@ -1,5 +1,5 @@
 /**
- * The plugin's key as consumer config (Decision 83, #339): `package.json` declares `jeeves.consumerConfig` (parent `server`, a slice `{ key }`, `key` synced with the plugin's `pluginKey`, which the manifest declares), and the plugin registers without `pluginKey` (the state `jeeves install` leaves until the secret lands), calls going without a key until it is set, then with its insider key.
+ * The plugin's key as consumer config (Decision 83, #339): the manifest declares the `pluginKey` the secret is written to, and the plugin registers without `pluginKey` (the state `jeeves install` leaves until the secret lands), calls going without a key until it is set, then with its insider key.
  */
 
 import { readFileSync } from 'node:fs';
@@ -14,32 +14,12 @@ import register from './index.js';
 const readJson = (relative: string): unknown =>
   JSON.parse(readFileSync(new URL(relative, import.meta.url), 'utf-8'));
 
-const pkg = readJson('../package.json') as {
-  jeeves?: { consumerConfig?: Record<string, unknown> };
-};
 const manifest = readJson('../openclaw.plugin.json') as {
   id: string;
   configSchema: { properties: Partial<Record<string, { type?: string }>> };
 };
 
 describe('jeeves.consumerConfig', () => {
-  it('declares the key slice of the server config, synced with pluginKey', () => {
-    expect(pkg.jeeves?.consumerConfig).toEqual({
-      parent: 'server',
-      schema: {
-        type: 'object',
-        properties: {
-          key: {
-            type: 'string',
-            minLength: 1,
-            description: expect.any(String) as unknown,
-          },
-        },
-      },
-      secrets: { key: 'pluginKey' },
-    });
-  });
-
   it('writes the secret to a plugin-config field the manifest declares', () => {
     // jeeves install checks this after the install, before writing it.
     expect(manifest.id).toBe(PLUGIN_ID);

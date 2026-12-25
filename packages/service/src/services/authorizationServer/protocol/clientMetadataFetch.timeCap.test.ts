@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The CIMD fetch's time cap (spec §8.2: "size and time capped"): timeoutMs
  * bounds the whole fetch, the body included, whatever the transport does.

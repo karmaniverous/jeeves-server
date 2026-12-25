@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * `GET /api/diagram/:type/:hash`: a registered source renders under the
  * engine its hash was made for, and is not found under another; the SVG is

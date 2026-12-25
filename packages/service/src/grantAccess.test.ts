@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * A grant's access token through the real app (spec 3.19 §5.3, §5.4; Decisions 127, 128, 134, 141, 145, 146): admitted on the `mcp` resource's entries up to its level (403 naming the missing permission above it), never elsewhere (401: no access token is for another entry); held to the insider's scopes, whatever file they cover, without a share-credential fallback; never an admin; held to what an MCP caller may do (`expectedSha256`); its links are in `grantLinks.test.ts`; reported by `authStatus` with its client and level. `/mcp` is in `grantMcp.test.ts`.
  */

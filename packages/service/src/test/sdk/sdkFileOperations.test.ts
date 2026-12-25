@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The SDK against the real app for the file and folder operations (Decision 39): create a file and a folder, upload a file's raw bytes, copy, rename, move and delete through the access hook and the real event log, a destructive call refused without `userConfirmed` as a `ServerError` (428), and the `path_*` events in `listEvents`.
  */

@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The upload hooks on their own (Decision 53): an upload aborted mid-body ends its body parse with an error instead of leaving it waiting, and other routes' bodies pass untouched. Over a real socket, with the access hook's record set by a stand-in.
  */

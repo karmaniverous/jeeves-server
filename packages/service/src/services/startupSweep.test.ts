@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The startup sweep (Decisions 112, 114): it covers the folders of the config file, the event log and the queue cursor, the diagram registry and, when OAuth is configured, the credential folder; and removes an old temporary file left there.
  */

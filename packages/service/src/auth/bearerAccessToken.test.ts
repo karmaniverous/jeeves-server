@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * `resolveBearerIdentity` with a grant's access token (spec 3.19 §5.3; Decisions 127, 129, 130, 141): found by its SHA-256, for the resource asked for, not expired, its grant still there and not idle, its insider still there, issued after the server's and the insider's cut-offs; then a `grant` identity with the insider's own scopes, the grant's resource, level and id. An MCP key still comes first, and nothing resolves while the authorization server is off.
  */

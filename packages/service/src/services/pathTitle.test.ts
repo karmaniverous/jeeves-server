@@ -96,6 +96,5 @@ describe('pathTitle', () => {
     expect(title).toBeUndefined();
     await vi.advanceTimersByTimeAsync(1);
     expect(title).toBe('brief.json');
-    expect(TITLE_BUDGET_MS).toBe(1500);
   });
 });

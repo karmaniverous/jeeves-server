@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The discovery documents and CORS on the OAuth endpoints through the real app (spec 3.19 §6.1, §6.2, §6.8; Decision 157): both documents without auth, cached 300 s, built from the running config; the documents, token and revoke endpoints answer CORS requests (any origin, never credentials) only while the authorization server runs; the authorize and consent pages never do. Everything answers 404 while it is off.
  */

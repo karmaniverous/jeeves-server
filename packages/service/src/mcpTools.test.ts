@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Every `/mcp` tool through a real MCP client (`@karmaniverous/jeeves/mcp/testing`) on the wire app with an unscoped insider's MCP key: the tool list is `MCP_TOOL_ENTRIES` (no `fileMutate`), each tool reaches its route and maps its reply (JSON, raw Markdown, an image result), and route errors come back as error results with the route's status and code.
  */

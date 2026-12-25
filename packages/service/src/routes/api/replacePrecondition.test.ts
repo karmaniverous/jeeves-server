@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The replace precondition on its own (Decision 96): a header that isn't one entity tag, such as one sent as several values, is a 400 like any malformed `If-Match`.
  */

@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Links minted through a grant, through the real app (spec 3.19 §5.4): a grant's access token mints download and upload links that work like a session's, bound to the grant, so each is refused once the grant is revoked, idle-expired or replaced by a new consent; a download link opens only its file, and an upload link acts as the grant does now, and only a `write` grant mints one.
  */

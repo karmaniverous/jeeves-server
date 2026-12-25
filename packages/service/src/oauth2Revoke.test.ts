@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * `POST /oauth2/revoke` through the real app (RFC 7009; spec 3.19 §6.5; Decisions 142, 156): either token ends the whole grant (`grant_revoked`, reason `client`), with or without `client_id`; another client's `client_id`, an unknown token and one already ended answer 200 and end nothing; a missing `token` or a body that isn't a form is `invalid_request`.
  */

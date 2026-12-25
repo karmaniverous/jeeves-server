@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The orphan sweep (Decisions 112, 114): it removes temporary siblings more than an hour old by modification time, files and a copy's folders alike, and nothing else; never one a running write or copy owns, however old it looks; a write sweeps its folder at most once an hour; the startup sweep also takes earlier versions' temporary names beside the server's own files.
  */

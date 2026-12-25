@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Real child processes. The timeout tests are platform-specific: the Linux
  * one checks the process-group kill (SIGTERM then SIGKILL), the Windows one

@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Known clients through the real app (spec 3.19 §5.1, §6.7, §7; row S2c; Decisions 158-161, 163, 164): a `KNOWN_CLIENTS` client connects with `clients.allow` empty and is refused with `clients.known: false`; ChatGPT's document as fetched is a public client, and its token requests are answered with and without `client_id`; the consent page names the `client_id`'s host; every authorize outcome writes its service-log line with what admitted the client; and a client taken out of the allowed set is refused at its next refresh. The CIMD fetch is stubbed with the documents as fetched; the log line is observed at the call that writes it.
  */

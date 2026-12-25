@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { createServer, get, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
 

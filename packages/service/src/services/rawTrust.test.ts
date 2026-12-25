@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Trusted raw files (Decision 187): a file is trusted when its spelling and its browse path under every root that holds it (as read from disk) match a glob, case-insensitively and with or without a leading `/`; a file under no root never is; no root is read for a path that matches no glob.
  */

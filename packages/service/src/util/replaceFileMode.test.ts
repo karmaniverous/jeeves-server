@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The write path keeps a private file private while it writes (#361 review): the temporary sibling already has the old file's mode when the content goes into it, so a file kept `0o600` (the config, OAuth credentials) is never readable by others beside it, in either entry.
  */

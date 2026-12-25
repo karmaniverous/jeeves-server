@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * `GET /api/events` over a real event log with a torn line (#302): the
  * reader skips the malformed line and answers 200 with the valid entries.

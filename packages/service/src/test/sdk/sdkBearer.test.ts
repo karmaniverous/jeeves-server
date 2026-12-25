@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The SDK's `{ bearer }` credential against the real app (T19; Decisions 48, 59): an insider's MCP key reaches the entries that accept one (`browse`, `fileContent`, `fileUpload`, `raw`), sent as `Authorization: Bearer` and never as `k`; an entry that takes no MCP key gets no credential (401), as a public entry gets none (`authStatus` answers anonymous, as for `{ key }`); a bearer token that is no MCP key is refused (401).
  */

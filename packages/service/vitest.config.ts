@@ -44,7 +44,29 @@ export default createVitestConfig({
     },
   },
   test: {
-    environment: 'happy-dom',
+    // The server is tested in Node, where it runs. The client is tested in
+    // happy-dom, whose `fetch` would print every connection a server test
+    // expects to be refused.
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'server',
+          environment: 'node',
+          exclude: ['client/**'],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'client',
+          environment: 'happy-dom',
+          include: ['client/src/**/*.test.{ts,tsx}'],
+        },
+      },
+    ],
+    // Only a failing test's output is worth reading.
+    silent: 'passed-only',
     env: {
       // Runtime content reads this global root, never the machine's global
       // installs: its stand-in jeeves shows the guide's platform part is read

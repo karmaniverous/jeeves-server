@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The running authorization server (Decision 135): started only when the config enables it with a `grantDir`, loading the grants already there; active only while the running config still enables it over the same folder; and started at server startup with its sweep, reporting files that aren't grants.
  */

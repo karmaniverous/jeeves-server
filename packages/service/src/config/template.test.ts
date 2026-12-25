@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * #294: the config template is a valid config file (no dangling `$schema`),
  * and the descriptor validates files as startup reads them.

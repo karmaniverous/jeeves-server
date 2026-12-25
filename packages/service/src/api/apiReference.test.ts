@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The API docs stay in step with the catalog (#259): the generated `guides/api-reference.md` matches `SERVER_CATALOG` and `ROUTE_ACCESS` (run `npm run api-reference` after changing either), lists every entry, and the hand-written error table in `guides/api-integration.md` lists every `SERVER_*` code with its status.
  */

@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * `/mcp` from a browser (spec 3.19 §6.8, Decisions 149, 157): it accepts any `Origin` unless `mcp.allowedOrigins` lists hostnames, and answers CORS requests with `Access-Control-Allow-Origin: *`, no credentials, the methods and headers of §6.8 and a 204 preflight cached 600 s; no other route sends a CORS header or answers a preflight.
  */

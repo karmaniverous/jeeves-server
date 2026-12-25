@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * `exportCachePath` (#288): loaded from the config file and used as the
  * export cache directory.

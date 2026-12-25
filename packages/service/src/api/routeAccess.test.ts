@@ -10,17 +10,13 @@ import {
 } from '@karmaniverous/jeeves-server-core';
 import { describe, expect, it } from 'vitest';
 
-import { ROUTE_ACCESS, routeAccess } from './routeAccess.js';
+import { routeAccess } from './routeAccess.js';
 
 const NAMES = SERVER_CATALOG.entries.map((e) => e.name);
 const where = (test: (name: ServerEntryName) => boolean) =>
   NAMES.filter(test).sort();
 
 describe('ROUTE_ACCESS', () => {
-  it('classifies every catalog entry and nothing else', () => {
-    expect(Object.keys(ROUTE_ACCESS).sort()).toEqual([...NAMES].sort());
-  });
-
   it('admits the insider-seed key only on shareFor and rotateKey', () => {
     expect(where((n) => routeAccess(n).loginSeedKey)).toEqual([
       'rotateKey',

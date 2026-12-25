@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The SDK against the real app for the reading entries (Decisions 42, 47, 49, 63, 72, 75): an image as bytes, a download link as `{ url, exp }`, the guide as Markdown text, and `fileContent`'s opt-in fields (a refused binary as a `ServerError` 415, a too-large file as 413, a Markdown document's `links`).
  */

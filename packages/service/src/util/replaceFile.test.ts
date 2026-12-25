@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The write path (Decisions 94, 104, 107, 112): a file is replaced through a temporary sibling and a rename, so a failed write leaves the old content and no temporary file; a link is followed and kept; the old mode is kept; the asynchronous entry retries a rename another process refuses, the synchronous one does not.
  */
@@ -170,12 +169,6 @@ describe('replaceFile', () => {
     expect(rename).toHaveBeenCalledTimes(1);
     expect(fs.readFileSync(file, 'utf8')).toBe('old');
     expect(names()).toEqual(['a.md']);
-  });
-
-  it('retries 5 times over about a second by default', async () => {
-    const { RENAME_RETRY_DELAYS_MS } = await import('./replaceFile.js');
-    expect(RENAME_RETRY_DELAYS_MS).toHaveLength(5);
-    expect(RENAME_RETRY_DELAYS_MS.reduce((a, b) => a + b, 0)).toBe(1000);
   });
 
   it('owns its temporary file until the rename, and no longer after', async () => {

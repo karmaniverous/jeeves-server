@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Every {@link WIRE_DEPARTURES} key (the departing scenario's name) is named
  * in the migration guide of each release that changed its reply

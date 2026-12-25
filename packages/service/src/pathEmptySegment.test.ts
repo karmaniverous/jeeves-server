@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * An empty segment right after the root (`d//tmp/…`) is handled as every
  * other empty segment (T30b, #351 finding 34): collapsed on the reading

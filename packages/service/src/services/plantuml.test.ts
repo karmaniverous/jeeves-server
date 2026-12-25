@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * #287: embedded PlantUML source renders with the jar in the folder of the
  * document it came from (`-pipe`, `cwd`), so relative `!include` resolves

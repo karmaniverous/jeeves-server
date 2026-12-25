@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The grant entries through the real app (spec 3.19 §8.1, Decision 144): `grants` lists the calling insider's grants that still count (not idle, not past a session cut-off), with when each expires, and nobody else's; `grantRevoke` ends one of them at once (its tokens refused, `grant_revoked` reason `insider`) and answers 404 for an unknown id, another insider's grant, or while the authorization server is off, when `grants` is `[]`. Browser sessions only; never cached.
  */

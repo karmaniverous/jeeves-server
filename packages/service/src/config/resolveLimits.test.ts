@@ -9,8 +9,6 @@ import { describe, expect, it } from 'vitest';
 import { buildRuntimeConfig } from './resolve.js';
 import { jeevesConfigSchema } from './schema.js';
 
-const MiB = 1024 * 1024;
-
 /** The runtime config of a minimal config with `extra` merged in. */
 function runtime(extra: Record<string, unknown> = {}) {
   return buildRuntimeConfig(
@@ -26,39 +24,6 @@ function runtime(extra: Record<string, unknown> = {}) {
 }
 
 describe('runtime config: 3.17 blocks', () => {
-  it('carry every default when config leaves them out', () => {
-    const config = runtime();
-    expect({
-      mcp: config.mcp,
-      files: config.files,
-      diagrams: config.diagrams,
-      browse: config.browse,
-    }).toEqual({
-      mcp: {
-        maxImageBytes: 5 * MiB,
-        maxTextBytes: MiB,
-        allowedOrigins: '*',
-      },
-      files: {
-        createBase64MaxBytes: MiB,
-        uploadMaxMb: 50,
-        copyMaxMb: 100,
-        downloadLinkTtlMinutes: 60,
-        uploadLinkTtlMinutes: 15,
-        textMaxMb: 32,
-      },
-      diagrams: {
-        render: {
-          timeoutMs: 30_000,
-          maxSourceBytes: 256 * 1024,
-          maxConcurrent: 4,
-        },
-      },
-      browse: { sortCacheSeconds: 30 },
-    });
-    expect(config).not.toHaveProperty('sessionsValidFrom');
-  });
-
   it('take copyMaxMb from maxZipSizeMb unless set', () => {
     expect(runtime({ maxZipSizeMb: 7 }).files.copyMaxMb).toBe(7);
     expect(

@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The key and query of an upload link: their formats, which every link already issued depends on (what signs one is in `issuerLinks.test.ts`).
  */

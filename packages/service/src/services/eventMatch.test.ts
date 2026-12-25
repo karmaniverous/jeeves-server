@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Event matching: the configured schemas compile once per loaded config,
  * not on every webhook, and afresh after a reload (#294); an insider's

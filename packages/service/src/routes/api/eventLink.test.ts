@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * #298 (Decision 74): an admin signs the event gateway URL with their own
  * key (`POST /api/event-link`), optionally expiring; `/event` accepts it

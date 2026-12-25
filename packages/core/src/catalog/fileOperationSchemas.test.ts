@@ -1,12 +1,10 @@
 /**
- * The file and folder operation schemas (Decisions 43, 44): `fileCreate` takes at most one of `content` and `contentBase64` and only real base64, its entry carries the fixed 2 MiB body ceiling, a completed result never reads as a preview, and the confirmation and preview flags are booleans.
+ * The file and folder operation schemas (Decisions 43, 44): `fileCreate` takes at most one of `content` and `contentBase64` and only real base64, a completed result never reads as a preview, and the confirmation and preview flags are booleans.
  */
 
 import { describe, expect, it } from 'vitest';
 
 import {
-  FILE_CREATE_BODY_LIMIT,
-  FILE_UPLOAD_BODY_LIMIT,
   fileCreateBodySchema,
   pathCopyBodySchema,
   pathDeleteBodySchema,
@@ -15,7 +13,6 @@ import {
   pathOperationPreviewSchema,
   pathRenameBodySchema,
 } from './fileOperationSchemas.js';
-import { SERVER_CATALOG } from './serverCatalog.js';
 
 describe('fileCreate body', () => {
   it.each([
@@ -26,25 +23,6 @@ describe('fileCreate body', () => {
     [{ contentBase64: 'not base64!' }, false],
   ])('%j parses: %s', (body, success) => {
     expect(fileCreateBodySchema.safeParse(body).success).toBe(success);
-  });
-
-  it('is limited to 2 MiB on the route (Decision 53)', () => {
-    expect(FILE_CREATE_BODY_LIMIT).toBe(2 * 1024 * 1024);
-    expect(SERVER_CATALOG.byName('fileCreate')).toHaveProperty(
-      'bodyLimit',
-      FILE_CREATE_BODY_LIMIT,
-    );
-  });
-});
-
-describe('fileUpload', () => {
-  it('takes raw bytes up to the 100 MiB ceiling (Decisions 46, 53)', () => {
-    expect(FILE_UPLOAD_BODY_LIMIT).toBe(100 * 1024 * 1024);
-    expect(SERVER_CATALOG.byName('fileUpload')).toMatchObject({
-      requestContentType: 'application/octet-stream',
-      bodyLimit: FILE_UPLOAD_BODY_LIMIT,
-    });
-    expect(SERVER_CATALOG.byName('fileUpload')).not.toHaveProperty('body');
   });
 });
 

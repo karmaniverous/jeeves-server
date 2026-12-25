@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * `GET /api/public-content/:slug`: a public page's Markdown, rendered and
  * sanitized like every other view (Decision 54); `content` is the source.
