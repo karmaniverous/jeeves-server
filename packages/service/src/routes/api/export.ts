@@ -156,6 +156,7 @@ export const exportHandlers: HandlersFor<'export' | 'exportCacheClear'> = {
           format: format,
           authKey: exportKey,
           printStyle: style,
+          frontMatter: doc.frontMatter.data,
         }),
       ));
     const printStyle = cached?.printStyle ?? style?.name;

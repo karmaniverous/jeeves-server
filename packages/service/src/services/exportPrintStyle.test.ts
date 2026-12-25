@@ -14,12 +14,17 @@ const page = vi.hoisted(() => ({
     calls.push(`style:${content}`);
     return Promise.resolve();
   }),
+  evaluate: vi.fn(() => Promise.resolve(null)),
   pdf: vi.fn((options: unknown) => {
     calls.push(`pdf:${JSON.stringify(options)}`);
     return Promise.resolve(new Uint8Array([37, 80, 68, 70]));
   }),
 }));
 
+// The fake PDF is no document: it counts as several pages (no second print).
+vi.mock('@cantoo/pdf-lib', () => ({
+  PDFDocument: { load: () => Promise.resolve({ getPageCount: () => 2 }) },
+}));
 vi.mock('./puppeteer.js', () => ({
   addPrintStyles: () => {
     calls.push('style:PRINT_CSS');
@@ -62,6 +67,7 @@ describe('PDF export print style cascade', () => {
     expect(buffer.toString()).toBe('%PDF');
     expect(calls).toEqual([
       'style:PRINT_CSS',
+      expect.stringContaining('min-height: 0'),
       'style:h1 { color: navy !important; }',
       `pdf:${JSON.stringify(options)}`,
     ]);

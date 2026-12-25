@@ -46,10 +46,74 @@ jeeves:
 - The style's CSS is added **after** the default print CSS, which is unchanged, so PDFs without a style look exactly as before. Where the default sets typography with `!important`, the style overrides it with `!important` of its own.
 - The style's `page` options (`format`, or `width` and `height`, and `margin`) go to Chromium's PDF printer with `preferCSSPageSize`, so the stylesheet may also use `@page`. Unset, the page is A4 with 1 cm margins. A header or footer template turns on Chromium's header and footer (its `pageNumber`, `totalPages`, `date` and `title` classes work); the other one is left blank.
 - Raw HTML is allowed in Markdown, so a document can emit `<div class="story impact-high">` for the stylesheet to target. It passes the same sanitizer as every rendered view: classes, `id`, `style` and the layout elements stay; script, event handlers and `data-` attributes other than the renderer's own are removed.
+- The style's CSS can read the document's front matter, its title and whether it is one page: see [Running headers and footers](#running-headers-and-footers). The PDF's Title is the document's title.
 - **PDF only.** DOCX ignores `jeeves.print` and uses the reader's Word styles.
 - Every PDF response names the style it was printed with in `X-Print-Style` (`default` without one), from the cache too.
 - Export never fails because of a style. An unregistered name, a value that isn't a string (or a path or URL: documents can only name a style, never point at a file) gives default styling, `X-Print-Style: default` and one warning per file and name in the server log. A style that can't be loaded (an unreadable file, or more than 5 MiB once its assets are inlined) gives default styling and an error in the log.
 - Style files are read on use and reloaded when one changes, so an edited stylesheet takes effect on the next export without a restart (and is a new cache entry).
+
+### Running headers and footers
+
+Chrome prints CSS [page margin boxes](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@page#margin_at-rules), so a print style's stylesheet can put text in the margins, leave it off the first page and number the pages. Unlike a header or footer template, a margin box can use everything below. A style that uses margin boxes leaves out `headerTemplate` and `footerTemplate`.
+
+With a named style, the server sets these on the page's root element (`<html>`) just before printing, and margin boxes inherit them:
+
+| On `<html>` | Value |
+| --- | --- |
+| `--fm-<key>`, `data-fm-<key>` | Each front matter key, the `jeeves` mapping included. A new key needs no server change |
+| `--jeeves-title` | The document's title: front matter `title`, else the text of the first H1, else the file name without its extension |
+| `--jeeves-header-title` | `jeeves.printTitle` when set, else the document's title |
+| `--jeeves-page-label: ""`, `--jeeves-single-page: 1`, class `jeeves-single-page` | Set only when the PDF is one page |
+
+**Names.** A key is lower-cased and keeps only `a-z`, `0-9` and `-`; other characters are dropped (`Due Date` is `--fm-duedate`). A mapping's own keys are joined with `-`, so `jeeves.printTitle` is `--fm-jeeves-printtitle`. When two keys come to the same name, the first in the document has it; a key with nothing left is skipped.
+
+**Values.** Text, numbers and booleans are text, an empty value is empty text, and lists and mappings are JSON. The custom properties are CSS strings, so use them as `content: var(--fm-client)`; quotes, backslashes and line breaks print as written (a line break needs `white-space: pre`). Only `--jeeves-single-page` is a number. The attributes hold the plain text, for selectors: `html[data-fm-draft="true"]`.
+
+**A shorter title for the header.** `jeeves.printTitle` changes the running header and nothing else:
+
+```yaml
+---
+title: Assessment of Data Retention Practices Across All Regions
+client: Acme
+jeeves:
+  print: report
+  printTitle: Data Retention
+---
+```
+
+An example stylesheet: the title from page 2 on, and "Page 2 of 5" unless the PDF is one page:
+
+```css
+@page {
+  size: A4;
+  margin: 25mm 20mm;
+
+  @top-left {
+    content: var(--jeeves-header-title);
+    width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  @bottom-left {
+    content: var(--fm-client, '');
+  }
+  @bottom-right {
+    content: var(
+      --jeeves-page-label,
+      'Page ' counter(page) ' of ' counter(pages)
+    );
+  }
+}
+
+@page :first {
+  @top-left {
+    content: none;
+  }
+}
+```
+
+A one-page document is printed twice: once to count its pages, and again with the last row of the table set. A PDF printed with a named style has no blank last page; one without still ends with it ([#401](https://github.com/karmaniverous/jeeves-server/issues/401)).
 
 ### Export cache
 

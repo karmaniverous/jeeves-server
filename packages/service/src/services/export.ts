@@ -1,13 +1,13 @@
 /**
  * Export service for PDF and DOCX generation.
  *
- * Orchestrates Puppeteer page loading, print styling, and format-specific
- * export logic. Heavy lifting delegated to puppeteer.ts utilities.
+ * Converts the rendered page to DOCX, and hands PDF to exportPdf.ts.
+ * Heavy lifting delegated to puppeteer.ts utilities.
  */
 
 import HtmlToDocx from '@turbodocx/html-to-docx';
 
-import { DEFAULT_PDF_OPTIONS, type ResolvedPrintStyle } from './printStyles.js';
+import { exportPDF, type PdfExportOptions } from './exportPdf.js';
 import {
   addPrintStyles,
   assertRenderReady,
@@ -20,46 +20,14 @@ import {
 
 export type ExportFormat = 'pdf' | 'docx';
 
-interface ExportOptions {
-  url: string;
-  fileName: string;
+/** A document to export; the print style and front matter are PDF only. */
+interface ExportOptions extends PdfExportOptions {
   format: ExportFormat;
-  /** Internal auth key appended to `/api/raw/` sub-resource requests. */
-  authKey?: string;
-  /** PDF only: the print style (default styling without one). */
-  printStyle?: Pick<ResolvedPrintStyle, 'css' | 'pdf'>;
 }
 
 // Max bounds for images in DOCX (6 inches × 8 inches at 96dpi)
 const MAX_WIDTH_PX = 576;
 const MAX_HEIGHT_PX = 768;
-
-/**
- * Export page as PDF.
- */
-async function exportPDF(options: ExportOptions): Promise<Buffer> {
-  const browser = await launchBrowser();
-  try {
-    const page = await browser.newPage();
-    if (options.authKey) {
-      await setupAuthInterception(page, options.authKey, options.url);
-    }
-    await page.goto(options.url, { waitUntil: 'networkidle0' });
-    await assertRenderReady(page);
-    await waitForSpaContent(page);
-    await addPrintStyles(page);
-    // A named style comes after the default print CSS (Decision 9).
-    const style = options.printStyle;
-    if (style?.css !== undefined)
-      await page.addStyleTag({ content: style.css });
-
-    const pdfBuffer = await page.pdf(style?.pdf ?? DEFAULT_PDF_OPTIONS);
-
-    return Buffer.from(pdfBuffer);
-  } finally {
-    await browser.close();
-  }
-}
 
 /**
  * Export page as DOCX.
