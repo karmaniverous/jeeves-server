@@ -2,6 +2,55 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.5.0-0] - 2026-12-25
+
+### 🚀 Features
+
+- Rename the MCP page to Connect, at /connect (#413)
+- *(claude)* Contracts for the jeeves-admin plugin and claude.admin
+- *(claude)* The jeeves-admin hooks
+- *(claude)* GenerateAdmin() builds jeeves-admin and the jeeves-tools package
+- *(claude)* Jeeves-cloud-setup and jeeves-status cover jeeves-admin
+
+### 🐛 Bug Fixes
+
+- *(claude)* Pack only what npm publishes of jeeves-tools
+- *(claude)* The start hook's findings keep the right copy of jeeves-tools
+- *(claude)* The guard sees npm exec, -- and heredoc forms
+- *(claude)* A launcher of jeeves-tools is asked for its version
+- *(claude)* The guard follows commands inside other commands' arguments
+- *(claude)* The guard reads what pwsh -Command - is fed, and launchers get 5 seconds
+
+### 🔨 Refactoring
+
+- Fix what the shared lint rules find
+- Split the plugin's contract fixtures by shape
+- *(claude)* Read a command's program runs in one place
+- *(claude)* The instance files' fixtures are a module of their own
+
+### 📚 Documentation
+
+- Comment every exported property
+- Correct property comments that did not match the code
+- Correct five more property comments
+- *(claude)* Guide and README sections on jeeves-admin
+
+### 🧪 Testing
+
+- *(claude)* The golden files hold the cloud-setup block
+- *(claude)* Close the gaps mutants found in the jeeves-admin tests
+- *(claude)* The start hook goes on without the plugin's own version
+- *(claude)* The cloud setup test needs no build
+
+### ⚙️ Chores
+
+- Move onto @karmaniverous/repo-tools
+- Upgrade repo-tools to 0.4.2
+
+### 📦 Dependencies
+
+- *(deps)* Move every package to @karmaniverous/jeeves 0.18.0
+
 ## [0.4.0] - 2026-12-21
 
 ### 🐛 Bug Fixes
@@ -18,6 +67,11 @@ All notable changes to this project will be documented in this file.
 
 - *(claude)* Cover the Node check script's environment; docs: the cloud notice
 - *(claude)* Re-record the generator golden for the new tree hashes
+
+### 📦 Dependencies
+
+- *(deps)* Update dependencies within peer constraints; jeeves 0.17.2, watcher-sdk 0.6.0, rollup 5
+
 ## [0.3.4] - 2026-12-17
 
 ### 🐛 Bug Fixes
@@ -28,9 +82,6 @@ All notable changes to this project will be documented in this file.
 
 - *(claude)* Say Git Bash plays no part in launching the hooks
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-claude v0.3.4
 ## [0.3.3] - 2026-12-16
 
 ### 🐛 Bug Fixes
@@ -50,9 +101,6 @@ All notable changes to this project will be documented in this file.
 - Say where a shared environment's transcripts are filed
 - Match transcripts to insiders by Claude account email
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-claude v0.3.3
 ## [0.3.2] - 2026-12-16
 
 ### 📚 Documentation
@@ -69,9 +117,6 @@ All notable changes to this project will be documented in this file.
 - Answer the second review of the Claude setup
 - Put the update rule before the skills-only exception; jeeves-status in chat
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-claude v0.3.2
 ## [0.3.1] - 2026-12-16
 
 ### 📚 Documentation
@@ -82,9 +127,6 @@ All notable changes to this project will be documented in this file.
 - *(claude)* Link /opt/node22/bin first in the cloud-setup Node block
 - *(claude)* Clear the link-failure flag in the cloud-setup Node block
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-claude v0.3.1
 ## [0.3.0] - 2026-12-15
 
 ### 🚀 Features
@@ -115,11 +157,7 @@ All notable changes to this project will be documented in this file.
 - *(claude)* Leave git commands out of the API-name check beside a create
 - *(claude)* Leave heredocs read by git out of the API-name check beside a create
 
-### 💼 Other
-
-- Merge remote-tracking branch 'origin/main' into feature/s6-transcript-hooks
-
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - *(claude)* Share state-file naming and other-session updates; tighten transcript tests
 - *(claude)* Share command matching, template filling and the atomic write
@@ -135,9 +173,6 @@ All notable changes to this project will be documented in this file.
 - *(claude)* Fail a log read the same way on every platform
 - *(claude)* Say why a folder never fails a log read on Windows
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-claude v0.3.0
 ## [0.1.0] - 2026-12-15
 
 ### 🚀 Features
@@ -166,7 +201,7 @@ All notable changes to this project will be documented in this file.
 - *(claude)* Tighten the fetch and path guards after review
 - *(claude)* Match quoted program paths in the command guards
 
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - *(claude)* Share the hooks' JSON parsing and the continuing-session rule
 - *(claude)* Make the hook settings schema-first, and read a plain option as a list
@@ -186,7 +221,3 @@ All notable changes to this project will be documented in this file.
 - *(claude)* Count side-effect imports and re-exports in the Node check's purity test
 - *(claude)* Make the command-scan timing test catch overlapping runs
 - *(claude)* State the linear-scan reason exactly; shorten the timing input
-
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-claude v0.1.0

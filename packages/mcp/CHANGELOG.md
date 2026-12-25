@@ -2,51 +2,77 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.6.0-0] - 2026-12-25
+
+### 🔨 Refactoring
+
+- Fix what the shared lint rules find
+
+### 📚 Documentation
+
+- Comment every exported property
+- Describe MCP access by scopes in the guides, the MCP guide and the access diagram
+
+### ⚙️ Chores
+
+- Move onto @karmaniverous/repo-tools
+- Upgrade repo-tools to 0.4.2
+
+### 📦 Dependencies
+
+- *(deps)* Move every package to @karmaniverous/jeeves 0.18.0
+- *(deps)* Take @karmaniverous/jeeves-server-core 0.11.0-0
+
 ## [0.5.0] - 2026-12-21
+
+### 📦 Dependencies
+
+- *(deps)* Update dependencies within peer constraints; jeeves 0.17.2, watcher-sdk 0.6.0, rollup 5
 
 ### 💼 Other
 
-- Merge remote-tracking branch 'origin/main' into feature/s5-hook-foundation
-
-# Conflicts:
-#	package-lock.json
 - Updated core
+
 ## [0.4.0] - 2026-12-15
 
 ### 🚀 Features
 
 - Server_record files a record to the insider routes
 
-### 💼 Other
-
-- Updated core
-
 ### 📚 Documentation
 
 - *(mcp)* A search section in server_guide, and the MCP_SKILL comment
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Move every package to @karmaniverous/jeeves ^0.17.0
-- Release @karmaniverous/jeeves-server-mcp v0.4.0
+
+### 💼 Other
+
+- Updated core
+
 ## [0.3.0] - 2026-12-08
 
 ### 🐛 Bug Fixes
 
 - Say which links outlive Revoke all sessions and a rotated key
 
-### 💼 Other
-
-- Move every package to @karmaniverous/jeeves ^0.14.0
-- Updated core
-
 ### 📚 Documentation
 
 - *(mcp)* Tell clients about OAuth grants and their levels
 
-### ⚙️ Miscellaneous Tasks
+### 🔧 Build & CI
 
-- Release @karmaniverous/jeeves-server-mcp v0.3.0
+- Move every package to @karmaniverous/jeeves ^0.14.0
+
+### 📦 Dependencies
+
+- *(deps)* Patch and minor updates
+
+### 💼 Other
+
+- Updated core
+
 ## [0.2.0] - 2026-12-06
 
 ### 🚀 Features
@@ -59,20 +85,17 @@ All notable changes to this project will be documented in this file.
 
 - Review findings on fileEdit, and the new tests split under 300 lines
 
+### 📚 Documentation
+
+- Upload replace and upload links in the guides (#359)
+- Find's paging keeps a lineCount window
+
 ### 💼 Other
 
 - Removed cross-env
 - Restored color to build
 - Updated core
 
-### 📚 Documentation
-
-- Upload replace and upload links in the guides (#359)
-- Find's paging keeps a lineCount window
-
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-mcp v0.2.0
 ## [0.1.0] - 2026-12-04
 
 ### 🚀 Features
@@ -91,13 +114,7 @@ All notable changes to this project will be documented in this file.
 - RenderDiagram's refused render, body limit and restricted jar environment (#351)
 - *(service)* An empty segment after the root is collapsed, or 400 on the operations (#351)
 
-### 💼 Other
-
-- MCP guide and instructions as Markdown files (unverified)
-- Updated core
-- Centralized .env.local
-
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - Client texts out of core; new @karmaniverous/jeeves-server-mcp
 - MCP texts as jeeves 0.13 content recipes
@@ -109,6 +126,8 @@ All notable changes to this project will be documented in this file.
 - The revoke dialog and the MCP guide say download links survive until they expire (#351)
 - SDK bearer credential, MCP guide limits and docs/TSDoc drift (#351)
 
-### ⚙️ Miscellaneous Tasks
+### 💼 Other
 
-- Release @karmaniverous/jeeves-server-mcp v0.1.0
+- MCP guide and instructions as Markdown files (unverified)
+- Updated core
+- Centralized .env.local
