@@ -20,6 +20,9 @@ import {
 /** The admin (unscoped insider) session, for the admin-only config routes. */
 const admin = { cred: CRED.session };
 
+/** The same, for a reply that shows the running config. */
+const adminConfig = { ...admin, showsConfig: true };
+
 /** Status, health and config (config applies write only the temp file). */
 const STANDARD: WireScenario[] = [
   get('status', '/status'),
@@ -27,7 +30,7 @@ const STANDARD: WireScenario[] = [
   scenario('status HEAD', 'HEAD', '/status'),
   get('health', '/health'),
   get('config', '/config'),
-  get('config session', '/config', { cred: CRED.session }),
+  get('config session', '/config', adminConfig),
   // `/config` and `/config/apply` are admin-only since 3.16.0: the cases
   // below send the unscoped insider's session so they reach the handler.
   get('config jsonpath', '/config?path=%24.port', admin),
@@ -43,7 +46,7 @@ const STANDARD: WireScenario[] = [
     'configApply unknown key',
     '/config/apply',
     { patch: { notAKey: true } },
-    admin,
+    adminConfig,
   ),
   post('configApply empty body', '/config/apply', {}, admin),
   scenario('configApply no body', 'POST', '/config/apply', admin),
@@ -51,7 +54,7 @@ const STANDARD: WireScenario[] = [
     'configApply valid patch (temp config)',
     '/config/apply',
     { patch: { eventTimeoutMs: 1000 } },
-    admin,
+    adminConfig,
   ),
   post('configApply none', '/config/apply', {
     patch: { eventTimeoutMs: 1000 },

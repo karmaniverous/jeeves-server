@@ -9,27 +9,21 @@ import type { WireDeparture } from './departuresCommon.js';
 /**
  * A reply that shows the running config.
  *
- * @param recordSha256 - SHA-256 of the new normalised record.
+ * @param retired - Where the reply held `mcp.scopes`.
  * @returns The departure.
  */
-const configReply = (recordSha256: string): WireDeparture => ({
+const configReply = (retired: string): WireDeparture => ({
   before: 'The config in the reply held `mcp.scopes` (null when unset).',
   allowedBy:
     'jeeves-server 3.22.0 spec, Design 8: over MCP the scopes of the insider alone decide, and `mcp.scopes` is retired (Decisions 214, 215)',
   status: 200,
-  recordSha256,
+  retired: [retired],
   guides: ['3.22'],
 });
 
 /** The replies that show the config. */
 export const MCP_ACCESS_DEPARTURES: Readonly<Record<string, WireDeparture>> = {
-  'config session': configReply(
-    'b071036819953aee74127da77819b8ecab51d90038cc046034b5fb59a55436dd',
-  ),
-  'configApply unknown key': configReply(
-    'd725d301a990de2a2c03b72c8f5a7fd6750cd7ec4b287d665e20ddb018f36f09',
-  ),
-  'configApply valid patch (temp config)': configReply(
-    '8162c2084338f57ea6bec194a4b3b81a24f26d9a5e3c1513ce437a0db6761962',
-  ),
+  'config session': configReply('mcp.scopes'),
+  'configApply unknown key': configReply('config.mcp.scopes'),
+  'configApply valid patch (temp config)': configReply('config.mcp.scopes'),
 };

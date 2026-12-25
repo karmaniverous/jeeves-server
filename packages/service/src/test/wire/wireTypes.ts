@@ -84,6 +84,11 @@ export interface WireScenario {
   redact?: string[];
   /** Record status and headers only (vendor assets follow their package). */
   omitBody?: boolean;
+  /**
+   * The JSON body shows the running config: a setting the recording lacks is
+   * no change, so adding a setting needs no departure.
+   */
+  showsConfig?: boolean;
   /** Requests to send first (e.g. a render that registers a diagram). */
   before?: Omit<WireScenario, 'name' | 'before'>[];
 }

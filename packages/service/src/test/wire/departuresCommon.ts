@@ -4,20 +4,14 @@
  * @packageDocumentation
  */
 
-/** One approved departure. */
-export interface WireDeparture {
+/** What every departure states. */
+interface DepartureBase {
   /** What the branch base sent, and why it changes. */
   before: string;
   /** The spec decision or design section that allows it. */
   allowedBy: string;
   /** HTTP status of the new reply. */
   status: number;
-  /**
-   * SHA-256 of the new normalised record (`JSON.stringify` of what
-   * `runScenario` returns), so a later change to a departed reply fails
-   * like a change to any other.
-   */
-  recordSha256: string;
   /** The `code` of the new standard error body (error replies only). */
   code?: string;
   /**
@@ -26,6 +20,28 @@ export interface WireDeparture {
    */
   guides: readonly MigrationGuide[];
 }
+
+/** A departure whose new reply is pinned whole. */
+export interface PinnedDeparture extends DepartureBase {
+  /**
+   * SHA-256 of the new normalised record (`JSON.stringify` of what
+   * `runScenario` returns), so a later change to a departed reply fails
+   * like a change to any other.
+   */
+  recordSha256: string;
+}
+
+/**
+ * A departure of a reply that shows the running config (`showsConfig`): the
+ * settings it no longer carries. Every other setting still answers as recorded.
+ */
+export interface ConfigDeparture extends DepartureBase {
+  /** Dotted paths, in the reply's body, of the settings that are gone. */
+  retired: readonly string[];
+}
+
+/** One approved departure. */
+export type WireDeparture = PinnedDeparture | ConfigDeparture;
 
 /** A release with a migration guide that names departures. */
 export type MigrationGuide = '3.22';
