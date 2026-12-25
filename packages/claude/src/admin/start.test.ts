@@ -228,7 +228,9 @@ describe('the update check', () => {
 
   it("leaves the served version out when it can't read its own", async () => {
     await rm(join(admin.root, 'plugin', '.claude-plugin'), { recursive: true });
-    const said = await start(serving({ ...same, version: '0.14.0+9' }));
+    const said = await start(
+      serving({ ...same, version: '0.14.0+9', tools: { version: '0.14.0' } }),
+    );
     expect(said).not.toContain('serves another version');
     // The check of jeeves-tools goes on without it.
     expect(said).toContain('npm install -g');
