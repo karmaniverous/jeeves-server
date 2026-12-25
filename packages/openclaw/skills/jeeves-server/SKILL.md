@@ -109,11 +109,11 @@ npm install -g @karmaniverous/jeeves
 jeeves install server --config-root <config-root>   # plugin + its config (apiUrl, pluginKey = consumers.jeeves-server-openclaw.key)
 ```
 
-Restart the gateway after installing the plugin, and the server after `jeeves install` writes the plugin's slice. Server and plugin versions go together: server 3.17 with plugin 0.17 and the global jeeves CLI 0.13.
+Restart the gateway after installing the plugin, and a server older than 3.22 after `jeeves install` writes the plugin's slice (3.22 loads it by itself). Server and plugin versions go together: server 3.17 with plugin 0.17 and the global jeeves CLI 0.13.
 
 ## Troubleshooting
 
 - `configRoot not configured` (only `server_service install` needs it): set `plugins.entries.jeeves-server-openclaw.config.configRoot` or `JEEVES_CONFIG_ROOT`, then restart the gateway.
-- `server_config` gets 401/403: the server config's `consumers.jeeves-server-openclaw.key` (or `keys._plugin`) is missing, differs from the plugin's `pluginKey`, or (`_plugin`) has scopes; or the server wasn't restarted after `jeeves install` wrote the slice.
+- `server_config` gets 401/403: the server config's `consumers.jeeves-server-openclaw.key` (or `keys._plugin`) is missing, differs from the plugin's `pluginKey`, or (`_plugin`) has scopes; or a server older than 3.22 wasn't restarted after `jeeves install` wrote the slice.
 - Export `502 SERVER_EXPORT_FAILED`: the render page didn't finish (check `keys._internal` and the server log); nothing was cached. `503 SERVER_CHROME_UNAVAILABLE`: fix `chromePath`.
 - Server unreachable: `jeeves-server service status`; `apiUrl` (default `http://127.0.0.1:1934`); the proxy's upstream port.

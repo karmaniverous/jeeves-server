@@ -255,14 +255,14 @@ On Windows, `roots` is ignored. On Linux, if omitted, it defaults to `{ "root": 
 A change takes effect at once, however it is made, except for [the settings that need a restart](#what-needs-a-restart):
 
 - **`POST /config/apply`** (or `jeeves-server config apply`) checks the change, writes it and loads it. Its reply names, in `restartRequired`, each setting that now waits for a restart.
-- **The file routes and their MCP tools** (writing, editing or replacing the config file through the server, by scope) write the file under its lock and load it. When the file as written isn't valid, it is still written and the reply says so: `config: { loaded: false, error }`.
+- **The file routes and their MCP tools** (writing, editing or replacing the config file through the server, by scope) write the file under its lock and load it. A whole-file write must name the version it replaces (`expectedSha256`), so an older copy can't bring back keys rotated since. When the file as written isn't valid, it is still written and the reply says so: `config: { loaded: false, error }`.
 - **By hand on the host**, or by any other program: the server looks at the file about once a second and loads a change within a couple of seconds.
 
 A file that can't be loaded (not JSON, or refused by validation) leaves the running server on its earlier settings. The reason is in the log and, for insiders without scopes, on the **Connect** page until the file is repaired. Repair it soon: meanwhile a key rotation or a session revocation can fail, and the server wouldn't start again. Values from environment variables (`${VAR}`) are those the server started with.
 
 ### What needs a restart
 
-These settings are read only when the server starts. A change to one is loaded with the rest, but the server goes on with the earlier value until `jeeves-server service restart`:
+These settings are read only when the server starts. A change to one is loaded with the rest, but the server goes on with the earlier value (except where the table says otherwise) until `jeeves-server service restart`:
 
 | Setting | What waits |
 | --- | --- |
@@ -278,7 +278,7 @@ These settings are read only when the server starts. A change to one is loaded w
 | `mcp.allowedOrigins` | The browser origins `/mcp` accepts |
 | `files.createBase64MaxBytes` | The size of a request `/mcp` takes, set from it. The limit itself changes at once |
 | `auth.email.smtpUrl` | The mail server, also when email sign-in is turned on for the first time |
-| `authorizationServer` | Turning it on for the first time, or another `grantDir`. Turning it off, and its other settings, take effect at once |
+| `authorizationServer` | Turning it on for the first time, or another `grantDir`, which turns it off, connected apps included, until the restart. Turning it off, and its other settings, take effect at once |
 | `claude.jeevesDir` | The folder the general skills are read from |
 | `claude.pluginDir` | The folder the plugin package is loaded from |
 

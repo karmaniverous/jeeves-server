@@ -44,7 +44,7 @@ The install behaviour this plugin documents was checked against jeeves 0.11.0's 
 
 ### Consumer config (`@karmaniverous/jeeves` 0.13)
 
-0.17.0 declares its key in its `package.json` as `jeeves.consumerConfig` (Decision 83): parent `server`, a slice `{ key }`, and `key` kept equal to the plugin config's `pluginKey`. `jeeves install` and `jeeves update` (0.13) read the declaration, write the server config's `consumers.jeeves-server-openclaw` slice (`{ "key": "<seed>", "$secrets": ["key"] }`), copying the plugin's `pluginKey` into it or generating a seed for both, and write `pluginKey` after the install; restart the server afterwards. The plugin registers without `pluginKey` (its calls go without a key until the gateway reloads it). jeeves 0.13 no longer writes `keys._plugin`, which 3.17 still accepts beside the slice; removing it is a 4.0.0 change.
+0.17.0 declares its key in its `package.json` as `jeeves.consumerConfig` (Decision 83): parent `server`, a slice `{ key }`, and `key` kept equal to the plugin config's `pluginKey`. `jeeves install` and `jeeves update` (0.13) read the declaration, write the server config's `consumers.jeeves-server-openclaw` slice (`{ "key": "<seed>", "$secrets": ["key"] }`), copying the plugin's `pluginKey` into it or generating a seed for both, and write `pluginKey` after the install; restart a server older than 3.22 afterwards (3.22 loads the change by itself). The plugin registers without `pluginKey` (its calls go without a key until the gateway reloads it). jeeves 0.13 no longer writes `keys._plugin`, which 3.17 still accepts beside the slice; removing it is a 4.0.0 change.
 
 ## Configuration
 
