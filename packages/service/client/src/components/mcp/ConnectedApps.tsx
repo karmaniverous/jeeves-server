@@ -1,5 +1,5 @@
 /**
- * The MCP page's Connected apps card (spec 3.19 §8.2; Decisions 128, 141, 144, 163): the apps the insider connected by OAuth (claude.ai, ChatGPT, key-less Claude Code), each with the host its `client_id` names, its level in plain words and its dates, and **Disconnect** behind a confirmation. Empty where nothing is connected, or where this server's authorization server is off.
+ * The Connect page's Connected apps card (spec 3.19 §8.2; Decisions 128, 141, 144, 163): the apps the insider connected by OAuth (claude.ai, ChatGPT, key-less Claude Code), each with the host its `client_id` names, its level in plain words and its dates, and **Disconnect** behind a confirmation. Empty where nothing is connected, or where this server's authorization server is off.
  */
 import type { GrantSummary } from '@karmaniverous/jeeves-server-core';
 import { Unplug } from 'lucide-react';

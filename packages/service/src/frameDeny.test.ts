@@ -72,8 +72,8 @@ describe('web UI pages refuse framing', () => {
   });
 });
 
-describe('the MCP page (Decision 35) and its user guide page (#356)', () => {
-  it.each(['/mcp-key', '/mcp-key/guide'])(
+describe('the Connect page (Decision 35) and its user guide page (#356)', () => {
+  it.each(['/connect', '/connect/guide'])(
     'serves the shell at %s, refusing framing',
     async (url) => {
       const cred = credentialFor({ session: 'admin' }, wire);
@@ -86,6 +86,23 @@ describe('the MCP page (Decision 35) and its user guide page (#356)', () => {
       );
     },
   );
+});
+
+describe('the addresses the Connect page had before 3.22 (Decision 212)', () => {
+  it.each([
+    ['/mcp-key', '/connect'],
+    ['/mcp-key/guide', '/connect/guide'],
+    ['/mcp-key?k=abc&x=1', '/connect?k=abc&x=1'],
+    ['/mcp-key/guide?x=1', '/connect/guide?x=1'],
+    ['/mcp%2Dkey?x=1', '/connect?x=1'],
+  ])('%s redirects to %s, signed in or not', async (url, location) => {
+    const cred = credentialFor({ session: 'admin' }, wire);
+    for (const headers of [cred.headers, {}]) {
+      const res = await wire.app.inject({ url, headers });
+      expect(res.statusCode).toBe(302);
+      expect(res.headers.location).toBe(location);
+    }
+  });
 });
 
 describe('JSON and file routes are unchanged', () => {

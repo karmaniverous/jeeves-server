@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { revokeConsequences } from './revokeSessions';
+import { revokeConsequences, revokeSuccessMessage } from './revokeSessions';
 
 describe('revokeConsequences', () => {
   it.each(['self', 'all'] as const)(
@@ -42,4 +42,19 @@ describe('revokeConsequences', () => {
       );
     },
   );
+});
+
+describe('where the Revoke all sessions texts send you (Decision 212)', () => {
+  it.each(['self', 'all'] as const)(
+    'to the Connect page for the new MCP key, once %s is done',
+    (target) => {
+      expect(revokeSuccessMessage(target)).toContain('from the Connect page');
+    },
+  );
+
+  it('to the Connect page for the apps you connected', () => {
+    expect(revokeConsequences('self').join('\n')).toContain(
+      'Connected apps, on the Connect page',
+    );
+  });
 });

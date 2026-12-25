@@ -49,7 +49,7 @@ export type ServerAuth =
       key: string;
     }
   | {
-      /** An MCP key as the MCP page shows it, without `Bearer`. */
+      /** An MCP key as the Connect page shows it, without `Bearer`. */
       bearer: string;
     }
   | {

@@ -62,7 +62,7 @@ export const ENTRY_DESCRIPTIONS = {
   renderDiagram:
     'Render a Mermaid or PlantUML diagram from a file (path) or from source text, as PNG (default) or SVG. PlantUML renders on the local jar only: URL and standard-library includes work, local file includes do not, and a source PlantUML refuses (such an include, a syntax error) is an error carrying the message PlantUML gives. Source size and render time are limited, and an output over the image cap is refused.',
   publicContent:
-    'Get one of the public pages of the server (readme, privacy, terms, and mcp-for-users: the guide of the MCP page) rendered as Markdown.',
+    'Get one of the public pages of the server (readme, privacy, terms, and mcp-for-users: the guide of the Connect page) rendered as Markdown.',
   share:
     'Sign a share link for a path: a path key, optionally expiring, or a deep share (`depth`, `dirs`). The response reports whether the path is a directory.',
   shareFor:
@@ -123,5 +123,5 @@ export const ENTRY_DESCRIPTIONS = {
   claudeArchive:
     'A plugin zip the marketplace names, served immutable; the previous build stays served for a day after a new one. 404 for any other name.',
   claudeDashboard:
-    'What the MCP page shows the calling insider about Claude: the plugins this instance serves with both zip URLs, the last generation error (or why no plugin is served), and their own transcripts: their folder under claude.transcriptRoot and when their newest claude-transcript event ran. Browser sessions only; never cached.',
+    'What the Connect page shows the calling insider about Claude: the plugins this instance serves with both zip URLs, the last generation error (or why no plugin is served), and their own transcripts: their folder under claude.transcriptRoot and when their newest claude-transcript event ran. Browser sessions only; never cached.',
 } as const;

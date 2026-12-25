@@ -61,6 +61,8 @@ For files that support rendering (Markdown, CSV, SVG, diagrams), you can toggle 
 
 Rendered views are sanitized: raw HTML in a document, CSV and diagram or SVG files show without script, event handlers, forms, embedded frames or SVG `foreignObject`, whoever opens them. Formatting, tables, images, links, task checkboxes and diagrams are unaffected. A raw HTML, SVG or XML file opened on its own (`/api/raw/…`) displays but runs no script.
 
+A table wider than its page scrolls sideways within it.
+
 ### Code Block Toolbar
 
 All code blocks (in both rendered and raw views) display a hover toolbar with two controls:
@@ -158,9 +160,9 @@ Your access key is used to generate [share links](#sharing). If you need to inva
 
 ### Using Jeeves from your AI client (MCP)
 
-Signed in with the browser, open **MCP** (the plug icon in the header, or the account menu on a narrow screen). The page opens with **Claude**: install this instance's plugin and `jeeves-skills` (the zips for claude.ai, the marketplace URL and commands for Claude Code), which bring the connection with them, so Claude needs no key or connector from you. Then **Other MCP clients**: the page creates your personal MCP key the first time you open it and shows it masked (**Reveal** shows it, **Copy** copies it), with ready-made settings for curl, Cursor, VS Code, Codex CLI, Gemini CLI and Windsurf, filled in with this server's URL and your key, and how to connect an app such as ChatGPT without a key. Then the apps you connected, **Your transcripts** (when your last Claude transcript arrived, and a link to its folder), **The instance** (version and health), a link to the user guide (what the key can and can't do, how to get the most out of it and how to keep it safe; its own page, with your URL and masked key filled in) and the list of tools your client gets.
+Signed in with the browser, open **Connect** (the plug icon in the header, or the account menu on a narrow screen). The page opens with **Claude**: install this instance's plugin and `jeeves-skills` (the zips for claude.ai, the marketplace URL and commands for Claude Code), which bring the connection with them, so Claude needs no key or connector from you. Then **Other MCP clients**: the page creates your personal MCP key the first time you open it and shows it masked (**Reveal** shows it, **Copy** copies it), with ready-made settings for curl, Cursor, VS Code, Codex CLI, Gemini CLI and Windsurf, filled in with this server's URL and your key, and how to connect an app such as ChatGPT without a key. Then the apps you connected, **Your transcripts** (when your last Claude transcript arrived, and a link to its folder), **The instance** (version and health), a link to the user guide (what the key can and can't do, how to get the most out of it and how to keep it safe; its own page, with your URL and masked key filled in) and the list of tools your client gets.
 
-The key is you: keep it in your client's user-level settings, never in a project file that gets committed. If it leaks, press **Rotate MCP key**: the old key stops working at once and every client you connected needs the new one. **Revoke all sessions** (key menu) also rotates it, and its dialog then points you to the MCP page for the new key.
+The key is you: keep it in your client's user-level settings, never in a project file that gets committed. If it leaks, press **Rotate MCP key**: the old key stops working at once and every client you connected needs the new one. **Revoke all sessions** (key menu) also rotates it, and its dialog then points you to the Connect page for the new key.
 
 ---
 

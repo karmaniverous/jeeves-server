@@ -1,5 +1,5 @@
 /**
- * The contents sidebar of a document-style page (a rendered Markdown file, the MCP page): the heading tree beside the content, sticky, shown from the `lg` breakpoint up.
+ * The contents sidebar of a document-style page (a rendered Markdown file, the Connect page): the heading tree beside the content, sticky, shown from the `lg` breakpoint up.
  */
 import { TocSection } from '@/components/TocSection';
 import type { TocNode } from '@/components/tocUtils';

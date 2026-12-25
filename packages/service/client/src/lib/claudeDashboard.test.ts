@@ -1,5 +1,5 @@
 /**
- * The MCP page's Claude helpers: Claude Code's commands for the instance's marketplace (in a session and from the shell), the instance's MCP address, a download's file name, browse links with encoded segments, and the headline for each generation error.
+ * The Connect page's Claude helpers: Claude Code's commands for the instance's marketplace (in a session and from the shell), the instance's MCP address, a download's file name, browse links with encoded segments, and the headline for each generation error.
  */
 import { describe, expect, it } from 'vitest';
 

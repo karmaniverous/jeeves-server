@@ -1,5 +1,5 @@
 /**
- * The MCP page's **Your transcripts** section (spec 3.20 Design 6; Decisions 172, 180): when the caller's last Claude transcript arrived (and whether filing it failed), and a link to their folder under `claude.transcriptRoot`.
+ * The Connect page's **Your transcripts** section (spec 3.20 Design 6; Decisions 172, 180): when the caller's last Claude transcript arrived (and whether filing it failed), and a link to their folder under `claude.transcriptRoot`.
  */
 import { Link } from 'react-router-dom';
 

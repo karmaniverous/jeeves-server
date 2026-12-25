@@ -1,5 +1,5 @@
 /**
- * The MCP page's **The instance** section (spec 3.20 Design 6): this server's name, version, health and uptime, from the public `status` reply, and where its full health is.
+ * The Connect page's **The instance** section (spec 3.20 Design 6): this server's name, version, health and uptime, from the public `status` reply, and where its full health is.
  */
 import { Link } from 'react-router-dom';
 

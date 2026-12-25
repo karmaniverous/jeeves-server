@@ -1,5 +1,5 @@
 /**
- * Framing refusal for the web UI's own HTML pages (Decision 79): `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY`, so no other site can show the UI in a frame and lure a click on the MCP page or the key menu. Pure; applied by `app.ts` and `routes/spa.ts`, never to JSON or file routes.
+ * Framing refusal for the web UI's own HTML pages (Decision 79): `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY`, so no other site can show the UI in a frame and lure a click on the Connect page or the key menu. Pure; applied by `app.ts` and `routes/spa.ts`, never to JSON or file routes.
  *
  * @packageDocumentation
  */

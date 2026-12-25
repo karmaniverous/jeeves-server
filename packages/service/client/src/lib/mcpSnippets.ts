@@ -1,5 +1,5 @@
 /**
- * The MCP page's connection scenarios (next-mcp.md, MCP page; Decision 35): one versioned file of snippets, each pre-filled with the public `/mcp` URL and the caller's key, each checked against the vendor's documentation on {@link MCP_SNIPPETS_CHECKED} (doc URL per snippet). Keys go in user-level settings or an environment variable, never a project file. Pure.
+ * The Connect page's connection scenarios (next-mcp.md, MCP page; Decision 35): one versioned file of snippets, each pre-filled with the public `/mcp` URL and the caller's key, each checked against the vendor's documentation on {@link MCP_SNIPPETS_CHECKED} (doc URL per snippet). Keys go in user-level settings or an environment variable, never a project file. Pure.
  */
 
 /** When every snippet was last checked against its vendor's docs. */

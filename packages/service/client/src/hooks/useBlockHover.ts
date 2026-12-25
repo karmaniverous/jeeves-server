@@ -68,6 +68,21 @@ export function useBlockHover(
     [containerRef, clearHover],
   );
 
+  // A hovered cell of a wide table moves when the table scrolls sideways
+  // (scroll events don't bubble, so they are caught on the way down).
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || !hoveredEl) return;
+    const follow = (e: Event) => {
+      if ((e.target as Node).contains(hoveredEl))
+        setHoverRect(computeOverlayRect(hoveredEl, container));
+    };
+    container.addEventListener('scroll', follow, true);
+    return () => {
+      container.removeEventListener('scroll', follow, true);
+    };
+  }, [containerRef, hoveredEl]);
+
   // Hover detection via event delegation
   useEffect(() => {
     if (disabled) return;

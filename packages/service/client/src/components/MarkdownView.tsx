@@ -26,6 +26,7 @@ import {
   proseCardClass,
   type ProseWidth,
 } from '@/lib/proseStyle';
+import { initTableScroll } from '@/lib/tableScroll';
 import { useTheme } from '@/lib/theme';
 
 import { scrollToIdInContainer } from './scrollUtils';
@@ -205,7 +206,11 @@ export function MarkdownView({
             ref={(el) => {
               articleRef.current = el;
               if (el) {
-                if (!plainCode) initCodeBlockCm6(el, theme);
+                // An export (plain_code) keeps the document's own markup.
+                if (!plainCode) {
+                  initCodeBlockCm6(el, theme);
+                  initTableScroll(el);
+                }
                 initInlineSvgPanzoom(el);
                 initEmbeddedDiagramPanzoom(el);
                 initLazyDiagrams(el);

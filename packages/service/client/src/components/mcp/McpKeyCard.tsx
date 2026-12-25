@@ -1,5 +1,5 @@
 /**
- * The MCP page's key card, opening **Other MCP clients** (Decision 35; spec 3.20 Design 6): the `/mcp` URL (or why there is none), the key masked with reveal and copy, when it was created, and **Rotate MCP key** behind a confirmation that every connected client stops working until it gets the new key.
+ * The Connect page's key card, opening **Other MCP clients** (Decision 35; spec 3.20 Design 6): the `/mcp` URL (or why there is none), the key masked with reveal and copy, when it was created, and **Rotate MCP key** behind a confirmation that every connected client stops working until it gets the new key.
  */
 import { Eye, EyeOff, RefreshCw } from 'lucide-react';
 

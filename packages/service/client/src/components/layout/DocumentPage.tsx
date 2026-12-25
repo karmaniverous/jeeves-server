@@ -1,5 +1,5 @@
 /**
- * The frame of a document page outside the file browser (README, privacy, terms, the MCP user guide): the shared header with the caller's auth status, and one rendered Markdown document below it, laid out as the file browser shows a Markdown file (contents sidebar, reading card).
+ * The frame of a document page outside the file browser (README, privacy, terms, the Connect user guide): the shared header with the caller's auth status, and one rendered Markdown document below it, laid out as the file browser shows a Markdown file (contents sidebar, reading card).
  */
 import { useRef, useState } from 'react';
 

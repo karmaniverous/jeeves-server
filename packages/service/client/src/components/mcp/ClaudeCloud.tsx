@@ -1,5 +1,5 @@
 /**
- * The MCP page's cloud environments (Claude plugin spec Decisions 54, 63, 74): what a cloud environment is, why the Default always needs setting up (a session started without choosing an environment runs there; a project's main thread runs on a generic one nobody can set up, Decision 77), what each environment needs, as a checklist of four (network access, the key as a network secret, the setup script's Node 24 and plugin installs, the transcript variables), how to get the script (`jeeves-cloud-setup`), and where each setting is entered.
+ * The Connect page's cloud environments (Claude plugin spec Decisions 54, 63, 74): what a cloud environment is, why the Default always needs setting up (a session started without choosing an environment runs there; a project's main thread runs on a generic one nobody can set up, Decision 77), what each environment needs, as a checklist of four (network access, the key as a network secret, the setup script's Node 24 and plugin installs, the transcript variables), how to get the script (`jeeves-cloud-setup`), and where each setting is entered.
  */
 import { CLAUDE_CLOUD_ENV_DOCS } from '@/lib/claudeDashboard';
 import { CLAUDE_SUBSECTIONS, MCP_SECTIONS } from '@/lib/mcpSections';

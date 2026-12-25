@@ -1,5 +1,5 @@
 /**
- * The MCP page's key-less connections (spec 3.19 §8.2; Decisions 150, 166): the apps other than Claude that connect by OAuth, each person signing in to this server as themselves, with what to do in each. Claude's apps get their connection from the plugin (spec 3.20 Design 6). Checked against each vendor's documentation on {@link MCP_OAUTH_CHECKED}. Pure.
+ * The Connect page's key-less connections (spec 3.19 §8.2; Decisions 150, 166): the apps other than Claude that connect by OAuth, each person signing in to this server as themselves, with what to do in each. Claude's apps get their connection from the plugin (spec 3.20 Design 6). Checked against each vendor's documentation on {@link MCP_OAUTH_CHECKED}. Pure.
  */
 /** When the steps were last checked against the vendors' docs. */
 export const MCP_OAUTH_CHECKED = '2026-12-08';

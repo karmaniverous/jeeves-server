@@ -39,7 +39,7 @@ export function revokeConsequences(target: RevokeTarget): string[] {
     ? [
         'Every session of yours, on every device, ends.',
         'Your MCP key is rotated: connected MCP clients stop working until you give them the new key.',
-        'Every app you connected without a key (Connected apps, on the MCP page) is disconnected, with the links it was given; connect it again to use it.',
+        'Every app you connected without a key (Connected apps, on the Connect page) is disconnected, with the links it was given; connect it again to use it.',
         'This browser stays signed in.',
         'Share links, machine keys and the download links minted with your MCP key are untouched: download links keep working until they expire. If links may have leaked, use Rotate share key as well.',
       ]
@@ -54,15 +54,15 @@ export function revokeConsequences(target: RevokeTarget): string[] {
 
 /**
  * What the dialog says once the revocation is done (T9a): which sessions
- * ended, and that the new MCP key is on the MCP page.
+ * ended, and that the new MCP key is on the Connect page.
  *
  * @param target - What was revoked.
  * @returns The message.
  */
 export function revokeSuccessMessage(target: RevokeTarget): string {
   return target === 'self'
-    ? 'Every other session of yours has ended, and your MCP key, if you had one, was rotated. This browser is still signed in. If you use an MCP client, give it your new key from the MCP page.'
-    : "Every insider's sessions have ended, and every existing MCP key was rotated. This browser is still signed in. If you use an MCP client, give it your new key from the MCP page.";
+    ? 'Every other session of yours has ended, and your MCP key, if you had one, was rotated. This browser is still signed in. If you use an MCP client, give it your new key from the Connect page.'
+    : "Every insider's sessions have ended, and every existing MCP key was rotated. This browser is still signed in. If you use an MCP client, give it your new key from the Connect page.";
 }
 
 /** Rotate share key's confirmation text. */

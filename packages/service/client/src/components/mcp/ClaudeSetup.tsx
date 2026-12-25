@@ -1,5 +1,5 @@
 /**
- * The MCP page's Claude setups (Claude plugin spec Decisions 74, 75), one for each kind of reader, each complete on its own: a Team or Enterprise Owner (the organisation upload, its default access, the organisation's connector, shared environments, updates); a member of that team (getting the plugins, signing in to the connector, Claude Code, transcripts, the Default environment); one person on their own plan sharing transcripts; and one person who wants the instance's tools and the skills but no transcripts, through a connector added by hand beside `jeeves-skills` alone.
+ * The Connect page's Claude setups (Claude plugin spec Decisions 74, 75), one for each kind of reader, each complete on its own: a Team or Enterprise Owner (the organisation upload, its default access, the organisation's connector, shared environments, updates); a member of that team (getting the plugins, signing in to the connector, Claude Code, transcripts, the Default environment); one person on their own plan sharing transcripts; and one person who wants the instance's tools and the skills but no transcripts, through a connector added by hand beside `jeeves-skills` alone.
  */
 import { CopyButton } from '@/components/CopyButton';
 import {

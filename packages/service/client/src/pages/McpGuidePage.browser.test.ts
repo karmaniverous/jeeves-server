@@ -1,5 +1,5 @@
 /**
- * The MCP user guide's page in real Chromium (#356; next-mcp.md, MCP page): the guide is a document like the other document pages (contents sidebar, body text in the theme's colour), filled with the server's URL and the caller's masked key; the key is only read, never created; a caller whose key can't be read gets the guide with its placeholders; the MCP breadcrumb leads back to the MCP page. The server is a set of mocks.
+ * The Connect user guide's page in real Chromium (#356; next-mcp.md, MCP page): the guide is a document like the other document pages (contents sidebar, body text in the theme's colour), filled with the server's URL and the caller's masked key; the key is only read, never created; a caller whose key can't be read gets the guide with its placeholders; the Connect breadcrumb leads back to the Connect page. The server is a set of mocks.
  */
 import { describe, expect, it, vi } from 'vitest';
 
@@ -51,7 +51,7 @@ async function intro(): Promise<HTMLElement> {
   return document.body.querySelector('[data-testid="intro"]')!;
 }
 
-describe('the MCP user guide page', () => {
+describe('the Connect user guide page', () => {
   it('fills in the server URL and the masked key, creating no key', async () => {
     server.publicContent.mockResolvedValue(GUIDE);
     server.mcpKey.mockResolvedValue(reply(KEY));
@@ -105,7 +105,7 @@ describe('the MCP user guide page', () => {
     );
   });
 
-  it('leads back to the MCP page from its breadcrumbs', async () => {
+  it('leads back to the Connect page from its breadcrumbs', async () => {
     server.publicContent.mockResolvedValue(GUIDE);
     server.mcpKey.mockResolvedValue(reply(KEY));
     await mountPage(McpGuidePage);
@@ -113,7 +113,8 @@ describe('the MCP user guide page', () => {
     const crumbs = [...document.body.querySelectorAll('header nav a')].map(
       (a) => [a.textContent, a.getAttribute('href')],
     );
-    expect(crumbs).toEqual([['MCP', '/mcp-key']]);
+    expect(crumbs).toEqual([['Connect', '/connect']]);
+    expect(document.title).toMatch(/^Connect user guide - /);
   });
 
   it('says why the guide failed to load', async () => {

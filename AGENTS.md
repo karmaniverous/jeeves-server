@@ -1,34 +1,33 @@
 # AGENTS.md
 
-These are the standing rules for every agent, human or AI, working in this repository. They cover every task of the **jeeves-server 3.20.0** release and stay until replaced.
+These are the standing rules for every agent, human or AI, working in this repository. They cover every task of the **jeeves-server 3.22.0** release and stay until replaced.
 
-3.20.0 is the Claude plugin's server work. Its packages and versions:
+3.22.0 renames the MCP page to the Connect page, opens MCP to everything a person's own scopes allow, loads config changes without a restart, and builds and serves the `jeeves-admin` plugin. Its packages and versions:
 
-- service 3.20.0
-- core 0.9.0
-- `@karmaniverous/jeeves-server-mcp` 0.4.0
-- SDK 0.6.0
-- the OpenClaw plugin 0.20.0 (dependency ranges only)
-- the new `@karmaniverous/jeeves-server-claude` (`packages/claude`) 0.1.0, on its own version line
+- service 3.22.0
+- core 0.11.0
+- `@karmaniverous/jeeves-server-claude` (`packages/claude`) 0.5.0
+- SDK 0.8.0
+- `@karmaniverous/jeeves-server-mcp` 0.6.0
+- the OpenClaw plugin 0.22.0 (dependency ranges only)
 
-The branch base is `main` at `1c1dc1e` (service 3.19.0, OpenClaw plugin 0.19.0), or `main` as each PR merges.
+The branch base is `main` at `8721bdc` (service 3.21.0), or `main` as each PR merges.
 
-The work ships as PRs into `main`, strictly in this order, each on its own branch from an up-to-date `main`. The owner merges each one before the next branches. The row ids are the Dev Plan's.
+The work ships as five PRs into `main`, in waves. A wave starts when the PRs it depends on have merged, each PR on its own branch from an up-to-date `main`. The owner merges each one. The row ids are the Dev Plan's.
 
-- **S1** (`packages/claude`): the scaffold, the contracts, the generator, the skills and the researcher. It may split at the contracts: S1a (scaffold and contracts), then S1b (generator, skills, researcher and static files). After S1 (or S1a) merges, the owner publishes a pre-release of `@karmaniverous/jeeves-server-claude`.
-- **S2**: `/event` identity, insider routes and `server_record`. The first commit re-records the wire baseline; the second moves every package to the current `@karmaniverous/jeeves` range.
-- **S2c**: trusted paths for raw active content (`raw.trustedPaths`, issue #378, Decision 187). Independent of S2-S4, so it may branch and merge beside them; it lands before the pre-release after S3.
-- **S3**: the `claude` config block, the MCP text, and plugin generation and serving. After S3, the owner pre-releases the service and its libraries.
-- **S4**: the dashboard.
-- **S5** (`packages/claude`): the hook foundation, grounding and guards.
-- **S6** (`packages/claude`): the transcript hooks.
-- **S7, S8**: only if the distribution or end-to-end checks find something.
+- **Wave 1, CN1**: the Connect page (issue #413) and wide Markdown tables (issue #407). The first commits update this file, re-record the wire baseline and start `migrating-to-3.22.md`.
+- **Wave 2, MC1**: what MCP may reach. The MCP fence and `mcp.scopes` go.
+- **Wave 2, JA1** (`packages/claude` and the shared shapes): `generateAdmin()`, the `jeeves-admin` plugin and its hooks. It runs beside MC1; if both regenerate `openapi.json` and `api-reference.md`, JA1 rebases after MC1 and generates them again. It also waits for JA0, the delivery test, which has no PR.
+- **Wave 3, CF1**: config writes and reloads (issue #402), after MC1.
+- **Wave 4, JA2**: core and service build, serve and announce `jeeves-admin`, after JA1 and CF1.
 
-Each PR is opened as a draft when its task starts. Its gates, the `jeeves-pull-requests` finishing passes and an independent review of its diff are completed in that PR before it is marked ready. A PR that outgrows one context window is split at a commit boundary. Branch names follow the commit hook (`feature/…`, `bugfix/…`, `chore/…`, `docs/…`) and carry no number the hook would take for an issue. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup and conventions; these rules sit on top of it.
+The owner then pre-releases every package, acceptance runs on the pre-release, and the release follows.
+
+Each PR is opened as a draft when its task starts. Its gates, the `jeeves-pull-requests` finishing passes and an independent review of its diff are completed in that PR before it is marked ready. A PR that outgrows one context window is split at a commit boundary. Branch names follow the commit hook (`feature/…`, `bugfix/…`, `chore/…`, `docs/…`) and carry no number the hook would take for an issue; a Claude cloud thread commits on a local branch named so and pushes it to the `claude/…` branch it is given (`git push origin feature/x:claude/y`). [CONTRIBUTING.md](CONTRIBUTING.md) covers setup and conventions; these rules sit on top of it.
 
 ## Source of truth
 
-- The product spec on the Jeeves server is the source of truth: the jeeves-server spec's `jeeves-server-v3.20.0.md` and its decision log, and the Claude plugin spec (`jeeves-claude/spec.md`). The Claude plugin spec's Dev Plan is the plan of record for these PRs. Do only the task of your row.
+- The product spec on the Jeeves server is the source of truth: `jeeves-server-v3.22.0.md` and the two decision logs, `jeeves-server-decisions.md` and `jeeves-server-claude-decisions.md` (the Claude plugin's, closed: new decisions go in the server's). The Dev Plan of `jeeves-server-v3.22.0.md` is the plan of record for these PRs. Do only the task of your row, inside the footprint its Waves table gives; a change needed outside it is reported.
 - Owner decisions in the spec are fixed. Never reverse one in code, and don't edit the spec from a PR. If the code contradicts the spec, or a decision looks wrong, stop and report it.
 - Build only on released `@karmaniverous/jeeves`. If a design detail needs a jeeves change, stop and report it.
 
@@ -43,7 +42,7 @@ npm run verify
 
 - `npm run verify` at the root runs every package's own `verify`, then the docs build and `verify:repo`, the smoke test of the built server (`scripts/smoke-test.mts`). In a package, it covers that package alone.
 - The web client's browser tests need Chromium: `npx playwright install chromium`, once.
-- For `packages/claude`, `claude plugin validate --strict` on a generated sample plugin also runs, once the generator exists (S1b on). CI installs Claude Code (`@anthropic-ai/claude-code`, latest) for it on Linux.
+- For `packages/claude`, `claude plugin validate --strict` on a generated sample plugin also runs. CI installs Claude Code (`@anthropic-ai/claude-code`, latest) for it on Linux.
 - CI must be green on the pushed head.
 - **Never** add `eslint-disable`, `@ts-ignore`/`@ts-expect-error` or lint `ignores`, and never turn a lint, typecheck, knip or coverage rule off, tests included. Fix the code. The single exception is test-only: one line may carry `eslint-disable-next-line <rule> -- <why>` when the test genuinely can't be written another way. Every such line is listed in the PR description.
 - No test is skipped silently. A skip is explicit in code (`it.skipIf(...)`, with a comment giving the reason) and named in the PR description.
@@ -60,8 +59,8 @@ npm run verify
 
 ## Wire baseline
 
-- `packages/service/src/test/wire/wire-baseline.json` is re-recorded from 3.19.0 in S2's first commit, before any other change. **Never edit it after that commit.** A reply that changes is either listed in `packages/service/src/test/wire/departures*.ts` (with what the base sent and the decision that allows it) or a regression to fix.
-- Every departure is also named in `packages/service/guides/migrating-to-3.20.md`; a test enforces it. 3.20.0 is additive: with no `claude` block, no plugin package installed and no insider routes, it answers as 3.19.0 did.
+- `packages/service/src/test/wire/wire-baseline.json` is re-recorded from 3.21.0 in CN1's first commits, before any reply changes. **Never edit it after that.** A reply that changes is either listed in `packages/service/src/test/wire/departures*.ts` (with what the base sent and the decision that allows it) or a regression to fix.
+- Every departure is also named in `packages/service/guides/migrating-to-3.22.md`; a test enforces it.
 
 ## Docs
 
@@ -72,10 +71,7 @@ npm run verify
 
 - Conventional Commits. Commit in logical steps and **push after every commit**.
 - Immediately before **every** push, check the task branch's PRs (`gh api 'repos/karmaniverous/jeeves-server/pulls?head=karmaniverous:<branch>&state=all'`). Push only if there is no PR or the newest one is open. If it is merged or closed, stop and report.
-- **No version bumps.** Never change a package's `version` or the ranges between workspace packages, and never change release configuration beyond what the task asks. Releases, merges, tags and publishing are the owner's. The new package starts at `0.0.0` for its first release to set.
-- The changes 3.20.0 allows to the ranges between workspace packages are these two (server Decision 177):
-  - the service's optional peer dependency on `@karmaniverous/jeeves-server-claude`, range `>=0.1.0-0` (no upper bound, owner 2026-12-15; 3.20.0 shipped `<0.2.0`);
-  - the service's workspace devDependency on it, for the fixtures.
+- **No version bumps.** Never change a package's `version` or the ranges between workspace packages, and never change release configuration beyond what the task asks. Releases, merges, tags and publishing are the owner's.
 
 <!-- repo-tools: managed block start (do not edit) -->
 

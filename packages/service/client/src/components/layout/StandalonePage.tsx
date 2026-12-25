@@ -1,5 +1,5 @@
 /**
- * The frame of an app page outside the file browser (Runner, a runner job, System status, MCP): the theme, the shared header with the caller's auth status and key age, and the page body below it.
+ * The frame of an app page outside the file browser (Runner, a runner job, System status, Connect): the theme, the shared header with the caller's auth status and key age, and the page body below it.
  */
 import { type ReactNode } from 'react';
 

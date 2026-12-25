@@ -1,5 +1,5 @@
 /**
- * The React SPA: built assets under `/app/`, the SPA shell for its browser routes (or the server-side sign-in page for a caller with no credential), and the not-found handler. Browser routes keep HTML; any other unknown route is a `SERVER_NOT_FOUND` 404 in the standard error body.
+ * The React SPA: built assets under `/app/`, the SPA shell for its browser routes (or the server-side sign-in page for a caller with no credential), redirects from addresses pages had before, and the not-found handler. Browser routes keep HTML; any other unknown route is a `SERVER_NOT_FOUND` 404 in the standard error body.
  *
  * @packageDocumentation
  */
@@ -25,14 +25,20 @@ const SPA_ROUTES = [
   '/runner',
   '/runner/*',
   '/system',
-  // The MCP page (Decision 35); `/mcp` itself is the MCP endpoint.
-  '/mcp-key',
+  // The Connect page (Decision 35); `/mcp` itself is the MCP endpoint.
+  '/connect',
   // Its user guide, a document page.
-  '/mcp-key/guide',
+  '/connect/guide',
   '/readme',
   '/privacy',
   '/terms',
 ] as const;
+
+/** Addresses pages had before 3.22 (Decision 212), and where each is now. */
+const MOVED_ROUTES = {
+  '/mcp-key': '/connect',
+  '/mcp-key/guide': '/connect/guide',
+} as const;
 
 /**
  * Whether an unmatched request still belongs to the SPA: a `GET` under
@@ -96,6 +102,13 @@ export async function registerSpa(
   };
 
   for (const route of SPA_ROUTES) fastify.get(route, spaFallback);
+
+  // A bookmark of a moved page still opens it, its query kept.
+  for (const [from, to] of Object.entries(MOVED_ROUTES))
+    fastify.get(from, (request, reply) => {
+      const { search } = new URL(request.url, 'http://127.0.0.1');
+      return reply.redirect(`${to}${search}`, 302);
+    });
 
   fastify.setNotFoundHandler(async (request, reply) => {
     if (isSpaRequest(request)) return spaFallback(request, reply);

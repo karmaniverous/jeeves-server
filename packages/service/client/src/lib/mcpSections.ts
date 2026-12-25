@@ -1,8 +1,8 @@
 /**
- * The MCP page's sections, in page order (spec 3.20 Design 6: Claude, other MCP clients, connected apps, your transcripts, the instance, then the guide and the tools): each heading's text and the id its section carries, so the page's contents sidebar and the sections themselves can't drift apart. Pure.
+ * The Connect page's sections, in page order (spec 3.20 Design 6: Claude, other MCP clients, connected apps, your transcripts, the instance, then the guide and the tools): each heading's text and the id its section carries, so the page's contents sidebar and the sections themselves can't drift apart. Pure.
  */
 
-/** One section of the MCP page. */
+/** One section of the Connect page. */
 interface McpSection {
   /** The section's heading. */
   text: string;
@@ -10,7 +10,7 @@ interface McpSection {
   slug: string;
 }
 
-/** The MCP page's sections. */
+/** The Connect page's sections. */
 export const MCP_SECTIONS = {
   claude: { text: 'Claude', slug: 'claude' },
   key: { text: 'Other MCP clients', slug: 'other-mcp-clients' },
@@ -41,7 +41,7 @@ export const CLAUDE_SUBSECTIONS = {
 } as const;
 
 /** The page's own title and its id. */
-export const MCP_PAGE_TITLE = { text: 'MCP', slug: 'mcp' } as const;
+export const MCP_PAGE_TITLE = { text: 'Connect', slug: 'connect' } as const;
 
 /** The page's headings as a contents list: the title, then its sections. */
 export const MCP_PAGE_HEADINGS = [

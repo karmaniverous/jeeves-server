@@ -1,5 +1,5 @@
 /**
- * The MCP page, the insider's dashboard (Decision 35; next-mcp.md, MCP page; spec 3.19 §8.2; spec 3.20 Design 6): **Claude** (installing the instance's plugin and `jeeves-skills`); **other MCP clients** (the MCP key, created on first use from this page, with reveal, copy and rotate; connection settings for each client; the apps that connect without a key); **connected apps**; **your transcripts**; **the instance** (version and health); then a link to the user guide (its own document page, `McpGuidePage`) and the tool list. Laid out as the document pages are (#356): a contents sidebar beside one reading card that holds the title and the sections as document text, scrolling at the window's edge. Browser sessions only: the server refuses every other credential, and the page says so.
+ * The Connect page, the insider's dashboard (Decision 35; next-mcp.md, MCP page; spec 3.19 §8.2; spec 3.20 Design 6): **Claude** (installing the instance's plugin and `jeeves-skills`); **other MCP clients** (the MCP key, created on first use from this page, with reveal, copy and rotate; connection settings for each client; the apps that connect without a key); **connected apps**; **your transcripts**; **the instance** (version and health); then a link to the user guide (its own document page, `McpGuidePage`) and the tool list. Laid out as the document pages are (#356): a contents sidebar beside one reading card that holds the title and the sections as document text, scrolling at the window's edge. Browser sessions only: the server refuses every other credential, and the page says so.
  */
 import { useCallback, useRef, useState } from 'react';
 
@@ -29,7 +29,7 @@ import {
 import { PROSE_THEME_STYLE, proseCardClass } from '@/lib/proseStyle';
 import { client } from '@/lib/server';
 
-const breadcrumbs = [{ label: 'MCP', path: MCP_PAGE_PATH }];
+const breadcrumbs = [{ label: 'Connect', path: MCP_PAGE_PATH }];
 
 /** The sections that need the MCP key: the rest load on their own. */
 const KEY_SLUGS = new Set<string>(

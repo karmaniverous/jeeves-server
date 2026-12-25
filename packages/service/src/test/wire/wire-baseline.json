@@ -562,6 +562,22 @@
     },
     "body": "<!doctype html><title>wire spa</title>\n"
   },
+  "spa mcp page session": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "public, max-age=0"
+    },
+    "body": "<!doctype html><title>wire spa</title>\n"
+  },
+  "spa mcp guide session": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "public, max-age=0"
+    },
+    "body": "<!doctype html><title>wire spa</title>\n"
+  },
   "spa readme": {
     "status": 200,
     "headers": {

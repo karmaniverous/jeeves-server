@@ -1,5 +1,5 @@
 /**
- * The MCP pages' pure helpers (next-mcp.md, MCP page): the masked key, the user guide filled with this server's URL and the key (and what the guide page fills in), and the tool list from the MCP tool selection in code (`MCP_TOOL_ENTRIES`, Decision 81), so the page can't drift from what clients get. Pure.
+ * The Connect pages' pure helpers (next-mcp.md, MCP page): the masked key, the user guide filled with this server's URL and the key (and what the guide page fills in), and the tool list from the MCP tool selection in code (`MCP_TOOL_ENTRIES`, Decision 81), so the page can't drift from what clients get. Pure.
  */
 
 import { SERVER_CATALOG } from '@karmaniverous/jeeves-server-core/catalog';

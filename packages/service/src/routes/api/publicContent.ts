@@ -24,7 +24,7 @@ const serverRoot = packageDirectorySync({ cwd: __dirname }) ?? __dirname;
 
 /**
  * Slugs served from a guide (`guides/`) rather than `content/`: the README
- * and the MCP page's guide for users (next-mcp.md, MCP page).
+ * and the Connect page's guide for users (next-mcp.md, MCP page).
  */
 const GUIDE_SLUGS: Readonly<Record<string, string>> = {
   readme: 'user-guide.md',

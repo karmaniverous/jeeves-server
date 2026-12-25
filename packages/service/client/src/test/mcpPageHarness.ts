@@ -1,5 +1,5 @@
 /**
- * Browser-test harness of the MCP page and its user guide page (Decision 35): mounts a page in the document (inside a router and the undo provider, as the app does), finds what the tests click and read (dialogs render in portals), and the replies and texts the mocked server answers. The caller mocks `@/lib/server` and calls {@link setUpMcpPageTests}. Test-only.
+ * Browser-test harness of the Connect page and its user guide page (Decision 35): mounts a page in the document (inside a router and the undo provider, as the app does), finds what the tests click and read (dialogs render in portals), and the replies and texts the mocked server answers. The caller mocks `@/lib/server` and calls {@link setUpMcpPageTests}. Test-only.
  */
 import { ServerError } from '@karmaniverous/jeeves-server-sdk';
 import { afterEach, beforeEach, expect, type Mock, vi } from 'vitest';
@@ -93,7 +93,7 @@ export function setUpMcpPageTests(server?: DashboardMocks): void {
 /**
  * Mount a page in the document.
  *
- * @param component - The page; the MCP page by default.
+ * @param component - The page; the Connect page by default.
  */
 export async function mountPage(
   component: typeof McpPage = McpPage,

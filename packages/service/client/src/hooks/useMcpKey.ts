@@ -1,5 +1,5 @@
 /**
- * The MCP page's key (Decision 35; next-mcp.md, MCP page): read it on open and, when the insider has none, create it from the page (`mcpKeyCreate`: the server never writes config on a plain page load); rotate it on request. A create that meets another config write (409, e.g. a second tab creating at once) reads the key again rather than failing. Calls go through `client`, so a caller without a browser session gets a message instead of a sign-in redirect loop.
+ * The Connect page's key (Decision 35; next-mcp.md, MCP page): read it on open and, when the insider has none, create it from the page (`mcpKeyCreate`: the server never writes config on a plain page load); rotate it on request. A create that meets another config write (409, e.g. a second tab creating at once) reads the key again rather than failing. Calls go through `client`, so a caller without a browser session gets a message instead of a sign-in redirect loop.
  */
 import type { ServerResponse } from '@karmaniverous/jeeves-server-core';
 import { isServerError } from '@karmaniverous/jeeves-server-sdk';

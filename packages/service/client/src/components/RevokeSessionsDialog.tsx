@@ -79,11 +79,11 @@ export function RevokeSessionsDialog({
         done ? (
           <Button
             onClick={() => {
-              // Outside the router: a full load of the MCP page.
+              // Outside the router: a full load of the Connect page.
               window.location.assign(`/${MCP_PAGE_PATH}`);
             }}
           >
-            Open the MCP page
+            Open the Connect page
           </Button>
         ) : (
           <Button

@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { AuthStatusContext } from '@/lib/AuthStatusContext';
 import {
   createElement,
   MemoryRouter,
@@ -43,6 +44,41 @@ async function crumbHrefs(entry: string): Promise<string[]> {
   await mounted.unmount();
   return hrefs;
 }
+
+describe('Header page links', () => {
+  it('lead to the Connect page by its name, for an insider session (Decision 212)', async () => {
+    const mounted = await mountComponent(
+      () =>
+        createElement(
+          MemoryRouter,
+          null,
+          createElement(
+            AuthStatusContext.Provider,
+            {
+              value: {
+                isInsider: true,
+                hasSession: true,
+                isAdmin: false,
+                loaded: true,
+                searchEnabled: false,
+                rotateKey: () => Promise.resolve(),
+              },
+            },
+            createElement(Header, {
+              isInsider: true,
+              theme: 'light',
+              onToggleTheme: () => undefined,
+            }),
+          ),
+        ),
+      {},
+    );
+    const link = mounted.container.querySelector('a[href="/connect"]');
+    expect(link?.getAttribute('aria-label')).toBe('Connect');
+    expect(link?.getAttribute('title')).toBe('Connect');
+    await mounted.unmount();
+  });
+});
 
 describe('Header breadcrumbs (#299)', () => {
   it('keep the share query under a share link', async () => {

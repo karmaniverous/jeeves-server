@@ -14,14 +14,14 @@ import { RunnerJob } from '@/pages/RunnerJob';
 import { SystemStatus } from '@/pages/SystemStatus';
 
 /**
- * The MCP page, loaded on first visit: it carries the MCP tool selection
+ * The Connect page, loaded on first visit: it carries the MCP tool selection
  * (`@karmaniverous/jeeves-server-mcp`), which no other page needs.
  */
 const McpPage = lazy(() =>
   import('@/pages/McpPage').then((m) => ({ default: m.McpPage })),
 );
 
-/** The MCP user guide, loaded on first visit for the same reason. */
+/** The Connect user guide, loaded on first visit for the same reason. */
 const McpGuidePage = lazy(() =>
   import('@/pages/McpGuidePage').then((m) => ({ default: m.McpGuidePage })),
 );

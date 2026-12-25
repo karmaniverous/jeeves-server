@@ -193,12 +193,12 @@ export function Header({
             </Link>
           )}
 
-          {/* MCP page (insider sessions): visible md+ (768px), Decision 35 */}
+          {/* Connect page (insider sessions): visible md+ (768px), Decision 35 */}
           {hasSession && (
             <Link
               to={`/${MCP_PAGE_PATH}`}
-              title="MCP"
-              aria-label="MCP"
+              title="Connect"
+              aria-label="Connect"
               className="hidden md:inline-flex"
             >
               <Button

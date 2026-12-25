@@ -1,5 +1,5 @@
 /**
- * The MCP page's connection scenarios (next-mcp.md, MCP page): one tab per client from the versioned snippets file (`lib/mcpSnippets.ts`), each filled with the `/mcp` URL and the key, in the site's code viewer (as a code block of a Markdown file): shown masked until the key is revealed, always copied in full. Warns against project-level config files that get committed.
+ * The Connect page's connection scenarios (next-mcp.md, MCP page): one tab per client from the versioned snippets file (`lib/mcpSnippets.ts`), each filled with the `/mcp` URL and the key, in the site's code viewer (as a code block of a Markdown file): shown masked until the key is revealed, always copied in full. Warns against project-level config files that get committed.
  */
 import { useState } from 'react';
 

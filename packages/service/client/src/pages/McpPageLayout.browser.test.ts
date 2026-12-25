@@ -1,5 +1,5 @@
 /**
- * The MCP page's layout in real Chromium (#356, #357): the document pages' layout (one reading card, scrolling at the window's edge); a contents sidebar listing the sections shown (those that need the key only with it; a refusal for want of a session said once) whose height limit matches the header as measured (#357 review: the page sets it from a constant, so this fails if the header's height ever moves away from it). The server is a set of mocks.
+ * The Connect page's layout in real Chromium (#356, #357): the document pages' layout (one reading card, scrolling at the window's edge); a contents sidebar listing the sections shown (those that need the key only with it; a refusal for want of a session said once) whose height limit matches the header as measured (#357 review: the page sets it from a constant, so this fails if the header's height ever moves away from it). The server is a set of mocks.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -59,7 +59,7 @@ describe('laid out as the document pages are (#356)', () => {
       ...document.body.querySelectorAll<HTMLElement>('.toc-sidebar nav button'),
     ].filter((b) => b.textContent.trim() !== '');
     expect(entries.map((b) => b.textContent.trim())).toEqual([
-      'MCP',
+      'Connect',
       'Claude',
       'Other MCP clients',
       'Connect your AI client',
@@ -100,7 +100,7 @@ describe('laid out as the document pages are (#356)', () => {
     await mountPage();
     await waitFor(() => {
       expect(pageAlert()).not.toBeNull();
-      expect(contents()).toEqual(['MCP']);
+      expect(contents()).toEqual(['Connect']);
     });
     expect(
       document.body.textContent.match(/Browser session required/g),
@@ -117,7 +117,7 @@ describe('laid out as the document pages are (#356)', () => {
         'dashboard offline',
       );
       expect(contents()).toEqual([
-        'MCP',
+        'Connect',
         'Claude',
         'Your transcripts',
         'The instance',
@@ -132,7 +132,7 @@ describe('laid out as the document pages are (#356)', () => {
     await waitFor(() => {
       expect(pageAlert()).not.toBeNull();
       expect(contents()).toEqual([
-        'MCP',
+        'Connect',
         'Claude',
         'Your transcripts',
         'The instance',
@@ -145,7 +145,10 @@ describe('laid out as the document pages are (#356)', () => {
     await mountPage();
     await keyShown();
     const card = document.body.querySelector('article.prose')!;
-    expect(card.querySelector('h1')?.textContent).toBe('MCP');
+    expect(card.querySelector('h1')?.textContent).toBe('Connect');
+    expect(document.body.querySelector('header nav')?.textContent).toContain(
+      'Connect',
+    );
     const sections = [...card.querySelectorAll('section')];
     expect(sections.map((x) => x.querySelector('h2')?.textContent)).toEqual([
       'Claude',
