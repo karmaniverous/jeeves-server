@@ -54,6 +54,26 @@ export const NO_PLUGIN_DASHBOARD = {
   transcripts: { folder: null, lastAt: null, lastFailed: false },
 };
 
+/** The two plugins an instance serves everyone. */
+export const SERVED_PLUGINS = {
+  publicHost: 'jeeves.test',
+  marketplaceUrl: 'https://jeeves.test/claude/marketplace.json',
+  plugin: { name: 'jeeves-jeeves-test', version: '0.1.0+abcd1234' },
+  skills: { name: 'jeeves-skills', version: '0.1.0+ef567890' },
+  pluginUrl: 'https://jeeves.test/claude/jeeves-jeeves-test-0.1.0+abcd1234.zip',
+  skillsUrl: 'https://jeeves.test/claude/jeeves-skills-0.1.0+ef567890.zip',
+};
+
+/** `jeeves-admin`, offered to a reader with access to it. */
+export const SERVED_ADMIN = {
+  name: 'jeeves-admin',
+  version: '0.13.0+abcd1234',
+  tools: { version: '0.13.0', policyVersion: 1 },
+  pluginUrl:
+    'https://jeeves.test/jeeves-tools/jeeves-admin-0.13.0%2Babcd1234.zip',
+  toolsUrl: 'https://jeeves.test/jeeves-tools/jeeves-tools-0.13.0.tgz',
+};
+
 /** A healthy instance's status. */
 export const HEALTHY_STATUS = {
   name: 'jeeves-server',

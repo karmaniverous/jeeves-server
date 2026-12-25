@@ -10,6 +10,7 @@ import {
   keyShown,
   mountPage,
   reply,
+  SERVED_PLUGINS,
   serverError,
   setUpMcpPageTests,
 } from '@/test/mcpPageHarness';
@@ -29,15 +30,7 @@ vi.mock('@/lib/server', () => ({ server, client: server }));
 
 setUpMcpPageTests(server);
 
-const MARKET = 'https://jeeves.test/claude/marketplace.json';
-const SERVED = {
-  publicHost: 'jeeves.test',
-  marketplaceUrl: MARKET,
-  plugin: { name: 'jeeves-jeeves-test', version: '0.1.0+abcd1234' },
-  skills: { name: 'jeeves-skills', version: '0.1.0+ef567890' },
-  pluginUrl: 'https://jeeves.test/claude/jeeves-jeeves-test-0.1.0+abcd1234.zip',
-  skillsUrl: 'https://jeeves.test/claude/jeeves-skills-0.1.0+ef567890.zip',
-};
+const MARKET = SERVED_PLUGINS.marketplaceUrl;
 const NO_TRANSCRIPTS = { folder: null, lastAt: null, lastFailed: false };
 const ERROR = {
   code: 'SKILL_NAME_CLASH',
@@ -71,7 +64,7 @@ async function textOf(id: string): Promise<string> {
 describe('Claude', () => {
   it('offers both zips, the Owner route, the marketplace and the versions', async () => {
     await mountWith({
-      served: SERVED,
+      served: SERVED_PLUGINS,
       error: null,
       transcripts: NO_TRANSCRIPTS,
     });
@@ -86,8 +79,8 @@ describe('Claude', () => {
       ...(byTestId('claude-downloads')?.querySelectorAll('a') ?? []),
     ];
     expect(links.map((a) => a.getAttribute('href'))).toEqual([
-      SERVED.pluginUrl,
-      SERVED.skillsUrl,
+      SERVED_PLUGINS.pluginUrl,
+      SERVED_PLUGINS.skillsUrl,
     ]);
     expect(links.every((a) => a.hasAttribute('download'))).toBe(true);
     const text = document.body.textContent;
@@ -156,7 +149,7 @@ describe('Claude', () => {
 
   it('says the previous build is served after a failed generation', async () => {
     await mountWith({
-      served: SERVED,
+      served: SERVED_PLUGINS,
       error: ERROR,
       transcripts: NO_TRANSCRIPTS,
     });
@@ -167,7 +160,7 @@ describe('Claude', () => {
 
   it("gives a non-admin the headline without the operator's message", async () => {
     await mountWith({
-      served: SERVED,
+      served: SERVED_PLUGINS,
       error: { ...ERROR, message: null },
       transcripts: NO_TRANSCRIPTS,
     });
@@ -180,7 +173,7 @@ describe('Claude', () => {
   it('still offers the plugin when the MCP key cannot be loaded', async () => {
     server.mcpKey.mockRejectedValue(new Error('key store offline'));
     server.claudeDashboard.mockResolvedValue({
-      served: SERVED,
+      served: SERVED_PLUGINS,
       error: null,
       transcripts: NO_TRANSCRIPTS,
     });

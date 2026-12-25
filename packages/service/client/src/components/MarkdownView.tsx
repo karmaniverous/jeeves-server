@@ -7,7 +7,6 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
-  useState,
 } from 'react';
 
 import { BlockHoverControls } from '@/components/BlockHoverControls';
@@ -17,6 +16,7 @@ import { initLazyDiagrams } from '@/components/LazyDiagram';
 import { TocSection } from '@/components/TocSection';
 import { TocSidebar } from '@/components/TocSidebar';
 import { buildTocTree, findAncestorSlugs } from '@/components/tocUtils';
+import { useCollapsed } from '@/hooks/useCollapsed';
 import { useTaskCheckboxes } from '@/hooks/useTaskCheckboxes';
 import { useUndoRedo } from '@/hooks/useUndoRedo';
 import type { FileContent } from '@/lib/apiTypes';
@@ -100,31 +100,16 @@ export function MarkdownView({
     [fileRendered.headings, hasHeadings],
   );
 
-  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
-
-  const toggleCollapse = useCallback((slug: string) => {
-    setCollapsed((prev) => {
-      const next = new Set(prev);
-      if (next.has(slug)) next.delete(slug);
-      else next.add(slug);
-      return next;
-    });
-  }, []);
+  const { collapsed, toggleCollapse, expand } = useCollapsed();
 
   const scrollToHeading = useCallback(
     (slug: string) => {
       // Auto-expand ancestors if collapsed
       const ancestors = findAncestorSlugs(tocTree, slug);
-      if (ancestors.some((a) => collapsed.has(a))) {
-        setCollapsed((prev) => {
-          const next = new Set(prev);
-          for (const a of ancestors) next.delete(a);
-          return next;
-        });
-      }
+      if (ancestors.some((a) => collapsed.has(a))) expand(ancestors);
       scrollToIdInContainer(mainRef.current, slug);
     },
-    [tocTree, collapsed, mainRef],
+    [tocTree, collapsed, expand, mainRef],
   );
 
   const mobileScrollTo = useCallback(

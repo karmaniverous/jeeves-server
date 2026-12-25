@@ -1,9 +1,13 @@
 /**
- * The Connect page's **Claude** section (spec 3.20 Design 6; Claude plugin spec Decisions 25, 58, 60, 74, 75): what the two plugins are, with a zip download of each; a setup for each kind of reader (`ClaudeSetup`: a Team Owner, a Team member, one person with transcripts or without them); Claude Code's marketplace, and where a marketplace can be added by URL; cloud environments (`ClaudeCloud`); the last generation error; `jeeves-admin`, for those who may have it (`AdminTools`). Each reader can set up from this page alone.
+ * The Connect page's **Claude** section (spec 3.20 Design 6; Claude plugin spec Decisions 25, 58, 60, 74, 75): what the plugins are, with a zip download of each (`jeeves-admin` among them for those who may have it); a setup for each kind of reader (`ClaudeSetup`: a Team Owner, a Team member, one person with transcripts or without them); Claude Code's marketplace, and where a marketplace can be added by URL; cloud environments (`ClaudeCloud`); the last generation error; `jeeves-admin`'s own part (`AdminTools`). Each reader can set up from this page alone.
  */
 import { CodeViewer } from '@/components/CodeViewer';
 import { CopyButton } from '@/components/CopyButton';
-import { AdminTools } from '@/components/mcp/AdminTools';
+import {
+  AdminPlugin,
+  type AdminServed,
+  AdminTools,
+} from '@/components/mcp/AdminTools';
 import { ClaudeCloud } from '@/components/mcp/ClaudeCloud';
 import { ClaudeSetup } from '@/components/mcp/ClaudeSetup';
 import type { ClaudeCodeWhere, ClaudeDashboard } from '@/lib/claudeDashboard';
@@ -15,7 +19,11 @@ import {
   errorHeadline,
   instanceMcpUrl,
 } from '@/lib/claudeDashboard';
-import { CLAUDE_SUBSECTIONS, MCP_SECTIONS } from '@/lib/mcpSections';
+import {
+  CLAUDE_SUBSECTIONS,
+  claudePluginsHeading,
+  MCP_SECTIONS,
+} from '@/lib/mcpSections';
 
 interface ClaudeSectionProps {
   /** The dashboard reply, once loaded. */
@@ -27,11 +35,19 @@ interface ClaudeSectionProps {
 /** What is served. */
 type Served = NonNullable<ClaudeDashboard['served']>;
 
-/** The two plugins: what each holds, and its zip. */
-function Plugins({ served }: { served: Served }) {
+interface ServedProps {
+  /** The instance's own two plugins. */
+  served: Served;
+  /** `jeeves-admin`, when it is offered to the reader. */
+  admin?: AdminServed | null;
+}
+
+/** The plugins the reader can have: what each holds, and its zip. */
+function Plugins({ served, admin }: ServedProps) {
+  const { slug, text } = claudePluginsHeading(Boolean(admin));
   return (
     <>
-      <h3 id={CLAUDE_SUBSECTIONS.plugins}>The two plugins</h3>
+      <h3 id={slug}>{text}</h3>
       <p>
         Each link below <strong>downloads a .zip file</strong>. Keep it zipped:
         claude.ai takes the zip as it is.
@@ -73,6 +89,7 @@ function Plugins({ served }: { served: Served }) {
           </a>
           .
         </li>
+        {admin && <AdminPlugin served={admin} />}
       </ul>
     </>
   );
@@ -89,7 +106,7 @@ function ClaudeCode({ served }: { served: Served }) {
     );
   return (
     <>
-      <h3 id={CLAUDE_SUBSECTIONS.code}>Claude Code on your computer</h3>
+      <h3 id={CLAUDE_SUBSECTIONS.code.slug}>{CLAUDE_SUBSECTIONS.code.text}</h3>
       <p>
         Plugins on your claude.ai account (your uploads and your
         organisation&apos;s) arrive in Claude Code by themselves when you are
@@ -158,10 +175,10 @@ function ClaudeCode({ served }: { served: Served }) {
 }
 
 /** Everything that needs a served plugin. */
-function ServedSetup({ served }: { served: Served }) {
+function ServedSetup({ served, admin }: ServedProps) {
   return (
     <>
-      <Plugins served={served} />
+      <Plugins served={served} admin={admin} />
       <ClaudeSetup
         plugin={served.plugin.name}
         skills={served.skills.name}
@@ -196,7 +213,9 @@ export function ClaudeSection({ dashboard, loadError }: ClaudeSectionProps) {
         explains each in more detail.
       </p>
       {loadError && <p data-testid="claude-load-error">{loadError}</p>}
-      {served && <ServedSetup served={served} />}
+      {served && (
+        <ServedSetup served={served} admin={dashboard?.admin?.served} />
+      )}
       {dashboard && !served && (
         <p data-testid="claude-none">
           This instance serves no Claude plugin yet.

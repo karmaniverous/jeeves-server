@@ -13,6 +13,7 @@ import {
   NO_PLUGIN_DASHBOARD,
   pageAlert,
   reply,
+  SERVED_ADMIN,
   serverError,
   setUpMcpPageTests,
 } from '@/test/mcpPageHarness';
@@ -33,20 +34,12 @@ vi.mock('@/lib/server', () => ({ server, client: server }));
 
 setUpMcpPageTests(server);
 
-const SERVED = {
-  name: 'jeeves-admin',
-  version: '0.13.0+abcd1234',
-  tools: { version: '0.13.0', policyVersion: 1 },
-  pluginUrl:
-    'https://jeeves.test/jeeves-tools/jeeves-admin-0.13.0%2Babcd1234.zip',
-  toolsUrl: 'https://jeeves.test/jeeves-tools/jeeves-tools-0.13.0.tgz',
-};
 const ERROR = {
   code: 'TOOLS_OUT_OF_RANGE',
   message: 'jeeves-tools 0.12.0 is not supported.',
   at: '2026-12-25T03:00:00.000Z',
 };
-const LINK = `${SERVED.toolsUrl}?k=abc&exp=1`;
+const LINK = `${SERVED_ADMIN.toolsUrl}?k=abc&exp=1`;
 const EXP = Date.parse('2026-12-25T05:00:00.000Z');
 const BUTTON = 'Make an install command';
 
@@ -65,12 +58,12 @@ async function mountWith(admin?: object): Promise<void> {
 }
 
 it('offers the zip, with both versions', async () => {
-  await mountWith({ served: SERVED });
+  await mountWith({ served: SERVED_ADMIN });
   const download = byTestId('admin-download');
   expect(download?.textContent).toContain('jeeves-admin (0.13.0+abcd1234)');
   expect(download?.textContent).toContain('jeeves-tools 0.13.0');
   const link = download?.querySelector('a');
-  expect(link?.getAttribute('href')).toBe(SERVED.pluginUrl);
+  expect(link?.getAttribute('href')).toBe(SERVED_ADMIN.pluginUrl);
   expect(link?.hasAttribute('download')).toBe(true);
   expect(link?.textContent).toBe('jeeves-admin-0.13.0+abcd1234.zip');
   expect(byTestId('admin-error')).toBeNull();
@@ -78,7 +71,7 @@ it('offers the zip, with both versions', async () => {
 
 it('makes the install command when asked, and not before', async () => {
   server.downloadLink.mockResolvedValue({ url: LINK, exp: String(EXP) });
-  await mountWith({ served: SERVED });
+  await mountWith({ served: SERVED_ADMIN });
   expect(server.downloadLink).not.toHaveBeenCalled();
   expect(byTestId('admin-install')).toBeNull();
   await click(BUTTON);
@@ -98,7 +91,7 @@ it('makes the install command when asked, and not before', async () => {
 
 it('says why no command could be made, in place of an earlier one', async () => {
   server.downloadLink.mockResolvedValueOnce({ url: LINK, exp: String(EXP) });
-  await mountWith({ served: SERVED });
+  await mountWith({ served: SERVED_ADMIN });
   await click(BUTTON);
   await waitFor(() => {
     expect(byTestId('admin-install')).not.toBeNull();
@@ -123,7 +116,7 @@ it('tells an administrator why nothing is offered, or that a build is the previo
 });
 
 it('keeps the offer beside the error of a later build', async () => {
-  await mountWith({ served: SERVED, error: ERROR });
+  await mountWith({ served: SERVED_ADMIN, error: ERROR });
   expect(byTestId('admin-error')?.textContent).toContain('previous build');
   expect(byTestId('admin-download')).not.toBeNull();
 });

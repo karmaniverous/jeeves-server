@@ -3,13 +3,16 @@
  */
 const SCROLL_DURATION = 600;
 
-function smoothScrollTo(container: HTMLElement | Window, targetY: number) {
+/** Scroll to a target, looked up at every step: what is above it can change height as it comes into view (a code block is measured only then). */
+function smoothScrollTo(
+  container: HTMLElement | Window,
+  targetOf: () => number,
+) {
   const isWindow = container === window;
   const startY = isWindow
     ? window.scrollY
     : (container as HTMLElement).scrollTop;
-  const diff = targetY - startY;
-  if (Math.abs(diff) < 2) return;
+  if (Math.abs(targetOf() - startY) < 2) return;
   const startTime = performance.now();
 
   function step(currentTime: number) {
@@ -19,6 +22,7 @@ function smoothScrollTo(container: HTMLElement | Window, targetY: number) {
       progress < 0.5
         ? 4 * progress * progress * progress
         : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+    const diff = targetOf() - startY;
     if (isWindow) {
       window.scrollTo(0, startY + diff * ease);
     } else {
@@ -36,10 +40,14 @@ export function scrollToIdInContainer(
 ) {
   const el = document.getElementById(id);
   if (el && container) {
-    const elRect = el.getBoundingClientRect();
-    const containerRect = container.getBoundingClientRect();
-    const top = container.scrollTop + (elRect.top - containerRect.top) - 16;
-    smoothScrollTo(container, top);
+    smoothScrollTo(
+      container,
+      () =>
+        container.scrollTop +
+        el.getBoundingClientRect().top -
+        container.getBoundingClientRect().top -
+        16,
+    );
     window.history.replaceState(null, '', `#${id}`);
   }
 }
