@@ -1,4 +1,4 @@
-import { chmod, mkdir, symlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -125,6 +125,15 @@ describe.skipIf(process.platform === 'win32')('in a cloud session', () => {
     expect(
       await start({ ...cloud(old), install, nodeVersion: 'v22.24.0' }),
     ).toContain(there);
+  });
+
+  it('names no copy that a failed install took away', async () => {
+    const old = await installCopy(prefix('old'), '0.12.0');
+    const install = async () => {
+      await rm(prefix('old'), { recursive: true });
+      return 'npm was stopped';
+    };
+    expect(await start({ ...cloud(old), install })).not.toContain(old);
   });
 
   it("doesn't call its version ready on too old a Node", async () => {

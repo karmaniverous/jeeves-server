@@ -139,10 +139,10 @@ const extraFinding = (copy: ToolsCopy): string => {
 
 /**
  * On a person's computer: whether the carried version is ready, and what is
- * wrong with the jeeves-tools there. One copy
- * stays: the first of the plugin's version, else the first that npm can
- * replace; the others go. A copy is replaced or removed under its own npm
- * prefix, since the `npm` a shell runs may belong to another Node version.
+ * wrong with the jeeves-tools there. One copy stays: the first of the plugin's
+ * version, else the first that npm can replace; the others go. A copy is
+ * replaced or removed under its own npm prefix, since the `npm` a shell runs
+ * may belong to another Node version.
  *
  * @param context - The hook's context.
  * @param carried - The jeeves-tools the plugin carries.
