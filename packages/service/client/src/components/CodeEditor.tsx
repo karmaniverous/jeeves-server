@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useLatestRef } from '@/hooks/useLatestRef';
 import { getLanguageExtension, loadCodeMirror } from '@/lib/codemirror';
+import { errorMessage } from '@/lib/serverErrors';
 import { useTheme } from '@/lib/theme';
 
 interface CodeEditorProps {
@@ -41,6 +42,8 @@ export function CodeEditor({
   const viewRef = useRef<EditorView | null>(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  /** Why the last save failed. */
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [theme] = useTheme();
   const savedContentRef = useRef(content);
@@ -49,10 +52,13 @@ export function CodeEditor({
     if (!viewRef.current) return;
     const newContent = viewRef.current.state.doc.toString();
     setSaving(true);
+    setSaveError(null);
     try {
       await onSave(newContent);
       savedContentRef.current = newContent;
       setDirty(false);
+    } catch (e: unknown) {
+      setSaveError(errorMessage(e));
     } finally {
       setSaving(false);
     }
@@ -195,6 +201,15 @@ export function CodeEditor({
             {saveShortcut === 'ctrl-enter' ? 'Ctrl+Enter' : 'Ctrl+S'}
           </span>
         </div>
+      )}
+
+      {saveError && (
+        <p
+          role="alert"
+          className="px-3 py-2 text-sm border-b border-border bg-red-500/10 text-red-600 dark:text-red-400"
+        >
+          Not saved: {saveError}
+        </p>
       )}
 
       {/* Editor */}

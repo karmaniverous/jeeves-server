@@ -99,6 +99,27 @@ describe('CodeEditor', () => {
     expect(cm.views[0].destroyed).toBe(true);
   });
 
+  it('says why a save failed, until one succeeds', async () => {
+    const onSave = vi
+      .fn<() => Promise<void>>()
+      .mockRejectedValueOnce(new Error('The file changed since it was read'))
+      .mockResolvedValue(undefined);
+    const mounted = await mountComponent(CodeEditor, {
+      content: 'x',
+      fileName: 'config.json',
+      onSave,
+    });
+    const alert = () => mounted.container.querySelector('[role="alert"]');
+    expect(alert()).toBeNull();
+    await settle(() => binding('Mod-s')?.run());
+    expect(alert()?.textContent).toBe(
+      'Not saved: The file changed since it was read',
+    );
+    await settle(() => binding('Mod-s')?.run());
+    expect(alert()).toBeNull();
+    await mounted.unmount();
+  });
+
   it('binds Ctrl+Enter and no Escape when mounted without a cancel handler', async () => {
     const mounted = await mountComponent(CodeEditor, {
       content: 'x',

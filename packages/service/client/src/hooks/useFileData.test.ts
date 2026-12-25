@@ -109,6 +109,48 @@ describe('useFileData', () => {
     await hook.unmount();
   });
 
+  it('saves over the version it opened, then over the one it wrote', async () => {
+    server.browse.mockResolvedValue({ fileName: 'a.json' });
+    server.fileContent.mockImplementation(() =>
+      Promise.resolve({ fileName: 'a.json', content: '{}', sha256: 'opened' }),
+    );
+    server.fileWrite.mockResolvedValue({ ok: true, sha256: 'written' });
+    const hook = await renderHook(useProbe, { path: 'j/a.json', query: '' });
+    server.fileContent.mockRejectedValue(new Error('down'));
+    await settle(() => void hook.result.current?.handleSave('{"a":1}'));
+    expect(server.fileWrite).toHaveBeenLastCalledWith({
+      '*': 'j/a.json',
+      content: '{"a":1}',
+      expectedSha256: 'opened',
+    });
+    // The page couldn't read it again: it knows what it wrote.
+    expect(hook.result.current?.fileRaw).toMatchObject({
+      content: '{"a":1}',
+      sha256: 'written',
+    });
+    expect(hook.result.current?.editing).toBe(false);
+    await settle(() => void hook.result.current?.handleSave('{}'));
+    expect(server.fileWrite).toHaveBeenLastCalledWith({
+      '*': 'j/a.json',
+      content: '{}',
+      expectedSha256: 'written',
+    });
+    await hook.unmount();
+  });
+
+  it('sends no version for a file whose version it was not told', async () => {
+    server.browse.mockResolvedValue({ fileName: 'a.txt' });
+    server.fileContent.mockResolvedValue({ fileName: 'a.txt', content: 'x' });
+    server.fileWrite.mockResolvedValue({ ok: true });
+    const hook = await renderHook(useProbe, { path: 'j/a.txt', query: '' });
+    await settle(() => void hook.result.current?.handleSave('y'));
+    expect(server.fileWrite).toHaveBeenLastCalledWith({
+      '*': 'j/a.txt',
+      content: 'y',
+    });
+    await hook.unmount();
+  });
+
   it('shows a failed load by its code: Unauthorized, else the server message', async () => {
     server.browse.mockRejectedValue(
       new ServerError({ code: 'SERVER_NOT_FOUND', status: 404, message: 'x' }),

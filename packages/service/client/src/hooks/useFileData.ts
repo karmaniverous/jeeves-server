@@ -147,15 +147,16 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
   }, [reqPath]);
 
   const handleSave = async (content: string) => {
-    await server.fileWrite({ '*': reqPath, content });
-    const refreshed = await getFileRaw(reqPath);
-    setFileRaw(refreshed);
-    try {
-      const r = await getFile(reqPath);
-      setFileRendered(r);
-    } catch {
-      /* ignore */
-    }
+    // Only over the version being edited: somebody else's change made since
+    // (a rotated key in the server's config, say) is not overwritten.
+    const opened = (fileRaw ?? fileRendered)?.sha256;
+    const { sha256 } = await server.fileWrite({
+      '*': reqPath,
+      content,
+      ...(opened ? { expectedSha256: opened } : {}),
+    });
+    setFileRaw((raw) => raw && { ...raw, content, sha256 });
+    await refetch();
     setEditing(false);
   };
 
