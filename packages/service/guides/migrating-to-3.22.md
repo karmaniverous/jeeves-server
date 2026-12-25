@@ -6,6 +6,31 @@ title: Migrating to 3.22
 
 What changes for existing callers, configs and documents in jeeves-server 3.22.0.
 
+## MCP access follows each person's scopes
+
+**Access over MCP widens as soon as you upgrade, with no change to your config.** Until now a built-in block kept every MCP key and connected app away from the server's config file and its lock, its caches and the authorization server's grant folder, and the `mcp.scopes` setting could keep them away from more. Both are gone. Over MCP a person now reaches exactly what their own scopes allow, to read and to edit, as in the browser, so an instance can be managed without being on it.
+
+It widens for:
+
+- every insider **without scopes**: their MCP key, and every app they connected, **read-only ones included**, reach everything the roots hold;
+- every insider **with scopes that cover such files**, perhaps without meaning to;
+- **everyone** on an instance that sets `mcp.scopes`.
+
+The config file holds the secrets behind everyone's access (the session secret, each person's seeds, the machine keys, OAuth client secrets), and `oauth.credentialDir` holds refresh tokens. Whoever gets the config's secrets can sign in as anyone, and a malicious document that tricks an AI client can now reach them where the person can.
+
+**Before you upgrade (operators):** look through each person's scopes in the config. Leave only administrators without scopes, and give everyone else scopes that leave out the config file, `oauth.credentialDir`, the log folder and other services' config. No setting of the instance brings the old limit back: to keep MCP away from a folder, give the person scopes that leave it out, which also makes them a scoped insider in the browser. See [Sharing → MCP keys](./sharing.md#mcp-keys).
+
+**Everyone:** look through **Connected apps** on the Connect page, and disconnect any app that shouldn't reach everything you can.
+
+What else changes with it:
+
+- **`mcp.scopes` is retired.** A config that still sets it loads and starts as before, and the setting limits nobody. The server says so until you delete it: in the log at start, on the Connect page (to insiders without scopes only) and in `config validate`. Other retired settings a config still holds, such as `mermaidCliPath`, are now named in the same places.
+- **The app approval page warns insiders without scopes** that even a read-only app can read the server's secrets.
+- **Nobody can create, copy, move, rename or delete the config's lock folder** (`<config>.lock`, and the lock's `<config>.lock.takeover`) through the server: `403 SERVER_FORBIDDEN` for every caller, as for the config file itself, the caches, the grant folder, roots and `.git` folders. Whoever made that folder would block key rotation and revocation. Editing the config file's content follows scopes.
+- **`claudeDashboard`** (`GET /api/claude`) carries `deprecatedSettings`, the retired settings the config still holds with why each is ignored, for insiders without scopes and only when there are any.
+
+What stays: MCP keys and apps are never administrators (`/config`, `/config/apply`, the event log, revoking sessions and the runner are closed to them), an app keeps its permission level, and a PlantUML diagram rendered over MCP still includes no local file, since PlantUML knows no scopes.
+
 ## The MCP page is now the Connect page
 
 The web UI's **MCP** page is now **Connect**, in the header, the account menu, its title and its breadcrumbs. It moves from `/mcp-key` to `/connect`, and its user guide from `/mcp-key/guide` to `/connect/guide`. The old addresses redirect to the new ones, so bookmarks and shared links keep working.
@@ -22,3 +47,7 @@ Each is listed by the name of the test scenario that records it. Every other rec
 
 - **`spa mcp page session`**: `GET /mcp-key` answers **302** to `/connect`, keeping the query, instead of serving the page.
 - **`spa mcp guide session`**: `GET /mcp-key/guide` answers **302** to `/connect/guide`, the same way.
+- **`config session`**: `GET /config` no longer carries `mcp.scopes` (it was `null` when unset).
+- **`configApply unknown key`** and **`configApply valid patch (temp config)`**: the config that `POST /config/apply` answers no longer carries `mcp.scopes`, the same way.
+
+While the config still holds a retired setting, both replies also carry `deprecatedSettings`: each setting's `key` and the `reason` it is ignored.

@@ -1,5 +1,5 @@
 /**
- * What `fileEdit` refuses, through the real app (Decisions 48, 78, 106, 111): a file that isn't valid UTF-8 (400), isn't text (415) or is over `files.textMaxMb` (413); a body the schema refuses or over 1 MiB; a missing file and a folder; an MCP key without `expectedSha256`; no credential, a share link, the MCP fence and a key out of scope; and the MCP tool `server_file_edit` with the same errors.
+ * What `fileEdit` refuses, through the real app (Decisions 48, 78, 106, 111): a file that isn't valid UTF-8 (400), isn't text (415) or is over `files.textMaxMb` (413); a body the schema refuses or over 1 MiB; a missing file and a folder; an MCP key without `expectedSha256`; no credential, a share link and a key out of scope; and the MCP tool `server_file_edit` with the same errors.
  */
 
 import fs from 'node:fs';
@@ -164,18 +164,8 @@ describe('fileEdit access', () => {
     expect(read()).toBe(TEXT);
   });
 
-  it('refuses no credential (401), the MCP fence and a scoped key out of scope (403)', async () => {
+  it('refuses no credential (401) and a scoped key out of scope (403)', async () => {
     expect((await edit(body, {})).status).toBe(401);
-    const fenced = await wire.mcp.wire.app.inject({
-      method: 'POST',
-      url: `/api/edit-file${wire.mcp.configUrl}`,
-      headers: ADMIN_BEARER,
-      payload: { ...body, expectedSha256: sha256Of('x') },
-    });
-    expect([fenced.statusCode, fenced.json<{ code: string }>().code]).toEqual([
-      403,
-      'SERVER_OUT_OF_SCOPE',
-    ]);
     const scoped = await edit(body, {
       authorization: `Bearer ${MCP_KEYS.scoped}`,
     });

@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * A grant's access token through the real app (spec 3.19 §5.3, §5.4; Decisions 127, 128, 134, 141, 145, 146): admitted on the `mcp` resource's entries up to its level (403 naming the missing permission above it), never elsewhere (401: no access token is for another entry); held to the insider's scopes and the MCP fence without a share-credential fallback; never an admin; held to what an MCP caller may do (`expectedSha256`); its links are in `grantLinks.test.ts`; reported by `authStatus` with its client and level. `/mcp` is in `grantMcp.test.ts`.
+ * A grant's access token through the real app (spec 3.19 §5.3, §5.4; Decisions 127, 128, 134, 141, 145, 146): admitted on the `mcp` resource's entries up to its level (403 naming the missing permission above it), never elsewhere (401: no access token is for another entry); held to the insider's scopes, whatever file they cover, without a share-credential fallback; never an admin; held to what an MCP caller may do (`expectedSha256`); its links are in `grantLinks.test.ts`; reported by `authStatus` with its client and level. `/mcp` is in `grantMcp.test.ts`.
  */
 
 import { createHash } from 'node:crypto';
@@ -146,7 +146,7 @@ describe('resource (Decision 127)', () => {
   });
 });
 
-describe('scopes and the fence', () => {
+describe('scopes', () => {
   it('holds the insider to its scopes, with no share-credential fallback', async () => {
     const token = (await grantFor(as, 'read', WIRE_EMAILS.scoped)).tokens
       .accessToken;
@@ -156,7 +156,7 @@ describe('scopes and the fence', () => {
     });
   });
 
-  it('keeps every caller out of grantDir (Decision 145), a grant and a session alike', async () => {
+  it('reaches grantDir as its insider does, and nobody deletes a grant (Decisions 145, 214)', async () => {
     const grantDir = path.join(mcp.wire.dir, 'grants');
     expect(fs.existsSync(grantDir)).toBe(false);
     const token = await tokenAt('destructive');
@@ -169,7 +169,12 @@ describe('scopes and the fence', () => {
     );
     if (fileUrl === null) throw new Error(`no root holds ${grantDir}`);
     const browse = `/api/file${fileUrl}`;
-    expect((await send(token, 'GET', browse)).status).toBe(403);
+    expect((await send(token, 'GET', browse)).status).toBe(200);
+    expect(
+      await send(token, 'POST', `/api/delete${fileUrl}`, {
+        userConfirmed: true,
+      }),
+    ).toMatchObject({ status: 403, code: 'SERVER_FORBIDDEN' });
     const session = {
       cookie: `jeeves_session=${createSessionCookie(WIRE_EMAILS.admin, WIRE_SESSION_SECRET)}`,
     };
@@ -181,6 +186,28 @@ describe('scopes and the fence', () => {
     });
     expect(res.statusCode).toBe(403);
     expect(fs.readdirSync(grantDir)).toEqual([file]);
+  });
+});
+
+describe("a grant of an unscoped insider on the server's config (Decision 216)", () => {
+  /** The config file through a grant: its status read, then written. */
+  const configThrough = async (level: 'read' | 'write') => {
+    const token = await tokenAt(level);
+    const text = fs.readFileSync(getConfig().configPath, 'utf8');
+    const file = `/api/file${mcp.configUrl}`;
+    const content = `${text}\n`;
+    const read = await send(token, 'GET', file);
+    const written = await send(token, 'PUT', file, {
+      content,
+      expectedSha256: sha(text),
+    });
+    const changed = fs.readFileSync(getConfig().configPath, 'utf8') === content;
+    return [read.status, written.status, changed];
+  };
+
+  it('reads it at read, and changes it only at write', async () => {
+    expect(await configThrough('read')).toEqual([200, 403, false]);
+    expect(await configThrough('write')).toEqual([200, 200, true]);
   });
 });
 

@@ -1,5 +1,5 @@
 /**
- * PlantUML render policies (Decisions 52, 60, 61, 71; T11 owner decision 2026-12-01): `unrestricted` runs the jar with the `UNSECURE` profile, as every render did before 3.17; `restricted` runs it with `INTERNET` and no local file, so URL includes and the bundled library work and no file on the host can be included. Renders an MCP key triggers, and every `renderDiagram`, are restricted; all others are unrestricted. Pure.
+ * PlantUML render policies (Decisions 52, 60, 61, 80; T11 owner decision 2026-12-01): `unrestricted` runs the jar with the `UNSECURE` profile, as every render did before 3.17; `restricted` runs it with `INTERNET` and no local file, so URL includes and the bundled library work and no file on the host can be included. Renders an MCP key triggers, and every `renderDiagram`, are restricted; all others are unrestricted. Pure.
  *
  * @remarks
  * PlantUML's `plantuml.allowlist.path` can't fence local includes: it

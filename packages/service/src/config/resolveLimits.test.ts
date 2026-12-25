@@ -1,7 +1,7 @@
 /**
  * T7 config plumbing: the 3.17 blocks, `auth.sessionsValidFrom` and the
  * insider MCP-seed and session fields reach the runtime config; `copyMaxMb`
- * falls back to `maxZipSizeMb`; `mcp.scopes` resolves like any scope value.
+ * falls back to `maxZipSizeMb`.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -37,7 +37,6 @@ describe('runtime config: 3.17 blocks', () => {
       mcp: {
         maxImageBytes: 5 * MiB,
         maxTextBytes: MiB,
-        scopes: null,
         allowedOrigins: '*',
       },
       files: {
@@ -88,29 +87,6 @@ describe('runtime config: 3.17 blocks', () => {
       maxConcurrent: 8,
     });
     expect(config.browse).toEqual({ sortCacheSeconds: 5 });
-  });
-
-  it.each([
-    [
-      'a scope name',
-      {
-        scopes: { admin: { allow: ['/j/**'], deny: ['/j/config/**'] } },
-        mcp: { scopes: 'admin' },
-      },
-      { allow: ['/j/**'], deny: ['/j/config/**'] },
-    ],
-    [
-      'allow and deny',
-      { mcp: { scopes: { deny: ['/c/secrets/**'] } } },
-      { allow: ['/**'], deny: ['/c/secrets/**'] },
-    ],
-    [
-      'a path list',
-      { mcp: { scopes: ['/j/**'] } },
-      { allow: ['/j/**'], deny: [] },
-    ],
-  ])('resolve mcp.scopes given as %s', (_name, extra, expected) => {
-    expect(runtime(extra).mcp.scopes).toMatchObject(expected);
   });
 });
 

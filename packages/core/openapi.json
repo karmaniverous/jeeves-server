@@ -7095,7 +7095,7 @@
     "/api/claude": {
       "get": {
         "operationId": "claudeDashboard",
-        "description": "What the Connect page shows the calling insider about Claude: the plugins this instance serves with both zip URLs, the last generation error (or why no plugin is served), and their own transcripts: their folder under claude.transcriptRoot and when their newest claude-transcript event ran. Browser sessions only; never cached.",
+        "description": "What the Connect page shows the calling insider about Claude: the plugins this instance serves with both zip URLs, the last generation error (or why no plugin is served), and their own transcripts: their folder under claude.transcriptRoot and when their newest claude-transcript event ran; for an admin, also the ignored settings the config file still holds. Browser sessions only; never cached.",
         "security": [
           {
             "cookie_jeeves_session": []
@@ -7237,6 +7237,26 @@
                       ],
                       "additionalProperties": false,
                       "description": "The calling insider's Claude transcripts: their folder, when their newest transcript event ran, and whether filing it failed."
+                    },
+                    "deprecatedSettings": {
+                      "description": "The settings this server's config file still holds that are ignored, each with the reason; only for an admin, and only when there are any.",
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
                     }
                   },
                   "required": [

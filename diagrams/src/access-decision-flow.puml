@@ -34,7 +34,7 @@ if (Authorization: Bearer?\n(any case; other schemes ignored)) then (Yes)
     :DENIED (403);<<#ef4444>>
     stop
   endif
-  if (Path within the insider's scopes\nAND the MCP fence?\n(config file, caches, mcp.scopes)) then (Yes)
+  if (Path within the\ninsider's scopes?) then (Yes)
     :MCP KEY access\n(signs with the login seed);<<#22c55e>>
     stop
   endif

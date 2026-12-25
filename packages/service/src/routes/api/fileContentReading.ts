@@ -115,9 +115,9 @@ export function requireWholeText(resolved: string, size: number): void {
 
 /**
  * The links of a Markdown document that lead to a path the caller may read
- * (Decision 75): under a root, existing, inside the caller's scopes (the
- * MCP fence included). A share credential gets none, so the list reveals
- * no path beyond what the share opens.
+ * (Decision 75): under a root, existing, inside the caller's scopes. A share
+ * credential gets none, so the list reveals no path beyond what the share
+ * opens.
  *
  * @param markdown - The document's source.
  * @param documentPath - Its browse path (no leading slash).

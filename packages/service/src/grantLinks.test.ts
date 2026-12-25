@@ -3,6 +3,8 @@
  * Links minted through a grant, through the real app (spec 3.19 §5.4): a grant's access token mints download and upload links that work like a session's, bound to the grant, so each is refused once the grant is revoked, idle-expired or replaced by a new consent; a download link opens only its file, and an upload link acts as the grant does now, and only a `write` grant mints one.
  */
 
+import fs from 'node:fs';
+
 import {
   afterAll,
   afterEach,
@@ -13,8 +15,10 @@ import {
   it,
 } from 'vitest';
 
+import { getConfig } from './config/index.js';
 import { revokeGrant } from './services/authorizationServer/grants.js';
 import type { ActiveAuthorizationServer } from './services/authorizationServer/runtime.js';
+import { WIRE_EMAILS } from './test/wire/wireFixture.js';
 import {
   disableAuthorizationServer,
   enableAuthorizationServer,
@@ -139,8 +143,15 @@ describe('a download link minted through a grant', () => {
   it('is refused once its file is outside what the grant may read', async () => {
     const { tokens } = await grantFor(as, 'read');
     const link = await downloadLink(tokens.accessToken);
-    // The MCP fence now covers the file.
-    patchConfig({ mcp: { scopes: { deny: [`${root}/public/**`] } } });
+    // The insider's scopes now deny the file.
+    const { insiders } = JSON.parse(
+      fs.readFileSync(getConfig().configPath, 'utf8'),
+    ) as { insiders: Record<string, object> };
+    insiders[WIRE_EMAILS.admin] = {
+      ...insiders[WIRE_EMAILS.admin],
+      deny: [`${root}/public/**`],
+    };
+    patchConfig({ insiders });
     expect((await use(link)).statusCode).toBe(401);
   });
 

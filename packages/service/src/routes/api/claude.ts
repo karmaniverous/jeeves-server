@@ -1,5 +1,5 @@
 /**
- * The Claude plugin routes (spec 3.20 Designs 5 and 6, Decision 170): `claudeMarketplace` serves the current build's `marketplace.json` and `claudeArchive` the version-named zips it names (immutable, the previous build's for a day after a new one), both public and credential-free, 404 while no build is served and for any other name; `claudeDashboard` tells a browser session what is served, the last generation error (its message to admins only) and the caller's own transcripts. Reads the build cache and the event log's index.
+ * The Claude plugin routes (spec 3.20 Designs 5 and 6, Decision 170): `claudeMarketplace` serves the current build's `marketplace.json` and `claudeArchive` the version-named zips it names (immutable, the previous build's for a day after a new one), both public and credential-free, 404 while no build is served and for any other name; `claudeDashboard` tells a browser session what is served, the last generation error (its message to admins only), the caller's own transcripts and, to admins only, the deprecated settings the config file still holds. Reads the build cache and the event log's index.
  *
  * @packageDocumentation
  */
@@ -28,6 +28,8 @@ export const claudeHandlers: HandlersFor<
 > = {
   claudeDashboard: (_input, request) => {
     const identity = requireSession(request.access?.identity);
+    const isAdmin = isAdminIdentity(identity);
+    const { claude, deprecatedSettings } = getConfig();
     const plugin = claudePlugin();
     const error = plugin?.lastError();
     return Promise.resolve(
@@ -38,13 +40,11 @@ export const claudeHandlers: HandlersFor<
           error: error
             ? {
                 ...error,
-                message: isAdminIdentity(identity) ? error.message : null,
+                message: isAdmin ? error.message : null,
               }
             : null,
-          transcripts: transcriptFacts(
-            identity.email,
-            getConfig().claude?.transcriptRoot,
-          ),
+          transcripts: transcriptFacts(identity.email, claude?.transcriptRoot),
+          ...(isAdmin && deprecatedSettings ? { deprecatedSettings } : {}),
         },
         { 'cache-control': 'no-store' },
       ),

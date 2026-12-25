@@ -2,7 +2,7 @@
  * Path-level scope decisions: strict content access, directory navigation
  * (ancestors of allowed paths), and archive entry filtering. Pure
  * functions over a {@link ScopeList}, the scope objects that must all
- * pass (Decision 71); no I/O.
+ * pass; no I/O.
  *
  * @packageDocumentation
  */
@@ -16,11 +16,11 @@ import {
 } from './keys.js';
 
 /**
- * The scopes an identity carries: scope objects that must **all** pass
- * (Decision 71). Empty: unrestricted. One object: one insider's or key's
- * scopes, as before 3.17. An MCP key adds the MCP fence, which is never
- * merged into the insider's object because that object's `explicitAllow`
- * overrides its own `deny`.
+ * The scopes an identity carries: scope objects that must **all** pass.
+ * Empty: unrestricted. One object: the insider's or key's own scopes, the
+ * most any identity carries today ({@link scopeListOf}). Two would never be
+ * merged into one, because an object's `explicitAllow` overrides its own
+ * `deny`.
  */
 export type ScopeList = readonly NormalizedScopes[];
 

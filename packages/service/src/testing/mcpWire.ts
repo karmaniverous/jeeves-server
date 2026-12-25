@@ -1,5 +1,5 @@
 /**
- * The wire app with MCP keys (3.17 T8): the wire config plus an MCP seed for the unscoped insider, the scoped insider and the insider without a login seed, an `mcp.scopes` fence over `private/`, and (on Linux) a root over the whole temp directory, so the config file and the diagram cache lie inside a root as they do on a host that serves every drive. Test-only.
+ * The wire app with MCP keys (3.17 T8): the wire config plus an MCP seed for the unscoped insider, the scoped insider and the insider without a login seed, a fourth insider who may see everything but a few denied paths (`private/`, the config file and the diagram cache), and (on Linux) a root over the whole temp directory, so the config file and the diagram cache lie inside a root as they do on a host that serves every drive. Test-only.
  *
  * @packageDocumentation
  */
@@ -19,6 +19,7 @@ const MCP_SEEDS = {
   admin: 'wire-mcp-seed-admin',
   scoped: 'wire-mcp-seed-scoped',
   noSeed: 'wire-mcp-seed-no-login-seed',
+  denied: 'wire-mcp-seed-denied',
 } as const;
 
 /** The MCP key of each insider role. */
@@ -26,7 +27,11 @@ export const MCP_KEYS = {
   admin: computeMcpKey(MCP_SEEDS.admin),
   scoped: computeMcpKey(MCP_SEEDS.scoped),
   noSeed: computeMcpKey(MCP_SEEDS.noSeed),
+  denied: computeMcpKey(MCP_SEEDS.denied),
 } as const;
+
+/** The insider whose scopes only deny ({@link startMcpWire}). */
+export const DENIED_EMAIL = 'denied@wire.test';
 
 /**
  * A reply's JSON body, or an empty object when it isn't JSON (`raw`).
@@ -64,7 +69,7 @@ export function dropPublicOrigin(trustProxyHeaders = false): void {
   initConfig(configPath);
 }
 
-/** The wire app with MCP keys, and the browse paths the fence protects. */
+/** The wire app with MCP keys, and the browse paths of the server's own files. */
 export interface McpWire {
   /** The wire app. */
   wire: WireApp;
@@ -105,8 +110,12 @@ export async function startMcpWire(): Promise<McpWire> {
         mcpSeed: MCP_SEEDS.scoped,
       },
       [WIRE_EMAILS.noSeed]: { mcpSeed: MCP_SEEDS.noSeed },
+      [DENIED_EMAIL]: {
+        seed: 'wire-seed-denied-insider',
+        mcpSeed: MCP_SEEDS.denied,
+        deny: [] as string[],
+      },
     },
-    mcp: { scopes: { deny: [`${wire.rootUrl}/private/**`] } },
   };
   const apply = () => {
     fs.writeFileSync(configPath, JSON.stringify(config, null, 2));
@@ -119,11 +128,20 @@ export async function startMcpWire(): Promise<McpWire> {
     if (url === null) throw new Error(`no root holds ${fsPath}`);
     return url;
   };
+  const configUrl = urlOf(configPath);
+  const diagramCacheUrl = urlOf(path.join(wire.dir, 'diagram-cache'));
+  // Spelt once the roots are loaded: the config file lies under one.
+  config.insiders[DENIED_EMAIL].deny = [
+    `${wire.rootUrl}/private/**`,
+    configUrl,
+    `${diagramCacheUrl}/**`,
+  ];
+  apply();
   return {
     wire,
-    configUrl: urlOf(configPath),
+    configUrl,
     configDirUrl: urlOf(path.dirname(configPath)),
-    diagramCacheUrl: urlOf(path.join(wire.dir, 'diagram-cache')),
+    diagramCacheUrl,
     apply,
   };
 }

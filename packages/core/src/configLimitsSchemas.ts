@@ -1,5 +1,5 @@
 /**
- * Config schemas for the 3.17 limits, the MCP fence and `mcp.allowedOrigins` (3.19): `mcp`, `files`, `diagrams` and `browse`. Every key is optional with the default of the spec's next-api.md (Config keys); a limit with a ceiling refuses a higher value (Decision 53).
+ * Config schemas for the 3.17 limits and `mcp.allowedOrigins` (3.19): `mcp`, `files`, `diagrams` and `browse`. Every key is optional with the default of the spec's next-api.md (Config keys); a limit with a ceiling refuses a higher value (Decision 53).
  *
  * @packageDocumentation
  */
@@ -10,7 +10,6 @@ import {
   CONFIG_LIMIT_CEILINGS as CEILING,
   CONFIG_LIMIT_DEFAULTS as DEFAULT,
 } from './catalog/limits.js';
-import { scopesSchema } from './configAuthSchema.js';
 
 /** A positive integer limit, at most `ceiling`, defaulting to `fallback`. */
 function limit(ceiling: number, fallback: number, describe: string) {
@@ -68,7 +67,7 @@ function isMatchableOriginEntry(entry: string): boolean {
   );
 }
 
-/** MCP limits, the MCP fence and the origins `/mcp` accepts (Decisions 63, 71, 149). */
+/** MCP limits and the origins `/mcp` accepts (Decisions 63, 149). */
 export const mcpConfigSchema = z.object({
   /** The largest image an MCP client is sent, in bytes. */
   maxImageBytes: limit(
@@ -85,15 +84,6 @@ export const mcpConfigSchema = z.object({
     DEFAULT.mcpMaxTextBytes,
     'Largest file the MCP fileContent tool returns as text (bytes).',
   ),
-  /**
-   * A scope value (a name, a list of names, or `{ allow, deny }`) applied to
-   * every MCP key as a fence, beside the built-in protected paths.
-   */
-  scopes: scopesSchema
-    .optional()
-    .describe(
-      'Scope applied to every MCP key as a fence (Decision 71); without it only the built-in protected paths apply.',
-    ),
   /**
    * Browser origins `/mcp` accepts (Decision 149): `'*'` for any, or a list
    * of hostnames (extension ids and `<scheme>://*` for extension schemes), passed

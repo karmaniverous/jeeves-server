@@ -49,6 +49,26 @@ describe('prepareConfigFile (#294)', () => {
     );
     expect(prepareConfigFile({ mermaidCliPath: '/x' })).toEqual({});
   });
+
+  it('strips mcp.scopes alone from its block, reporting its dotted path (Decision 215)', () => {
+    const onDeprecated = vi.fn();
+    const raw = {
+      mcp: { maxTextBytes: 5, scopes: { deny: ['/j/**'] } },
+      scopes: { ops: { allow: ['/j/**'] } },
+    };
+    expect(prepareConfigFile(raw, onDeprecated)).toEqual({
+      mcp: { maxTextBytes: 5 },
+      scopes: { ops: { allow: ['/j/**'] } },
+    });
+    expect(onDeprecated.mock.calls).toEqual([
+      [
+        'mcp.scopes',
+        expect.stringContaining('no longer limits what MCP reaches'),
+      ],
+    ]);
+    // The raw object, which a config apply writes back, keeps it.
+    expect(raw.mcp).toHaveProperty('scopes');
+  });
 });
 
 describe('jeevesConfigFileSchema (#294)', () => {
@@ -63,6 +83,13 @@ describe('jeevesConfigFileSchema (#294)', () => {
   it('accepts a deprecated key, as startup does', () => {
     expect(
       jeevesConfigFileSchema.safeParse({ ...file(), mermaidCliPath: '/x' })
+        .success,
+    ).toBe(true);
+  });
+
+  it('accepts any mcp.scopes, a scope name that is not defined included', () => {
+    expect(
+      jeevesConfigFileSchema.safeParse({ ...file(), mcp: { scopes: 'gone' } })
         .success,
     ).toBe(true);
   });

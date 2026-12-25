@@ -10,6 +10,8 @@ The only replies that change for a request that worked in 3.16.1 are listed belo
 
 ## Before and after you install
 
+**Upgrading straight to 3.22 or later:** before you install, read [Migrating to 3.22](./migrating-to-3.22.md#mcp-access-follows-each-persons-scopes), skip step 3 below (`mcp.scopes` is retired there, and nothing is fenced from MCP), and in step 2 install the current jeeves CLI instead of 0.13.
+
 For operators, in order (the release follow-up of the 3.17 plan):
 
 1. **Before installing:** require EC2 IMDSv2 (token-based instance metadata, hop limit 1) on the instance. PlantUML URL includes, allowed for every caller, can reach `http://169.254.169.254`; IMDSv2 refuses a request without a token, which a diagram can't send.
@@ -88,7 +90,7 @@ Every new key is optional; a config without them behaves as before. A size, time
 | --- | --- | --- | --- |
 | `mcp.maxImageBytes` | 5 MiB | 5 MiB | Largest image returned to MCP clients |
 | `mcp.maxTextBytes` | 1 MiB | 5 MiB | Largest file returned as text to MCP clients |
-| `mcp.scopes` | none |  | A scope value (name, list or `{ allow, deny }`) fencing every MCP key, beside the built-in protected paths |
+| `mcp.scopes` | none |  | A scope value (name, list or `{ allow, deny }`) fencing every MCP key, beside the built-in protected paths. Retired in 3.22 |
 | `files.createBase64MaxBytes` | 1 MiB | 1 MiB | Largest decoded `contentBase64` of a file create |
 | `files.uploadMaxMb` | 50 | 100 | Largest upload |
 | `files.copyMaxMb` | `maxZipSizeMb` |  | Largest total size of a copy or cross-drive move |
@@ -117,6 +119,8 @@ The server's own writes to its config file (a new insider key at first sign-in, 
 - New config key `watcherApiKey`: the key jeeves-watcher requires (its `api.apiKey`). The server sends it with render, search and facets calls; `GET /config` shows it as `[REDACTED]`.
 
 ### MCP keys and the MCP fence
+
+**Removed in 3.22:** the MCP fence and `mcp.scopes` described here apply to 3.17 to 3.21 only. From 3.22 each person's own scopes alone decide what MCP reaches: see [Migrating to 3.22](./migrating-to-3.22.md#mcp-access-follows-each-persons-scopes).
 
 - New credential: an insider's **MCP key**, `Authorization: Bearer <key>`, derived from the insider's `mcpSeed` with its own label (the web UI's MCP page creates it). It is accepted only on `drives`, `browse`, `fileContent`, `fileImage`, `downloadLink`, `guide`, `fileWrite`, the file and folder operations (`fileCreate`, `directoryCreate`, `pathDelete`, `pathCopy`, `pathMove`, `pathRename`), `fileUpload`, `linkInfo`, `renderDiagram`, `resolvePath`, `search`, `searchFacets` and `raw`, whose catalog `auth` now declares the `bearer` scheme (so OpenAPI, the SDK and jeeves see it); every other identity route answers it `403 SERVER_FORBIDDEN`, and it is never an admin.
 - A request with `Authorization: Bearer` is decided by that token alone: the session cookie and URL credentials are ignored, an invalid token is `401 SERVER_UNAUTHORIZED` (anonymous on `/status` and `/api/auth/status`), and there is no share-key fallback. `GET /api/auth/status` reports a valid MCP key's insider. Requests without a bearer header are decided as in 3.16.1, with one tightening for scoped callers: a `deny` rule now also holds for the path a request resolves to, so a doubled separator or a symbolic link or junction inside a root no longer reaches a denied file (allow rules reach what they reached before, unless a deny written for the same file under another root or through a link was overridden only by an explicit allow under the spelling requested). A proxy's `Authorization: Basic` is ignored as before; a client that sent some other bearer token beside its `k` or cookie, which 3.16.1 ignored, now gets 401 and should drop the header (Decision 59).

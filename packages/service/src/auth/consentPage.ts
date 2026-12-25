@@ -1,5 +1,5 @@
 /**
- * The authorization server's consent page (spec 3.19 §5.1 point 4; Decisions 128, 141): on the shared page shell, it names the client (with the host of its `client_id`, or "configured on this server" for a static client, Decision 163, and the host its answer goes to), the resource, the signed-in insider, and one choice of level no higher than the client asked for, each in plain words, `write` chosen by default (or the highest level offered, when that is lower). Allow and Deny post back the request id. A client whose answer goes to this computer (a loopback host) gets a warning, as the MCP authorization spec recommends: any local program can claim to be it. The route serves it with the frame-deny headers. Pure.
+ * The authorization server's consent page (spec 3.19 §5.1 point 4; Decisions 128, 141): on the shared page shell, it names the client (with the host of its `client_id`, or "configured on this server" for a static client, Decision 163, and the host its answer goes to), the resource, the signed-in insider, and one choice of level no higher than the client asked for, each in plain words, `write` chosen by default (or the highest level offered, when that is lower). Allow and Deny post back the request id. An insider with no scopes is told, beside the levels, that even a read-only app can read the server's secrets (Decision 222). A client whose answer goes to this computer (a loopback host) gets a warning, as the MCP authorization spec recommends: any local program can claim to be it. The route serves it with the frame-deny headers. Pure.
  *
  * @packageDocumentation
  */
@@ -39,6 +39,8 @@ export interface ConsentPageInput {
   resourceUrl: string;
   /** The signed-in insider. */
   insider: string;
+  /** Whether the insider has no scopes, so the app may see every file. */
+  unscoped: boolean;
   /** The highest level the client asked for. */
   maxPermission: Permission;
   /** The instance's branding. */
@@ -87,6 +89,9 @@ export function renderConsentPage(input: ConsentPageInput): string {
   const warning = loopback
     ? `<p class="warning">This app runs on a computer: it gets the answer at ${escapeHtml(host)}. Allow it only if you started it yourself.</p>`
     : '';
+  const secrets = input.unscoped
+    ? '<p class="warning">You can see every file here, so even a read-only app can read this server\'s secrets, which are enough to get full access.</p>\n'
+    : '';
   const bodyContent = `<h2>Connect ${escapeHtml(input.clientName)}?</h2>
 <p class="muted"><strong>${escapeHtml(input.clientName)}</strong> (${from}, answer sent to <code>${escapeHtml(host)}</code>) asks to use <code>${escapeHtml(input.resourceUrl)}</code> as <strong>${escapeHtml(input.insider)}</strong>, within the folders you may see.</p>
 ${warning}<form method="post" action="/oauth2/authorize/continue">
@@ -94,7 +99,7 @@ ${warning}<form method="post" action="/oauth2/authorize/continue">
 <fieldset class="levels"><legend>It may:</legend>
 ${levels}
 </fieldset>
-<div class="actions">
+${secrets}<div class="actions">
 <button type="submit" name="decision" value="allow" class="btn-primary">Allow</button>
 <button type="submit" name="decision" value="deny" class="btn-primary btn-secondary">Deny</button>
 </div>

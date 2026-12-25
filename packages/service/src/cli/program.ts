@@ -1,5 +1,5 @@
 /**
- * The jeeves-server CLI program: jeeves' standard service CLI for the server descriptor, with `status`, `config` and `config apply` calling the server through `SERVER_CATALOG` (Decision 86). The key keeps 3.16's sources: `--key`, `JEEVES_SERVER_KEY`, then the insider key of the plugin's seed in the server config file given by `-c, --config` (its consumer slice, else `keys._plugin`); a 401 or 403 prints where to set it. Reads that file; no other I/O until parsed.
+ * The jeeves-server CLI program: jeeves' standard service CLI for the server descriptor, with `status`, `config` and `config apply` calling the server through `SERVER_CATALOG` (Decision 86). The key keeps 3.16's sources: `--key`, `JEEVES_SERVER_KEY`, then the insider key of the plugin's seed in the server config file given by `-c, --config` (its consumer slice, else `keys._plugin`); a 401 or 403 prints where to set it. `config validate` also warns of the deprecated settings the file still holds. Reads that file; no other I/O until parsed.
  *
  * @packageDocumentation
  */
@@ -15,6 +15,7 @@ import {
 } from '@karmaniverous/jeeves-server-core';
 
 import { serverDescriptor } from '../descriptor.js';
+import { warnDeprecatedSettings } from './deprecatedSettings.js';
 
 /** Environment variable holding the CLI's key. */
 export const KEY_ENV_VAR = 'JEEVES_SERVER_KEY';
@@ -87,7 +88,7 @@ export function keyHint(keySent: boolean): string {
  * @returns The program, ready to parse.
  */
 export function createServerCli(): ServerCli {
-  return createServiceCli(serverDescriptor, {
+  const program = createServiceCli(serverDescriptor, {
     catalog: SERVER_CATALOG,
     apiKey: {
       flags: '--key <key>',
@@ -106,4 +107,13 @@ export function createServerCli(): ServerCli {
       hint: (_status, { keySent }) => keyHint(keySent),
     },
   });
+  // jeeves' command has no place for warnings: add them after its verdict.
+  const validate = program.commands
+    .find((command) => command.name() === 'config')
+    ?.commands.find((command) => command.name() === 'validate');
+  if (!validate) throw new Error("jeeves' CLI has no config validate command");
+  validate.hook('postAction', (command) => {
+    warnDeprecatedSettings((command.opts() as { config: string }).config);
+  });
+  return program;
 }

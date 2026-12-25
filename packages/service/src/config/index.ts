@@ -11,9 +11,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import {
+  deprecatedSettingWarning,
+  readConfigSettings,
+} from './deprecatedSettings.js';
 import { migrateConfigPath } from './migration.js';
 import { buildRuntimeConfig } from './resolve.js';
-import { jeevesConfigSchema, prepareConfigFile } from './schema.js';
+import { jeevesConfigSchema } from './schema.js';
 import type { RuntimeConfig } from './types.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -60,13 +64,11 @@ export function loadConfig(configPath?: string): RuntimeConfig {
 
   // Strip deprecated properties (each warned with its reason) and
   // substitute ${VAR}s, as `config validate` and config apply do (#294).
-  const prepared = prepareConfigFile(rawConfig, (key, reason) => {
+  const { prepared, deprecated } = readConfigSettings(rawConfig);
+  for (const setting of deprecated)
     console.warn(
-      `[jeeves-server] Deprecated config property "${key}" ignored. ` +
-        `${reason} ` +
-        `Remove "${key}" from ${resolvedPath} to silence this warning.`,
+      `[jeeves-server] ${deprecatedSettingWarning(setting, resolvedPath)}`,
     );
-  });
 
   const parseResult = jeevesConfigSchema.safeParse(prepared);
   if (!parseResult.success) {
@@ -76,7 +78,10 @@ export function loadConfig(configPath?: string): RuntimeConfig {
     throw new Error(`Invalid configuration in ${resolvedPath}:\n${issues}`);
   }
 
-  return buildRuntimeConfig(parseResult.data, rootDir, resolvedPath);
+  return {
+    ...buildRuntimeConfig(parseResult.data, rootDir, resolvedPath),
+    ...(deprecated.length > 0 ? { deprecatedSettings: deprecated } : {}),
+  };
 }
 
 /**

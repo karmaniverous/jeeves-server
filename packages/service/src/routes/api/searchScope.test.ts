@@ -135,8 +135,8 @@ describe('search scope filtering', () => {
     expect(results).toEqual(['/r/docs/a.md']);
   });
 
-  it("drops fenced results for an MCP key's list, whatever the insider's explicit allow (Decision 71)", async () => {
-    const fence: NormalizedScopes = {
+  it('drops a hit that any scope object of a list denies', async () => {
+    const denied: NormalizedScopes = {
       allow: ['/**'],
       deny: ['/r/secret/**', '/r/.notes/**'],
       explicitAllow: [],
@@ -148,15 +148,9 @@ describe('search scope filtering', () => {
       explicitAllow: ['/r/secret/explicit.md'],
       explicitDeny: [],
     };
-    expect(await searchAs([insider, fence])).toEqual([
+    expect(await searchAs([insider, denied])).toEqual([
       '/r/docs/a.md',
       '/r/docs/hidden.md',
-    ]);
-    // An unscoped insider's MCP key: the fence alone.
-    expect(await searchAs([fence])).toEqual([
-      '/r/docs/a.md',
-      '/r/docs/hidden.md',
-      '/r/private/.env',
     ]);
   });
 

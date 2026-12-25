@@ -7,6 +7,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { MCP_KEYS } from './testing/mcpWire.js';
 import {
   at,
   PARKED,
@@ -57,8 +58,10 @@ describe('temporary siblings in listings and what is built on them', () => {
       return entries.find((e) => e.name === 'box')?.itemCount;
     };
     expect(await counts(adminSession())).toBe(1);
-    // An MCP key is scoped by the fence, so its count takes the other path.
-    expect(await counts(ADMIN_BEARER)).toBe(1);
+    // An insider with scopes: the count takes the other path.
+    expect(await counts({ authorization: `Bearer ${MCP_KEYS.denied}` })).toBe(
+      1,
+    );
   });
 
   it('leaves them out of a Markdown link list', async () => {

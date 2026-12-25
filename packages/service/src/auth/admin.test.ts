@@ -44,9 +44,9 @@ describe('isAdminIdentity', () => {
       false,
     ],
     ['a scoped session', identity('session', 1), false],
-    // Never an admin, even if its list were empty (Decision 38).
+    // Never an admin, an unscoped insider's included (Decision 38).
     ['an MCP key', identity('mcpKey', 0), false],
-    ['an MCP key with the fence', identity('mcpKey', 1), false],
+    ['a scoped MCP key', identity('mcpKey', 1), false],
   ])('%s: %s', (_who, given, expected) => {
     expect(isAdminIdentity(given)).toBe(expected);
   });

@@ -1,5 +1,5 @@
 /**
- * Using upload links (#359; Decisions 97, 105, 113), through the real app: a PUT to a link's URL with no other credential creates or replaces its one path as the issuer; a second use answers 409 (the replace link again only once the file is back at the signed version, an accepted gap); a link changed in any part, expired, or sent to another route is no credential (401); rotating the seed that signed it ends it (an MCP key's MCP seed, an insider's login seed, a machine key's seed); the issuer's current scopes and the MCP fence are checked again on use.
+ * Using upload links (#359; Decisions 97, 105, 113), through the real app: a PUT to a link's URL with no other credential creates or replaces its one path as the issuer; a second use answers 409 (the replace link again only once the file is back at the signed version, an accepted gap); a link changed in any part, expired, or sent to another route is no credential (401); rotating the seed that signed it ends it (an MCP key's MCP seed, an insider's login seed, a machine key's seed); the issuer's current scopes are checked again on use.
  */
 
 import fs from 'node:fs';
@@ -261,26 +261,15 @@ describe('an upload link', () => {
     },
   );
 
-  it('checks the issuer’s scopes again when used (403)', async () => {
-    const url = await linkFor('new.bin', 'create');
+  it.each([
+    ['a session', undefined],
+    ['an MCP key', ADMIN_BEARER],
+  ])('checks the scopes of %s again when used (403)', async (_who, by) => {
+    const url = await linkFor('new.bin', 'create', by);
     setInsider('scopes', 'public');
     expect(outcome(await useLink(url, NEW))).toEqual([
       403,
       'SERVER_OUT_OF_SCOPE',
     ]);
-  });
-
-  it('checks the MCP fence again when an MCP key issued it (403)', async () => {
-    const url = await linkFor('new.bin', 'create', ADMIN_BEARER);
-    const browserUrl = await linkFor('other.bin', 'create');
-    patchConfig((c) => {
-      c.mcp.scopes = { deny: [`${up.mcp.wire.rootUrl}/up/**`] };
-    });
-    expect(outcome(await useLink(url, NEW))).toEqual([
-      403,
-      'SERVER_OUT_OF_SCOPE',
-    ]);
-    // The fence is the MCP key's alone.
-    expect((await useLink(browserUrl, NEW)).status).toBe(200);
   });
 });

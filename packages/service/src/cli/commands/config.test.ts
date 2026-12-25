@@ -60,8 +60,35 @@ describe('jeeves-server config validate', { timeout: 60_000 }, () => {
 
   it('validates a valid config and prints success', async () => {
     const configPath = writeConfig(tmpDir, VALID_CONFIG);
-    const { stdout } = await runCli(['config', 'validate', '-c', configPath]);
+    const { stdout, stderr } = await runCli([
+      'config',
+      'validate',
+      '-c',
+      configPath,
+    ]);
     expect(stdout).toContain('Config is valid');
+    expect(stderr).not.toContain('Warning:');
+  });
+
+  it.each([
+    ['a valid config', VALID_CONFIG, true],
+    ['an invalid one', { port: 1234 }, false],
+  ])('warns of a deprecated setting in %s', async (_name, base, valid) => {
+    const configPath = writeConfig(tmpDir, {
+      ...base,
+      mcp: { scopes: { deny: ['/j/private/**'] } },
+    });
+    const { stdout, stderr } = await runCli([
+      'config',
+      'validate',
+      '-c',
+      configPath,
+    ]).catch((error: unknown) => error as { stdout: string; stderr: string });
+    expect(stdout.includes('Config is valid')).toBe(valid);
+    expect(stderr).toContain(
+      'Warning: Deprecated config property "mcp.scopes" ignored.',
+    );
+    expect(stderr).toContain(`Remove "mcp.scopes" from ${configPath}`);
   });
 
   it('exits with error for invalid config', async () => {

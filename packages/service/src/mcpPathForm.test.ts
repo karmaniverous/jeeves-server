@@ -3,7 +3,7 @@
  * server's own replies write paths that way (an upload's `created`, the
  * operation previews, the dialogs) and a model copies them back. Before
  * T30 `server_browse` accepted `/d/…` while the file tools answered 403
- * `SERVER_OUT_OF_SCOPE`, which read as a broken fence. A path that still
+ * `SERVER_OUT_OF_SCOPE`, which read as a broken scope rule. A path that still
  * can't be parsed is 400 `SERVER_INVALID_PATH`, never a scope error.
  */
 

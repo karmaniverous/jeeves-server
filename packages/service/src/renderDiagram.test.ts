@@ -1,5 +1,5 @@
 /**
- * `renderDiagram` through the real app and the real jar (Decisions 41, 52, 61, 71): PlantUML from source or a scope-checked path, restricted for every caller (no local include, even for an unscoped insider; the standard library works), with the source, time and output limits, 501 without Java, and the MCP fence on paths. Needs Java and the bundled jar.
+ * `renderDiagram` through the real app and the real jar (Decisions 41, 52, 61, 80): PlantUML from source or a scope-checked path, restricted for every caller (no local include, even for an unscoped insider; the standard library works), with the source, time and output limits, and 501 without Java. Needs Java and the bundled jar.
  */
 
 import fs from 'node:fs';
@@ -177,15 +177,21 @@ describe.skipIf(!realJarReady)('renderDiagram (real jar)', () => {
     ).toBe('SERVER_INVALID_PATH');
   }, 60_000);
 
-  it("keeps an unscoped insider's MCP key off the server's config (the fence)", async () => {
+  it("includes no local file through an unscoped insider's MCP key, though it may read the file", async () => {
+    const direct = await mcp.wire.app.inject({
+      url: `/api/file${mcp.wire.rootUrl}/private/secret.iuml`,
+      headers: ADMIN_MCP,
+    });
+    expect(direct.statusCode).toBe(200);
     const res = await render(
-      { type: 'plantuml', path: mcp.configUrl },
+      {
+        type: 'plantuml',
+        source: puml(`!include ${secretFile}`),
+        format: 'svg',
+      },
       ADMIN_MCP,
     );
-    expect([res.res.statusCode, res.code]).toEqual([
-      403,
-      'SERVER_OUT_OF_SCOPE',
-    ]);
+    expect(res.res.body).not.toContain(SECRET);
     const ok = await render(
       { type: 'plantuml', source: puml(''), format: 'svg' },
       ADMIN_MCP,

@@ -46,8 +46,8 @@ export interface Identity {
   /** The seed the identity signs with (an MCP key: the login seed). */
   seed: string;
   /**
-   * The scope objects that must all pass: empty when unrestricted; an MCP
-   * key's always end with the MCP fence (Decision 71).
+   * The scope objects that must all pass: empty when unrestricted. An MCP
+   * key's or a grant's are its insider's (Decision 214).
    */
   scopes: ScopeList;
   /** Age of the insider's key (sessions only). */

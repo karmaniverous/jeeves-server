@@ -3,6 +3,7 @@
  * Config types are derived from Zod schema in schema.ts.
  */
 
+import type { DeprecatedSetting } from './deprecatedSettings.js';
 import type { AuthMode, JeevesConfig, LoggingConfig } from './schema.js';
 
 // Re-export config types from schema
@@ -122,15 +123,14 @@ export interface RuntimeConfig {
    */
   sessionsValidFrom?: string;
   /**
-   * MCP limits, the resolved `mcp.scopes` fence (null: none set) and the
-   * browser origins `/mcp` accepts (Decision 149).
+   * MCP limits and the browser origins `/mcp` accepts (Decision 149).
    */
-  mcp: {
-    maxImageBytes: number;
-    maxTextBytes: number;
-    scopes: NormalizedScopes | null;
-    allowedOrigins: JeevesConfig['mcp']['allowedOrigins'];
-  };
+  mcp: JeevesConfig['mcp'];
+  /**
+   * The deprecated settings the config file still holds, ignored (Decision
+   * 215); present only when it holds one.
+   */
+  deprecatedSettings?: DeprecatedSetting[];
   /**
    * The authorization server block as the schema parsed it (spec 3.19 §7);
    * present only when set, so a config without it answers `GET /config` as

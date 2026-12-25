@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * `fileUpload` through the real app over real HTTP (Decisions 43, 46, 48): an MCP key uploads with `curl -T`'s headers (no `Content-Type`), a session with `application/octet-stream`, and a chunked body works; another media type is 415; an existing path is 409; a share credential, a scope and the MCP fence are refused as for `fileCreate`. The size limits are in `fileUploadLimits.test.ts`.
+ * `fileUpload` through the real app over real HTTP (Decisions 43, 46, 48): an MCP key uploads with `curl -T`'s headers (no `Content-Type`), a session with `application/octet-stream`, and a chunked body works; another media type is 415; an existing path is 409; a share credential, a path out of scope and the server's own config are refused as for `fileCreate`. The size limits are in `fileUploadLimits.test.ts`.
  */
 
 import fs from 'node:fs';
@@ -114,10 +114,8 @@ describe('fileUpload refusals', () => {
     expect([res.status, res.code]).toEqual([403, 'SERVER_OUT_OF_SCOPE']);
   });
 
-  it('refuses an mcp.scopes folder and the config file to an MCP key', async () => {
-    for (const url of [`${root}/private/x.bin`, u.mcp.configUrl])
-      expect((await u.put(`/api/upload${url}`, ADMIN_MCP, BYTES)).status).toBe(
-        403,
-      );
+  it("never creates over the server's config file (403), for an unscoped insider's MCP key", async () => {
+    const res = await u.put(`/api/upload${u.mcp.configUrl}`, ADMIN_MCP, BYTES);
+    expect([res.status, res.code]).toEqual([403, 'SERVER_FORBIDDEN']);
   });
 });

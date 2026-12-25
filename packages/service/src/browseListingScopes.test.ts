@@ -1,5 +1,5 @@
 /**
- * Hidden entries are never listed or counted (T12, Decisions 40 and 71) through the real app: an unscoped insider's MCP key doesn't see the `mcp.scopes` folder or the config file in a listing, its `total`, or a subfolder's `itemCount`, with or without listing parameters, while the same insider's session still sees and counts them; a scoped session counts only what its scopes show.
+ * Hidden entries are never listed or counted (T12, Decision 40) through the real app: an insider whose scopes deny the `private` folder, the config file and the diagram cache doesn't see them in a listing, its `total`, or a subfolder's `itemCount`, with or without listing parameters, over MCP as in the browser, while an unscoped insider sees and counts them through both; a scoped session counts only what its scopes show.
  */
 
 import fs from 'node:fs';
@@ -11,6 +11,7 @@ import { createSessionCookie } from './auth/session.js';
 import { getConfig } from './config/index.js';
 import { WIRE_EMAILS, WIRE_SESSION_SECRET } from './test/wire/wireFixture.js';
 import {
+  DENIED_EMAIL,
   jsonBody,
   MCP_KEYS,
   type McpWire,
@@ -27,6 +28,7 @@ afterAll(async () => {
   await mcp.wire.close();
 });
 
+const DENIED_MCP = { authorization: `Bearer ${MCP_KEYS.denied}` };
 const ADMIN_MCP = { authorization: `Bearer ${MCP_KEYS.admin}` };
 const session = (email: string) => ({
   cookie: `jeeves_session=${createSessionCookie(email, WIRE_SESSION_SECRET)}`,
@@ -55,53 +57,64 @@ const split = (url: string) => {
   return { parent: url.slice(0, at), name: url.slice(at + 1) };
 };
 
-describe('an MCP key never sees or counts fenced entries', () => {
-  /** The root listing through the MCP key and the same insider's session. */
+describe('denied entries are never seen or counted', () => {
+  /** The root listing with the entries denied, and an unscoped insider's. */
   const both = async (query: string) => {
     const url = `/api/path${mcp.wire.rootUrl}${query}`;
     return {
-      viaKey: await list(url, ADMIN_MCP),
-      viaSession: await list(url, session(WIRE_EMAILS.admin)),
+      denied: await list(url, DENIED_MCP),
+      all: await list(url, session(WIRE_EMAILS.admin)),
     };
   };
 
   it.each(['', '?sort=name', '?limit=500'])(
-    'the mcp.scopes folder is hidden (query %j)',
+    'the denied folder is hidden (query %j)',
     async (query) => {
-      const { viaKey, viaSession } = await both(query);
-      expect(names(viaSession)).toContain('private');
-      expect(names(viaKey)).not.toContain('private');
+      const { denied, all } = await both(query);
+      expect(names(all)).toContain('private');
+      expect(names(denied)).not.toContain('private');
     },
   );
 
   it.each(['?sort=name', '?limit=500'])(
-    'the mcp.scopes folder is not counted in total (query %j)',
+    'the denied folder is not counted in total (query %j)',
     async (query) => {
-      const { viaKey, viaSession } = await both(query);
-      expect(viaSession.total).toBe(viaSession.entries.length);
-      expect(viaKey.total).toBe(viaSession.entries.length - 1);
+      const { denied, all } = await both(query);
+      expect(all.total).toBe(all.entries.length);
+      expect(denied.total).toBe(all.entries.length - 1);
     },
   );
 
   it.each(['', '?limit=500'])(
-    "a subfolder's itemCount leaves out the fenced config file (query %j)",
+    "a subfolder's itemCount leaves out the denied config file (query %j)",
     async (query) => {
       const { parent, name } = split(mcp.configDirUrl);
       const url = `/api/path${parent}${query}`;
-      const viaKey = countOf(await list(url, ADMIN_MCP), name);
-      const viaSession = countOf(
-        await list(url, session(WIRE_EMAILS.admin)),
-        name,
-      );
+      const denied = countOf(await list(url, DENIED_MCP), name);
+      const all = countOf(await list(url, session(WIRE_EMAILS.admin)), name);
       const inside = await list(
         `/api/path${mcp.configDirUrl}?limit=500`,
-        ADMIN_MCP,
+        DENIED_MCP,
       );
       expect(names(inside)).not.toContain(split(mcp.configUrl).name);
-      expect(viaKey).toBe(inside.total);
-      expect(viaSession).toBeGreaterThan(viaKey ?? Infinity);
+      expect(denied).toBe(inside.total);
+      expect(all).toBeGreaterThan(denied ?? Infinity);
     },
   );
+});
+
+describe('the same through an MCP key and in the browser', () => {
+  it.each([
+    ['an unscoped insider', () => ADMIN_MCP, WIRE_EMAILS.admin],
+    ['an insider with denied paths', () => DENIED_MCP, DENIED_EMAIL],
+  ])('%s', async (_who, key, email) => {
+    for (const url of [mcp.wire.rootUrl, mcp.configDirUrl]) {
+      const listing = `/api/path${url}?limit=500`;
+      const viaKey = await list(listing, key());
+      expect(viaKey).toEqual(await list(listing, session(email)));
+      expect(viaKey.total).toBe(viaKey.entries.length);
+    }
+  });
 });
 
 describe('counting a subfolder costs no real-path lookup per child', () => {
@@ -113,11 +126,11 @@ describe('counting a subfolder costs no real-path lookup per child', () => {
       path.join(dir, `extra-${String(i)}.txt`),
     );
     try {
-      await list(`/api/path${parent}`, ADMIN_MCP);
+      await list(`/api/path${parent}`, DENIED_MCP);
       const before = lookups.mock.calls.length;
       for (const file of added) fs.writeFileSync(file, 'x');
       lookups.mockClear();
-      await list(`/api/path${parent}`, ADMIN_MCP);
+      await list(`/api/path${parent}`, DENIED_MCP);
       expect(lookups.mock.calls.length).toBe(before);
     } finally {
       for (const file of added) fs.rmSync(file, { force: true });
@@ -126,7 +139,7 @@ describe('counting a subfolder costs no real-path lookup per child', () => {
   });
 });
 
-describe('a link to a fenced path is not counted', () => {
+describe('a link to a denied path is not counted', () => {
   it("leaves a junction to the diagram cache out of its folder's itemCount", async () => {
     const { parent } = split(mcp.diagramCacheUrl);
     const host = path.join(mcp.wire.dir, 'link-host');
@@ -139,10 +152,10 @@ describe('a link to a fenced path is not counted', () => {
     );
     try {
       const url = `/api/path${parent}?name=link-host`;
-      const viaKey = await list(url, ADMIN_MCP);
-      const viaSession = await list(url, session(WIRE_EMAILS.admin));
-      expect(countOf(viaSession, 'link-host')).toBe(2);
-      expect(countOf(viaKey, 'link-host')).toBe(1);
+      const denied = await list(url, DENIED_MCP);
+      const all = await list(url, session(WIRE_EMAILS.admin));
+      expect(countOf(all, 'link-host')).toBe(2);
+      expect(countOf(denied, 'link-host')).toBe(1);
     } finally {
       fs.unlinkSync(path.join(host, 'cache-link'));
       fs.rmSync(host, { recursive: true, force: true });

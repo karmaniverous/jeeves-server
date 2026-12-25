@@ -1,5 +1,5 @@
 /**
- * `fileImage`, `downloadLink` and `guide` through the real access hook (Decisions 42, 43, 47, 48, 50, 71, 72): images come back as themselves with their real type up to `mcp.maxImageBytes`, anything else is 415 naming `downloadLink`; a download link is an expiring single-file share link on the raw route, signed with the caller's seed, logged, and ended by Rotate share key; no share credential mints one; scopes and the MCP fence hold; `guide` serves the MCP guide to any identity.
+ * `fileImage`, `downloadLink` and `guide` through the real access hook (Decisions 42, 43, 47, 48, 50, 72, 214): images come back as themselves with their real type up to `mcp.maxImageBytes`, anything else is 415 naming `downloadLink`; a download link is an expiring single-file share link on the raw route, signed with the caller's seed, logged, and ended by Rotate share key; no share credential mints one; the insider's scopes hold, and nothing else; `guide` serves the MCP guide to any identity.
  */
 
 import fs from 'node:fs';
@@ -107,7 +107,7 @@ describe('fileImage', () => {
     expect(over.message).toContain('downloadLink');
   });
 
-  it('refuses a folder (400) and keeps scopes and the MCP fence', async () => {
+  it('refuses a folder (400) and follows the scopes', async () => {
     put('private/pic.png', PNG_HEAD);
     put('public/pic.png', PNG_HEAD);
     expect((await get(`/api/image${root}/public`, ADMIN_MCP)).code).toBe(
@@ -115,7 +115,7 @@ describe('fileImage', () => {
     );
     expect(
       (await get(`/api/image${root}/private/pic.png`, ADMIN_MCP)).status,
-    ).toBe(403);
+    ).toBe(200);
     expect((await get(`/api/image${root}/image.png`, SCOPED_MCP)).status).toBe(
       403,
     );
@@ -214,11 +214,11 @@ describe('downloadLink', () => {
     ).toBe(403);
   });
 
-  it('keeps scopes and the MCP fence', async () => {
+  it('follows the scopes', async () => {
     expect(
       (await get(`/api/download-link${root}/private/secret.md`, ADMIN_MCP))
         .status,
-    ).toBe(403);
+    ).toBe(200);
     expect(
       (await get(`/api/download-link${root}/report.pdf`, SCOPED_MCP)).status,
     ).toBe(403);

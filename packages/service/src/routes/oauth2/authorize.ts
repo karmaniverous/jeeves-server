@@ -11,6 +11,7 @@ import {
 import type { FastifyInstance, FastifyReply } from 'fastify';
 
 import { capArg } from '../../api/errors.js';
+import { isAdminScopes } from '../../auth/admin.js';
 import { renderConsentPage } from '../../auth/consentPage.js';
 import { resolveSessionAuth } from '../../auth/resolve.js';
 import { renderSignInPage } from '../../auth/signInPage.js';
@@ -212,6 +213,7 @@ export function registerAuthorizeRoutes(app: FastifyInstance): void {
           redirectUri: pending.redirectUri,
           resourceUrl: resource.url,
           insider,
+          unscoped: isAdminScopes(session.scopes),
           maxPermission: pending.maxPermission,
           branding: config.branding,
         })

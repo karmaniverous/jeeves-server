@@ -1,5 +1,5 @@
 /**
- * The PlantUML render policy through the real app and the real jar (T11 owner decision 2026-12-01; Decision 71): a render an MCP key triggers can't include a local file, by absolute path, by `..`, by a computed `..` or from its own folder, in a diagram file, rendered Markdown or the diagram route; every other caller (sessions, scoped or not, and callers with no credential) includes it as before 3.17; and a render made for one is never served to the other. Needs Java and the bundled jar.
+ * The PlantUML render policy through the real app and the real jar (T11 owner decision 2026-12-01; Decision 80): a render an MCP key triggers can't include a local file, by absolute path, by `..`, by a computed `..` or from its own folder, in a diagram file, rendered Markdown or the diagram route; every other caller (sessions, scoped or not, and callers with no credential) includes it as before 3.17; and a render made for one is never served to the other. Needs Java and the bundled jar.
  */
 
 import fs from 'node:fs';

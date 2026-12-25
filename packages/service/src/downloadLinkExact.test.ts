@@ -1,10 +1,9 @@
 /**
  * A download link opens exactly its file (Decision 43; T30, #351 finding 1).
  * Before T30 the link was a path share key, which jeeves lower-cases and
- * accepts for every path beneath the one signed, and the outsider grant is
- * checked against the signer's scopes only, never the MCP fence. So an
- * unscoped insider's MCP key could create a file named as the config's
- * folder in another case, take its link, and read the config through it.
+ * accepts for every path beneath the one signed. So a link handed out for a
+ * file named as another folder in another case opened everything in that
+ * folder, here the one that holds the server's config, to whoever held it.
  */
 
 import fs from 'node:fs';
@@ -47,7 +46,7 @@ describe("a download link from an unscoped insider's MCP key", () => {
   // A case variant of an existing folder can only be created where the file
   // system tells them apart; elsewhere it is the folder itself (a 409).
   it.skipIf(!caseSensitive())(
-    'opens its case-variant file and refuses the fenced config beneath the original folder',
+    'opens its case-variant file and refuses the config beneath the original folder',
     async () => {
       const variant = caseVariant(mcp.configDirUrl);
       expect(variant).not.toBe(mcp.configDirUrl);

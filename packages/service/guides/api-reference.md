@@ -1492,7 +1492,7 @@ A plugin zip the marketplace names, served immutable; the previous build stays s
 
 `GET /api/claude`
 
-What the Connect page shows the calling insider about Claude: the plugins this instance serves with both zip URLs, the last generation error (or why no plugin is served), and their own transcripts: their folder under claude.transcriptRoot and when their newest claude-transcript event ran. Browser sessions only; never cached.
+What the Connect page shows the calling insider about Claude: the plugins this instance serves with both zip URLs, the last generation error (or why no plugin is served), and their own transcripts: their folder under claude.transcriptRoot and when their newest claude-transcript event ran; for an admin, also the ignored settings the config file still holds. Browser sessions only; never cached.
 
 **Access:** `insider`: a browser session only (the `jeeves_session` cookie); every other identity is refused.
 
@@ -1503,3 +1503,4 @@ What the Connect page shows the calling insider about Claude: the plugins this i
 | `served` | `object \| null` | The plugins served now, with both zip URLs, or null while this instance serves no plugin. |
 | `error` | `object \| null` | Why the last generation failed (the last good build stays served), or why no plugin is served; null when the last build succeeded. |
 | `transcripts` | `object` | The calling insider's Claude transcripts: their folder, when their newest transcript event ran, and whether filing it failed. |
+| `deprecatedSettings` | `object[]` (optional) | The settings this server's config file still holds that are ignored, each with the reason; only for an admin, and only when there are any. |

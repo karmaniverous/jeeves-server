@@ -1,5 +1,5 @@
 /**
- * `fileContent`'s reading fields through the real access hook (Decisions 49, 63, 75): `binary=refuse` answers 415 for a file that isn't text, naming `fileImage` for an image and `downloadLink` otherwise; `maxBytes` answers 413 for a larger text file, naming `downloadLink`; `links=1` lists where a Markdown document's links lead, only to paths the caller may read (scopes and the MCP fence), never for a share credential, and never changes `content`. Without the fields the reply is as before.
+ * `fileContent`'s reading fields through the real access hook (Decisions 49, 63, 75): `binary=refuse` answers 415 for a file that isn't text, naming `fileImage` for an image and `downloadLink` otherwise; `maxBytes` answers 413 for a larger text file, naming `downloadLink`; `links=1` lists where a Markdown document's links lead, only to paths the caller may read (its scopes), never for a share credential, and never changes `content`. Without the fields the reply is as before.
  */
 
 import fs from 'node:fs';
@@ -170,17 +170,17 @@ describe('links=1', () => {
     expect(body.links?.map((l) => l.href)).toEqual(['sub%20dir/inner.md']);
   });
 
-  it('leaves out what the MCP fence hides, which a session still sees', async () => {
-    put('fenced.md', '[s](private/secret.md) [d](doc.md)\n');
-    const mcpLinks = (await read('fenced.md', 'raw=1&links=1')).body.links;
-    expect(mcpLinks?.map((l) => l.href)).toEqual(['doc.md']);
-    const sessionLinks = (
-      await read('fenced.md', 'raw=1&links=1', adminSession())
-    ).body.links;
-    expect(sessionLinks?.map((l) => l.href)).toEqual([
-      'private/secret.md',
-      'doc.md',
-    ]);
+  it('leaves out what an insider is denied, and nothing for an unscoped one', async () => {
+    put('both.md', '[s](private/secret.md) [d](doc.md)\n');
+    const hrefs = async (headers: Record<string, string>) =>
+      (await read('both.md', 'raw=1&links=1', headers)).body.links?.map(
+        (l) => l.href,
+      );
+    const denied = { authorization: `Bearer ${MCP_KEYS.denied}` };
+    const all = ['private/secret.md', 'doc.md'];
+    expect(await hrefs(denied)).toEqual(['doc.md']);
+    expect(await hrefs(ADMIN_MCP)).toEqual(all);
+    expect(await hrefs(adminSession())).toEqual(all);
   });
 
   it("leaves out what a scoped caller's scopes don't grant", async () => {

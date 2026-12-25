@@ -3,8 +3,7 @@
  * exactly one file, as spelt. It is signed with a seed derived from the
  * signer's own for this purpose alone, over the path with its case kept, so
  * unlike a path share key (lower-cased, and valid for every path beneath
- * the one signed) it opens no descendant and no case variant: a link to a
- * file named like a fenced folder can't reach what the fence protects. A
+ * the one signed) it opens no descendant and no case variant. A
  * link minted through a grant is signed with the insider's login seed under
  * a label of its own and over the grant id too (spec 3.19 §5.4), so it is
  * refused once the grant is gone (`grantLinks.ts`).

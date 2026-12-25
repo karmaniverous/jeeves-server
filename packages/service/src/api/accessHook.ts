@@ -24,7 +24,7 @@
  * `loginSeedKey`) and refuses what the entry's options don't admit
  * (`refuseIdentity`: `resource` and the level its `kind` needs,
  * `sessionOnly`, `admin`, `noScopedMachineKey`). On content and navigation entries an identity
- * outside its scopes (every scope object must pass, the MCP fence included)
+ * outside its scopes (every scope object must pass)
  * falls back to a valid share credential (as an outsider, with the signer's
  * scopes), else `SERVER_OUT_OF_SCOPE`; an MCP key or a grant never falls back. Without
  * an identity, a `fileUpload` request may carry an upload link
