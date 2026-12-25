@@ -14,7 +14,9 @@ interface ClaudeCloudProps {
 export function ClaudeCloud({ plugin, host }: ClaudeCloudProps) {
   return (
     <>
-      <h3 id={CLAUDE_SUBSECTIONS.cloud}>Cloud environments</h3>
+      <h3 id={CLAUDE_SUBSECTIONS.cloud.slug}>
+        {CLAUDE_SUBSECTIONS.cloud.text}
+      </h3>
       <p>
         Claude Code&apos;s cloud sessions (at claude.ai/code, in the desktop and
         mobile apps, and every thread of a claude.ai project) run in a container

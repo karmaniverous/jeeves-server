@@ -35,6 +35,8 @@ export function TocSection({
             onClick={() => {
               toggleCollapse(node.heading.slug);
             }}
+            aria-label={`Subheads of ${node.heading.text}`}
+            aria-expanded={!isCollapsed}
             className="w-4 h-4 flex items-center justify-center text-muted-foreground shrink-0"
           >
             <ChevronRight

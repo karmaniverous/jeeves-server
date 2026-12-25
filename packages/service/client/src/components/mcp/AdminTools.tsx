@@ -1,5 +1,5 @@
 /**
- * The Connect page's `jeeves-admin` part of the **Claude** section (spec 3.22 Designs 5 and 6), for the insiders the server tells about it, those with access to `/jeeves-tools`: the plugin's zip and how to upload it to one's own claude.ai account, the install command for a terminal without Claude, and for administrators why jeeves-tools can't be offered. For anyone else it is nothing at all.
+ * The Connect page's `jeeves-admin` part of the **Claude** section (spec 3.22 Designs 5 and 6), for the insiders the server tells about it, those with access to `/jeeves-tools`: its entry in the list of plugins; then a part of its own, with the plugin's zip and how to upload it to one's own claude.ai account, the install command for a terminal without Claude, and for administrators why jeeves-tools can't be offered. For anyone else it is nothing at all.
  */
 import { CopyButton } from '@/components/CopyButton';
 import { Button } from '@/components/ui/button';
@@ -15,7 +15,30 @@ import { CLAUDE_SUBSECTIONS } from '@/lib/mcpSections';
 type AdminDashboard = NonNullable<ClaudeDashboard['admin']>;
 
 /** What is offered. */
-type AdminServed = NonNullable<AdminDashboard['served']>;
+export type AdminServed = NonNullable<AdminDashboard['served']>;
+
+/** Its entry in the list of plugins. */
+export function AdminPlugin({ served }: { served: AdminServed }) {
+  return (
+    <li data-testid="admin-plugin">
+      <strong>
+        <code>{served.name}</code>
+      </strong>{' '}
+      <span className="text-muted-foreground">({served.version})</span>: for
+      people who create, check and manage Jeeves instances. You don&apos;t need
+      it to use this one. It carries <strong>jeeves-tools</strong>, the
+      command-line tool that does it, and the skills that use it. Download{' '}
+      <a href={served.pluginUrl} download>
+        {downloadName(served.pluginUrl)}
+      </a>
+      , and set it up as{' '}
+      <a href={`#${CLAUDE_SUBSECTIONS.admin.slug}`}>
+        {CLAUDE_SUBSECTIONS.admin.text}
+      </a>{' '}
+      describes, for yourself and never for your organisation.
+    </li>
+  );
+}
 
 /** The install command: a button that makes it, then the command. */
 function InstallCommand({ file }: { file: string }) {
@@ -114,7 +137,9 @@ export function AdminTools({ admin }: AdminToolsProps) {
   const { served, error } = admin;
   return (
     <>
-      <h3 id={CLAUDE_SUBSECTIONS.admin}>jeeves-admin, for running instances</h3>
+      <h3 id={CLAUDE_SUBSECTIONS.admin.slug}>
+        {CLAUDE_SUBSECTIONS.admin.text}
+      </h3>
       {served && <Offered served={served} />}
       {error && (
         <p data-testid="admin-error">

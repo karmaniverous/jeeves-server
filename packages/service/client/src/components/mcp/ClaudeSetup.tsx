@@ -21,7 +21,11 @@ interface ClaudeSetupProps {
 }
 
 /** A link to the page's cloud environments. */
-const CLOUD = <a href={`#${CLAUDE_SUBSECTIONS.cloud}`}>Cloud environments</a>;
+const CLOUD = (
+  <a href={`#${CLAUDE_SUBSECTIONS.cloud.slug}`}>
+    {CLAUDE_SUBSECTIONS.cloud.text}
+  </a>
+);
 
 /** A link to the page's MCP key. */
 const KEY = <a href={`#${MCP_SECTIONS.key.slug}`}>{MCP_SECTIONS.key.text}</a>;
@@ -34,6 +38,16 @@ function External({ href, children }: { href: string; children: string }) {
       <span className="sr-only"> (opens in a new tab)</span>
     </a>
   );
+}
+
+/** The heading of one reader's setup. */
+function SetupHeading({
+  reader,
+}: {
+  reader: 'owner' | 'member' | 'withTranscripts' | 'withoutTranscripts';
+}) {
+  const { slug, text } = CLAUDE_SUBSECTIONS[reader];
+  return <h4 id={slug}>{text}</h4>;
 }
 
 /** Turning transcript sharing on in Claude Code, shared by two setups. */
@@ -56,7 +70,7 @@ function LocalTranscripts({ plugin }: { plugin: string }) {
 function Owner({ plugin, skills }: ClaudeSetupProps) {
   return (
     <>
-      <h4>Claude Team or Enterprise: the Owner</h4>
+      <SetupHeading reader="owner" />
       <ol data-testid="claude-setup-owner">
         <li>
           <strong>Upload both zips</strong> once for everyone: Organization
@@ -124,7 +138,7 @@ function Owner({ plugin, skills }: ClaudeSetupProps) {
 function Member({ plugin, skills, host }: ClaudeSetupProps) {
   return (
     <>
-      <h4>Claude Team or Enterprise: a member</h4>
+      <SetupHeading reader="member" />
       <ol data-testid="claude-setup-member">
         <li>
           <strong>Get both plugins</strong> in <strong>Customize</strong>,{' '}
@@ -168,7 +182,7 @@ function Member({ plugin, skills, host }: ClaudeSetupProps) {
 function WithTranscripts({ plugin, host }: ClaudeSetupProps) {
   return (
     <>
-      <h4>Your own Claude plan (Pro, Max, Ultra): with transcripts</h4>
+      <SetupHeading reader="withTranscripts" />
       <p>
         Transcripts come from Claude Code, which the Free plan doesn&apos;t
         include: on Free, upload both zips for chat and Cowork (steps 1 and 2),
@@ -209,10 +223,7 @@ function WithTranscripts({ plugin, host }: ClaudeSetupProps) {
 function WithoutTranscripts({ plugin, skills, mcpUrl }: ClaudeSetupProps) {
   return (
     <>
-      <h4>
-        Your own Claude plan (any, Free included): the tools and skills, no
-        transcripts
-      </h4>
+      <SetupHeading reader="withoutTranscripts" />
       <p>
         For when none of your sessions should reach this corpus: for example,
         working on a team&apos;s instance from your personal Claude account,
@@ -271,8 +282,13 @@ function WithoutTranscripts({ plugin, skills, mcpUrl }: ClaudeSetupProps) {
 export function ClaudeSetup(props: ClaudeSetupProps) {
   return (
     <>
-      <h3 id={CLAUDE_SUBSECTIONS.setup}>Set up</h3>
-      <p>Find your case below. Each is complete on its own.</p>
+      <h3 id={CLAUDE_SUBSECTIONS.setup.slug}>
+        {CLAUDE_SUBSECTIONS.setup.text}
+      </h3>
+      <p>
+        Find your case below. Each is complete on its own. <q>Both zips</q> are
+        those of <code>{props.plugin}</code> and <code>{props.skills}</code>.
+      </p>
       <Owner {...props} />
       <Member {...props} />
       <WithTranscripts {...props} />
