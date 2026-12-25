@@ -2,7 +2,102 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.22.0-0] - 2026-12-25
+
+### 🚀 Features
+
+- Rename the MCP page to Connect, at /connect (#413)
+- *(service)* Warn an insider without scopes on the app approval page
+- MCP access follows each insider's scopes, and mcp.scopes is retired
+- *(claude)* Contracts for the jeeves-admin plugin and claude.admin
+- *(core)* Config write, apply and dashboard replies say what isn't in effect
+- *(service)* Config changes load without a restart
+- *(service)* Print styles can read the document's front matter and title
+
+### 🐛 Bug Fixes
+
+- *(service)* Build the entry that the system service starts
+- *(service)* Scroll a wide Markdown table inside its card (#407)
+- *(service)* A config file's syntax error never carries the file's text
+- *(service)* A config write names its version, is logged, and a held file is read again
+- *(client)* The editor saves over the version it opened, and says when a save fails
+- *(client)* A save names the version the editor opened, waits its turn and says what came of it
+- *(service)* The watch lets a file made again settle; an apply on a broken file doesn't log its text
+- *(client)* The editor keeps the version its text came with, and closes only once all of it is saved
+- *(client)* The editor stays, hidden, on the other tab, so a save's outcome and its text aren't lost
+- *(client)* The editor's loading label stays on its own tab
+- *(client)* Hover controls follow a table scrolled as soon as they show
+- *(service)* A line break in the first heading is a space in the title
+- Let the service and openclaw be released with today's packages
+
+### 🔨 Refactoring
+
+- Fix what the shared lint rules find
+- *(client)* Move the search shortcut into its own hook
+- *(service)* Remove an unused reading of watcher errors
+- *(service)* Wrap wide tables on one condition, and test the hover controls' scroll (#407)
+- *(service)* ReloadConfig answers why the file can't be loaded
+
+### 📚 Documentation
+
+- Correct three comments, and find the released packages by their config
+- Describe the diagram endpoint's hash as the cache key it is
+- *(service)* Name the Connect page in the standalone page's comment (#413)
+- Describe MCP access by scopes in the guides, the MCP guide and the access diagram
+- *(service)* Skip mcp.scopes when upgrading straight to 3.22, and who can read the hash key
+- *(service)* Bring three comments in line with MCP access by scopes
+- *(service)* Point upgraders to the 3.22 access change before they install
+- *(service)* Mark the MCP fence in the 3.17 guide as removed in 3.22
+- *(service)* Regenerate the API reference
+- Another grantDir turns the authorization server off; 3.22 loads the OpenClaw slice by itself
+- *(service)* The running-header example wraps long titles
+- *(service)* The print-style example starts page 1 at the margins
+
+### 🧪 Testing
+
+- Leave test timeouts to the shared preset, and wait longer under load
+- Cover non-string facet values and empty forwarded headers
+- *(service)* Measure the web client's coverage again
+- Check every package's required release siblings
+- *(service)* Run the path and plugin tests on Windows CI
+- *(service)* Record the wire baseline from 3.21.0 and start the 3.22 migration guide
+- *(service)* The header, menu, breadcrumbs and tab title say Connect (#413)
+- *(service)* The Revoke all sessions texts name the Connect page (#413)
+- *(service)* Pin the retired settings in the config replies, and name them in the guide
+- *(service)* Place a JSON error by the error, not the text before it
+- *(service)* An apply on an unreadable config file logs the reason as it is
+- *(client)* The editor's loading label stays on its own tab
+- *(service)* A document that nearly fills its page prints as one page
+
+### ⚙️ Chores
+
+- Move onto @karmaniverous/repo-tools
+- Upgrade repo-tools to 0.4.2
+
+### 📦 Dependencies
+
+- *(deps)* Move every package to @karmaniverous/jeeves 0.18.0
+- *(deps)* Take repo-tools 0.3.2, with its 30-second test limits
+- *(deps)* Take @karmaniverous/jeeves-watcher-sdk 0.7.0
+- *(deps)* Take @karmaniverous/jeeves-server-core 0.11.0-0, @karmaniverous/jeeves-server-mcp 0.6.0-0, @karmaniverous/jeeves-server-sdk 0.8.0-0
+
+### 💼 Other
+
+- Merge main (running headers in PDFs) into config reload
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_019XYVnG83KH8KW4Ca29Ed9e
+- Updated dependencies
+
 ## [3.21.0] - 2026-12-21
+
+### 📚 Documentation
+
+- *(claude)* A project's main thread doesn't run on the Default environment
+
+### 📦 Dependencies
+
+- *(deps)* Update dependencies within peer constraints; jeeves 0.17.2, watcher-sdk 0.6.0, rollup 5
 
 ### 💼 Other
 
@@ -10,9 +105,6 @@ All notable changes to this project will be documented in this file.
 - Updated sdk
 - Updated mcp
 
-### 📚 Documentation
-
-- *(claude)* A project's main thread doesn't run on the Default environment
 ## [3.20.3] - 2026-12-16
 
 ### 📚 Documentation
@@ -26,9 +118,6 @@ All notable changes to this project will be documented in this file.
 - State a cloud environment's four settings as one checklist
 - Name the shared secret's insider everywhere, and the skill's exception
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.20.3
 ## [3.20.2] - 2026-12-16
 
 ### 📚 Documentation
@@ -39,18 +128,11 @@ All notable changes to this project will be documented in this file.
 - Answer the second review of the Claude setup
 - Put the update rule before the skills-only exception; jeeves-status in chat
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.20.2
 ## [3.20.1] - 2026-12-15
 
 ### 🐛 Bug Fixes
 
 - *(service)* Admit every later plugin release; the package's jeevesServer range decides
-
-### 💼 Other
-
-- Merge remote-tracking branch 'origin/main' into feature/s6-transcript-hooks
 
 ### 📚 Documentation
 
@@ -60,9 +142,6 @@ All notable changes to this project will be documented in this file.
 
 - *(service)* Pin pre-releases at the peer range's floor; say what to install on 3.20.0
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.20.1
 ## [3.20.0] - 2026-12-15
 
 ### 🚀 Features
@@ -100,35 +179,20 @@ All notable changes to this project will be documented in this file.
 - *(service)* Map the claude package root to its source for tsc and typedoc
 - *(client)* Name the MCP page's two URL copy buttons apart
 
-### 💼 Other
-
-- Merge remote-tracking branch 'origin/main' into feature/s5-hook-foundation
-- Updated core
-- Updated sdk
-- Updated mcp
-- Merge remote-tracking branch 'origin/main' into feature/s5-hook-foundation
-
-# Conflicts:
-#	package-lock.json
-
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - *(service)* Drop equivalent record-id code found by mutation checks
 - *(client)* One confirmation-dialog hook for Rotate and Disconnect
 - *(client)* Rename the dialog hook's state type; pin the list after a failed reload
 
-### 📚 Documentation
-
-- Operator guide covers the transcript routes and the network secret
-- The user guide describes the MCP page as the dashboard
-
 ### ⚡ Performance
 
 - *(service)* Stream the plugin zips
 
-### 🎨 Styling
+### 📚 Documentation
 
-- *(service)* Sort imports and brace a void arrow in the queue tests
+- Operator guide covers the transcript routes and the network secret
+- The user guide describes the MCP page as the dashboard
 
 ### 🧪 Testing
 
@@ -141,11 +205,21 @@ All notable changes to this project will be documented in this file.
 - *(service)* Link folders as junctions so tests pass on Windows
 - *(service)* Resolve linkFolder's target and tag its module doc
 
-### ⚙️ Miscellaneous Tasks
+### 🎨 Styling
+
+- *(service)* Sort imports and brace a void arrow in the queue tests
+
+### ⚙️ Chores
 
 - Re-record the wire baseline from 3.19.0
 - Move every package to @karmaniverous/jeeves ^0.17.0
-- Release @karmaniverous/jeeves-server v3.20.0
+
+### 💼 Other
+
+- Updated core
+- Updated sdk
+- Updated mcp
+
 ## [3.19.0] - 2026-12-08
 
 ### 🚀 Features
@@ -183,17 +257,7 @@ All notable changes to this project will be documented in this file.
 - *(service)* The authorize parser names the client_id it accepted
 - Say which links outlive Revoke all sessions and a rotated key
 
-### 💼 Other
-
-- *(service)* Add @modelcontextprotocol/core as a direct dependency
-- *(service)* Knip from a package directory uses the root config
-- Move every package to @karmaniverous/jeeves ^0.14.0
-- *(service)* Dompurify 3.5.1, failing closed on input it can't parse
-- Updated core
-- Updated sdk
-- Updated mcp
-
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - *(service)* One OAuth text pattern; simpler loopback match
 - *(service)* One form for a grant file skipped on a read error
@@ -231,18 +295,29 @@ All notable changes to this project will be documented in this file.
 - *(service)* Cover the client log line before parsing and with no client_id
 - *(service)* Build the grantDir browse path per platform
 
-### ⚙️ Miscellaneous Tasks
+### 🔧 Build & CI
 
-- Release @karmaniverous/jeeves-server v3.19.0
+- *(service)* Add @modelcontextprotocol/core as a direct dependency
+- *(service)* Knip from a package directory uses the root config
+- Move every package to @karmaniverous/jeeves ^0.14.0
+- *(service)* Dompurify 3.5.1, failing closed on input it can't parse
+
+### 📦 Dependencies
+
+- *(deps)* Patch and minor updates
+
+### 💼 Other
+
+- Updated core
+- Updated sdk
+- Updated mcp
+
 ## [3.18.1] - 2026-12-07
 
 ### 🚀 Features
 
 - *(client)* Folder listing toolbar on one row
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.18.1
 ## [3.18.0] - 2026-12-06
 
 ### 🚀 Features
@@ -278,13 +353,7 @@ All notable changes to this project will be documented in this file.
 - *(client)* A public page shows loading when its slug changes; MCP page tidying
 - *(service)* Create a replacing temporary file private; re-review test gaps
 
-### 💼 Other
-
-- Updated core
-- Updated sdk
-- Updated mcp
-
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - *(client)* One frame for every dialog that asks before acting (#356)
 - *(client)* Shared tabs, copy button, status pill, error banner and loading line (#356)
@@ -310,10 +379,16 @@ All notable changes to this project will be documented in this file.
 - *(service)* Pin the upload-link key format and the repeated-field codes
 - *(service)* Use a junction for the linked-folder replace test on Windows
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Revise AGENTS.md for Version C and re-record the wire baseline
-- Release @karmaniverous/jeeves-server v3.18.0
+
+### 💼 Other
+
+- Updated core
+- Updated sdk
+- Updated mcp
+
 ## [3.17.0] - 2026-12-04
 
 ### 🚀 Features
@@ -436,48 +511,7 @@ All notable changes to this project will be documented in this file.
 - Fix script
 - *(service)* Recheck the caller's scopes under the operation lock
 
-### 💼 Other
-
-- ﻿[3-17] fix(paths, links, config): Linux root mapping, share query on breadcrumbs, config validated as startup reads it (#293, #299, #294)
-
-#293: on Linux every root keeps its id in URLs, the default `root` at `/`
-too (rootUrlOf, the inverse of urlPathToFs), so breadcrumbs, search
-browsePaths and resolve-path give URLs the routes resolve. Markdown path
-links follow the roots (linkPathRoots): only existing paths under a root,
-mapped the same way. The platform functions take the platform as an
-optional parameter (as pathIndex does), so Linux mapping is tested on
-every OS.
-
-#299: one helper (browseRoute) builds in-app /browse routes; under a share
-link they keep the page's auth query. Directory entries and now the
-header's breadcrumbs use it.
-
-#294 items:
-- OAuth callback page titled with branding.name; every part escaped (the
-  provider's error_description was echoed unescaped).
-- Event schemas compiled once per loaded config (WeakMap), not per webhook.
-- config validate and POST /config/apply validate the file as startup
-  reads it: core prepareConfigFile + jeevesConfigFileSchema (deprecated
-  keys stripped, ${VAR}s substituted); the raw file is still written.
-- publicUrl comment says what uses it.
-- Config template: dangling $schema dropped; publicUrl added so it
-  validates (Google sign-in needs it); a test keeps it valid.
-
-#298 (event links) is not in this commit: its design waits on the owner.
-
-Wire departures: oauth callback error / unknown state / no params (title
-from branding), named in guides/migrating-to-3.17.md.
-- *(service)* PlantUML 1.2026.10, the stock jar (it writes PDF)
-- MCP guide and instructions as Markdown files (unverified)
-- Updated core
-- Centralized .env.local
-- Updated mcp range
-- Updated mcp
-- Updated sdk
-- Removed cross-env
-- Restored color to build
-
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - Every touched source and test file under 300 lines
 - *(diagrams)* One engine table; PLANTUML_EXTS for exports
@@ -495,6 +529,10 @@ from branding), named in guides/migrating-to-3.17.md.
 - MCP texts as jeeves 0.13 content recipes
 - *(service)* One insider email match and one session re-check (#351)
 - Shared key-seed, type-filter and config-type rules (#351)
+
+### ⚡ Performance
+
+- *(markdown)* No drive scan per render on Windows
 
 ### 📚 Documentation
 
@@ -528,15 +566,6 @@ from branding), named in guides/migrating-to-3.17.md.
 - The T29 docs pass (T20)
 - The revoke dialog and the MCP guide say download links survive until they expire (#351)
 - SDK bearer credential, MCP guide limits and docs/TSDoc drift (#351)
-
-### ⚡ Performance
-
-- *(markdown)* No drive scan per render on Windows
-
-### 🎨 Styling
-
-- *(test)* Format the authStatus isAdmin cases (#298)
-- Sort eventQueue imports
 
 ### 🧪 Testing
 
@@ -587,10 +616,66 @@ from branding), named in guides/migrating-to-3.17.md.
 - *(service)* A refusal without its line number after ERROR is no report (#351)
 - *(service)* Keep coverage of every touched file at or above base (#351)
 
-### ⚙️ Miscellaneous Tasks
+### 🎨 Styling
+
+- *(test)* Format the authStatus isAdmin cases (#298)
+- Sort eventQueue imports
+
+### 🔧 Build & CI
+
+- *(service)* PlantUML 1.2026.10, the stock jar (it writes PDF)
+
+### ⚙️ Chores
 
 - A script that measures diagram render cost (T27c)
-- Release @karmaniverous/jeeves-server v3.17.0
+
+### 📦 Dependencies
+
+- *(deps)* @karmaniverous/jeeves ^0.12.0, @modelcontextprotocol/server ^2.4.0, others to latest
+- *(deps)* Update dependencies to their latest (peer-compatible) versions
+- *(deps)* Sync the client lockfile with its manifest
+- *(deps)* Rollup 4.69.2, globals 17.15.0, lucide 1.85.0 (owner decision 7)
+
+### 💼 Other
+
+- ﻿[3-17] fix(paths, links, config): Linux root mapping, share query on breadcrumbs, config validated as startup reads it (#293, #299, #294)
+
+#293: on Linux every root keeps its id in URLs, the default `root` at `/`
+too (rootUrlOf, the inverse of urlPathToFs), so breadcrumbs, search
+browsePaths and resolve-path give URLs the routes resolve. Markdown path
+links follow the roots (linkPathRoots): only existing paths under a root,
+mapped the same way. The platform functions take the platform as an
+optional parameter (as pathIndex does), so Linux mapping is tested on
+every OS.
+
+#299: one helper (browseRoute) builds in-app /browse routes; under a share
+link they keep the page's auth query. Directory entries and now the
+header's breadcrumbs use it.
+
+#294 items:
+- OAuth callback page titled with branding.name; every part escaped (the
+  provider's error_description was echoed unescaped).
+- Event schemas compiled once per loaded config (WeakMap), not per webhook.
+- config validate and POST /config/apply validate the file as startup
+  reads it: core prepareConfigFile + jeevesConfigFileSchema (deprecated
+  keys stripped, ${VAR}s substituted); the raw file is still written.
+- publicUrl comment says what uses it.
+- Config template: dangling $schema dropped; publicUrl added so it
+  validates (Google sign-in needs it); a test keeps it valid.
+
+#298 (event links) is not in this commit: its design waits on the owner.
+
+Wire departures: oauth callback error / unknown state / no params (title
+from branding), named in guides/migrating-to-3.17.md.
+- MCP guide and instructions as Markdown files (unverified)
+- Updated core
+- Centralized .env.local
+- Updated mcp range
+- Updated mcp
+- Updated sdk
+- Removed cross-env
+- Restored color to build
+
 ## [3.16.1] - 2026-11-16
 
 ### 🐛 Bug Fixes
@@ -602,9 +687,6 @@ from branding), named in guides/migrating-to-3.17.md.
 
 - Updated sdk
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.16.1
 ## [3.16.0] - 2026-11-15
 
 ### 🚀 Features
@@ -612,12 +694,22 @@ from branding), named in guides/migrating-to-3.17.md.
 - *(service)* Call jeeves-watcher through @karmaniverous/jeeves-watcher-sdk
 - *(service)* DefineError errors for every SERVER_* code, registerErrorHandlers for JSON routes (T7, #315)
 - *(service)* [**breaking**] Access hook enforcing each catalog entry's access class
+
+/config and /config/apply need an identity with no scopes (an unscoped session or machine insider key); /status hides event commands and the Chrome path from other callers; share keys no longer authenticate insider routes (401), and an identity outside its scopes gets 403 SERVER_OUT_OF_SCOPE instead of 401.
+
+
 - *(service)* One rotation route, fileWrite under the file lock, status redirect URIs, redacted configApply (#292, D11, D15, D17, D20)
 - *(service)* Routes from the catalog (T9)
 - *(sdk)* Add @karmaniverous/jeeves-server-sdk, a typed browser-safe client from SERVER_CATALOG (T10)
 - *(service)* CLI status, config and config apply through the SDK, with --key (T11)
 - *(client)* The web client on the SDK - one ServerClient (session or page share credential), errors shown by ServerError.code, downloads fetched as bytes and named by the client, link helpers, runner proxy entries (T12)
 - *(openclaw)* [**breaking**] Build the plugin on the server SDK and catalog
+
+server_rotate_key is removed (Decision 13), and
+server_export returns { path, format, url } instead of fetching the
+export.
+
+
 - *(service)* One Markdown document loader for file API, export and link-info
 - *(service)* Document titles - fileContent title, tab title {title} - {brand}, <title>/og:title in the gated /browse shell within a 1.5 s budget (T15, #262)
 - *(service)* Raw downloads - ?download=1 attachments with RFC 6266 file names, credentials replaced and other query kept by deep-share rewriting, linkInfo downloadUrl; deep share stack helpers split out (T16, #316)
@@ -641,12 +733,7 @@ from branding), named in guides/migrating-to-3.17.md.
 - *(share)* Encode share URL path segments, refuse %2e%2e share targets
 - *(service)* Encode insider share-for URLs, refuse control-char runner IDs and encoded dot share segments (T22 final review)
 
-### 💼 Other
-
-- Updated core
-- Updated sdk
-
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - *(service)* Remove the two production eslint-disable lines
 - Remove the remaining production eslint-disable lines
@@ -661,9 +748,9 @@ from branding), named in guides/migrating-to-3.17.md.
 - *(service)* API reference generated from SERVER_CATALOG with a drift test; route notes replace the hand-written endpoint tables (#259)
 - [**breaking**] Migrating to 3.16 guide, READMEs and the jeeves-server skill for 3.16.0 (#274)
 
-### 🎨 Styling
+jeeves-server 3.16.0 (with plugin 0.16.0, core 0.5.0 and SDK 0.1.0) changes the API in a minor version: Fastify's standard error body with SERVER_* codes and status changes, POST /rotate-key and GET /share removed, /config and /config/apply admin-only (unscoped insiders and keys), /status admin fields hidden, POST /event objects only, runner proxy pass-through, export cache reset, Node >=24.22.2, server_rotate_key removed and server_export returning URLs, serverEndpoints replaced by SERVER_CATALOG and the SDK. See packages/service/guides/migrating-to-3.16.md.
 
-- Prettier-format client sources; lint runs prettier --check and CI runs lint, typecheck and knip
+
 
 ### 🧪 Testing
 
@@ -675,11 +762,24 @@ from branding), named in guides/migrating-to-3.17.md.
 - Cover gaps in touched modules (deep-share key, scope refs, search grouping, link-target normalisation, block hover toolbar)
 - *(service)* Cache path index tests assume case folding only on Windows
 
-### ⚙️ Miscellaneous Tasks
+### 🎨 Styling
+
+- Prettier-format client sources; lint runs prettier --check and CI runs lint, typecheck and knip
+
+### ⚙️ Chores
 
 - Require Node >=24.22.2 in every package, CI and the CLI start-up check
 - Remove the stale packages/service/vitest.config.js; package knip configs pass
-- Release @karmaniverous/jeeves-server v3.16.0
+
+### 📦 Dependencies
+
+- *(deps)* Move to @karmaniverous/jeeves ^0.11.0 and bump every other dependency to latest
+
+### 💼 Other
+
+- Updated core
+- Updated sdk
+
 ## [3.15.0] - 2026-10-14
 
 ### 🚀 Features
@@ -712,11 +812,7 @@ from branding), named in guides/migrating-to-3.17.md.
 - *(oauth)* Accept credential names that start with two dots
 - *(oauth)* Reject start origins with credentials or a fragment
 
-### 💼 Other
-
-- Updated core
-
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - *(sharing)* Build share URLs and deep share contexts through shared helpers
 - *(routes)* Share insider, OAuth credential and public-origin guards; name event limits
@@ -732,21 +828,31 @@ from branding), named in guides/migrating-to-3.17.md.
 - Directory shares from the UI are plain; deep directory shares come from the API or plugin
 - *(core)* Document ShareResponse.isDirectory; test /api/share isDirectory with and without a trailing slash
 
-### 🎨 Styling
-
-- *(client)* Prettier-format the 3.15.0 client lib files
-
 ### 🧪 Testing
 
 - *(docs)* Update the deep-share validation script for k and per-path deep keys
 - *(events)* Pin the strict rule for insiders with any scopes configured
 - Replace constant-only and weak assertions with behaviour checks
 
-### ⚙️ Miscellaneous Tasks
+### 🎨 Styling
 
+- *(client)* Prettier-format the 3.15.0 client lib files
+
+### ⚙️ Chores
+
+- *(release)* Tag-aware changelog and release notes (#276)
 - Revert package version bumps (releases are done locally)
+- *(release)* Check the declared core range before releasing server and plugin
 - *(client)* Regenerate the client lockfile from its manifest
-- Release @karmaniverous/jeeves-server v3.15.0
+
+### 📦 Dependencies
+
+- *(deps)* Update dependencies, adopt @karmaniverous/jeeves 0.7.0
+
+### 💼 Other
+
+- Updated core
+
 ## [3.14.1] - 2026-10-04
 
 ### 🐛 Bug Fixes
@@ -754,36 +860,14 @@ from branding), named in guides/migrating-to-3.17.md.
 - *(service)* Enforce insider scopes for session-authenticated requests (#271)
 - *(service)* Address review on insider scope enforcement (#271)
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.14.1
 ## [3.14.0] - 2026-09-29
-
-### 💼 Other
-
-- Updated jeeves-core
-- Updated core
-
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.14.0
-## [3.14.0-2] - 2026-09-28
-
-### 💼 Other
-
-- Updated core
-
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.14.0-2
-## [3.14.0-1] - 2026-09-27
 
 ### 🐛 Bug Fixes
 
-- Update root package-lock.json in release-it after:bump hook
-
-### 💼 Other
-
+- Adapt to puppeteer 25, archiver 8, markdown-it 15 and TypeScript 6 majors
+- *(build)* Clear vite native-config, chunk-size and rollup outputToFilesystem warnings
+- *(release)* Use --github.preRelease for release-it 21
+- *(service)* Merge server_config_apply patches into the runtime config file (#265)
 - [267] fix: tests and typecheck read core and CLI from source, not dist
 
 Service and openclaw vitest configs alias @karmaniverous/jeeves-server-core
@@ -799,40 +883,37 @@ Source resolution exposes core's @deprecated mermaidCliPath, so the ignored
 field is no longer copied into RuntimeConfig.
 
 Closes #267
-- Updated core
+- Update root package-lock.json in release-it after:bump hook
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
-- Release @karmaniverous/jeeves-server v3.14.0-1
-## [3.14.0-0] - 2026-09-27
+- Resolve knip findings and audit advisories (lodash-es override)
+- Apply prettier across the repo; ignore generated CHANGELOGs
+- Move every package to @karmaniverous/jeeves 0.6.0-4; allow install scripts by name
 
-### 🐛 Bug Fixes
+### 📦 Dependencies
 
-- Adapt to puppeteer 25, archiver 8, markdown-it 15 and TypeScript 6 majors
-- *(build)* Clear vite native-config, chunk-size and rollup outputToFilesystem warnings
-- *(release)* Use --github.preRelease for release-it 21
-- *(service)* Merge server_config_apply patches into the runtime config file (#265)
+- *(deps)* Ncu -u --peer across all packages
+- *(deps)* Pin @karmaniverous/jeeves 0.6.0-6
+- *(deps)* Pin @karmaniverous/jeeves 0.6.0-7
+- *(deps)* Pin @karmaniverous/jeeves 0.6.0-8
+- *(deps)* Pin @karmaniverous/jeeves 0.6.0-9
 
 ### 💼 Other
 
 - Updated core
 - Updated core
+- Updated core
+- Updated core
+- Updated jeeves-core
+- Updated core
 
-### ⚙️ Miscellaneous Tasks
-
-- Resolve knip findings and audit advisories (lodash-es override)
-- Apply prettier across the repo; ignore generated CHANGELOGs
-- Move every package to @karmaniverous/jeeves 0.6.0-4; allow install scripts by name
-- Release @karmaniverous/jeeves-server v3.14.0-0
 ## [3.13.1] - 2026-07-04
 
 ### 🐛 Bug Fixes
 
 - SPA auth gate path prefix for share keys
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.13.1
 ## [3.13.0] - 2026-07-02
 
 ### 🚀 Features
@@ -847,7 +928,7 @@ Closes #267
 - *(#241)* Fix zero-byte ZIP export and add tar format for directories
 - Address copilot review - returnTo type guard, archive error logging, aria-labels, outsider docs
 
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - *(#253)* Remove client-side AuthGate, replace with AuthStatusProvider
 - Extract shared page shell (DRY pass - signInPage, verifyPage, pageShell)
@@ -860,28 +941,22 @@ Closes #267
 
 - Add magicToken + pageShell tests, replace trivial export/verifyPage tests
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Dependency audit - update minor/patch deps (prettier, eslint, rollup, tailwindcss)
-- Release @karmaniverous/jeeves-server v3.13.0
+
 ## [3.12.2] - 2026-06-27
 
 ### 🐛 Bug Fixes
 
 - Encode URL path segments in resolve-path API response
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.12.2
 ## [3.12.1] - 2026-06-27
 
 ### 🐛 Bug Fixes
 
 - Resolve-path route must use /api/ prefix to match middleware bypass and meta caller
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.12.1
 ## [3.12.0] - 2026-06-25
 
 ### 🚀 Features
@@ -895,11 +970,7 @@ Closes #267
 - Remove publicUrl from plugin config, make eventQueueConcurrency configurable (#245, #247)
 - Address Copilot review — drainLoop error handling, resolve-path 404/400, absolute path validation, stale cursor recovery (#245, #247)
 
-### 💼 Other
-
-- Updated core
-
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - Extract resolveEventPaths helper, add skipAuth to ApiToolConfig (#245, #247)
 
@@ -912,18 +983,16 @@ Closes #267
 
 - Replace trivial eventQueue tests, add resolve-path and config path resolution coverage (#244, #245, #247)
 
-### ⚙️ Miscellaneous Tasks
+### 💼 Other
 
-- Release @karmaniverous/jeeves-server v3.12.0
+- Updated core
+
 ## [3.11.4] - 2026-06-19
 
 ### 🐛 Bug Fixes
 
 - Include guides/ in package files (fixes /readme 404)
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.11.4
 ## [3.11.3] - 2026-06-19
 
 ### 🚀 Features
@@ -939,9 +1008,6 @@ Closes #267
 
 - Lintfix
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.11.3
 ## [3.11.2] - 2026-06-16
 
 ### 🚀 Features
@@ -952,9 +1018,6 @@ Closes #267
 
 - Update README, user guide, and spec for unified code block toolbar
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.11.2
 ## [3.11.1] - 2026-06-15
 
 ### 🐛 Bug Fixes
@@ -963,17 +1026,14 @@ Closes #267
 - Address Copilot review — XSS, open redirect, async I/O, React anti-patterns
 - Resolve lint warnings — tsdoc escaping, restore eslint-disable, setState anti-pattern
 
+### 🔨 Refactoring
+
+- Replace all FastifyPluginAsync eslint-disables with FastifyPluginCallback
+
 ### 💼 Other
 
 - Updated core
 
-### 🚜 Refactor
-
-- Replace all FastifyPluginAsync eslint-disables with FastifyPluginCallback
-
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.11.1
 ## [3.11.0] - 2026-06-14
 
 ### 🚀 Features
@@ -991,11 +1051,7 @@ Closes #267
 - Resolve lint errors (prettier, deprecated z.email, unnecessary optionals, async mocks)
 - Only show auth buttons for fully configured modes (getEffectiveAuthModes)
 
-### 💼 Other
-
-- Updated core
-
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - SOLID/DRY pass - generic TTL map, DEFAULT_BRANDING, setSessionCookie, renderErrorPage, export DEFAULT_TEMPLATE
 
@@ -1008,9 +1064,10 @@ Closes #267
 
 - Add ttlStateMap, errorPage tests; improve email tests with mock transport
 
-### ⚙️ Miscellaneous Tasks
+### 💼 Other
 
-- Release @karmaniverous/jeeves-server v3.11.0
+- Updated core
+
 ## [3.10.15] - 2026-06-13
 
 ### 🚀 Features
@@ -1023,11 +1080,7 @@ Closes #267
 - Show edit button on rendered tab for insiders (#211)
 - Address Copilot review and CI smoke test failures
 
-### 💼 Other
-
-- Updated core
-
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - DRY deep-share param extraction, remove redundant nullish coalescing
 
@@ -1040,19 +1093,20 @@ Closes #267
 
 - Add tests for extractDeepParams and sanitizeReturnTo, consolidate signInPage tests
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Add zod direct dependency, remove stale package-directory
-- Release @karmaniverous/jeeves-server v3.10.15
+
+### 💼 Other
+
+- Updated core
+
 ## [3.10.14] - 2026-06-11
 
 ### 💼 Other
 
 - Updated deps
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.10.14
 ## [3.10.13] - 2026-05-30
 
 ### 🐛 Bug Fixes
@@ -1061,9 +1115,6 @@ Closes #267
 - Background-cache service health checks in /status (#177)
 - Scope refresh timer and add error handling per review
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.10.13
 ## [3.10.12] - 2026-05-29
 
 ### 🐛 Bug Fixes
@@ -1071,19 +1122,18 @@ Closes #267
 - Thread auth key through Puppeteer export for raw image resolution (#220)
 - Restrict auth key interception to local origin
 
-### 💼 Other
-
-- Merge remote-tracking branch 'origin/bugfix/220-raw-image-export-auth' into chore/ncu-update-and-hoist-144
-- Updated core
-
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - Use substituteEnvVars from @karmaniverous/jeeves core (#144)
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Update dependencies via ncu --peer
-- Release @karmaniverous/jeeves-server v3.10.12
+
+### 💼 Other
+
+- Updated core
+
 ## [3.10.11] - 2026-05-28
 
 ### 🐛 Bug Fixes
@@ -1091,18 +1141,12 @@ Closes #267
 - Strip fragment from href before resolving deep share link target path
 - Use strict undefined check for empty fragment preservation
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.10.11
 ## [3.10.10] - 2026-05-16
 
 ### 🐛 Bug Fixes
 
 - Pin jeeves-server-core dependency to ^0.1.2
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.10.10
 ## [3.10.9] - 2026-05-13
 
 ### 🚀 Features
@@ -1114,51 +1158,38 @@ Closes #267
 - Resolve lint errors in export ordering and stale disable directive
 - Remove unused zod dependency from service package
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Bump @karmaniverous/jeeves to ^0.5.10
 - Apply safe dependency updates
 - Fix knip configuration hints
 - Update all deps and migrate core/service to rollup+ts builds
 - Merge main into branch, resolve package.json conflicts
-- Release @karmaniverous/jeeves-server v3.10.9
+
 ## [3.10.8] - 2026-05-12
 
 ### 🐛 Bug Fixes
 
 - Include scripts/ in service package files for postinstall
 
-### 💼 Other
-
-- Merge remote-tracking branch 'origin/main' into chore/git-cliff-changelogs
-
-# Conflicts:
-#	packages/service/package.json
-
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.10.8
 ## [3.10.7] - 2026-05-12
 
 ### 🐛 Bug Fixes
 
 - Edit-cell line offset — resolve td/th to table, not tr
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Add npm publish safety net (.npmignore + gitignore *.local)
 - Add files whitelists and npm-pack-check CI workflow
 - Switch from auto-changelog to git-cliff
-- Release @karmaniverous/jeeves-server v3.10.7
+
 ## [3.10.6] - 2026-05-03
 
 ### 💼 Other
 
 - Updated jeeves-core
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.10.6
 ## [3.10.5] - 2026-04-26
 
 ### 🐛 Bug Fixes
@@ -1167,13 +1198,10 @@ Closes #267
 - Resolve lint errors in MarkdownView scroll preservation
 - Use scroll listener for scroll preservation per review
 
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - Move enableCheckboxes to useLayoutEffect per review
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.10.5
 ## [3.10.4] - 2026-04-22
 
 ### 🚀 Features
@@ -1185,7 +1213,7 @@ Closes #267
 - Resolve pre-existing knip failures
 - Upgrade client eslint to v10, fix lint errors from stricter rules
 
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - Rename shared package to @karmaniverous/jeeves-server-core
 
@@ -1193,9 +1221,6 @@ Closes #267
 
 - Sync all documentation with current implementation
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.10.4
 ## [3.10.3] - 2026-04-22
 
 ### 🚀 Features
@@ -1214,27 +1239,18 @@ Closes #267
 
 - Updated jeeves core
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.10.3
 ## [3.10.2] - 2026-04-21
 
 ### 🐛 Bug Fixes
 
 - Store insider seeds in config.json instead of state.json (#185)
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.10.2
 ## [3.10.1] - 2026-04-21
 
 ### 🐛 Bug Fixes
 
 - Authenticate embedded images for all outsider shares (#183)
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.10.1
 ## [3.10.0] - 2026-04-21
 
 ### 🚀 Features
@@ -1245,9 +1261,6 @@ Closes #267
 
 - Resolve serverRoot via package.json discovery (#178)
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.10.0
 ## [3.9.0] - 2026-04-20
 
 ### 🚀 Features
@@ -1274,18 +1287,12 @@ Closes #267
 - Move undo/redo to header, preserve scroll on save (#174, #176)
 - Move undo/redo to document toolbar next to width buttons (#174)
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.9.0
 ## [3.8.5] - 2026-04-15
 
 ### 💼 Other
 
 - Updated jeeves-core
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.8.5
 ## [3.8.4] - 2026-04-14
 
 ### 🐛 Bug Fixes
@@ -1298,44 +1305,32 @@ Closes #267
 
 - Lintfix
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.8.4
 ## [3.8.3] - 2026-04-11
 
 ### 🐛 Bug Fixes
 
 - Checkbox click handler — use native capture-phase delegation via ref callback, fix mtime stale-write flow
 
-### 💼 Other
-
-- Fix
-
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - Simplify checkbox toggle to fire-and-forget (no mtime, no conflict)
 
-### ⚙️ Miscellaneous Tasks
+### 🎨 Styling
 
-- Release @karmaniverous/jeeves-server v3.8.3
+- Fix
+
 ## [3.8.2] - 2026-04-11
 
 ### 🐛 Bug Fixes
 
 - Use descendant selector for checkbox indexing (li > input -> li input)
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.8.2
 ## [3.8.1] - 2026-04-11
 
 ### 🐛 Bug Fixes
 
 - Checkbox toggle click handling for dangerouslySetInnerHTML
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.8.1
 ## [3.8.0] - 2026-04-11
 
 ### 🚀 Features
@@ -1350,7 +1345,7 @@ Closes #267
 - Address Gemini review — URL boundary, checkbox regex, Cheerio, race condition
 - Toggle-checkbox route wildcard position (CI fix)
 
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - SOLID/DRY pass across v3.7.0 changes
 
@@ -1358,58 +1353,48 @@ Closes #267
 
 - Sync documentation with v3.7.0 implementation
 
-### 🎨 Styling
-
-- Fix prettier formatting in markdown tests
-
 ### 🧪 Testing
 
 - Improve coverage and remove trivial tests
 
-### ⚙️ Miscellaneous Tasks
+### 🎨 Styling
+
+- Fix prettier formatting in markdown tests
+
+### ⚙️ Chores
 
 - Bump versions (service 3.7.0, openclaw 0.8.0)
-- Release @karmaniverous/jeeves-server v3.8.0
+
 ## [3.6.5] - 2026-04-08
 
-### ⚙️ Miscellaneous Tasks
+No changes to this package.
 
-- Release @karmaniverous/jeeves-server v3.6.5
 ## [3.6.4] - 2026-04-05
 
 ### 💼 Other
 
 - Unhoisted jeeves
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.6.4
 ## [3.6.3] - 2026-04-05
 
 ### 💼 Other
 
 - Hoisted jeeves
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.6.3
 ## [3.6.2] - 2026-04-05
 
 ### 🐛 Bug Fixes
 
 - Consume core importMetaUrl for plugin install (#150)
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.6.2
 ## [3.6.1] - 2026-04-05
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Update @karmaniverous/jeeves to ^0.5.3 and bump minor/patch deps
 - Update @types/node to ^25.5.2
 - Update @karmaniverous/jsonmap ^0.3.1 → ^2.1.1
-- Release @karmaniverous/jeeves-server v3.6.1
+
 ## [3.6.0] - 2026-04-03
 
 ### 🚀 Features
@@ -1418,7 +1403,7 @@ Closes #267
 - Phase 2 — core v0.5.1 wiring (cleanup escalation, getPackageVersion, substituteEnvVars TODO)
 - Phase 3 — UX improvements (CSV tables, directory item counts, collapsible frontmatter, collapsible TOC)
 
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - Address code review — async directory reads, CSV row normalization, extract mapDirectoryEntry
 - Split TocSection.tsx — move utilities to tocUtils.ts (fixes react-refresh lint)
@@ -1432,27 +1417,24 @@ Closes #267
 
 - Add missing test coverage for v3.6.0 features
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Phase 5 — quality gates clean (knip fixes, remove package-directory dep)
 - Remove TASK.md build artifact, DRY up Node version check and fix minor issues
-- Release @karmaniverous/jeeves-server v3.6.0
+
 ## [3.5.2] - 2026-03-31
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Bump core to v0.4.6 (init before run) + fix knip issues
 - Bump core to v0.4.6 (init before run) + fix knip issues
-- Release @karmaniverous/jeeves-server v3.5.2
+
 ## [3.5.1] - 2026-03-30
 
 ### 🚀 Features
 
 - Integrate descriptor.run from core v0.4.5
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.5.1
 ## [3.5.0] - 2026-03-30
 
 ### 🚀 Features
@@ -1473,7 +1455,7 @@ Closes #267
 - Resolve startCommand path absolutely for CI compatibility
 - Align config validate test assertion with core SDK output
 
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - Replace hand-rolled package.json walk with packageDirectorySync (#96)
 - Migrate GET /status to createStatusHandler factory
@@ -1490,16 +1472,15 @@ Closes #267
 
 - Add tests for diagramExport and sharing helpers
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Bump @karmaniverous/jeeves to ^0.4.3, remove cosmiconfig dep
 - Update deps (peer-safe)
-- Release @karmaniverous/jeeves-server v3.5.0
+
 ## [3.4.2] - 2026-03-25
 
-### ⚙️ Miscellaneous Tasks
+No changes to this package.
 
-- Release @karmaniverous/jeeves-server v3.4.2
 ## [3.4.1] - 2026-03-23
 
 ### 🐛 Bug Fixes
@@ -1507,41 +1488,28 @@ Closes #267
 - Runner proxy routes call /status instead of /stats and /health (#120)
 - Runner proxy routes call /status instead of /stats and /health (#120)
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.4.1
 ## [3.4.0] - 2026-03-22
 
 ### 🚀 Features
 
 - Bump core to v0.3.0 and consolidate status endpoint (#117)
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.4.0
 ## [3.3.1] - 2026-03-22
 
 ### 🚀 Features
 
 - Add host bind and metaUrl config options
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.3.1
 ## [3.3.0] - 2026-03-21
 
 ### 🚀 Features
 
 - Core v0.2.0 SDK adoption (#111) ([#111](https://github.com/karmaniverous/jeeves-server/pull/111))
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.3.0
 ## [3.2.1] - 2026-03-19
 
-### ⚙️ Miscellaneous Tasks
+No changes to this package.
 
-- Release @karmaniverous/jeeves-server v3.2.1
 ## [3.2.0] - 2026-03-18
 
 ### 🐛 Bug Fixes
@@ -1553,27 +1521,18 @@ Closes #267
 - Full documentation pass with PlantUML diagrams
 - Fix diagram image paths in guides
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.2.0
 ## [3.1.3] - 2026-03-11
 
 ### 🚀 Features
 
 - Explicit scope overrides take precedence over named scopes
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.1.3
 ## [3.1.2] - 2026-03-11
 
 ### 🐛 Bug Fixes
 
 - Parse inline tokens in heading renderer (code spans, bold, italic)
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.1.2
 ## [3.1.1] - 2026-03-09
 
 ### 🐛 Bug Fixes
@@ -1582,15 +1541,12 @@ Closes #267
 - Rendered tab persists when switching to Raw on watcher-rendered files
 - Prevent full data reload on tab switch (only reload on path change)
 
-### 💼 Other
+### ◀️ Reverts
 
 - Revert "fix: Rendered tab persists when switching to Raw on watcher-rendered files"
 
 This reverts commit 572cec8bc999df7e834fa66ff948747f2d35be32.
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.1.1
 ## [3.1.0] - 2026-03-09
 
 ### 🚀 Features
@@ -1614,26 +1570,19 @@ This reverts commit 572cec8bc999df7e834fa66ff948747f2d35be32.
 - Make +N more chip overflow a clickable link that expands the result
 - Close SearchableSelect dropdown on outside click (capture phase)
 
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - Remove hardcoded filters, fix lazy facet loading
-
-### 📚 Documentation
-
-- Document ?events=N query param on /api/status
 
 ### ⚡ Performance
 
 - Lazy-load facets only when 'Add filter' is clicked
 
-### ⚙️ Miscellaneous Tasks
+### 📚 Documentation
 
-- Release @karmaniverous/jeeves-server v3.1.0
+- Document ?events=N query param on /api/status
+
 ## [3.0.1] - 2026-03-08
-
-### 💼 Other
-
-- Updated docs
 
 ### 📚 Documentation
 
@@ -1642,36 +1591,11 @@ This reverts commit 572cec8bc999df7e834fa66ff948747f2d35be32.
 - Add changelogs as children of package guide indexes
 - Add guide index content and fix typedoc trailing comma
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.0.1
-## [3.0.0] - 2026-03-08
-
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server v3.0.0
-## [3.0.0-1] - 2026-03-08
-
-### 🚀 Features
-
-- Named access scopes (#84) ([#84](https://github.com/karmaniverous/jeeves-server/pull/84))
-
-### 🐛 Bug Fixes
-
-- Make resetConfig reload runtime config
-- Plugin auth chain, status endpoint improvements (#83) ([#83](https://github.com/karmaniverous/jeeves-server/pull/83))
-- Normalize path for watcher render (Windows backslash + uppercase drive)
-- Resolve remaining lint errors (type annotations, unused params, unnecessary conditionals)
-
 ### 💼 Other
 
-- Lintfix
+- Updated docs
 
-### ⚙️ Miscellaneous Tasks
-
-- Add knip configs, remove dead exports, clean all code quality checks
-- Release @karmaniverous/jeeves-server v3.0.0-1
-## [3.0.0-0] - 2026-03-08
+## [3.0.0] - 2026-03-08
 
 ### 🚀 Features
 
@@ -1684,6 +1608,7 @@ This reverts commit 572cec8bc999df7e834fa66ff948747f2d35be32.
 - Add GET /api/search/facets proxy endpoint
 - Schema-driven search facet filters (Step 10)
 - Document rendering pipeline (Phase 4, Steps 16-18)
+- Named access scopes (#84) ([#84](https://github.com/karmaniverous/jeeves-server/pull/84))
 
 ### 🐛 Bug Fixes
 
@@ -1701,13 +1626,12 @@ This reverts commit 572cec8bc999df7e834fa66ff948747f2d35be32.
 - Resolve knip unused files, dependencies, and exports
 - CI failures and SvgViewer panzoom re-init bug
 - CI rimraf resolution and remove redundant client steps
+- Make resetConfig reload runtime config
+- Plugin auth chain, status endpoint improvements (#83) ([#83](https://github.com/karmaniverous/jeeves-server/pull/83))
+- Normalize path for watcher render (Windows backslash + uppercase drive)
+- Resolve remaining lint errors (type annotations, unused params, unnecessary conditionals)
 
-### 💼 Other
-
-- Incorporate main (PR #77 gap-analysis)
-- Publishconfig public access
-
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - Monorepo scaffolding (Phase 1, Step 1)
 - Extract buildRuntimeConfig to resolve.ts (DRY)
@@ -1717,7 +1641,7 @@ This reverts commit 572cec8bc999df7e834fa66ff948747f2d35be32.
 
 - Add resolve.ts unit tests (21 tests)
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - SOLID/DRY/test coverage pass
 - Migrate default port to 1934
@@ -1725,4 +1649,10 @@ This reverts commit 572cec8bc999df7e834fa66ff948747f2d35be32.
 - Add tsdoc.json to both package roots
 - Make both packages releasable
 - Add client as workspace member, align puppeteer versions
-- Release @karmaniverous/jeeves-server v3.0.0-0
+- Add knip configs, remove dead exports, clean all code quality checks
+
+### 💼 Other
+
+- Incorporate main (PR #77 gap-analysis)
+- Publishconfig public access
+- Lintfix
