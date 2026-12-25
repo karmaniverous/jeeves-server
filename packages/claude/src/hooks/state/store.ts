@@ -38,7 +38,7 @@ export const readStateFile = async <T>(
 ): Promise<T | null> => {
   let text: string;
   try {
-    text = await readFile(file, 'utf8');
+    text = await whileBusy(() => readFile(file, 'utf8'));
   } catch (error) {
     if (isFsError(error, 'ENOENT')) return null;
     throw error;

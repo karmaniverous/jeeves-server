@@ -98,7 +98,7 @@ const tryCreate = async (path: string, token: string): Promise<boolean> => {
  * @returns Whether it is stale.
  */
 const isStale = async (path: string, staleMs: number): Promise<boolean> =>
-  Date.now() - (await whileBusy(() => stat(path))).mtimeMs > staleMs;
+  Date.now() - (await stat(path)).mtimeMs > staleMs;
 
 /**
  * Removes a file when it is stale. It is moved aside under a name of its own
@@ -111,15 +111,19 @@ const isStale = async (path: string, staleMs: number): Promise<boolean> =>
 const removeIfStale = async (path: string, staleMs: number): Promise<void> => {
   const aside = `${path}.${randomUUID()}.stale`;
   try {
-    if (!(await isStale(path, staleMs))) return;
-    await whileBusy(() => rename(path, aside));
+    const moved = await whileBusy(async () => {
+      if (!(await isStale(path, staleMs))) return false;
+      await rename(path, aside);
+      return true;
+    });
+    if (!moved) return;
   } catch (error) {
     if (isFsError(error, 'ENOENT')) return;
     throw error;
   }
   try {
-    if (await isStale(aside, staleMs)) return;
-    await link(aside, path).catch((error: unknown) => {
+    if (await whileBusy(() => isStale(aside, staleMs))) return;
+    await whileBusy(() => link(aside, path)).catch((error: unknown) => {
       if (!isFsError(error, 'EEXIST')) throw error;
     });
   } finally {
@@ -128,15 +132,18 @@ const removeIfStale = async (path: string, staleMs: number): Promise<void> => {
 };
 
 /**
- * Releases a lock (or break) file if it still holds this holder's token.
+ * Releases a lock (or break) file if it still holds this holder's token. A
+ * second try reads the token again: the file may be another hook's by then.
  *
  * @param path - The file.
  * @param token - This holder's token.
  */
 const release = async (path: string, token: string): Promise<void> => {
   try {
-    if ((await whileBusy(() => readFile(path, 'utf8'))) === token)
-      await remove(path);
+    await whileBusy(async () => {
+      if ((await readFile(path, 'utf8')) === token)
+        await rm(path, { force: true });
+    });
   } catch (error) {
     if (!isFsError(error, 'ENOENT')) throw error;
   }
@@ -164,7 +171,7 @@ const breakIfStale = async (
   staleMs: number,
 ): Promise<boolean> => {
   try {
-    if (!(await isStale(path, staleMs))) return false;
+    if (!(await whileBusy(() => isStale(path, staleMs)))) return false;
   } catch (error) {
     if (isFsError(error, 'ENOENT')) return true;
     throw error;
@@ -176,9 +183,11 @@ const breakIfStale = async (
     return false;
   }
   try {
-    if (!(await isStale(path, staleMs))) return false;
-    await remove(path);
-    return true;
+    return await whileBusy(async () => {
+      if (!(await isStale(path, staleMs))) return false;
+      await rm(path, { force: true });
+      return true;
+    });
   } catch (error) {
     if (isFsError(error, 'ENOENT')) return true;
     throw error;
