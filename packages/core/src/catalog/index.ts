@@ -28,6 +28,7 @@ export {
   breadcrumbSchema,
   browseResponseSchema,
   type ConfigNotLoaded,
+  configNotLoadedSchema,
   directoryEntrySchema,
   directoryListingSchema,
   driveSchema,

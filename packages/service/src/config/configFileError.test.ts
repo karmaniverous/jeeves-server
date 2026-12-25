@@ -28,6 +28,12 @@ describe('jsonProblem', () => {
     expect(problem).not.toContain('unter2');
   });
 
+  it('counts from the error, not from the text quoted before it', () => {
+    expect(problemOf(`{\n  "a": "0123456789",\n"b": oops-oops-oops\n}`)).toBe(
+      "Unexpected token 'o' near line 3",
+    );
+  });
+
   it('tells an error in the first characters, where V8 cuts nothing before', () => {
     expect(problemOf('secret-first')).toBe("Unexpected token 's' near line 1");
   });
