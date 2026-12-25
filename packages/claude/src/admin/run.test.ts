@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { adminRun, type TempAdmin, tempAdmin } from '../test/adminPlugin.js';
 import { hookInputs, stdinOf } from '../test/hookInputs.js';
 import { eventArgument, hookEntries } from '../test/hooksFile.js';
+import { ASK_TIMEOUT_MS } from './copies.js';
 import { INSTALL_TIMEOUT_MS } from './install.js';
 import { ADMIN_HOOKS, runAdminHook } from './run.js';
 
@@ -18,7 +19,7 @@ describe("jeeves-admin's hooks.json", () => {
   it('leaves the start hook time to report a slow install', () => {
     const start = entries.find(({ event }) => event === 'SessionStart');
     expect(start?.timeout).toBe(180);
-    expect(INSTALL_TIMEOUT_MS).toBeLessThan(180_000 - 10_000);
+    expect(INSTALL_TIMEOUT_MS + 2 * ASK_TIMEOUT_MS).toBeLessThan(180_000);
     expect(start?.async).toBeUndefined();
   });
 

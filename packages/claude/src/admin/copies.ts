@@ -90,8 +90,11 @@ const prefixOf = (
   return { prefix, root: join(prefix, 'lib', 'node_modules', PACKAGE) };
 };
 
-/** How long a launcher may take to say its version. */
-const ASK_TIMEOUT_MS = 10_000;
+/**
+ * How long a launcher may take to say its version. Asked before and after an
+ * install, it must fit beside that in the start hook's 180 seconds.
+ */
+export const ASK_TIMEOUT_MS = 5000;
 
 /**
  * The version a command gives for itself: a launcher (pnpm's, a version

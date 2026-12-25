@@ -42,6 +42,7 @@ describe('guardedCommands', () => {
     ['npx -- @karmaniverous/jeeves-tools@0.13.0 move a b', 'move'],
     ['aws-vault exec ops -- npx jeeves-tools move a b', 'move'],
     ['aws-vault exec ops -- bash -c "jeeves-tools move a b"', 'move'],
+    ["pwsh -Command - <<'E'\n$r = jeeves-tools move a b\nE", 'move'],
     ["pwsh <<'E'\nif ($x) {jeeves-tools move a b}\nE", 'move'],
     ['aws-vault exec ops -- jeeves-tools instance acme destroy', 'destroy'],
     ["bash <<'EOF'\nset -e\njeeves-tools move a b\nEOF", 'move'],

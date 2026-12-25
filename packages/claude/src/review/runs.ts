@@ -71,9 +71,10 @@ export function commandRuns(
       const runs = programRuns(words, powershell, options, depth);
       if (options.heredocs !== true) return runs;
       const { name, args } = program(words, options.reads);
-      // With a command among its arguments, a shell reads no other.
-      if (!runsInput(name) || innerCommand(name, args, powershell) !== null)
-        return runs;
+      // With a command among its arguments, a shell reads no other; `-` is
+      // PowerShell's word for its input.
+      const given = innerCommand(name, args, powershell)?.command ?? '-';
+      if (!runsInput(name) || given !== '-') return runs;
       const fed = bodies.filter(({ owner }) => owner === start);
       return [
         ...runs,
