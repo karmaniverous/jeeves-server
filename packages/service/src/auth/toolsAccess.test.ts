@@ -5,8 +5,6 @@
 import { describe, expect, it } from 'vitest';
 
 import { INTERNAL_KEY_NAME } from '../config/types.js';
-import { makeRuntimeConfig } from '../testing/authFixture.js';
-import { getRoots } from '../util/platform.js';
 import type { Identity } from './credentials.js';
 import { scopeListOf } from './scopeAccess.js';
 import {
@@ -63,8 +61,10 @@ describe('canAccessTools', () => {
 });
 
 describe('toolsFileOf', () => {
-  const roots = () => getRoots(makeRuntimeConfig().roots);
-  const toolsRoots = () => getRoots({ 'JEEVES-tools': '/x' });
+  // Given as they are: on Windows the drives are the roots.
+  const rootNamed = (id: string) => () => [{ id, label: id, fsPath: '/x/' }];
+  const roots = rootNamed('j');
+  const toolsRoots = rootNamed('JEEVES-tools');
 
   it('names the file of a path under /jeeves-tools', () => {
     expect(toolsFileOf('/jeeves-tools/jeeves-tools.tgz', roots)).toBe(

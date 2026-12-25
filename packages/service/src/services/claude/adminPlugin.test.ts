@@ -169,16 +169,22 @@ describe('nothing offered', () => {
     expectNoOffer(plugin);
   });
 
-  it('while a root has its name in any case, with an error; offered again once renamed', async () => {
-    const plugin = await start(configWith({ roots: { 'Jeeves-Tools': dir } }));
-    expectNoOffer(plugin);
-    expect(plugin.lastError()).toMatchObject({ code: 'TOOLS_ROOT' });
-    await plugin.regenerate(configWith());
-    expect(plugin.status()).toBeDefined();
-    expect(plugin.lastError()).toBeUndefined();
-    await plugin.regenerate(configWith({ roots: { 'jeeves-tools': dir } }));
-    expectNoOffer(plugin);
-  });
+  // Windows has no named roots: its drives are the roots.
+  it.skipIf(process.platform === 'win32')(
+    'while a root has its name in any case, with an error; offered again once renamed',
+    async () => {
+      const plugin = await start(
+        configWith({ roots: { 'Jeeves-Tools': dir } }),
+      );
+      expectNoOffer(plugin);
+      expect(plugin.lastError()).toMatchObject({ code: 'TOOLS_ROOT' });
+      await plugin.regenerate(configWith());
+      expect(plugin.status()).toBeDefined();
+      expect(plugin.lastError()).toBeUndefined();
+      await plugin.regenerate(configWith({ roots: { 'jeeves-tools': dir } }));
+      expectNoOffer(plugin);
+    },
+  );
 
   it('without a public URL, silently: the other plugins report that', async () => {
     const plugin = await start();

@@ -3,6 +3,7 @@
  */
 
 import fs from 'node:fs';
+import path from 'node:path';
 
 import {
   computeInsiderKey,
@@ -10,6 +11,7 @@ import {
 } from '@karmaniverous/jeeves-server-core';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { getConfig } from './config/index.js';
 import {
   type AdminPlugin,
   setAdminPlugin,
@@ -37,6 +39,7 @@ import {
   useToolsFixture,
 } from './testing/toolsWire.js';
 import { call, type CallHeaders } from './testing/wireCalls.js';
+import { fsPathToUrl, getRoots } from './util/platform.js';
 
 useToolsFixture();
 
@@ -189,7 +192,10 @@ describe('the files', () => {
         (await get(`/claude/${encodeURIComponent(name)}`, SESSIONS.admin()))
           .status,
       ).toBe(404);
-    const cached = `/wirebase/queue.jsonl.claude-admin`;
+    const cached = fsPathToUrl(
+      path.join(tools.mcp.wire.dir, 'queue.jsonl.claude-admin'),
+      getRoots(getConfig().roots),
+    );
     expect((await get(`/api/path${cached}`, SESSIONS.admin())).status).toBe(
       200,
     );

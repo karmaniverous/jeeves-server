@@ -267,23 +267,27 @@ describe('what ends a link (401)', () => {
   });
 });
 
-describe('beside a root named jeeves-tools', () => {
-  it('downloadLink answers for the root’s files, by their own scopes', async () => {
-    const { contentDir } = tools.mcp.wire;
-    patchConfig((c) => {
-      c.roots = { ...(c.roots as object), 'jeeves-tools': contentDir };
-      c.insiders[WIRE_EMAILS.scoped].scopes = {
-        allow: ['/jeeves-tools/doc.md'],
-      };
+// Windows has no named roots: its drives are the roots.
+describe.skipIf(process.platform === 'win32')(
+  'beside a root named jeeves-tools',
+  () => {
+    it('downloadLink answers for the root’s files, by their own scopes', async () => {
+      const { contentDir } = tools.mcp.wire;
+      patchConfig((c) => {
+        c.roots = { ...(c.roots as object), 'jeeves-tools': contentDir };
+        c.insiders[WIRE_EMAILS.scoped].scopes = {
+          allow: ['/jeeves-tools/doc.md'],
+        };
+      });
+      const reply = await ask(SESSIONS.elsewhere(), 'doc.md');
+      expect(reply.status).toBe(200);
+      expect(new URL(String(reply.body.url)).pathname).toBe(
+        '/api/raw/jeeves-tools/doc.md',
+      );
+      expect((await ask(SESSIONS.elsewhere(), 'flow.mmd')).status).toBe(403);
     });
-    const reply = await ask(SESSIONS.elsewhere(), 'doc.md');
-    expect(reply.status).toBe(200);
-    expect(new URL(String(reply.body.url)).pathname).toBe(
-      '/api/raw/jeeves-tools/doc.md',
-    );
-    expect((await ask(SESSIONS.elsewhere(), 'flow.mmd')).status).toBe(403);
-  });
-});
+  },
+);
 
 it('an insider’s share key is no issuer: it mints no link', async () => {
   const key = machine(computeInsiderKey(WIRE_SEEDS.admin));
