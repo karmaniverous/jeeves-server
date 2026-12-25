@@ -175,7 +175,7 @@ By default the event queue is stored inside the npm install directory, which is 
 | `mcp.maxImageBytes` | number | `5242880` (5 MiB) | Largest image returned to MCP clients; at most 5 MiB |
 | `mcp.maxTextBytes` | number | `1048576` (1 MiB) | Largest file returned as text to MCP clients; at most 5 MiB |
 | `mcp.allowedOrigins` | `'*'` or string[] | `'*'` | Browser origins `/mcp` accepts: `'*'` (any; `/mcp` takes only a bearer token), or hostnames as browsers send them (lower case, punycode; no scheme, port or path), extension ids as their origins spell them, and `<scheme>://*` for an extension scheme. An entry no `Origin` can match fails validation |
-| `mcp.scopes` | scopes | — | A scope value (name, list or `{ allow, deny }`) fencing every MCP key, beside the built-in protected paths (the server's config file with its lock folder and temporary files, export cache and diagram cache) |
+| ~~`mcp.scopes`~~ | — | — | **Retired in v3.22.0.** Ignored: over MCP a person reaches what their own scopes allow (see [Sharing → MCP keys](sharing.md#mcp-keys)). Delete it; until then the server warns at start, on the Connect page (to insiders without scopes) and in `config validate` |
 | `files.createBase64MaxBytes` | number | `1048576` (1 MiB) | Largest decoded `contentBase64` of a file create; at most 1 MiB |
 | `files.uploadMaxMb` | number | `50` | Largest upload (MiB); at most 100 |
 | `files.copyMaxMb` | number | `maxZipSizeMb` | Largest total size of a copy or cross-drive move (MiB) |
@@ -626,4 +626,4 @@ jeeves:
 | `authorizationServer.clients.static` | object[] | `[]` | Apps registered by hand: `clientId`, `name`, `redirectUris` (matched exactly) |
 | `oauth` | object | — | OAuth2 credential management (credential directory and named providers). A provider may set `defaultExpiresIn` (seconds): the lifetime of a token whose response has no `expires_in` (Salesforce), so it is refreshed in time |
 | `go` | object | — | Shortlink redirects (`GET /go/:slug` → target URL) |
-| `mermaidCliPath` | string | — | **Deprecated.** Mermaid is bundled; the property is ignored, and the server logs a warning at start-up. |
+| `mermaidCliPath` | string | — | **Deprecated.** Mermaid is bundled; the property is ignored, and the server warns at start-up, on the Connect page (to insiders without scopes) and in `config validate`. |

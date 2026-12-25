@@ -11,7 +11,7 @@ Other clients connect in one of two ways:
 
 ## What your key can do
 
-- It acts as **you**: within your scopes, and within the instance's MCP fence, which keeps every MCP key away from the server's own configuration and other administrative files, even if you can reach them in the browser.
+- It acts as **you**: it reaches exactly the files you reach in the browser, to read and to edit, and nothing else. If you can see everything here, that includes the server's own configuration and the secrets in it, so take care with documents you don't trust: one that tricks your AI client could get at them.
 - It reaches this server through the MCP tools listed on the Connect page, plus two plain HTTP routes: downloading a file (`/api/raw/…`) and uploading one (`/api/upload/…`). Nothing else.
 - It can create, copy, move, rename and delete files and folders within your scopes. These changes are live: everyone who can see the folder sees them at once.
 - It can't create share links to give out (only short-lived download links to one file), export documents, change settings or reach the runner. Use the browser for those.
@@ -63,6 +63,6 @@ The app sends you to this server's sign-in (Google or an emailed link, as you no
 
 `write` is enough to overwrite a file within your scopes, so "not destructive" doesn't mean "can't lose data": an overwritten file can be recovered only from jeeves-watcher's version history, and only in the folders it tracks. It keeps versions in batches, so a change can be lost, and you can't open it from this server: ask the server's owner. Choose `read` for an app that only needs to look. A **read-only** connection still lists every tool; when the app tries one beyond its level, the server answers that the connection lacks that permission, and the app should ask you to reconnect with it. To change the level, connect the app again: the new consent replaces the old connection.
 
-What the app can do is otherwise what your key can do (above): your scopes, within the MCP fence. It keeps working without asking again while it uses the connection: a connection unused for 30 days (unless the operator changed it) ends by itself.
+What the app can do is otherwise what your key can do (above): your scopes. If you can see every file here, even a read-only app can read this server's secrets, which are enough to get full access; the page where you approve the app says so. It keeps working without asking again while it uses the connection: a connection unused for 30 days (unless the operator changed it) ends by itself.
 
 **Disconnecting.** The Connect page's **Connected apps** lists every app you connected, with its level and when it last refreshed; **Disconnect** ends one at once, with the download and upload links it was given. **Revoke all sessions** (the key menu) also disconnects every app, as well as rotating your MCP key. Rotating your MCP key doesn't touch the apps.

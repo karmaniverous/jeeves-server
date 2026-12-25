@@ -102,7 +102,7 @@ Scopes apply to every authenticated identity: Google-session insiders, insider k
 - **Identity vs share key** — an identity requesting an out-of-scope path still gets access if the URL carries a valid share key for it (the key's access then applies, as an outsider); otherwise 403. An MCP key never falls back this way.
 - **Deny rules follow links** — a `deny` (or explicit deny) also applies to the path a request resolves to, so a doubled separator or a symbolic link or junction inside a root can't reach a denied file; `allow` rules are matched on the path as requested, so a link inside an allowed folder works as before.
 - **PlantUML** — scopes don't reach PlantUML includes: a diagram a scoped insider renders can include any file the server can read (a known limitation, GHSA-hchf). An MCP key's renders, and `renderDiagram`, include no local file at all. See [Exports → PlantUML includes and MCP keys](exports.md#plantuml-includes-and-mcp-keys).
-- **MCP keys** — an MCP key carries the insider's scopes plus the [MCP fence](#mcp-keys-and-the-mcp-fence); every rule above applies to both, and the fence also hides fenced entries from listings (and their counts) and search results.
+- **MCP keys** — an MCP key carries the insider's scopes and nothing else, and so does an app the insider connected; every rule above applies to them. See [MCP keys](#mcp-keys).
 
 ---
 
@@ -241,24 +241,33 @@ Machine keys follow the same derivation model:
 
 Reserved for server-side operations. Puppeteer uses this key when rendering PDFs and DOCX files (it loads the page in headless Chrome and needs to authenticate). Although unscoped, it is never an admin: `/config`, `/config/apply` and `/api/events` refuse it (`403 SERVER_FORBIDDEN`). It must be unscoped — the schema enforces this.
 
-### MCP keys and the MCP fence
+### MCP keys
 
 An insider can also hold an **MCP key**, derived from a separate MCP seed (`mcpSeed` in the insider entry) and sent by MCP clients as `Authorization: Bearer <key>`. It identifies that insider, with the insider's scopes, and signs anything it creates (download links) with the insider's login seed, so rotating or revoking it never breaks the insider's share links. It is accepted only on the MCP tool routes, `/api/raw` and the upload route (`PUT /api/upload/*`), and it is never an admin.
 
-Every MCP key is also held inside the **MCP fence**, whatever the insider's scopes:
+**Over MCP a person reaches what their own scopes allow, to read and to edit** (3.22). The server adds no limit of its own, so an instance can be managed without being on it:
 
-- **Built-in protected paths**: the config file the server loaded (its real path) with its companions (the lock folder `<config>.lock` and its `<config>.lock.takeover` guard, which an MCP key could otherwise hold to block revocation and key rotation, and the write path's temporary files beside it, `.<name>.jeeves-tmp-*` and 3.17's `.<name>.*.tmp`, which hold every secret if a write dies), the export cache and the diagram cache. They can't be configured away. From 3.18 the current temporary name is also unreachable for every other caller, wherever it is: see [Migrating to 3.18](./migrating-to-3.18.md#temporary-files-are-unreachable).
-- **`mcp.scopes`**: an optional scope value (a name, a list of names, or `{ allow, deny }`) for other administrative files inside the roots, such as other services' config, the OAuth credential folder (`oauth.credentialDir`, which holds refresh tokens) and the server's log folder (event log and queue).
+- An **unscoped insider's** MCP key reaches everything the roots hold: the server's config file, `oauth.credentialDir`, the authorization server's grant folder, the caches and the log folder included, when a root holds them.
+- A **scoped insider's** MCP key reaches exactly the files that person reaches in the browser. If their scopes cover such a file, so does their key.
+- An **app** an insider connected has the same reach, within its level (`read`, `write` or `destructive`). `read` limits what the app does through this server, not what it could learn: an unscoped insider's read-only app can read the config, and the secrets in it are enough to get full access. The approval page says so to an unscoped insider.
 
-The fence is an intersection: a path must pass the insider's scopes **and** each part of the fence, so an insider's explicit `allow` can't reopen a fenced path, and an unscoped insider's MCP key is fenced like any other. Fenced paths are refused (`403 SERVER_OUT_OF_SCOPE`), hidden from directory listings (and not counted) and dropped from search results; the built-in protected paths and every `deny` in `mcp.scopes` hold under every spelling that leads to them (doubled separators, symbolic links and junctions inside a root, short names, stream names). Sessions, insider keys and machine keys are not fenced: an unscoped insider in the browser still manages the server's files as before.
-
-Fence administrative files with `deny`, as below. Like every scope's `allow` rules, an allow-only `mcp.scopes` (a name or a list) is matched on the path as requested, so a link inside an allowed folder leads where it points.
+What still limits it is each person's scopes. Give full access (no scopes) to administrators only. To keep MCP away from a folder, give the person scopes that leave it out, with a `deny` (a `deny` also holds for every link that leads there); that makes them a scoped insider in the browser too:
 
 ```json
 {
-  "mcp": { "scopes": { "deny": ["/c/ProgramData/openclaw/**"] } }
+  "insiders": {
+    "pat@example.com": {
+      "scopes": { "deny": ["/c/ProgramData/**"] }
+    }
+  }
 }
 ```
+
+Before 3.22 a built-in block and the `mcp.scopes` setting limited every MCP key further. Both are gone: see [Migrating to 3.22](./migrating-to-3.22.md#mcp-access-follows-each-persons-scopes).
+
+### The server's own files
+
+Some paths nobody can create, copy, move, rename or delete through the server, in the browser or over MCP, whatever their scopes (`403 SERVER_FORBIDDEN`): the config file, its lock folder `<config>.lock` and the lock's `<config>.lock.takeover` guard (whoever made either would block key rotation and revocation), the export and diagram caches, the authorization server's grant folder, a root itself and any `.git` folder. This is a safeguard, not an access rule: reading these files, and editing the content of an existing one, follows scopes like any other file.
 
 ---
 
