@@ -47,10 +47,12 @@ try {
     `PlantUML ${PLANTUML_VERSION} downloaded (${(stats.size / 1024 / 1024).toFixed(1)} MB)`,
   );
 } catch (err) {
-  console.warn(`Warning: Failed to download PlantUML: ${err.message}`);
+  console.warn(
+    `Warning: Failed to download PlantUML: ${[err.message, err.cause?.message].filter(Boolean).join(': ')}`,
+  );
   console.warn(
     'PlantUML local rendering will fall back to server-based rendering.',
   );
-  // Don't fail the install — PlantUML is optional
-  process.exit(0);
+  // Don't fail the install: PlantUML is optional. No process.exit() here: on
+  // Windows, Node can crash when it is called right after a fetch.
 }

@@ -4,10 +4,9 @@
  */
 
 import fs from 'node:fs';
-import { pipeline } from 'node:stream/promises';
 
 /** How long a download may take, ms. */
-const TIMEOUT_MS = 5 * 60_000;
+const TIMEOUT_MS = 15 * 60_000;
 
 /**
  * Download a URL to a file. A download that fails leaves the file as it was.
@@ -26,7 +25,8 @@ export async function download(url, dest, timeoutMs = TIMEOUT_MS) {
   }
   const partial = `${dest}.partial`;
   try {
-    await pipeline(res.body, fs.createWriteStream(partial));
+    // Settles only once the file is closed, so it can be moved or removed.
+    await fs.promises.writeFile(partial, res.body);
     fs.renameSync(partial, dest);
   } finally {
     fs.rmSync(partial, { force: true });

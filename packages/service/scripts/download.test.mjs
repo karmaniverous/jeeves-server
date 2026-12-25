@@ -49,19 +49,20 @@ afterAll(() => {
 });
 
 /** Downloads in a process of its own, which has to end by itself. */
-const run = (from, dest) =>
+const run = (from, dest, timeoutMs = 9_000) =>
   promisify(execFile)(
     process.execPath,
     [
       '--input-type=module',
       '--eval',
       `const { download } = await import(process.argv[1]);
-       await download(process.argv[2], process.argv[3], 2000).catch(
-         () => console.log('refused'),
+       await download(process.argv[2], process.argv[3], Number(process.argv[4])).catch(
+         (error) => console.log(error.name),
        );`,
       new URL('download.js', import.meta.url).href,
       `http://127.0.0.1:${String(server.address().port)}${from}`,
       dest,
+      String(timeoutMs),
     ],
     { timeout: 10_000 },
   );
@@ -72,13 +73,19 @@ it('follows a redirect, writes the file and ends', async () => {
   expect(fs.readFileSync(dest, 'utf8')).toBe('the jar');
 }, 15_000);
 
-it.each(['/missing', '/cut', '/reset', '/stall', '/loop'])(
+it.each([
+  ['/missing', 'Error'],
+  ['/cut', 'TypeError'],
+  ['/reset', 'TypeError'],
+  ['/loop', 'TypeError'],
+  ['/stall', 'TimeoutError', 1_000],
+])(
   'refuses a failed download (%s), leaves the file as it was and ends',
-  async (from) => {
+  async (from, name, timeoutMs) => {
     const dest = path.join(dir, 'kept');
     fs.writeFileSync(dest, 'the old jar');
-    const { stdout } = await run(from, dest);
-    expect(stdout).toBe('refused\n');
+    const { stdout } = await run(from, dest, timeoutMs);
+    expect(stdout).toBe(`${name}\n`);
     expect(fs.readFileSync(dest, 'utf8')).toBe('the old jar');
     expect(fs.existsSync(`${dest}.partial`)).toBe(false);
   },
