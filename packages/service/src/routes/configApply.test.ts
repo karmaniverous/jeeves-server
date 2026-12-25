@@ -178,6 +178,26 @@ describe('POST /config/apply', () => {
     expect((await apply({ patch: { port: 4321 } })).statusCode).toBe(200);
   });
 
+  it('logs a file that is not JSON by its line, never its text', async () => {
+    const lines: string[] = [];
+    const logged = Fastify({
+      logger: { stream: { write: (line: string) => void lines.push(line) } },
+    });
+    const { configApply } = standardServerHandlers();
+    await logged.register(catalogRoutes({ configApply }));
+    fs.writeFileSync(configPath, '{\n  "secret": hunter2hunter2hunter2\n}');
+    const res = await logged.inject({
+      method: 'POST',
+      url: '/config/apply',
+      payload: { patch: { port: 4321 } },
+    });
+    await logged.close();
+    expect(res.statusCode).toBe(500);
+    const log = lines.join('');
+    expect(log).toContain('near line 2');
+    expect(log).not.toContain('unter2');
+  });
+
   it('validates replace: true against the full schema', async () => {
     const res = await apply({ patch: { port: 4321 }, replace: true });
 

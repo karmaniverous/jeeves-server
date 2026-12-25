@@ -44,18 +44,24 @@ export function watchConfigFile(
 ): () => void {
   const { configPath } = getConfig();
   let timer: NodeJS.Timeout | undefined;
-  const lookIn = (ms: number): void => {
+  const after = (ms: number, run: () => void): void => {
     clearTimeout(timer);
-    timer = setTimeout(() => {
-      loadChange(logger);
-      // Held by another program: letting go of a file changes nothing the
-      // watch would see, so look again until it can be read.
-      if (configFileUnread()) lookIn(intervalMs);
-    }, ms);
+    timer = setTimeout(run, ms);
     timer.unref();
   };
+  // Held by another program: letting go of a file changes nothing the watch
+  // would see, so look until it can be read.
+  const awaitReadable = (): void => {
+    after(intervalMs, () => {
+      if (configFileChanged()) changed();
+      else awaitReadable();
+    });
+  };
   const changed = (): void => {
-    lookIn(settleMs);
+    after(settleMs, () => {
+      loadChange(logger);
+      if (configFileUnread()) awaitReadable();
+    });
   };
   fs.watchFile(
     configPath,

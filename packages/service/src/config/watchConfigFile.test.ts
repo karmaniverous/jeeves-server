@@ -129,6 +129,24 @@ it('looks again at a file another program holds, until it can be read', async ()
   expect(logger.warn).toHaveBeenCalledOnce();
 });
 
+it('waits for a file made again to be still before it loads it', async () => {
+  const timing = { intervalMs: 20, settleMs: 400 };
+  stop = watchConfigFile(logger, timing);
+  fs.rmSync(file);
+  await waitFor(() => {
+    expect(configLoadError()?.message).toBe('The config file is missing');
+  });
+  const whole = text({ maxZipSizeMb: 7 });
+  fs.writeFileSync(file, whole.slice(0, 20));
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  fs.writeFileSync(file, whole);
+  await waitFor(() => {
+    expect(getConfig().maxZipSizeMb).toBe(7);
+  });
+  // Only that it was missing: the half was never loaded.
+  expect(logger.warn).toHaveBeenCalledOnce();
+});
+
 it("doesn't load the server's own write again", async () => {
   stop = watchConfigFile(logger, FAST);
   const reloads = vi.fn();
