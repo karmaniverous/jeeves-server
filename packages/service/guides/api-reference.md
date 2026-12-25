@@ -97,14 +97,14 @@ Get server service health, version, and uptime.
 
 **Response** (JSON):
 
-| Field     | Type                                     | Description |
-| --------- | ---------------------------------------- | ----------- |
-| `name`    | `string`                                 |             |
-| `version` | `string`                                 |             |
-| `uptime`  | `number`                                 |             |
-| `status`  | `"healthy" \| "degraded" \| "unhealthy"` |             |
-| `health`  | `object`                                 |             |
-| `claude`  | `object` (optional)                      |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | `string` |  |
+| `version` | `string` |  |
+| `uptime` | `number` |  |
+| `status` | `"healthy" \| "degraded" \| "unhealthy"` |  |
+| `health` | `object` |  |
+| `claude` | `object` (optional) |  |
 
 ### config
 
@@ -116,16 +116,16 @@ Query server running configuration. Optional JSONPath filter.
 
 **Request:**
 
-| Field  | In    | Type                | Description                    |
-| ------ | ----- | ------------------- | ------------------------------ |
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
 | `path` | query | `string` (optional) | JSONPath expression (optional) |
 
 **Response** (JSON), one of:
 
-| Field    | Type        | Description |
-| -------- | ----------- | ----------- |
-| `result` | `unknown[]` |             |
-| `count`  | `number`    |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `result` | `unknown[]` |  |
+| `count` | `number` |  |
 
 `object`
 
@@ -163,9 +163,9 @@ Liveness check: returns { ok: true }, with no downstream checks.
 
 **Response** (JSON):
 
-| Field | Type   | Description |
-| ----- | ------ | ----------- |
-| `ok`  | `true` |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `ok` | `true` |  |
 
 ### authStatus
 
@@ -213,9 +213,9 @@ Request a sign-in link by email. Always answers with a verification URL, whether
 
 **Response** (JSON):
 
-| Field       | Type     | Description |
-| ----------- | -------- | ----------- |
-| `verifyUrl` | `string` |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `verifyUrl` | `string` |  |
 
 ### pathKey
 
@@ -227,16 +227,16 @@ Compute the outsider path key for a path from the machine seed sent in X-API-Key
 
 **Request:**
 
-| Field  | In    | Type     | Description                           |
-| ------ | ----- | -------- | ------------------------------------- |
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
 | `path` | query | `string` | Path to compute the outsider key for. |
 
 **Response** (JSON):
 
-| Field  | Type     | Description |
-| ------ | -------- | ----------- |
-| `path` | `string` |             |
-| `key`  | `string` |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `path` | `string` |  |
+| `key` | `string` |  |
 
 ### insiderKey
 
@@ -248,9 +248,9 @@ Compute the insider key for the machine seed sent in X-API-Key.
 
 **Response** (JSON):
 
-| Field | Type     | Description |
-| ----- | -------- | ----------- |
-| `key` | `string` |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `key` | `string` |  |
 
 ### search
 
@@ -270,10 +270,10 @@ Semantic search through jeeves-watcher, grouped by file and filtered to the scop
 
 **Response** (JSON):
 
-| Field      | Type       | Description |
-| ---------- | ---------- | ----------- |
-| `results`  | `object[]` |             |
-| `metadata` | `object`   |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `results` | `object[]` |  |
+| `metadata` | `object` |  |
 
 ### searchFacets
 
@@ -321,13 +321,13 @@ Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see
 
 **Response** (JSON), one of:
 
-| Field   | Type     | Description |
-| ------- | -------- | ----------- |
-| `type`  | `"file"` |             |
-| `path`  | `string` |             |
-| `ext`   | `string` |             |
-| `size`  | `number` |             |
-| `mtime` | `string` |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `type` | `"file"` |  |
+| `path` | `string` |  |
+| `ext` | `string` |  |
+| `size` | `number` |  |
+| `mtime` | `string` |  |
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -472,9 +472,9 @@ Apply a structured mutation to a .md file. Insider-only. Supports: edit-block, d
 
 **Response** (JSON):
 
-| Field | Type   | Description |
-| ----- | ------ | ----------- |
-| `ok`  | `true` |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `ok` | `true` |  |
 
 ### raw
 
@@ -524,15 +524,15 @@ Clear the export and diagram caches for a given path.
 
 **Request:**
 
-| Field | In   | Type     | Description                     |
-| ----- | ---- | -------- | ------------------------------- |
-| `*`   | path | `string` | Browse path to clear caches for |
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `*` | path | `string` | Browse path to clear caches for |
 
 **Response** (JSON):
 
-| Field     | Type     | Description |
-| --------- | -------- | ----------- |
-| `cleared` | `object` |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `cleared` | `object` |  |
 
 ### exportMermaid
 
@@ -582,22 +582,22 @@ Query available link types for a path (exists, page URL, raw URL, export links f
 
 **Request:**
 
-| Field | In   | Type     | Description                                  |
-| ----- | ---- | -------- | -------------------------------------------- |
-| `*`   | path | `string` | Browse path (e.g. "<drive>/path/to/file.md") |
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `*` | path | `string` | Browse path (e.g. "<drive>/path/to/file.md") |
 
 Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see [Share credentials](#share-credentials).
 
 **Response** (JSON):
 
-| Field         | Type                        | Description |
-| ------------- | --------------------------- | ----------- |
-| `exists`      | `boolean`                   |             |
-| `isDirectory` | `boolean` (optional)        |             |
-| `pageUrl`     | `string` (optional)         |             |
-| `rawUrl`      | `string \| null` (optional) |             |
-| `downloadUrl` | `string \| null` (optional) |             |
-| `exportLinks` | `object[]` (optional)       |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `exists` | `boolean` |  |
+| `isDirectory` | `boolean` (optional) |  |
+| `pageUrl` | `string` (optional) |  |
+| `rawUrl` | `string \| null` (optional) |  |
+| `downloadUrl` | `string \| null` (optional) |  |
+| `exportLinks` | `object[]` (optional) |  |
 
 ### diagram
 
@@ -645,8 +645,8 @@ Get one of the public pages of the server (readme, privacy, terms, and mcp-for-u
 
 **Request:**
 
-| Field  | In   | Type     | Description                                    |
-| ------ | ---- | -------- | ---------------------------------------------- |
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
 | `slug` | path | `string` | Page: readme, privacy, terms or mcp-for-users. |
 
 **Response** (JSON):
@@ -685,9 +685,9 @@ Get an image (PNG, JPEG, GIF or WebP) as an image, with its real type, up to mcp
 
 **Request:**
 
-| Field | In   | Type     | Description                                  |
-| ----- | ---- | -------- | -------------------------------------------- |
-| `*`   | path | `string` | Browse path (e.g. "<drive>/path/to/file.md") |
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `*` | path | `string` | Browse path (e.g. "<drive>/path/to/file.md") |
 
 Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see [Share credentials](#share-credentials).
 
@@ -703,16 +703,16 @@ Get an expiring download link for one file (not a folder), signed with your own 
 
 **Request:**
 
-| Field | In   | Type     | Description                                  |
-| ----- | ---- | -------- | -------------------------------------------- |
-| `*`   | path | `string` | Browse path (e.g. "<drive>/path/to/file.md") |
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `*` | path | `string` | Browse path (e.g. "<drive>/path/to/file.md") |
 
 **Response** (JSON):
 
-| Field | Type     | Description |
-| ----- | -------- | ----------- |
-| `url` | `string` |             |
-| `exp` | `string` |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `url` | `string` |  |
+| `exp` | `string` |  |
 
 ### guide
 
@@ -742,11 +742,11 @@ Create a new file, empty or with text (content) or small base64 bytes (contentBa
 
 **Response** (JSON):
 
-| Field     | Type     | Description |
-| --------- | -------- | ----------- |
-| `created` | `string` |             |
-| `size`    | `number` |             |
-| `sha256`  | `string` |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `created` | `string` |  |
+| `size` | `number` |  |
+| `sha256` | `string` |  |
 
 ### fileUpload
 
@@ -767,10 +767,10 @@ Upload a file: the request body is its bytes as they are (Content-Type applicati
 
 **Response** (JSON), one of:
 
-| Field     | Type     | Description |
-| --------- | -------- | ----------- |
-| `created` | `string` |             |
-| `size`    | `number` |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `created` | `string` |  |
+| `size` | `number` |  |
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -797,12 +797,12 @@ Get an expiring signed URL that uploads one file to this path with no key: run c
 
 **Response** (JSON):
 
-| Field            | Type                    | Description |
-| ---------------- | ----------------------- | ----------- |
-| `url`            | `string`                |             |
-| `exp`            | `string`                |             |
-| `mode`           | `"create" \| "replace"` |             |
-| `expectedSha256` | `string` (optional)     |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `url` | `string` |  |
+| `exp` | `string` |  |
+| `mode` | `"create" \| "replace"` |  |
+| `expectedSha256` | `string` (optional) |  |
 
 ### directoryCreate
 
@@ -820,9 +820,9 @@ Create a new folder; its parent folder must exist. Never overwrites: an existing
 
 **Response** (JSON):
 
-| Field     | Type     | Description |
-| --------- | -------- | ----------- |
-| `created` | `string` |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `created` | `string` |  |
 
 ### pathDelete
 
@@ -842,18 +842,18 @@ Delete a file, or a folder and everything in it. Destructive and may not be reco
 
 **Response** (JSON), one of:
 
-| Field     | Type       | Description |
-| --------- | ---------- | ----------- |
-| `deleted` | `number`   |             |
-| `paths`   | `string[]` |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `deleted` | `number` |  |
+| `paths` | `string[]` |  |
 
-| Field        | Type       | Description |
-| ------------ | ---------- | ----------- |
-| `dryRun`     | `true`     |             |
-| `paths`      | `string[]` |             |
-| `entries`    | `number`   |             |
-| `bytes`      | `number`   |             |
-| `crossDrive` | `boolean`  |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `dryRun` | `true` |  |
+| `paths` | `string[]` |  |
+| `entries` | `number` |  |
+| `bytes` | `number` |  |
+| `crossDrive` | `boolean` |  |
 
 ### pathCopy
 
@@ -874,19 +874,19 @@ Copy a file or folder into a destination folder, keeping its name or taking a ne
 
 **Response** (JSON), one of:
 
-| Field    | Type     | Description |
-| -------- | -------- | ----------- |
-| `copied` | `number` |             |
-| `from`   | `string` |             |
-| `to`     | `string` |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `copied` | `number` |  |
+| `from` | `string` |  |
+| `to` | `string` |  |
 
-| Field        | Type       | Description |
-| ------------ | ---------- | ----------- |
-| `dryRun`     | `true`     |             |
-| `paths`      | `string[]` |             |
-| `entries`    | `number`   |             |
-| `bytes`      | `number`   |             |
-| `crossDrive` | `boolean`  |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `dryRun` | `true` |  |
+| `paths` | `string[]` |  |
+| `entries` | `number` |  |
+| `bytes` | `number` |  |
+| `crossDrive` | `boolean` |  |
 
 ### pathMove
 
@@ -908,19 +908,19 @@ Move a file or folder into a destination folder, keeping its name or taking a ne
 
 **Response** (JSON), one of:
 
-| Field   | Type     | Description |
-| ------- | -------- | ----------- |
-| `moved` | `number` |             |
-| `from`  | `string` |             |
-| `to`    | `string` |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `moved` | `number` |  |
+| `from` | `string` |  |
+| `to` | `string` |  |
 
-| Field        | Type       | Description |
-| ------------ | ---------- | ----------- |
-| `dryRun`     | `true`     |             |
-| `paths`      | `string[]` |             |
-| `entries`    | `number`   |             |
-| `bytes`      | `number`   |             |
-| `crossDrive` | `boolean`  |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `dryRun` | `true` |  |
+| `paths` | `string[]` |  |
+| `entries` | `number` |  |
+| `bytes` | `number` |  |
+| `crossDrive` | `boolean` |  |
 
 ### pathRename
 
@@ -941,19 +941,19 @@ Rename a file or folder in its folder. Destructive (share links to the old path 
 
 **Response** (JSON), one of:
 
-| Field     | Type     | Description |
-| --------- | -------- | ----------- |
-| `renamed` | `number` |             |
-| `from`    | `string` |             |
-| `to`      | `string` |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `renamed` | `number` |  |
+| `from` | `string` |  |
+| `to` | `string` |  |
 
-| Field        | Type       | Description |
-| ------------ | ---------- | ----------- |
-| `dryRun`     | `true`     |             |
-| `paths`      | `string[]` |             |
-| `entries`    | `number`   |             |
-| `bytes`      | `number`   |             |
-| `crossDrive` | `boolean`  |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `dryRun` | `true` |  |
+| `paths` | `string[]` |  |
+| `entries` | `number` |  |
+| `bytes` | `number` |  |
+| `crossDrive` | `boolean` |  |
 
 ### share
 
@@ -974,14 +974,14 @@ Sign a share link for a path: a path key, optionally expiring, or a deep share (
 
 **Response** (JSON):
 
-| Field         | Type             | Description |
-| ------------- | ---------------- | ----------- |
-| `url`         | `string`         |             |
-| `path`        | `string`         |             |
-| `exp`         | `string \| null` |             |
-| `depth`       | `number`         |             |
-| `dirs`        | `boolean`        |             |
-| `isDirectory` | `boolean`        |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `url` | `string` |  |
+| `path` | `string` |  |
+| `exp` | `string \| null` |  |
+| `depth` | `number` |  |
+| `dirs` | `boolean` |  |
+| `isDirectory` | `boolean` |  |
 
 ### shareFor
 
@@ -1021,15 +1021,15 @@ Pre-computed share link for one of the pinned content pages of the server (priva
 
 **Request:**
 
-| Field  | In   | Type     | Description                     |
-| ------ | ---- | -------- | ------------------------------- |
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
 | `file` | path | `string` | Content page: privacy or terms. |
 
 **Response** (JSON):
 
-| Field | Type     | Description |
-| ----- | -------- | ----------- |
-| `url` | `string` |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `url` | `string` |  |
 
 ### readmeLink
 
@@ -1041,9 +1041,9 @@ Pre-computed share link for the README of the server.
 
 **Response** (JSON):
 
-| Field | Type     | Description |
-| ----- | -------- | ----------- |
-| `url` | `string` |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `url` | `string` |  |
 
 ### resolvePath
 
@@ -1055,17 +1055,17 @@ Convert an absolute filesystem path to a server browse path and optional public 
 
 **Request:**
 
-| Field    | In    | Type     | Description                         |
-| -------- | ----- | -------- | ----------------------------------- |
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
 | `fsPath` | query | `string` | Absolute filesystem path to resolve |
 
 **Response** (JSON):
 
-| Field        | Type                | Description |
-| ------------ | ------------------- | ----------- |
-| `browsePath` | `string`            |             |
-| `browseUrl`  | `string`            |             |
-| `publicUrl`  | `string` (optional) |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `browsePath` | `string` |  |
+| `browseUrl` | `string` |  |
+| `publicUrl` | `string` (optional) |  |
 
 ### rotateKey
 
@@ -1077,11 +1077,11 @@ Rotate the key of the calling insider. The old insider key and every outsider li
 
 **Response** (JSON):
 
-| Field          | Type                                | Description |
-| -------------- | ----------------------------------- | ----------- |
-| `ok`           | `true`                              |             |
-| `keyCreatedAt` | `string`                            |             |
-| `invalidates`  | `"insiderKey" \| "outsiderLinks"[]` |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `ok` | `true` |  |
+| `keyCreatedAt` | `string` |  |
+| `invalidates` | `"insiderKey" \| "outsiderLinks"[]` |  |
 
 ### receiveEvent
 
@@ -1093,9 +1093,9 @@ Event gateway webhook receiver: matches a JSON object against the configured eve
 
 **Response** (JSON):
 
-| Field     | Type             | Description |
-| --------- | ---------------- | ----------- |
-| `matched` | `string \| null` |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `matched` | `string \| null` |  |
 
 ### listEvents
 
@@ -1129,10 +1129,10 @@ Sign an event gateway webhook URL (/event?k=...) with the calling admin's own ke
 
 **Response** (JSON):
 
-| Field | Type             | Description |
-| ----- | ---------------- | ----------- |
-| `url` | `string`         |             |
-| `exp` | `string \| null` |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `url` | `string` |  |
+| `exp` | `string \| null` |  |
 
 ### record
 
@@ -1159,11 +1159,11 @@ File a record of what a working session settled: what was decided, rejected and 
 
 **Response** (JSON):
 
-| Field        | Type             | Description |
-| ------------ | ---------------- | ----------- |
-| `matched`    | `string \| null` |             |
-| `recordId`   | `string`         |             |
-| `receivedAt` | `string`         |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `matched` | `string \| null` |  |
+| `recordId` | `string` |  |
+| `receivedAt` | `string` |  |
 
 ### oauthStart
 
@@ -1189,10 +1189,10 @@ Start an OAuth2 authorization code flow; returns the URL to open in a browser.
 
 **Response** (JSON):
 
-| Field     | Type     | Description |
-| --------- | -------- | ----------- |
-| `authUrl` | `string` |             |
-| `state`   | `string` |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `authUrl` | `string` |  |
+| `state` | `string` |  |
 
 ### oauthStatus
 
@@ -1204,19 +1204,19 @@ Check whether valid OAuth2 credentials exist for a provider/account.
 
 **Request:**
 
-| Field      | In    | Type     | Description    |
-| ---------- | ----- | -------- | -------------- |
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
 | `provider` | query | `string` | Provider name. |
-| `account`  | query | `string` | Account name.  |
+| `account` | query | `string` | Account name. |
 
 **Response** (JSON):
 
-| Field      | Type      | Description |
-| ---------- | --------- | ----------- |
-| `exists`   | `boolean` |             |
-| `expired`  | `boolean` |             |
-| `provider` | `string`  |             |
-| `account`  | `string`  |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `exists` | `boolean` |  |
+| `expired` | `boolean` |  |
+| `provider` | `string` |  |
+| `account` | `string` |  |
 
 ### oauthToken
 
@@ -1354,10 +1354,10 @@ The health of every part of this Jeeves instance (server, watcher, Qdrant, runne
 
 **Response** (JSON):
 
-| Field        | Type       | Description |
-| ------------ | ---------- | ----------- |
-| `checkedAt`  | `string`   |             |
-| `components` | `object[]` |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `checkedAt` | `string` |  |
+| `components` | `object[]` |  |
 
 ### revokeSessions
 
@@ -1449,15 +1449,15 @@ Disconnect one of the calling insider's apps: its grant ends at once, with its t
 
 **Request:**
 
-| Field | In   | Type     | Description                    |
-| ----- | ---- | -------- | ------------------------------ |
-| `id`  | path | `string` | The id of the grant to revoke. |
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `id` | path | `string` | The id of the grant to revoke. |
 
 **Response** (JSON):
 
-| Field | Type     | Description                         |
-| ----- | -------- | ----------------------------------- |
-| `id`  | `string` | Grant id (22 base64url characters). |
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Grant id (22 base64url characters). |
 
 ### claudeMarketplace
 
@@ -1469,12 +1469,12 @@ The instance's Claude Code marketplace: its plugin and jeeves-skills, each a ver
 
 **Response** (JSON):
 
-| Field         | Type       | Description |
-| ------------- | ---------- | ----------- |
-| `name`        | `string`   |             |
-| `description` | `string`   |             |
-| `owner`       | `object`   |             |
-| `plugins`     | `object[]` |             |
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | `string` |  |
+| `description` | `string` |  |
+| `owner` | `object` |  |
+| `plugins` | `object[]` |  |
 
 ### claudeArchive
 
