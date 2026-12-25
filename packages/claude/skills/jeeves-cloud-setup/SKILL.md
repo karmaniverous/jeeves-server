@@ -17,9 +17,11 @@ Cover every environment the user's sessions start on. A session started without 
 
 **With `jeeves-admin`.** That plugin carries jeeves-tools, the command-line tool for running instances on AWS. Look for it in `claude plugin list`, or among this session's skills by its `jeeves-admin:` prefix. Only when the user has it, follow the parts of these steps marked **jeeves-admin**; otherwise leave them out and don't mention them. On a shared environment, say that every member's sessions get these tools and the AWS profile names, though not the access: each person signs in to AWS as themselves.
 
-## 1. Learn the instances
+## 1. Learn the instances and ask
 
 Call `server_status` on each connected Jeeves server (tools whose names end in `server_status`). Each `claude` object gives the instance's `publicHost`, its `marketplaceUrl` and its plugin's name (`claude.plugin.name`, `jeeves-<instance>`). A server without a `claude` object serves no plugin: leave it out and say why.
+
+**jeeves-admin:** also ask for the user's AWS sign-ins, as [the questions for them](references/aws-sign-ins.md) say, every time, and wait for the answer before step 2. jeeves-tools can't work on AWS without one.
 
 ## 2. Draft the script
 
@@ -33,7 +35,7 @@ Running the block relinks this session's Node, so say so before you run it once 
   OK='const [a,b,c]=process.versions.node.split(".").map(Number);process.exit(a>24||(a==24&&(b>22||(b==22&&c>=2)))?0:1)'
 ```
 
-Then add [the jeeves-admin block](references/admin.sh) after the Node block: OpenSSH, the Session Manager plugin, AWS CLI 2.22 or later, and AWS sign-in profiles. Ask the user which profiles their jeeves-tools fleets use, and write one `section 'sso-session …'` line per sign-in session and one `section 'profile …'` line per profile, from what they give you: the start URL and its region, and each profile's name, account id, role and region (their own `~/.aws/config` has them all). With none named, drop the `section` lines. Never write an access key. The block doesn't install jeeves-tools, and neither do you: the plugin's start hook installs the one it carries.
+Then add [the jeeves-admin block](references/admin.sh) after the Node block: OpenSSH, the Session Manager plugin, AWS CLI 2.22 or later, and AWS sign-in profiles. The profiles are the user's own and can't be known beforehand: you asked for them in step 1. Write one `section 'sso-session …'` line per sign-in page and one `section 'profile …'` line per sign-in from the answers, and leave no placeholder. Never write an access key. The block doesn't install jeeves-tools, and neither do you: the plugin's start hook installs the one it carries.
 
 With several instances: one `marketplace add` and one install of its `jeeves-<instance>` per instance (except a connector-only instance, above), all inside the plugins' block, and `jeeves-skills` from the first instance only.
 
@@ -57,7 +59,7 @@ Give the user this checklist for each environment, the Default included. Every i
 
 For an instance used without its plugin (above), only items 1 and 3 apply. On a shared environment, the variables and the secret apply to every member's sessions. Every member's events are sent with that key, but a member whose Claude account email is one of the instance's insiders has their transcripts filed under themselves; anyone else's go under the key's insider. Say both.
 
-**jeeves-admin:** tell the user that a session still signs in to AWS: jeeves-tools shows a link and a code the first time a command needs it.
+**jeeves-admin:** when the environment's script already has this block without `section` lines, add them. Tell the user that a session still signs in to AWS: jeeves-tools shows a link and a code the first time a command needs it.
 
 ## 4. Propose it
 
