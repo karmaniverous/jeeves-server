@@ -104,7 +104,7 @@ async function exported(
   return { pages, title: (info as { Title?: string }).Title };
 }
 
-const LONG = `<h1>First <em>heading</em><a class="anchor">#</a></h1>${'<p>Text.</p>'.repeat(60)}`;
+const LONG = `<h1>First<br><em>heading</em><a class="anchor">#</a></h1>${'<p>Text.</p>'.repeat(60)}`;
 
 describe('PDF export with a margin-box print style, in Chrome', () => {
   it(

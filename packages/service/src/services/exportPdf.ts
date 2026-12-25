@@ -65,13 +65,16 @@ function setRootValues(values: RootValues): void {
   if (values.title !== undefined) document.title = values.title;
 }
 
-/** The text of the document's first H1, without its anchor (runs in the page). */
+/** The text of the document's first H1 on one line, without its anchor (runs in the page). */
 function firstHeadingText(): string | null {
   const heading = document.querySelector('article.prose h1');
   if (!heading) return null;
   const copy = heading.cloneNode(true) as Element;
   copy.querySelectorAll('a.anchor').forEach((anchor) => {
     anchor.remove();
+  });
+  copy.querySelectorAll('br').forEach((br) => {
+    br.replaceWith(' ');
   });
   return copy.textContent;
 }
