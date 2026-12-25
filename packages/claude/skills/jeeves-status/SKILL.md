@@ -22,6 +22,8 @@ Where a shell can run `claude plugin list --json`, run it and compare, for each 
 - the installed plugin named `claude.plugin.name` against `claude.plugin.version`;
 - the installed `jeeves-skills` against `claude.skills.version`. This is the only update notice `jeeves-skills` gets.
 
+**`jeeves-admin`:** when the list has a plugin of that name, report its version against `claude.admin.version` from the instance it came from (`publicHost` in the `hooks/instance.json` of its install folder says which). When they differ, the fix is to download it again from that instance's Connect page, upload it as an update, and start a new session. A `claude` object without `admin` means the instance doesn't offer it now. Then report the jeeves-tools found: `jeeves-tools --version`, against the version the plugin carries, which is its own version up to the `+`; say so when the command is missing, or when `which -a jeeves-tools` (`where jeeves-tools` on Windows) lists more than one. When `jeeves-admin` isn't installed, say nothing about it, even if an instance serves it.
+
 From the same list, report:
 
 - **Two loaded copies of one instance's plugin:** information when one of them is required by the organisation; a warning when their versions differ. Read the `synced-plugin-shadowed` note, not `enabled`.

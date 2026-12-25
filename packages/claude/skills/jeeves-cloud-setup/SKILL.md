@@ -15,6 +15,8 @@ Cover every environment the user's sessions start on. A session started without 
 
 **Without the instance's plugin.** Someone may use an instance through a connector they added by hand, with `jeeves-skills` alone and no `jeeves-<instance>`, so that none of their sessions reach that instance's corpus. Ask whether that is their setup when `claude plugin list` shows no `jeeves-<instance>` for a connected instance. For such an instance, draft the Node block (the PR review hooks in `jeeves-skills` need it too) and, from its marketplace, the `marketplace add` and the `jeeves-skills` install only: never install its `jeeves-<instance>`, and list no transcript settings, no network secret and no `JEEVES_*` variables for it. Its host must still be reachable (step 3, item 1), for the marketplace.
 
+**With `jeeves-admin`.** That plugin carries jeeves-tools, the command-line tool for running instances on AWS. Look for it in `claude plugin list`, or among this session's skills by its `jeeves-admin:` prefix. Only when the user has it, follow the parts of these steps marked **jeeves-admin**; otherwise leave them out and don't mention them. On a shared environment, say that every member's sessions get these tools and the AWS profile names, though not the access: each person signs in to AWS as themselves.
+
 ## 1. Learn the instances
 
 Call `server_status` on each connected Jeeves server (tools whose names end in `server_status`). Each `claude` object gives the instance's `publicHost`, its `marketplaceUrl` and its plugin's name (`claude.plugin.name`, `jeeves-<instance>`). A server without a `claude` object serves no plugin: leave it out and say why.
@@ -24,6 +26,14 @@ Call `server_status` on each connected Jeeves server (tools whose names end in `
 Start from [the reference script](references/setup.sh). Its first block gives sessions the Node the hooks need: 24.14.0 or later, or the hooks turn themselves off. When the environment's script already links Node 24.14.0 or later into `/opt/node22/bin`, add only what it lacks, inside the block's subshell and log with `N` set to that Node's folder: the `chown -R root:root "$N"` if it unpacks its own Node, and the npm prefix line (`config set prefix /opt/node22`) unless `npm prefix -g` already prints `/opt/node22`. Otherwise run `/opt/node24/bin/node -v`: at 24.14.0 or later, drop the block's download branch (the `if` and its body); with no such Node, keep it and list `nodejs.org` in step 3. The download is linux-x64 only.
 
 Running the block relinks this session's Node, so say so before you run it once here. If the download branch fails, or is skipped because its folder already exists, tell the user it hasn't been seen to work in this session.
+
+**jeeves-admin:** jeeves-tools needs Node 24.22.2 or later. Read 24.22.2 wherever this skill and the reference say 24.14.0, and give the block this check:
+
+```bash
+  OK='const [a,b,c]=process.versions.node.split(".").map(Number);process.exit(a>24||(a==24&&(b>22||(b==22&&c>=2)))?0:1)'
+```
+
+Then add [the jeeves-admin block](references/admin.sh) after the Node block: OpenSSH, the Session Manager plugin, AWS CLI 2.22 or later, and AWS sign-in profiles. Ask the user which profiles their jeeves-tools fleets use, and write one `section 'sso-session …'` line per sign-in session and one `section 'profile …'` line per profile, from what they give you: the start URL and its region, and each profile's name, account id, role and region (their own `~/.aws/config` has them all). With none named, drop the `section` lines. Never write an access key. The block doesn't install jeeves-tools, and neither do you: the plugin's start hook installs the one it carries.
 
 With several instances: one `marketplace add` and one install of its `jeeves-<instance>` per instance (except a connector-only instance, above), all inside the plugins' block, and `jeeves-skills` from the first instance only.
 
@@ -40,12 +50,14 @@ It runs only when a container is built fresh.
 
 Give the user this checklist for each environment, the Default included. Every item is needed (except as the next paragraph says): don't drop one or call it optional.
 
-1. **Network access:** Full (recommended), or at least Limited with each instance's host in Allowed domains (and `nodejs.org` when the script keeps the Node download).
+1. **Network access:** Full (recommended), or at least Limited with each instance's host in Allowed domains (and `nodejs.org` when the script keeps the Node download). **jeeves-admin:** Limited also needs `*.amazonaws.com` (the AWS services, the sign-in, and the AWS CLI and Session Manager plugin downloads), `registry.npmjs.org` (the start hook's install) and `archive.ubuntu.com` and `security.ubuntu.com` (OpenSSH). **Allow package managers**, checked, covers all four.
 2. **Network secret** for each instance's host: header `X-Jeeves-Event-Key`, no prefix (the instance's `/event` reads that header and no other, so not `Authorization: Bearer`). Its value is an MCP key from the instance's dashboard: an unscoped insider's for a team's shared environment, the user's own for their own environment (the Default included).
 3. **Setup script:** the one drafted in step 2.
 4. **Environment variables:** `JEEVES_SHARE_TRANSCRIPTS=true` and `JEEVES_TRANSCRIPT_PROJECTS=/home/user`, the folder cloud sessions work in, which covers every folder under it. Narrow it (comma-separated folders or globs) only when the user asks.
 
 For an instance used without its plugin (above), only items 1 and 3 apply. On a shared environment, the variables and the secret apply to every member's sessions. Every member's events are sent with that key, but a member whose Claude account email is one of the instance's insiders has their transcripts filed under themselves; anyone else's go under the key's insider. Say both.
+
+**jeeves-admin:** tell the user that a session still signs in to AWS: jeeves-tools shows a link and a code the first time a command needs it.
 
 ## 4. Propose it
 
