@@ -143,10 +143,14 @@ describe('PDF export with a margin-box print style, in Chrome', () => {
     TIMEOUT_MS,
   );
 
-  it(
-    'prints one page, without a number, for a one-page document',
-    async () => {
-      const { pages } = await exported('<p>One line.</p>', null);
+  it.each([
+    ['of one line', '<p>One line.</p>'],
+    // Fits its page only without the space the web page leaves under it.
+    ['that nearly fills it', '<div style="height: 880px">One line.</div>'],
+  ])(
+    'prints one page, without a number, for a document %s',
+    async (_name, html) => {
+      const { pages } = await exported(html, null);
       expect(pages).toHaveLength(1);
       expect(pages[0]).toContain('single:1');
       expect(pages[0]).not.toContain('Page 1');
