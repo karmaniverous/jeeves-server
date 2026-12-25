@@ -1,5 +1,5 @@
 /**
- * Scrolling to a heading in real Chromium: it lands on the heading when what is above grows on the way, follows a heading that a new render replaced, and stops when the heading is gone.
+ * Scrolling to a heading in real Chromium: it lands on the heading when what is above grows on the way, follows a heading that a new render replaced, stops when the heading is gone, and does nothing when it is already there.
  */
 import { afterEach, beforeEach, expect, it } from 'vitest';
 
@@ -14,11 +14,22 @@ const render = (above: number) => {
   container.innerHTML = `<div style="height:${String(above)}px"></div><h2 id="there" style="margin:0">There</h2><div style="height:2000px"></div>`;
 };
 
-/** Wait until the scroll is under way. */
-const underWay = () =>
-  waitFor(() => {
-    expect(container.scrollTop).toBeGreaterThan(100);
+/** Scroll to the heading, and make a change at the scroll's first step. */
+const scrollWith = (change: () => void) =>
+  new Promise<void>((resolve) => {
+    container.addEventListener(
+      'scroll',
+      () => {
+        change();
+        resolve();
+      },
+      { once: true },
+    );
+    scrollToIdInContainer(container, 'there');
   });
+
+/** Longer than a scroll takes. */
+const afterScroll = () => new Promise((resolve) => setTimeout(resolve, 700));
 
 beforeEach(() => {
   container = document.createElement('div');
@@ -45,19 +56,26 @@ it.each([
     },
   ],
 ])('lands on the heading %s', async (_, change) => {
-  scrollToIdInContainer(container, 'there');
-  await underWay();
-  change();
+  await scrollWith(change);
   await waitFor(() => {
     expect(container.scrollTop).toBe(3084);
   });
 });
 
 it('stops where it is when the heading is gone', async () => {
-  scrollToIdInContainer(container, 'there');
-  await underWay();
-  document.getElementById('there')!.remove();
+  await scrollWith(() => {
+    document.getElementById('there')!.remove();
+  });
   const at = container.scrollTop;
-  await new Promise((resolve) => setTimeout(resolve, 700));
+  await afterScroll();
   expect(container.scrollTop).toBe(at);
+  expect(at).toBeLessThan(2984);
+});
+
+it('leaves the reader’s own scrolling alone when the heading is already there', async () => {
+  container.scrollTop = 2984;
+  scrollToIdInContainer(container, 'there');
+  container.scrollTop = 3284;
+  await afterScroll();
+  expect(container.scrollTop).toBe(3284);
 });
