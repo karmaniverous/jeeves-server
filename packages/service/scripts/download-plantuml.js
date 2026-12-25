@@ -8,11 +8,11 @@
 
 import console from 'node:console';
 import fs from 'node:fs';
-import https from 'node:https';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import { download } from './download.js';
 import { jarMarker, jarUrl, needsDownload } from './plantumlJar.js';
 
 const PLANTUML_URL = jarUrl();
@@ -39,39 +39,6 @@ fs.mkdirSync(vendorDir, { recursive: true });
 
 console.log(`Downloading PlantUML ${PLANTUML_VERSION}...`);
 
-function download(url, dest) {
-  return new Promise((resolve, reject) => {
-    const follow = (url) => {
-      https
-        .get(url, (res) => {
-          if (
-            res.statusCode >= 300 &&
-            res.statusCode < 400 &&
-            res.headers.location
-          ) {
-            follow(res.headers.location);
-            return;
-          }
-          if (res.statusCode !== 200) {
-            reject(
-              new Error(`HTTP ${String(res.statusCode)} downloading PlantUML`),
-            );
-            return;
-          }
-          const file = fs.createWriteStream(dest);
-          res.pipe(file);
-          file.on('finish', () => {
-            file.close();
-            resolve();
-          });
-          file.on('error', reject);
-        })
-        .on('error', reject);
-    };
-    follow(url);
-  });
-}
-
 try {
   await download(PLANTUML_URL, jarPath);
   fs.writeFileSync(versionFile, PLANTUML_VERSION);
@@ -80,10 +47,12 @@ try {
     `PlantUML ${PLANTUML_VERSION} downloaded (${(stats.size / 1024 / 1024).toFixed(1)} MB)`,
   );
 } catch (err) {
-  console.warn(`Warning: Failed to download PlantUML: ${err.message}`);
+  console.warn(
+    `Warning: Failed to download PlantUML: ${[err.message, err.cause?.message].filter(Boolean).join(': ')}`,
+  );
   console.warn(
     'PlantUML local rendering will fall back to server-based rendering.',
   );
-  // Don't fail the install — PlantUML is optional
-  process.exit(0);
+  // Don't fail the install: PlantUML is optional. No process.exit() here: on
+  // Windows, Node can crash when it is called right after a fetch.
 }

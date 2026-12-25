@@ -23,13 +23,13 @@ export const instanceUrls = (text: string, instance: InstanceFile): URL[] =>
     return url?.host === instance.publicHost.toLowerCase() ? [url] : [];
   });
 
-/** The signed routes: a raw file with a share key, and an upload link. */
-const SIGNED_ROUTES = ['/api/raw/', '/api/upload/'];
+/** The signed routes: a raw file with a share key, an upload link, and a link to jeeves-tools or `jeeves-admin`. */
+const SIGNED_ROUTES = ['/api/raw/', '/api/upload/', '/jeeves-tools/'];
 
 /**
  * Whether a URL is a signed link the server's instructions tell Claude to
- * fetch: a download link (a raw file with its key) or an upload link
- * (Decision 43).
+ * fetch: a download link (a raw file, jeeves-tools or `jeeves-admin`, with its
+ * key) or an upload link (Decision 43).
  *
  * @param url - The URL.
  * @returns Whether it is.

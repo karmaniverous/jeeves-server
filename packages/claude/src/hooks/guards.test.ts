@@ -85,6 +85,8 @@ describe('fetchGuard', () => {
   const page = 'https://jeeves.example.com/browse/j/a.md';
   const signed = 'https://jeeves.example.com/api/raw/j/a.pdf?k=abc&download=1';
   const upload = 'https://jeeves.example.com/api/upload/j/a.pdf?k=abc';
+  const tools =
+    'https://jeeves.example.com/jeeves-tools/jeeves-admin-0.13.0%2B1a2b3c4d.zip?k=abc&exp=1';
 
   it.each([
     call('WebFetch', { url: page }),
@@ -106,6 +108,7 @@ describe('fetchGuard', () => {
   it.each([
     call('Bash', { command: `curl -s "${signed}" -o a.pdf` }),
     call('Bash', { command: `curl -T a.pdf "${upload}"` }),
+    call('Bash', { command: `curl -s "${tools}" -o jeeves-admin.zip` }),
     call('PowerShell', { command: `iwr '${signed}' -OutFile a.pdf` }),
     call('Bash', { command: 'curl -s https://example.org/a' }),
     call('Bash', { command: `echo ${page}` }),
