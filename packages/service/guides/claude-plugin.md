@@ -87,9 +87,9 @@ This protects the code of jeeves-tools. It doesn't protect the instances it mana
 
 Anyone whose scopes allow the path `/jeeves-tools` gets both files as soon as the service has restarted, whatever they use: a browser, a machine key, an MCP key or a connected app. [Sharing → jeeves-tools](./sharing.md#jeeves-tools) has the table. So first:
 
-1. **Look through the insiders.** Everyone without scopes gets it. So does everyone whose scopes only deny other paths: add `/jeeves-tools/**` to that `deny` to keep it from them. A scoped insider who should have it needs `/jeeves-tools/**` in their own `allow`.
-2. **Look through the machine keys** in the same way, the `key` of each entry under `consumers` included, which is always unscoped.
-3. **Check that nobody's scopes cover `<queue>.claude-admin`** (`event-queue.jsonl.claude-admin/` for `event-queue.jsonl`), the folder both files are kept in. A scoped insider whose scopes cover it could read them there, with or without access to `/jeeves-tools`.
+1. **Look through the insiders.** Everyone without scopes gets it. So does everyone whose scopes only deny other paths: add `/jeeves-tools/**` to that `deny` to keep it from them. Someone without scopes stops being an administrator as soon as they get a `deny`. A scoped insider who should have it needs `/jeeves-tools/**` in their own `allow`.
+2. **Look through the machine keys** in the same way. A `deny` on a key without scopes also closes the runner and OAuth routes to it. The `key` of an entry under `consumers` always has full access and can't be given scopes.
+3. **Check that nobody's scopes cover `<queue>.claude-admin`** (`event-queue.jsonl.claude-admin/` for `event-queue.jsonl`), the folder both files are kept in. File access to it follows scopes: someone whose scopes cover it can read both files, with or without access to `/jeeves-tools`, and can **replace** them, so that others install and run what they put there with their own AWS sign-in. Add it to the `deny` of everyone but administrators.
 4. **Rename any root called `jeeves-tools`,** in any case. Access to that folder and access to this package would be the same scope, so nothing is offered until it has another name.
 
 ### Install it
@@ -108,12 +108,12 @@ jeeves-server service restart    # or: nssm restart JeevesServer / systemctl res
 
 ### What it serves
 
-| Address | What it gives |
-| --- | --- |
-| `/jeeves-tools/jeeves-tools.tgz` | The npm package file served now |
-| `/jeeves-tools/jeeves-tools-<version>.tgz` | That version |
-| `/jeeves-tools/jeeves-admin.zip` | The plugin served now |
-| `/jeeves-tools/jeeves-admin-<version>.zip` | That version |
+| Address                                    | What it gives                   |
+| ------------------------------------------ | ------------------------------- |
+| `/jeeves-tools/jeeves-tools.tgz`           | The npm package file served now |
+| `/jeeves-tools/jeeves-tools-<version>.tgz` | That version                    |
+| `/jeeves-tools/jeeves-admin.zip`           | The plugin served now           |
+| `/jeeves-tools/jeeves-admin-<version>.zip` | That version                    |
 
 A version the instance no longer serves answers 404; the one before the current stays for a day. Neither file is in the marketplace or under `/claude/`. A caller without access gets 403, and one without a valid credential 401.
 
@@ -128,7 +128,10 @@ Give the job a machine key that opens nothing else:
 ```json
 {
   "keys": {
-    "ci": { "key": "random-seed-string", "scopes": { "allow": ["/jeeves-tools/**"] } }
+    "ci": {
+      "key": "random-seed-string",
+      "scopes": { "allow": ["/jeeves-tools/**"] }
+    }
   }
 }
 ```

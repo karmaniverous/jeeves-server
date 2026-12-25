@@ -12,7 +12,7 @@ Other clients connect in one of two ways:
 ## What your key can do
 
 - It acts as **you**: it reaches exactly the files you reach in the browser, to read and to edit, and nothing else. If you can see everything here, that includes the server's own configuration and the secrets in it, so take care with documents you don't trust: one that tricks your AI client could get at them.
-- It reaches this server through the MCP tools listed on the Connect page, plus two plain HTTP routes: downloading a file (`/api/raw/…`) and uploading one (`/api/upload/…`). Nothing else.
+- It reaches this server through the MCP tools listed on the Connect page, plus plain HTTP routes for downloading a file (`/api/raw/…`) and uploading one (`/api/upload/…`).
 - It can create, copy, move, rename and delete files and folders within your scopes. These changes are live: everyone who can see the folder sees them at once.
 - It can't create share links to give out (only short-lived download links to one file), export documents, change settings or reach the runner. Use the browser for those.
 - Download links it gets keep working until they expire, even after you rotate your MCP key or revoke your sessions. **Rotate share key** (the key menu) ends them.

@@ -272,7 +272,7 @@ These settings are read only when the server starts. A change to one is loaded w
 | `logging.file` | Where the log goes |
 | `diagramCachePath` | The folder of cached diagrams |
 | `exportCachePath` | The folder of cached exports |
-| `eventQueue` | The folders of the Claude plugins' builds, beside the queue. The queue and the event log themselves move at once |
+| `eventQueue` | The folders of the Claude plugins' builds, beside the queue. The queue and the event log themselves move at once. After the restart, delete the old `<queue>.claude` and `<queue>.claude-admin` by hand: the second holds jeeves-tools, and the server no longer guards or empties it |
 | `diagrams.render.maxConcurrent` | How many diagrams render at once |
 | `mcp.maxTextBytes` | The largest file an MCP client reads whole |
 | `mcp.maxImageBytes` | The largest image an MCP client is sent |

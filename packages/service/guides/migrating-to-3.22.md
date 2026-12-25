@@ -53,9 +53,9 @@ An instance can now give the people who manage instances their tool, jeeves-tool
 
 **Before you install it on a host, check who would get it.** Anyone whose scopes allow the path `/jeeves-tools` gets it, whatever they use (browser, machine key, MCP key, connected app). That includes everyone without scopes, and **everyone whose scopes only deny other paths**.
 
-1. Look through the insiders in the config, and add `/jeeves-tools/**` to the `deny` of those who shouldn't have it.
-2. Look through the machine keys (`keys`, and the `key` of each consumer) the same way: one without scopes has access, as it has to every file.
-3. Check that nobody's scopes cover `<queue>.claude-admin`, the new folder beside the event queue that holds both files. File access to it follows scopes like any other folder's.
+1. Look through the insiders in the config, and add `/jeeves-tools/**` to the `deny` of those who shouldn't have it. Someone without scopes stops being an administrator as soon as they get a `deny`.
+2. Look through the machine keys (`keys`) the same way: one without scopes has access, as it has to every file. A `deny` on such a key also closes the runner and OAuth routes to it. The `key` of an entry under `consumers` always has full access and can't be given scopes.
+3. Check that nobody's scopes cover `<queue>.claude-admin`, the new folder beside the event queue that holds both files. File access to it follows scopes: someone whose scopes cover it can read both files, with or without access to `/jeeves-tools`, and can **replace** them, so that others install and run what they put there with their own AWS sign-in.
 4. If a root is named `jeeves-tools`, in any case, rename it: nothing is offered beside one.
 
 [Offering jeeves-tools](./claude-plugin.md#offering-jeeves-tools) has the whole procedure, CI installs included.

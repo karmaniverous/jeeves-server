@@ -698,7 +698,7 @@ Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see
 
 `GET /api/download-link/*`
 
-Get an expiring download link for one file (not a folder), signed with your own key and limited to your scopes: an absolute URL on the raw route that anyone holding it can fetch until it expires (files.downloadLinkTtlMinutes, default 60 minutes). Fetch it, or give it to the user. Rotate share key ends every such link.
+Get an expiring download link for one file (not a folder), signed for you and limited to your scopes: an absolute URL that anyone holding it can fetch until it expires (files.downloadLinkTtlMinutes, default 60 minutes). Fetch it, or give it to the user. Rotate share key ends every such link to a file under a root.
 
 **Access:** `content+insider`: an identity (session or insider/machine key) whose scopes cover the path; share credentials are refused; also an insider's MCP key (`Authorization: Bearer`).
 
@@ -1516,7 +1516,7 @@ What the Connect page shows the calling insider about Claude: the plugins this i
 
 `GET /jeeves-tools/:file`
 
-Download jeeves-tools (an npm package file) or jeeves-admin (the Claude plugin that carries it), for a caller whose scopes allow /jeeves-tools: a browser session, a machine key (as k, or as a bearer token on this route only), an MCP key, a connected app, or a link, which downloadLink makes from the same path (jeeves-tools/jeeves-tools.tgz). A name without a version gives the file served now; a version no longer served answers 404, as does everything while the instance offers none.
+Download jeeves-tools (an npm package file) or jeeves-admin (the Claude plugin that carries it), for a caller whose scopes allow /jeeves-tools: a browser session, a machine key (as k, or as a bearer token on this route only), an MCP key, a connected app, or a link, which downloadLink makes from the same path (jeeves-tools/jeeves-tools.tgz) and which ends with the credential or the access of whoever made it. A name without a version gives the file served now; a version no longer served answers 404, as does everything while the instance offers none.
 
 **Access:** `insider`: an identity (session or insider/machine key); every path the request addresses must be in its scopes; also an insider's MCP key (`Authorization: Bearer`).
 
