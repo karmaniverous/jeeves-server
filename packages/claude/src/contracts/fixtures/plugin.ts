@@ -1,10 +1,15 @@
 /**
- * Fixtures for what an instance serves and writes into its plugin: the instance file, the `claude` status object and the marketplace, valid and invalid.
+ * Fixtures for what an instance serves and writes into its plugin: the instance files, the `claude` status object and the marketplace, valid and invalid.
  *
  * @packageDocumentation
  */
 
-import type { ClaudeStatus, InstanceFile, Marketplace } from '../index.js';
+import type {
+  AdminInstanceFile,
+  ClaudeStatus,
+  InstanceFile,
+  Marketplace,
+} from '../index.js';
 import { PLUGIN, PUBLIC_HOST, PUBLIC_URL } from './values.js';
 
 const instance = {
@@ -85,6 +90,64 @@ export const instanceFile = {
   },
 };
 
+const adminInstance = {
+  /** The current version. */
+  v: 1,
+  /** The same from every instance. */
+  plugin: 'jeeves-admin',
+  /** HTTPS with nothing after the host. */
+  publicUrl: PUBLIC_URL,
+  /** The host of `publicUrl`. */
+  publicHost: PUBLIC_HOST,
+  /** The branding name, then the host in brackets. */
+  displayName: `Jeeves (${PUBLIC_HOST})`,
+  /** The jeeves-tools the plugin carries. */
+  tools: {
+    /** Its version, without a hash. */
+    version: '0.13.0',
+    /** Its package file, in the plugin's `tools/`. */
+    file: 'jeeves-tools-0.13.0.tgz',
+    /** From its `package.json`. */
+    policyVersion: 1,
+  },
+} satisfies AdminInstanceFile;
+
+/** `jeeves-admin`'s instance files. */
+export const adminInstanceFile = {
+  /** Files the schema accepts. */
+  valid: {
+    /** A complete file. */
+    adminInstance,
+    /** A jeeves-tools whose package says no policy version. */
+    withoutPolicyVersion: {
+      ...adminInstance,
+      /** Only what every package says. */
+      tools: { version: '0.13.0', file: 'jeeves-tools-0.13.0.tgz' },
+    },
+  },
+  /** Files the schema refuses, each for one reason. */
+  invalid: {
+    /** A later version, which this schema can't read. */
+    unknownVersion: {
+      ...adminInstance,
+      /** The next version. */
+      v: 2,
+    },
+    /** The plugin has one name everywhere. */
+    otherPlugin: {
+      ...adminInstance,
+      /** An instance's own plugin. */
+      plugin: PLUGIN,
+    },
+    /** The start hook would install a file outside the plugin. */
+    fileOutside: {
+      ...adminInstance,
+      /** A path, not a name. */
+      tools: { version: '0.13.0', file: '../jeeves-tools-0.13.0.tgz' },
+    },
+  },
+};
+
 const status = {
   /** The instance's host. */
   publicHost: PUBLIC_HOST,
@@ -112,6 +175,24 @@ export const claudeStatus = {
   valid: {
     /** Both plugins served. */
     status,
+    /** An instance that offers `jeeves-admin` too. */
+    withAdmin: {
+      ...status,
+      /** Beside the other two. */
+      admin: {
+        /** The same on every instance. */
+        name: 'jeeves-admin',
+        /** jeeves-tools' version, then the build's hash. */
+        version: '0.13.0+9a8b7c6d',
+        /** The jeeves-tools it carries. */
+        tools: {
+          /** Without the hash. */
+          version: '0.13.0',
+          /** From its `package.json`. */
+          policyVersion: 1,
+        },
+      },
+    } satisfies ClaudeStatus,
   },
   /** Objects the schema refuses, each for one reason. */
   invalid: {
@@ -137,6 +218,28 @@ export const claudeStatus = {
       ...status,
       /** The skills plugin in the instance plugin's place. */
       plugin: status.skills,
+    },
+    /** `jeeves-admin` always says which jeeves-tools it carries. */
+    adminWithoutTools: {
+      ...status,
+      /** A name and version alone. */
+      admin: {
+        /** The right name. */
+        name: 'jeeves-admin',
+        /** A valid version. */
+        version: '0.13.0+9a8b7c6d',
+      },
+    },
+    /** That name belongs to the plugin that carries jeeves-tools. */
+    adminAsPlugin: {
+      ...status,
+      /** `jeeves-admin` in the instance plugin's place. */
+      plugin: {
+        /** A valid plugin name, but not an instance's. */
+        name: 'jeeves-admin',
+        /** A valid version. */
+        version: '0.1.0+1a2b3c4d',
+      },
     },
   },
 };

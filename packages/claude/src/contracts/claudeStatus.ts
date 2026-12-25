@@ -1,5 +1,5 @@
 /**
- * The `claude` object of jeeves-server's `/status` and `server_status`: the public host, the marketplace URL and the versions of both plugins the cache would serve now.
+ * The `claude` object of jeeves-server's `/status` and `server_status`: the public host, the marketplace URL and the versions of the plugins the cache would serve now.
  *
  * @packageDocumentation
  */
@@ -7,6 +7,7 @@
 import { z } from 'zod';
 
 import {
+  ADMIN_PLUGIN,
   instancePluginNameSchema,
   pluginNameSchema,
   SKILLS_PLUGIN,
@@ -40,6 +41,20 @@ export const claudeStatusSchema = z.strictObject({
     /** The same on every instance. */
     name: z.literal(SKILLS_PLUGIN),
   }),
+  /** The plugin that carries jeeves-tools; only where the instance offers it. */
+  admin: servedPluginSchema
+    .extend({
+      /** The same on every instance. */
+      name: z.literal(ADMIN_PLUGIN),
+      /** The jeeves-tools it carries. */
+      tools: z.strictObject({
+        /** Its version. */
+        version: z.string().min(1),
+        /** The version of its operator policies, when its package says one. */
+        policyVersion: z.int().nonnegative().optional(),
+      }),
+    })
+    .optional(),
 });
 
 /** The `claude` status object. */

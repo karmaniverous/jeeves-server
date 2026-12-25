@@ -375,6 +375,42 @@
                             "version"
                           ],
                           "additionalProperties": false
+                        },
+                        "admin": {
+                          "description": "jeeves-admin, the plugin that carries jeeves-tools, and the jeeves-tools version in it. Present only while this instance offers it.",
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "string"
+                            },
+                            "tools": {
+                              "type": "object",
+                              "properties": {
+                                "version": {
+                                  "type": "string"
+                                },
+                                "policyVersion": {
+                                  "description": "The version of the operator policies this jeeves-tools needs: when it goes up, a fleet administrator runs fleet init first. Left out when its package.json has none.",
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "version"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "version",
+                            "tools"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [

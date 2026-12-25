@@ -145,9 +145,8 @@ describe('startClaudePlugin', () => {
   });
 
   it('agrees with the shared fixtures on both shapes', () => {
-    expect(claudeStatusSchema.parse(statusFixtures.valid.status)).toEqual(
-      statusFixtures.valid.status,
-    );
+    for (const status of Object.values(statusFixtures.valid))
+      expect(claudeStatusSchema.parse(status)).toEqual(status);
     expect(
       claudeMarketplaceResponseSchema.parse(
         marketplaceFixtures.valid.marketplace,

@@ -20,10 +20,13 @@ export type PluginName = z.infer<typeof pluginNameSchema>;
 /** The plugin every instance ships beside its own. */
 export const SKILLS_PLUGIN = 'jeeves-skills';
 
-/** An instance's own plugin, `jeeves-<instance>`: any plugin name but `jeeves-skills`. */
+/** The plugin that carries jeeves-tools: the same name from every instance that offers it. */
+export const ADMIN_PLUGIN = 'jeeves-admin';
+
+/** An instance's own plugin, `jeeves-<instance>`: any plugin name but the two that every instance shares. */
 export const instancePluginNameSchema = pluginNameSchema.refine(
-  (name) => name !== SKILLS_PLUGIN,
-  'an instance plugin name, not jeeves-skills',
+  (name) => name !== SKILLS_PLUGIN && name !== ADMIN_PLUGIN,
+  'an instance plugin name, not jeeves-skills or jeeves-admin',
 );
 
 /**

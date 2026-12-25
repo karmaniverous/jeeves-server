@@ -12,6 +12,7 @@ export {
 } from './acknowledgement.js';
 export { type ClaudeStatus, claudeStatusSchema } from './claudeStatus.js';
 export {
+  ADMIN_PLUGIN,
   type Client,
   clientSchema,
   type CopiedClient,
@@ -24,7 +25,12 @@ export {
 } from './common.js';
 export { type FiledEnvelope, filedEnvelopeSchema } from './envelope.js';
 export { type Identity, identitySchema } from './identity.js';
-export { type InstanceFile, instanceFileSchema } from './instanceFile.js';
+export {
+  type AdminInstanceFile,
+  adminInstanceFileSchema,
+  type InstanceFile,
+  instanceFileSchema,
+} from './instanceFile.js';
 export {
   archiveSourceSchema,
   type Marketplace,

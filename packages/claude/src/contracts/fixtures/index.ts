@@ -6,6 +6,7 @@
 
 export { filedEnvelope } from './envelope.js';
 export {
+  adminInstanceFile,
   claudeStatus,
   instanceFile,
   marketplaceFile as marketplace,
