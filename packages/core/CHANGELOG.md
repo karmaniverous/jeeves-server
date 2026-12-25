@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.11.0-0] - 2026-12-25
+## [0.11.0-1] - 2026-12-25
 
 ### 🚀 Features
 
@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 - MCP access follows each insider's scopes, and mcp.scopes is retired
 - *(claude)* Contracts for the jeeves-admin plugin and claude.admin
 - *(core)* Config write, apply and dashboard replies say what isn't in effect
+- Offer jeeves-tools and jeeves-admin to those with access
 
 ### 🐛 Bug Fixes
 
@@ -18,6 +19,7 @@ All notable changes to this project will be documented in this file.
 ### 🔨 Refactoring
 
 - Fix what the shared lint rules find
+- Error statuses come from core alone
 
 ### 📚 Documentation
 
@@ -28,11 +30,15 @@ All notable changes to this project will be documented in this file.
 - Correct the diagram cache folder comment
 - Describe MCP access by scopes in the guides, the MCP guide and the access diagram
 - *(core)* Say what jeeves-admin is, not who it is for
+- Who can replace the offered files, what ends their links, and consumer keys
+- What a deny costs a machine key, and which links a rotation ends
 
 ### 🧪 Testing
 
 - *(claude)* The golden files hold the cloud-setup block
 - *(service)* Place a JSON error by the error, not the text before it
+- Remove tests that repeat a declaration, a copy or another test
+- *(service)* Every wire departure is replayed by one test
 
 ### ⚙️ Chores
 
