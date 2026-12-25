@@ -5,7 +5,7 @@
  */
 
 import { programName } from '../review/programs.js';
-import { commandRuns, type ProgramRun } from '../review/runs.js';
+import { commandRuns, type ProgramRun, programRuns } from '../review/runs.js';
 
 /** The command, however a shell names it (`programName` strips `.exe`). */
 const NAMES = ['jeeves-tools', 'jeeves-tools.cmd', 'jeeves-tools.ps1'];
@@ -13,17 +13,17 @@ const NAMES = ['jeeves-tools', 'jeeves-tools.cmd', 'jeeves-tools.ps1'];
 /** Read as programs in their own right after a wrapper's options. */
 const READS: ReadonlySet<string> = new Set(NAMES);
 
-/** Programs that run a program named among their arguments. */
-const RUNNERS = new Set(['npx', 'pnpx', 'bunx', 'node', 'tsx']);
+/** Programs that run one named among their arguments. */
+const RUNNERS = new Set([
+  ...['npx', 'pnpx', 'bunx'],
+  ...['pnpm', 'yarn', 'bun', 'node', 'tsx'],
+]);
 
-/** Package managers, which run one after `exec`, `x` or `dlx`, or named first. */
-const MANAGERS = new Set(['npm', 'pnpm', 'yarn', 'bun']);
-
-/** The package managers' verbs that run a program. */
-const RUN_VERBS = new Set(['exec', 'x', 'dlx']);
+/** Verbs by which other programs run one: `npm exec`, `nvm exec 24`, `mise x`. */
+const EXEC_VERBS = ['exec', 'x'];
 
 /** The option of `npx` and `npm exec` whose value is a command line. */
-const CALL_OPTION = /^(?:-c|--call)(?:=|$)/;
+const CALL_OPTION = /^(?:-[a-z]*c|--call)(?:=|$)/;
 
 /** jeeves-tools' entry script, run with `node`. */
 const SCRIPT = /(?:^|[\\/])jeeves-tools[\\/]index\.js$/;
@@ -48,42 +48,37 @@ const namesTools = (word: string): boolean =>
   READS.has(programName(word).replace(/(?<=.)@.*$/, '')) || SCRIPT.test(word);
 
 /**
- * Where the arguments of a program that runs others name jeeves-tools.
- *
- * @param name - The program's name, without `.cmd`.
- * @param args - Its arguments.
- * @returns The position, or -1.
- */
-const toolsAt = (name: string, args: string[]): number => {
-  const at = args.findIndex(namesTools);
-  if (RUNNERS.has(name)) return at;
-  const before = args.slice(0, at).filter((word) => !word.startsWith('-'));
-  const runs =
-    before.length === 0 || before.some((word) => RUN_VERBS.has(word));
-  return MANAGERS.has(name) && runs ? at : -1;
-};
-
-/**
  * The arguments a program gives jeeves-tools.
  *
  * @param run - The program.
  * @returns The arguments, or `null` when it doesn't run jeeves-tools.
  */
 const toolsArgs = ({ name, args }: ProgramRun): string[] | null => {
-  if (READS.has(name)) return args;
-  // `aws-vault exec ops -- jeeves-tools …`, and PowerShell's `$r = jeeves-tools …`.
-  const direct = args.findIndex(
-    (word, at) =>
-      namesTools(word) &&
-      (args[at - 1] === '--' || (at === 1 && args[0] === '=')),
-  );
-  if (direct !== -1) return args.slice(direct + 1);
-  let at = toolsAt(name.replace(/\.cmd$/, ''), args);
-  if (at === -1) return null;
+  if (namesTools(name)) return args;
+  let at = args.findIndex(namesTools);
+  const runs =
+    RUNNERS.has(name.replace(/\.cmd$/, '')) ||
+    args.slice(0, at).some((word) => EXEC_VERBS.includes(word));
+  if (at === -1 || !runs) return null;
   // `npx -p @karmaniverous/jeeves-tools jeeves-tools …` names it twice.
   while (at < args.length && namesTools(args[at])) at += 1;
   return args.slice(at);
 };
+
+/**
+ * The command among a program's arguments: after `--`
+ * (`aws-vault exec ops -- jeeves-tools …`), or what a PowerShell assignment
+ * runs (`$r = jeeves-tools …`).
+ *
+ * @param run - The program.
+ * @returns Its words; none when there is no such command.
+ */
+const commandAfter = ({ args }: ProgramRun): string[] =>
+  args[0] === '='
+    ? args.slice(1)
+    : args.includes('--')
+      ? args.slice(args.indexOf('--') + 1)
+      : [];
 
 /**
  * The command lines `npx -c` and `npm exec -c` run.
@@ -120,6 +115,38 @@ const guardedCommand = (args: string[]): string | null => {
   return verb === undefined ? null : `fleet ${verb}`;
 };
 
+/** How many commands may stand in one another's arguments. */
+const MAX_DEPTH = 16;
+
+/** What the guard reads of a command besides what the review hooks do. */
+const OPTIONS = { reads: READS, heredocs: true };
+
+/**
+ * The guarded jeeves-tools commands one program runs, itself or through the
+ * command in its arguments.
+ *
+ * @param run - The program; `null` for a part that can't be read.
+ * @param powershell - It is in a PowerShell command.
+ * @param depth - How many programs' arguments it is inside.
+ * @returns Them, in order.
+ */
+const guardedIn = (
+  run: ProgramRun | null,
+  powershell: boolean,
+  depth = 0,
+): string[] => {
+  if (run === null || depth > MAX_DEPTH) return [];
+  const args = toolsArgs(run);
+  const own = args === null ? null : guardedCommand(args);
+  if (own !== null) return [own];
+  return [
+    ...programRuns(commandAfter(run), powershell, OPTIONS),
+    ...calls(run).flatMap((line) => commandRuns(line, false, OPTIONS)),
+  ].flatMap((inner) =>
+    inner?.name === '' ? [] : guardedIn(inner, powershell, depth + 1),
+  );
+};
+
 /**
  * The guarded jeeves-tools commands in a shell command.
  *
@@ -133,14 +160,6 @@ export const guardedCommands = (
 ): string[] => {
   // The usual command names nothing of jeeves-tools: don't read it.
   if (!/jeeves-tools/i.test(command)) return [];
-  const options = { reads: READS, heredocs: true };
-  const found = commandRuns(command, powershell, options).flatMap((run) => {
-    if (run === null) return [];
-    const args = toolsArgs(run);
-    return [
-      ...(args === null ? [] : [guardedCommand(args)]),
-      ...calls(run).flatMap((line) => guardedCommands(line, false)),
-    ];
-  });
-  return [...new Set(found.filter((name) => name !== null))];
+  const runs = commandRuns(command, powershell, OPTIONS);
+  return [...new Set(runs.flatMap((run) => guardedIn(run, powershell)))];
 };

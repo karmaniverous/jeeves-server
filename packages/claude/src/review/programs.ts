@@ -87,6 +87,14 @@ export const runsInput = (name: string): boolean =>
   POWERSHELLS.has(name) ||
   EVALUATORS.has(name);
 
+/**
+ * Whether a program is PowerShell.
+ *
+ * @param name - The program's name.
+ * @returns Whether it is.
+ */
+export const isPowershell = (name: string): boolean => POWERSHELLS.has(name);
+
 /** `env`'s option whose value is a command line to split and run (`-S` may end a cluster of `env`'s flags, `-iS`). */
 const SPLIT_STRING = /^(?:-[0iv]*S|--split-string=?)(.*)$/s;
 

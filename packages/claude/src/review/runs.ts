@@ -4,7 +4,7 @@
  * @packageDocumentation
  */
 
-import { innerCommand, program, runsInput } from './programs.js';
+import { innerCommand, isPowershell, program, runsInput } from './programs.js';
 import { readCommands } from './words.js';
 
 /** A program and its arguments. */
@@ -69,15 +69,18 @@ export function commandRuns(
     const { commands, bodies } = readCommands(command, powershell);
     return commands.flatMap(({ words, start }) => {
       const runs = programRuns(words, powershell, options, depth);
-      const { name } = program(words, options.reads);
-      if (options.heredocs !== true || !runsInput(name)) return runs;
+      if (options.heredocs !== true) return runs;
+      const { name, args } = program(words, options.reads);
+      // With a command among its arguments, a shell reads no other.
+      if (!runsInput(name) || innerCommand(name, args, powershell) !== null)
+        return runs;
       const fed = bodies.filter(({ owner }) => owner === start);
       return [
         ...runs,
         ...fed.flatMap((body) =>
           commandRuns(
             command.slice(body.start, body.end),
-            powershell,
+            isPowershell(name),
             options,
             depth + 1,
           ),

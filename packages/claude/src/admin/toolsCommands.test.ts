@@ -35,6 +35,14 @@ describe('guardedCommands', () => {
     ['pnpm dlx jeeves-tools move a b', 'move'],
     ['yarn jeeves-tools move a b', 'move'],
     ['npx.cmd jeeves-tools move a b', 'move'],
+    ['nvm exec 24 jeeves-tools move a b', 'move'],
+    ['bun run jeeves-tools move a b', 'move'],
+    ['pnpm -C dir jeeves-tools move a b', 'move'],
+    ["npx -yc 'jeeves-tools move a b'", 'move'],
+    ['npx -- @karmaniverous/jeeves-tools@0.13.0 move a b', 'move'],
+    ['aws-vault exec ops -- npx jeeves-tools move a b', 'move'],
+    ['aws-vault exec ops -- bash -c "jeeves-tools move a b"', 'move'],
+    ["pwsh <<'E'\nif ($x) {jeeves-tools move a b}\nE", 'move'],
     ['aws-vault exec ops -- jeeves-tools instance acme destroy', 'destroy'],
     ["bash <<'EOF'\nset -e\njeeves-tools move a b\nEOF", 'move'],
     ['jeeves-tools --profile -h instance acme destroy', 'destroy'],
@@ -66,6 +74,7 @@ describe('guardedCommands', () => {
     'npm view @karmaniverous/jeeves-tools move',
     'npm test -w jeeves-tools move',
     'npx -c',
+    "bash -c 'cat' <<E\njeeves-tools move a b\nE",
     'grep -c "jeeves-tools move a b" log',
     'node other.js',
     'terraform destroy',
@@ -73,15 +82,18 @@ describe('guardedCommands', () => {
     expect(guardedCommands(command, false)).toEqual([]);
   });
 
-  it("reads a PowerShell assignment's command", () => {
-    expect(
-      guardedCommands('$r = jeeves-tools fleet init --json', true),
-    ).toEqual(['fleet init']);
+  it.each([
+    ['$r = jeeves-tools fleet init --json', ['fleet init']],
+    ['$r = npx jeeves-tools fleet init', ['fleet init']],
+    ['$r = 1; jeeves-tools --version', []],
+  ])('reads what a PowerShell assignment runs: %s', (command, guarded) => {
+    expect(guardedCommands(command, true)).toEqual(guarded);
   });
 
-  it("gives nothing for a command it can't read", () => {
-    expect(
-      guardedCommands(`jeeves-tools ${'$('.repeat(100_000)}`, false),
-    ).toEqual([]);
+  it.each([
+    `jeeves-tools ${'$('.repeat(100_000)}`,
+    `a ${'-- '.repeat(20_000)}jeeves-tools move a b`,
+  ])("gives nothing for a command it can't read", (command) => {
+    expect(guardedCommands(command, false)).toEqual([]);
   });
 });
