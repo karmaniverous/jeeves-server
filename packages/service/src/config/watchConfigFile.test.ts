@@ -105,6 +105,30 @@ it('loads a change made between the start and the watch', async () => {
   });
 });
 
+it('looks again at a file another program holds, until it can be read', async () => {
+  stop = watchConfigFile(logger, FAST);
+  const read = vi.spyOn(fs, 'readFileSync').mockImplementation(() => {
+    throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+  });
+  try {
+    fs.writeFileSync(file, text({ maxZipSizeMb: 7 }));
+    await waitFor(() => {
+      expect(configLoadError()?.message).toBe(
+        'The config file could not be read (EBUSY)',
+      );
+    });
+    await looks();
+  } finally {
+    read.mockRestore();
+  }
+  // Nothing about the file changes when it is let go.
+  await waitFor(() => {
+    expect(getConfig().maxZipSizeMb).toBe(7);
+  });
+  expect(configLoadError()).toBeUndefined();
+  expect(logger.warn).toHaveBeenCalledOnce();
+});
+
 it("doesn't load the server's own write again", async () => {
   stop = watchConfigFile(logger, FAST);
   const reloads = vi.fn();

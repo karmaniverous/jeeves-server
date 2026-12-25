@@ -133,6 +133,14 @@ export function configFileChanged(): boolean {
 }
 
 /**
+ * Whether the last load couldn't read the file at all (missing, or held by
+ * another program), as opposed to refusing its text.
+ *
+ * @returns Whether it couldn't.
+ */
+export const configFileUnread = (): boolean => lastText === null;
+
+/**
  * The settings whose loaded value waits for a restart: those read only at
  * start that now differ from what the process started with.
  *

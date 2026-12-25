@@ -14,7 +14,7 @@ import { sha256Of } from '../../util/fileSha256.js';
 import { getRoots } from '../../util/platform.js';
 import { requireExistingFile, requireVersion } from './fileVersion.js';
 import { logFileWrite } from './fileWriteEvent.js';
-import { writeExistingFile } from './fileWriting.js';
+import { isConfigFile, writeExistingFile } from './fileWriting.js';
 import { browseUrl } from './pathOperationContext.js';
 import { fsPathOf } from './routePath.js';
 import { requireInScope, requireInsider } from './scopeGuard.js';
@@ -22,8 +22,8 @@ import { requireInScope, requireInsider } from './scopeGuard.js';
 /**
  * `fileWrite`: overwrite an existing file with `content` (insiders, in
  * scope), only over the version the caller read when it sends
- * `expectedSha256`, which an MCP key must (Decision 78). The body is
- * validated by the catalog.
+ * `expectedSha256`, which an MCP key must (Decision 78), and everyone
+ * must for the server's config file. The body is validated by the catalog.
  */
 export const fileWriteHandlers: HandlersFor<'fileWrite'> = {
   fileWrite: async ({ params, body }, request) => {
@@ -49,11 +49,17 @@ export const fileWriteHandlers: HandlersFor<'fileWrite'> = {
     // masked 500 (the cause names the path) and leaves the old content.
     const { configReport } = await writeExistingFile(
       resolved,
+      request.log,
       async (real, replace) => {
         await requireExistingFile(real, {
           notFound: 'File not found',
           notAFile: 'Can only write to files',
         });
+        // Written blind, an older copy would bring back keys rotated since.
+        if (expectedSha256 === undefined && isConfigFile(real))
+          throw new InvalidRequest(
+            "expectedSha256 is required to write the server's config file: send the sha256 fileContent returned when you read the file",
+          );
         if (expectedSha256 !== undefined)
           await requireVersion(
             real,

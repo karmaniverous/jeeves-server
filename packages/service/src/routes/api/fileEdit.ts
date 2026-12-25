@@ -178,6 +178,7 @@ export const fileEditHandlers: HandlersFor<'fileEdit'> = {
     // the hash check and the rename.
     const { result: edited, configReport } = await writeExistingFile(
       resolved,
+      request.log,
       async (real, replace) => {
         const result = await editFile(real, name, body);
         // Edits that leave the text as it was (they undo each other, or

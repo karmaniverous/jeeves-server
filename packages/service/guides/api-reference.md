@@ -403,7 +403,7 @@ Overwrite the content of an existing file. Insider-only; the file must already e
 | --- | --- | --- | --- |
 | `*` | path | `string` | Browse path (e.g. "<drive>/path/to/file.md") |
 | `content` | body | `string` | New file content |
-| `expectedSha256` | body | `string` (optional) | sha256 of the file as you read it (fileContent): if the file changed since, nothing is written and the answer is 409 SERVER_CONFLICT (read it again, reapply your change, write with the new hash). Required with an MCP key. |
+| `expectedSha256` | body | `string` (optional) | sha256 of the file as you read it (fileContent): if the file changed since, nothing is written and the answer is 409 SERVER_CONFLICT (read it again, reapply your change, write with the new hash). Required with an MCP key, and from everyone for the config file of the server itself. |
 
 **Response** (JSON):
 

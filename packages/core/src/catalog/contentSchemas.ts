@@ -209,12 +209,12 @@ export const fileWriteBodySchema = z.object({
   /**
    * The `sha256` of the file as last read (`fileContent`): the write is
    * refused with 409 when the file changed since (Decision 78). Required
-   * for an MCP key.
+   * for an MCP key, and from everyone for the server's config file.
    */
   expectedSha256: sha256Hex
     .optional()
     .describe(
-      'sha256 of the file as you read it (fileContent): if the file changed since, nothing is written and the answer is 409 SERVER_CONFLICT (read it again, reapply your change, write with the new hash). Required with an MCP key.',
+      'sha256 of the file as you read it (fileContent): if the file changed since, nothing is written and the answer is 409 SERVER_CONFLICT (read it again, reapply your change, write with the new hash). Required with an MCP key, and from everyone for the config file of the server itself.',
     ),
 });
 

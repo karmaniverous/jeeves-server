@@ -63,6 +63,7 @@ export async function replaceUpload(
   const resolved = fsPathOf(reqPath, getRoots(getConfig().roots));
   const { configReport } = await writeExistingFile(
     resolved,
+    request.log,
     async (real, replace) => {
       await requireExistingFile(real, REPLACED_FILE);
       await requireVersion(

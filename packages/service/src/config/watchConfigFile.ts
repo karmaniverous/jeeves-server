@@ -1,5 +1,5 @@
 /**
- * Loads the config file when somebody changes it outside the server (issue #402): an editor on the host, a script, another service. It looks at the file about once a second, which works alike on every system, for a file replaced by a rename and through a link, and loads it once it has been still for a moment, so a file saved in steps is read whole. A file that can't be loaded leaves the running config in place and is reported. The server's own writes load at once and are skipped here. Reads the config file; logs.
+ * Loads the config file when somebody changes it outside the server (issue #402): an editor on the host, a script, another service. It looks at the file about once a second, which works alike on every system, for a file replaced by a rename and through a link, and loads it once it has been still for a moment, so a file saved in steps is read whole. A file that can't be read is tried again; one that can't be loaded leaves the running config in place and is reported (`loadConfigChange.ts`). The server's own writes load at once and are skipped here. Reads the config file; logs.
  *
  * @packageDocumentation
  */
@@ -7,20 +7,8 @@
 import fs from 'node:fs';
 
 import { errorText } from '../util/errorText.js';
-import {
-  configFileChanged,
-  getConfig,
-  pendingRestartSettings,
-  reloadConfig,
-} from './index.js';
-
-/** Where the watch reports. */
-export interface WatchLogger {
-  /** A change was loaded. */
-  info(message: string): void;
-  /** A change wasn't loaded, or waits for a restart. */
-  warn(message: string): void;
-}
+import { configFileChanged, configFileUnread, getConfig } from './index.js';
+import { type ConfigLogger, loadConfigChange } from './loadConfigChange.js';
 
 /** How often the file is looked at, and how long it must be still (ms). */
 export interface WatchTiming {
@@ -33,24 +21,13 @@ export interface WatchTiming {
 const DEFAULT_TIMING: WatchTiming = { intervalMs: 1000, settleMs: 500 };
 
 /** Load the file if its text isn't the last one tried. Never throws. */
-function loadChange(logger: WatchLogger): void {
+function loadChange(logger: ConfigLogger): void {
   if (!configFileChanged()) return;
   try {
-    const failure = reloadConfig();
-    if (failure) {
-      logger.warn(
-        `The config file changed but can't be loaded, so the running settings stay: ${failure.message}`,
-      );
-      return;
-    }
+    loadConfigChange(logger);
   } catch (error) {
     logger.warn(`Config reload failed: ${errorText(error)}`);
-    return;
   }
-  logger.info('The config file changed and was loaded.');
-  const pending = pendingRestartSettings();
-  if (pending.length > 0)
-    logger.warn(`Settings that wait for a restart: ${pending.join(', ')}`);
 }
 
 /**
@@ -62,17 +39,23 @@ function loadChange(logger: WatchLogger): void {
  * @returns A function that stops watching.
  */
 export function watchConfigFile(
-  logger: WatchLogger,
+  logger: ConfigLogger,
   { intervalMs, settleMs }: WatchTiming = DEFAULT_TIMING,
 ): () => void {
   const { configPath } = getConfig();
   let timer: NodeJS.Timeout | undefined;
-  const changed = (): void => {
+  const lookIn = (ms: number): void => {
     clearTimeout(timer);
     timer = setTimeout(() => {
       loadChange(logger);
-    }, settleMs);
+      // Held by another program: letting go of a file changes nothing the
+      // watch would see, so look again until it can be read.
+      if (configFileUnread()) lookIn(intervalMs);
+    }, ms);
     timer.unref();
+  };
+  const changed = (): void => {
+    lookIn(settleMs);
   };
   fs.watchFile(
     configPath,
