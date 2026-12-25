@@ -37,7 +37,7 @@ export const claudeStatusSchema = z.object({
   /** `jeeves-skills`. */
   skills: servedPluginSchema,
   /**
-   * `jeeves-admin`, the administrators' plugin, which carries jeeves-tools.
+   * `jeeves-admin`, the plugin that carries jeeves-tools.
    * Present only while the instance offers it; it gives no access to it.
    */
   admin: servedPluginSchema
