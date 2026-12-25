@@ -698,7 +698,7 @@ Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see
 
 `GET /api/download-link/*`
 
-Get an expiring download link for one file (not a folder), signed for you and limited to your scopes: an absolute URL that anyone holding it can fetch until it expires (files.downloadLinkTtlMinutes, default 60 minutes). Fetch it, or give it to the user. Rotate share key ends every such link to a file under a root.
+Get an expiring download link for one file (not a folder), signed for you and limited to your scopes: an absolute URL that anyone holding it can fetch until it expires (files.downloadLinkTtlMinutes, default 60 minutes). Fetch it, or give it to the user. Rotate share key ends every link an insider made this way to a file under a root.
 
 **Access:** `content+insider`: an identity (session or insider/machine key) whose scopes cover the path; share credentials are refused; also an insider's MCP key (`Authorization: Bearer`).
 

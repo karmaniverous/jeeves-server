@@ -15,7 +15,7 @@ Other clients connect in one of two ways:
 - It reaches this server through the MCP tools listed on the Connect page, plus plain HTTP routes for downloading a file (`/api/raw/…`) and uploading one (`/api/upload/…`).
 - It can create, copy, move, rename and delete files and folders within your scopes. These changes are live: everyone who can see the folder sees them at once.
 - It can't create share links to give out (only short-lived download links to one file), export documents, change settings or reach the runner. Use the browser for those.
-- Download links it gets keep working until they expire, even after you rotate your MCP key or revoke your sessions. **Rotate share key** (the key menu) ends them.
+- Download links it gets to your files keep working until they expire, even after you rotate your MCP key or revoke your sessions. **Rotate share key** (the key menu) ends them.
 - Upload links it gets write one file, once, for 15 minutes (unless the owner changed it). Rotating your MCP key or revoking your sessions ends them, and your scopes are checked again when one is used.
 
 ## What it does for you
