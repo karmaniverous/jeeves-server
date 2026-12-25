@@ -64,8 +64,8 @@ const { plugin, tools } = generateAdmin({
 ```
 
 - **The plugin** is `jeeves-admin`, the same name from every instance. It holds jeeves-tools' skills, `tools/<file>` (the package file), the [hooks](#jeeves-admins-hooks) with `hooks/instance.json`, a README and an icon. It has no MCP server and no settings. Its version is jeeves-tools' version with a hash of the content.
-- **The package file** is what `npm pack` would hold, written byte-reproducibly, so a server can offer the same file on its own.
-- **`readToolsFiles(root)`** reads an installed package's files, leaving out its `node_modules` and every name that starts with a dot, so a checkout's `.env.local` can't end up in the package file.
+- **The package file** is an npm package file like the one `npm pack` makes, written byte-reproducibly, so a server can offer the same file on its own.
+- **`readToolsFiles(root)`** reads what npm publishes of jeeves-tools: `package.json`, the README and licence, and `dist/`. Nothing else in the folder is read, so a checkout's private files (`.env.local`, local settings) can't end up in the package file.
 - **The supported range** is `jeevesTools` in this package's `package.json`, beside `jeevesServer`. A jeeves-tools outside it is refused with `TOOLS_OUT_OF_RANGE`, and files that aren't a jeeves-tools package with `INVALID_TOOLS` (`GenerateError.code`).
 
 ## Hooks
@@ -107,7 +107,7 @@ Their state is one file per session in `~/.claude/jeeves/jeeves-skills/`, under 
 `jeeves-admin` carries its own `hooks/hooks.json` and `admin.mjs <event>` (from `src/admin/`, built into `dist/admin-hooks/`), launched as the others are: exec form, `onFailure: "continue"`. A hook that can't read its input or its instance file writes nothing.
 
 - `SessionStart` (180 seconds; not after a compaction) looks for the `jeeves-tools` commands on `PATH`, one for each installed package. In a Claude Code cloud session (`CLAUDE_CODE_REMOTE` set) it runs `npm install -g` on the plugin's own package file unless the first copy found is that version, and tells Claude how it went: installed, failed (with npm's last lines), or installed but behind another copy on `PATH`. On a Node older than 24.22.2, which jeeves-tools needs, it installs nothing and says so. Elsewhere it installs nothing: it says when the command is missing, another version or there more than once, with the command that fixes it. Either way it asks the instance's `/status` for `claude.admin` and says when the version served is another one, and when its `policyVersion` is higher.
-- `PreToolUse` (`Bash`, `PowerShell`) answers `ask` for a command that runs jeeves-tools' `destroy`, `restore`, `move`, `fleet init` or `fleet retire`, naming it, a dry run included; `--help` goes through. In bypass-permissions mode it stays silent. It reads commands as the review hooks do, so it sees one behind `npx`, a wrapper or a nested shell, but not one inside a script file.
+- `PreToolUse` (`Bash`, `PowerShell`) answers `ask` for a command that runs jeeves-tools' `destroy`, `restore`, `move`, `fleet init` or `fleet retire`, naming it, a dry run included; `--help` goes through. In bypass-permissions mode it stays silent. It reads commands as the review hooks do, so it sees one behind `npx`, `npm exec`, a wrapper, a nested shell or a heredoc fed to one, or after a `--` (`aws-vault exec ops -- jeeves-tools …`). It doesn't see one inside a script file, piped into a shell, run from a checkout through `npm run`, or behind a launcher it doesn't know.
 
 The [user guide](guides/user-guide.md) covers installing, updating and removing the plugins.
 

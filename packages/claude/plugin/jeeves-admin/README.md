@@ -10,7 +10,7 @@ It brings:
   - In a cloud session, the start hook installs the jeeves-tools in `tools/` when that version isn't there. It takes a few seconds, uses no token, and needs Node 24.22.2 or later and npm's registry.
   - On your own computer, it installs nothing. It says when jeeves-tools is missing, another version or there more than once, with the command that fixes it.
   - It says when the instance serves another version of this plugin.
-  - Before a command that runs jeeves-tools' `destroy`, `restore`, `move`, `fleet init` or `fleet retire`, you are asked first, except in bypass-permissions mode. This is a reminder: it doesn't see a command inside a script. Your AWS permissions and jeeves-tools' own confirmations are the protection.
+  - Before a command that runs jeeves-tools' `destroy`, `restore`, `move`, `fleet init` or `fleet retire`, you are asked first, except in bypass-permissions mode. This is a reminder: it doesn't see every way to run one, such as from inside a script. Your AWS permissions and jeeves-tools' own confirmations are the protection.
 
 It holds no secrets and no sign-in: jeeves-tools uses your own AWS profiles.
 

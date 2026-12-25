@@ -25,6 +25,19 @@ describe('guardedCommands', () => {
     ['npx -p @karmaniverous/jeeves-tools jeeves-tools move a b', 'move'],
     ['npm exec -- jeeves-tools move a b', 'move'],
     ['node dist/cli/jeeves-tools/index.js move a b', 'move'],
+    ['npx -p @karmaniverous/jeeves-tools -- jeeves-tools move a b', 'move'],
+    [
+      'npm exec --package=@karmaniverous/jeeves-tools -- jeeves-tools fleet init',
+      'fleet init',
+    ],
+    ['npx -p jeeves-tools -c "jeeves-tools fleet init"', 'fleet init'],
+    ["npm exec --call='jeeves-tools move a b'", 'move'],
+    ['pnpm dlx jeeves-tools move a b', 'move'],
+    ['yarn jeeves-tools move a b', 'move'],
+    ['npx.cmd jeeves-tools move a b', 'move'],
+    ['aws-vault exec ops -- jeeves-tools instance acme destroy', 'destroy'],
+    ["bash <<'EOF'\nset -e\njeeves-tools move a b\nEOF", 'move'],
+    ['jeeves-tools --profile -h instance acme destroy', 'destroy'],
   ])('sees %s', (command, guarded) => {
     expect(guardedCommands(command, false)).toEqual([guarded]);
   });
@@ -50,9 +63,20 @@ describe('guardedCommands', () => {
     'cat <<EOF\njeeves-tools instance acme destroy\nEOF',
     'npm install -g ./jeeves-tools-0.13.0.tgz',
     'npm run move jeeves-tools',
+    'npm view @karmaniverous/jeeves-tools move',
+    'npm test -w jeeves-tools move',
+    'npx -c',
+    'grep -c "jeeves-tools move a b" log',
+    'node other.js',
     'terraform destroy',
   ])('passes %s', (command) => {
     expect(guardedCommands(command, false)).toEqual([]);
+  });
+
+  it("reads a PowerShell assignment's command", () => {
+    expect(
+      guardedCommands('$r = jeeves-tools fleet init --json', true),
+    ).toEqual(['fleet init']);
   });
 
   it("gives nothing for a command it can't read", () => {

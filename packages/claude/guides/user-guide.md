@@ -116,7 +116,7 @@ One is enough, from any instance: every instance's has the same name.
 
 **Where there is no Claude,** such as a server or a terminal of your own, use the install command on the Connect page. It needs no npm account.
 
-**Before a dangerous command,** Claude asks you first: jeeves-tools' `destroy`, `restore`, `move`, `fleet init` and `fleet retire`, their dry runs included. In bypass-permissions mode it doesn't ask. This is a reminder, not a protection: it doesn't see a command inside a script. Your AWS permissions and jeeves-tools' own confirmations are the protection.
+**Before a dangerous command,** Claude asks you first: jeeves-tools' `destroy`, `restore`, `move`, `fleet init` and `fleet retire`, their dry runs included. In bypass-permissions mode it doesn't ask. This is a reminder, not a protection: it doesn't see every way to run one, such as from inside a script. Your AWS permissions and jeeves-tools' own confirmations are the protection.
 
 **Update it** when a session tells you that the instance serves another version: download the plugin again from the Connect page, upload it as an update to the one you have, and start a new session. When the new jeeves-tools needs newer operator policies, the message says so: a fleet administrator then runs `fleet init` first.
 

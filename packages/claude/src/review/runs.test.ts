@@ -42,8 +42,23 @@ describe('commandRuns', () => {
     expect(commandRuns(command, false)).toEqual([
       { name: 'value', args: ['tool', 'run'] },
     ]);
-    expect(commandRuns(command, false, new Set(['tool']))).toEqual([
+    expect(commandRuns(command, false, { reads: new Set(['tool']) })).toEqual([
       { name: 'tool', args: ['run'] },
+    ]);
+  });
+
+  it('reads a heredoc fed to a shell only when asked', () => {
+    const command = 'bash <<A; cat <<B\ngit push\nA\ngit pull\nB';
+    const outer = [
+      { name: 'bash', args: [] },
+      { name: 'cat', args: [] },
+    ];
+    expect(commandRuns(command, false)).toEqual(outer);
+    expect(commandRuns(command, false, { heredocs: true })).toEqual([
+      outer[0],
+      { name: 'git', args: ['push'] },
+      { name: 'a', args: [] },
+      outer[1],
     ]);
   });
 });
