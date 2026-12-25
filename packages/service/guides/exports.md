@@ -54,7 +54,7 @@ jeeves:
 
 ### Running headers and footers
 
-Chrome prints CSS [page margin boxes](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@page#margin_at-rules), so a print style's stylesheet can put text in the margins, leave it off the first page and number the pages. Unlike a header or footer template, a margin box can use everything below. A style that uses margin boxes leaves out `headerTemplate` and `footerTemplate`.
+Chrome prints CSS [page margin boxes](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@page#margin_at-rules), so a print style's stylesheet can put text in the margins, leave it off the first page and number the pages. It needs Chrome or Chromium 131 or later: an older one prints the PDF without them, and no error. Unlike a header or footer template, a margin box can use everything below. A style that uses margin boxes leaves out `headerTemplate` and `footerTemplate`.
 
 With a named style, the server sets these on the page's root element (`<html>`) just before printing, and margin boxes inherit them:
 
@@ -65,7 +65,7 @@ With a named style, the server sets these on the page's root element (`<html>`) 
 | `--jeeves-header-title` | `jeeves.printTitle` when set, else the document's title |
 | `--jeeves-page-label: ""`, `--jeeves-single-page: 1`, class `jeeves-single-page` | Set only when the PDF is one page |
 
-**Names.** A key is lower-cased and keeps only `a-z`, `0-9` and `-`; other characters are dropped (`Due Date` is `--fm-duedate`). A mapping's own keys are joined with `-`, so `jeeves.printTitle` is `--fm-jeeves-printtitle`. When two keys come to the same name, the first in the document has it; a key with nothing left is skipped.
+**Names.** A key is lower-cased and keeps only `a-z`, `0-9` and `-`; other characters are dropped (`Due Date` is `--fm-duedate`). A mapping's own keys are joined with `-`, so `jeeves.printTitle` is `--fm-jeeves-printtitle`. When two keys come to the same name, the first in the document has it (whole-number keys count as first); a key with nothing left is skipped.
 
 **Values.** Text, numbers and booleans are text, an empty value is empty text, and lists and mappings are JSON. The custom properties are CSS strings, so use them as `content: var(--fm-client)`; quotes, backslashes and line breaks print as written (a line break needs `white-space: pre`). Only `--jeeves-single-page` is a number. The attributes hold the plain text, for selectors: `html[data-fm-draft="true"]`.
 
@@ -108,9 +108,17 @@ An example stylesheet: the title from page 2 on, and "Page 2 of 5" unless the PD
   }
 }
 
-/* The web page insets the document a little: line it up with the margins. */
+/* The web page leaves space above and beside the document: start it at the margins. */
+main {
+  margin-top: 0 !important;
+}
 main > div {
   padding: 0 !important;
+}
+
+/* Front matter prints as a box above the document: leave it out. */
+.frontmatter-block {
+  display: none;
 }
 ```
 

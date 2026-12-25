@@ -44,12 +44,13 @@ function reduceKey(key: string): string {
 
 /**
  * Every front matter key as a name and a text, nested keys joined with `-`.
- * The first key to come to a name has it; a key with nothing left of it is
+ * The first key to come to a name has it (whole-number keys come
+ * before the others, as in any JavaScript object); a key with nothing left of it is
  * skipped, with what it holds. A YAML alias inside its own anchor is
  * skipped too: it has no end and no JSON.
  *
  * @param data - The parsed front matter, `jeeves` mapping included.
- * @returns The values, in document order.
+ * @returns The values, in the order of the keys.
  */
 export function frontMatterValues(
   data: FrontMatterData | null,
