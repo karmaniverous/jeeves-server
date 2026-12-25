@@ -114,6 +114,16 @@ describe('minting', () => {
     expect((await ask(SESSIONS.admin())).status).toBe(404);
   });
 
+  it('is refused without access even beside a share key for the path', async () => {
+    const path = '/jeeves-tools/jeeves-tools.tgz';
+    const share = computePathKey(WIRE_SEEDS.admin, path);
+    const reply = await get(
+      `/api/download-link${path}?k=${share}`,
+      SESSIONS.noTools(),
+    );
+    expect([reply.status, reply.code]).toEqual([403, 'SERVER_OUT_OF_SCOPE']);
+  });
+
   it('works over MCP with server_download_link', async () => {
     const client = await connectMcp(tools.mcp.wire.app, MCP_KEYS.admin);
     try {
@@ -244,6 +254,8 @@ describe('what ends a link (401)', () => {
       const { grant, tokens } = await grantFor(as, 'read');
       const link = await linkFor(bearer(tokens.accessToken));
       expect((await get(link)).status).toBe(200);
+      // The same person's other app stays connected.
+      await grantFor(as, 'read');
       await revokeGrant(as, grant.id, 'insider', WIRE_EMAILS.admin);
       expect((await get(link)).status).toBe(401);
     } finally {

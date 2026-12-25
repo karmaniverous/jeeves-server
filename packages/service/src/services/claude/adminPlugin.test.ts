@@ -124,6 +124,24 @@ describe('a new build', () => {
     expect(fs.readdirSync(cache)).toHaveLength(2);
   });
 
+  it('and one unchanged since, or a restart, leaves the previous one served', async () => {
+    await start();
+    writeToolsPackage(tools, '0.13.1');
+    const plugin = await start();
+    await plugin.regenerate(configWith());
+    expect(plugin.file('jeeves-tools-0.13.0.tgz')).toBeDefined();
+    const restarted = await start();
+    expect(restarted.file('jeeves-tools-0.13.0.tgz')).toBeDefined();
+  });
+
+  it('whose cache can’t be tidied stops nothing', async () => {
+    const plugin = await start();
+    fs.rmSync(cache, { recursive: true });
+    fs.writeFileSync(cache, 'not a folder');
+    await expect(plugin.regenerate(configWith())).resolves.toBeUndefined();
+    expect(plugin.status()).toBeDefined();
+  });
+
   it('is made for a changed name on reload, and not for an unchanged config', async () => {
     const plugin = await start();
     const { version } = plugin.status()!;
