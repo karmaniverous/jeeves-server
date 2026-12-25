@@ -17,6 +17,8 @@ import {
 import { dirname } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import { isFsError, whileBusy } from './fsErrors.js';
+
 /** How long a hook waits for the lock. */
 export const LOCK_WAIT_MS = 1000;
 
@@ -38,14 +40,12 @@ export interface LockTimings {
 export type Locked<T> = { locked: true; value: T } | { locked: false };
 
 /**
- * Whether an error is a file system error with this code.
+ * Removes a file, if it is there.
  *
- * @param error - The error.
- * @param code - `EEXIST`, `ENOENT`, …
- * @returns Whether it is.
+ * @param path - The file.
  */
-export const isFsError = (error: unknown, code: string): boolean =>
-  error instanceof Error && 'code' in error && error.code === code;
+const remove = (path: string): Promise<void> =>
+  whileBusy(() => rm(path, { force: true }));
 
 /**
  * Removes a file this holder failed to finish, keeping quiet about a failure
@@ -55,7 +55,7 @@ export const isFsError = (error: unknown, code: string): boolean =>
  * @param path - The file.
  */
 const discard = (path: string): Promise<void> =>
-  rm(path, { force: true }).catch(() => undefined);
+  remove(path).catch(() => undefined);
 
 /**
  * Creates a lock or break file, holding this holder's token, if none exists.
@@ -69,7 +69,7 @@ const discard = (path: string): Promise<void> =>
 const tryCreate = async (path: string, token: string): Promise<boolean> => {
   let handle;
   try {
-    handle = await open(path, 'wx');
+    handle = await whileBusy(() => open(path, 'wx'));
   } catch (error) {
     if (isFsError(error, 'EEXIST')) return false;
     throw error;
@@ -111,32 +111,39 @@ const isStale = async (path: string, staleMs: number): Promise<boolean> =>
 const removeIfStale = async (path: string, staleMs: number): Promise<void> => {
   const aside = `${path}.${randomUUID()}.stale`;
   try {
-    if (!(await isStale(path, staleMs))) return;
-    await rename(path, aside);
+    const moved = await whileBusy(async () => {
+      if (!(await isStale(path, staleMs))) return false;
+      await rename(path, aside);
+      return true;
+    });
+    if (!moved) return;
   } catch (error) {
     if (isFsError(error, 'ENOENT')) return;
     throw error;
   }
   try {
-    if (await isStale(aside, staleMs)) return;
-    await link(aside, path).catch((error: unknown) => {
+    if (await whileBusy(() => isStale(aside, staleMs))) return;
+    await whileBusy(() => link(aside, path)).catch((error: unknown) => {
       if (!isFsError(error, 'EEXIST')) throw error;
     });
   } finally {
-    await rm(aside, { force: true });
+    await remove(aside);
   }
 };
 
 /**
- * Releases a lock (or break) file if it still holds this holder's token.
+ * Releases a lock (or break) file if it still holds this holder's token. A
+ * second try reads the token again: the file may be another hook's by then.
  *
  * @param path - The file.
  * @param token - This holder's token.
  */
 const release = async (path: string, token: string): Promise<void> => {
   try {
-    if ((await readFile(path, 'utf8')) === token)
-      await rm(path, { force: true });
+    await whileBusy(async () => {
+      if ((await readFile(path, 'utf8')) === token)
+        await rm(path, { force: true });
+    });
   } catch (error) {
     if (!isFsError(error, 'ENOENT')) throw error;
   }
@@ -164,7 +171,7 @@ const breakIfStale = async (
   staleMs: number,
 ): Promise<boolean> => {
   try {
-    if (!(await isStale(path, staleMs))) return false;
+    if (!(await whileBusy(() => isStale(path, staleMs)))) return false;
   } catch (error) {
     if (isFsError(error, 'ENOENT')) return true;
     throw error;
@@ -176,9 +183,11 @@ const breakIfStale = async (
     return false;
   }
   try {
-    if (!(await isStale(path, staleMs))) return false;
-    await rm(path, { force: true });
-    return true;
+    return await whileBusy(async () => {
+      if (!(await isStale(path, staleMs))) return false;
+      await rm(path, { force: true });
+      return true;
+    });
   } catch (error) {
     if (isFsError(error, 'ENOENT')) return true;
     throw error;

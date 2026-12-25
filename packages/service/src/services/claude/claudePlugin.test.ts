@@ -26,7 +26,8 @@ import {
   recordIdsPathOf,
 } from '../recordIds.js';
 import { startDigest, type StartInputs } from './buildInputs.js';
-import { claudeDirOf, PREVIOUS_BUILD_TTL_MS } from './buildStore.js';
+import { claudeDirOf } from './buildKinds.js';
+import { PREVIOUS_BUILD_TTL_MS } from './buildStore.js';
 import {
   type ClaudePlugin,
   claudePlugin,

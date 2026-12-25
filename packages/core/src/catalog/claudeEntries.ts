@@ -12,6 +12,7 @@
 import { z } from 'zod';
 
 import { access, PUBLIC, route, SESSION_ONLY } from './route.js';
+import { adminDashboardSchema, adminStatusSchema } from './toolsEntries.js';
 
 /** A plugin and the version the instance serves. */
 const servedPluginSchema = z.object({
@@ -40,22 +41,7 @@ export const claudeStatusSchema = z.object({
    * `jeeves-admin`, the plugin that carries jeeves-tools.
    * Present only while the instance offers it; it gives no access to it.
    */
-  admin: servedPluginSchema
-    .extend({
-      /** The jeeves-tools it carries. */
-      tools: z.object({
-        /** Its version. */
-        version: z.string(),
-        /** The version of its operator policies, when its package says one. */
-        policyVersion: z
-          .int()
-          .nonnegative()
-          .optional()
-          .describe(
-            'The version of the operator policies this jeeves-tools needs: when it goes up, a fleet administrator runs fleet init first. Left out when its package.json has none.',
-          ),
-      }),
-    })
+  admin: adminStatusSchema
     .optional()
     .describe(
       'jeeves-admin, the plugin that carries jeeves-tools, and the jeeves-tools version in it. Present only while this instance offers it.',
@@ -96,7 +82,7 @@ export const claudeMarketplaceResponseSchema = z.object({
 export const claudeDashboardResponseSchema = z.object({
   /** What is served now, or null while no plugin is. */
   served: claudeStatusSchema
-    // Not in this reply: only some callers may know the plugin is offered.
+    // In `admin` below instead, for the callers who may have it.
     .omit({ admin: true })
     .extend({
       /** The instance plugin's zip, for claude.ai's upload. */
@@ -126,6 +112,12 @@ export const claudeDashboardResponseSchema = z.object({
     .nullable()
     .describe(
       'Why the last generation failed (the last good build stays served), or why no plugin is served; null when the last build succeeded.',
+    ),
+  /** jeeves-admin and jeeves-tools (callers with access to them only). */
+  admin: adminDashboardSchema
+    .optional()
+    .describe(
+      "jeeves-admin and the jeeves-tools it carries. Only for a caller whose scopes allow /jeeves-tools, and only while the instance offers them or, for an admin, can't.",
     ),
   /** The calling insider's Claude transcripts. */
   transcripts: z

@@ -30,6 +30,11 @@
  * an identity, a `fileUpload` request may carry an upload link
  * (`auth/uploadLinks.ts`): it admits the link's issuer as that identity
  * stands now, scope-checked as any identity is and never falling back.
+ * jeeves-tools and `jeeves-admin` (spec 3.22 Designs 3 to 5): `toolsDownload`,
+ * and `downloadLink` for one of its files, need the scope `/jeeves-tools`
+ * itself (`auth/toolsAccess.ts`) and never fall back; `toolsDownload` also
+ * takes a machine key as a bearer token, and a tools link, which admits its
+ * issuer (`auth/toolsLinks.ts`).
  * Without an identity, a share credential valid for the content path admits an
  * outsider (`content+insider`: `SERVER_INSIDER_REQUIRED`); otherwise
  * `SERVER_UNAUTHORIZED`. Handlers of `insider` entries check the paths they
@@ -38,7 +43,10 @@
  * @packageDocumentation
  */
 
-import { SERVER_CATALOG } from '@karmaniverous/jeeves-server-core';
+import {
+  SERVER_CATALOG,
+  type ServerEntryName,
+} from '@karmaniverous/jeeves-server-core';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
 import { isAdminIdentity } from '../auth/admin.js';
@@ -47,6 +55,7 @@ import {
   type Identity,
   machineSeedFor,
   resolveIdentity,
+  resolveMachineBearer,
   type ShareGrant,
   verifyShareCredential,
 } from '../auth/credentials.js';
@@ -59,8 +68,11 @@ import {
   canNavigateResolved,
 } from '../auth/resolvedScope.js';
 import { scopeListOf } from '../auth/scopeAccess.js';
+import { canAccessTools, toolsFileOf } from '../auth/toolsAccess.js';
+import { resolveToolsLinkIdentity } from '../auth/toolsLinks.js';
 import { resolveUploadLinkIdentity } from '../auth/uploadLinks.js';
 import { getConfig } from '../config/index.js';
+import type { RuntimeConfig } from '../config/types.js';
 import {
   parseContentRoute,
   requireNoTraversal,
@@ -133,12 +145,35 @@ function scopesAllow(
 }
 
 /**
+ * The issuer of the link a request without an identity carries, as that
+ * identity stands now: an upload link on `fileUpload` (Decisions 97, 105), a
+ * tools link on `toolsDownload` (spec 3.22 Design 5).
+ */
+function linkIssuer(
+  config: RuntimeConfig,
+  request: FastifyRequest,
+  entry: ServerEntryName,
+  contentPath: string | undefined,
+  query: AuthQuery,
+): Identity | undefined {
+  if (entry === 'fileUpload' && contentPath !== undefined)
+    return resolveUploadLinkIdentity(config, contentPath, query);
+  if (entry === 'toolsDownload')
+    return resolveToolsLinkIdentity(
+      config,
+      (request.params as { file: string }).file,
+      query,
+    );
+  return undefined;
+}
+
+/**
  * Enforce the access class of the catalog entry a request addresses.
  *
  * @param request - The request.
  * @throws `SERVER_INVALID_PATH` (400, also for a route path that starts
  *   with `//`, or an operation's not spelt plainly), `SERVER_UNAUTHORIZED` (401, also for a
- *   bearer token that is no MCP key),
+ *   bearer token that is no credential for the entry),
  *   `SERVER_FORBIDDEN`, `SERVER_OUT_OF_SCOPE` or `SERVER_INSIDER_REQUIRED`
  *   (403), per the access model; a plain error (masked 500) when the
  *   route is no catalog entry.
@@ -178,11 +213,11 @@ export function authorizeRequest(request: FastifyRequest): void {
   const identity =
     bearer === undefined
       ? resolveIdentity(config, request, query, access.loginSeedKey)
-      : resolveBearerIdentity(
+      : (resolveBearerIdentity(
           config,
           bearer,
           access.class === 'public' ? 'any' : access.resource,
-        );
+        ) ?? (access.tools ? resolveMachineBearer(config, bearer) : undefined));
   if (access.class === 'public') {
     if (identity) admitIdentity(request, identity);
     return;
@@ -197,25 +232,31 @@ export function authorizeRequest(request: FastifyRequest): void {
     throw access.resource
       ? unauthorizedFor(config, access.resource, true, INVALID_BEARER_ERROR)
       : new Unauthorized(INVALID_BEARER_ERROR);
-  // Without an identity, an upload may carry an upload link: its issuer,
-  // as that identity stands now (Decisions 97, 105).
   const issuer =
-    identity === undefined &&
-    match.name === 'fileUpload' &&
-    contentPath !== undefined
-      ? resolveUploadLinkIdentity(config, contentPath, query)
+    identity === undefined
+      ? linkIssuer(config, request, match.name, contentPath, query)
       : undefined;
   const caller = identity ?? issuer;
   if (caller) {
     refuseIdentity(access, caller, SERVER_CATALOG.byName(match.name).kind);
+    const rootsOf = () => getRoots(config.roots);
+    // jeeves-tools isn't content: one scope decides, whichever file it is.
+    const tools =
+      access.tools ??
+      (match.name === 'downloadLink' &&
+        contentPath !== undefined &&
+        toolsFileOf(contentPath, rootsOf) !== undefined);
     if (
-      contentPath === undefined ||
-      scopesAllow(access, contentPath, caller, () => getRoots(config.roots))
+      tools
+        ? canAccessTools(caller)
+        : contentPath === undefined ||
+          scopesAllow(access, contentPath, caller, rootsOf)
     ) {
       admitIdentity(request, caller);
       return;
     }
-    if (isMcpIdentity(caller) || issuer) throw new OutOfScope();
+    if (tools || contentPath === undefined || isMcpIdentity(caller) || issuer)
+      throw new OutOfScope();
     const grant = verifyShareCredential(config, contentPath, query);
     if (!grant) throw new OutOfScope();
     admitOutsider(request, access, grant);

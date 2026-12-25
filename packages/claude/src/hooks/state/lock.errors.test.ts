@@ -92,7 +92,7 @@ describe('withLock, when the file system fails', () => {
       });
       fs.rm.mockImplementation((path: string) => {
         calls.push(`rm ${path}`);
-        return Promise.reject(fsError('EPERM'));
+        return Promise.reject(fsError('EIO'));
       });
       await expect(withLock(LOCK, () => Promise.resolve())).rejects.toThrow(
         thrown,
@@ -100,6 +100,71 @@ describe('withLock, when the file system fails', () => {
       expect(calls).toEqual(['close', `rm ${LOCK}`]);
     },
   );
+
+  it('waits out a lock that another hook is removing (EPERM on Windows)', async () => {
+    fs.open
+      .mockRejectedValueOnce(fsError('EPERM'))
+      .mockImplementation((path: string) => Promise.resolve(handle(path)));
+    fs.rm.mockRejectedValueOnce(fsError('EPERM')).mockResolvedValue(undefined);
+    expect(await withLock(LOCK, () => Promise.resolve('ok'))).toEqual({
+      locked: true,
+      value: 'ok',
+    });
+    expect(fs.rm).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['stat', 'readFile', 'rename', 'link', 'rm'] as const)(
+    'waits out a busy %s while breaking a stale lock',
+    async (call) => {
+      existing(LOCK, BREAK);
+      // What was moved aside is busy at first, and turns out to be fresh, so it is put back.
+      let looks = 0;
+      fs.stat.mockImplementation((path: string) => {
+        if (!path.endsWith('.stale')) return Promise.resolve(STALE);
+        return looks++ === 0
+          ? Promise.reject(fsError('EPERM'))
+          : Promise.resolve({ mtimeMs: Date.now() });
+      });
+      fs.rename.mockImplementation(() => {
+        // The break file is gone, and the lock with it once broken.
+        existing();
+        return Promise.resolve();
+      });
+      fs.link.mockResolvedValue(undefined);
+      fs[call].mockRejectedValueOnce(fsError('EPERM'));
+      expect(await withLock(LOCK, () => Promise.resolve('ok'))).toEqual({
+        locked: true,
+        value: 'ok',
+      });
+      expect(fs.link).toHaveBeenCalled();
+    },
+  );
+
+  it('never removes a lock another hook took while its own removal was busy', async () => {
+    fs.open.mockImplementation((path: string) => Promise.resolve(handle(path)));
+    fs.rm.mockImplementationOnce(() => {
+      written.set(LOCK, 'another holder');
+      return Promise.reject(fsError('EPERM'));
+    });
+    await withLock(LOCK, () => Promise.resolve());
+    expect(fs.rm).toHaveBeenCalledOnce();
+  });
+
+  it('never breaks a lock that turned fresh while its removal was busy', async () => {
+    existing(LOCK);
+    fs.stat
+      .mockResolvedValueOnce(STALE)
+      .mockResolvedValueOnce(STALE)
+      .mockResolvedValue({ mtimeMs: Date.now() });
+    fs.rm.mockRejectedValueOnce(fsError('EPERM'));
+    expect(
+      await withLock(LOCK, () => Promise.resolve(), { waitMs: 0 }),
+    ).toEqual({ locked: false });
+    expect(fs.rm.mock.calls.map(([path]) => path as string)).toEqual([
+      LOCK,
+      BREAK,
+    ]);
+  });
 
   it('tries again at once when the lock is released between its tries', async () => {
     fs.open

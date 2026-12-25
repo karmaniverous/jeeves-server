@@ -13,20 +13,20 @@ import { errorText } from '../../util/errorText.js';
 import { pruneRecordIds } from '../recordIds.js';
 import { buildDigest, configFacts, generateInputs } from './buildInputs.js';
 import {
-  type Build,
-  buildFilePath,
   claudeDirOf,
+  INSTANCE_BUILD,
+  type InstanceBuild,
   MARKETPLACE_FILE,
-  previousServed,
-  pruneBuilds,
-  readBuild,
-  readState,
-  saveState,
-  type StoreState,
-  writeBuild,
-} from './buildStore.js';
+  servedOf,
+} from './buildKinds.js';
+import {
+  type ClaudeLogger,
+  codeOf,
+  type GenerationError,
+} from './generationError.js';
 import { claudeFileUrl, marketplaceOf } from './marketplace.js';
 import type { Prepared } from './prepare.js';
+import { ServedBuilds } from './servedBuilds.js';
 
 /** The `claude` object of `GET /status`. */
 export type ClaudeStatus = NonNullable<ServerResponse<'status'>['claude']>;
@@ -35,22 +35,6 @@ export type ClaudeStatus = NonNullable<ServerResponse<'status'>['claude']>;
 export type ClaudeServed = NonNullable<
   ServerResponse<'claudeDashboard'>['served']
 >;
-
-/** Where generation reports. */
-export interface ClaudeLogger {
-  info(message: string): void;
-  warn(message: string): void;
-}
-
-/** A failed generation, for the dashboard. */
-export interface GenerationError {
-  /** `GenerateError`'s code, or `WRITE_FAILED`. */
-  code: string;
-  /** What went wrong. */
-  message: string;
-  /** When (ISO). */
-  at: string;
-}
 
 /** The plugin service: one per running server. */
 export interface ClaudePlugin {
@@ -69,17 +53,6 @@ export interface ClaudePlugin {
 }
 
 /**
- * The code of a generation failure.
- *
- * @param error - What was thrown.
- * @returns `GenerateError`'s code, else `WRITE_FAILED`.
- */
-const codeOf = (error: unknown): string =>
-  error instanceof Error && error.name === 'GenerateError' && 'code' in error
-    ? String(error.code)
-    : 'WRITE_FAILED';
-
-/**
  * Starts the plugin service: serves the cache's last good build at once,
  * prunes, then generates for the config.
  *
@@ -96,18 +69,15 @@ export async function startClaudePlugin(options: {
   const { prepared, logger } = options;
   const now = options.now ?? Date.now;
   const queuePath = options.config.eventQueuePath;
-  const dir = claudeDirOf(queuePath);
-  let state: StoreState = {};
-  let current: Build | undefined;
-  let previous: Build | undefined;
+  // The last good build, served from the start.
+  const builds = new ServedBuilds(claudeDirOf(queuePath), INSTANCE_BUILD, now);
   let error: GenerationError | undefined;
   let queue: Promise<void> = Promise.resolve();
 
   /** Prune unserved builds and stale record ids; never throws. */
   const prune = () => {
     try {
-      state = pruneBuilds(dir, state, now());
-      if (!state.previous) previous = undefined;
+      builds.prune();
     } catch (err) {
       logger.warn(`Claude plugin cache prune failed: ${errorText(err)}`);
     }
@@ -128,7 +98,7 @@ export async function startClaudePlugin(options: {
     if (!('start' in prepared)) return;
     const facts = configFacts(config);
     const digest = buildDigest(prepared.start, facts);
-    if (current?.digest === digest) {
+    if (builds.current?.digest === digest) {
       error = undefined;
       return;
     }
@@ -136,39 +106,23 @@ export async function startClaudePlugin(options: {
       const result = prepared.module.generate(
         generateInputs(prepared.start, facts),
       );
-      const served = (p: typeof result.plugin) => ({
-        name: p.name,
-        version: p.version,
-        file: `${p.name}-${p.version}.zip`,
-        sha256: p.sha256,
-      });
-      const next: Build = {
+      const next: InstanceBuild = {
         digest,
         generatedAt: new Date(now()).toISOString(),
         publicUrl: result.instance.publicUrl,
         publicHost: result.instance.publicHost,
-        plugin: served(result.plugin),
-        skills: served(result.skills),
+        plugin: servedOf(result.plugin),
+        skills: servedOf(result.skills),
       };
       const marketplace = marketplaceOf({
         ...next,
         owner: facts.brandingName,
       });
-      writeBuild(dir, next, {
+      builds.publish(next, {
         [next.plugin.file]: result.plugin.zip,
         [next.skills.file]: result.skills.zip,
         [MARKETPLACE_FILE]: JSON.stringify(marketplace, null, 2),
       });
-      state = current
-        ? {
-            current: digest,
-            previous: current.digest,
-            replacedAt: new Date(now()).toISOString(),
-          }
-        : { current: digest };
-      saveState(dir, state);
-      previous = current;
-      current = next;
       error = undefined;
       logger.info(
         `Claude plugin generated: ${next.plugin.name} ${next.plugin.version}, ${next.skills.name} ${next.skills.version}`,
@@ -178,16 +132,9 @@ export async function startClaudePlugin(options: {
     }
   };
 
-  // The last good build, served from the start.
-  state = readState(dir);
-  current = state.current ? readBuild(dir, state.current) : undefined;
-  previous = previousServed(state, now())
-    ? readBuild(dir, state.previous)
-    : undefined;
-  if (!current) state = {};
   if ('refusal' in prepared) {
     // Missing or out of range: no plugin at all (Decision 177).
-    current = previous = undefined;
+    builds.withdraw();
     fail(prepared.refusal.reason, prepared.refusal.message);
   } else if ('error' in prepared) fail('NO_INPUTS', prepared.error);
   else if (prepared.workspace)
@@ -202,12 +149,7 @@ export async function startClaudePlugin(options: {
     }));
   await regenerate(options.config);
 
-  const servedBuilds = () =>
-    [current, previousServed(state, now()) ? previous : undefined].filter(
-      (b): b is Build => b !== undefined,
-    );
-
-  const statusOf = (b: Build): ClaudeStatus => ({
+  const statusOf = (b: InstanceBuild): ClaudeStatus => ({
     publicHost: b.publicHost,
     marketplaceUrl: claudeFileUrl(b.publicUrl, MARKETPLACE_FILE),
     plugin: { name: b.plugin.name, version: b.plugin.version },
@@ -216,21 +158,24 @@ export async function startClaudePlugin(options: {
 
   return {
     regenerate,
-    status: () => current && statusOf(current),
-    marketplace: () =>
-      current && fs.readFileSync(buildFilePath(dir, current, MARKETPLACE_FILE)),
-    zipPath: (file) => {
-      const owner = servedBuilds().find(
-        (b) => b.plugin.file === file || b.skills.file === file,
-      );
-      return owner && buildFilePath(dir, owner, file);
+    status: () => builds.current && statusOf(builds.current),
+    marketplace: () => {
+      const file = builds.filePath(MARKETPLACE_FILE);
+      return file === undefined ? undefined : fs.readFileSync(file);
     },
-    served: () =>
-      current && {
-        ...statusOf(current),
-        pluginUrl: claudeFileUrl(current.publicUrl, current.plugin.file),
-        skillsUrl: claudeFileUrl(current.publicUrl, current.skills.file),
-      },
+    // Its marketplace has a route of its own.
+    zipPath: (file) =>
+      file === MARKETPLACE_FILE ? undefined : builds.filePath(file),
+    served: () => {
+      const { current } = builds;
+      return (
+        current && {
+          ...statusOf(current),
+          pluginUrl: claudeFileUrl(current.publicUrl, current.plugin.file),
+          skillsUrl: claudeFileUrl(current.publicUrl, current.skills.file),
+        }
+      );
+    },
     lastError: () => error,
   };
 }

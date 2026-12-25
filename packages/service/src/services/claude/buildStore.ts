@@ -1,5 +1,5 @@
 /**
- * The plugin build cache on disk (spec 3.20 Design 5): a `<queue>.claude/` folder beside the event queue holding one folder per build (named by its input digest, with `build.json`, both zips and `marketplace.json`) and `state.json` naming the current and previous builds, so a restart serves the last good one; builds that are neither, and a previous one replaced over a day ago, are deleted. Reads and writes that folder.
+ * A build cache on disk (spec 3.20 Design 5; spec 3.22 Design 3): a folder beside the event queue holding one folder per build (named by its input digest, with `build.json` and the kind's files, `buildKinds.ts`) and `state.json` naming the current and previous builds, so a restart serves the last good one; builds that are neither, and a previous one replaced over a day ago, are deleted. Reads and writes that folder.
  *
  * @packageDocumentation
  */
@@ -10,39 +10,15 @@ import path from 'node:path';
 import { z } from 'zod';
 
 import { replaceFileSync } from '../../util/replaceFile.js';
+import { type BuildBase, type BuildKind, digestSchema } from './buildKinds.js';
 
-/** How long the previous build's zips stay served (ms). */
+/** How long the previous build's files stay served (ms). */
 export const PREVIOUS_BUILD_TTL_MS = 24 * 60 * 60 * 1000;
-
-/** One served plugin: its name, version, zip file and digest. */
-const servedSchema = z.object({
-  name: z.string().min(1),
-  version: z.string().min(1),
-  /** The zip's file name in the build folder (and its URL). */
-  file: z.string().min(1),
-  sha256: z.string().min(1),
-});
-
-/** A served plugin. */
-export type Served = z.infer<typeof servedSchema>;
-
-/** A build's `build.json`. */
-const buildSchema = z.object({
-  digest: z.string().min(1),
-  generatedAt: z.string(),
-  publicUrl: z.string().min(1),
-  publicHost: z.string().min(1),
-  plugin: servedSchema,
-  skills: servedSchema,
-});
-
-/** A build, as `build.json` records it. */
-export type Build = z.infer<typeof buildSchema>;
 
 /** `state.json`: which builds are served. */
 const stateSchema = z.object({
-  current: z.string().optional(),
-  previous: z.string().optional(),
+  current: digestSchema.optional(),
+  previous: digestSchema.optional(),
   /** When the previous build stopped being current (ISO). */
   replacedAt: z.string().optional(),
 });
@@ -50,21 +26,8 @@ const stateSchema = z.object({
 /** Which builds are served. */
 export type StoreState = z.infer<typeof stateSchema>;
 
-/** The marketplace file in a build folder. */
-export const MARKETPLACE_FILE = 'marketplace.json';
-
 const BUILD_FILE = 'build.json';
 const STATE_FILE = 'state.json';
-
-/**
- * The cache folder beside an event queue, named after the queue file as its
- * record-id and retry files are, so two instances whose queues share a
- * folder never share a cache.
- *
- * @param queuePath - The event queue's path.
- * @returns `<queue>.claude`.
- */
-export const claudeDirOf = (queuePath: string): string => `${queuePath}.claude`;
 
 /**
  * A JSON file parsed by a schema, or undefined when missing or invalid.
@@ -86,20 +49,25 @@ function readJson<S extends z.ZodType>(
 }
 
 /**
- * A build folder's record, when it is whole: `build.json`, both zips and
- * the marketplace present.
+ * A build folder's record, when it is whole: `build.json` and every file
+ * of its kind present.
  *
  * @param dir - The cache folder.
  * @param digest - The build's digest.
+ * @param kind - The kind of build.
  * @returns The build, or undefined.
  */
-export function readBuild(dir: string, digest: string): Build | undefined {
+export function readBuild<B extends BuildBase>(
+  dir: string,
+  digest: string,
+  kind: BuildKind<B>,
+): B | undefined {
   const folder = path.join(dir, digest);
-  const build = readJson(path.join(folder, BUILD_FILE), buildSchema);
+  const build = readJson(path.join(folder, BUILD_FILE), kind.schema);
   if (build?.digest !== digest) return undefined;
-  const whole = [build.plugin.file, build.skills.file, MARKETPLACE_FILE].every(
-    (file) => fs.existsSync(path.join(folder, file)),
-  );
+  const whole = kind
+    .filesOf(build)
+    .every((file) => fs.existsSync(path.join(folder, file)));
   return whole ? build : undefined;
 }
 
@@ -129,14 +97,16 @@ export function saveState(dir: string, state: StoreState): void {
  *
  * @param dir - The cache folder.
  * @param build - Its record.
- * @param files - The zips and the marketplace, by file name.
+ * @param files - Its files, by name.
+ * @param kind - The kind of build.
  */
-export function writeBuild(
+export function writeBuild<B extends BuildBase>(
   dir: string,
-  build: Build,
+  build: B,
   files: Record<string, Uint8Array | string>,
+  kind: BuildKind<B>,
 ): void {
-  if (readBuild(dir, build.digest)) return;
+  if (readBuild(dir, build.digest, kind)) return;
   const folder = path.join(dir, build.digest);
   const temp = `${folder}.tmp-${String(process.pid)}`;
   fs.rmSync(temp, { recursive: true, force: true });
@@ -198,6 +168,6 @@ export function pruneBuilds(
  */
 export const buildFilePath = (
   dir: string,
-  build: Build,
+  build: BuildBase,
   file: string,
 ): string => path.join(dir, build.digest, file);

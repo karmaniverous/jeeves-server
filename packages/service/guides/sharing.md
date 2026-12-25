@@ -98,6 +98,7 @@ Scopes apply to every authenticated identity: Google-session insiders, insider k
 - **Share links** — `POST /api/share` refuses targets outside the sharer's scopes (403).
 - **Insider routes** — search, sharing and `/api/resolve-path` take any identity, scoped or not, and check what they address: search shows only in-scope results, and `POST /api/share` and `/api/resolve-path` answer 403 for a path outside the caller's scopes. Share links never authenticate these routes.
 - **Runner proxy and OAuth** — `/api/runner/*` and `/api/oauth/start`, `/status` and `/token` reach past any path, so scopes can't limit them: a scoped machine key gets 403 (`SERVER_FORBIDDEN`). Sessions, scoped or not, and unscoped machine keys may use them.
+- **jeeves-tools** — both files at `/jeeves-tools/<file>` need the path `/jeeves-tools` itself in scope ([below](#jeeves-tools)).
 - **Admin routes** — `/config`, `/config/apply` and `/api/events` need an identity with no scopes at all (any scopes, even `/**`, get 403). `/status` is public, but only admins see event commands and the Chrome path.
 - **Identity vs share key** — an identity requesting an out-of-scope path still gets access if the URL carries a valid share key for it (the key's access then applies, as an outsider); otherwise 403. An MCP key never falls back this way.
 - **Deny rules follow links** — a `deny` (or explicit deny) also applies to the path a request resolves to, so a doubled separator or a symbolic link or junction inside a root can't reach a denied file; `allow` rules are matched on the path as requested, so a link inside an allowed folder works as before.
@@ -202,7 +203,7 @@ The 🔑 button in the header opens the key menu, with two items, each confirmed
 
 **Rotate share key** rotates the insider's key seed (`POST /api/rotate-key`). This:
 
-- **Invalidates all outsider links** that insider has ever generated (MCP download links included)
+- **Invalidates all outsider links** that insider has ever generated (MCP download links to files included, but not a [jeeves-tools](#jeeves-tools) link made with an MCP key: a new MCP key ends that one)
 - **Generates a new insider key** for the insider
 - Leaves the insider's sessions and MCP key alone
 - Is **irreversible** — old links cannot be restored
@@ -236,14 +237,31 @@ Machine keys follow the same derivation model:
 - The **insider key** derived from an unscoped machine seed grants full access
 - Machine seeds can also generate **outsider keys** for specific paths
 - **Scoped** machine keys (like `webhook-notion` above) can only access matching paths
+- A machine key is sent as `k` in the URL. Only the [jeeves-tools](#jeeves-tools) download also takes it as a bearer token
 
 ### The `_internal` key
 
 Reserved for server-side operations. Puppeteer uses this key when rendering PDFs and DOCX files (it loads the page in headless Chrome and needs to authenticate). Although unscoped, it is never an admin: `/config`, `/config/apply` and `/api/events` refuse it (`403 SERVER_FORBIDDEN`). It must be unscoped — the schema enforces this.
 
+### jeeves-tools
+
+An instance can offer `@karmaniverous/jeeves-tools` and the Claude plugin `jeeves-admin` that carries it ([Offering jeeves-tools](./claude-plugin.md#offering-jeeves-tools), 3.22). One path decides who gets both files: `/jeeves-tools`. No folder is behind it, and it shows in no listing. **Anyone whose scopes allow it gets them, whatever they use**: a browser session, a machine key, an MCP key or a connected app.
+
+| Scopes | Gets jeeves-tools |
+| --- | --- |
+| none | yes |
+| `allow` with `/jeeves-tools/**` (or `/jeeves-tools`) | yes, and nothing else by it |
+| `allow` without it | no |
+| only a `deny` list, for other paths | **yes**, since everything not denied is allowed |
+| `deny` with `/jeeves-tools/**` | no |
+
+`/jeeves-tools/*` doesn't match the path itself, so it gives no access. To let in someone who already has `scopes`, add the pattern to the entry's own `allow`. Someone without scopes has it already: giving them an `allow` would take everything else away.
+
+The `_internal` key and share links never open it. The expiring link the Connect page and `server_download_link` make does. That link acts as whoever made it: it ends at its expiry (`files.downloadLinkTtlMinutes`), when its maker loses access, and with the maker's credential: **Rotate share key** or **Revoke all sessions** for one made in the browser, a new MCP key or **Revoke all sessions** for one made with it, any of a browser link's and the end of the connection for a connected app's, and a new seed for a machine key's.
+
 ### MCP keys
 
-An insider can also hold an **MCP key**, derived from a separate MCP seed (`mcpSeed` in the insider entry) and sent by MCP clients as `Authorization: Bearer <key>`. It identifies that insider, with the insider's scopes, and signs anything it creates (download links) with the insider's login seed, so rotating or revoking it never breaks the insider's share links. It is accepted only on the MCP tool routes, `/api/raw` and the upload route (`PUT /api/upload/*`), and it is never an admin.
+An insider can also hold an **MCP key**, derived from a separate MCP seed (`mcpSeed` in the insider entry) and sent by MCP clients as `Authorization: Bearer <key>`. It identifies that insider, with the insider's scopes, and signs its download links to files with the insider's login seed, so rotating or revoking it never breaks the insider's share links. A link to [jeeves-tools](#jeeves-tools) made with it ends with it. It is accepted only on the MCP tool routes, `/api/raw`, the upload route (`PUT /api/upload/*`) and the [jeeves-tools](#jeeves-tools) download, and it is never an admin.
 
 **Over MCP a person reaches what their own scopes allow, to read and to edit** (3.22). The server adds no limit of its own, so an instance can be managed without being on it:
 
@@ -267,7 +285,7 @@ Before 3.22 a built-in block and the `mcp.scopes` setting limited every MCP key 
 
 ### The server's own files
 
-Some paths nobody can create, copy, move, rename or delete through the server, in the browser or over MCP, whatever their scopes (`403 SERVER_FORBIDDEN`): the config file, its lock folder `<config>.lock` and the lock's `<config>.lock.takeover` guard (whoever made either would block key rotation and revocation), the export and diagram caches, the authorization server's grant folder, a root itself and any `.git` folder. This is a safeguard, not an access rule: reading these files, and editing the content of an existing one, follows scopes like any other file.
+Some paths nobody can create, copy, move, rename or delete through the server, in the browser or over MCP, whatever their scopes (`403 SERVER_FORBIDDEN`): the config file, its lock folder `<config>.lock` and the lock's `<config>.lock.takeover` guard (whoever made either would block key rotation and revocation), the export and diagram caches, the folder jeeves-tools is offered from (`<queue>.claude-admin`), the authorization server's grant folder, a root itself and any `.git` folder. This is a safeguard, not an access rule: reading these files, and editing the content of an existing one, follows scopes like any other file.
 
 ---
 

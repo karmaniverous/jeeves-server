@@ -19,7 +19,10 @@
  * by the access hook to the level the entry's catalog `kind` needs
  * (Decisions 128, 141; the MCP key holds all three, Decision 134); `sessionOnly` admits only a session
  * cookie (the MCP-key, revocation and grant routes); `bearerOnly` admits
- * only an `mcp` bearer, a grant or an MCP key (`record`, Decision 179).
+ * only an `mcp` bearer, a grant or an MCP key (`record`, Decision 179);
+ * `tools` admits a caller whose scopes allow `/jeeves-tools`, and also takes
+ * a machine key as a bearer token and a tools link (`toolsDownload`, spec
+ * 3.22 Design 4).
  *
  * @packageDocumentation
  */
@@ -51,6 +54,7 @@ export type RouteAccessValue =
       resource?: ResourceId;
       sessionOnly?: true;
       bearerOnly?: true;
+      tools?: true;
     };
 
 /** An entry's access with every option resolved. */
@@ -76,6 +80,8 @@ export interface RouteAccess {
   bearerOnly: boolean;
   /** The fixed content path, for an entry without a `*` segment. */
   contentPath?: '/';
+  /** True when access to `/jeeves-tools` decides (`auth/toolsAccess.ts`). */
+  tools?: true;
 }
 
 /** An insider entry that scopes can't limit: no scoped machine keys. */
@@ -140,6 +146,7 @@ export const ROUTE_ACCESS: Readonly<Record<ServerEntryName, RouteAccessValue>> =
     claudeMarketplace: 'public',
     claudeArchive: 'public',
     claudeDashboard: { class: 'insider', sessionOnly: true },
+    toolsDownload: { class: 'insider', resource: 'mcp', tools: true },
     share: 'insider',
     shareFor: { class: 'insider', loginSeedKey: true },
     contentLink: 'public',
@@ -189,6 +196,7 @@ export function routeAccess(name: ServerEntryName): RouteAccess {
     sessionOnly: options.sessionOnly ?? false,
     bearerOnly: options.bearerOnly ?? false,
     ...(options.contentPath ? { contentPath: options.contentPath } : {}),
+    ...(options.tools ? { tools: options.tools } : {}),
   };
 }
 

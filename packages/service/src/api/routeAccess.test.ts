@@ -102,7 +102,7 @@ describe('ROUTE_ACCESS', () => {
     });
   });
 
-  it('admits MCP keys only on the MCP tool entries, raw and fileUpload (Decision 48)', () => {
+  it('admits MCP keys only on the MCP tool entries, raw, fileUpload (Decision 48) and toolsDownload', () => {
     expect(where((n) => routeAccess(n).resource === 'mcp')).toEqual([
       'browse',
       'directoryCreate',
@@ -126,6 +126,7 @@ describe('ROUTE_ACCESS', () => {
       'resolvePath',
       'search',
       'searchFacets',
+      'toolsDownload',
       'uploadLink',
     ]);
   });

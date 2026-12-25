@@ -84,6 +84,19 @@ function hashTree(
 }
 
 /**
+ * The digest of some file trees.
+ *
+ * @param trees - The trees, by a name for each.
+ * @returns Hex SHA-256.
+ */
+export function treesDigest(trees: Record<string, FileTree>): string {
+  const hash = createHash('sha256');
+  for (const [label, tree] of Object.entries(trees))
+    hashTree(hash, label, tree);
+  return hash.digest('hex');
+}
+
+/**
  * The digest of the inputs read at start.
  *
  * @param inputs - The package version and both trees.

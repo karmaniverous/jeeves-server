@@ -63,6 +63,7 @@ const CHANGES: Record<string, [from: object, to: object]> = {
   authorizationServer: [PUBLIC, server({})],
   'claude.jeevesDir': [{}, { claude: { jeevesDir: '/j' } }],
   'claude.pluginDir': [{ claude: { pluginDir: '/p' } }, {}],
+  'claude.toolsDir': [{}, { claude: { toolsDir: '/t' } }],
 };
 
 describe('restartSettingsOf', () => {

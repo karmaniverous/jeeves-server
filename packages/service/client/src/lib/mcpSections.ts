@@ -38,6 +38,7 @@ export const CLAUDE_SUBSECTIONS = {
   setup: 'claude-setup',
   code: 'claude-code-marketplace',
   cloud: 'claude-cloud-environments',
+  admin: 'claude-jeeves-admin',
 } as const;
 
 /** The page's own title and its id. */

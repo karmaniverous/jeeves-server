@@ -1,5 +1,5 @@
 /**
- * The Connect page's Claude and transcript facts (spec 3.20 Design 6; Claude plugin spec Decisions 25, 58, 60, 74, 75): the vendor's pages the setup steps follow, Claude Code's commands for the instance's marketplace, the instance's `/mcp` address for a connector added by hand, a download's file name, the user guide's address, a transcript folder's browse link, and a generation error's reason in plain words. Checked against the vendor's documentation on {@link CLAUDE_INSTALL_CHECKED}. Pure.
+ * The Connect page's Claude and transcript facts (spec 3.20 Design 6; Claude plugin spec Decisions 25, 58, 60, 74, 75): the vendor's pages the setup steps follow, Claude Code's commands for the instance's marketplace, the instance's `/mcp` address for a connector added by hand, a download's file name, the user guide's address, a transcript folder's browse link, and a generation error's reason in plain words, `jeeves-admin`'s too. Checked against the vendor's documentation on {@link CLAUDE_INSTALL_CHECKED}. Pure.
  */
 
 import type { ServerResponse } from '@karmaniverous/jeeves-server-core';
@@ -119,3 +119,14 @@ export const errorHeadline = (code: string, served: boolean): string =>
   (served
     ? 'The last generation failed, so the plugin served is the previous build.'
     : 'The plugin could not be generated.');
+
+/**
+ * A `jeeves-admin` error's headline, for administrators.
+ *
+ * @param served - Whether a build is offered.
+ * @returns The headline.
+ */
+export const adminErrorHeadline = (served: boolean): string =>
+  served
+    ? 'The last build of jeeves-admin failed, so the one offered is the previous build.'
+    : 'jeeves-tools is not offered.';
