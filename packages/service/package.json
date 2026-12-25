@@ -86,7 +86,7 @@
   "license": "MIT",
   "name": "@karmaniverous/jeeves-server",
   "peerDependencies": {
-    "@karmaniverous/jeeves-server-claude": "^0.5.0-0"
+    "@karmaniverous/jeeves-server-claude": ">=0.1.0-0"
   },
   "peerDependenciesMeta": {
     "@karmaniverous/jeeves-server-claude": {
