@@ -17,9 +17,10 @@ import {
 
 /**
  * The scopes an identity carries: scope objects that must **all** pass.
- * Empty: unrestricted. One object: the insider's or key's own scopes. Two
- * are never merged into one, because an object's `explicitAllow` overrides
- * its own `deny`.
+ * Empty: unrestricted. One object: the insider's or key's own scopes, the
+ * most any identity carries today ({@link scopeListOf}). Two would never be
+ * merged into one, because an object's `explicitAllow` overrides its own
+ * `deny`.
  */
 export type ScopeList = readonly NormalizedScopes[];
 

@@ -1,5 +1,5 @@
 /**
- * The jeeves-server CLI program: jeeves' standard service CLI for the server descriptor, with `status`, `config` and `config apply` calling the server through `SERVER_CATALOG` (Decision 86). The key keeps 3.16's sources: `--key`, `JEEVES_SERVER_KEY`, then the insider key of the plugin's seed in the server config file given by `-c, --config` (its consumer slice, else `keys._plugin`); a 401 or 403 prints where to set it. `config validate` also warns of the deprecated settings a valid file still holds. Reads that file; no other I/O until parsed.
+ * The jeeves-server CLI program: jeeves' standard service CLI for the server descriptor, with `status`, `config` and `config apply` calling the server through `SERVER_CATALOG` (Decision 86). The key keeps 3.16's sources: `--key`, `JEEVES_SERVER_KEY`, then the insider key of the plugin's seed in the server config file given by `-c, --config` (its consumer slice, else `keys._plugin`); a 401 or 403 prints where to set it. `config validate` also warns of the deprecated settings the file still holds. Reads that file; no other I/O until parsed.
  *
  * @packageDocumentation
  */

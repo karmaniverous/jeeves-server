@@ -1,5 +1,5 @@
 /**
- * What `config validate` adds to jeeves' own command (3.22 Design 8): after the verdict, one warning for each deprecated setting the file still holds, since such a file is valid. Reads the config file; writes to stderr.
+ * What `config validate` adds to jeeves' own command (3.22 Design 8): after the verdict, one warning for each deprecated setting the file still holds, whether or not it is valid. Reads the config file; writes to stderr.
  *
  * @packageDocumentation
  */

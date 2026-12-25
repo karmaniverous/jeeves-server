@@ -29,7 +29,7 @@ declare module 'fastify' {
     accessMode?: AccessMode;
     authSeed?: string;
     /**
-     * The scope objects the caller's paths must all pass (Decision 71):
+     * The scope objects the caller's paths must all pass:
      * the identity's, or a share credential's signer's; empty when
      * unrestricted; absent on public entries without an identity.
      */
