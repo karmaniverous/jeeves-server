@@ -15,7 +15,7 @@ import { initInlineSvgPanzoom } from '@/components/InlineSvgPanzoom';
 import { initLazyDiagrams } from '@/components/LazyDiagram';
 import { TocSection } from '@/components/TocSection';
 import { TocSidebar } from '@/components/TocSidebar';
-import { buildTocTree, findAncestorSlugs } from '@/components/tocUtils';
+import { buildTocTree } from '@/components/tocUtils';
 import { useCollapsed } from '@/hooks/useCollapsed';
 import { useTaskCheckboxes } from '@/hooks/useTaskCheckboxes';
 import { useUndoRedo } from '@/hooks/useUndoRedo';
@@ -100,16 +100,13 @@ export function MarkdownView({
     [fileRendered.headings, hasHeadings],
   );
 
-  const { collapsed, toggleCollapse, expand } = useCollapsed();
+  const { collapsed, toggleCollapse } = useCollapsed();
 
   const scrollToHeading = useCallback(
     (slug: string) => {
-      // Auto-expand ancestors if collapsed
-      const ancestors = findAncestorSlugs(tocTree, slug);
-      if (ancestors.some((a) => collapsed.has(a))) expand(ancestors);
       scrollToIdInContainer(mainRef.current, slug);
     },
-    [tocTree, collapsed, expand, mainRef],
+    [mainRef],
   );
 
   const mobileScrollTo = useCallback(

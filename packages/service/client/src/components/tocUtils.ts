@@ -40,26 +40,3 @@ export function buildTocTree(
 
   return root;
 }
-
-/**
- * Find all ancestor slugs for a given slug in the tree.
- */
-export function findAncestorSlugs(
-  nodes: TocNode[],
-  targetSlug: string,
-): string[] {
-  const path: string[] = [];
-
-  function walk(list: TocNode[]): boolean {
-    for (const node of list) {
-      if (node.heading.slug === targetSlug) return true;
-      path.push(node.heading.slug);
-      if (walk(node.children)) return true;
-      path.pop();
-    }
-    return false;
-  }
-
-  walk(nodes);
-  return path;
-}

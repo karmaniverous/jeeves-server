@@ -58,13 +58,13 @@ export const CLAUDE_SUBSECTIONS = {
   },
   withTranscripts: {
     text: 'Your own Claude plan (Pro, Max, Ultra): with transcripts',
-    contents: 'With transcripts',
+    contents: 'Own plan, sharing',
     slug: 'claude-with-transcripts',
     level: 4,
   },
   withoutTranscripts: {
     text: 'Your own Claude plan (any, Free included): the tools and skills, no transcripts',
-    contents: 'Without transcripts',
+    contents: 'Own plan, not sharing',
     slug: 'claude-without-transcripts',
     level: 4,
   },

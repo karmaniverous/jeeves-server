@@ -51,8 +51,9 @@ async function mountWith(dashboard: ClaudeDashboard): Promise<void> {
   await mountPage();
   await keyShown();
   await waitFor(() => {
-    expect(document.getElementById('claude')?.querySelector('p')).toBeTruthy();
-    expect(server.claudeDashboard).toHaveBeenCalled();
+    expect(
+      byTestId(dashboard.served ? 'claude-downloads' : 'claude-none'),
+    ).not.toBeNull();
   });
 }
 
@@ -140,13 +141,15 @@ it('scrolls to a heading at the first click', async () => {
 it('collapses an entry’s subheads, and shows them again', async () => {
   await mountWith(THREE);
   const all = entries();
-  const toggle = control('Set up')!.previousElementSibling!;
+  const toggle = control('Subheads of Set up')!;
+  expect(toggle.ariaExpanded).toBe('true');
   await userEvent.click(toggle);
+  expect(toggle.ariaExpanded).toBe('false');
   expect(all.filter((e) => !entries().includes(e))).toEqual([
     'Team Owner',
     'Team member',
-    'With transcripts',
-    'Without transcripts',
+    'Own plan, sharing',
+    'Own plan, not sharing',
   ]);
   await userEvent.click(toggle);
   expect(entries()).toEqual(all);

@@ -17,12 +17,5 @@ export function useCollapsed() {
     });
   }, []);
 
-  /** Expand entries, whether they are collapsed or not. */
-  const expand = useCallback((slugs: string[]) => {
-    setCollapsed(
-      (prev) => new Set([...prev].filter((s) => !slugs.includes(s))),
-    );
-  }, []);
-
-  return { collapsed, toggleCollapse, expand };
+  return { collapsed, toggleCollapse };
 }
