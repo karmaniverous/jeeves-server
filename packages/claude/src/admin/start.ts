@@ -87,9 +87,30 @@ const cloudNote = async (
 };
 
 /**
- * On a person's computer: what is wrong with the jeeves-tools there. A copy
- * is replaced or removed under its own npm prefix, since the `npm` a shell
- * runs may belong to another Node version.
+ * What to do about a copy that shouldn't stay.
+ *
+ * @param copy - The copy.
+ * @returns The finding, with the command that removes it where npm can.
+ */
+const extraFinding = (copy: ToolsCopy): string => {
+  const values = { path: copy.path, found: versionText(copy) };
+  return copy.prefix === null
+    ? fill('copyExtraManual', values)
+    : fill('copyExtra', {
+        ...values,
+        command: npmGlobal(
+          'uninstall',
+          '@karmaniverous/jeeves-tools',
+          copy.prefix,
+        ),
+      });
+};
+
+/**
+ * On a person's computer: what is wrong with the jeeves-tools there. One copy
+ * stays: the first of the plugin's version, else the first that npm can
+ * replace; the others go. A copy is replaced or removed under its own npm
+ * prefix, since the `npm` a shell runs may belong to another Node version.
  *
  * @param context - The hook's context.
  * @param carried - The jeeves-tools the plugin carries.
@@ -99,34 +120,25 @@ const localNote = async (
   { env, platform, nodeVersion }: AdminContext,
   { version, file }: Carried,
 ): Promise<string | null> => {
-  const [first, ...extras] = await findCopies(env.PATH ?? '', platform);
-  const findings: string[] = [];
-  if ((first as ToolsCopy | undefined) === undefined)
-    findings.push(fill('copyMissing', { command: npmGlobal('install', file) }));
-  else if (first.version !== version)
+  const copies = await findCopies(env.PATH ?? '', platform);
+  const kept =
+    copies.find((copy) => copy.version === version) ??
+    copies.find((copy) => copy.prefix !== null);
+  // Removals first: npm won't install over a command that isn't its own.
+  const findings = copies.filter((copy) => copy !== kept).map(extraFinding);
+  if (kept === undefined)
+    findings.push(
+      fill('copyMissing', { version, command: npmGlobal('install', file) }),
+    );
+  else if (kept.version !== version)
     findings.push(
       fill('copyOther', {
-        path: first.path,
-        found: versionText(first),
+        path: kept.path,
+        found: versionText(kept),
         version,
-        command: npmGlobal('install', file, first.prefix),
+        command: npmGlobal('install', file, kept.prefix),
       }),
     );
-  for (const extra of extras) {
-    const values = { path: extra.path, found: versionText(extra) };
-    findings.push(
-      extra.prefix === null
-        ? fill('copyExtraManual', values)
-        : fill('copyExtra', {
-            ...values,
-            command: npmGlobal(
-              'uninstall',
-              '@karmaniverous/jeeves-tools',
-              extra.prefix,
-            ),
-          }),
-    );
-  }
   if (findings.length === 0) return null;
   if (!meetsMinimum(nodeVersion, MIN_TOOLS_NODE))
     findings.unshift(

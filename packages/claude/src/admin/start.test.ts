@@ -1,4 +1,4 @@
-import { rm, symlink } from 'node:fs/promises';
+import { chmod, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -143,7 +143,7 @@ describe.skipIf(process.platform === 'win32')("on a person's computer", () => {
     const install = vi.fn(() => Promise.resolve(null));
     const said = await start({ ...local('/none'), install });
     expect(said).toContain(
-      `jeeves-tools isn't installed. To install it: \`npm install -g "${admin.tgz}"\``,
+      `jeeves-tools 0.13.0 isn't installed. To install it: \`npm install -g "${admin.tgz}"\``,
     );
     expect(said).not.toContain('install that Node first');
     expect(install).not.toHaveBeenCalled();
@@ -152,7 +152,7 @@ describe.skipIf(process.platform === 'win32')("on a person's computer", () => {
   it('replaces another version under its own prefix', async () => {
     const bin = await installCopy(prefix('a b'), '0.12.0');
     expect(await start(local(bin))).toContain(
-      `\`${bin}/jeeves-tools\`, is version 0.12.0. To replace it with 0.13.0: \`npm install -g --prefix "${prefix('a b')}" "${admin.tgz}"\``,
+      `\`${bin}/jeeves-tools\` is version 0.12.0. To replace it with 0.13.0: \`npm install -g --prefix "${prefix('a b')}" "${admin.tgz}"\``,
     );
   });
 
@@ -162,22 +162,67 @@ describe.skipIf(process.platform === 'win32')("on a person's computer", () => {
     const said = await start(local(first, second));
     expect(said).not.toContain('To replace it');
     expect(said).toContain(
-      `another copy, \`${second}/jeeves-tools\` (version 0.12.0)`,
+      `\`${second}/jeeves-tools\` (version 0.12.0) is one copy too many`,
     );
     expect(said).toContain(
       `\`npm uninstall -g --prefix "${prefix('b')}" "@karmaniverous/jeeves-tools"\``,
     );
   });
 
-  it('gives no command for a copy under no npm prefix', async () => {
-    const first = await installCopy(prefix('a'), VERSION);
-    await installCopy(prefix('b'), '0.12.0');
+  /** A folder with a `jeeves-tools` that leads to a package under no prefix. */
+  const shim = async (name: string, version: string): Promise<string> => {
+    await installCopy(prefix(`${name}-package`), version);
     const script =
       'lib/node_modules/@karmaniverous/jeeves-tools/dist/cli/jeeves-tools/index.js';
-    await symlink(join(prefix('b'), script), join(admin.root, 'jeeves-tools'));
-    const said = await start(local(first, admin.root));
+    await mkdir(prefix(name));
+    await symlink(
+      join(prefix(`${name}-package`), script),
+      join(prefix(name), 'jeeves-tools'),
+    );
+    return prefix(name);
+  };
+
+  it('gives no command for a copy under no npm prefix', async () => {
+    const first = await installCopy(prefix('a'), VERSION);
+    const said = await start(local(first, await shim('b', '0.12.0')));
     expect(said).toContain('remove it the way it was installed');
     expect(said).not.toContain('npm uninstall');
+  });
+
+  it("keeps the copy of the plugin's version when another comes first", async () => {
+    const good = await installCopy(prefix('good'), VERSION);
+    const said = await start(local(await shim('first', '0.12.0'), good));
+    expect(said).toContain(
+      `\`${prefix('first')}/jeeves-tools\` (version 0.12.0) is one copy too many`,
+    );
+    expect(said).not.toContain(good);
+    expect(said).not.toContain('`npm ');
+  });
+
+  it('removes an older copy rather than replace it beside a right one', async () => {
+    const old = await installCopy(prefix('old'), '0.12.0');
+    const good = await installCopy(prefix('good'), VERSION);
+    const said = await start(local(old, good));
+    expect(said).toContain(`npm uninstall -g --prefix "${prefix('old')}"`);
+    expect(said).not.toContain('npm install');
+    expect(said).not.toContain(good);
+  });
+
+  it("has the first removed before it installs, when npm can't replace it", async () => {
+    const said = await start(local(await shim('only', '0.12.0')));
+    expect(said).toMatch(
+      /remove it the way it was installed[\s\S]*jeeves-tools 0\.13\.0 isn't installed\. To install it: `npm install -g "/,
+    );
+  });
+
+  it('reports a copy whose version it cannot read', async () => {
+    const bin = await installCopy(prefix('a'), VERSION);
+    await mkdir(prefix('odd'));
+    await writeFile(join(prefix('odd'), 'jeeves-tools'), '#!/bin/sh\n');
+    await chmod(join(prefix('odd'), 'jeeves-tools'), 0o755);
+    expect(await start(local(bin, prefix('odd')))).toContain(
+      '(a version that could not be read)',
+    );
   });
 
   it('names the Node to install first, when it is too old', async () => {

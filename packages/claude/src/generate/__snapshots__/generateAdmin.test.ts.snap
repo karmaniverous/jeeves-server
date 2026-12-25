@@ -31,7 +31,7 @@ exports[`generateAdmin > writes jeeves-admin (golden) 1`] = `
         "registry.npmjs.org",
       ],
     },
-    "version": "0.13.0+f967e0d2",
+    "version": "0.13.0+af43fdd8",
   },
   "name": "jeeves-admin",
   "paths": [
@@ -52,6 +52,6 @@ exports[`generateAdmin > writes jeeves-admin (golden) 1`] = `
     "tgz": "742490251b94f4279a0e5743471dd12bd2d4bbc2c697dc54e4ad9b4ff3274cc8",
     "version": "0.13.0",
   },
-  "version": "0.13.0+f967e0d2",
+  "version": "0.13.0+af43fdd8",
 }
 `;

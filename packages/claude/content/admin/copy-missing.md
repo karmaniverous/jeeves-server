@@ -1,1 +1,1 @@
-- jeeves-tools isn't installed. To install it: `{{command}}`
+- jeeves-tools {{version}} isn't installed. To install it: `{{command}}`
