@@ -19,6 +19,7 @@ import { SvgViewer } from '@/components/SvgViewer';
 import { useScrollAnchor } from '@/hooks/useScrollAnchor';
 import type { FileContent } from '@/lib/apiTypes';
 import { pageRawUrl } from '@/lib/pageAuth';
+import type { SavedFile } from '@/lib/saveFile';
 import { pageCredential } from '@/lib/server';
 
 interface FileContentViewProps {
@@ -34,7 +35,7 @@ interface FileContentViewProps {
   mainRef: React.RefObject<HTMLElement | null>;
   mobileTocOpen: boolean;
   setMobileTocOpen: (open: boolean) => void;
-  onSave: (content: string) => Promise<string | undefined>;
+  onSave: (content: string, version: string | undefined) => Promise<SavedFile>;
   refetch: () => Promise<void>;
   loading: boolean;
 }
@@ -110,7 +111,11 @@ export function FileContentView({
             <CodeEditor
               content={(fileRaw ?? file)!.content!}
               fileName={(fileRaw ?? file)!.fileName}
+              version={(fileRaw ?? file)!.sha256}
               onSave={onSave}
+              onSaved={() => {
+                setEditing(false);
+              }}
               onCancel={() => {
                 setEditing(false);
               }}

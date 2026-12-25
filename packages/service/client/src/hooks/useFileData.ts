@@ -5,10 +5,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { DirectoryListing, DriveEntry, FileContent } from '@/lib/apiTypes';
 import { LISTING_BATCH, listingParamsOf } from '@/lib/listingParams';
+import { saveFile } from '@/lib/saveFile';
 import { server } from '@/lib/server';
 import { errorMessage } from '@/lib/serverErrors';
 
-import { useFileSave } from './useFileSave';
 import { useLatestRef } from './useLatestRef';
 
 /** A file's rendered view; forwards `render_diagrams` from the page URL (PDF/DOCX export via Puppeteer). */
@@ -130,36 +130,45 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
     });
   }, [loadData, reqPath, searchParamsRef]);
 
+  /** The last {@link refetch}: an earlier one's late answer is dropped. */
+  const latestRead = useRef(0);
+
   /** Imperatively re-fetch file data without resetting editing/view state. */
   const refetch = useCallback(async () => {
     if (!reqPath) return;
+    const read = ++latestRead.current;
+    const isLatest = () =>
+      read === latestRead.current && latestPath.current === reqPath;
     try {
       const raw = await getFileRaw(reqPath);
-      setFileRaw(raw);
+      if (isLatest()) setFileRaw(raw);
     } catch {
       /* ignore */
     }
     try {
       const rendered = await getFile(reqPath);
-      setFileRendered(rendered);
+      if (isLatest()) setFileRendered(rendered);
     } catch {
       /* ignore */
     }
   }, [reqPath]);
 
-  const onWritten = (content: string, sha256: string | undefined) => {
-    setFileRaw((raw) => {
-      const shown = raw ?? fileRendered;
-      return shown && { ...shown, content, sha256 };
-    });
+  /** Save the editor's text over the version it opened, and show it. */
+  const handleSave = async (content: string, version: string | undefined) => {
+    try {
+      const saved = await saveFile(reqPath, content, version);
+      if (latestPath.current === reqPath)
+        setFileRaw((raw) => {
+          const shown = raw ?? fileRendered;
+          return shown && { ...shown, content, sha256: saved.version };
+        });
+      return saved;
+    } finally {
+      // Not waited for; after a refusal too, so editing again opens the text
+      // as it is now.
+      void refetch();
+    }
   };
-  const { setEditing: openEditor, handleSave } = useFileSave({
-    reqPath,
-    sha256: (fileRaw ?? fileRendered)?.sha256,
-    setEditing,
-    onWritten,
-    refetch,
-  });
 
   return {
     drives,
@@ -172,7 +181,7 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
     error,
     renderError,
     editing,
-    setEditing: openEditor,
+    setEditing,
     viewTab,
     setViewTab: setViewTabInternal,
     handleSave,

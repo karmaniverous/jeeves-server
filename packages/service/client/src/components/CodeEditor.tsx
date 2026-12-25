@@ -7,13 +7,21 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useLatestRef } from '@/hooks/useLatestRef';
 import { getLanguageExtension, loadCodeMirror } from '@/lib/codemirror';
+import type { SavedFile } from '@/lib/saveFile';
 import { errorMessage } from '@/lib/serverErrors';
 import { useTheme } from '@/lib/theme';
 
 interface CodeEditorProps {
   content: string;
   fileName: string;
-  onSave: (content: string) => Promise<string | undefined>;
+  onSave: (
+    content: string,
+    version: string | undefined,
+  ) => Promise<SavedFile | undefined>;
+  /** Called when all of the text is saved, with nothing to warn of. */
+  onSaved?: () => void;
+  /** `sha256` of `content`, for `onSave`. */
+  version?: string;
   onCancel?: () => void;
   /** Keyboard shortcut for save. Default: 'ctrl-s'. */
   saveShortcut?: 'ctrl-s' | 'ctrl-enter';
@@ -31,6 +39,8 @@ export function CodeEditor({
   content,
   fileName,
   onSave,
+  onSaved,
+  version,
   onCancel,
   saveShortcut = 'ctrl-s',
   showToolbar = true,
@@ -47,24 +57,46 @@ export function CodeEditor({
   const [loading, setLoading] = useState(true);
   const [theme] = useTheme();
   const savedContentRef = useRef(content);
+  // Taken with the text the editor opens, then what each save wrote.
+  const versionRef = useRef(version);
+  /** While a save runs: whether another was asked for. */
+  const runningRef = useRef<{ again: boolean } | null>(null);
 
   const handleSave = useCallback(async () => {
     const view = viewRef.current;
     if (!view) return;
-    const newContent = view.state.doc.toString();
+    if (runningRef.current) {
+      runningRef.current.again = true;
+      return;
+    }
+    const running = { again: false };
+    runningRef.current = running;
+    const askedAgain = () => running.again;
+    const isChanged = () =>
+      view.state.doc.toString() !== savedContentRef.current;
     setSaving(true);
     setSaveNote(null);
     try {
-      const warning = await onSave(newContent);
-      savedContentRef.current = newContent;
-      setDirty(view.state.doc.toString() !== newContent);
-      setSaveNote(warning ?? null);
+      let saved: SavedFile | undefined;
+      do {
+        running.again = false;
+        const text = view.state.doc.toString();
+        saved = await onSave(text, versionRef.current);
+        versionRef.current = saved?.version;
+        savedContentRef.current = text;
+      } while (askedAgain() && isChanged());
+      setDirty(isChanged());
+      setSaveNote(saved?.warning ?? null);
+      // Text typed meanwhile, or a warning, keeps the editor open.
+      if (!isChanged() && !saved?.warning && viewRef.current === view)
+        onSaved?.();
     } catch (e: unknown) {
       setSaveNote(`Not saved: ${errorMessage(e)}`);
     } finally {
+      runningRef.current = null;
       setSaving(false);
     }
-  }, [onSave]);
+  }, [onSave, onSaved]);
 
   // The editor is built once, from the props it mounted with; its key
   // bindings call the latest save and cancel handlers through refs.

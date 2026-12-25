@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import type { SavedFile } from '@/lib/saveFile';
 import { mountComponent, settle } from '@/test/reactHarness';
 
 interface Binding {
@@ -9,7 +10,13 @@ interface Binding {
 
 // A stand-in for the CodeMirror modules: records views and key bindings.
 const cm = vi.hoisted(() => {
-  const views: { doc: string; focused: boolean; destroyed: boolean }[] = [];
+  const views: {
+    doc: string;
+    focused: boolean;
+    destroyed: boolean;
+    /** Replace the text, as typing does. */
+    type: (text: string) => void;
+  }[] = [];
   const keymaps: Binding[][] = [];
   class EditorView {
     static theme = () => ({});
@@ -23,6 +30,9 @@ const cm = vi.hoisted(() => {
         doc: state.doc.toString(),
         focused: false,
         destroyed: false,
+        type: (text) => {
+          this.state = { doc: { toString: () => text } };
+        },
       };
       views.push(this.record);
     }
@@ -88,7 +98,7 @@ describe('CodeEditor', () => {
     expect(cm.views).toHaveLength(1);
 
     await settle(() => binding('Mod-s')?.run());
-    expect(latestSave).toHaveBeenCalledExactlyOnceWith('initial');
+    expect(latestSave).toHaveBeenCalledExactlyOnceWith('initial', undefined);
     expect(firstSave).not.toHaveBeenCalled();
 
     binding('Escape')?.run();
@@ -99,28 +109,109 @@ describe('CodeEditor', () => {
     expect(cm.views[0].destroyed).toBe(true);
   });
 
-  it('says why a save failed or what it warns of, until one just succeeds', async () => {
-    const onSave = vi
-      .fn<() => Promise<string | undefined>>()
-      .mockRejectedValueOnce(new Error('The file changed since it was read'))
-      .mockResolvedValue(undefined);
-    const mounted = await mountComponent(CodeEditor, {
-      content: 'x',
-      fileName: 'config.json',
-      onSave,
-    });
-    const alert = () => mounted.container.querySelector('[role="alert"]');
-    expect(alert()).toBeNull();
-    await settle(() => binding('Mod-s')?.run());
-    expect(alert()?.textContent).toBe(
-      'Not saved: The file changed since it was read',
+  /** An editor whose saves end when the test says so. */
+  async function mountSaving() {
+    const ends: {
+      resolve: (saved: SavedFile) => void;
+      reject: (e: Error) => void;
+    }[] = [];
+    const onSave = vi.fn(
+      () =>
+        new Promise<SavedFile>((resolve, reject) => {
+          ends.push({ resolve, reject });
+        }),
     );
-    onSave.mockResolvedValueOnce('Saved, but not in effect');
-    await settle(() => binding('Mod-s')?.run());
-    expect(alert()?.textContent).toBe('Saved, but not in effect');
-    await settle(() => binding('Mod-s')?.run());
-    expect(alert()).toBeNull();
-    await mounted.unmount();
+    const onSaved = vi.fn();
+    const props = { content: 'A', fileName: 'a.json', onSave, onSaved };
+    const mounted = await mountComponent(CodeEditor, {
+      ...props,
+      version: 'v',
+    });
+    const type = cm.views.at(-1)!.type;
+    const press = () => settle(() => binding('Mod-s')?.run());
+    const alert = () =>
+      mounted.container.querySelector('[role="alert"]')?.textContent;
+    return { ...mounted, props, ends, onSave, onSaved, type, press, alert };
+  }
+
+  it('saves over the version its text came with, then over its own', async () => {
+    const editor = await mountSaving();
+    // The page has read somebody else's text meanwhile.
+    await editor.rerender({ ...editor.props, content: 'C', version: 'theirs' });
+    editor.type('B');
+    await editor.press();
+    expect(editor.onSave).toHaveBeenLastCalledWith('B', 'v');
+    await settle(() => {
+      editor.ends[0].resolve({ version: 'w', warning: 'not in effect' });
+    });
+    expect(editor.alert()).toBe('not in effect');
+    expect(editor.onSaved).not.toHaveBeenCalled();
+    editor.type('C');
+    await editor.press();
+    expect(editor.alert()).toBeUndefined();
+    expect(editor.onSave).toHaveBeenLastCalledWith('C', 'w');
+    await settle(() => {
+      editor.ends[1].resolve({ version: 'x' });
+    });
+    expect(editor.onSaved).toHaveBeenCalledOnce();
+    await editor.unmount();
+  });
+
+  it('a save asked for during another follows it, and its failure shows', async () => {
+    const editor = await mountSaving();
+    editor.type('B');
+    await editor.press();
+    editor.type('B and more');
+    await editor.press();
+    expect(editor.onSave).toHaveBeenCalledOnce();
+    await settle(() => {
+      editor.ends[0].resolve({ version: 'w' });
+    });
+    expect(editor.onSave).toHaveBeenLastCalledWith('B and more', 'w');
+    await settle(() => {
+      editor.ends[1].reject(new Error('down'));
+    });
+    expect(editor.alert()).toBe('Not saved: down');
+    expect(editor.onSaved).not.toHaveBeenCalled();
+    await editor.unmount();
+  });
+
+  it('a second press with nothing typed since saves once', async () => {
+    const editor = await mountSaving();
+    editor.type('B');
+    await editor.press();
+    await editor.press();
+    await settle(() => {
+      editor.ends[0].resolve({ version: 'w' });
+    });
+    expect(editor.onSave).toHaveBeenCalledOnce();
+    expect(editor.onSaved).toHaveBeenCalledOnce();
+    await editor.unmount();
+  });
+
+  it('stays open for text typed during a save', async () => {
+    const editor = await mountSaving();
+    editor.type('B');
+    await editor.press();
+    editor.type('B and more');
+    await settle(() => {
+      editor.ends[0].resolve({ version: 'w' });
+    });
+    expect(editor.onSave).toHaveBeenCalledOnce();
+    expect(editor.onSaved).not.toHaveBeenCalled();
+    expect(editor.container.textContent).toContain('unsaved');
+    await editor.unmount();
+  });
+
+  it('closes nothing once it is gone itself', async () => {
+    const editor = await mountSaving();
+    editor.type('B');
+    await editor.press();
+    await editor.unmount();
+    await settle(() => {
+      editor.ends[0].resolve({ version: 'w' });
+    });
+    expect(editor.onSaved).not.toHaveBeenCalled();
   });
 
   it('binds Ctrl+Enter and no Escape when mounted without a cancel handler', async () => {

@@ -109,7 +109,7 @@ describe('useFileData', () => {
     await hook.unmount();
   });
 
-  it("shows what a save wrote when the file can't be read again", async () => {
+  it('saves over the version it is given, and shows that text though the file cannot be read again', async () => {
     server.browse.mockResolvedValue({ fileName: 'a.md' });
     // The raw text can't be had: the rendered view's stands in for it.
     server.fileContent.mockImplementation((input: { raw?: string }) =>
@@ -119,11 +119,7 @@ describe('useFileData', () => {
     );
     server.fileWrite.mockResolvedValue({ ok: true, sha256: 'written' });
     const hook = await renderHook(useProbe, { path: 'j/a.md', query: '' });
-    await settle(() => {
-      hook.result.current?.setEditing(true);
-    });
-    expect(hook.result.current?.editing).toBe(true);
-    await settle(() => void hook.result.current?.handleSave('B'));
+    await settle(() => void hook.result.current?.handleSave('B', 'opened'));
     expect(server.fileWrite).toHaveBeenCalledExactlyOnceWith({
       '*': 'j/a.md',
       content: 'B',
@@ -133,7 +129,64 @@ describe('useFileData', () => {
       content: 'B',
       sha256: 'written',
     });
-    expect(hook.result.current?.editing).toBe(false);
+    await hook.unmount();
+  });
+
+  it('reads the file again after a refused save', async () => {
+    let content = 'A';
+    server.browse.mockResolvedValue({ fileName: 'a.md' });
+    server.fileContent.mockImplementation(() =>
+      Promise.resolve({ fileName: 'a.md', content }),
+    );
+    server.fileWrite.mockRejectedValue(new Error('refused'));
+    const hook = await renderHook(useProbe, { path: 'j/a.md', query: '' });
+    content = 'theirs';
+    await settle(() => {
+      hook.result.current?.handleSave('B', 'old').catch(() => undefined);
+    });
+    expect(hook.result.current?.fileRaw?.content).toBe('theirs');
+    await hook.unmount();
+  });
+
+  it("a save that ends on another file's page leaves that page alone", async () => {
+    server.browse.mockResolvedValue({ fileName: 'x' });
+    server.fileContent.mockImplementation((input: { '*': string }) =>
+      Promise.resolve({ fileName: 'x', content: `text of ${input['*']}` }),
+    );
+    let written: (reply: object) => void = () => undefined;
+    server.fileWrite.mockReturnValue(
+      new Promise((resolve) => {
+        written = resolve;
+      }),
+    );
+    const hook = await renderHook(useProbe, { path: 'j/a.md', query: '' });
+    await settle(() => void hook.result.current?.handleSave('B', 'old'));
+    await hook.rerender({ path: 'j/b.md', query: '' });
+    await settle(() => {
+      written({ ok: true, sha256: 'written' });
+    });
+    expect(hook.result.current?.fileRaw?.content).toBe('text of j/b.md');
+    expect(hook.result.current?.fileRendered?.content).toBe('text of j/b.md');
+    await hook.unmount();
+  });
+
+  it("drops an earlier re-read's answer that arrives after a later one's", async () => {
+    server.browse.mockResolvedValue({ fileName: 'a.md' });
+    server.fileContent.mockResolvedValue({ fileName: 'a.md', content: '0' });
+    const hook = await renderHook(useProbe, { path: 'j/a.md', query: '' });
+    let late: (file: object) => void = () => undefined;
+    server.fileContent.mockReturnValueOnce(
+      new Promise((resolve) => {
+        late = resolve;
+      }),
+    );
+    await settle(() => void hook.result.current?.refetch());
+    server.fileContent.mockResolvedValue({ fileName: 'a.md', content: '2' });
+    await settle(() => void hook.result.current?.refetch());
+    await settle(() => {
+      late({ fileName: 'a.md', content: '1' });
+    });
+    expect(hook.result.current?.fileRaw?.content).toBe('2');
     await hook.unmount();
   });
 
