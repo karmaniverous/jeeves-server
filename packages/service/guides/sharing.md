@@ -203,7 +203,7 @@ The 🔑 button in the header opens the key menu, with two items, each confirmed
 
 **Rotate share key** rotates the insider's key seed (`POST /api/rotate-key`). This:
 
-- **Invalidates all outsider links** that insider has ever generated (MCP download links included)
+- **Invalidates all outsider links** that insider has ever generated (MCP download links to files included, but not a [jeeves-tools](#jeeves-tools) link made with an MCP key: a new MCP key ends that one)
 - **Generates a new insider key** for the insider
 - Leaves the insider's sessions and MCP key alone
 - Is **irreversible** — old links cannot be restored
@@ -261,7 +261,7 @@ The `_internal` key and share links never open it. The expiring link the Connect
 
 ### MCP keys
 
-An insider can also hold an **MCP key**, derived from a separate MCP seed (`mcpSeed` in the insider entry) and sent by MCP clients as `Authorization: Bearer <key>`. It identifies that insider, with the insider's scopes, and signs anything it creates (download links) with the insider's login seed, so rotating or revoking it never breaks the insider's share links. It is accepted only on the MCP tool routes, `/api/raw`, the upload route (`PUT /api/upload/*`) and the [jeeves-tools](#jeeves-tools) download, and it is never an admin.
+An insider can also hold an **MCP key**, derived from a separate MCP seed (`mcpSeed` in the insider entry) and sent by MCP clients as `Authorization: Bearer <key>`. It identifies that insider, with the insider's scopes, and signs its download links to files with the insider's login seed, so rotating or revoking it never breaks the insider's share links. A link to [jeeves-tools](#jeeves-tools) made with it ends with it. It is accepted only on the MCP tool routes, `/api/raw`, the upload route (`PUT /api/upload/*`) and the [jeeves-tools](#jeeves-tools) download, and it is never an admin.
 
 **Over MCP a person reaches what their own scopes allow, to read and to edit** (3.22). The server adds no limit of its own, so an instance can be managed without being on it:
 

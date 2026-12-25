@@ -38,7 +38,7 @@ describe('revokeConsequences', () => {
         line.includes('untouched'),
       );
       expect(untouched).toMatch(
-        /download links minted with (your )?MCP keys? are untouched/,
+        /download links to files minted with (your )?MCP keys? are untouched/,
       );
     },
   );
