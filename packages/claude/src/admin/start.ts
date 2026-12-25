@@ -79,21 +79,25 @@ const cloudNote = async (
   { version, file }: Carried,
 ): Promise<string> => {
   const { env, nodeVersion, install } = context;
-  if ((await firstCopy(context))?.version === version)
-    return fill('ready', { version });
+  const there = await firstCopy(context);
+  const notReady = (note: string): string =>
+    there === undefined
+      ? note
+      : `${note}\n\n${fill('copyThere', { path: there.path, found: versionText(there) })}`;
   if (!meetsMinimum(nodeVersion, MIN_TOOLS_NODE))
-    return fill('nodeCloud', {
-      version,
-      min: MIN_TOOLS_NODE,
-      node: nodeVersion,
-    });
+    return notReady(
+      fill('nodeCloud', { version, min: MIN_TOOLS_NODE, node: nodeVersion }),
+    );
+  if (there?.version === version) return fill('ready', { version });
   const reason = await install(file, env);
   if (reason !== null)
-    return fill('installFailed', {
-      version,
-      reason,
-      command: npmGlobal('install', file),
-    });
+    return notReady(
+      fill('installFailed', {
+        version,
+        reason,
+        command: npmGlobal('install', file),
+      }),
+    );
   const now = await firstCopy(context);
   if (now?.version === version) return fill('ready', { version });
   const found =
@@ -156,12 +160,17 @@ const localNote = async (
         command: npmGlobal('install', file, kept.prefix),
       }),
     );
-  if (findings.length === 0) return fill('ready', { version });
-  if (!meetsMinimum(nodeVersion, MIN_TOOLS_NODE))
+  const nodeFits = meetsMinimum(nodeVersion, MIN_TOOLS_NODE);
+  if (!nodeFits)
     findings.unshift(
       fill('nodeLocal', { min: MIN_TOOLS_NODE, version: nodeVersion }),
     );
-  return fill('local', { version, findings: findings.join('\n') });
+  const notes = [
+    nodeFits && copies.at(0)?.version === version && fill('ready', { version }),
+    findings.length > 0 &&
+      fill('local', { version, findings: findings.join('\n') }),
+  ];
+  return notes.filter((note) => note !== false).join('\n\n');
 };
 
 /**
@@ -206,6 +215,7 @@ const compactNote = async (
   context: AdminContext,
   { version }: Carried,
 ): Promise<string | null> =>
+  meetsMinimum(context.nodeVersion, MIN_TOOLS_NODE) &&
   (await firstCopy(context))?.version === version
     ? fill('ready', { version })
     : null;

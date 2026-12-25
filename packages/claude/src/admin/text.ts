@@ -9,6 +9,7 @@ import copyExtra from '../../content/admin/copy-extra.md';
 import copyExtraManual from '../../content/admin/copy-extra-manual.md';
 import copyMissing from '../../content/admin/copy-missing.md';
 import copyOther from '../../content/admin/copy-other.md';
+import copyThere from '../../content/admin/copy-there.md';
 import guard from '../../content/admin/guard.md';
 import installFailed from '../../content/admin/install-failed.md';
 import installShadowed from '../../content/admin/install-shadowed.md';
@@ -27,6 +28,7 @@ export const ADMIN_TEMPLATES = {
   copyExtraManual,
   copyMissing,
   copyOther,
+  copyThere,
   guard,
   installFailed,
   installShadowed,

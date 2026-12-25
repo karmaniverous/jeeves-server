@@ -1,17 +1,17 @@
-import { chmod, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   ADMIN,
-  adminRun,
   installCopy,
+  startNote,
   type TempAdmin,
   tempAdmin,
 } from '../test/adminPlugin.js';
-import { hookInputs, stdinOf } from '../test/hookInputs.js';
-import { type AdminRun, runAdminHook } from './run.js';
+import { hookInputs } from '../test/hookInputs.js';
+import type { AdminRun } from './run.js';
 
 const VERSION = ADMIN.tools.version;
 
@@ -22,39 +22,17 @@ beforeEach(async () => {
 afterEach(() => admin.remove());
 
 /** What the start hook tells Claude, or `null` when it says nothing. */
-const start = async (
-  overrides: Partial<AdminRun> = {},
-  input: object = hookInputs.sessionStart,
-): Promise<string | null> => {
-  const output = await runAdminHook(
-    'session-start',
-    adminRun(admin, stdinOf(input), overrides),
-  );
-  const said = output?.hookSpecificOutput?.additionalContext ?? null;
-  // Every name in the templates was filled in.
-  expect(said ?? '').not.toContain('{{');
-  return said;
-};
+const start = (
+  overrides?: Partial<AdminRun>,
+  input?: object,
+): Promise<string | null> => startNote(admin, overrides, input);
 
-/** What a session with this version ready is told, and nothing else. */
+/** How the note begins where this version is ready. */
 const READY = /^jeeves-tools 0\.13\.0 is installed here and ready to use/;
 const ASKED = 'asks which jeeves-tools version is ready';
 
 /** The prefix a test installs copies under. */
 const prefix = (name: string): string => join(admin.root, name);
-
-/** An instance answering `/status` with this `claude.admin`. */
-const serving = (served: unknown): Partial<AdminRun> => ({
-  fetch: () =>
-    Promise.resolve(
-      Response.json({
-        claude: {
-          plugin: { name: 'jeeves-johngalt-id', version: '0.5.0+0' },
-          admin: served,
-        },
-      }),
-    ),
-});
 
 // The copies are links, which Windows runners can't make; the Windows layout
 // has its own tests in copies.test.ts.
@@ -121,7 +99,7 @@ describe.skipIf(process.platform === 'win32')('in a cloud session', () => {
       install: () => Promise.resolve('npm error code E403'),
     });
     expect(said).toMatch(
-      /^jeeves-tools isn't ready in this cloud session\..*0\.13\.0/,
+      /^jeeves-tools 0\.13\.0 isn't ready in this cloud session\./,
     );
     expect(said).toContain(ASKED);
     expect(said).toContain('npm error code E403');
@@ -139,6 +117,25 @@ describe.skipIf(process.platform === 'win32')('in a cloud session', () => {
     );
   });
 
+  it('names the copy that is there when it could not install its own', async () => {
+    const old = await installCopy(prefix('old'), '0.12.0');
+    const there = `command in this session is \`${old}/jeeves-tools\` (version 0.12.0)`;
+    const install = () => Promise.resolve('npm error code E403');
+    expect(await start({ ...cloud(old), install })).toContain(there);
+    expect(
+      await start({ ...cloud(old), install, nodeVersion: 'v22.24.0' }),
+    ).toContain(there);
+  });
+
+  it("doesn't call its version ready on too old a Node", async () => {
+    const run = {
+      ...cloud(await installCopy(prefix('a'), VERSION)),
+      nodeVersion: 'v22.24.0',
+    };
+    expect(await start(run)).toMatch(/isn't ready in this cloud session/);
+    expect(await start(run, hookInputs.sessionCompact)).toBeNull();
+  });
+
   it('installs nothing on too old a Node, and tells Claude alone', async () => {
     const install = vi.fn(() => Promise.resolve(null));
     const said = await start({
@@ -148,9 +145,9 @@ describe.skipIf(process.platform === 'win32')('in a cloud session', () => {
     });
     expect(install).not.toHaveBeenCalled();
     expect(said).toMatch(
-      /^jeeves-tools isn't installed in this cloud session\./,
+      /^jeeves-tools 0\.13\.0, .* isn't ready in this cloud/,
     );
-    expect(said).toContain('carries version 0.13.0');
+    expect(said).not.toContain('command in this session is');
     expect(said).toContain('needs Node 24.22.2 or later');
     expect(said).toContain('`node` here is v24.22.1');
     expect(said).toContain(ASKED);
@@ -166,7 +163,10 @@ describe.skipIf(process.platform === 'win32')("on a person's computer", () => {
 
   it("says one copy, of the plugin's version, is ready", async () => {
     const bin = await installCopy(prefix('a'), VERSION);
-    expect(await start(local(bin, bin))).toMatch(READY);
+    const said = await start(local(bin, bin));
+    expect(said).toMatch(READY);
+    expect(said).toContain(ASKED);
+    expect(said).not.toContain('needs attention');
   });
 
   it('gives the command that installs a missing one, and runs nothing', async () => {
@@ -190,6 +190,7 @@ describe.skipIf(process.platform === 'win32')("on a person's computer", () => {
     const first = await installCopy(prefix('a'), VERSION);
     const second = await installCopy(prefix('b'), '0.12.0');
     const said = await start(local(first, second));
+    expect(said).toMatch(READY);
     expect(said).not.toContain('To replace it');
     expect(said).toContain(
       `\`${second}/jeeves-tools\` (version 0.12.0) isn't needed`,
@@ -233,6 +234,7 @@ describe.skipIf(process.platform === 'win32')("on a person's computer", () => {
     const old = await installCopy(prefix('old'), '0.12.0');
     const good = await installCopy(prefix('good'), VERSION);
     const said = await start(local(old, good));
+    expect(said).not.toMatch(READY);
     expect(said).toContain(`npm uninstall -g --prefix "${prefix('old')}"`);
     expect(said).not.toContain('npm install');
     expect(said).not.toContain(good);
@@ -255,68 +257,18 @@ describe.skipIf(process.platform === 'win32')("on a person's computer", () => {
     );
   });
 
-  it('names the Node to install first, when it is too old', async () => {
-    expect(
-      await start({ ...local('/none'), nodeVersion: 'v22.24.0' }),
-    ).toContain('Node here is v22.24.0, and jeeves-tools needs 24.22.2');
-  });
-});
-
-describe('the update check', () => {
-  const installed = ADMIN.plugin.version;
-  const same = { name: 'jeeves-admin', version: installed };
-
-  /** The notes about the plugin's version alone. */
-  const update = async (served: unknown): Promise<string | undefined> =>
-    (await start(serving(served)))
-      ?.split('\n\n')
-      .find((note) => note.includes('serves another version'));
-
-  it('names both versions and the Connect page', async () => {
-    const note = await update({
-      ...same,
-      version: '0.14.0+99999999',
-      tools: { version: '0.14.0', policyVersion: 1 },
-    });
-    expect(note).toContain(`(${installed} installed, 0.14.0+99999999 served)`);
-    expect(note).toContain('(https://jeeves.johngalt.id/connect)');
-    expect(note).not.toContain('fleet init');
-  });
-
-  it('names fleet init when the policy version went up', async () => {
-    const note = await update({
-      ...same,
-      version: '0.14.0+99999999',
-      tools: { version: '0.14.0', policyVersion: 2 },
-    });
-    expect(note).toContain('(version 2, against 1 now)');
-    expect(note).toContain('`jeeves-tools fleet init`');
-  });
-
   it.each([
-    ['the same version', { ...same, tools: { version: '0.13.0' } }],
-    ['no jeeves-admin', undefined],
-    ['one it cannot read', { version: 1 }],
-  ])('says nothing when the instance offers %s', async (_case, served) => {
-    expect(await update(served)).toBeUndefined();
-  });
-
-  it("leaves the served version out when it can't read its own", async () => {
-    await rm(join(admin.root, 'plugin', '.claude-plugin'), { recursive: true });
-    const said = await start(
-      serving({ ...same, version: '0.14.0+9', tools: { version: '0.14.0' } }),
-    );
-    expect(said).not.toContain('serves another version');
-    // The check of jeeves-tools goes on without it.
-    expect(said).toContain('npm install -g');
-  });
-
-  it('asks the instance for its status', async () => {
-    const fetch = vi.fn(() => Promise.reject(new Error('offline')));
-    await start({ fetch });
-    expect(fetch).toHaveBeenCalledExactlyOnceWith(
-      'https://jeeves.johngalt.id/status',
-      expect.anything(),
-    );
-  });
+    ['its version is missing', false],
+    ['its version is there', true],
+  ])(
+    'names the Node to install, when it is too old and %s',
+    async (_, there) => {
+      const path = there ? await installCopy(prefix('a'), VERSION) : '/none';
+      const said = await start({ ...local(path), nodeVersion: 'v22.24.0' });
+      expect(said).toContain(
+        'Node here is v22.24.0, and jeeves-tools needs 24.22.2',
+      );
+      expect(said).not.toMatch(READY);
+    },
+  );
 });

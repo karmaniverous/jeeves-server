@@ -65,4 +65,7 @@ Where this session has tools for the cloud environment, read the environment it 
 
 ## 5. Check it
 
-Ask the user to start a new session on each environment, and a new thread in each project, once its settings are saved: a running session keeps what it started with. `node -v` there shows the Node the script linked. **jeeves-admin:** they can ask it "Which jeeves-tools version is ready?" instead, which it answers with the installed version. When Node is still the image's older one, the script didn't run there or its Node block failed. Read `/var/tmp/jeeves-node.log`: with no such file, the session runs on another environment or on one without this script, so check the environment setting of the session or the project.
+Ask the user to start a new session on each environment, and a new thread in each project, once its settings are saved: a running session keeps what it started with. What follows is checked in that new session, not in this one.
+
+- `node -v` prints the Node the script linked, at least the version step 2 asks for. When it is older, first check the environment setting of the session or the project: it may run on another environment. Then check that environment's script: its Node step may be missing, may accept an older Node, or may have failed (the reference's block logs to `/var/tmp/jeeves-node.log`).
+- **jeeves-admin:** the user can ask "Which jeeves-tools version is ready?". The answer is the version installed there, or the reason there is none, such as the Node or npm's registry being out of reach: fix what it names.

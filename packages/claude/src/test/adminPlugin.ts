@@ -18,11 +18,12 @@ import { dirname, join } from 'node:path';
 
 import { unzipSync } from 'fflate';
 
-import type { AdminRun } from '../admin/run.js';
+import { type AdminRun, runAdminHook } from '../admin/run.js';
 import {
   generateAdmin,
   type GenerateAdminResult,
 } from '../generate/generateAdmin.js';
+import { hookInputs, stdinOf } from './hookInputs.js';
 import { sampleAdminInputs } from './sample.js';
 
 /** The plugin, generated once. */
@@ -121,3 +122,25 @@ export const adminRun = (
   install: () => Promise.resolve('unexpected install'),
   ...overrides,
 });
+
+/**
+ * Runs the start hook.
+ *
+ * @param admin - The plugin.
+ * @param overrides - What differs from {@link adminRun}'s run.
+ * @param input - The hook's input.
+ * @returns What it tells Claude, or `null` when it says nothing.
+ */
+export const startNote = async (
+  admin: TempAdmin,
+  overrides: Partial<AdminRun> = {},
+  input: object = hookInputs.sessionStart,
+): Promise<string | null> => {
+  const output = await runAdminHook(
+    'session-start',
+    adminRun(admin, stdinOf(input), overrides),
+  );
+  const said = output?.hookSpecificOutput?.additionalContext ?? null;
+  if (said?.includes('{{')) throw new Error(`A name wasn't filled in: ${said}`);
+  return said;
+};

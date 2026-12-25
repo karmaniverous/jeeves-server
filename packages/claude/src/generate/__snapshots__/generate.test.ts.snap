@@ -14,7 +14,7 @@ exports[`generate > writes jeeves-skills (golden) 1`] = `
     "icon": "icon.svg",
     "license": "BSD-3-Clause",
     "name": "jeeves-skills",
-    "version": "0.1.0+43ec5a25",
+    "version": "0.1.0+61d8a353",
   },
   "name": "jeeves-skills",
   "paths": [
@@ -33,7 +33,7 @@ exports[`generate > writes jeeves-skills (golden) 1`] = `
     "skills/jeeves-specs/SKILL.md",
     "skills/jeeves-status/SKILL.md",
   ],
-  "version": "0.1.0+43ec5a25",
+  "version": "0.1.0+61d8a353",
 }
 `;
 
