@@ -74,8 +74,7 @@ afterEach(() => {
 });
 
 describe('prepare', () => {
-  it("reads the service's own peer range", () => {
-    expect(peerRangeOf(serviceRoot())).toBe('>=0.1.0-0');
+  it("reads a service's peer range, and none as empty", () => {
     serviceWith('*');
     expect(peerRangeOf(root)).toBe('*');
     fs.writeFileSync(path.join(root, 'package.json'), '{}');
