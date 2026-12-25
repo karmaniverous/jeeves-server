@@ -14,11 +14,11 @@ import { runInNewContext } from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { MIN_TOOLS_NODE } from './admin/start.js';
-import { readPackageFiles } from './files.js';
+import { readSourceFiles } from './files.js';
 import { text } from './generate/tree.js';
 import { MIN_NODE } from './hooks/nodeVersion.js';
 
-const files = await readPackageFiles();
+const files = await readSourceFiles();
 const read = (path: string): string =>
   text(files[`skills/jeeves-cloud-setup/${path}`]);
 
