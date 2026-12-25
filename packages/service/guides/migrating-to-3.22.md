@@ -51,6 +51,12 @@ Until now only `POST /config/apply` and the server's own writes (a key rotation,
 
 In the web UI, a Markdown table wider than its reading card now scrolls sideways inside the card instead of running past its border. PDF and Word exports are unchanged.
 
+## New: running headers and footers in PDFs
+
+A [print style](./exports.md#running-headers-and-footers) can now read the document's front matter, its title and whether it is one page, so its stylesheet can print a running header with the title and leave the page number off a one-page PDF. `jeeves.printTitle` in front matter gives the header a shorter title.
+
+PDFs printed with a named style change in two ways, whether or not the style uses this: their Title (and Chromium's `title` class in a header or footer template) is the document's title instead of the web page's, and the blank last page is gone. PDFs without a named style and Word exports are unchanged. The configuration is too.
+
 ## Changed replies
 
 Each is listed by the name of the test scenario that records it. Every other recorded reply is the one 3.21.0 sent.
