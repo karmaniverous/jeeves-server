@@ -21,7 +21,7 @@ Cover every environment the user's sessions start on. A session started without 
 
 Call `server_status` on each connected Jeeves server (tools whose names end in `server_status`). Each `claude` object gives the instance's `publicHost`, its `marketplaceUrl` and its plugin's name (`claude.plugin.name`, `jeeves-<instance>`). A server without a `claude` object serves no plugin: leave it out and say why.
 
-**jeeves-admin:** also ask for the user's AWS sign-ins, as [the questions for them](references/aws-sign-ins.md) say, every time, and wait for the answer before step 2. jeeves-tools can't work on AWS without one.
+**jeeves-admin:** also ask which AWS accounts the user signs in to, whether each is by SSO or IAM, and with which permission set, as [the questions for the AWS sign-ins](references/aws-sign-ins.md) say, every time, and wait for the answer before step 2. jeeves-tools can't work on AWS without one.
 
 ## 2. Draft the script
 
@@ -35,7 +35,7 @@ Running the block relinks this session's Node, so say so before you run it once 
   OK='const [a,b,c]=process.versions.node.split(".").map(Number);process.exit(a>24||(a==24&&(b>22||(b==22&&c>=2)))?0:1)'
 ```
 
-Then add [the jeeves-admin block](references/admin.sh) after the Node block: OpenSSH, the Session Manager plugin, AWS CLI 2.22 or later, and AWS sign-in profiles. The profiles are the user's own and can't be known beforehand: you asked for them in step 1. Write one `section 'sso-session …'` line per sign-in page and one `section 'profile …'` line per sign-in from the answers, and leave no placeholder. Never write an access key. The block doesn't install jeeves-tools, and neither do you: the plugin's start hook installs the one it carries.
+Then add [the jeeves-admin block](references/admin.sh) after the Node block: OpenSSH, the Session Manager plugin, AWS CLI 2.22 or later, and AWS sign-in profiles. The profiles are the user's own and can't be known beforehand: you asked for them in step 1. Write their `section` lines from the answers, as the same reference says, and leave no placeholder. Never write an access key. The block doesn't install jeeves-tools, and neither do you: the plugin's start hook installs the one it carries.
 
 With several instances: one `marketplace add` and one install of its `jeeves-<instance>` per instance (except a connector-only instance, above), all inside the plugins' block, and `jeeves-skills` from the first instance only.
 
@@ -52,14 +52,14 @@ It runs only when a container is built fresh.
 
 Give the user this checklist for each environment, the Default included. Every item is needed (except as the next paragraph says): don't drop one or call it optional.
 
-1. **Network access:** Full (recommended), or at least Limited with each instance's host in Allowed domains (and `nodejs.org` when the script keeps the Node download). **jeeves-admin:** Limited also needs `*.amazonaws.com` (the AWS services, the sign-in, and the AWS CLI and Session Manager plugin downloads), `registry.npmjs.org` (the start hook's install) and `archive.ubuntu.com` and `security.ubuntu.com` (OpenSSH). **Allow package managers**, checked, covers all four.
+1. **Network access:** Full (recommended), or at least Limited with each instance's host in Allowed domains (and `nodejs.org` when the script keeps the Node download). **jeeves-admin:** Limited also needs `*.amazonaws.com` (the AWS services, the sign-in, and the AWS CLI and Session Manager plugin downloads), `registry.npmjs.org` (the start hook's install) and `archive.ubuntu.com` and `security.ubuntu.com` (OpenSSH). **Allow package managers**, checked, covers all four. A sign-in by IAM needs `*.signin.aws.amazon.com` in Allowed domains as well.
 2. **Network secret** for each instance's host: header `X-Jeeves-Event-Key`, no prefix (the instance's `/event` reads that header and no other, so not `Authorization: Bearer`). Its value is an MCP key from the instance's dashboard: an unscoped insider's for a team's shared environment, the user's own for their own environment (the Default included).
 3. **Setup script:** the one drafted in step 2.
 4. **Environment variables:** `JEEVES_SHARE_TRANSCRIPTS=true` and `JEEVES_TRANSCRIPT_PROJECTS=/home/user`, the folder cloud sessions work in, which covers every folder under it. Narrow it (comma-separated folders or globs) only when the user asks.
 
 For an instance used without its plugin (above), only items 1 and 3 apply. On a shared environment, the variables and the secret apply to every member's sessions. Every member's events are sent with that key, but a member whose Claude account email is one of the instance's insiders has their transcripts filed under themselves; anyone else's go under the key's insider. Say both.
 
-**jeeves-admin:** when the environment's script already has this block without `section` lines, add them. Tell the user that a session still signs in to AWS: jeeves-tools shows a link and a code the first time a command needs it.
+**jeeves-admin:** when the environment's script already has this block without `section` lines, add them. Tell the user that a session still signs in to AWS, and how, as [the reference](references/aws-sign-ins.md#what-to-tell-the-user) says for SSO and IAM.
 
 ## 4. Propose it
 
