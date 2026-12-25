@@ -94,17 +94,17 @@ export function resetConfig(): void {
  * {@link resetConfig} for a file somebody else wrote: one that can't be
  * loaded is an answer, not an exception.
  *
- * @returns What was thrown when the file can't be loaded (the running
- *   config stays), or undefined once it is loaded.
+ * @returns Why the file can't be loaded (the running config stays), or
+ *   undefined once it is loaded.
  */
-export function reloadConfig(): Error | undefined {
+export function reloadConfig(): ConfigLoadError | undefined {
   try {
     resetConfig();
     return undefined;
   } catch (err) {
     // A listener's own failure isn't the file's.
     if (!loadError) throw err;
-    return err instanceof Error ? err : new Error(String(err));
+    return loadError;
   }
 }
 

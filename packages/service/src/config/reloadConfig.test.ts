@@ -68,10 +68,11 @@ describe('reloadConfig', () => {
       const heard = vi.fn();
       const stop = onConfigReload(heard);
       write(content);
-      expect(reloadConfig()).toBeInstanceOf(Error);
+      const failure = reloadConfig();
       expect(getConfig()).toBe(before);
       expect(heard).not.toHaveBeenCalled();
-      expect(configLoadError()?.message).toMatch(message);
+      expect(failure?.message).toMatch(message);
+      expect(configLoadError()).toBe(failure);
       expect(configLoadError()?.message).not.toContain(dir);
       write({});
       expect(reloadConfig()).toBeUndefined();
@@ -82,8 +83,7 @@ describe('reloadConfig', () => {
 
   it('says a missing file is missing', () => {
     fs.rmSync(file);
-    expect(reloadConfig()).toBeInstanceOf(Error);
-    expect(configLoadError()?.message).toBe('The config file is missing');
+    expect(reloadConfig()?.message).toBe('The config file is missing');
   });
 
   it("throws a listener's own failure: the file did load", () => {

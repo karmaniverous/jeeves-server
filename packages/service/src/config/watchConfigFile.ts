@@ -9,7 +9,6 @@ import fs from 'node:fs';
 import { errorText } from '../util/errorText.js';
 import {
   configFileChanged,
-  configLoadError,
   getConfig,
   pendingRestartSettings,
   reloadConfig,
@@ -37,9 +36,10 @@ const DEFAULT_TIMING: WatchTiming = { intervalMs: 1000, settleMs: 500 };
 function loadChange(logger: WatchLogger): void {
   if (!configFileChanged()) return;
   try {
-    if (reloadConfig()) {
+    const failure = reloadConfig();
+    if (failure) {
       logger.warn(
-        `The config file changed but can't be loaded, so the running settings stay: ${configLoadError()?.message ?? ''}`,
+        `The config file changed but can't be loaded, so the running settings stay: ${failure.message}`,
       );
       return;
     }

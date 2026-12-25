@@ -7,7 +7,6 @@
 import type { ConfigNotLoaded } from '@karmaniverous/jeeves-server-core';
 
 import { realPathOfNearest } from '../../auth/resolvedScope.js';
-import { configProblem } from '../../config/configFileError.js';
 import { getConfig, reloadConfig } from '../../config/index.js';
 import { invalidateListing } from '../../services/listingDetails.js';
 import { withConfigLock } from '../../util/configPersist.js';
@@ -36,7 +35,7 @@ const isConfigFile = (real: string): boolean =>
 /** Load the config just written; what the reply says when it can't be. */
 function loadWritten(): ConfigNotLoaded | undefined {
   const failure = reloadConfig();
-  return failure && { loaded: false, error: configProblem(failure) };
+  return failure && { loaded: false, error: failure.message };
 }
 
 /**

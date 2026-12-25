@@ -228,7 +228,7 @@ describe('with a build served', () => {
     expect(await told(WIRE_EMAILS.admin)).toBeUndefined();
     fs.writeFileSync(getConfig().configPath, '[]');
     try {
-      expect(reloadConfig()).toBeInstanceOf(Error);
+      expect(reloadConfig()).toBeDefined();
       expect(await told(WIRE_EMAILS.admin)).toEqual({
         message: 'Not a JSON object',
         at: expect.any(String) as unknown,
