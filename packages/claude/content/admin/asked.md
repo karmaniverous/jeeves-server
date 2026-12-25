@@ -1,0 +1,1 @@
+When the user asks which jeeves-tools version is ready, installed or available, answer from this note first: it is about this session. Which versions have been released is another question, and nothing in a document archive or a release says what is installed here.

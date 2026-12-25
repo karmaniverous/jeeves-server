@@ -36,6 +36,10 @@ const start = async (
   return said;
 };
 
+/** What a session with this version ready is told, and nothing else. */
+const READY = /^jeeves-tools 0\.13\.0 is installed here and ready to use/;
+const ASKED = 'asks which jeeves-tools version is ready';
+
 /** The prefix a test installs copies under. */
 const prefix = (name: string): string => join(admin.root, name);
 
@@ -59,11 +63,29 @@ describe.skipIf(process.platform === 'win32')('in a cloud session', () => {
     env: { CLAUDE_CODE_REMOTE: 'true', PATH: path },
   });
 
-  it("does nothing where the plugin's version is there", async () => {
-    const install = vi.fn(() => Promise.resolve(null));
-    const path = await installCopy(prefix('a'), VERSION);
-    expect(await start({ ...cloud(path), install })).toBeNull();
-    expect(install).not.toHaveBeenCalled();
+  it.each([
+    ['starts', hookInputs.sessionStart],
+    ['is cleared', { ...hookInputs.sessionStart, source: 'clear' }],
+    ['resumes', hookInputs.sessionResume],
+    ['is compacted', hookInputs.sessionCompact],
+  ])(
+    "says the plugin's version is ready where it is there, when a session %s",
+    async (_case, input) => {
+      const install = vi.fn(() => Promise.resolve(null));
+      const path = await installCopy(prefix('a'), VERSION);
+      const said = await start({ ...cloud(path), install }, input);
+      expect(said).toMatch(READY);
+      expect(said).toContain(ASKED);
+      expect(install).not.toHaveBeenCalled();
+    },
+  );
+
+  it('says nothing on compaction where another version comes first', async () => {
+    const old = await installCopy(prefix('old'), '0.12.0');
+    const right = await installCopy(prefix('right'), VERSION);
+    expect(
+      await start(cloud(`${old}:${right}`), hookInputs.sessionCompact),
+    ).toBeNull();
   });
 
   it.each([
@@ -80,7 +102,7 @@ describe.skipIf(process.platform === 'win32')('in a cloud session', () => {
     const run = cloud(path);
     const said = await start({ ...run, install });
     expect(install).toHaveBeenCalledExactlyOnceWith(admin.tgz, run.env);
-    expect(said).toMatch(/^jeeves-tools 0\.13\.0, .* is ready to use/);
+    expect(said).toMatch(READY);
   });
 
   it('installs again on resume, and does nothing on compaction', async () => {
@@ -98,7 +120,10 @@ describe.skipIf(process.platform === 'win32')('in a cloud session', () => {
       ...cloud('/none'),
       install: () => Promise.resolve('npm error code E403'),
     });
-    expect(said).toContain('could not install jeeves-tools 0.13.0');
+    expect(said).toMatch(
+      /^jeeves-tools isn't ready in this cloud session\..*0\.13\.0/,
+    );
+    expect(said).toContain(ASKED);
     expect(said).toContain('npm error code E403');
     expect(said).toContain(`npm install -g "${admin.tgz}"`);
   });
@@ -122,8 +147,13 @@ describe.skipIf(process.platform === 'win32')('in a cloud session', () => {
       nodeVersion: 'v24.22.1',
     });
     expect(install).not.toHaveBeenCalled();
+    expect(said).toMatch(
+      /^jeeves-tools isn't installed in this cloud session\./,
+    );
+    expect(said).toContain('carries version 0.13.0');
     expect(said).toContain('needs Node 24.22.2 or later');
-    expect(said).toContain('runs Node v24.22.1');
+    expect(said).toContain('`node` here is v24.22.1');
+    expect(said).toContain(ASKED);
     expect(said).toContain('main thread of a claude.ai project');
   });
 });
@@ -134,9 +164,9 @@ describe.skipIf(process.platform === 'win32')("on a person's computer", () => {
     env: { PATH: path.join(':') },
   });
 
-  it("says nothing with one copy, of the plugin's version", async () => {
+  it("says one copy, of the plugin's version, is ready", async () => {
     const bin = await installCopy(prefix('a'), VERSION);
-    expect(await start(local(bin, bin))).toBeNull();
+    expect(await start(local(bin, bin))).toMatch(READY);
   });
 
   it('gives the command that installs a missing one, and runs nothing', async () => {

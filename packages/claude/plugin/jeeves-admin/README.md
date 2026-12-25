@@ -9,6 +9,7 @@ It brings:
 - **Hooks**, which need `node` on `PATH`:
   - In a cloud session, the start hook installs the jeeves-tools in `tools/` when that version isn't there. It takes a few seconds, uses no token, and needs Node 24.22.2 or later and npm's registry.
   - On your own computer, it installs nothing. It says when jeeves-tools is missing, another version or there more than once, with the command that fixes it.
+  - Either way, it tells Claude which version is ready, or why none is. Ask "Which jeeves-tools version is ready?"
   - It says when the instance serves another version of this plugin.
   - Before a command that runs jeeves-tools' `destroy`, `restore`, `move`, `fleet init` or `fleet retire`, you are asked first, except in bypass-permissions mode. This is a reminder: it doesn't see every way to run one, such as from inside a script. Your AWS permissions and jeeves-tools' own confirmations are the protection.
 

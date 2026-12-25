@@ -110,9 +110,9 @@ Claude Code's cloud sessions (claude.ai/code, cloud sessions in the desktop and 
 
 One is enough, from any instance: every instance's has the same name.
 
-**In a cloud session,** the plugin installs its jeeves-tools as the session starts, in a few seconds, and does nothing when that version is there already. jeeves-tools needs Node 24.22.2 or later, npm's registry within the environment's network access, and, to work on instances, AWS CLI 2.22 or later, the Session Manager plugin and OpenSSH. With `jeeves-admin` installed, `jeeves-cloud-setup` adds all of these, and the AWS sign-in profiles you name, to the setup it drafts ([Cloud environments](#cloud-environments)).
+**In a cloud session,** the plugin installs its jeeves-tools as the session starts, in a few seconds, unless that version is there already. Ask "Which jeeves-tools version is ready?": Claude names the version installed there, or says why there is none. When it says that Node is too old, that session's setup script gave it no newer one: check which environment the session or the project uses, and that its script has the Node step. A project's main thread never has jeeves-tools; its other threads do. jeeves-tools needs Node 24.22.2 or later, npm's registry within the environment's network access, and, to work on instances, AWS CLI 2.22 or later, the Session Manager plugin and OpenSSH. With `jeeves-admin` installed, `jeeves-cloud-setup` adds all of these, and the AWS sign-in profiles you name, to the setup it drafts ([Cloud environments](#cloud-environments)).
 
-**On your own computer,** the plugin installs nothing. It tells you when jeeves-tools is missing, is another version, or is there more than once, with the command that fixes it.
+**On your own computer,** the plugin installs nothing. It tells you when jeeves-tools is missing, is another version, or is there more than once, with the command that fixes it. Otherwise it only lets Claude know which version is there.
 
 **Where there is no Claude,** such as a server or a terminal of your own, use the install command on the Connect page. It needs no npm account.
 
