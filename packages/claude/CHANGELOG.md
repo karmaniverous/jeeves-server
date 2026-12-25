@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.5.0-0] - 2026-12-25
+## [0.5.0-1] - 2026-12-25
 
 ### 🚀 Features
 
@@ -20,6 +20,8 @@ All notable changes to this project will be documented in this file.
 - *(claude)* A launcher of jeeves-tools is asked for its version
 - *(claude)* The guard follows commands inside other commands' arguments
 - *(claude)* The guard reads what pwsh -Command - is fed, and launchers get 5 seconds
+- *(claude)* Wait for a session lock that another hook is removing on Windows
+- *(claude)* Check a session file again before a second try at removing it
 
 ### 🔨 Refactoring
 
@@ -41,6 +43,7 @@ All notable changes to this project will be documented in this file.
 - *(claude)* Close the gaps mutants found in the jeeves-admin tests
 - *(claude)* The start hook goes on without the plugin's own version
 - *(claude)* The cloud setup test needs no build
+- Remove tests that repeat a declaration, a copy or another test
 
 ### ⚙️ Chores
 
