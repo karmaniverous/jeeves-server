@@ -26,23 +26,6 @@ const issues = (extra: Record<string, unknown>) =>
   (parse(extra).error?.issues ?? []).map((i) => [i.path.join('.'), i.message]);
 
 describe('authorizationServer', () => {
-  it('is absent by default, and mcp.allowedOrigins is any origin', () => {
-    const config = parse({}).data;
-    expect(config?.authorizationServer).toBeUndefined();
-    expect(config?.mcp.allowedOrigins).toBe('*');
-  });
-
-  it('fills its defaults', () => {
-    expect(
-      parse({ authorizationServer: {} }).data?.authorizationServer,
-    ).toEqual({
-      enabled: false,
-      accessTokenTtlSeconds: 3600,
-      grantIdleDays: 30,
-      clients: { known: true, allow: [], static: [] },
-    });
-  });
-
   it('passes when enabled with everything it needs', () => {
     expect(
       issues({

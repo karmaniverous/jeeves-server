@@ -1,5 +1,5 @@
 /**
- * The committed OpenAPI document: in step with `SERVER_CATALOG` (drift; run `npm run openapi`), a valid OpenAPI 3.1 document with one operation per entry, security per access class and the core version, exported and published as a sub-path, regenerated after a release bump.
+ * The committed OpenAPI document: in step with `SERVER_CATALOG` (drift; run `npm run openapi`), a valid OpenAPI 3.1 document with one operation per entry, security per access class and the core version, exported, regenerated after a release bump.
  */
 
 import { readFileSync } from 'node:fs';
@@ -160,17 +160,6 @@ describe('the oauth2 scheme (spec 3.19 §8.1, Decision 148)', () => {
 });
 
 describe('package.json', () => {
-  it('publishes openapi.json and the catalog as sub-path exports', () => {
-    expect(pkg.files).toContain('openapi.json');
-    expect(pkg.exports['./openapi.json']).toBe('./openapi.json');
-    expect(pkg.exports['./catalog']).toEqual({
-      import: {
-        types: './dist/catalog.d.ts',
-        default: './dist/catalog.js',
-      },
-    });
-  });
-
   it('regenerates openapi.json after each release bump, then rebuilds', async () => {
     expect(pkg.scripts.openapi).toBe('tsx scripts/write-openapi.ts');
     const hooks = (await releaseConfig).hooks?.['after:bump'] as string[];

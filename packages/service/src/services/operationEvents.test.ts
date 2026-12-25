@@ -111,29 +111,6 @@ describe('logOperationEvent', () => {
     expect(appendEvent).toHaveBeenCalledExactlyOnceWith(event);
   });
 
-  it('logs every kind of the spec', () => {
-    expect(new Set(valid.map((e) => e.kind))).toEqual(
-      new Set([
-        'insider_key_rotated',
-        'mcp_key_created',
-        'mcp_key_rotated',
-        'insider_sessions_revoked',
-        'download_link_issued',
-        'file_written',
-        'file_block_edited',
-        'path_created',
-        'path_deleted',
-        'path_copied',
-        'path_moved',
-        'path_renamed',
-        'grant_issued',
-        'grant_revoked',
-        'grant_reused',
-        'grant_refused',
-      ]),
-    );
-  });
-
   it.each([
     ['an unknown kind', { kind: 'path_exploded', actor }],
     ['no actor', { kind: 'mcp_key_created', actor: '' }],

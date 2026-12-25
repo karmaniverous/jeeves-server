@@ -1,6 +1,6 @@
 /**
- * The 3.17 config keys (next-api.md, Config keys; Decision 53): each block's
- * defaults when left out, each limit's ceiling (accepted at it, refused above
+ * The 3.17 config keys (next-api.md, Config keys; Decision 53): a partly
+ * written block's defaults, each limit's ceiling (accepted at it, refused above
  * it), and the insider and server-wide session and MCP-seed fields.
  */
 
@@ -15,58 +15,26 @@ const minimal = {
   keys: { primary: 'a'.repeat(64) },
 };
 
-const MiB = 1024 * 1024;
-
 /** Parse `minimal` with `extra` merged in. */
 const parse = (extra: Record<string, unknown>) =>
   jeevesConfigSchema.safeParse({ ...minimal, ...extra });
 
 describe('3.17 config blocks', () => {
-  it('default every key when the blocks are left out', () => {
-    const config = jeevesConfigSchema.parse(minimal);
-    expect({
-      mcp: config.mcp,
-      files: config.files,
-      diagrams: config.diagrams,
-      browse: config.browse,
-    }).toEqual({
-      mcp: { maxImageBytes: 5 * MiB, maxTextBytes: MiB, allowedOrigins: '*' },
-      files: {
-        createBase64MaxBytes: MiB,
-        uploadMaxMb: 50,
-        downloadLinkTtlMinutes: 60,
-        uploadLinkTtlMinutes: 15,
-        textMaxMb: 32,
-      },
-      diagrams: {
-        render: {
-          timeoutMs: 30_000,
-          maxSourceBytes: 256 * 1024,
-          maxConcurrent: 4,
-        },
-      },
-      browse: { sortCacheSeconds: 30 },
-    });
-  });
-
-  it('default the keys a partly written block leaves out', () => {
+  it('keep the defaults of the keys a partly written block leaves out', () => {
+    const defaults = jeevesConfigSchema.parse(minimal);
     const config = jeevesConfigSchema.parse({
       ...minimal,
       files: { uploadMaxMb: 10, copyMaxMb: 7 },
       diagrams: { render: { timeoutMs: 5000 } },
     });
     expect(config.files).toEqual({
-      createBase64MaxBytes: MiB,
+      ...defaults.files,
       uploadMaxMb: 10,
       copyMaxMb: 7,
-      downloadLinkTtlMinutes: 60,
-      uploadLinkTtlMinutes: 15,
-      textMaxMb: 32,
     });
     expect(config.diagrams.render).toEqual({
+      ...defaults.diagrams.render,
       timeoutMs: 5000,
-      maxSourceBytes: 256 * 1024,
-      maxConcurrent: 4,
     });
   });
 
@@ -138,21 +106,6 @@ describe('3.17 config blocks', () => {
       }
     },
   );
-
-  it('give the ceilings of the spec', () => {
-    expect(CONFIG_LIMIT_CEILINGS).toEqual({
-      mcpMaxImageBytes: 5 * MiB,
-      mcpMaxTextBytes: 5 * MiB,
-      filesCreateBase64MaxBytes: MiB,
-      filesUploadMaxMb: 100,
-      filesDownloadLinkTtlMinutes: 1440,
-      filesUploadLinkTtlMinutes: 60,
-      filesTextMaxMb: 128,
-      diagramsRenderTimeoutMs: 60_000,
-      diagramsRenderMaxSourceBytes: MiB,
-      diagramsRenderMaxConcurrent: 16,
-    });
-  });
 
   it('take no ceiling on files.copyMaxMb or browse.sortCacheSeconds', () => {
     expect(

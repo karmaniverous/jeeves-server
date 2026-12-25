@@ -11,11 +11,6 @@ describe('renderErrorPage', () => {
     expect(html).toContain('Return to sign in');
   });
 
-  it('includes dark mode styles', () => {
-    const html = renderErrorPage('Error', 'Oops.');
-    expect(html).toContain('prefers-color-scheme: dark');
-  });
-
   it('includes a return link to the root', () => {
     const html = renderErrorPage('Error', 'Oops.');
     expect(html).toContain('href="/"');

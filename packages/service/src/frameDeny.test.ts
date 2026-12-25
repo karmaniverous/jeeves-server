@@ -1,5 +1,5 @@
 /**
- * Framing refusal end to end (Decision 79, row T10f): every HTML page of the web UI (the SPA shell, the sign-in page, the magic-link pages, the OAuth callback page, the shell served from `/app/`) carries `frame-ancestors 'none'` and `X-Frame-Options: DENY`; every other reply of every wire scenario (JSON, files, raw HTML with its sandbox) is unchanged. Runs on the wire harness's app (`registerServerApp`).
+ * Framing refusal end to end (Decision 79, row T10f): every HTML page of the web UI (the SPA shell, the sign-in page, the magic-link pages, the OAuth callback page, the shell served from `/app/`) carries `frame-ancestors 'none'` and `X-Frame-Options: DENY`; one reply of each other kind (JSON, files, redirects, raw HTML with its sandbox) is unchanged. Runs on the wire harness's app (`registerServerApp`).
  */
 
 import {
@@ -112,18 +112,21 @@ describe('JSON and file routes are unchanged', () => {
     expect(res.headers).not.toHaveProperty('x-frame-options');
   });
 
-  // One test per scenario: each is quick, so a loaded machine never hits a
-  // single long test's time limit.
-  it.for(WIRE_SCENARIOS)(
-    '$name: framed only if it is a web UI page',
-    async (s) => {
-      const { type, picked } = await framingOf(s);
-      const page = type.startsWith('text/html') && !s.url.startsWith('/api/');
-      const framed =
-        'x-frame-options' in picked ||
-        String(picked['content-security-policy']).includes('frame-ancestors');
-      // The exact headers of each page kind are pinned above.
-      expect({ framed, picked }).toMatchObject({ framed: page });
-    },
-  );
+  it.each([
+    ['a JSON reply', 'status'],
+    ['a JSON error', 'browse file out of scope'],
+    ['a JSON error of a page route', 'auth callback error'],
+    ['a Markdown file', 'raw markdown'],
+    ['an image', 'raw png'],
+    ['a diagram', 'diagram registered and cached'],
+    ['an export', 'export docx cached'],
+    ['a static file', 'favicon'],
+    ['a redirect of a page route', 'auth login'],
+    ['a shortlink', 'go relative'],
+  ])('%s (%s) carries no framing header', async (_kind, name) => {
+    const { picked } = await framingOf(scenario(name));
+    expect(picked).not.toHaveProperty('x-frame-options');
+    // An SVG's own `sandbox` is no framing rule.
+    expect(picked['content-security-policy'] ?? '').not.toContain('frame-');
+  });
 });

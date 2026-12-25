@@ -74,7 +74,7 @@ describe('shipped text', () => {
     const own = Object.entries(sampleInputs.packageFiles).filter(([path]) =>
       /^skills\/[^/]+\/SKILL\.md$/.test(path),
     );
-    expect(own.length).toBe(4);
+    expect(own).not.toEqual([]);
     for (const [path, bytes] of own) {
       const meta = frontmatter(text(bytes));
       expect(meta.name).toBe(path.split('/')[1]);

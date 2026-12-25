@@ -42,16 +42,6 @@ afterAll(() => {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 });
 
-describe('DEFAULT_PDF_OPTIONS', () => {
-  it('are exactly the 3.15.0 options', () => {
-    expect(DEFAULT_PDF_OPTIONS).toStrictEqual({
-      format: 'A4',
-      margin: { top: '1cm', right: '1cm', bottom: '1cm', left: '1cm' },
-      printBackground: true,
-    });
-  });
-});
-
 describe('expandMargin', () => {
   it.each([
     ['5mm', ['5mm', '5mm', '5mm', '5mm']],

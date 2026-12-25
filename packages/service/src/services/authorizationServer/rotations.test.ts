@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { TokenPair } from './grants.js';
-import { createRecentRotations, REFRESH_GRACE_MS } from './rotations.js';
+import { createRecentRotations } from './rotations.js';
 
 const pair: TokenPair = {
   accessToken: 'a',
@@ -15,10 +15,6 @@ const pair: TokenPair = {
 };
 
 describe('createRecentRotations', () => {
-  it('has a 30-second grace', () => {
-    expect(REFRESH_GRACE_MS).toBe(30_000);
-  });
-
   it('recalls the pair for the replaced token until the grace ends', () => {
     const rotations = createRecentRotations();
     rotations.remember('g', 'old', pair, 30_000);

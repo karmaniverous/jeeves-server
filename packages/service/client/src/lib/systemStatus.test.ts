@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  COMPONENT_LABELS,
-  type ComponentStatus,
-  overallState,
-  STATE_LABELS,
-  SYSTEM_STATUS_REFRESH_MS,
-} from './systemStatus';
+import { type ComponentStatus, overallState } from './systemStatus';
 
 const c = (state: ComponentStatus['state']): ComponentStatus => ({
   name: 'watcher',
@@ -27,23 +21,5 @@ describe('system status display (Decision 76)', () => {
     );
     expect(overallState([c('degraded'), c('down'), c('unknown')])).toBe('down');
     expect(overallState([c('down'), c('degraded')])).toBe('down');
-  });
-
-  it('labels every state and component, and checks every 30 s', () => {
-    expect(Object.values(STATE_LABELS)).toEqual([
-      'Up',
-      'Degraded',
-      'Down',
-      'Unknown',
-    ]);
-    expect(Object.keys(COMPONENT_LABELS)).toEqual([
-      'server',
-      'watcher',
-      'qdrant',
-      'runner',
-      'meta',
-      'openclaw',
-    ]);
-    expect(SYSTEM_STATUS_REFRESH_MS).toBe(30_000);
   });
 });

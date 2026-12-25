@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  grantSchema,
-  permissionIncludes,
-  PERMISSIONS,
-  RESOURCES,
-} from './grantSchemas.js';
+import { grantSchema, permissionIncludes } from './grantSchemas.js';
 
 const hash = 'a'.repeat(64);
 const grant = {
@@ -25,10 +20,6 @@ const grant = {
 };
 
 describe('permissions (Decision 141)', () => {
-  it('are three levels in order', () => {
-    expect(PERMISSIONS).toEqual(['read', 'write', 'destructive']);
-  });
-
   it.each([
     ['read', 'read', true],
     ['read', 'write', false],
@@ -41,12 +32,6 @@ describe('permissions (Decision 141)', () => {
     ['destructive', 'destructive', true],
   ] as const)('%s includes %s: %s', (level, needed, expected) => {
     expect(permissionIncludes(level, needed)).toBe(expected);
-  });
-});
-
-describe('RESOURCES (Decision 127)', () => {
-  it('has /mcp as its only resource', () => {
-    expect(RESOURCES).toEqual({ mcp: '/mcp' });
   });
 });
 

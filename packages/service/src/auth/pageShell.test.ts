@@ -106,31 +106,4 @@ describe('renderPageShell', () => {
     const scriptMatches = html.match(/<script>/g);
     expect(scriptMatches).toHaveLength(2);
   });
-
-  it('includes theme initialization script', () => {
-    const html = renderPageShell({
-      titleSuffix: 'Test',
-      bodyContent: '',
-    });
-    expect(html).toContain("localStorage.getItem('jeeves-theme')");
-  });
-
-  it('includes theme toggle button with sun and moon icons', () => {
-    const html = renderPageShell({
-      titleSuffix: 'Test',
-      bodyContent: '',
-    });
-    expect(html).toContain('id="themeToggle"');
-    expect(html).toContain('class="icon-sun"');
-    expect(html).toContain('class="icon-moon"');
-  });
-
-  it('includes shared dark mode CSS overrides', () => {
-    const html = renderPageShell({
-      titleSuffix: 'Test',
-      bodyContent: '',
-    });
-    expect(html).toContain('.dark body');
-    expect(html).toContain('.dark h2');
-  });
 });

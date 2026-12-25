@@ -8,12 +8,13 @@ import { describe, expect, it } from 'vitest';
 import { KNOWN_CLIENTS, knownClientSchema } from './knownClients.js';
 
 describe('KNOWN_CLIENTS', () => {
-  it.each(KNOWN_CLIENTS.map((c) => [c.name, c] as const))(
-    '%s is an exact URL that passes the clients.allow entry rule',
-    (_name, client) => {
-      expect(knownClientSchema.parse(client)).toEqual(client);
-    },
-  );
+  it('holds only entries that pass the clients.allow entry rule', () => {
+    expect(
+      KNOWN_CLIENTS.filter((c) => !knownClientSchema.safeParse(c).success).map(
+        (c) => c.name,
+      ),
+    ).toEqual([]);
+  });
 
   it('lists each client_id once', () => {
     const ids = KNOWN_CLIENTS.map((c) => c.clientId);
