@@ -7,8 +7,9 @@
 
 /**
  * Deprecated config properties, stripped with a warning before validation:
- * the companion-service settings of v3.6.0 (now resolved via core services)
- * and `mermaidCliPath` (Mermaid is bundled).
+ * the companion-service settings of v3.6.0 (now resolved via core services),
+ * `mermaidCliPath` (Mermaid is bundled) and `mcp.scopes` (3.22, Decision
+ * 215). A property inside a block is spelt as its dotted path.
  */
 export const DEPRECATED_CONFIG_PROPS = [
   'host',
@@ -16,6 +17,7 @@ export const DEPRECATED_CONFIG_PROPS = [
   'watcherUrl',
   'metaUrl',
   'mermaidCliPath',
+  'mcp.scopes',
 ] as const;
 
 /** Why a deprecated companion-service property is ignored. */
@@ -33,4 +35,7 @@ export const DEPRECATED_CONFIG_REASONS: Readonly<
   watcherUrl: SERVICE_URL_REASON,
   metaUrl: SERVICE_URL_REASON,
   mermaidCliPath: 'Mermaid is bundled with the server.',
+  'mcp.scopes':
+    'It no longer limits what MCP reaches: an MCP key or a connected app reaches ' +
+    "what its insider's own scopes allow.",
 };

@@ -1,5 +1,5 @@
 /**
- * Which entries of a folder a caller may see in a listing: a folder when its scopes let them navigate it, a file when they may read it. Listed entries are checked on every path they resolve to (`auth/resolvedScope.ts`, real paths); a subfolder's children are counted for `itemCount` by the same rule on their spelled paths, and a child that is a link (symbolic link or junction) also on the path it resolves to, so a count costs a real-path lookup per link, not per child. Hidden entries (out of scope or behind the MCP fence, Decision 71) are never shown or counted. Reads the file system only for listed entries and links, and only when scopes apply.
+ * Which entries of a folder a caller may see in a listing: a folder when its scopes let them navigate it, a file when they may read it. Listed entries are checked on every path they resolve to (`auth/resolvedScope.ts`, real paths); a subfolder's children are counted for `itemCount` by the same rule on their spelled paths, and a child that is a link (symbolic link or junction) also on the path it resolves to, so a count costs a real-path lookup per link, not per child. Entries out of scope are never shown or counted. Reads the file system only for listed entries and links, and only when scopes apply.
  *
  * @packageDocumentation
  */

@@ -1,5 +1,5 @@
 /**
- * Search filters each hit by the path it resolves to (review of PR #330): a hit the watcher indexed through a link inside a root is dropped when the link leads to a fenced folder. Real file system, mocked watcher.
+ * Search filters each hit by the path it resolves to (review of PR #330): a hit the watcher indexed through a link inside a root is dropped when the link leads to a denied folder. Real file system, mocked watcher.
  */
 
 import fs from 'node:fs';
@@ -73,7 +73,7 @@ afterAll(async () => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-it('drops a hit reached through a link to a fenced folder', async () => {
+it('drops a hit reached through a link to a denied folder', async () => {
   const res = await app.inject({
     method: 'POST',
     url: '/api/search',

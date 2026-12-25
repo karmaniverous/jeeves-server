@@ -1,8 +1,7 @@
 /**
  * The 3.17 config keys (next-api.md, Config keys; Decision 53): each block's
  * defaults when left out, each limit's ceiling (accepted at it, refused above
- * it), `mcp.scopes` named references, and the insider and server-wide
- * session and MCP-seed fields.
+ * it), and the insider and server-wide session and MCP-seed fields.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -162,28 +161,6 @@ describe('3.17 config blocks', () => {
         browse: { sortCacheSeconds: 86_400 },
       }).success,
     ).toBe(true);
-  });
-});
-
-describe('mcp.scopes', () => {
-  it.each([
-    ['a path', '/j/**'],
-    ['a list of paths', ['/j/**', '/c/**']],
-    ['allow and deny', { deny: ['/j/config/**'] }],
-  ])('accepts %s', (_name, scopes) => {
-    expect(parse({ mcp: { scopes } }).success).toBe(true);
-  });
-
-  it('accepts a defined scope name and refuses an undefined one', () => {
-    const scopes = { 'no-config': { deny: ['/j/config/**'] } };
-    expect(parse({ scopes, mcp: { scopes: 'no-config' } }).success).toBe(true);
-    const result = parse({ scopes, mcp: { scopes: ['no-config', 'nope'] } });
-    expect(result.error?.issues).toEqual([
-      expect.objectContaining({
-        path: ['mcp', 'scopes'],
-        message: 'Scope "nope" is not defined in the top-level scopes map',
-      }),
-    ]);
   });
 });
 

@@ -18,6 +18,7 @@ import {
   WIRE_SEEDS,
   WIRE_SESSION_SECRET,
 } from './test/wire/wireFixture.js';
+import { DENIED_EMAIL } from './testing/mcpWire.js';
 import {
   bearer,
   configFile,
@@ -142,7 +143,7 @@ describe('revokeSessions: all insiders', () => {
     const after = configFile();
     expect(after.auth.sessionsValidFrom).toBe(revokedAt);
     expect(after.auth.sessionSecret).toBe(WIRE_SESSION_SECRET);
-    for (const email of Object.values(WIRE_EMAILS)) {
+    for (const email of [...Object.values(WIRE_EMAILS), DENIED_EMAIL]) {
       expect(after.insiders[email].mcpSeed).not.toBe(
         before.insiders[email].mcpSeed,
       );
@@ -177,10 +178,15 @@ describe('revokeSessions: all insiders', () => {
         {
           kind: 'mcp_key_rotated',
           actor: WIRE_EMAILS.admin,
+          email: DENIED_EMAIL,
+        },
+        {
+          kind: 'mcp_key_rotated',
+          actor: WIRE_EMAILS.admin,
           email: WIRE_EMAILS.noSeed,
         },
       ]),
     );
-    expect(logged).toHaveLength(4);
+    expect(logged).toHaveLength(5);
   });
 });

@@ -5,7 +5,7 @@
  * entries, as `d/tmp/docs//readme.md` always was, and 400
  * `SERVER_INVALID_PATH` on the file and folder operations, never 403. Before
  * T30b a scoped caller's `d//tmp/…` failed the scope check (403
- * `SERVER_OUT_OF_SCOPE`), which reads as a broken fence. `""` and `/` still
+ * `SERVER_OUT_OF_SCOPE`), which reads as a broken scope rule. `""` and `/` still
  * name the root, which a scoped caller may not read (403). Through `/mcp`
  * and REST, with a scoped insider's MCP key and session.
  */
@@ -150,14 +150,14 @@ describe('an empty segment after the root, through /mcp', () => {
     ).toBe(true);
   });
 
-  it("keeps root//path behind the fence and the caller's scopes (403)", async () => {
+  it("keeps root//path inside the caller's scopes (403)", async () => {
     // The scoped key's own scopes leave out private/.
     expect(
       routeErrorOf(
         await call('fileContent', { path: doubled('private/x.md') }),
       ),
     ).toMatchObject(OUT_OF_SCOPE);
-    // An unscoped insider's key: only the fence (mcp.scopes) denies it.
+    // A key whose insider is denied the folder and nothing else here.
     for (const url of [
       `/api/file/${doubled('private/x.md')}`,
       `/api/path/${doubled('private')}`,
@@ -165,7 +165,7 @@ describe('an empty segment after the root, through /mcp', () => {
     ]) {
       const res = await mcp.wire.app.inject({
         url,
-        headers: bearer(MCP_KEYS.admin),
+        headers: bearer(MCP_KEYS.denied),
       });
       expect({
         url,

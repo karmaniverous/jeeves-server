@@ -1,5 +1,5 @@
 /**
- * The MCP fence holds for every spelling of a fenced path (review of PR #330): doubled separators, a link inside a root that leads to a fenced folder, and on Windows an NTFS stream suffix, a trailing dot and an 8.3 short name. Scope checks compare the path the request resolves to, not only the string it spells.
+ * A deny rule of an insider's scopes holds over MCP for every spelling of a denied path (review of PR #330): doubled separators, a link inside a root that leads to a denied folder, and on Windows an NTFS stream suffix, a trailing dot and an 8.3 short name. Scope checks compare the path the request resolves to, not only the string it spells.
  */
 
 import fs from 'node:fs';
@@ -30,11 +30,11 @@ afterAll(async () => {
   await mcp.wire.close();
 });
 
-const ADMIN_MCP = { authorization: `Bearer ${MCP_KEYS.admin}` };
+const DENIED_MCP = { authorization: `Bearer ${MCP_KEYS.denied}` };
 const WINDOWS = process.platform === 'win32';
 
 /**
- * Send a request with the unscoped insider's MCP key.
+ * Send a request with the MCP key of the insider denied the config file.
  *
  * @param url - The URL.
  * @param method - The method.
@@ -44,7 +44,7 @@ async function send(url: string, method: 'GET' | 'PUT' = 'GET') {
   const res = await mcp.wire.app.inject({
     method,
     url,
-    headers: ADMIN_MCP,
+    headers: DENIED_MCP,
     ...(method === 'PUT' ? { payload: { content: '{}' } } : {}),
   });
   return [res.statusCode, jsonBody<{ code: string }>(res).code] as const;
@@ -58,7 +58,7 @@ const configParts = () => {
   return [mcp.configUrl.slice(0, at), mcp.configUrl.slice(at + 1)] as const;
 };
 
-describe('every spelling of a fenced path is fenced', () => {
+describe('every spelling of a denied path is denied', () => {
   it('a doubled separator before the file (read and write)', async () => {
     const [dir, file] = configParts();
     expect(await send(`/api/raw${dir}//${file}`)).toEqual(DENIED);
@@ -66,7 +66,7 @@ describe('every spelling of a fenced path is fenced', () => {
     expect(fs.readFileSync(configPath, 'utf8')).not.toBe('{}');
   });
 
-  it('a doubled separator before a fenced folder (navigation)', async () => {
+  it('a doubled separator before a denied folder (navigation)', async () => {
     const doubled = mcp.diagramCacheUrl.replace(/\/([^/]+)$/, '//$1');
     expect(await send(`/api/path${doubled}`)).toEqual(DENIED);
   });
@@ -85,10 +85,10 @@ describe('every spelling of a fenced path is fenced', () => {
     try {
       const url = rootUrlOf(link, getRoots(getConfig().roots))!;
       expect(await send(`/api/raw${url}/config.json`)).toEqual(DENIED);
-      // The folder itself isn't fenced: it lists, without the config file.
+      // The folder itself isn't denied: it lists, without the config file.
       const listing = await mcp.wire.app.inject({
         url: `/api/path${url}`,
-        headers: ADMIN_MCP,
+        headers: DENIED_MCP,
       });
       expect(listing.statusCode).toBe(200);
       expect(

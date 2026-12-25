@@ -3,12 +3,13 @@
  * What signs an upload link (Decisions 105, 113): an MCP key the insider's MCP seed, a machine key its own seed, a browser session the login seed with its session cut-offs; and nothing for an identity whose insider is gone or has no MCP seed, which the handler answers 401.
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-vi.mock('./mcpFence.js', () => ({ mcpFence: () => [] }));
-
-const { computeUploadLinkKey, uploadLinkQuery, uploadLinkSignerOf } =
-  await import('./uploadLinks.js');
+import {
+  computeUploadLinkKey,
+  uploadLinkQuery,
+  uploadLinkSignerOf,
+} from './uploadLinks.js';
 
 type Config = Parameters<typeof uploadLinkSignerOf>[0];
 

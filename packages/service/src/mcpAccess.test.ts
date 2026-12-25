@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * The access matrix through `/mcp` (Decisions 38, 48, 59, 71): each tool call is checked by its route again, so a scoped insider's MCP key stays inside the insider's scopes, every MCP key stays outside the MCP fence (the config file, `mcp.scopes`), and URL credential fields sent as tool inputs (`key`, `exp`, `d`, `dirs`, `s`) are ignored, never a fallback; `k` is no tool parameter at all.
+ * The access matrix through `/mcp` (Decisions 38, 48, 59, 214): each tool call is checked by its route again, so an insider's MCP key reaches what the insider's own scopes allow and nothing else, an unscoped insider's the server's config file included, and URL credential fields sent as tool inputs (`key`, `exp`, `d`, `dirs`, `s`) are ignored, never a fallback; `k` is no tool parameter at all.
  */
 
 import { toToolName } from '@karmaniverous/jeeves/catalog';
@@ -75,16 +75,16 @@ describe('access matrix', () => {
     ],
     [
       'fileContent',
-      'an mcp.scopes path',
+      'a private file',
       () => ({ path: at('private/secret.md') }),
-      OUT,
+      '200',
       OUT,
     ],
     [
       'fileContent',
       "the server's config file",
       () => ({ path: mcp.configUrl.slice(1) }),
-      OUT,
+      '200',
       OUT,
     ],
     [
@@ -121,9 +121,9 @@ describe('access matrix', () => {
     ],
     [
       'fileCreate',
-      'an mcp.scopes path',
+      'a private folder',
       () => ({ path: at('private/new.md'), content: 'x' }),
-      OUT,
+      '200',
       OUT,
     ],
     [
@@ -140,7 +140,7 @@ describe('access matrix', () => {
     ]).toEqual([unscoped, scopedOutcome]);
   });
 
-  it('lists neither the fence nor what the scopes exclude', async () => {
+  it('lists what the scopes allow', async () => {
     const names = async (client: McpTestClient) => {
       const result = await client.callTool({
         name: 'server_browse',
@@ -151,8 +151,7 @@ describe('access matrix', () => {
       ).entries.map((e) => e.name);
     };
     const all = await names(admin);
-    expect(all).toContain('doc.md');
-    expect(all).not.toContain('private');
+    expect(all).toEqual(expect.arrayContaining(['doc.md', 'private']));
     expect(await names(scoped)).toEqual(['public']);
   });
 
@@ -180,10 +179,10 @@ describe('URL credential fields as tool inputs', () => {
     ).toBe(OUT);
   });
 
-  it('ignores a machine key as key, and deep-share fields, for the unscoped key', async () => {
+  it('ignores a machine key as key, and deep-share fields', async () => {
     const key = computeInsiderKey(WIRE_SEEDS.primary);
     expect(
-      await outcome(admin, 'fileContent', {
+      await outcome(scoped, 'fileContent', {
         path: mcp.configUrl.slice(1),
         key,
       }),

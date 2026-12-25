@@ -1,5 +1,5 @@
 /**
- * The paths file and folder operations refuse (next-file-operations.md, Refused), for every caller: a root itself, a `.git` folder or anything inside one, and the server's own config file, export cache and diagram cache, or (for a tree) a folder holding one of them or another root (403 `SERVER_FORBIDDEN`); a path that resolves outside the roots, through a link or a junction too (403 `SERVER_OUT_OF_SCOPE`); a copy or move below the source itself (400 `SERVER_INVALID_PATH`). Each is checked as spelt before an operation's lock and as it resolves on disk inside it. Reads the file system (real paths).
+ * The paths file and folder operations refuse (next-file-operations.md, Refused), for every caller: a root itself, a `.git` folder or anything inside one, and the server's own files (`services/serverOwnPaths.ts`: the config file and its lock, the caches, the grant folder), or (for a tree) a folder holding one of them or another root (403 `SERVER_FORBIDDEN`); a path that resolves outside the roots, through a link or a junction too (403 `SERVER_OUT_OF_SCOPE`); a copy or move below the source itself (400 `SERVER_INVALID_PATH`). Each is checked as spelt before an operation's lock and as it resolves on disk inside it. Reads the file system (real paths).
  *
  * @packageDocumentation
  */
@@ -7,18 +7,18 @@
 import path from 'node:path';
 
 import { Forbidden, InvalidPath, OutOfScope } from '../api/errors.js';
-import { serverOwnPaths } from '../auth/mcpFence.js';
 import { realPathOfNearest } from '../auth/resolvedScope.js';
 import type { RuntimeConfig } from '../config/types.js';
 import { keyWithin, pathKey } from '../util/pathKey.js';
 import type { RootEntry } from '../util/platform.js';
+import { type ServerOwnPath, serverOwnPaths } from './serverOwnPaths.js';
 
 /** What the guards check a path against. */
 export interface PathGuards {
   /** The roots. */
   roots: RootEntry[];
-  /** The built-in protected paths: the config file and both caches. */
-  protectedPaths: { fsPath: string; folder: boolean }[];
+  /** The server's own files ({@link serverOwnPaths}). */
+  protectedPaths: ServerOwnPath[];
 }
 
 /**
@@ -33,10 +33,7 @@ export const pathGuardsOf = (
   roots: RootEntry[],
 ): PathGuards => ({
   roots,
-  protectedPaths: serverOwnPaths(config).map(({ fsPath, kind }) => ({
-    fsPath,
-    folder: kind === 'folder',
-  })),
+  protectedPaths: serverOwnPaths(config),
 });
 
 /**

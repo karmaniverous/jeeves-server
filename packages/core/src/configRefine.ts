@@ -1,5 +1,5 @@
 /**
- * The cross-field checks of the config (`jeevesConfigSchema`'s refinement): each sign-in mode's settings, a public origin for login flows, keys for keys mode, reserved keys without scopes, consumer slice keys (a string seed, never a `keys` name), the authorization server's requirements (Decision 135), and every named scope reference (insiders, keys, `outsiderPolicy`, `mcp.scopes`) defined.
+ * The cross-field checks of the config (`jeevesConfigSchema`'s refinement): each sign-in mode's settings, a public origin for login flows, keys for keys mode, reserved keys without scopes, consumer slice keys (a string seed, never a `keys` name), the authorization server's requirements (Decision 135), and every named scope reference (insiders, keys, `outsiderPolicy`) defined.
  *
  * @packageDocumentation
  */
@@ -132,9 +132,6 @@ export function refineJeevesConfig(
 
   const outsiderRefs = getScopeRefs(config.outsiderPolicy);
   if (outsiderRefs.length > 0) validateRefs(outsiderRefs, ['outsiderPolicy']);
-
-  const mcpRefs = getScopeRefs(config.mcp.scopes);
-  if (mcpRefs.length > 0) validateRefs(mcpRefs, ['mcp', 'scopes']);
 }
 
 /**

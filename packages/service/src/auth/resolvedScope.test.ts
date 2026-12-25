@@ -121,7 +121,7 @@ describe('realPathOfNearest', () => {
 });
 
 describe('canAccessResolved and canNavigateResolved', () => {
-  const fence = [scopes(['/**'], [`${url('secret')}/**`])];
+  const denied = [scopes(['/**'], [`${url('secret')}/**`])];
 
   it('admit everything with no scopes, without reading the roots', () => {
     const never = () => {
@@ -131,13 +131,13 @@ describe('canAccessResolved and canNavigateResolved', () => {
   });
 
   it('refuse a denied path under any spelling', () => {
-    expect(canAccessResolved(url('secret', 'key.json'), fence, rootsOf)).toBe(
+    expect(canAccessResolved(url('secret', 'key.json'), denied, rootsOf)).toBe(
       false,
     );
-    expect(canAccessResolved(`${url('open')}/key.json`, fence, rootsOf)).toBe(
+    expect(canAccessResolved(`${url('open')}/key.json`, denied, rootsOf)).toBe(
       false,
     );
-    expect(canNavigateResolved(url('open'), fence, rootsOf)).toBe(false);
+    expect(canNavigateResolved(url('open'), denied, rootsOf)).toBe(false);
   });
 
   it('honour an explicit deny on the resolved path, and an explicit allow over a named deny', () => {
@@ -183,8 +183,8 @@ describe('canAccessResolved and canNavigateResolved', () => {
   });
 
   it('admit an allowed path', () => {
-    expect(canAccessResolved(url('other.md'), fence, rootsOf)).toBe(true);
-    expect(canNavigateResolved(url(), fence, rootsOf)).toBe(true);
+    expect(canAccessResolved(url('other.md'), denied, rootsOf)).toBe(true);
+    expect(canNavigateResolved(url(), denied, rootsOf)).toBe(true);
   });
 
   it('keep what an allow rule reached through a link inside it, as before', () => {
@@ -215,13 +215,9 @@ describe('canAccessResolved and canNavigateResolved', () => {
         canAccessResolved('/inner/key.json', inner, () => overlapping),
       ).toBe(true);
       // A deny under one root holds for the same file spelt under the other.
-      const fenceInner = [scopes(['/**'], ['/inner/**'])];
+      const denyInner = [scopes(['/**'], ['/inner/**'])];
       expect(
-        canAccessResolved(
-          '/top/secret/key.json',
-          fenceInner,
-          () => overlapping,
-        ),
+        canAccessResolved('/top/secret/key.json', denyInner, () => overlapping),
       ).toBe(false);
     },
   );

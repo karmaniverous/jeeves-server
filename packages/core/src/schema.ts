@@ -204,7 +204,7 @@ const jeevesConfigObjectSchema = z.object({
    * `auth.sessionSecret` (Decision 135).
    */
   authorizationServer: authorizationServerSchema.optional(),
-  /** MCP limits, the MCP fence (`mcp.scopes`) and `mcp.allowedOrigins`, Decisions 63, 71 and 149. */
+  /** MCP limits and `mcp.allowedOrigins`, Decisions 63 and 149. */
   mcp: mcpConfigSchema.prefault({}),
   /** File operation limits: base64 create, upload, copy, download links. */
   files: filesConfigSchema.prefault({}),

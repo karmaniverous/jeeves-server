@@ -1,5 +1,5 @@
 /**
- * The bearer credential (Decisions 33, 38, 59, 71; spec 3.19 §5.3): reads `Authorization: Bearer` and resolves it, in order, as an insider's MCP key (kind `mcpKey`, resource `mcp`, all three permission levels) or as a grant's access token (kind `grant`, its resource and level): the token's SHA-256 is in the access-token table, it is for the resource asked for, it hasn't expired, its grant still exists and isn't idle-expired, its insider still exists, and it was issued after the server's and the insider's `sessionsValidFrom`. Either is the insider's email, the insider's login seed for signing, and the insider's scopes followed by the MCP fence. Machine keys and insider keys are never bearer credentials. Reads the running authorization server's tables; pure apart from them and the fence's file system lookups.
+ * The bearer credential (Decisions 33, 38, 59, 214; spec 3.19 §5.3): reads `Authorization: Bearer` and resolves it, in order, as an insider's MCP key (kind `mcpKey`, resource `mcp`, all three permission levels) or as a grant's access token (kind `grant`, its resource and level): the token's SHA-256 is in the access-token table, it is for the resource asked for, it hasn't expired, its grant still exists and isn't idle-expired, its insider still exists, and it was issued after the server's and the insider's `sessionsValidFrom`. Either is the insider's email, the insider's login seed for signing, and the insider's scopes, nothing more. Machine keys and insider keys are never bearer credentials. Reads the running authorization server's tables; pure apart from them.
  *
  * @packageDocumentation
  */
@@ -14,7 +14,6 @@ import {
 import { activeAuthorizationServer } from '../services/authorizationServer/runtime.js';
 import type { Identity } from './credentials.js';
 import { insiderByMcpKey } from './insiderByMcpKey.js';
-import { mcpFence } from './mcpFence.js';
 import { scopeListOf } from './scopeAccess.js';
 
 /** `Authorization` with the `Bearer` scheme (any case), and its token. */
@@ -98,7 +97,7 @@ function accessTokenIdentity(
 /**
  * An insider acting through its MCP key (an MCP key, or an upload link it
  * signed), or through a grant: its email, its login seed to sign with, and
- * its scopes followed by the MCP fence, as they stand now. An MCP key holds
+ * its scopes, as they stand now. An MCP key holds
  * every level of the `mcp` resource (Decision 134); a grant, its own
  * resource and level.
  *
@@ -118,7 +117,7 @@ export function mcpKeyIdentityOf(
     name: insider.email,
     email: insider.email,
     seed: insider.seed,
-    scopes: [...scopeListOf(insider.scopes), ...mcpFence(config)],
+    scopes: scopeListOf(insider.scopes),
     resource: grant?.resource ?? 'mcp',
     permission: grant?.permission ?? 'destructive',
     ...(grant ? { grantId: grant.id } : {}),

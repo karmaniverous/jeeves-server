@@ -1,5 +1,5 @@
 /**
- * Where the export and diagram caches live: the configured folder, else the default folder under the working directory, always absolute. The caches and the MCP fence share these answers.
+ * Where the export and diagram caches live: the configured folder, else the default folder under the working directory, always absolute. The caches and the guards of the server's own files share these answers.
  */
 
 import path from 'node:path';

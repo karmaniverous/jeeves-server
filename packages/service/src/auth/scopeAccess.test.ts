@@ -40,13 +40,13 @@ describe('canAccessPath', () => {
   });
 });
 
-describe('scope lists (Decision 71)', () => {
+describe('scope lists', () => {
   const insider = scopes({
     allow: ['/j/**'],
     deny: ['/j/p/**'],
     explicitAllow: ['/j/p/jill/**'],
   });
-  const fence = scopes({ allow: ['/**'], deny: ['/j/p/jill/config.json'] });
+  const other = scopes({ allow: ['/**'], deny: ['/j/p/jill/config.json'] });
 
   it('scopeListOf: none configured is empty, one object is a one-element list', () => {
     expect(scopeListOf(null)).toEqual([]);
@@ -60,19 +60,19 @@ describe('scope lists (Decision 71)', () => {
   });
 
   it("every object must pass: one object's explicit allow can't punch through another's deny", () => {
-    expect(canAccessPath('/j/p/jill/config.json', [insider, fence])).toBe(
+    expect(canAccessPath('/j/p/jill/config.json', [insider, other])).toBe(
       false,
     );
-    expect(canAccessPath('/j/p/jill/notes.md', [insider, fence])).toBe(true);
-    expect(canAccessPath('/k/a.md', [insider, fence])).toBe(false);
+    expect(canAccessPath('/j/p/jill/notes.md', [insider, other])).toBe(true);
+    expect(canAccessPath('/k/a.md', [insider, other])).toBe(false);
   });
 
   it('navigation and entry filters need every object too', () => {
-    const fenceDir = scopes({ allow: ['/**'], deny: ['/j/p/jill/cache/**'] });
+    const otherDir = scopes({ allow: ['/**'], deny: ['/j/p/jill/cache/**'] });
     expect(canNavigatePath('/j/p/jill/cache', [insider])).toBe(true);
-    expect(canNavigatePath('/j/p/jill/cache', [insider, fenceDir])).toBe(false);
-    expect(canNavigatePath('/j/p/jill', [insider, fenceDir])).toBe(true);
-    const include = scopedEntryFilter('/j/p/jill', [insider, fence]);
+    expect(canNavigatePath('/j/p/jill/cache', [insider, otherDir])).toBe(false);
+    expect(canNavigatePath('/j/p/jill', [insider, otherDir])).toBe(true);
+    const include = scopedEntryFilter('/j/p/jill', [insider, other]);
     expect(include('config.json', false)).toBe(false);
     expect(include('notes.md', false)).toBe(true);
   });

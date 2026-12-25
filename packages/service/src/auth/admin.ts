@@ -30,8 +30,7 @@ export function isAdminScopes(
 /**
  * Whether a resolved identity is an admin: an identity with no scopes that
  * is neither the `_internal` machine key nor an MCP key or a grant, which
- * is never an admin (Decision 38) and always carries the MCP fence
- * (Decision 71).
+ * is never an admin (Decision 38), an unscoped insider's included.
  *
  * @param identity - The identity.
  * @returns Whether it is.

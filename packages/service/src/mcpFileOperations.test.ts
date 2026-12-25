@@ -1,5 +1,5 @@
 /**
- * File and folder operations through the real access hook (Decisions 39, 48, 71): an insider's MCP key may create, copy and delete within its scopes, but the MCP fence holds for sources (the access hook) and destinations (the handler): no copy of the config file, no copy into an `mcp.scopes` folder, no delete of the folder holding the config. A session may still not delete that folder, since the server's own files are refused for every caller; a share credential is refused outright.
+ * File and folder operations through the real access hook (Decisions 39, 48, 214): an insider's MCP key may create, copy and delete where the insider's scopes allow, checked for the source (the access hook) and the destination (the handler). Nobody may copy the config file or delete the folder holding it, since the server's own files are refused for every caller; a share credential is refused outright.
  */
 
 import { computePathKey } from '@karmaniverous/jeeves-server-core';
@@ -35,6 +35,7 @@ afterAll(async () => {
   await mcp.wire.close();
 });
 
+const DENIED_MCP = { authorization: `Bearer ${MCP_KEYS.denied}` };
 const ADMIN_MCP = { authorization: `Bearer ${MCP_KEYS.admin}` };
 const adminSession = () => ({
   cookie: `jeeves_session=${createSessionCookie(WIRE_EMAILS.admin, WIRE_SESSION_SECRET)}`,
@@ -80,25 +81,43 @@ describe("an unscoped insider's MCP key", () => {
     ).toEqual([200, undefined]);
   });
 
-  it('may not copy the config file (the access hook fences the source)', async () => {
+  it("may not copy the server's config file, as nobody may", async () => {
     expect(
       await post(`/api/copy${mcp.configUrl}`, ADMIN_MCP, {
+        destination: root,
+      }),
+    ).toEqual([403, 'SERVER_FORBIDDEN']);
+  });
+
+  it('copies into any folder, private ones included', async () => {
+    expect(
+      await post(`/api/copy${root}/doc.md`, ADMIN_MCP, {
+        destination: `${root}/private`,
+      }),
+    ).toEqual([200, undefined]);
+  });
+});
+
+describe('the MCP key of an insider denied a folder', () => {
+  it('may not copy out of it (the access hook checks the source)', async () => {
+    expect(
+      await post(`/api/copy${root}/private/secret.md`, DENIED_MCP, {
         destination: root,
       }),
     ).toEqual([403, 'SERVER_OUT_OF_SCOPE']);
   });
 
-  it('may not copy into an mcp.scopes folder (the handler fences the destination)', async () => {
+  it('may not copy into it (the handler checks the destination)', async () => {
     expect(
-      await post(`/api/copy${root}/doc.md`, ADMIN_MCP, {
+      await post(`/api/copy${root}/doc.md`, DENIED_MCP, {
         destination: `${root}/private`,
       }),
     ).toEqual([403, 'SERVER_OUT_OF_SCOPE']);
   });
 
-  it('may not create a file in an mcp.scopes folder', async () => {
+  it('may not create a file in it', async () => {
     expect(
-      await post(`/api/create-file${root}/private/x.md`, ADMIN_MCP),
+      await post(`/api/create-file${root}/private/x.md`, DENIED_MCP),
     ).toEqual([403, 'SERVER_OUT_OF_SCOPE']);
   });
 });

@@ -1,5 +1,5 @@
 /**
- * The bearer credential (Decisions 33, 38, 59, 71): which `Authorization` headers carry a bearer token, and which tokens resolve to an MCP-key identity (the insider, the login seed, the insider's scopes plus the fence).
+ * The bearer credential (Decisions 33, 38, 59, 214): which `Authorization` headers carry a bearer token, and which tokens resolve to an MCP-key identity (the insider, the login seed, the insider's scopes and nothing more).
  */
 
 import { computeMcpKey } from '@karmaniverous/jeeves-server-core';
@@ -14,7 +14,6 @@ import {
 } from '../testing/authFixture.js';
 import { computeInsiderKey } from '../util/crypto.js';
 import { bearerToken, resolveBearerIdentity } from './bearer.js';
-import { mcpFence } from './mcpFence.js';
 
 describe('bearerToken', () => {
   it.each([
@@ -62,26 +61,25 @@ describe('resolveBearerIdentity with an MCP key', () => {
   });
   config.resolvedInsiders[0].mcpSeed = MCP_SEED;
 
-  it("resolves an unscoped insider's MCP key to a fenced identity signing with the login seed", () => {
+  it("resolves an unscoped insider's MCP key to an identity without scopes, signing with the login seed", () => {
     const identity = resolveMcpKeyIdentity(config, computeMcpKey(MCP_SEED));
     expect(identity).toEqual({
       kind: 'mcpKey',
       name: INSIDER_EMAIL,
       email: INSIDER_EMAIL,
       seed: INSIDER_SEED,
-      scopes: mcpFence(config),
+      scopes: [],
       resource: 'mcp',
       permission: 'destructive',
     });
-    expect(identity?.scopes.length).toBeGreaterThan(0);
   });
 
-  it("puts a scoped insider's scopes before the fence", () => {
+  it("gives a scoped insider's MCP key that insider's scopes", () => {
     const identity = resolveMcpKeyIdentity(
       config,
       computeMcpKey('scoped-mcp-seed'),
     );
-    expect(identity?.scopes).toEqual([SCOPED, ...mcpFence(config)]);
+    expect(identity?.scopes).toEqual([SCOPED]);
     expect(identity?.seed).toBe('scoped-login-seed');
   });
 

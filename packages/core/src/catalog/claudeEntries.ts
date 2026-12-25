@@ -128,6 +128,20 @@ export const claudeDashboardResponseSchema = z.object({
     .describe(
       "The calling insider's Claude transcripts: their folder, when their newest transcript event ran, and whether filing it failed.",
     ),
+  /** The settings the config file still holds that no longer do anything (admins only). */
+  deprecatedSettings: z
+    .array(
+      z.object({
+        /** Its dotted path in the config file, such as `mcp.scopes`. */
+        key: z.string(),
+        /** Why it is ignored. */
+        reason: z.string(),
+      }),
+    )
+    .optional()
+    .describe(
+      "The settings this server's config file still holds that are ignored, each with the reason; only for an admin, and only when there are any.",
+    ),
 });
 
 /** The Claude plugin entries. */

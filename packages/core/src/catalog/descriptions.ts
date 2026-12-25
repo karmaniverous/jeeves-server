@@ -123,5 +123,5 @@ export const ENTRY_DESCRIPTIONS = {
   claudeArchive:
     'A plugin zip the marketplace names, served immutable; the previous build stays served for a day after a new one. 404 for any other name.',
   claudeDashboard:
-    'What the Connect page shows the calling insider about Claude: the plugins this instance serves with both zip URLs, the last generation error (or why no plugin is served), and their own transcripts: their folder under claude.transcriptRoot and when their newest claude-transcript event ran. Browser sessions only; never cached.',
+    'What the Connect page shows the calling insider about Claude: the plugins this instance serves with both zip URLs, the last generation error (or why no plugin is served), and their own transcripts: their folder under claude.transcriptRoot and when their newest claude-transcript event ran; for an admin, also the ignored settings the config file still holds. Browser sessions only; never cached.',
 } as const;

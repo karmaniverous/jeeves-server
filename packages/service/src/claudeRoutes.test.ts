@@ -24,6 +24,7 @@ import {
 } from './services/claude/claudePlugin.js';
 import { logEvent } from './services/eventLog.js';
 import { WIRE_EMAILS, WIRE_SESSION_SECRET } from './test/wire/wireFixture.js';
+import { patchConfig } from './testing/grantWire.js';
 import { connectMcp } from './testing/mcpClient.js';
 import { MCP_KEYS, type McpWire, startMcpWire } from './testing/mcpWire.js';
 
@@ -199,6 +200,25 @@ describe('with a build served', () => {
       });
     } finally {
       config.claude = prior;
+    }
+  });
+
+  it('names retired settings in the config to an insider without scopes only (Decision 215)', async () => {
+    const told = async (email: string) =>
+      (await dashboard(email)).json<{ deprecatedSettings?: unknown }>()
+        .deprecatedSettings;
+    expect(await told(WIRE_EMAILS.admin)).toBeUndefined();
+    patchConfig({ mcp: { scopes: { deny: ['/j/**'] } } });
+    try {
+      expect(await told(WIRE_EMAILS.admin)).toEqual([
+        {
+          key: 'mcp.scopes',
+          reason: expect.stringContaining('no longer limits') as unknown,
+        },
+      ]);
+      expect(await told(WIRE_EMAILS.scoped)).toBeUndefined();
+    } finally {
+      mcp.apply();
     }
   });
 

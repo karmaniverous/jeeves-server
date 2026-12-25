@@ -1,5 +1,5 @@
 /**
- * Links minted through a grant (spec 3.19 §5.4): a download or upload link a grant's access token asks for is signed with the insider's login seed, as a session's would be (Decision 50), and over the grant id, under labels of their own. It names no grant in its URL: it is checked against each live grant in turn, so it opens nothing once its grant is revoked, idle-expired, replaced or ended with the insider's sessions. A download link also opens its file only while the grant's identity (the insider's scopes and the MCP fence) may read it. Reads the running authorization server; pure apart from the fence's file system lookups.
+ * Links minted through a grant (spec 3.19 §5.4): a download or upload link a grant's access token asks for is signed with the insider's login seed, as a session's would be (Decision 50), and over the grant id, under labels of their own. It names no grant in its URL: it is checked against each live grant in turn, so it opens nothing once its grant is revoked, idle-expired, replaced or ended with the insider's sessions. A download link also opens its file only while the insider's scopes allow it. Reads the running authorization server and the file system (real paths).
  *
  * @packageDocumentation
  */

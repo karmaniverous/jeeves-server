@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Search stays scoped through `/mcp` (next-mcp.md, Tool set: "a test with a scoped MCP key proves it"; Decisions 32, 71): with the watcher answering hits across the corpus, `server_search` with a scoped insider's MCP key returns only what the insider's scopes allow, and with an unscoped insider's key everything but the MCP fence (`mcp.scopes` here). The watcher is stubbed at `fetch`; the server's own filtering runs for real.
+ * Search stays scoped through `/mcp` (next-mcp.md, Tool set: "a test with a scoped MCP key proves it"; Decisions 32, 214): with the watcher answering hits across the corpus, `server_search` with a scoped insider's MCP key returns only what the insider's scopes allow, with a key whose insider is denied a folder everything but that folder, and with an unscoped insider's key everything. The watcher is stubbed at `fetch`; the server's own filtering runs for real.
  */
 
 import path from 'node:path';
@@ -88,8 +88,12 @@ it("returns a scoped insider's MCP key only what the insider's scopes allow", as
   expect(await searchAs(MCP_KEYS.scoped)).toEqual(['public/shared.md']);
 });
 
-it("returns an unscoped insider's MCP key everything but the fence", async () => {
-  expect(await searchAs(MCP_KEYS.admin)).toEqual([
+it("returns an unscoped insider's MCP key everything", async () => {
+  expect(await searchAs(MCP_KEYS.admin)).toEqual([...HITS].sort());
+});
+
+it('leaves out what an insider is denied', async () => {
+  expect(await searchAs(MCP_KEYS.denied)).toEqual([
     'doc.md',
     'public/shared.md',
   ]);

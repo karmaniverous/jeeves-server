@@ -1,5 +1,5 @@
 /**
- * The access matrix for bearer credentials (3.17 T8; Decisions 33, 38, 48, 59) through the real app (the wire harness's `registerServerApp`): every access class against an unscoped insider's MCP key, a scoped insider's, an invalid bearer token, a non-bearer `Authorization` scheme, an MCP key of an insider without a login seed, and an insider or machine key sent as a bearer token. The MCP fence and credential precedence are in `mcpFenceAccess.test.ts`.
+ * The access matrix for bearer credentials (3.17 T8; Decisions 33, 38, 48, 59) through the real app (the wire harness's `registerServerApp`): every access class against an unscoped insider's MCP key, a scoped insider's, an invalid bearer token, a non-bearer `Authorization` scheme, an MCP key of an insider without a login seed, and an insider or machine key sent as a bearer token. Credential precedence is in `bearerPrecedence.test.ts`.
  */
 
 import { createHash } from 'node:crypto';

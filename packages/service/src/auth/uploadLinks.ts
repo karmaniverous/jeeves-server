@@ -1,5 +1,5 @@
 /**
- * Upload links (#359; Decisions 97, 105, 113): a key that lets one `fileUpload` request, with no other credential, write one browse path as spelt, until it expires. It is signed with a seed derived from the issuer's own for this purpose alone, over the path, the expiry, the mode (create or replace) and, for replace, the expected hash, so a link opens no other path, mode or version. The issuer's seed decides what ends the link: an MCP key signs with the insider's MCP seed (Rotate MCP key and "Revoke all sessions" end it), a machine key with its own, a browser session with the insider's login seed and its session cut-offs (Rotate share key and "Revoke all sessions", for the insider or for everyone), and a grant as a session does, bound to the grant too, so the link ends with it (spec 3.19 §5.4). When the link is used it resolves to its issuer as that identity stands now: its current scopes, and for an MCP key the MCP fence, are checked again by the access hook. Pure apart from the fence's file system lookups.
+ * Upload links (#359; Decisions 97, 105, 113): a key that lets one `fileUpload` request, with no other credential, write one browse path as spelt, until it expires. It is signed with a seed derived from the issuer's own for this purpose alone, over the path, the expiry, the mode (create or replace) and, for replace, the expected hash, so a link opens no other path, mode or version. The issuer's seed decides what ends the link: an MCP key signs with the insider's MCP seed (Rotate MCP key and "Revoke all sessions" end it), a machine key with its own, a browser session with the insider's login seed and its session cut-offs (Rotate share key and "Revoke all sessions", for the insider or for everyone), and a grant as a session does, bound to the grant too, so the link ends with it (spec 3.19 §5.4). When the link is used it resolves to its issuer as that identity stands now: its current scopes are checked again by the access hook. Reads the running authorization server's grants; otherwise pure.
  *
  * @packageDocumentation
  */
@@ -142,9 +142,8 @@ function claimedTerms(
 /**
  * The identity an upload link resolves to: its issuer, with the scopes it
  * holds now. Machine keys first, then each insider's MCP seed (the insider
- * as an MCP key: its scopes and the MCP fence), then its login seed (the
- * insider, as a key signed with that seed), then each grant that still
- * counts (the grant: its insider's scopes, the MCP fence and its level).
+ * as an MCP key), then its login seed (the insider, as a key signed with
+ * that seed), then each grant that still counts (the grant, at its level).
  *
  * @param config - Runtime config.
  * @param contentPath - The decoded content path.

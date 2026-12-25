@@ -1,5 +1,5 @@
 /**
- * Where the export and diagram caches live: the configured directory, else a default folder under the working directory, resolved to an absolute path. One answer for the caches themselves and for the MCP fence that protects them (Decision 71). Pure apart from reading the working directory.
+ * Where the export and diagram caches live: the configured directory, else a default folder under the working directory, resolved to an absolute path. One answer for the caches themselves and for the guards that keep file operations off them (`services/serverOwnPaths.ts`). Pure apart from reading the working directory.
  *
  * @packageDocumentation
  */

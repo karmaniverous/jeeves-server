@@ -9,7 +9,7 @@ import { computePathKey } from '@karmaniverous/jeeves-server-core';
 import { describe, expect, it } from 'vitest';
 
 import { WIRE_SEEDS } from './test/wire/wireFixture.js';
-import { dropPublicOrigin } from './testing/mcpWire.js';
+import { dropPublicOrigin, MCP_KEYS } from './testing/mcpWire.js';
 import {
   at,
   eventsOf,
@@ -132,13 +132,13 @@ describe('uploadLink', () => {
       403,
       'SERVER_INSIDER_REQUIRED',
     ]);
-    const fenced = await up.mcp.wire.app.inject({
+    const denied = await up.mcp.wire.app.inject({
       method: 'POST',
       url: `/api/upload-link/${up.mcp.wire.rootUrl.slice(1)}/private/x.bin`,
-      headers: ADMIN_BEARER,
+      headers: { authorization: `Bearer ${MCP_KEYS.denied}` },
       payload: { mode: 'create' },
     });
-    expect(fenced.statusCode).toBe(403);
+    expect(denied.statusCode).toBe(403);
   });
 
   it('needs a public origin (501)', async () => {
