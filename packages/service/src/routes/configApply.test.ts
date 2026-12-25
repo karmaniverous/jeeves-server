@@ -178,14 +178,30 @@ describe('POST /config/apply', () => {
     expect((await apply({ patch: { port: 4321 } })).statusCode).toBe(200);
   });
 
-  it('logs a file that is not JSON by its line, never its text', async () => {
+  it.each([
+    [
+      'that is not JSON by its line, never its text',
+      () => {
+        fs.writeFileSync(configPath, '{\n  "secret": hunter2hunter2hunter2\n}');
+      },
+      'near line 2',
+    ],
+    [
+      'that cannot be read with the reason',
+      () => {
+        fs.rmSync(configPath);
+        fs.mkdirSync(configPath);
+      },
+      'EISDIR',
+    ],
+  ])('logs a file %s', async (_what, spoil, reason) => {
     const lines: string[] = [];
     const logged = Fastify({
       logger: { stream: { write: (line: string) => void lines.push(line) } },
     });
     const { configApply } = standardServerHandlers();
     await logged.register(catalogRoutes({ configApply }));
-    fs.writeFileSync(configPath, '{\n  "secret": hunter2hunter2hunter2\n}');
+    spoil();
     const res = await logged.inject({
       method: 'POST',
       url: '/config/apply',
@@ -194,7 +210,7 @@ describe('POST /config/apply', () => {
     await logged.close();
     expect(res.statusCode).toBe(500);
     const log = lines.join('');
-    expect(log).toContain('near line 2');
+    expect(log).toContain(reason);
     expect(log).not.toContain('unter2');
   });
 
