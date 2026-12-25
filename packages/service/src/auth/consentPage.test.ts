@@ -13,6 +13,7 @@ const input: ConsentPageInput = {
   redirectUri: 'https://claude.ai/api/mcp/auth_callback',
   resourceUrl: 'https://docs.example.com/mcp',
   insider: 'ann@example.com',
+  unscoped: false,
   maxPermission: 'destructive',
 };
 
@@ -40,6 +41,16 @@ describe('renderConsentPage', () => {
     );
     expect(html.match(/ checked/g)).toHaveLength(1);
     expect(html).toContain('value="write" checked');
+  });
+
+  it("warns an insider without scopes, and nobody else, that read reaches the server's secrets (Decision 222)", () => {
+    const warning = "even a read-only app can read this server's secrets";
+    const max = { ...input, unscoped: true };
+    expect(renderConsentPage(max)).toContain(warning);
+    expect(renderConsentPage({ ...max, maxPermission: 'read' })).toContain(
+      warning,
+    );
+    expect(renderConsentPage(input)).not.toContain('secrets');
   });
 
   it('offers no level above the one asked for', () => {
