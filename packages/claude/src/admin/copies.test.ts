@@ -13,10 +13,14 @@ beforeAll(async () => {
 afterAll(() => temp.remove());
 
 /** A folder with a `jeeves-tools` of no package. */
-const script = async (name: string, mode: number): Promise<string> => {
+const script = async (
+  name: string,
+  mode: number,
+  line = '',
+): Promise<string> => {
   const dir = join(temp.root, name);
   await mkdir(dir, { recursive: true });
-  await writeFile(join(dir, 'jeeves-tools'), '#!/bin/sh\n');
+  await writeFile(join(dir, 'jeeves-tools'), `#!/bin/sh\n${line}\n`);
   await chmod(join(dir, 'jeeves-tools'), mode);
   return dir;
 };
@@ -76,6 +80,17 @@ describe.skipIf(process.platform === 'win32')('findCopies', () => {
     ).toEqual([
       { path: join(strange, 'jeeves-tools'), version: null, prefix: null },
     ]);
+  });
+
+  it('asks a launcher that leads to no package for its version', async () => {
+    const path = [
+      await script('launcher', 0o755, 'test "$1" = --version && echo 0.13.0'),
+      await script('failing', 0o755, 'echo 0.13.0; exit 1'),
+      await script('chatty', 0o755, 'echo hello'),
+    ].join(':');
+    expect(
+      (await findCopies(path, 'linux')).map(({ version }) => version),
+    ).toEqual(['0.13.0', null, null]);
   });
 
   it('ignores empty and relative entries', async () => {

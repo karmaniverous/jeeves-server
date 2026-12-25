@@ -143,7 +143,7 @@ describe.skipIf(process.platform === 'win32')("on a person's computer", () => {
     const install = vi.fn(() => Promise.resolve(null));
     const said = await start({ ...local('/none'), install });
     expect(said).toContain(
-      `jeeves-tools 0.13.0 isn't installed. To install it: \`npm install -g "${admin.tgz}"\``,
+      `jeeves-tools 0.13.0 wasn't found. To install it: \`npm install -g "${admin.tgz}"\``,
     );
     expect(said).not.toContain('install that Node first');
     expect(install).not.toHaveBeenCalled();
@@ -162,7 +162,7 @@ describe.skipIf(process.platform === 'win32')("on a person's computer", () => {
     const said = await start(local(first, second));
     expect(said).not.toContain('To replace it');
     expect(said).toContain(
-      `\`${second}/jeeves-tools\` (version 0.12.0) is one copy too many`,
+      `\`${second}/jeeves-tools\` (version 0.12.0) isn't needed`,
     );
     expect(said).toContain(
       `\`npm uninstall -g --prefix "${prefix('b')}" "@karmaniverous/jeeves-tools"\``,
@@ -193,7 +193,7 @@ describe.skipIf(process.platform === 'win32')("on a person's computer", () => {
     const good = await installCopy(prefix('good'), VERSION);
     const said = await start(local(await shim('first', '0.12.0'), good));
     expect(said).toContain(
-      `\`${prefix('first')}/jeeves-tools\` (version 0.12.0) is one copy too many`,
+      `\`${prefix('first')}/jeeves-tools\` (version 0.12.0) isn't needed`,
     );
     expect(said).not.toContain(good);
     expect(said).not.toContain('`npm ');
@@ -211,7 +211,7 @@ describe.skipIf(process.platform === 'win32')("on a person's computer", () => {
   it("has the first removed before it installs, when npm can't replace it", async () => {
     const said = await start(local(await shim('only', '0.12.0')));
     expect(said).toMatch(
-      /remove it the way it was installed[\s\S]*jeeves-tools 0\.13\.0 isn't installed\. To install it: `npm install -g "/,
+      /remove it the way it was installed[\s\S]*jeeves-tools 0\.13\.0 wasn't found\. To install it: `npm install -g "/,
     );
   });
 

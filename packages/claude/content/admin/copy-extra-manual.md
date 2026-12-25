@@ -1,1 +1,1 @@
-- `{{path}}` ({{found}}) is one copy too many, and it isn't in an npm global folder: remove it the way it was installed, or take its folder off `PATH`. A terminal and Claude can use different copies.
+- `{{path}}` ({{found}}) isn't needed, and it isn't in an npm global folder: remove it the way it was installed, or take its folder off `PATH`, so that a terminal and Claude use the same copy.

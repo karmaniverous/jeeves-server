@@ -1,9 +1,10 @@
 /**
- * Finds every jeeves-tools a shell would find on `PATH`, in its order, with each one's version and the npm prefix it is installed under. Each Node version (nvm and the like) has its own global installs, so there can be several. Reads the file system.
+ * Finds every jeeves-tools a shell would find on `PATH`, in its order, with each one's version and the npm prefix it is installed under. Each Node version (nvm and the like) has its own global installs, so there can be several. Reads the file system; runs a launcher that leads to no package, to ask its version.
  *
  * @packageDocumentation
  */
 
+import { execFile } from 'node:child_process';
 import { constants } from 'node:fs';
 import { access, realpath, stat } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join } from 'node:path';
@@ -89,6 +90,25 @@ const prefixOf = (
   return { prefix, root: join(prefix, 'lib', 'node_modules', PACKAGE) };
 };
 
+/** How long a launcher may take to say its version. */
+const ASK_TIMEOUT_MS = 10_000;
+
+/**
+ * The version a command gives for itself: a launcher (pnpm's, a version
+ * manager's) leads to its package only by running it.
+ *
+ * @param path - The command.
+ * @returns The version, or `null` when it gives none.
+ */
+const askVersion = (path: string): Promise<string | null> =>
+  new Promise((resolve) => {
+    const options = { timeout: ASK_TIMEOUT_MS, killSignal: 'SIGKILL' } as const;
+    execFile(path, ['--version'], options, (error, stdout) => {
+      const said = stdout.trim();
+      resolve(error === null && /^\d+\.\d+\.\d+\S*$/.test(said) ? said : null);
+    }).stdin?.end();
+  });
+
 /**
  * The jeeves-tools in one folder on `PATH`.
  *
@@ -114,7 +134,10 @@ const copyIn = async (
   return {
     copy: {
       path,
-      version: found?.version ?? installed,
+      version:
+        found?.version ??
+        installed ??
+        (windows ? null : await askVersion(path)),
       prefix: installed === null ? null : (global?.prefix ?? null),
     },
     id: root,
