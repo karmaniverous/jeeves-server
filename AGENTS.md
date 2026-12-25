@@ -2,7 +2,7 @@
 
 These are the standing rules for every agent, human or AI, working in this repository. They cover every task of the **jeeves-server 3.22.0** release and stay until replaced.
 
-3.22.0 renames the MCP page to the Connect page, opens MCP to everything a person's own scopes allow, loads config changes without a restart, and builds and serves the `jeeves-admin` plugin. Its packages and versions:
+3.22.0 renames the MCP page to the Connect page, opens MCP to everything a person's own scopes allow, loads config changes without a restart, lets print styles print running headers, and builds and serves the `jeeves-admin` plugin. Its packages and versions:
 
 - service 3.22.0
 - core 0.11.0
@@ -13,12 +13,13 @@ These are the standing rules for every agent, human or AI, working in this repos
 
 The branch base is `main` at `8721bdc` (service 3.21.0), or `main` as each PR merges.
 
-The work ships as five PRs into `main`, in waves. A wave starts when the PRs it depends on have merged, each PR on its own branch from an up-to-date `main`. The owner merges each one. The row ids are the Dev Plan's.
+The work ships as six PRs into `main`, in waves. A wave starts when the PRs it depends on have merged, each PR on its own branch from an up-to-date `main`. The owner merges each one. The row ids are the Dev Plan's.
 
 - **Wave 1, CN1**: the Connect page (issue #413) and wide Markdown tables (issue #407). The first commits update this file, re-record the wire baseline and start `migrating-to-3.22.md`.
 - **Wave 2, MC1**: what MCP may reach. The MCP fence and `mcp.scopes` go.
 - **Wave 2, JA1** (`packages/claude` and the shared shapes): `generateAdmin()`, the `jeeves-admin` plugin and its hooks. It runs beside MC1; if both regenerate `openapi.json` and `api-reference.md`, JA1 rebases after MC1 and generates them again. It also waits for JA0, the delivery test, which has no PR.
 - **Wave 3, CF1**: config writes and reloads (issue #402), after MC1.
+- **Wave 3, PS1**: running headers and footers in PDFs (issue #418), beside CF1. Both add to `setup.md` and `migrating-to-3.22.md`: whichever merges second takes `main` in first.
 - **Wave 4, JA2**: core and service build, serve and announce `jeeves-admin`, after JA1 and CF1.
 
 The owner then pre-releases every package, acceptance runs on the pre-release, and the release follows.
@@ -41,7 +42,7 @@ npm run verify
 ```
 
 - `npm run verify` at the root runs every package's own `verify`, then the docs build and `verify:repo`, the smoke test of the built server (`scripts/smoke-test.mts`). In a package, it covers that package alone.
-- The web client's browser tests need Chromium: `npx playwright install chromium`, once.
+- The web client's browser tests and the service's PDF test (`exportPdf.chrome.test.ts`) need Chromium: `npx playwright install chromium`, once.
 - For `packages/claude`, `claude plugin validate --strict` on a generated sample plugin also runs. CI installs Claude Code (`@anthropic-ai/claude-code`, latest) for it on Linux.
 - CI must be green on the pushed head.
 - **Never** add `eslint-disable`, `@ts-ignore`/`@ts-expect-error` or lint `ignores`, and never turn a lint, typecheck, knip or coverage rule off, tests included. Fix the code. The single exception is test-only: one line may carry `eslint-disable-next-line <rule> -- <why>` when the test genuinely can't be written another way. Every such line is listed in the PR description.

@@ -37,7 +37,7 @@ jeeves-server service start|stop|restart|status  # Manage system service
 
 A Markdown document is a `.md` or `.markdown` file, or any other text file jeeves-watcher renders as Markdown (`renderAs: 'md'`). The file view, PDF/DOCX export and `GET /api/link-info/*` treat exactly these files as Markdown, so the Download menu, the advertised export links and the export route agree. Exporting a watcher-rendered file while the watcher is unreachable answers `502 SERVER_WATCHER_UNAVAILABLE`.
 
-Front matter is parsed as YAML 1.2. The top-level key `jeeves` is reserved for the whole Jeeves platform when its value is a mapping: a namespace for directives addressed to Jeeves components (jeeves-server reads `jeeves.print`). The whole `jeeves` mapping is hidden from the displayed front matter, on screen and in PDF and DOCX; the other keys are shown with their comments and order. Any other `jeeves` value is ordinary front matter. Invalid YAML is shown as written.
+Front matter is parsed as YAML 1.2. The top-level key `jeeves` is reserved for the whole Jeeves platform when its value is a mapping: a namespace for directives addressed to Jeeves components (jeeves-server reads `jeeves.print` and `jeeves.printTitle`). The whole `jeeves` mapping is hidden from the displayed front matter, on screen and in PDF and DOCX; the other keys are shown with their comments and order. Any other `jeeves` value is ordinary front matter. Invalid YAML is shown as written.
 
 ```yaml
 ---
@@ -47,7 +47,7 @@ jeeves:
 ---
 ```
 
-`jeeves.print` names a print style registered under `printStyles` in the server config: the PDF export adds its stylesheet after the default print CSS and applies its page size, margins, header and footer, and the response names it in `X-Print-Style`. PDF only; an unregistered name gives default styling. See [Exports](guides/exports.md#print-styles) and [Setup](guides/setup.md#print-styles).
+`jeeves.print` names a print style registered under `printStyles` in the server config: the PDF export adds its stylesheet after the default print CSS and applies its page size, margins, header and footer, and the response names it in `X-Print-Style`. The stylesheet can read the document's front matter and title, for running headers and footers ([Exports](guides/exports.md#running-headers-and-footers)); `jeeves.printTitle` is a shorter title for the header. PDF only; an unregistered name gives default styling. See [Exports](guides/exports.md#print-styles) and [Setup](guides/setup.md#print-styles).
 
 A document's title is its front-matter `title` (a non-empty string), else the file name; other files and directories use their name, a drive root its label. `GET /api/file/*` returns it as `title`, the browser tab shows `{title} - {branding.name}`, and the page shell of `/browse/<path>` carries it in `<title>` and `og:title` for link unfurlers, but only for a request that passes the sign-in gate (a share link, a session or a key). A slow watcher never delays that page more than 1.5 s: the file name is used instead.
 

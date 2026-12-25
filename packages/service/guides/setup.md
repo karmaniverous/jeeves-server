@@ -577,6 +577,7 @@ jeeves:
 
 - Style names are lower-case letters, digits and hyphens (`^[a-z0-9][a-z0-9-]*$`). Every path must be absolute; otherwise any location the server process can read will do. A `print-styles/` directory beside the server config is a convenient convention, not a requirement.
 - **Assets** are inlined as `data:` URIs when the style is loaded: each `url(...)` in the CSS and each `src="..."` in the templates is resolved relative to `assets`, and inlined if it names a file inside that directory. A reference outside it, a missing file or a remote URL is removed and logged. A style larger than 5 MiB once inlined is refused (default styling, with an error in the log).
+- For a running header with the document's title, or page numbers, use CSS page margin boxes in the stylesheet instead of templates: they can read the document's front matter and title ([Running headers and footers](exports.md#running-headers-and-footers)).
 - Files are read when a document uses the style and reloaded when any of them (or the style's config) changes, so no restart is needed.
 - An unregistered name in a document never fails the export: the PDF gets default styling and the server logs a warning.
 

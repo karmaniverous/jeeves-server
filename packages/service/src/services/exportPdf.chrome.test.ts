@@ -1,0 +1,181 @@
+// @vitest-environment node
+/**
+ * #418: running headers and footers in a real Chrome (the Chromium the web
+ * client's browser tests install). A page shaped like the web client's is
+ * exported with a print style of CSS margin boxes, and the PDF is read back:
+ * header, page numbers, Title, page count, and no second print but for a
+ * one-page document.
+ *
+ * @packageDocumentation
+ */
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+
+import { PDFDocument } from '@cantoo/pdf-lib';
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { chromium } from 'playwright';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+
+vi.mock('../config/index.js', () => ({
+  getConfig: () => ({ chromePath: chromium.executablePath() }),
+}));
+
+const { exportPage } = await import('./export.js');
+const { pdfOptionsFor } = await import('./printStyles.js');
+
+const TIMEOUT_MS = 60_000;
+
+const CSS = `
+  @page {
+    margin: 25mm 20mm;
+    @top-left { content: "[" var(--jeeves-header-title) "]"; }
+    @top-right { content: "<" var(--fm-client) ">"; }
+    @bottom-left { content: "draft:" var(--draft, "no"); }
+    @bottom-right { content: var(--jeeves-page-label, "Page " counter(page) " of " counter(pages)); }
+  }
+  @page :first { @top-left { content: none; } }
+  html[data-fm-draft="true"] { --draft: "yes"; }
+  html.jeeves-single-page article::after {
+    counter-reset: single var(--jeeves-single-page);
+    content: "single:" counter(single);
+  }
+`;
+
+let body = '';
+let server: Server;
+
+beforeAll(async () => {
+  server = createServer((_req, res) => {
+    res.setHeader('content-type', 'text/html; charset=utf-8');
+    res.end(`<!doctype html><html data-render-state="ready">
+      <head><title>a.md - Jeeves Server</title></head>
+      <body style="margin:0"><div id="root"><div style="min-height:100vh">
+      <main style="padding-bottom:128px"><article class="prose">${body}</article></main>
+      </div></div></body></html>`);
+  });
+  await new Promise<void>((resolve) => {
+    server.listen(0, '127.0.0.1', resolve);
+  });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+afterAll(() => {
+  server.close();
+});
+
+/** Export the page and read the PDF back. */
+async function exported(
+  html: string,
+  frontMatter: Record<string, unknown> | null,
+  named = true,
+) {
+  body = html;
+  const { port } = server.address() as AddressInfo;
+  const pdf = await exportPage({
+    url: `http://127.0.0.1:${String(port)}/`,
+    fileName: 'a.md',
+    format: 'pdf',
+    frontMatter,
+    printStyle: named
+      ? {
+          css: CSS,
+          pdf: pdfOptionsFor({ name: 's', fingerprint: '', css: CSS }),
+        }
+      : undefined,
+  });
+  const doc = await getDocument({ data: new Uint8Array(pdf) }).promise;
+  const pages: string[] = [];
+  for (let n = 1; n <= doc.numPages; n++) {
+    const { items } = await (await doc.getPage(n)).getTextContent();
+    pages.push(items.map((i) => ('str' in i ? i.str : '')).join(''));
+  }
+  const { info } = await doc.getMetadata();
+  return { pages, title: (info as { Title?: string }).Title };
+}
+
+const LONG = `<h1>First<br><em>heading</em><a class="anchor">#</a></h1>${'<p>Text.</p>'.repeat(60)}`;
+
+describe('PDF export with a margin-box print style, in Chrome', () => {
+  it(
+    'numbers the pages and prints the header from page 2 on',
+    async () => {
+      const { pages, title } = await exported(LONG, null);
+      expect(title).toBe('First heading');
+      expect(pages.length).toBeGreaterThan(1);
+      pages.forEach((text, i) => {
+        expect(text).toContain(
+          `Page ${String(i + 1)} of ${String(pages.length)}`,
+        );
+        expect(text.includes('[First heading]')).toBe(i > 0);
+        expect(text).not.toContain('single:');
+      });
+      // The last page holds the document's end, not a blank.
+      expect(pages.at(-1)).toContain('Text.');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'prints values as written, and the short title in the header only',
+    async () => {
+      const { pages, title } = await exported(LONG, {
+        title: 'Long "title" — 名',
+        client: 'A "b" \\ é\nz',
+        draft: true,
+        jeeves: { printTitle: 'Short' },
+      });
+      expect(title).toBe('Long "title" — 名');
+      expect(pages[1]).toContain('[Short]');
+      expect(pages[1]).toMatch(/<A "b" \\ é\s*z>/);
+      expect(pages[1]).toContain('draft:yes');
+    },
+    TIMEOUT_MS,
+  );
+
+  it.each([
+    ['of one line', '<p>One line.</p>'],
+    // Fits its page only without the space the web page leaves under it.
+    ['that nearly fills it', '<div style="height: 880px">One line.</div>'],
+  ])(
+    'prints one page, without a number, for a document %s',
+    async (_name, html) => {
+      const { pages } = await exported(html, null);
+      expect(pages).toHaveLength(1);
+      expect(pages[0]).toContain('single:1');
+      expect(pages[0]).not.toContain('Page 1');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'keeps the first print when its pages cannot be counted',
+    async () => {
+      vi.spyOn(PDFDocument, 'load').mockRejectedValue(new Error('odd PDF'));
+      const log = vi.spyOn(console, 'error').mockReturnValue(undefined);
+      const { pages } = await exported('<p>One line.</p>', null);
+      expect(pages[0]).toContain('Page 1 of 1');
+      expect(log).toHaveBeenCalledWith('PDF pages not counted: Error: odd PDF');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'leaves a PDF without a named style as it was',
+    async () => {
+      const { title } = await exported(LONG, { title: 'Mine' }, false);
+      expect(title).toBe('a.md - Jeeves Server');
+    },
+    TIMEOUT_MS,
+  );
+});

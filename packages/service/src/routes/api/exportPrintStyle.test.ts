@@ -129,6 +129,10 @@ describe('print styles through the export route (#316)', () => {
       css: 'h1 { color: navy !important; }',
       pdf: { format: 'letter', preferCSSPageSize: true },
     });
+    expect(exportPageMock.mock.lastCall?.[0]).toMatchObject({
+      fileName: 'a.md',
+      frontMatter: { title: 'A', jeeves: { print: 'brief' } },
+    });
     expect(await exportDoc()).toEqual({ body: 'render 1', style: 'brief' });
     expect(exportPageMock).toHaveBeenCalledTimes(1);
   });
