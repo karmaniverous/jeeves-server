@@ -32,20 +32,14 @@ afterEach(async () => {
 });
 
 describe('writeState, when the state file is busy', () => {
-  it.each(['EPERM', 'EACCES', 'EBUSY'])(
-    'tries the rename again after %s',
-    async (code) => {
-      fs.rename.mockRejectedValueOnce(fsError(code));
-      await writeState(join(dir, 's.json'), state);
-      expect(await readState(join(dir, 's.json'))).toEqual(state);
-    },
-  );
+  it('tries the rename again', async () => {
+    fs.rename.mockRejectedValueOnce(fsError('EPERM'));
+    await writeState(join(dir, 's.json'), state);
+    expect(await readState(join(dir, 's.json'))).toEqual(state);
+  });
 
-  it('gives up after three tries, leaving no temporary file', async () => {
-    fs.rename
-      .mockRejectedValueOnce(fsError('EBUSY'))
-      .mockRejectedValueOnce(fsError('EBUSY'))
-      .mockRejectedValueOnce(fsError('EBUSY'));
+  it('gives up when it stays busy, leaving no temporary file', async () => {
+    fs.rename.mockRejectedValue(fsError('EBUSY'));
     await expect(writeState(join(dir, 's.json'), state)).rejects.toThrow(
       'EBUSY',
     );

@@ -13,7 +13,7 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { isFsError, withLock } from './lock.js';
+import { withLock } from './lock.js';
 
 let dir: string;
 let lock: string;
@@ -158,15 +158,5 @@ describe('withLock', () => {
     await expect(
       withLock(join(dir, 'file', 's.lock'), () => Promise.resolve()),
     ).rejects.toThrow();
-  });
-});
-
-describe('isFsError', () => {
-  it('matches the code of a file system error only', () => {
-    const error = Object.assign(new Error('x'), { code: 'ENOENT' });
-    expect(isFsError(error, 'ENOENT')).toBe(true);
-    expect(isFsError(error, 'EEXIST')).toBe(false);
-    expect(isFsError(new Error('x'), 'ENOENT')).toBe(false);
-    expect(isFsError({ code: 'ENOENT' }, 'ENOENT')).toBe(false);
   });
 });

@@ -7,7 +7,8 @@
 import { readdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { isFsError, type LockTimings, withLock } from '../hooks/state/lock.js';
+import { isFsError } from '../hooks/state/fsErrors.js';
+import { type LockTimings, withLock } from '../hooks/state/lock.js';
 import type { StatePaths } from '../hooks/state/paths.js';
 import { readStateFile, writeState } from '../hooks/state/store.js';
 import {

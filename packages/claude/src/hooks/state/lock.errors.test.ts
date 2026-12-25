@@ -92,7 +92,7 @@ describe('withLock, when the file system fails', () => {
       });
       fs.rm.mockImplementation((path: string) => {
         calls.push(`rm ${path}`);
-        return Promise.reject(fsError('EPERM'));
+        return Promise.reject(fsError('EIO'));
       });
       await expect(withLock(LOCK, () => Promise.resolve())).rejects.toThrow(
         thrown,
@@ -100,6 +100,18 @@ describe('withLock, when the file system fails', () => {
       expect(calls).toEqual(['close', `rm ${LOCK}`]);
     },
   );
+
+  it('waits out a lock that another hook is removing (EPERM on Windows)', async () => {
+    fs.open
+      .mockRejectedValueOnce(fsError('EPERM'))
+      .mockImplementation((path: string) => Promise.resolve(handle(path)));
+    fs.rm.mockRejectedValueOnce(fsError('EPERM')).mockResolvedValue(undefined);
+    expect(await withLock(LOCK, () => Promise.resolve('ok'))).toEqual({
+      locked: true,
+      value: 'ok',
+    });
+    expect(fs.rm).toHaveBeenCalledTimes(2);
+  });
 
   it('tries again at once when the lock is released between its tries', async () => {
     fs.open
