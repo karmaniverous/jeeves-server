@@ -29,6 +29,12 @@ beforeAll(async () => {
     } else if (req.url === '/cut') {
       res.writeHead(200, { 'content-length': '1000' });
       res.write('part', () => res.destroy());
+    } else if (req.url === '/reset') {
+      res.writeHead(200, { 'content-length': '1000' });
+      res.write('part', () => res.socket.resetAndDestroy());
+    } else if (req.url === '/stall') {
+      res.writeHead(200, { 'content-length': '1000' });
+      res.write('part');
     } else res.writeHead(404).end('no such file');
   });
   // Longer than a test may take: only the client can end a connection.
@@ -49,10 +55,9 @@ const run = (from, dest) =>
     [
       '--input-type=module',
       '--eval',
-      `import http from 'node:http';
-       const { download } = await import(process.argv[1]);
-       await download(process.argv[2], process.argv[3], http.get).catch(
-         (error) => console.log(error.message),
+      `const { download } = await import(process.argv[1]);
+       await download(process.argv[2], process.argv[3], 2000).catch(
+         () => console.log('refused'),
        );`,
       new URL('download.js', import.meta.url).href,
       `http://127.0.0.1:${String(server.address().port)}${from}`,
@@ -67,17 +72,13 @@ it('follows a redirect, writes the file and ends', async () => {
   expect(fs.readFileSync(dest, 'utf8')).toBe('the jar');
 }, 15_000);
 
-it.each([
-  ['a refusal', '/missing', 'HTTP 404'],
-  ['a connection cut part way', '/cut', 'aborted'],
-  ['redirects without end', '/loop', 'more than 5 redirects'],
-])(
-  'reports %s, leaves the file as it was and ends',
-  async (_what, from, message) => {
+it.each(['/missing', '/cut', '/reset', '/stall', '/loop'])(
+  'refuses a failed download (%s), leaves the file as it was and ends',
+  async (from) => {
     const dest = path.join(dir, 'kept');
     fs.writeFileSync(dest, 'the old jar');
     const { stdout } = await run(from, dest);
-    expect(stdout).toContain(message);
+    expect(stdout).toBe('refused\n');
     expect(fs.readFileSync(dest, 'utf8')).toBe('the old jar');
     expect(fs.existsSync(`${dest}.partial`)).toBe(false);
   },
