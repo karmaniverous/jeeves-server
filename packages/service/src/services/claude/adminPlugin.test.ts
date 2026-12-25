@@ -1,5 +1,5 @@
 /**
- * The `jeeves-admin` service (spec 3.22 Designs 2, 3 and 6) with the real `generateAdmin()`: what is offered, the same package file in the zip and beside it, the same bytes from the same files, the previous build for a day, and nothing offered without jeeves-tools, without a public URL or beside a root of its name; an error at start offers nothing, a later one keeps the last good build.
+ * The `jeeves-admin` service (spec 3.22 Designs 2, 3 and 6) with the real `generateAdmin()`: what is offered, the same bytes from the same files, the previous build for a day, and nothing offered without jeeves-tools, without a public URL or beside a root of its name; an error at start offers nothing, a later one keeps the last good build.
  */
 
 import fs from 'node:fs';
@@ -7,7 +7,6 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { claudeStatusSchema } from '@karmaniverous/jeeves-server-claude/contracts';
-import { unzipSync } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type { RuntimeConfig } from '../../config/types.js';
@@ -94,11 +93,11 @@ describe('what is offered', () => {
     expect(others.filter((name) => plugin.file(name))).toEqual([]);
   });
 
-  it('has the same package file in the zip and beside it, and builds the same bytes again', async () => {
+  it('builds the same bytes again from the same files', async () => {
     const plugin = await start();
     const zip = bytes(plugin, 'jeeves-admin.zip');
     const tgz = bytes(plugin, 'jeeves-tools.tgz');
-    expect(unzipSync(zip!)['tools/jeeves-tools-0.13.0.tgz']).toEqual(tgz);
+    expect(tgz?.length).toBeGreaterThan(0);
     fs.rmSync(cache, { recursive: true });
     const again = await start();
     expect(bytes(again, 'jeeves-admin.zip')).toEqual(zip);

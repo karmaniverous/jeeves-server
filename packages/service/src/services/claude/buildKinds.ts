@@ -13,6 +13,9 @@ import { z } from 'zod';
  */
 const fileSchema = z.string().regex(/^[A-Za-z0-9][\w.+-]*$/);
 
+/** A build's digest (hex SHA-256), and nothing else: it names a folder. */
+export const digestSchema = z.string().regex(/^[0-9a-f]{64}$/);
+
 /** One served plugin: its name, version, zip file and digest. */
 const servedSchema = z.object({
   name: z.string().min(1),
@@ -41,7 +44,7 @@ export const servedOf = (plugin: Omit<Served, 'file'>): Served => ({
 /** What every build's `build.json` holds. */
 const baseSchema = z.object({
   /** The digest of its inputs, and its folder's name. */
-  digest: z.string().min(1),
+  digest: digestSchema,
   generatedAt: z.string(),
   publicUrl: z.string().min(1),
   /** The plugin the instance's name or `jeeves-admin` names. */

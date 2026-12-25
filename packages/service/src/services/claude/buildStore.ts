@@ -10,15 +10,15 @@ import path from 'node:path';
 import { z } from 'zod';
 
 import { replaceFileSync } from '../../util/replaceFile.js';
-import type { BuildBase, BuildKind } from './buildKinds.js';
+import { type BuildBase, type BuildKind, digestSchema } from './buildKinds.js';
 
 /** How long the previous build's files stay served (ms). */
 export const PREVIOUS_BUILD_TTL_MS = 24 * 60 * 60 * 1000;
 
 /** `state.json`: which builds are served. */
 const stateSchema = z.object({
-  current: z.string().optional(),
-  previous: z.string().optional(),
+  current: digestSchema.optional(),
+  previous: digestSchema.optional(),
   /** When the previous build stopped being current (ISO). */
   replacedAt: z.string().optional(),
 });

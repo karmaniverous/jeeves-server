@@ -27,6 +27,8 @@ import {
 } from './buildStore.js';
 
 const T0 = Date.parse('2026-12-14T06:00:00.000Z');
+/** Digests, as hex SHA-256. */
+const [D1, D2, D3] = ['1', '2', '3'].map((d) => d.repeat(64));
 let dir: string;
 
 const buildOf = (digest: string): InstanceBuild => ({
@@ -74,27 +76,27 @@ describe('build store', () => {
   });
 
   it('writes a build whole, and keeps one already there', () => {
-    writeBuild(dir, buildOf('d1'), files, INSTANCE_BUILD);
-    expect(readBuild(dir, 'd1', INSTANCE_BUILD)).toEqual(buildOf('d1'));
+    writeBuild(dir, buildOf(D1), files, INSTANCE_BUILD);
+    expect(readBuild(dir, D1, INSTANCE_BUILD)).toEqual(buildOf(D1));
     writeBuild(
       dir,
-      { ...buildOf('d1'), generatedAt: 'later' },
+      { ...buildOf(D1), generatedAt: 'later' },
       files,
       INSTANCE_BUILD,
     );
-    expect(readBuild(dir, 'd1', INSTANCE_BUILD)?.generatedAt).toBe(
-      buildOf('d1').generatedAt,
+    expect(readBuild(dir, D1, INSTANCE_BUILD)?.generatedAt).toBe(
+      buildOf(D1).generatedAt,
     );
-    expect(fs.readdirSync(dir)).toEqual(['d1']);
+    expect(fs.readdirSync(dir)).toEqual([D1]);
   });
 
   it('counts a build only when whole and named as its folder', () => {
-    writeBuild(dir, buildOf('d1'), files, INSTANCE_BUILD);
-    fs.rmSync(path.join(dir, 'd1', 's.zip'));
-    expect(readBuild(dir, 'd1', INSTANCE_BUILD)).toBeUndefined();
-    writeBuild(dir, buildOf('d2'), files, INSTANCE_BUILD);
-    fs.renameSync(path.join(dir, 'd2'), path.join(dir, 'd3'));
-    expect(readBuild(dir, 'd3', INSTANCE_BUILD)).toBeUndefined();
+    writeBuild(dir, buildOf(D1), files, INSTANCE_BUILD);
+    fs.rmSync(path.join(dir, D1, 's.zip'));
+    expect(readBuild(dir, D1, INSTANCE_BUILD)).toBeUndefined();
+    writeBuild(dir, buildOf(D2), files, INSTANCE_BUILD);
+    fs.renameSync(path.join(dir, D2), path.join(dir, D3));
+    expect(readBuild(dir, D3, INSTANCE_BUILD)).toBeUndefined();
     expect(readBuild(dir, 'none', INSTANCE_BUILD)).toBeUndefined();
   });
 
@@ -102,16 +104,16 @@ describe('build store', () => {
     'counts no build whose build.json names the file %s',
     (file) => {
       const admin = {
-        digest: 'd1',
+        digest: D1,
         generatedAt: 'x',
         publicUrl: 'https://x',
-        plugin: { ...buildOf('d1').plugin },
+        plugin: { ...buildOf(D1).plugin },
         tools: { file: 't.tgz', version: '1' },
       };
       expect(ADMIN_BUILD.schema.safeParse(admin).success).toBe(true);
       admin.tools.file = file;
       expect(ADMIN_BUILD.schema.safeParse(admin).success).toBe(false);
-      const instance = buildOf('d1');
+      const instance = buildOf(D1);
       instance.skills.file = file;
       expect(INSTANCE_BUILD.schema.safeParse(instance).success).toBe(false);
     },
@@ -119,40 +121,48 @@ describe('build store', () => {
 
   it('reads a missing or malformed state as empty', () => {
     expect(readState(dir)).toEqual({});
-    saveState(dir, { current: 'd1' });
-    expect(readState(dir)).toEqual({ current: 'd1' });
+    saveState(dir, { current: D1 });
+    expect(readState(dir)).toEqual({ current: D1 });
     fs.writeFileSync(path.join(dir, 'state.json'), '{"current": 1}');
     expect(readState(dir)).toEqual({});
+    // Only a digest names a build: anything else could lead out of the cache.
+    for (const state of [
+      { current: '..' },
+      { current: D1, previous: '../..' },
+    ]) {
+      saveState(dir, state);
+      expect(readState(dir)).toEqual({});
+    }
   });
 
   it('serves the previous build for a day after its replacement', () => {
     const state = {
-      current: 'd2',
-      previous: 'd1',
+      current: D2,
+      previous: D1,
       replacedAt: new Date(T0).toISOString(),
     };
     expect(previousServed(state, T0 + PREVIOUS_BUILD_TTL_MS - 1)).toBe(true);
     expect(previousServed(state, T0 + PREVIOUS_BUILD_TTL_MS)).toBe(false);
-    expect(previousServed({ current: 'd2' }, T0)).toBe(false);
+    expect(previousServed({ current: D2 }, T0)).toBe(false);
   });
 
   it('prunes all but the served builds, and an expired previous one', () => {
-    for (const d of ['d1', 'd2', 'd3'])
+    for (const d of [D1, D2, D3])
       writeBuild(dir, buildOf(d), files, INSTANCE_BUILD);
     fs.mkdirSync(path.join(dir, 'd4.tmp-1'));
     const state = {
-      current: 'd3',
-      previous: 'd2',
+      current: D3,
+      previous: D2,
       replacedAt: new Date(T0).toISOString(),
     };
     saveState(dir, state);
     expect(pruneBuilds(dir, state, T0)).toBe(state);
-    expect(fs.readdirSync(dir).sort()).toEqual(['d2', 'd3', 'state.json']);
+    expect(fs.readdirSync(dir).sort()).toEqual([D2, D3, 'state.json']);
     expect(pruneBuilds(dir, state, T0 + PREVIOUS_BUILD_TTL_MS)).toEqual({
-      current: 'd3',
+      current: D3,
     });
-    expect(fs.readdirSync(dir).sort()).toEqual(['d3', 'state.json']);
-    expect(readState(dir)).toEqual({ current: 'd3' });
+    expect(fs.readdirSync(dir).sort()).toEqual([D3, 'state.json']);
+    expect(readState(dir)).toEqual({ current: D3 });
     // An empty state with nothing on disk prunes nothing.
     expect(pruneBuilds(path.join(dir, 'none'), {}, T0)).toEqual({});
   });
