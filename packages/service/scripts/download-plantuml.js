@@ -8,11 +8,11 @@
 
 import console from 'node:console';
 import fs from 'node:fs';
-import https from 'node:https';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import { download } from './download.js';
 import { jarMarker, jarUrl, needsDownload } from './plantumlJar.js';
 
 const PLANTUML_URL = jarUrl();
@@ -38,39 +38,6 @@ if (!needsDownload(fs.existsSync(jarPath), installed)) {
 fs.mkdirSync(vendorDir, { recursive: true });
 
 console.log(`Downloading PlantUML ${PLANTUML_VERSION}...`);
-
-function download(url, dest) {
-  return new Promise((resolve, reject) => {
-    const follow = (url) => {
-      https
-        .get(url, (res) => {
-          if (
-            res.statusCode >= 300 &&
-            res.statusCode < 400 &&
-            res.headers.location
-          ) {
-            follow(res.headers.location);
-            return;
-          }
-          if (res.statusCode !== 200) {
-            reject(
-              new Error(`HTTP ${String(res.statusCode)} downloading PlantUML`),
-            );
-            return;
-          }
-          const file = fs.createWriteStream(dest);
-          res.pipe(file);
-          file.on('finish', () => {
-            file.close();
-            resolve();
-          });
-          file.on('error', reject);
-        })
-        .on('error', reject);
-    };
-    follow(url);
-  });
-}
 
 try {
   await download(PLANTUML_URL, jarPath);

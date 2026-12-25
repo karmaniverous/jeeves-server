@@ -1,0 +1,70 @@
+/**
+ * The postinstall download ends when the file is written: a redirect's reply
+ * left unread kept the process, and `npm install` with it, waiting.
+ */
+
+import { execFile } from 'node:child_process';
+import { once } from 'node:events';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import process from 'node:process';
+import { URL } from 'node:url';
+import { promisify } from 'node:util';
+
+import { afterAll, beforeAll, expect, it } from 'vitest';
+
+let server;
+let dir;
+beforeAll(async () => {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'download-'));
+  server = http.createServer((req, res) => {
+    if (req.url === '/moved') {
+      res.writeHead(302, { location: '/file' });
+      res.end('moved');
+    } else if (req.url === '/file') res.end('the jar');
+    else res.writeHead(404).end('no such file');
+  });
+  // Longer than a test may take: only the client can end a connection.
+  server.keepAliveTimeout = 120_000;
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+});
+afterAll(() => {
+  server.closeAllConnections();
+  server.close();
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+/** Downloads in a process of its own, which has to end by itself. */
+const run = (from, dest) =>
+  promisify(execFile)(
+    process.execPath,
+    [
+      '--input-type=module',
+      '--eval',
+      `import http from 'node:http';
+       const { download } = await import(process.argv[1]);
+       await download(process.argv[2], process.argv[3], http.get).catch(
+         (error) => console.log(error.message),
+       );`,
+      new URL('download.js', import.meta.url).href,
+      `http://127.0.0.1:${String(server.address().port)}${from}`,
+      dest,
+    ],
+    { timeout: 10_000 },
+  );
+
+it('follows a redirect, writes the file and ends', async () => {
+  const dest = path.join(dir, 'followed');
+  await run('/moved', dest);
+  expect(fs.readFileSync(dest, 'utf8')).toBe('the jar');
+}, 15_000);
+
+it('reports a refusal, writes nothing and ends', async () => {
+  const dest = path.join(dir, 'refused');
+  const { stdout } = await run('/missing', dest);
+  expect(stdout).toContain('HTTP 404');
+  expect(fs.existsSync(dest)).toBe(false);
+}, 15_000);
