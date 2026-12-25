@@ -1,6 +1,6 @@
 # Jeeves admin
 
-This plugin is for people who administer Jeeves instances and fleets. It carries jeeves-tools and the skills that use it, always at the same version. A Jeeves instance built it from the jeeves-tools its operator installed there.
+This plugin is for people who run Jeeves instances and fleets. It carries jeeves-tools and the skills that use it, always at the same version. A Jeeves instance built it from the jeeves-tools its operator installed there.
 
 It brings:
 
