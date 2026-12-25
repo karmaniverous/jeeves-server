@@ -49,6 +49,8 @@ describe('isSignedLink', () => {
   it.each([
     ['/api/raw/j/a.pdf?k=abc&download=1', true],
     ['/api/upload/j/a.pdf?k=abc', true],
+    ['/jeeves-tools/jeeves-tools-0.13.0.tgz?k=abc&exp=1', true],
+    ['/jeeves-tools/jeeves-tools.tgz', false],
     ['/api/raw/j/a.pdf?k=', false],
     ['/api/raw/j/a.pdf', false],
     ['/browse/j/a.pdf?k=abc', false],
