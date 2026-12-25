@@ -153,6 +153,25 @@ describe("an unscoped insider's MCP key on the server's config file", () => {
     );
   });
 
+  it('replaces it by an upload over the version it read', async () => {
+    const { configPath } = getConfig();
+    const text = fs.readFileSync(configPath, 'utf8');
+    const upload = (key: string) =>
+      mcp.wire.app.inject({
+        method: 'PUT',
+        url: `/api/upload${mcp.configUrl}?replace=1&expectedSha256=${sha256Of(text)}`,
+        headers: {
+          ...viaMcp(key),
+          'content-type': 'application/octet-stream',
+        },
+        payload: Buffer.from(`${text}\n`),
+      });
+    expect((await upload(MCP_KEYS.scoped)).statusCode).toBe(403);
+    expect(fs.readFileSync(configPath, 'utf8')).toBe(text);
+    expect((await upload(MCP_KEYS.admin)).statusCode).toBe(200);
+    expect(fs.readFileSync(configPath, 'utf8')).toBe(`${text}\n`);
+  });
+
   it('stays no admin: the config routes refuse it', async () => {
     expect(await statusOf('/config', viaMcp(MCP_KEYS.admin))).toBe(403);
   });
@@ -172,5 +191,14 @@ it('an mcp.scopes still in the config limits nobody (Decision 215)', async () =>
   });
   expect(applied.statusCode).toBe(200);
   expect(getConfig().eventTimeoutMs).toBe(1000);
-  expect(getConfig().deprecatedSettings).toHaveLength(1);
+  // Both replies name it to the administrator.
+  const deprecatedSettings = [
+    expect.objectContaining({ key: 'mcp.scopes' }) as unknown,
+  ];
+  expect(applied.json()).toMatchObject({ config: { deprecatedSettings } });
+  const running = await mcp.wire.app.inject({
+    url: '/config',
+    headers: viaBrowser(WIRE_EMAILS.admin),
+  });
+  expect(running.json()).toMatchObject({ deprecatedSettings });
 });

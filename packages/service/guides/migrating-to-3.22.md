@@ -49,3 +49,5 @@ Each is listed by the name of the test scenario that records it. Every other rec
 - **`spa mcp guide session`**: `GET /mcp-key/guide` answers **302** to `/connect/guide`, the same way.
 - **`config session`**: `GET /config` no longer carries `mcp.scopes` (it was `null` when unset).
 - **`configApply unknown key`** and **`configApply valid patch (temp config)`**: the config that `POST /config/apply` answers no longer carries `mcp.scopes`, the same way.
+
+While the config still holds a retired setting, both replies also carry `deprecatedSettings`: each setting's `key` and the `reason` it is ignored.
