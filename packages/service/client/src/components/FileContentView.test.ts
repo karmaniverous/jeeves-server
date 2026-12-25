@@ -11,13 +11,22 @@ vi.mock('@/lib/server', () => ({
 }));
 
 /** Stands in for the editor: counts how often one is made. */
-const editors = vi.hoisted(() => ({ made: 0 }));
-vi.mock('./CodeEditor', () => ({
-  CodeEditor: ({ version }: { version?: string }) => {
-    useState(() => (editors.made += 1));
-    return createElement('div', { 'data-editor': version });
-  },
-}));
+const editors = vi.hoisted(() => {
+  let load: () => void = () => undefined;
+  const loaded = new Promise<void>((resolve) => {
+    load = resolve;
+  });
+  return { made: 0, loaded, load };
+});
+vi.mock('./CodeEditor', async () => {
+  await editors.loaded;
+  return {
+    CodeEditor: ({ version }: { version?: string }) => {
+      useState(() => (editors.made += 1));
+      return createElement('div', { 'data-editor': version });
+    },
+  };
+});
 
 const { FileContentView } = await import('./FileContentView');
 
@@ -91,7 +100,17 @@ describe('FileContentView editor', () => {
     } as FileContent;
     const props = { ...propsFor('svg'), file, fileRaw: file, editing: true };
     const view = await mountComponent(FileContentView, props);
-    // The editor's module loads on demand.
+    // Its module loads on demand; the label is the raw tab's too.
+    const label = () =>
+      [...view.container.querySelectorAll('[hidden] *')].some((el) =>
+        el.textContent.includes('Loading editor'),
+      );
+    expect(view.container.textContent).toContain('Loading editor');
+    expect(label()).toBe(false);
+    await view.rerender({ ...props, viewTab: 'rendered' });
+    expect(label()).toBe(true);
+    await view.rerender(props);
+    editors.load();
     await vi.waitFor(async () => {
       await settle(() => undefined);
       expect(editor()).not.toBeNull();
