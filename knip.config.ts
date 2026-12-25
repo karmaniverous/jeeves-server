@@ -16,6 +16,7 @@ export default createKnipConfig({
         'src/hooks/jeevesMain.ts',
         'src/hooks/nodeCheckMain.ts',
         'src/review/main.ts',
+        'src/admin/main.ts',
       ],
     },
     'packages/service': {
