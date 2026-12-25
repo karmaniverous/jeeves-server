@@ -90,10 +90,6 @@ An example stylesheet: the title from page 2 on, and "Page 2 of 5" unless the PD
 
   @top-left {
     content: var(--jeeves-header-title);
-    width: 100%;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
   }
   @bottom-left {
     content: var(--fm-client, '');
@@ -111,7 +107,14 @@ An example stylesheet: the title from page 2 on, and "Page 2 of 5" unless the PD
     content: none;
   }
 }
+
+/* The web page insets the document a little: line it up with the margins. */
+main > div {
+  padding: 0 !important;
+}
 ```
+
+A title too long for one line wraps inside the margin. Chrome doesn't clip margin boxes (`overflow` and `text-overflow` do nothing there), so leave room for two lines or set `jeeves.printTitle`.
 
 A one-page document is printed twice: once to count its pages, and again with the last row of the table set. A PDF printed with a named style has no blank last page; one without still ends with it ([#401](https://github.com/karmaniverous/jeeves-server/issues/401)).
 
