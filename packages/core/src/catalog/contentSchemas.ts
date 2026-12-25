@@ -218,6 +218,27 @@ export const fileWriteBodySchema = z.object({
     ),
 });
 
+/**
+ * What a write to the server's own config file answers when the file, as
+ * written, can't be loaded.
+ */
+export const configNotLoadedSchema = z.object({
+  /** Always false: a config that loads is not reported. */
+  loaded: z.literal(false),
+  /** What is wrong with it. */
+  error: z.string(),
+});
+
+/** {@link configNotLoadedSchema}, parsed. */
+export type ConfigNotLoaded = z.infer<typeof configNotLoadedSchema>;
+
+/** The `config` field of the replies to a write. */
+export const configNotLoadedField = configNotLoadedSchema
+  .optional()
+  .describe(
+    "Only when the file is the server's own config and, as written, can't be loaded: the file is written, the running server keeps its settings, and error says why. Repair it before the server restarts.",
+  );
+
 /** `fileWrite` response. */
 export const fileWriteResponseSchema = z.object({
   /** Always true. */
@@ -231,6 +252,8 @@ export const fileWriteResponseSchema = z.object({
   size: z.number(),
   /** Hex SHA-256 of the bytes written: the next write's `expectedSha256`. */
   sha256: z.string().optional(),
+  /** Set when the file is the server's config and can't be loaded. */
+  config: configNotLoadedField,
 });
 
 /** `{ ok: true }`. */
