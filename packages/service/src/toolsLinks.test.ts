@@ -59,7 +59,10 @@ const setAdmin = (key: string, value: unknown) => {
 };
 
 describe('minting', () => {
-  it('answers a link to the version served now, for an hour, and logs it', async () => {
+  it('answers a link to the version served now, for as long as the config says, and logs it', async () => {
+    patchConfig((c: ConfigFile) => {
+      c.files = { downloadLinkTtlMinutes: 7 };
+    });
     const before = Date.now();
     const reply = await ask(SESSIONS.admin());
     expect(Object.keys(reply.body)).toEqual(['url', 'exp']);
@@ -68,8 +71,8 @@ describe('minting', () => {
     expect(url.pathname).toBe(`/jeeves-tools/${tools.tgz}`);
     expect([...url.searchParams.keys()]).toEqual(['k', 'exp']);
     const exp = Number(reply.body.exp);
-    expect(exp).toBeGreaterThanOrEqual(before + 60 * 60_000);
-    expect(exp).toBeLessThanOrEqual(Date.now() + 60 * 60_000);
+    expect(exp).toBeGreaterThanOrEqual(before + 7 * 60_000);
+    expect(exp).toBeLessThanOrEqual(Date.now() + 7 * 60_000);
     const events = await tools.mcp.wire.app.inject({
       url: '/api/events?limit=100',
       headers: SESSIONS.admin(),
@@ -200,7 +203,7 @@ describe('what ends a link (401)', () => {
     expect((await get(later)).status).toBe(401);
     expect((await get(link.replace(/&exp=\d+/, ''))).status).toBe(401);
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(Date.now() + 60 * 60_000 + 1000);
+    vi.setSystemTime(Number(/exp=(\d+)/.exec(link)?.[1]) + 1000);
     expect((await get(link)).status).toBe(401);
   });
 

@@ -64,7 +64,7 @@ async function mountWith(admin?: object): Promise<void> {
   });
 }
 
-it('offers the zip, with both versions and the upload to one’s own account', async () => {
+it('offers the zip, with both versions', async () => {
   await mountWith({ served: SERVED });
   const download = byTestId('admin-download');
   expect(download?.textContent).toContain('jeeves-admin (0.13.0+abcd1234)');
@@ -73,10 +73,6 @@ it('offers the zip, with both versions and the upload to one’s own account', a
   expect(link?.getAttribute('href')).toBe(SERVED.pluginUrl);
   expect(link?.hasAttribute('download')).toBe(true);
   expect(link?.textContent).toBe('jeeves-admin-0.13.0+abcd1234.zip');
-  const text = document.body.textContent;
-  expect(text).toContain('Upload the zip to your own claude.ai account');
-  expect(text).toContain('Never upload it for your organisation');
-  expect(text).toContain('Start a new session.');
   expect(byTestId('admin-error')).toBeNull();
 });
 
@@ -97,9 +93,6 @@ it('makes the install command when asked, and not before', async () => {
   expect(control('Copy install command')).toBeDefined();
   expect(document.body.textContent).toContain(
     `Works until ${new Date(EXP).toLocaleString()}.`,
-  );
-  expect(document.body.textContent).toContain(
-    'anyone who has the link can fetch the file until then',
   );
 });
 

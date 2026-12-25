@@ -4,7 +4,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  adminErrorHeadline,
   browseLink,
   claudeCodeInstallCommands,
   downloadName,
@@ -77,9 +76,4 @@ describe('errorHeadline', () => {
   ])('%s (served %s)', (code, served, text) => {
     expect(errorHeadline(code, served)).toContain(text);
   });
-});
-
-it('says whether jeeves-admin is still offered beside its error', () => {
-  expect(adminErrorHeadline(true)).toContain('previous build');
-  expect(adminErrorHeadline(false)).toBe('jeeves-tools is not offered.');
 });

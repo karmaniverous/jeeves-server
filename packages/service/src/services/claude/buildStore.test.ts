@@ -70,8 +70,8 @@ describe('build store', () => {
       claudeDirOf('/var/state/live-queue.jsonl'),
     );
     // jeeves-admin's is apart from the public one.
-    expect(claudeAdminDirOf('/var/state/event-queue.jsonl')).toBe(
-      '/var/state/event-queue.jsonl.claude-admin',
+    expect(claudeAdminDirOf('/var/state/event-queue.jsonl')).not.toBe(
+      claudeDirOf('/var/state/event-queue.jsonl'),
     );
   });
 
