@@ -162,10 +162,21 @@ describe('useFileData', () => {
     const hook = await renderHook(useProbe, { path: 'j/a.md', query: '' });
     await settle(() => void hook.result.current?.handleSave('B', 'old'));
     await hook.rerender({ path: 'j/b.md', query: '' });
+    // That page is being read again itself as the save ends.
+    let read: (file: object) => void = () => undefined;
+    server.fileContent.mockReturnValueOnce(
+      new Promise((resolve) => {
+        read = resolve;
+      }),
+    );
+    await settle(() => void hook.result.current?.refetch());
     await settle(() => {
       written({ ok: true, sha256: 'written' });
     });
-    expect(hook.result.current?.fileRaw?.content).toBe('text of j/b.md');
+    await settle(() => {
+      read({ fileName: 'x', content: 'newer text of j/b.md' });
+    });
+    expect(hook.result.current?.fileRaw?.content).toBe('newer text of j/b.md');
     expect(hook.result.current?.fileRendered?.content).toBe('text of j/b.md');
     await hook.unmount();
   });

@@ -98,14 +98,16 @@ export function FileContentView({
         </Suspense>
       )}
 
-      {/* Editor */}
-      {editing && (fileRaw ?? file)?.content != null && activeTab === 'raw' && (
+      {/* Editor: hidden, not removed, on the other tab, with its text and
+          what comes of a save. */}
+      {editing && (fileRaw ?? file)?.content != null && (
         <Suspense
           fallback={
             <Loading label="Loading editor…" className="py-8 justify-center" />
           }
         >
           <div
+            hidden={activeTab !== 'raw'}
             style={{ height: `calc(100vh - ${String(topBarHeight + 16)}px)` }}
           >
             <CodeEditor

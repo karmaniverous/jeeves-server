@@ -176,6 +176,22 @@ describe('CodeEditor', () => {
     await editor.unmount();
   });
 
+  it('says "unsaved" when a queued save back to the first text fails', async () => {
+    const editor = await mountSaving();
+    editor.type('B');
+    await editor.press();
+    editor.type('A');
+    await editor.press();
+    await settle(() => {
+      editor.ends[0].resolve({ version: 'w' });
+    });
+    await settle(() => {
+      editor.ends[1].reject(new Error('down'));
+    });
+    expect(editor.container.textContent).toContain('unsaved');
+    await editor.unmount();
+  });
+
   it('a second press with nothing typed since saves once', async () => {
     const editor = await mountSaving();
     editor.type('B');

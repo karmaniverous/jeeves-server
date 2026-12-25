@@ -85,7 +85,6 @@ export function CodeEditor({
         versionRef.current = saved?.version;
         savedContentRef.current = text;
       } while (askedAgain() && isChanged());
-      setDirty(isChanged());
       setSaveNote(saved?.warning ?? null);
       // Text typed meanwhile, or a warning, keeps the editor open.
       if (!isChanged() && !saved?.warning && viewRef.current === view)
@@ -94,6 +93,7 @@ export function CodeEditor({
       setSaveNote(`Not saved: ${errorMessage(e)}`);
     } finally {
       runningRef.current = null;
+      setDirty(isChanged());
       setSaving(false);
     }
   }, [onSave, onSaved]);

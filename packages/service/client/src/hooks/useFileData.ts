@@ -135,7 +135,8 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
 
   /** Imperatively re-fetch file data without resetting editing/view state. */
   const refetch = useCallback(async () => {
-    if (!reqPath) return;
+    // Another file's page has its own reads.
+    if (!reqPath || latestPath.current !== reqPath) return;
     const read = ++latestRead.current;
     const isLatest = () =>
       read === latestRead.current && latestPath.current === reqPath;

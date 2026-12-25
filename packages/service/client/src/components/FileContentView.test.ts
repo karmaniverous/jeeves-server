@@ -1,12 +1,22 @@
+import { createElement, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { FileContent } from '@/lib/apiTypes';
-import { mountComponent } from '@/test/reactHarness';
+import { mountComponent, settle } from '@/test/reactHarness';
 
 // The page was opened from a share link.
 vi.mock('@/lib/server', () => ({
   pageCredential: { k: 'abc', exp: '9' },
   server: {},
+}));
+
+/** Stands in for the editor: counts how often one is made. */
+const editors = vi.hoisted(() => ({ made: 0 }));
+vi.mock('./CodeEditor', () => ({
+  CodeEditor: ({ version }: { version?: string }) => {
+    useState(() => (editors.made += 1));
+    return createElement('div', { 'data-editor': version });
+  },
 }));
 
 const { FileContentView } = await import('./FileContentView');
@@ -19,7 +29,7 @@ const propsFor = (type: FileContent['type']) => {
     file,
     fileRaw: null,
     fileRendered: null,
-    viewTab: 'raw' as const,
+    viewTab: 'raw' as 'raw' | 'rendered',
     editing: false,
     setEditing: vi.fn(),
     proseWidth: 'medium' as const,
@@ -66,6 +76,36 @@ describe('FileContentView SVG files (Decision 62)', () => {
       viewTab: 'rendered' as const,
     });
     expect(view.container.textContent).toContain('no SVG image to show');
+    await view.unmount();
+  });
+});
+
+describe('FileContentView editor', () => {
+  it('stays, hidden, while the other tab shows: its text and a save are not lost', async () => {
+    const file = {
+      type: 'svg',
+      fileName: 'a.svg',
+      content: '<svg/>',
+      html: '',
+      sha256: 'opened',
+    } as FileContent;
+    const props = { ...propsFor('svg'), file, fileRaw: file, editing: true };
+    const view = await mountComponent(FileContentView, props);
+    // The editor's module loads on demand.
+    await vi.waitFor(async () => {
+      await settle(() => undefined);
+      expect(editor()).not.toBeNull();
+    });
+    function editor() {
+      return view.container.querySelector<HTMLElement>('[data-editor]');
+    }
+    expect(editor()?.dataset.editor).toBe('opened');
+    expect(editor()?.closest('[hidden]')).toBeNull();
+    await view.rerender({ ...props, viewTab: 'rendered' });
+    expect(editor()?.closest('[hidden]')).not.toBeNull();
+    await view.rerender(props);
+    expect(editor()?.closest('[hidden]')).toBeNull();
+    expect(editors.made).toBe(1);
     await view.unmount();
   });
 });
