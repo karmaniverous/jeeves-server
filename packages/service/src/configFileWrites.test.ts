@@ -16,7 +16,7 @@ import {
   vi,
 } from 'vitest';
 
-import { configLoadError, getConfig } from './config/index.js';
+import { configLoadError, getConfig, reloadConfig } from './config/index.js';
 import { WIRE_EMAILS } from './test/wire/wireFixture.js';
 import {
   jsonBody,
@@ -217,6 +217,25 @@ it('logs how the config loaded: refused, or waiting for a restart', async () => 
   } finally {
     child.mockRestore();
   }
+});
+
+it('the Connect page says why it is not loaded, to an insider without scopes only (#402)', async () => {
+  const told = async (role: 'admin' | 'scoped') => {
+    const res = await mcp.wire.app.inject({
+      url: '/api/claude',
+      headers: sessionOf(role),
+    });
+    expect(res.statusCode).toBe(200);
+    return jsonBody<{ configError?: unknown }>(res).configError;
+  };
+  expect(await told('admin')).toBeUndefined();
+  fs.writeFileSync(getConfig().configPath, '[]');
+  expect(reloadConfig()).toBeDefined();
+  expect(await told('admin')).toEqual({
+    message: 'Not a JSON object',
+    at: expect.any(String) as unknown,
+  });
+  expect(await told('scoped')).toBeUndefined();
 });
 
 it('a browser session must name the version a fileWrite replaces, too', async () => {

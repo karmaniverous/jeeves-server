@@ -101,14 +101,17 @@ export function FileContentView({
       {/* Editor: hidden, not removed, on the other tab, with its text and
           what comes of a save. */}
       {editing && (fileRaw ?? file)?.content != null && (
-        <Suspense
-          fallback={
-            <Loading label="Loading editor…" className="py-8 justify-center" />
-          }
+        <div
+          hidden={activeTab !== 'raw'}
+          style={{ height: `calc(100vh - ${String(topBarHeight + 16)}px)` }}
         >
-          <div
-            hidden={activeTab !== 'raw'}
-            style={{ height: `calc(100vh - ${String(topBarHeight + 16)}px)` }}
+          <Suspense
+            fallback={
+              <Loading
+                label="Loading editor…"
+                className="py-8 justify-center"
+              />
+            }
           >
             <CodeEditor
               content={(fileRaw ?? file)!.content!}
@@ -122,8 +125,8 @@ export function FileContentView({
                 setEditing(false);
               }}
             />
-          </div>
-        </Suspense>
+          </Suspense>
+        </div>
       )}
 
       {/* Rendering spinner */}
