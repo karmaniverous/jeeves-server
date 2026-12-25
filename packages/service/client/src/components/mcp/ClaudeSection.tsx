@@ -1,8 +1,9 @@
 /**
- * The Connect page's **Claude** section (spec 3.20 Design 6; Claude plugin spec Decisions 25, 58, 60, 74, 75): what the two plugins are, with a zip download of each; a setup for each kind of reader (`ClaudeSetup`: a Team Owner, a Team member, one person with transcripts or without them); Claude Code's marketplace, and where a marketplace can be added by URL; cloud environments (`ClaudeCloud`); the last generation error. Each reader can set up from this page alone.
+ * The Connect page's **Claude** section (spec 3.20 Design 6; Claude plugin spec Decisions 25, 58, 60, 74, 75): what the two plugins are, with a zip download of each; a setup for each kind of reader (`ClaudeSetup`: a Team Owner, a Team member, one person with transcripts or without them); Claude Code's marketplace, and where a marketplace can be added by URL; cloud environments (`ClaudeCloud`); the last generation error; `jeeves-admin`, for those who may have it (`AdminTools`). Each reader can set up from this page alone.
  */
 import { CodeViewer } from '@/components/CodeViewer';
 import { CopyButton } from '@/components/CopyButton';
+import { AdminTools } from '@/components/mcp/AdminTools';
 import { ClaudeCloud } from '@/components/mcp/ClaudeCloud';
 import { ClaudeSetup } from '@/components/mcp/ClaudeSetup';
 import type { ClaudeCodeWhere, ClaudeDashboard } from '@/lib/claudeDashboard';
@@ -208,6 +209,7 @@ export function ClaudeSection({ dashboard, loadError }: ClaudeSectionProps) {
           {new Date(error.at).toLocaleString()})
         </p>
       )}
+      <AdminTools admin={dashboard?.admin} />
     </section>
   );
 }
