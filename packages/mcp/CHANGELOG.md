@@ -2,7 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.6.0-0] - 2026-12-25
+## [0.6.0-1] - 2026-12-25
+
+### 🚀 Features
+
+- Offer jeeves-tools and jeeves-admin to those with access
 
 ### 🔨 Refactoring
 
@@ -12,6 +16,10 @@ All notable changes to this project will be documented in this file.
 
 - Comment every exported property
 - Describe MCP access by scopes in the guides, the MCP guide and the access diagram
+
+### 🧪 Testing
+
+- Remove tests that repeat a declaration, a copy or another test
 
 ### ⚙️ Chores
 
