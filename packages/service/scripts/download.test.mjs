@@ -24,7 +24,12 @@ beforeAll(async () => {
       res.writeHead(302, { location: '/file' });
       res.end('moved');
     } else if (req.url === '/file') res.end('the jar');
-    else res.writeHead(404).end('no such file');
+    else if (req.url === '/loop') {
+      res.writeHead(302, { location: '/loop' }).end();
+    } else if (req.url === '/cut') {
+      res.writeHead(200, { 'content-length': '1000' });
+      res.write('part', () => res.destroy());
+    } else res.writeHead(404).end('no such file');
   });
   // Longer than a test may take: only the client can end a connection.
   server.keepAliveTimeout = 120_000;
@@ -62,9 +67,19 @@ it('follows a redirect, writes the file and ends', async () => {
   expect(fs.readFileSync(dest, 'utf8')).toBe('the jar');
 }, 15_000);
 
-it('reports a refusal, writes nothing and ends', async () => {
-  const dest = path.join(dir, 'refused');
-  const { stdout } = await run('/missing', dest);
-  expect(stdout).toContain('HTTP 404');
-  expect(fs.existsSync(dest)).toBe(false);
-}, 15_000);
+it.each([
+  ['a refusal', '/missing', 'HTTP 404'],
+  ['a connection cut part way', '/cut', 'aborted'],
+  ['redirects without end', '/loop', 'more than 5 redirects'],
+])(
+  'reports %s, leaves the file as it was and ends',
+  async (_what, from, message) => {
+    const dest = path.join(dir, 'kept');
+    fs.writeFileSync(dest, 'the old jar');
+    const { stdout } = await run(from, dest);
+    expect(stdout).toContain(message);
+    expect(fs.readFileSync(dest, 'utf8')).toBe('the old jar');
+    expect(fs.existsSync(`${dest}.partial`)).toBe(false);
+  },
+  15_000,
+);
