@@ -58,7 +58,7 @@ export const claudeStatusSchema = z.object({
     })
     .optional()
     .describe(
-      "jeeves-admin, the plugin that carries jeeves-tools, and the jeeves-tools version in it. Present only while this instance offers it.",
+      'jeeves-admin, the plugin that carries jeeves-tools, and the jeeves-tools version in it. Present only while this instance offers it.',
     ),
 });
 
