@@ -193,7 +193,7 @@ const localNote = async (
   const first = copies.at(0);
   const state =
     nodeFits && first?.version === version
-      ? readyNote(env, version)
+      ? fill('ready', { version })
       : notReady(fill('notReadyLocal', { version }), first);
   return findings.length === 0
     ? state
