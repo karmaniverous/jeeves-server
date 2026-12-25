@@ -1,5 +1,5 @@
 import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises';
-import { delimiter, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -78,6 +78,12 @@ describe.skipIf(process.platform === 'win32')('npmInstall', () => {
     });
     expect(reason?.split('\n')).toHaveLength(15);
     expect(reason).toMatch(/line 30\n+npm error code E1$/);
+  });
+
+  it("runs npm outside the session's folder, whose .npmrc is not ours", async () => {
+    const dir = await fakeNpm('where', 'pwd; exit 1');
+    const env = { PATH: [dir, process.env.PATH].join(delimiter) };
+    expect(await npmInstall(temp.tgz, env)).toBe(dirname(temp.tgz));
   });
 
   it('says when npm was stopped, or is not there', async () => {

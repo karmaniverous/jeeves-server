@@ -39,6 +39,7 @@ describe('runAdminHook fails open', () => {
 
   it.each([
     ['an unknown event', 'stop', stdinOf(hookInputs.sessionStart)],
+    ['a name every object has', 'toString', stdinOf(hookInputs.sessionStart)],
     ['no event', undefined, stdinOf(hookInputs.sessionStart)],
     ['input it cannot read', 'session-start', '{'],
   ])('on %s', async (_case, event, stdin) => {

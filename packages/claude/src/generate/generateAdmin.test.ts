@@ -10,6 +10,7 @@ import {
 } from '../test/sample.js';
 import { toolsFiles, toolsManifestFile } from '../test/tools.js';
 import { pluginVersion, sha256 } from './archive.js';
+import { MAX_UPLOAD_FILES } from './archive.js';
 import { GenerateError } from './errors.js';
 import { generate } from './generate.js';
 import { generateAdmin } from './generateAdmin.js';
@@ -151,6 +152,13 @@ describe('generateAdmin refuses', () => {
     Object.entries(toolsFiles).filter(([path]) => !path.endsWith('SKILL.md')),
   );
 
+  const manySkillFiles = Object.fromEntries(
+    Array.from({ length: MAX_UPLOAD_FILES }, (_, at) => [
+      `dist/skills/jeeves-many/${String(at)}.md`,
+      utf8(''),
+    ]),
+  );
+
   it.each([
     ['no publicUrl', { publicUrl: undefined }, 'NO_PUBLIC_URL', /publicUrl/],
     ['an unknown input', { extra: 1 }, 'INVALID_INPUTS', /extra/],
@@ -185,6 +193,23 @@ describe('generateAdmin refuses', () => {
       { packageFiles: { ...packageFiles, 'package.json': utf8('{}') } },
       'MISSING_PACKAGE_FILE',
       /jeevesTools/,
+    ],
+    [
+      'an empty jeevesTools range',
+      {
+        packageFiles: {
+          ...packageFiles,
+          'package.json': utf8('{"jeevesTools":""}'),
+        },
+      },
+      'MISSING_PACKAGE_FILE',
+      /jeevesTools/,
+    ],
+    [
+      "more files than claude.ai's upload takes",
+      { toolsFiles: { ...toolsFiles, ...manySkillFiles } },
+      'OVER_LIMITS',
+      /files/,
     ],
   ])('%s', (_case, changes, code, message) => {
     const error = refusal(changes);

@@ -1,4 +1,4 @@
-import { symlink } from 'node:fs/promises';
+import { rm, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -224,6 +224,14 @@ describe('the update check', () => {
     ['one it cannot read', { version: 1 }],
   ])('says nothing when the instance offers %s', async (_case, served) => {
     expect(await update(served)).toBeUndefined();
+  });
+
+  it("leaves the served version out when it can't read its own", async () => {
+    await rm(join(admin.root, 'plugin', '.claude-plugin'), { recursive: true });
+    const said = await start(serving({ ...same, version: '0.14.0+9' }));
+    expect(said).not.toContain('serves another version');
+    // The check of jeeves-tools goes on without it.
+    expect(said).toContain('npm install -g');
   });
 
   it('asks the instance for its status', async () => {

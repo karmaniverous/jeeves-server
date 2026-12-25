@@ -49,7 +49,8 @@ describe('the guard', () => {
   });
 
   it('reads a PowerShell command as one', async () => {
-    const command = "& 'C:\\npm\\jeeves-tools.cmd' instance acme destroy";
+    // A backtick at a line's end continues it there; Bash reads it otherwise.
+    const command = "& 'C:\\npm\\jeeves-tools.cmd' instance acme `\n  destroy";
     expect(await guard(command, { tool_name: 'PowerShell' })).not.toBeNull();
   });
 

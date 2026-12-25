@@ -1,5 +1,5 @@
-import { chmod, mkdir, symlink, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { chmod, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { join, relative } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -40,10 +40,11 @@ describe.skipIf(process.platform === 'win32')('findCopies', () => {
   it('counts a package that several folders lead to once', async () => {
     const prefix = join(temp.root, 'linked');
     const bin = await installCopy(prefix, '0.13.0');
-    const alias = join(temp.root, 'alias');
+    // Beside `lib`, but not the folder npm puts commands in.
+    const alias = join(prefix, 'alias');
     await mkdir(alias);
     await symlink(join(bin, 'jeeves-tools'), join(alias, 'jeeves-tools'));
-    const copies = await findCopies([bin, alias, bin].join(':'), 'linux');
+    const copies = await findCopies([bin, alias].join(':'), 'linux');
     expect(copies).toEqual([
       { path: join(bin, 'jeeves-tools'), version: '0.13.0', prefix },
     ]);
@@ -54,8 +55,19 @@ describe.skipIf(process.platform === 'win32')('findCopies', () => {
     });
   });
 
+  it('gives the version of what runs, not of the package beside it', async () => {
+    const prefix = join(temp.root, 'both');
+    const bin = await installCopy(prefix, '0.13.0');
+    const other = await installCopy(join(temp.root, 'other'), '0.13.1');
+    await rm(join(bin, 'jeeves-tools'));
+    await symlink(join(other, 'jeeves-tools'), join(bin, 'jeeves-tools'));
+    expect(await findCopies(bin, 'linux')).toMatchObject([
+      { version: '0.13.1' },
+    ]);
+  });
+
   it("reports a command whose package can't be told, and passes over a file that can't run", async () => {
-    const strange = await script('strange', 0o755);
+    const strange = await script('strange/bin', 0o755);
     const plain = await script('plain', 0o644);
     await mkdir(join(temp.root, 'folder', 'jeeves-tools'), { recursive: true });
     const folder = join(temp.root, 'folder');
@@ -67,7 +79,10 @@ describe.skipIf(process.platform === 'win32')('findCopies', () => {
   });
 
   it('ignores empty and relative entries', async () => {
-    expect(await findCopies(':bin:.', 'linux')).toEqual([]);
+    const bin = await installCopy(join(temp.root, 'relative'), '0.13.0');
+    expect(
+      await findCopies(`:${relative(process.cwd(), bin)}`, 'linux'),
+    ).toEqual([]);
   });
 });
 
