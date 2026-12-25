@@ -6,7 +6,10 @@
 
 import { errorText } from '../util/errorText.js';
 
-/** A config file that can't be loaded. */
+/**
+ * A config file that can't be loaded. It has no `cause`: a `JSON.parse` error
+ * quotes the text, and a logged error prints its causes.
+ */
 export class ConfigFileError extends Error {
   /** What is wrong, without the file's path. */
   readonly problem: string;
@@ -14,10 +17,9 @@ export class ConfigFileError extends Error {
   /**
    * @param message - What is wrong, naming the file.
    * @param problem - The same without the file's path.
-   * @param options - The cause.
    */
-  constructor(message: string, problem: string, options?: ErrorOptions) {
-    super(message, options);
+  constructor(message: string, problem: string) {
+    super(message);
     this.name = 'ConfigFileError';
     this.problem = problem;
   }

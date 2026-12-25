@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { inspect } from 'node:util';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -82,7 +83,21 @@ describe('loadConfig refusals', () => {
     expect(message.length).toBeGreaterThan(
       `Failed to parse config file ${file}: `.length,
     );
-    expect((failure as Error).cause).toBeInstanceOf(SyntaxError);
+  });
+
+  it('prints none of the text of a file that is not JSON, causes included', () => {
+    const file = path.join(tmpDir, 'broken.json');
+    fs.writeFileSync(file, '{\n  "sessionSecret": hunter2hunter2hunter2\n}');
+    let failure: unknown;
+    try {
+      loadConfig(file);
+    } catch (error) {
+      failure = error;
+    }
+    // What console.error prints of an error, its causes with it.
+    const printed = inspect(failure);
+    expect(printed).toContain('near line 2');
+    expect(printed).not.toContain('unter2');
   });
 });
 

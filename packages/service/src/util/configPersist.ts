@@ -10,6 +10,7 @@ import { withFileLock } from '@karmaniverous/jeeves';
 
 import { Conflict } from '../api/errors.js';
 import { getConfig, resetConfig } from '../config/index.js';
+import { parseConfigJson } from '../config/loadConfig.js';
 import { jeevesConfigFileSchema } from '../config/schema.js';
 import { replaceFileSync } from './replaceFile.js';
 import { sameEmail } from './sameEmail.js';
@@ -43,14 +44,6 @@ export async function withConfigLock<T>(fn: () => T | Promise<T>): Promise<T> {
 /** A change to the parsed config file, made in place. */
 export type ConfigChange = (raw: Record<string, unknown>) => void;
 
-/** Read and parse the config file; throws when it can't. */
-function readConfigFile(configPath: string): Record<string, unknown> {
-  const raw = JSON.parse(fs.readFileSync(configPath, 'utf8')) as unknown;
-  if (raw === null || typeof raw !== 'object' || Array.isArray(raw))
-    throw new Error('Config file is not a JSON object');
-  return raw as Record<string, unknown>;
-}
-
 /**
  * Change the config file the service loaded, under its file lock: read it,
  * apply `change`, validate the result as startup does (so a change can't
@@ -66,7 +59,10 @@ function readConfigFile(configPath: string): Record<string, unknown> {
 export async function updateConfigFile(change: ConfigChange): Promise<void> {
   const { configPath } = getConfig();
   await withConfigLock(() => {
-    const raw = readConfigFile(configPath);
+    const raw = parseConfigJson(
+      configPath,
+      fs.readFileSync(configPath, 'utf8'),
+    );
     change(raw);
     const checked = jeevesConfigFileSchema.safeParse(raw);
     if (!checked.success)

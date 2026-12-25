@@ -70,6 +70,39 @@ export function configFileOf(configPath?: string): string {
 }
 
 /**
+ * Parse a config file's text, unvalidated.
+ *
+ * @param file - The file, for messages.
+ * @param text - Its text.
+ * @returns The object it holds.
+ * @throws {@link ConfigFileError} when it isn't a JSON object; no part of
+ *   the error quotes the text.
+ */
+export function parseConfigJson(
+  file: string,
+  text: string,
+): Record<string, unknown> {
+  let parsed: unknown;
+  let problem: string | undefined;
+  try {
+    parsed = JSON.parse(text);
+  } catch (err) {
+    problem = jsonProblem(text, err);
+  }
+  if (problem !== undefined)
+    throw new ConfigFileError(
+      `Failed to parse config file ${file}: ${problem}`,
+      `Not valid JSON: ${problem}`,
+    );
+  if (!isJsonObject(parsed))
+    throw new ConfigFileError(
+      `Config file ${file} is not a JSON object`,
+      'Not a JSON object',
+    );
+  return parsed;
+}
+
+/**
  * Validate a config file's text and resolve it.
  *
  * @param resolvedPath - The file, for messages and `configPath`.
@@ -78,22 +111,7 @@ export function configFileOf(configPath?: string): string {
  * @throws {@link ConfigFileError} when the text isn't a valid config.
  */
 export function parseConfig(resolvedPath: string, text: string): RuntimeConfig {
-  let rawConfig: unknown;
-  try {
-    rawConfig = JSON.parse(text);
-  } catch (err) {
-    const problem = jsonProblem(text, err);
-    throw new ConfigFileError(
-      `Failed to parse config file ${resolvedPath}: ${problem}`,
-      `Not valid JSON: ${problem}`,
-      { cause: err },
-    );
-  }
-  if (!isJsonObject(rawConfig))
-    throw new ConfigFileError(
-      `Config file ${resolvedPath} is not a JSON object`,
-      'Not a JSON object',
-    );
+  const rawConfig = parseConfigJson(resolvedPath, text);
 
   // Strip deprecated properties (each warned with its reason) and
   // substitute ${VAR}s, as `config validate` and config apply do (#294).
