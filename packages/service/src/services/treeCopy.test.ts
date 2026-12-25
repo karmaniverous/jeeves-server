@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * A copy owns its temporary folder while it runs (Decision 112's sweep must never take a long copy for a leftover, whatever the folder's modification time says) and gives it up when it ends, done or failed.
  */

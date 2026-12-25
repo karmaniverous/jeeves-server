@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Starting and ending grants (spec 3.19 §5.1, §5.4; Decisions 129, 136, 142): a new grant is stored with the hash of its refresh token and its first pair, replacing the same connection's (whose tokens end); revoking one deletes it and ends its tokens; each logs its event, never a token or hash.
  */

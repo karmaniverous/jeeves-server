@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The content-safety sanitizer (Decision 54): what next-content-safety.md
  * removes is removed, and what the renderer and web client rely on (block

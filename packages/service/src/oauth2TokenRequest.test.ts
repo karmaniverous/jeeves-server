@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The token request itself at `POST /oauth2/token` (spec 3.19 §6.5; Decision 155): every error of §6.5 that comes before a code or refresh token is looked at, as an RFC 6749 body with `Cache-Control: no-store` (`invalid_client` a 400): a body that isn't a form, missing parameters, an unsupported grant type, a client no longer allowed, an unknown resource; and 404 while the authorization server is off.
  */

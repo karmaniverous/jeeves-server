@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The end-to-end proof of row S2a, part 2 (spec 3.19 §5.2, §5.4; Decisions 130, 142, 143, 154): over the real routes, a refresh rotates both tokens; the previous refresh token inside the 30-second grace gets the same pair; after a restart inside the grace it rotates again, and the newer token is then `invalid_grant` while the grant lives; after the grace it is a replay that ends the grant; revoking either token ends the grant; and the sweep deletes an idle grant.
  */

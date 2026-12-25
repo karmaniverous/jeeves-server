@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * What signs an upload link (Decisions 105, 113): an MCP key the insider's MCP seed, a machine key its own seed, a browser session the login seed with its session cut-offs; and nothing for an identity whose insider is gone or has no MCP seed, which the handler answers 401.
  */

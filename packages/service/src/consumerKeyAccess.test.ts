@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The OpenClaw plugin's key as a consumer slice (Decisions 83, 85; #339) through the real app (the wire harness's `registerServerApp`): a slice's `key` authenticates as an unscoped machine key named by the consumer id, by insider key (`k`) and by its seed (`X-API-Key`); a 3.16.1 config with `keys._plugin` and no slice works unchanged; both together are two accepted keys; a slice without a key adds none; a consumer id that is also a `keys` name is refused at load.
  */

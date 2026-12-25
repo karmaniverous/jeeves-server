@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 /**
  * #295: the export renderer accepts only `data-render-state="ready"`; the
  * server-rendered sign-in and error pages announce themselves.

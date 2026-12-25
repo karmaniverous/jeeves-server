@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The sanitizer checks values as well as names (Decision 54): a kept
  * `data-` attribute keeps only a value the renderer could have written (the

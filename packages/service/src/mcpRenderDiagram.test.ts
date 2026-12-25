@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * `server_render_diagram` through `/mcp` on the real jar: a PNG comes back as an MCP image result, an SVG as text, and a source the jar refuses as an error result with PlantUML's message (T30, #351 finding 25), never a picture of the error. Needs Java and the bundled jar (skipped without them, as `renderDiagram.test.ts` is).
  */

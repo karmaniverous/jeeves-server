@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * `/oauth2/authorize` and its continue page through the real app (spec 3.19 §5.1, §6.5): a client or redirect that can't be trusted gets an HTML page naming the `client_id` (logged as `grant_refused`), never a redirect; later errors go back to the redirect URI with `state` and `iss`; a valid request is held and the browser sent to the short continue URL, which shows the sign-in page without a session and the consent page (framing refused, one level, `write` by default) with one. Everything answers 404 while the authorization server is off.
  */

@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * A `metadata` refusal's service-log line through the real app (spec 3.19 §6.7, row S3, Decision 165): it names the CIMD fetch's refusal code and, for `redirect` and `http_status`, the HTTP status; `grant_refused`'s reason and the error page stay as they were; and nothing the remote host sent, nor the fetch's message, reaches the log, the event or the page. The CIMD fetch is stubbed, one answer per `client_id`; the log line is observed as written.
  */

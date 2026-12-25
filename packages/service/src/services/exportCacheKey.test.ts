@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Tests for the export cache key (#288): the same document, format, style,
  * version, renderer version and images give the same key (a hit); changing

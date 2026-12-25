@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The SDK's insider entries against the real app (split from `sdkRoundTrip.test.ts`): share-for, content links, resolve path and key rotation; events, search and OAuth; the runner proxy; session revocation, the MCP key routes, the grant routes and the Claude dashboard, from a browser session only; record, with an MCP key. Every entry of `INSIDER_ENTRIES` is called.
  */

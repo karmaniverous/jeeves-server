@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * `record` (`POST /api/record`; Claude plugin spec §4.13, Decisions 66, 179, 182) against the plugin's contracts and fixtures, with the real access hook and keys: an MCP key files as its insider, a retry keeps its `receivedAt`, the enqueued event is the drain's stdin record, a grant is stamped `via: 'grant'`, an unmatched record answers `matched: null`, an invalid input is 400, and any credential but a bearer is 403 naming `write`.
  */

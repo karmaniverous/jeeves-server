@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The consent `POST` through the real app (spec 3.19 §5.1 points 4-5, §6.5): accepted only from the public origin, by the insider the page was shown to, for a request still pending, with a level no higher than asked; anything else is a 403 page and leaves the request pending. Deny answers `access_denied`; Allow a code; either consumes the request, so it is answered once. Every answer carries `state` and `iss`.
  */

@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * PlantUML renders under a render policy (restricted: INTERNET with both
  * file lists emptied, servers still the fallback), and `renderDiagram`'s

@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The OpenClaw plugin (`packages/openclaw`) against the real app: every tool it registers, run with the plugin configured as `jeeves install` configures it (the API URL and an unscoped machine key seed), through an `inject`-backed `fetch`. Proves the standard config tools reach the admin routes with the plugin's key, the share and export URLs the tools return open, and no tool result carries the plugin's key (Decision 21).
  */

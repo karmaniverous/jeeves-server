@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The access matrix (Decision 8) through the real app (`registerServerApp`): one real catalog route per access class against every kind of credential, including the `_internal` key (never an admin, still reads content for export renders), expired share keys, and share keys on public, machineSeed and eventKey entries.
  *

@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Only the renderer's own task-list checkboxes survive the sanitizer (T30,
  * #351 owner decision 6c, confirmed in the browser by T22 finding 27): the

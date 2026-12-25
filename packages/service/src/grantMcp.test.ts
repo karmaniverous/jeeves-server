@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * A grant's access token at `/mcp` (spec 3.19 §5.3, §5.4; Decision 146): admitted while live; the tool list the same at every level, a tool beyond the level answering 403 naming the missing permission; refused once the grant is revoked or while the authorization server is off; `server_record` filed with a write grant and refused with a read grant or a browser session.
  */

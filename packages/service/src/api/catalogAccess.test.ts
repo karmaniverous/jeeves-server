@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The access hook through the real app (`registerServerApp`): every catalog entry refuses a request without credentials (public entries excepted), also when every path segment is percent-encoded, since the entry comes from the route Fastify matched, not the raw URL; encoded `..` segments are refused before any credential, over real HTTP too; body and query paths with `..` are refused.
  *

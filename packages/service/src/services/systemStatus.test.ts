@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The system status (Decision 76, #325): each component's state, version
  * and problems from its own report; Qdrant from the watcher; the OpenClaw

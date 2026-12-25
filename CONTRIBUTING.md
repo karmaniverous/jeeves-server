@@ -82,7 +82,7 @@ There is no standalone Vite dev server. The Fastify server serves the built clie
 2. In a second terminal: `npx vite build --watch` (from `packages/service/client/`)
 3. Refresh the browser after each rebuild
 
-Client tests (`packages/service/client/src/**/*.test.ts`) run in the service package's Vitest (`npm test` in `packages/service`) under happy-dom, with the client's `@/` alias. Hooks and components are rendered with the small harness in `client/src/test/reactHarness.ts` (`renderHook`, `mount`, `settle`), with client modules such as `@/lib/api` mocked.
+Client tests (`packages/service/client/src/**/*.test.ts`) run in the service package's Vitest (`npm test` in `packages/service`) under happy-dom, with the client's `@/` alias. Hooks and components are rendered with the small harness in `client/src/test/reactHarness.ts` (`renderHook`, `mount`, `settle`), with client modules such as `@/lib/api` mocked. The service's own tests run in Node. Vitest prints console output only for tests that fail.
 
 Behaviour that needs a real browser (layout, scrolling, sticky positioning, `IntersectionObserver`) is tested in `*.browser.test.ts` files, which run in the client's own Vitest (`packages/service/client/vitest.config.ts`, `npm test` in `packages/service/client`, also part of the root `npm test`): headless Chromium through Playwright (`@vitest/browser-playwright`), on the client's Vite setup with its styles loaded (`client/src/test/browserSetup.ts`). The service's Vitest leaves them out. Install the browser once with `npx playwright install chromium`; CI installs it with `--with-deps` before the tests. The service's `exportPdf.chrome.test.ts` prints PDFs with the same Chromium. `client/src/test/listingPage.ts` mounts the folder listing on a fake server for such tests.
 
@@ -115,7 +115,7 @@ kill -9 <pid>
 
 `packages/service/src/api/wireBaseline.test.ts` (part of `npm test`) replays every scenario in `packages/service/src/test/wire/` against the real routes over a temp corpus and config, with every dependency (watcher, runner, SMTP, PlantUML servers, Chrome) unreachable, and compares each reply (status, key headers, normalised body; binary bodies by length and hash) with `wire-baseline.json`, recorded from the release's branch base.
 
-- **Never edit `wire-baseline.json`.** A reply that changes on purpose is listed in a `departures*.ts` module (merged by `departures.ts`, which refuses a scenario listed twice) with what the base sent and the decision that allows it; anything else is a regression.
+- **Never edit `wire-baseline.json`.** A reply that changes on purpose is listed in a `departures*.ts` module (merged by `departures.ts`, which refuses a scenario listed twice) with what the base sent and the decision that allows it; anything else is a regression. A setting added to the config needs no entry: the replies that show the config (`showsConfig`) are held to the settings the recording has.
 - New scenarios: add them to the `scenarios*.ts` lists, then re-record from the base: `npm run wire:capture` in `packages/service` (optional `--ref <ref>`, `--out <path>`) checks the ref out into a temporary git worktree, installs it, copies the current harness in and records there. The harness may only import service modules that exist at that ref.
 - Recording runs on Windows and Linux; volatile values (temp and package paths, the content root, keys, deep-share stacks, timestamps, versions, UUIDs) are normalised, and Windows drive listings and breadcrumbs are mapped onto the Linux view.
 

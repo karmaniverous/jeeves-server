@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The `/status` service check on the shared probe (Dev Plan T6d): `/status`
  * first, then `/health`; only a 2xx JSON object counts; the probe's budget

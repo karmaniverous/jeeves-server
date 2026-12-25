@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * A `<style>` element is checked as the browser reads it (T30, #351
  * finding 3): one with an element child is removed whole, and every

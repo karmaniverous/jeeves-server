@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * `fileUpload`'s refusals before its body is read, through the real app over real HTTP (Decisions 46, 53): an unauthenticated upload (401, before its size is looked at) and one declaring more than `files.uploadMaxMb` (413) are answered with only the headers sent, also when the client expects `100 Continue` (Node sends it before any hook runs); a declared length of exactly the limit waits for its body; a chunked body is refused as soon as it passes the limit, writing nothing.
  */

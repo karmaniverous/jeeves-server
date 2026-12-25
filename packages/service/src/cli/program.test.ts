@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * `status`, `config` and `config apply` on jeeves' service CLI with `SERVER_CATALOG` (Decision 86) against a real server (the wire app listening on loopback): successful output and exit codes as in 3.16.1, the key from `--key`, `JEEVES_SERVER_KEY` or `-c` (the plugin's consumer slice, else `keys._plugin`), and jeeves' failure line (`HTTP <status> <code>: <message>`) with the server's key hint on 401/403.
  */

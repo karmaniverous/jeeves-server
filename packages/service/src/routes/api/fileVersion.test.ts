@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The version checks of a whole-file write: a missing path and a folder are refused with the caller's messages, a stale hash is 409, and a file's hash is computed as a stream, never by reading the whole file into memory, so a replace link can be issued for a file of any size (#364 review).
  */

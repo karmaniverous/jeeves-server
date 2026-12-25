@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The protocol module's boundary (Decision 140, spec §8.2): it imports nothing
  * from the rest of the service, only Node built-ins and the libraries it is

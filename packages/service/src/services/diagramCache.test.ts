@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The diagram render cache: PlantUML keys include the folder it renders in
  * (#287), every key the renderer version (Decision 54), and the

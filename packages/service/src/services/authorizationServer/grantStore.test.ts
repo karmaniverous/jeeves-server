@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The grant store and its files (spec 3.19 §6.6; Decisions 131, 136): one file per grant, loaded at startup (files that aren't grants skipped), written before memory changes, replaced when the same insider allows the same client and resource again, and changed under the file's lock.
  */

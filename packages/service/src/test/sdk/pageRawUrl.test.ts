@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The web client's raw-content URL against the real app: in a share-link view the page's image `src` and download `href` (`pageRawUrl` with the credential the page was opened with) open for an outsider; without the credential they don't.
  */

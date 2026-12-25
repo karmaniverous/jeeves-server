@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The access matrix through `/mcp` (Decisions 38, 48, 59, 214): each tool call is checked by its route again, so an insider's MCP key reaches what the insider's own scopes allow and nothing else, an unscoped insider's the server's config file included, and URL credential fields sent as tool inputs (`key`, `exp`, `d`, `dirs`, `s`) are ignored, never a fallback; `k` is no tool parameter at all.
  */

@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The grant sweep (spec 3.19 §5.4, Decision 143): it deletes idle-expired grants and grants whose insider is gone, logging why, leaves live grants (and those past a cut-off, which revocation ends), forgets expired access tokens, and runs at startup and every 24 hours while the authorization server is active, reporting a failure without stopping.
  */

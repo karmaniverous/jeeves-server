@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Refreshing grants (spec 3.19 §5.2; Decisions 130, 141, 154): a refresh rotates both tokens; the previous token within 30 seconds gets the same pair, or after a restart a fresh rotation; the previous token later is a replay that revokes the grant; an unknown token, or a grant idle, without its insider or past a cut-off, is `invalid_grant`; the level never changes; every event is logged without a token.
  */

@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Tests for finding the local images a Markdown document references.
  */

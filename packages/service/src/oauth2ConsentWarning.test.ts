@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The approval page through the real app (3.22 Design 8, Decision 222): an insider without scopes is told that even a read-only app can read the server's secrets; an insider with scopes is told nothing about it.
  */

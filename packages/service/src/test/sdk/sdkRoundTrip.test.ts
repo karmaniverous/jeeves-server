@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The SDK against the real app (`registerServerApp` over the wire corpus, through an `inject`-backed `fetch`): a call per catalog entry, binary entries as bytes, share and session credentials, and response errors as `ServerError`s with the server's code and status.
  */

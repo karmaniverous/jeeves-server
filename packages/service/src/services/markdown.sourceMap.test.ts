@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 /**
  * Source mapping of rendered Markdown: block elements carry the source
  * lines they came from, raw HTML blocks included (#324).

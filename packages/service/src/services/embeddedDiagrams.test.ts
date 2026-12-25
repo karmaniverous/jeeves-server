@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * #287: embedded PlantUML is registered, cached and rendered with the folder
  * of the document it is embedded in, so relative `!include` resolves there

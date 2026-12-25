@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The bearer challenge through the real app (spec 3.19 §6.3; Decisions 153, 157): while the authorization server runs, every 401 from `/mcp` carries `WWW-Authenticate: Bearer resource_metadata=…` (with `error="invalid_token"` when a token was sent), and so does a 401 from an `mcp`-resource entry reached over HTTP with a bearer token; a 401 elsewhere, or with the server off, carries none, as before. The body stays the standard error body.
  */

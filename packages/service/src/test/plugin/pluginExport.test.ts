@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * `server_export` against the real app (#320): the formats and URLs it offers are the ones link-info lists, so a file the watcher renders as Markdown exports to PDF and DOCX, a Mermaid source to PDF too, and a directory to zip and tar; a file the watcher doesn't render has none. The watcher is stubbed and the watcher-rendered PDF is seeded in the export cache (no Chrome); everything else is the wire app.
  */

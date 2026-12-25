@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Dispatching an event (Decision 171, 182): a webhook is queued as sent; an
  * insider's event is queued with the server's `identity` and `receivedAt`

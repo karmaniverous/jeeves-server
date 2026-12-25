@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * `/event` with an insider's MCP key in `X-Jeeves-Event-Key` (Decisions 171, 174):
  * the header alone decides who is sending (`k` ignored, no fallback to it),

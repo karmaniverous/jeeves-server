@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The write path's lock (Decisions 104, 112): the work gets the file's real path; a write through a linked folder and a write to the real file exclude each other, as does a lock on the path as spelt; a real path that changed while the lock was awaited is locked again, and one that keeps changing is a conflict with nothing run.
  */

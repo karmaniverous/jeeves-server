@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Retries on insider routes (Decision 175): a failed insider entry waits in
  * `<queue>.retry.jsonl` while its batch settles at once; it is retried after

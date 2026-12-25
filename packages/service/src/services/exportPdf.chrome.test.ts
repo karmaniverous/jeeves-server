@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * #418: running headers and footers in a real Chrome (the Chromium the web
  * client's browser tests install). A page shaped like the web client's is

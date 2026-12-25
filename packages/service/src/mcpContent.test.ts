@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * `/mcp`'s texts at runtime (Decision 82; T27): the skill resource, the `server_guide` tool and the `guide` route serve the same guide, raw; and an edited content part reaches the next `initialize`'s instructions, the next resource read and the next tool call with no restart. The rules recipe here gains the guide's platform part (the real `SERVER_RULES` has only bundled parts, which change only with a release), so an edit of the global jeeves' part is visible in both texts.
  */

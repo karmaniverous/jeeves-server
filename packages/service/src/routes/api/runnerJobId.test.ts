@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Runner job IDs that would leave `/jobs/<id>` (Decision 28): `.` and `..`, plain or percent-encoded, and control characters such as `%00`, sent over real HTTP so no client normalises them, are refused 400 on every job route and never reach the runner; the proxy's own `jobPath` check refuses them too when called past the catalog.
  *

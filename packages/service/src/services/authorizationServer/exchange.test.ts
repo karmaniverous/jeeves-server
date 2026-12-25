@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * `exchangeCode` on its own (spec 3.19 §6.5): a code for one resource presented for another is `invalid_target` and creates no grant. Only `/mcp` exists today, so the routes can't name another; this guards the resources to come. The rest of the exchange is proven through the routes (`oauth2Token.test.ts`).
  */

@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Tests for the export cache: storing and reading entries (with the print
  * style beside a PDF), clearing a file's or a directory's entries through

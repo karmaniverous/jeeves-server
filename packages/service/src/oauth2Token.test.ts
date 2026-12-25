@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * `POST /oauth2/token` through the real app (spec 3.19 §5.1 points 5-6, §5.2, §6.4, §6.5; Decisions 141, 155): a code exchanged once, by its client, with its redirect URI and PKCE verifier, for its resource; a second use revoking the grant the first created. The request's own errors are in `oauth2TokenRequest.test.ts`, refresh in `oauth2Refresh.test.ts`.
  */

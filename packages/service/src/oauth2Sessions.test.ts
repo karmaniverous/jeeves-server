@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Session revocation ends grants, through the real app (spec 3.19 §5.4): revoking the insider's own sessions deletes their grants and no one else's; revoking every insider's deletes every grant. Each is logged as `grant_revoked` (`sessions`, the revoking insider as actor), and the grants' tokens are refused at once.
  */

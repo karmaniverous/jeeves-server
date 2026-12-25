@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Search stays scoped through `/mcp` (next-mcp.md, Tool set: "a test with a scoped MCP key proves it"; Decisions 32, 214): with the watcher answering hits across the corpus, `server_search` with a scoped insider's MCP key returns only what the insider's scopes allow, with a key whose insider is denied a folder everything but that folder, and with an unscoped insider's key everything. The watcher is stubbed at `fetch`; the server's own filtering runs for real.
  */

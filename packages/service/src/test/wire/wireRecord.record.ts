@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * Records every wire scenario's reply to the JSON file named by `WIRE_RECORD`. Not part of the test suite (the `.record.ts` suffix is outside vitest's include): `scripts/capture-wire.ts` copies it into a worktree at the branch base and runs it there to produce `wire-baseline.json`; run in this tree (`WIRE_RECORD=<file> npx vitest run --config vitest.wire-record.config.ts`) it records what the current code sends. Writes one file.
  *

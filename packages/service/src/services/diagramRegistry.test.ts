@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * #294: the embedded-diagram source registry survives a restart (sources
  * are stored under the diagram cache) and expires by TTL.

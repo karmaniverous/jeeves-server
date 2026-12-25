@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The event log (#294): each event is one appended line, not a rewrite of
  * the log; old entries are purged at most once an hour; a torn last line

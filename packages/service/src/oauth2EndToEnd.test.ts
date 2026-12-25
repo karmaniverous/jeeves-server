@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The end-to-end proof of row S2a, part 1 (spec 3.19 §5.1, §5.3, §6.8): a scripted client finds the authorization server from `/mcp`'s 401 alone (challenge, protected-resource metadata, authorization-server metadata), connects as an insider through sign-in and consent with PKCE at a chosen level, and uses `/mcp` with the access token: the tool list is whole, a tool beyond the level answers 403 naming the permission, and a tool within it runs. A browser-based client's CORS preflights are answered and a foreign `Origin` is accepted on `/mcp`. Part 2 (`oauth2Lifecycle.test.ts`) covers refresh, the grace, the restart case, replay, revocation and the sweep.
  */

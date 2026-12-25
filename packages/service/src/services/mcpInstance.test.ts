@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * The MCP text about this instance: the instructions' first line names `branding.name` and the public host; the orientation file is `server_guide`'s This instance section, read on every call, and left out (with a warning) when missing or empty.
  */
