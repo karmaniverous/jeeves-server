@@ -1,1 +1,1 @@
-The `jeeves-tools` command in this session is `{{path}}` ({{found}}).
+The `jeeves-tools` command here is `{{path}}` ({{found}}).

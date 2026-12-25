@@ -16,6 +16,7 @@ import installShadowed from '../../content/admin/install-shadowed.md';
 import local from '../../content/admin/local.md';
 import nodeCloud from '../../content/admin/node-cloud.md';
 import nodeLocal from '../../content/admin/node-local.md';
+import notReadyLocal from '../../content/admin/not-ready-local.md';
 import ready from '../../content/admin/ready.md';
 import update from '../../content/admin/update.md';
 import updatePolicy from '../../content/admin/update-policy.md';
@@ -35,6 +36,7 @@ export const ADMIN_TEMPLATES = {
   local,
   nodeCloud,
   nodeLocal,
+  notReadyLocal,
   ready,
   update,
   updatePolicy,

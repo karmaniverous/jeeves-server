@@ -68,6 +68,18 @@ const firstCopy = async ({
   (await findCopies(env.PATH ?? '', platform)).at(0);
 
 /**
+ * Why the carried version isn't ready, and which copy runs instead.
+ *
+ * @param why - The reason.
+ * @param there - The jeeves-tools a shell runs, if any.
+ * @returns What to tell Claude.
+ */
+const notReady = (why: string, there: ToolsCopy | undefined): string =>
+  there === undefined
+    ? why
+    : `${why}\n\n${fill('copyThere', { path: there.path, found: versionText(there) })}`;
+
+/**
  * In a cloud session: the carried version is there, or is installed.
  *
  * @param context - The hook's context.
@@ -80,16 +92,14 @@ const cloudNote = async (
 ): Promise<string> => {
   const { env, nodeVersion, install } = context;
   const there = await firstCopy(context);
-  const notReady = (note: string): string =>
-    there === undefined
-      ? note
-      : `${note}\n\n${fill('copyThere', { path: there.path, found: versionText(there) })}`;
   if (!meetsMinimum(nodeVersion, MIN_TOOLS_NODE))
     return notReady(
       fill('nodeCloud', { version, min: MIN_TOOLS_NODE, node: nodeVersion }),
+      there,
     );
   if (there?.version === version) return fill('ready', { version });
   const reason = await install(file, env);
+  const now = await firstCopy(context);
   if (reason !== null)
     return notReady(
       fill('installFailed', {
@@ -97,8 +107,8 @@ const cloudNote = async (
         reason,
         command: npmGlobal('install', file),
       }),
+      now,
     );
-  const now = await firstCopy(context);
   if (now?.version === version) return fill('ready', { version });
   const found =
     now === undefined
@@ -128,7 +138,8 @@ const extraFinding = (copy: ToolsCopy): string => {
 };
 
 /**
- * On a person's computer: what is wrong with the jeeves-tools there. One copy
+ * On a person's computer: whether the carried version is ready, and what is
+ * wrong with the jeeves-tools there. One copy
  * stays: the first of the plugin's version, else the first that npm can
  * replace; the others go. A copy is replaced or removed under its own npm
  * prefix, since the `npm` a shell runs may belong to another Node version.
@@ -165,12 +176,14 @@ const localNote = async (
     findings.unshift(
       fill('nodeLocal', { min: MIN_TOOLS_NODE, version: nodeVersion }),
     );
-  const notes = [
-    nodeFits && copies.at(0)?.version === version && fill('ready', { version }),
-    findings.length > 0 &&
-      fill('local', { version, findings: findings.join('\n') }),
-  ];
-  return notes.filter((note) => note !== false).join('\n\n');
+  const first = copies.at(0);
+  const state =
+    nodeFits && first?.version === version
+      ? fill('ready', { version })
+      : notReady(fill('notReadyLocal', { version }), first);
+  return findings.length === 0
+    ? state
+    : `${state}\n\n${fill('local', { findings: findings.join('\n') })}`;
 };
 
 /**

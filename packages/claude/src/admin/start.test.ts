@@ -119,7 +119,7 @@ describe.skipIf(process.platform === 'win32')('in a cloud session', () => {
 
   it('names the copy that is there when it could not install its own', async () => {
     const old = await installCopy(prefix('old'), '0.12.0');
-    const there = `command in this session is \`${old}/jeeves-tools\` (version 0.12.0)`;
+    const there = `command here is \`${old}/jeeves-tools\` (version 0.12.0)`;
     const install = () => Promise.resolve('npm error code E403');
     expect(await start({ ...cloud(old), install })).toContain(there);
     expect(
@@ -147,7 +147,7 @@ describe.skipIf(process.platform === 'win32')('in a cloud session', () => {
     expect(said).toMatch(
       /^jeeves-tools 0\.13\.0, .* isn't ready in this cloud/,
     );
-    expect(said).not.toContain('command in this session is');
+    expect(said).not.toContain('command here is');
     expect(said).toContain('needs Node 24.22.2 or later');
     expect(said).toContain('`node` here is v24.22.1');
     expect(said).toContain(ASKED);
@@ -166,7 +166,7 @@ describe.skipIf(process.platform === 'win32')("on a person's computer", () => {
     const said = await start(local(bin, bin));
     expect(said).toMatch(READY);
     expect(said).toContain(ASKED);
-    expect(said).not.toContain('needs attention');
+    expect(said).not.toContain('Tell the user');
   });
 
   it('gives the command that installs a missing one, and runs nothing', async () => {
@@ -234,7 +234,12 @@ describe.skipIf(process.platform === 'win32')("on a person's computer", () => {
     const old = await installCopy(prefix('old'), '0.12.0');
     const good = await installCopy(prefix('good'), VERSION);
     const said = await start(local(old, good));
-    expect(said).not.toMatch(READY);
+    expect(said).toMatch(
+      /^jeeves-tools 0\.13\.0, .* isn't ready on this computer/,
+    );
+    expect(said).toContain(
+      `command here is \`${old}/jeeves-tools\` (version 0.12.0)`,
+    );
     expect(said).toContain(`npm uninstall -g --prefix "${prefix('old')}"`);
     expect(said).not.toContain('npm install');
     expect(said).not.toContain(good);
