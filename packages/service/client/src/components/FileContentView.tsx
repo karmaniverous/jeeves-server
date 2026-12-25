@@ -19,6 +19,7 @@ import { SvgViewer } from '@/components/SvgViewer';
 import { useScrollAnchor } from '@/hooks/useScrollAnchor';
 import type { FileContent } from '@/lib/apiTypes';
 import { pageRawUrl } from '@/lib/pageAuth';
+import type { SavedFile } from '@/lib/saveFile';
 import { pageCredential } from '@/lib/server';
 
 interface FileContentViewProps {
@@ -34,7 +35,7 @@ interface FileContentViewProps {
   mainRef: React.RefObject<HTMLElement | null>;
   mobileTocOpen: boolean;
   setMobileTocOpen: (open: boolean) => void;
-  onSave: (content: string) => Promise<void>;
+  onSave: (content: string, version: string | undefined) => Promise<SavedFile>;
   refetch: () => Promise<void>;
   loading: boolean;
 }
@@ -97,26 +98,35 @@ export function FileContentView({
         </Suspense>
       )}
 
-      {/* Editor */}
-      {editing && (fileRaw ?? file)?.content != null && activeTab === 'raw' && (
-        <Suspense
-          fallback={
-            <Loading label="Loading editor…" className="py-8 justify-center" />
-          }
+      {/* Editor: hidden, not removed, on the other tab, with its text and
+          what comes of a save. */}
+      {editing && (fileRaw ?? file)?.content != null && (
+        <div
+          hidden={activeTab !== 'raw'}
+          style={{ height: `calc(100vh - ${String(topBarHeight + 16)}px)` }}
         >
-          <div
-            style={{ height: `calc(100vh - ${String(topBarHeight + 16)}px)` }}
+          <Suspense
+            fallback={
+              <Loading
+                label="Loading editor…"
+                className="py-8 justify-center"
+              />
+            }
           >
             <CodeEditor
               content={(fileRaw ?? file)!.content!}
               fileName={(fileRaw ?? file)!.fileName}
+              version={(fileRaw ?? file)!.sha256}
               onSave={onSave}
+              onSaved={() => {
+                setEditing(false);
+              }}
               onCancel={() => {
                 setEditing(false);
               }}
             />
-          </div>
-        </Suspense>
+          </Suspense>
+        </div>
       )}
 
       {/* Rendering spinner */}

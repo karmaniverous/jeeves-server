@@ -1,11 +1,12 @@
 /**
- * The Connect page, the insider's dashboard (Decision 35; next-mcp.md, MCP page; spec 3.19 §8.2; spec 3.20 Design 6): **Claude** (installing the instance's plugin and `jeeves-skills`); **other MCP clients** (the MCP key, created on first use from this page, with reveal, copy and rotate; connection settings for each client; the apps that connect without a key); **connected apps**; **your transcripts**; **the instance** (version and health); above them, for an insider with no scopes, the config settings that no longer do anything; then a link to the user guide (its own document page, `McpGuidePage`) and the tool list. Laid out as the document pages are (#356): a contents sidebar beside one reading card that holds the title and the sections as document text, scrolling at the window's edge. Browser sessions only: the server refuses every other credential, and the page says so.
+ * The Connect page, the insider's dashboard (Decision 35; next-mcp.md, MCP page; spec 3.19 §8.2; spec 3.20 Design 6): **Claude** (installing the instance's plugin and `jeeves-skills`); **other MCP clients** (the MCP key, created on first use from this page, with reveal, copy and rotate; connection settings for each client; the apps that connect without a key); **connected apps**; **your transcripts**; **the instance** (version and health); above them, for an insider with no scopes, why the config file can't be loaded and the config settings that no longer do anything; then a link to the user guide (its own document page, `McpGuidePage`) and the tool list. Laid out as the document pages are (#356): a contents sidebar beside one reading card that holds the title and the sections as document text, scrolling at the window's edge. Browser sessions only: the server refuses every other credential, and the page says so.
  */
 import { useCallback, useRef, useState } from 'react';
 
 import { StandalonePage } from '@/components/layout/StandalonePage';
 import { Loading } from '@/components/Loading';
 import { ClaudeSection } from '@/components/mcp/ClaudeSection';
+import { ConfigError } from '@/components/mcp/ConfigError';
 import { ConnectedApps } from '@/components/mcp/ConnectedApps';
 import { DeprecatedSettings } from '@/components/mcp/DeprecatedSettings';
 import { InstanceSection } from '@/components/mcp/InstanceSection';
@@ -118,6 +119,7 @@ export function McpPage() {
                   {loadError}
                 </p>
               )}
+              <ConfigError error={claude.value?.configError} />
               <DeprecatedSettings settings={claude.value?.deprecatedSettings} />
               {dashboardShown && (
                 <ClaudeSection

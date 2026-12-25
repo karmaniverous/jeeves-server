@@ -6,7 +6,7 @@
 
 import { redactConfig, type RedactConfigOptions } from '@karmaniverous/jeeves';
 
-import { getConfig } from '../config/index.js';
+import { getConfig, pendingRestartSettings } from '../config/index.js';
 import type { RuntimeConfig } from '../config/types.js';
 
 /**
@@ -73,7 +73,8 @@ export function sanitizeConfig(config: RuntimeConfig): unknown {
 /**
  * A config apply result with its `config` redacted like `GET /config`
  * (Decision 11): the running config, reloaded from the file just written,
- * through {@link sanitizeConfig}. Failures pass through.
+ * through {@link sanitizeConfig}, and `restartRequired` when settings wait
+ * for a restart (issue #402). Failures pass through.
  *
  * @param result - The apply handler's result.
  * @returns The result to send.
@@ -86,5 +87,13 @@ export function redactApplyResult(result: { status: number; body: unknown }): {
   if (result.status !== 200 || typeof body !== 'object' || body === null)
     return result;
   if (!('config' in body)) return result;
-  return { ...result, body: { ...body, config: sanitizeConfig(getConfig()) } };
+  const restartRequired = pendingRestartSettings();
+  return {
+    ...result,
+    body: {
+      ...body,
+      config: sanitizeConfig(getConfig()),
+      ...(restartRequired.length > 0 ? { restartRequired } : {}),
+    },
+  };
 }

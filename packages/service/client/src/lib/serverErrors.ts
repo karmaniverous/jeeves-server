@@ -31,6 +31,17 @@ export function isUnauthorized(error: unknown): boolean {
 }
 
 /**
+ * Whether a write was refused because the file changed since it was read, or
+ * another write holds it.
+ *
+ * @param error - What a call threw.
+ * @returns True for a `ServerError` with code `SERVER_CONFLICT`.
+ */
+export function isConflict(error: unknown): boolean {
+  return isServerError(error) && error.code === 'SERVER_CONFLICT';
+}
+
+/**
  * The text to show for a failure.
  *
  * @param error - What a call threw.

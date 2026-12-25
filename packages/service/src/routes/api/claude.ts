@@ -1,5 +1,5 @@
 /**
- * The Claude plugin routes (spec 3.20 Designs 5 and 6, Decision 170): `claudeMarketplace` serves the current build's `marketplace.json` and `claudeArchive` the version-named zips it names (immutable, the previous build's for a day after a new one), both public and credential-free, 404 while no build is served and for any other name; `claudeDashboard` tells a browser session what is served, the last generation error (its message to admins only), the caller's own transcripts and, to admins only, the deprecated settings the config file still holds. Reads the build cache and the event log's index.
+ * The Claude plugin routes (spec 3.20 Designs 5 and 6, Decision 170): `claudeMarketplace` serves the current build's `marketplace.json` and `claudeArchive` the version-named zips it names (immutable, the previous build's for a day after a new one), both public and credential-free, 404 while no build is served and for any other name; `claudeDashboard` tells a browser session what is served, the last generation error (its message to admins only), the caller's own transcripts and, to admins only, the deprecated settings the config file still holds and why the file can't be loaded. Reads the build cache and the event log's index.
  *
  * @packageDocumentation
  */
@@ -12,7 +12,7 @@ import { NotFound } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { requireSession } from '../../api/identityAccess.js';
 import { isAdminIdentity } from '../../auth/admin.js';
-import { getConfig } from '../../config/index.js';
+import { configLoadError, getConfig } from '../../config/index.js';
 import { claudePlugin } from '../../services/claude/claudePlugin.js';
 import { transcriptFacts } from '../../services/claude/transcripts.js';
 
@@ -32,6 +32,7 @@ export const claudeHandlers: HandlersFor<
     const { claude, deprecatedSettings } = getConfig();
     const plugin = claudePlugin();
     const error = plugin?.lastError();
+    const configError = configLoadError();
     return Promise.resolve(
       ok(
         {
@@ -45,6 +46,7 @@ export const claudeHandlers: HandlersFor<
             : null,
           transcripts: transcriptFacts(identity.email, claude?.transcriptRoot),
           ...(isAdmin && deprecatedSettings ? { deprecatedSettings } : {}),
+          ...(isAdmin && configError ? { configError } : {}),
         },
         { 'cache-control': 'no-store' },
       ),

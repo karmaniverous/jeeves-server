@@ -6,7 +6,7 @@
 
 import { z } from 'zod';
 
-import { sha256Hex } from './contentSchemas.js';
+import { configNotLoadedField, sha256Hex } from './contentSchemas.js';
 import { shareQuerySchema } from './route.js';
 
 /** `fileUpload` query: the share fields, `replace` and its precondition. */
@@ -49,6 +49,8 @@ export const fileUploadReplacedSchema = z.object({
   size: z.number(),
   /** Hex SHA-256 of the bytes written: the next precondition. */
   sha256: z.string(),
+  /** Set when the file is the server's config and can't be loaded. */
+  config: configNotLoadedField,
 });
 
 /** `fileUpload` response: the new file, or the replaced one. */

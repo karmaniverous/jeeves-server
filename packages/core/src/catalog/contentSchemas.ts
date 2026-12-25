@@ -209,14 +209,35 @@ export const fileWriteBodySchema = z.object({
   /**
    * The `sha256` of the file as last read (`fileContent`): the write is
    * refused with 409 when the file changed since (Decision 78). Required
-   * for an MCP key.
+   * for an MCP key, and from everyone for the server's config file.
    */
   expectedSha256: sha256Hex
     .optional()
     .describe(
-      'sha256 of the file as you read it (fileContent): if the file changed since, nothing is written and the answer is 409 SERVER_CONFLICT (read it again, reapply your change, write with the new hash). Required with an MCP key.',
+      'sha256 of the file as you read it (fileContent): if the file changed since, nothing is written and the answer is 409 SERVER_CONFLICT (read it again, reapply your change, write with the new hash). Required with an MCP key, and from everyone for the config file of the server itself.',
     ),
 });
+
+/**
+ * What a write to the server's own config file answers when the file, as
+ * written, can't be loaded.
+ */
+export const configNotLoadedSchema = z.object({
+  /** Always false: a config that loads is not reported. */
+  loaded: z.literal(false),
+  /** What is wrong with it. */
+  error: z.string(),
+});
+
+/** {@link configNotLoadedSchema}, parsed. */
+export type ConfigNotLoaded = z.infer<typeof configNotLoadedSchema>;
+
+/** The `config` field of the replies to a write. */
+export const configNotLoadedField = configNotLoadedSchema
+  .optional()
+  .describe(
+    "Only when the file is the server's own config and, as written, can't be loaded: the file is written, the running server keeps its settings, and error says why. Repair it before the server restarts.",
+  );
 
 /** `fileWrite` response. */
 export const fileWriteResponseSchema = z.object({
@@ -231,6 +252,8 @@ export const fileWriteResponseSchema = z.object({
   size: z.number(),
   /** Hex SHA-256 of the bytes written: the next write's `expectedSha256`. */
   sha256: z.string().optional(),
+  /** Set when the file is the server's config and can't be loaded. */
+  config: configNotLoadedField,
 });
 
 /** `{ ok: true }`. */

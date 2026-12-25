@@ -23,7 +23,7 @@ Operate and interact with a jeeves-server 3.17 deployment through the plugin's t
 | `server_share` | Share link (`expiryDays`, `depth`, `dirs`, or `insiders` for an audience); `rawUrl` for file shares |
 | `server_export` | **Download URL** (not bytes) in a format the server lists for the path (`server_link_info` `exportLinks`): `pdf`/`docx` (Markdown, and documents the watcher renders as Markdown, e.g. JSON), `zip`/`tar` (directories), `svg`/`png`/`pdf` (Mermaid), `svg`/`png` (PlantUML, plus `pdf` when a PlantUML jar is configured). No formats for a non-Markdown file: the watcher doesn't render it as Markdown, or is unreachable. Unkeyed (insider browser session) or `share: { expiryDays? }` for a URL anyone can open (files only: `share` with `zip`/`tar` is an error, archives are insider-only) |
 | `server_export_cache_clear` | Clear cached exports and diagrams of a file or a directory tree |
-| `server_file_write` | Overwrite an existing file (insider). Pass `expectedSha256` (the hex SHA-256 of the file's bytes as you last read them; `GET /api/file/<path>` answers it as `sha256`) to get 409 `SERVER_CONFLICT` instead of overwriting a file that changed since; the reply carries the new `sha256` |
+| `server_file_write` | Overwrite an existing file (insider). Pass `expectedSha256` (the hex SHA-256 of the file's bytes as you last read them; `GET /api/file/<path>` answers it as `sha256`) to get 409 `SERVER_CONFLICT` instead of overwriting a file that changed since; the reply carries the new `sha256`. From 3.22 the server's own config file needs it (400 without) |
 | `server_file_mutate` | `.md` edits: `edit-block`, `delete-block`, `insert-block`, `edit-cell`, `toggle-checkbox` (insider). Pass `expected` (the addressed lines as you read them) to get 409 `SERVER_CONFLICT` instead of overwriting a file that changed; line endings are kept |
 | `server_auth_status` | Who the server thinks is calling (sent without a key) |
 | `server_event_status` | Event schemas and recent event log entries (`limit`, default 20) |
@@ -109,11 +109,11 @@ npm install -g @karmaniverous/jeeves
 jeeves install server --config-root <config-root>   # plugin + its config (apiUrl, pluginKey = consumers.jeeves-server-openclaw.key)
 ```
 
-Restart the gateway after installing the plugin, and the server after `jeeves install` writes the plugin's slice. Server and plugin versions go together: server 3.17 with plugin 0.17 and the global jeeves CLI 0.13.
+Restart the gateway after installing the plugin, and a server older than 3.22 after `jeeves install` writes the plugin's slice (3.22 loads it by itself). Server and plugin versions go together: server 3.17 with plugin 0.17 and the global jeeves CLI 0.13.
 
 ## Troubleshooting
 
 - `configRoot not configured` (only `server_service install` needs it): set `plugins.entries.jeeves-server-openclaw.config.configRoot` or `JEEVES_CONFIG_ROOT`, then restart the gateway.
-- `server_config` gets 401/403: the server config's `consumers.jeeves-server-openclaw.key` (or `keys._plugin`) is missing, differs from the plugin's `pluginKey`, or (`_plugin`) has scopes; or the server wasn't restarted after `jeeves install` wrote the slice.
+- `server_config` gets 401/403: the server config's `consumers.jeeves-server-openclaw.key` (or `keys._plugin`) is missing, differs from the plugin's `pluginKey`, or (`_plugin`) has scopes; or a server older than 3.22 wasn't restarted after `jeeves install` wrote the slice.
 - Export `502 SERVER_EXPORT_FAILED`: the render page didn't finish (check `keys._internal` and the server log); nothing was cached. `503 SERVER_CHROME_UNAVAILABLE`: fix `chromePath`.
 - Server unreachable: `jeeves-server service status`; `apiUrl` (default `http://127.0.0.1:1934`); the proxy's upstream port.

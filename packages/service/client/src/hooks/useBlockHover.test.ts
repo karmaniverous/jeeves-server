@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { renderHook, settle } from '@/test/reactHarness';
@@ -103,6 +104,31 @@ describe('useBlockHover', () => {
     expect(left()).toBe(14);
     await scroll('.table-scroll');
     expect(left()).toBe(-1);
+    await hook.unmount();
+  });
+
+  it('follows a scroll that comes as soon as the controls show', async () => {
+    container.innerHTML =
+      '<div class="table-scroll"><table data-source-start="1"><tr><td>x</td></tr></table></div>';
+    const cell = container.querySelector('td')!;
+    const scroller = container.querySelector('.table-scroll')!;
+    let left = 20;
+    cell.getBoundingClientRect = () => new DOMRect(left, 0, 50, 10);
+    scroller.getBoundingClientRect = () => new DOMRect(0, 0, 50, 10);
+    const ref = { current: container };
+    const hook = await renderHook(() => {
+      const hover = useBlockHover(ref, 'a', false);
+      const { hoveredEl } = hover;
+      // On screen, and nothing deferred has run yet.
+      useLayoutEffect(() => {
+        if (!hoveredEl) return;
+        left = 5;
+        scroller.dispatchEvent(new Event('scroll'));
+      }, [hoveredEl]);
+      return hover;
+    }, {});
+    await settle(() => over(cell), DEBOUNCE);
+    expect(hook.result.current?.hoverRect?.left).toBe(-1);
     await hook.unmount();
   });
 

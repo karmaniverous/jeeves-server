@@ -151,6 +151,7 @@ Apply a config patch to the running server service.
 | `applied` | `true` |  |
 | `config` | `object` |  |
 | `warning` | `string` (optional) |  |
+| `restartRequired` | `string[]` (optional) | The changed settings that take effect only after a restart, as dotted paths in the config file (such as port): those the server reads only at start and whose value differs from the one it started with. Left out when there are none; everything else is in effect. |
 
 ### health
 
@@ -392,7 +393,7 @@ Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see
 
 `PUT /api/file/*`
 
-Overwrite the content of an existing file. Insider-only; the file must already exist. Send expectedSha256 (the sha256 fileContent returned) to write only over the version you read: a file changed since answers 409 SERVER_CONFLICT and nothing is written. Answers the new sha256.
+Overwrite the content of an existing file. Insider-only; the file must already exist. Send expectedSha256 (the sha256 fileContent returned) to write only over the version you read: a file changed since answers 409 SERVER_CONFLICT and nothing is written. Answers the new sha256. The server's own config file is loaded at once; one that can't be loaded is still written, and config.error says why.
 
 **Access:** `content+insider`: an identity (session or insider/machine key) whose scopes cover the path; share credentials are refused; also an insider's MCP key (`Authorization: Bearer`).
 
@@ -402,7 +403,7 @@ Overwrite the content of an existing file. Insider-only; the file must already e
 | --- | --- | --- | --- |
 | `*` | path | `string` | Browse path (e.g. "<drive>/path/to/file.md") |
 | `content` | body | `string` | New file content |
-| `expectedSha256` | body | `string` (optional) | sha256 of the file as you read it (fileContent): if the file changed since, nothing is written and the answer is 409 SERVER_CONFLICT (read it again, reapply your change, write with the new hash). Required with an MCP key. |
+| `expectedSha256` | body | `string` (optional) | sha256 of the file as you read it (fileContent): if the file changed since, nothing is written and the answer is 409 SERVER_CONFLICT (read it again, reapply your change, write with the new hash). Required with an MCP key, and from everyone for the config file of the server itself. |
 
 **Response** (JSON):
 
@@ -412,12 +413,13 @@ Overwrite the content of an existing file. Insider-only; the file must already e
 | `path` | `string` |  |
 | `size` | `number` |  |
 | `sha256` | `string` (optional) |  |
+| `config` | `object` (optional) | Only when the file is the server's own config and, as written, can't be loaded: the file is written, the running server keeps its settings, and error says why. Repair it before the server restarts. |
 
 ### fileEdit
 
 `POST /api/edit-file/*`
 
-Change parts of an existing text file with ordered find-and-replace edits (literal text, no regular expressions), without sending the rest of it: the way to make a partial change, whatever the size of the file. Find the place with fileContent (find), read the lines around it (startLine, lineCount), then send the edits, at most 100 in one call. Each edit must match exactly count times (default 1), or nothing is written and 400 SERVER_INVALID_REQUEST names the edit and the matches found. Send expectedSha256 (the sha256 fileContent returned): a file changed since answers 409 SERVER_CONFLICT. Answers the new sha256 and a unified diff; dryRun answers the diff and writes nothing.
+Change parts of an existing text file with ordered find-and-replace edits (literal text, no regular expressions), without sending the rest of it: the way to make a partial change, whatever the size of the file. Find the place with fileContent (find), read the lines around it (startLine, lineCount), then send the edits, at most 100 in one call. Each edit must match exactly count times (default 1), or nothing is written and 400 SERVER_INVALID_REQUEST names the edit and the matches found. Send expectedSha256 (the sha256 fileContent returned): a file changed since answers 409 SERVER_CONFLICT. Answers the new sha256 and a unified diff; dryRun answers the diff and writes nothing. The server's own config file is loaded at once; one that can't be loaded is still written, and config.error says why.
 
 **Access:** `content+insider`: an identity (session or insider/machine key) whose scopes cover the path; share credentials are refused; also an insider's MCP key (`Authorization: Bearer`).
 
@@ -440,6 +442,7 @@ Change parts of an existing text file with ordered find-and-replace edits (liter
 | `diff` | `string` |  |
 | `diffTruncated` | `boolean` |  |
 | `dryRun` | `true` (optional) |  |
+| `config` | `object` (optional) | Only when the file is the server's own config and, as written, can't be loaded: the file is written, the running server keeps its settings, and error says why. Repair it before the server restarts. |
 
 ### fileMutate
 
@@ -774,6 +777,7 @@ Upload a file: the request body is its bytes as they are (Content-Type applicati
 | `replaced` | `string` |  |
 | `size` | `number` |  |
 | `sha256` | `string` |  |
+| `config` | `object` (optional) | Only when the file is the server's own config and, as written, can't be loaded: the file is written, the running server keeps its settings, and error says why. Repair it before the server restarts. |
 
 ### uploadLink
 
@@ -1504,3 +1508,4 @@ What the Connect page shows the calling insider about Claude: the plugins this i
 | `error` | `object \| null` | Why the last generation failed (the last good build stays served), or why no plugin is served; null when the last build succeeded. |
 | `transcripts` | `object` | The calling insider's Claude transcripts: their folder, when their newest transcript event ran, and whether filing it failed. |
 | `deprecatedSettings` | `object[]` (optional) | The settings this server's config file still holds that are ignored, each with the reason; only for an admin, and only when there are any. |
+| `configError` | `object` (optional) | Why this server's config file, as it is now, can't be loaded: the running server keeps its earlier settings, and wouldn't start again. Only for an admin, and only while it is so. |

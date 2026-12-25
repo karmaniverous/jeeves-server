@@ -1,7 +1,7 @@
 /**
  * Find-and-replace edit API route for insiders (#358; Decisions 93, 98, 106, 110, 111, 115, 121).
  *
- * Handler: `fileEdit` (POST /api/edit-file/*; applies at most `FILE_EDIT_MAX_EDITS` ordered literal edits to an existing UTF-8 text file within `files.textMaxMb`, all or none, through the write path under the lock of its real path; only over the version the caller read when it sends `expectedSha256`, which an MCP key must; answers a unified diff; `dryRun` writes nothing, and neither do edits that leave the text as it was; logs `file_edited`)
+ * Handler: `fileEdit` (POST /api/edit-file/*; applies at most `FILE_EDIT_MAX_EDITS` ordered literal edits to an existing UTF-8 text file within `files.textMaxMb`, all or none, through `fileWriting.ts` under the lock of its real path; the server's config file is loaded at once; only over the version the caller read when it sends `expectedSha256`, which an MCP key must; answers a unified diff; `dryRun` writes nothing, and neither do edits that leave the text as it was; logs `file_edited`)
  *
  * @packageDocumentation
  */
@@ -24,14 +24,13 @@ import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { isMcpIdentity } from '../../auth/mcpIdentity.js';
 import { getConfig } from '../../config/index.js';
 import { logDoneEvent } from '../../services/doneEvents.js';
-import { invalidateListing } from '../../services/listingDetails.js';
 import { sha256Of } from '../../util/fileSha256.js';
 import { getRoots } from '../../util/platform.js';
 import { withRealFileLock } from '../../util/realFileLock.js';
-import { replaceFile } from '../../util/replaceFile.js';
 import { requireWholeText } from './fileContentReading.js';
 import { unifiedDiff } from './fileEditDiff.js';
 import { applyEditsInTurns, EditMismatch } from './fileEditText.js';
+import { writeExistingFile } from './fileWriting.js';
 import { actorOf, browseUrl } from './pathOperationContext.js';
 import { fsPathOf } from './routePath.js';
 import { requireInScope, requireInsider } from './scopeGuard.js';
@@ -121,6 +120,30 @@ async function editFile(
 }
 
 /**
+ * The reply for edits made, or that would be.
+ *
+ * @param path - The file's browse path.
+ * @param edited - What the edits made.
+ * @returns The reply.
+ */
+const replyOf = (
+  path: string,
+  { bytes, diff, diffTruncated }: Edited,
+): {
+  path: string;
+  size: number;
+  sha256: string;
+  diff: string;
+  diffTruncated: boolean;
+} => ({
+  path,
+  size: bytes.length,
+  sha256: sha256Of(bytes),
+  diff,
+  diffTruncated,
+});
+
+/**
  * `fileEdit`: change parts of an existing text file (insiders, in scope).
  * The body is validated by the catalog.
  */
@@ -144,39 +167,37 @@ export const fileEditHandlers: HandlersFor<'fileEdit'> = {
         'expectedSha256 is required with an MCP key: send the sha256 fileContent returned when you read the file',
       );
     const name = browseUrl(reqPath);
+    if (body.dryRun) {
+      const preview = await withRealFileLock(resolved, (real) =>
+        editFile(real, name, body),
+      );
+      return ok({ ...replyOf(name, preview), dryRun: true as const });
+    }
     // Read, checked and written under the lock every write to the file
     // takes, on its real path (Decision 112): no other write lands between
     // the hash check and the rename.
-    const edited = await withRealFileLock(resolved, async (real) => {
-      const result = await editFile(real, name, body);
-      // Edits that leave the text as it was (they undo each other, or
-      // differ from it only in line endings the file already has) write
-      // nothing.
-      if (!body.dryRun && result.changed) {
-        await replaceFile(real, result.bytes);
-        invalidateListing(real);
-      }
-      return result;
-    });
-    const written = {
-      path: name,
-      size: edited.bytes.length,
-      sha256: sha256Of(edited.bytes),
-    };
-    const reply = {
-      ...written,
-      diff: edited.diff,
-      diffTruncated: edited.diffTruncated,
-    };
-    if (body.dryRun) return ok({ ...reply, dryRun: true as const });
+    const { result: edited, configReport } = await writeExistingFile(
+      resolved,
+      request.log,
+      async (real, replace) => {
+        const result = await editFile(real, name, body);
+        // Edits that leave the text as it was (they undo each other, or
+        // differ from it only in line endings the file already has) write
+        // nothing.
+        if (result.changed) await replace(result.bytes);
+        return result;
+      },
+    );
+    const reply = { ...replyOf(name, edited), ...configReport };
     if (!edited.changed) return ok(reply);
-    invalidateListing(resolved);
     // After the file was replaced, so a log that can't be written never
     // fails the edit (`doneEvents.ts`).
     logDoneEvent({
       kind: 'file_edited',
       actor: actorOf(request),
-      ...written,
+      path: reply.path,
+      size: reply.size,
+      sha256: reply.sha256,
       edits: body.edits.length,
     });
     return ok(reply);

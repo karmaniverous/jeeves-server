@@ -163,10 +163,11 @@ describe('a refused config write', () => {
     [
       'a file that is not JSON',
       () => {
-        fs.writeFileSync(state.configPath, '{ not json');
+        fs.writeFileSync(state.configPath, '{ "a": not-json-at-all');
       },
       () => updateConfigFile(() => undefined),
-      /JSON/,
+      // The line, and none of the text (it may be a secret).
+      /^Failed to parse config file .*: [^"]*$/,
     ],
     [
       'a file that is not a JSON object',

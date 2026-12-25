@@ -16,6 +16,7 @@ import { getConfig } from '../config/index.js';
 import { serverDescriptor } from '../descriptor.js';
 import { claudePlugin } from '../services/claude/claudePlugin.js';
 import { withConfigLock } from '../util/configPersist.js';
+import { applyLogger } from './applyLogger.js';
 import {
   CONFIG_FILE_REDACTION,
   CONFIG_REPLY_REDACTION,
@@ -45,17 +46,18 @@ export function standardServerHandlers(): HandlersFor<
     // its lock, so an apply never overwrites a key rotation or revocation
     // written meanwhile (409 while one holds the lock).
     configApply: (request, logger) =>
-      withConfigLock(async () =>
-        redactApplyResult(
+      withConfigLock(async () => {
+        const { configPath } = getConfig();
+        return redactApplyResult(
           await createConfigApplyHandler(
             serverDescriptor,
-            getConfig().configPath,
+            configPath,
             // Refuses a patch carrying the marker at a secret's place in
             // the file; the reply's config is the running one, redacted.
             { redact: CONFIG_FILE_REDACTION },
-          )(request, logger),
-        ),
-      ),
+          )(request, logger && applyLogger(logger, configPath)),
+        );
+      }),
   });
   return {
     status: async (_input, request) => {

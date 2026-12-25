@@ -12,6 +12,7 @@ import Fastify from 'fastify';
 
 import { registerServerApp } from './app.js';
 import { getConfig, initConfig, isConfigInitialized } from './config/index.js';
+import { watchConfigFile } from './config/watchConfigFile.js';
 import { startGrants } from './services/authorizationServer/startup.js';
 import { startClaude } from './services/claude/start.js';
 import { initDiagramCache } from './services/diagramCache.js';
@@ -78,6 +79,16 @@ async function start() {
       },
       error: (message) => {
         fastify.log.error(message);
+      },
+    });
+
+    // Load a change made to the config file outside the server (#402).
+    watchConfigFile({
+      info: (message) => {
+        fastify.log.info(message);
+      },
+      warn: (message) => {
+        fastify.log.warn(message);
       },
     });
 

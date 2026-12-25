@@ -19,7 +19,7 @@ import {
   defineCatalog,
   standardEntries,
 } from '@karmaniverous/jeeves/catalog';
-import type { z } from 'zod';
+import { z } from 'zod';
 
 import { CLAUDE_ENTRIES, claudeStatusSchema } from './claudeEntries.js';
 import { CONTENT_ENTRIES } from './contentEntries.js';
@@ -57,7 +57,23 @@ export const SERVER_CATALOG = defineCatalog([
     }),
   },
   configEntry,
-  configApplyEntry,
+  {
+    ...configApplyEntry,
+    /** jeeves' standard reply, naming what waits for a restart. */
+    response: configApplyEntry.response.extend({
+      /**
+       * The settings whose value now differs from the one the server
+       * started with, and which it reads only at start. Left out when there
+       * are none: everything else is in effect.
+       */
+      restartRequired: z
+        .array(z.string())
+        .optional()
+        .describe(
+          'The changed settings that take effect only after a restart, as dotted paths in the config file (such as port): those the server reads only at start and whose value differs from the one it started with. Left out when there are none; everything else is in effect.',
+        ),
+    }),
+  },
   ...UTILITY_ENTRIES,
   ...CONTENT_ENTRIES,
   ...READING_ENTRIES,

@@ -168,6 +168,18 @@ export const claudeDashboardResponseSchema = z.object({
     .describe(
       "The settings this server's config file still holds that are ignored, each with the reason; only for an admin, and only when there are any.",
     ),
+  /** Why the config file can't be loaded (admins only). */
+  configError: z
+    .object({
+      /** What is wrong with the file. */
+      message: z.string(),
+      /** When loading it failed (ISO). */
+      at: z.string(),
+    })
+    .optional()
+    .describe(
+      "Why this server's config file, as it is now, can't be loaded: the running server keeps its earlier settings, and wouldn't start again. Only for an admin, and only while it is so.",
+    ),
 });
 
 /** The Claude plugin entries. */

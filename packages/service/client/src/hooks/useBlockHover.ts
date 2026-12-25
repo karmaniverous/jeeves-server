@@ -1,7 +1,13 @@
 /**
  * Which rendered Markdown block the pointer is over, debounced: event delegation on the container, the hovered element and its overlay rectangle, cleared when the content re-renders.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import {
   computeOverlayRect,
@@ -69,8 +75,9 @@ export function useBlockHover(
   );
 
   // A hovered cell of a wide table moves when the table scrolls sideways
-  // (scroll events don't bubble, so they are caught on the way down).
-  useEffect(() => {
+  // (scroll events don't bubble, so they are caught on the way down). A layout
+  // effect: a scroll right after the controls show must not be missed.
+  useLayoutEffect(() => {
     const container = containerRef.current;
     if (!container || !hoveredEl) return;
     const follow = (e: Event) => {

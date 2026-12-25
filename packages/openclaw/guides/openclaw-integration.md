@@ -36,7 +36,7 @@ The plugin's key is consumer config (jeeves 0.13; Decisions 83, 85). The plugin 
 }
 ```
 
-The server accepts a slice's `key` as an unscoped machine key named by the consumer id (`jeeves-server-openclaw`); a consumer id that is also a name under `keys` is a config error, and `GET /config` shows the slice's `$secrets` fields as `[REDACTED]`. A 3.16 config's `_plugin` key keeps working in 3.17, beside the slice or alone (it must be unscoped, enforced by the Zod schema); it is removed in 4.0.0. Restart the server after `jeeves install` writes the slice.
+The server accepts a slice's `key` as an unscoped machine key named by the consumer id (`jeeves-server-openclaw`); a consumer id that is also a name under `keys` is a config error, and `GET /config` shows the slice's `$secrets` fields as `[REDACTED]`. A 3.16 config's `_plugin` key keeps working in 3.17, beside the slice or alone (it must be unscoped, enforced by the Zod schema); it is removed in 4.0.0. Restart a server older than 3.22 after `jeeves install` writes the slice (3.22 loads it by itself).
 
 While the gateway runs, `jeeves install` installs the plugin before it writes `pluginKey`, so the plugin registers without a key and its calls go without one until the gateway reloads it with the key.
 

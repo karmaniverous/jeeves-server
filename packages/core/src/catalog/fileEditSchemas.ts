@@ -6,7 +6,7 @@
 
 import { z } from 'zod';
 
-import { sha256Hex } from './contentSchemas.js';
+import { configNotLoadedField, sha256Hex } from './contentSchemas.js';
 
 /**
  * `fileEdit`'s body ceiling in bytes (Decisions 53, 106): fixed, so no
@@ -108,6 +108,8 @@ export const fileEditResponseSchema = z.object({
   diffTruncated: z.boolean(),
   /** True for a preview: nothing was written. Left out otherwise. */
   dryRun: z.literal(true).optional(),
+  /** Set when the file is the server's config and can't be loaded. */
+  config: configNotLoadedField,
 });
 
 /** `fileEdit` body, parsed. */

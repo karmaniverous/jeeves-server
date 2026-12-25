@@ -103,6 +103,32 @@ describe('POST /config/apply', () => {
     expect(res.body).not.toContain('b'.repeat(64));
   });
 
+  it('names the settings that wait for a restart, and only then (#402)', async () => {
+    const live = await apply({ patch: { maxZipSizeMb: 7 } });
+    expect(live.json()).not.toHaveProperty('restartRequired');
+    const res = await apply({
+      patch: { port: 4321, logging: { level: 'debug' } },
+    });
+    expect(res.json()).toMatchObject({
+      applied: true,
+      restartRequired: ['port', 'logging.level'],
+    });
+  });
+
+  it('puts event routes, claude and raw into effect at once (#402)', async () => {
+    const res = await apply({
+      patch: {
+        events: { added: { schema: { type: 'object' }, cmd: 'true' } },
+        claude: { description: 'Applied' },
+        raw: { trustedPaths: ['/j/**'] },
+      },
+    });
+    expect(res.json()).not.toHaveProperty('restartRequired');
+    expect(Object.keys(getConfig().events)).toEqual(['added']);
+    expect(getConfig().claude?.description).toBe('Applied');
+    expect(getConfig().raw?.trustedPaths).toEqual(['/j/**']);
+  });
+
   it('passes a failure through unredacted', () => {
     const failure = { status: 400, body: { message: 'bad' } };
     expect(redactApplyResult(failure)).toBe(failure);
@@ -150,6 +176,42 @@ describe('POST /config/apply', () => {
     expect(fs.readFileSync(configPath, 'utf8')).toBe(before);
     // Released: the next apply goes through.
     expect((await apply({ patch: { port: 4321 } })).statusCode).toBe(200);
+  });
+
+  it.each([
+    [
+      'that is not JSON by its line, never its text',
+      () => {
+        fs.writeFileSync(configPath, '{\n  "secret": hunter2hunter2hunter2\n}');
+      },
+      'near line 2',
+    ],
+    [
+      'that cannot be read with the reason',
+      () => {
+        fs.rmSync(configPath);
+        fs.mkdirSync(configPath);
+      },
+      'EISDIR',
+    ],
+  ])('logs a file %s', async (_what, spoil, reason) => {
+    const lines: string[] = [];
+    const logged = Fastify({
+      logger: { stream: { write: (line: string) => void lines.push(line) } },
+    });
+    const { configApply } = standardServerHandlers();
+    await logged.register(catalogRoutes({ configApply }));
+    spoil();
+    const res = await logged.inject({
+      method: 'POST',
+      url: '/config/apply',
+      payload: { patch: { port: 4321 } },
+    });
+    await logged.close();
+    expect(res.statusCode).toBe(500);
+    const log = lines.join('');
+    expect(log).toContain(reason);
+    expect(log).not.toContain('unter2');
   });
 
   it('validates replace: true against the full schema', async () => {
