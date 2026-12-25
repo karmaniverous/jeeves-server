@@ -38,6 +38,7 @@ const RESTART_SETTINGS: Readonly<
   authorizationServer: (c) => authorizationServerOf(c)?.grantDir,
   'claude.jeevesDir': (c) => c.claude?.jeevesDir ?? null,
   'claude.pluginDir': (c) => c.claude?.pluginDir ?? null,
+  'claude.toolsDir': (c) => c.claude?.toolsDir ?? null,
 };
 
 /** The dotted paths of the settings read only at start. */

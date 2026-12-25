@@ -16,11 +16,19 @@ import { errorText } from '../../util/errorText.js';
 /** The plugin package's name. */
 export const PLUGIN_PACKAGE = '@karmaniverous/jeeves-server-claude';
 
+/** What building `jeeves-admin` uses of the package. */
+export type AdminModule = Pick<
+  typeof ClaudePackage,
+  'generateAdmin' | 'readToolsFiles'
+>;
+
 /** What generation uses of the package. */
 export type PluginModule = Pick<
   typeof ClaudePackage,
   'generate' | 'packageRoot' | 'readPackageFiles' | 'readTree'
->;
+> &
+  // From 0.5.0: the service admits older versions of the package.
+  Partial<AdminModule>;
 
 /** The package, loaded and in range. */
 export interface LoadedPlugin {

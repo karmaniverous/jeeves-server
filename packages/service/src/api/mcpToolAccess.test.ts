@@ -34,7 +34,7 @@ it('names in the guide every other route an MCP key may call', () => {
     .filter(
       (name) => routeAccess(name).resource === 'mcp' && !tools.includes(name),
     )
-    .map((name) => SERVER_CATALOG.byName(name).path.replace('*', ''))
+    .map((name) => SERVER_CATALOG.byName(name).path.replace(/\*|:\w+$/, ''))
     .filter((prefix) => !guideText.includes(`<server>${prefix}`));
   expect(unnamed).toEqual([]);
 });

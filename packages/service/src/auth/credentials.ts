@@ -107,25 +107,55 @@ export function resolveIdentity(
     };
 
   const key = getUrlKey(query);
-  if (!key) return undefined;
+  const identity = key ? insiderKeyIdentity(config, key) : undefined;
+  return identity?.kind === 'loginSeedKey' && !loginSeedKey
+    ? undefined
+    : identity;
+}
+
+/**
+ * The identity an insider key belongs to: a machine key's, else an
+ * insider-seed one.
+ *
+ * @param config - Runtime config.
+ * @param key - The key.
+ * @returns The identity, or undefined when nobody has that key.
+ */
+function insiderKeyIdentity(
+  config: RuntimeConfig,
+  key: string,
+): Identity | undefined {
   const result = resolveInsiderKeyAuth(config, key);
   if (!result.valid || !result.seed) return undefined;
-  if (result.email === undefined)
-    return {
-      kind: 'machineKey',
-      name: result.keyName ?? '',
-      seed: result.seed,
-      scopes: scopeListOf(result.scopes),
-    };
-  return loginSeedKey
-    ? {
+  const { seed } = result;
+  const scopes = scopeListOf(result.scopes);
+  return result.email === undefined
+    ? { kind: 'machineKey', name: result.keyName ?? '', seed, scopes }
+    : {
         kind: 'loginSeedKey',
         name: result.email,
         email: result.email,
-        seed: result.seed,
-        scopes: scopeListOf(result.scopes),
-      }
-    : undefined;
+        seed,
+        scopes,
+      };
+}
+
+/**
+ * The identity of a machine key sent as a bearer token, which only the
+ * jeeves-tools download takes (spec 3.22 Design 4: npm can keep a key out
+ * of the address in no other way).
+ *
+ * @param config - Runtime config.
+ * @param token - The bearer token: the machine key's insider key, never
+ *   its seed.
+ * @returns The identity, or undefined for any other token.
+ */
+export function resolveMachineBearer(
+  config: RuntimeConfig,
+  token: string,
+): Identity | undefined {
+  const identity = insiderKeyIdentity(config, token);
+  return identity?.kind === 'machineKey' ? identity : undefined;
 }
 
 /**

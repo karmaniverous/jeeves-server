@@ -86,6 +86,7 @@ Navigation and content entries also accept a share link's query parameters: `k` 
 | [`claudeMarketplace`](#claudemarketplace) | `GET` | `/claude/marketplace.json` | public |
 | [`claudeArchive`](#claudearchive) | `GET` | `/claude/:file` | public |
 | [`claudeDashboard`](#claudedashboard) | `GET` | `/api/claude` | insider |
+| [`toolsDownload`](#toolsdownload) | `GET` | `/jeeves-tools/:file` | insider |
 
 ### status
 
@@ -697,7 +698,7 @@ Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see
 
 `GET /api/download-link/*`
 
-Get an expiring download link for one file (not a folder), signed with your own key and limited to your scopes: an absolute URL on the raw route that anyone holding it can fetch until it expires (files.downloadLinkTtlMinutes, default 60 minutes). Fetch it, or give it to the user. Rotate share key ends every such link.
+Get an expiring download link for one file (not a folder), signed for you and limited to your scopes: an absolute URL that anyone holding it can fetch until it expires (files.downloadLinkTtlMinutes, default 60 minutes). Fetch it, or give it to the user. Rotate share key ends every link an insider made this way to a file under a root.
 
 **Access:** `content+insider`: an identity (session or insider/machine key) whose scopes cover the path; share credentials are refused; also an insider's MCP key (`Authorization: Bearer`).
 
@@ -1496,7 +1497,7 @@ A plugin zip the marketplace names, served immutable; the previous build stays s
 
 `GET /api/claude`
 
-What the Connect page shows the calling insider about Claude: the plugins this instance serves with both zip URLs, the last generation error (or why no plugin is served), and their own transcripts: their folder under claude.transcriptRoot and when their newest claude-transcript event ran; for an admin, also the ignored settings the config file still holds. Browser sessions only; never cached.
+What the Connect page shows the calling insider about Claude: the plugins this instance serves with both zip URLs, the last generation error (or why no plugin is served), and their own transcripts: their folder under claude.transcriptRoot and when their newest claude-transcript event ran; for a caller with access to /jeeves-tools, also jeeves-admin and jeeves-tools with the addresses of both files; for an admin, also the ignored settings the config file still holds. Browser sessions only; never cached.
 
 **Access:** `insider`: a browser session only (the `jeeves_session` cookie); every other identity is refused.
 
@@ -1506,6 +1507,23 @@ What the Connect page shows the calling insider about Claude: the plugins this i
 | --- | --- | --- |
 | `served` | `object \| null` | The plugins served now, with both zip URLs, or null while this instance serves no plugin. |
 | `error` | `object \| null` | Why the last generation failed (the last good build stays served), or why no plugin is served; null when the last build succeeded. |
+| `admin` | `object` (optional) | jeeves-admin and the jeeves-tools it carries. Only for a caller whose scopes allow /jeeves-tools, and only while the instance offers them or, for an admin, can't. |
 | `transcripts` | `object` | The calling insider's Claude transcripts: their folder, when their newest transcript event ran, and whether filing it failed. |
 | `deprecatedSettings` | `object[]` (optional) | The settings this server's config file still holds that are ignored, each with the reason; only for an admin, and only when there are any. |
 | `configError` | `object` (optional) | Why this server's config file, as it is now, can't be loaded: the running server keeps its earlier settings, and wouldn't start again. Only for an admin, and only while it is so. |
+
+### toolsDownload
+
+`GET /jeeves-tools/:file`
+
+Download jeeves-tools (an npm package file) or jeeves-admin (the Claude plugin that carries it), for a caller whose scopes allow /jeeves-tools: a browser session, a machine key (as k, or as a bearer token on this route only), an MCP key, a connected app, or a link, which downloadLink makes from the same path (jeeves-tools/jeeves-tools.tgz) and which ends with the credential or the access of whoever made it. A name without a version gives the file served now; a version no longer served answers 404, as does everything while the instance offers none.
+
+**Access:** `insider`: an identity (session or insider/machine key); every path the request addresses must be in its scopes; also an insider's MCP key (`Authorization: Bearer`).
+
+**Request:**
+
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `file` | path | `string` | jeeves-tools.tgz or jeeves-admin.zip for the file served now, or jeeves-tools-<version>.tgz or jeeves-admin-<version>.zip for one version. |
+
+**Response:** `application/octet-stream` bytes.

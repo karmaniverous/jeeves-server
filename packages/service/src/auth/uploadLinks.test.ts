@@ -1,74 +1,11 @@
 // @vitest-environment node
 /**
- * What signs an upload link (Decisions 105, 113): an MCP key the insider's MCP seed, a machine key its own seed, a browser session the login seed with its session cut-offs; and nothing for an identity whose insider is gone or has no MCP seed, which the handler answers 401.
+ * The key and query of an upload link: their formats, which every link already issued depends on (what signs one is in `issuerLinks.test.ts`).
  */
 
 import { describe, expect, it } from 'vitest';
 
-import {
-  computeUploadLinkKey,
-  uploadLinkQuery,
-  uploadLinkSignerOf,
-} from './uploadLinks.js';
-
-type Config = Parameters<typeof uploadLinkSignerOf>[0];
-
-const config = (insiders: object[], sessionsValidFrom?: string): Config =>
-  ({ resolvedInsiders: insiders, sessionsValidFrom }) as unknown as Config;
-
-const insider = {
-  email: 'a@x.test',
-  seed: 'login',
-  scopes: null,
-  keyCreatedAt: null,
-  mcpSeed: 'mcp',
-  sessionsValidFrom: 'own',
-};
-
-const identity = (kind: string, seed = 'login') =>
-  ({ kind, name: 'a@x.test', email: 'a@x.test', seed, scopes: [] }) as never;
-
-describe('uploadLinkSignerOf', () => {
-  it('signs an MCP key with the MCP seed, a session with the login seed and its cut-offs', () => {
-    expect(uploadLinkSignerOf(config([insider]), identity('mcpKey'))).toEqual({
-      seed: 'mcp',
-      cutoff: '',
-    });
-    expect(
-      uploadLinkSignerOf(config([insider], 'all'), identity('session')),
-    ).toEqual({ seed: 'login', cutoff: 'all/own' });
-  });
-
-  it('signs a grant with the login seed and its cut-offs, bound to the grant (spec 3.19 §5.4)', () => {
-    expect(
-      uploadLinkSignerOf(config([insider], 'all'), {
-        ...(identity('grant') as object),
-        grantId: 'g-1',
-      } as never),
-    ).toEqual({ seed: 'login', cutoff: 'all/own', grantId: 'g-1' });
-  });
-
-  it('signs a machine key with its own seed, whatever the insiders', () => {
-    expect(
-      uploadLinkSignerOf(config([]), {
-        kind: 'machineKey',
-        name: 'primary',
-        seed: 'machine',
-        scopes: [],
-      }),
-    ).toEqual({ seed: 'machine', cutoff: '' });
-  });
-
-  it('signs nothing for an insider no longer configured, or an MCP key without an MCP seed', () => {
-    expect(uploadLinkSignerOf(config([]), identity('session'))).toBeUndefined();
-    expect(
-      uploadLinkSignerOf(
-        config([{ ...insider, mcpSeed: undefined }]),
-        identity('mcpKey'),
-      ),
-    ).toBeUndefined();
-  });
-});
+import { computeUploadLinkKey, uploadLinkQuery } from './uploadLinks.js';
 
 describe('the key and query of an upload link', () => {
   // Expected keys computed outside this code, from the format the module

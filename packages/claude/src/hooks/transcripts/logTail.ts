@@ -6,7 +6,7 @@
 
 import { open } from 'node:fs/promises';
 
-import { isFsError } from '../state/lock.js';
+import { isFsError } from '../state/fsErrors.js';
 
 /** One complete log line and where it lies. */
 export interface LogLine {

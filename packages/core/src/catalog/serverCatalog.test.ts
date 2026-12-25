@@ -107,6 +107,7 @@ const INVENTORY = [
   ['claudeMarketplace', 'GET', '/claude/marketplace.json', 'read', 'public'],
   ['claudeArchive', 'GET', '/claude/:file', 'read', 'public'],
   ['claudeDashboard', 'GET', '/api/claude', 'read', 'session'],
+  ['toolsDownload', 'GET', '/jeeves-tools/:file', 'read', 'insiderOrBearer'],
 ] as const satisfies readonly (readonly [
   string,
   string,
@@ -253,6 +254,7 @@ describe('SERVER_CATALOG', () => {
       ['fileImage', 'image/*'],
       ['guide', 'text/markdown'],
       ['claudeArchive', 'application/zip'],
+      ['toolsDownload', 'application/octet-stream'],
     ]);
     expect(SERVER_CATALOG.byName('guide').response.parse('# Guide')).toBe(
       '# Guide',

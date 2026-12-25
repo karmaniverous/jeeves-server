@@ -45,7 +45,7 @@ export const ENTRY_DESCRIPTIONS = {
   fileImage:
     'Get an image (PNG, JPEG, GIF or WebP) as an image, with its real type, up to mcp.maxImageBytes (default 5 MiB; larger answers 413 SERVER_TOO_LARGE). Any other file answers 415 SERVER_UNSUPPORTED_MEDIA: use downloadLink.',
   downloadLink:
-    'Get an expiring download link for one file (not a folder), signed with your own key and limited to your scopes: an absolute URL on the raw route that anyone holding it can fetch until it expires (files.downloadLinkTtlMinutes, default 60 minutes). Fetch it, or give it to the user. Rotate share key ends every such link.',
+    'Get an expiring download link for one file (not a folder), signed for you and limited to your scopes: an absolute URL that anyone holding it can fetch until it expires (files.downloadLinkTtlMinutes, default 60 minutes). Fetch it, or give it to the user. Rotate share key ends every link an insider made this way to a file under a root.',
   guide:
     "The server's guide for agents (Markdown): how to find, read, edit, create, organise and download files, paths, access and errors. Read it before your first file operation.",
   raw: 'Download a file as is, with its own content type. `download=1` always sends it as an attachment.',
@@ -122,6 +122,8 @@ export const ENTRY_DESCRIPTIONS = {
     "The instance's Claude Code marketplace: its plugin and jeeves-skills, each a version-named zip with its sha256. 404 while the instance serves no plugin.",
   claudeArchive:
     'A plugin zip the marketplace names, served immutable; the previous build stays served for a day after a new one. 404 for any other name.',
+  toolsDownload:
+    'Download jeeves-tools (an npm package file) or jeeves-admin (the Claude plugin that carries it), for a caller whose scopes allow /jeeves-tools: a browser session, a machine key (as k, or as a bearer token on this route only), an MCP key, a connected app, or a link, which downloadLink makes from the same path (jeeves-tools/jeeves-tools.tgz) and which ends with the credential or the access of whoever made it. A name without a version gives the file served now; a version no longer served answers 404, as does everything while the instance offers none.',
   claudeDashboard:
-    'What the Connect page shows the calling insider about Claude: the plugins this instance serves with both zip URLs, the last generation error (or why no plugin is served), and their own transcripts: their folder under claude.transcriptRoot and when their newest claude-transcript event ran; for an admin, also the ignored settings the config file still holds. Browser sessions only; never cached.',
+    'What the Connect page shows the calling insider about Claude: the plugins this instance serves with both zip URLs, the last generation error (or why no plugin is served), and their own transcripts: their folder under claude.transcriptRoot and when their newest claude-transcript event ran; for a caller with access to /jeeves-tools, also jeeves-admin and jeeves-tools with the addresses of both files; for an admin, also the ignored settings the config file still holds. Browser sessions only; never cached.',
 } as const;

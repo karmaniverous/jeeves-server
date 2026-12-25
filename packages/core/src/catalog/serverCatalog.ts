@@ -4,7 +4,7 @@
  * @remarks
  * jeeves' three standard entries (`status` public; `config` and
  * `configApply` admin), then the content, file operation, sharing, utility, event, OAuth,
- * runner, system, session, MCP-key, grant and Claude plugin entries; `status`
+ * runner, system, session, MCP-key, grant, Claude plugin and jeeves-tools entries; `status`
  * also carries the Claude plugin's `claude` object. Entry names are the SDK method, the OpenAPI
  * `operationId` and the base of a catalog-built tool's name (a client's
  * prefix plus the name in snake_case). Browser
@@ -35,6 +35,7 @@ import { SESSION_ENTRIES } from './sessionEntries.js';
 import { SHARING_ENTRIES } from './sharingEntries.js';
 import { serverHealthSchema } from './statusSchemas.js';
 import { SYSTEM_ENTRIES } from './systemEntries.js';
+import { TOOLS_ENTRIES } from './toolsEntries.js';
 import { UTILITY_ENTRIES } from './utilityEntries.js';
 
 const [statusEntry, configEntry, configApplyEntry] = standardEntries('server', {
@@ -87,6 +88,7 @@ export const SERVER_CATALOG = defineCatalog([
   ...MCP_KEY_ENTRIES,
   ...GRANT_ENTRIES,
   ...CLAUDE_ENTRIES,
+  ...TOOLS_ENTRIES,
 ]);
 
 /** The server endpoint catalog's type. */

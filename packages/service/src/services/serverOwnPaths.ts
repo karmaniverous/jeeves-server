@@ -1,5 +1,5 @@
 /**
- * The server's own files on disk: its config file with the lock that guards its writes, its two cache folders and the authorization server's grant folder. File and folder operations refuse to create, copy, move, rename or delete them for every caller (`services/pathGuards.ts`): a safeguard, not an access rule, since who may read or edit them is decided by scopes alone (Decision 214). Reads the file system (real paths).
+ * The server's own files on disk: its config file with the lock that guards its writes, its two cache folders, the folder of `jeeves-admin` and jeeves-tools and the authorization server's grant folder. File and folder operations refuse to create, copy, move, rename or delete them for every caller (`services/pathGuards.ts`): a safeguard, not an access rule, since who may read or edit them is decided by scopes alone (Decision 214). Reads the file system (real paths).
  *
  * @packageDocumentation
  */
@@ -9,6 +9,7 @@ import path from 'node:path';
 import { realPathOfNearest } from '../auth/resolvedScope.js';
 import { diagramCacheDir, exportCacheDir } from '../config/cachePaths.js';
 import type { RuntimeConfig } from '../config/types.js';
+import { claudeAdminDirOf } from './claude/buildKinds.js';
 
 /** One of the server's own files or folders. */
 export interface ServerOwnPath {
@@ -36,7 +37,8 @@ const withRealPath = ({ fsPath, folder }: ServerOwnPath): ServerOwnPath[] => {
  * The server's own files: the config file it was loaded from; jeeves' lock
  * folder `<config>.lock` and its `<config>.lock.takeover` guard (whoever
  * made either would block key rotation and revocation); the two cache
- * folders; and, when configured, the authorization server's `grantDir`
+ * folders; the folder `jeeves-admin` and jeeves-tools are kept in (spec 3.22
+ * Design 3); and, when configured, the authorization server's `grantDir`
  * (Decision 131; enabled or not). Each as given and as its real path.
  *
  * @param config - Runtime config.
@@ -50,6 +52,7 @@ export function serverOwnPaths(config: RuntimeConfig): ServerOwnPath[] {
     `${lock}.takeover`,
     exportCacheDir(config.exportCachePath),
     diagramCacheDir(config.diagramCachePath),
+    claudeAdminDirOf(config.eventQueuePath),
     ...(grantDir === undefined ? [] : [grantDir]),
   ];
   return [
