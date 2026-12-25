@@ -74,6 +74,12 @@ describe('wire baseline', () => {
     expect(new Set(names).size).toBe(names.length);
     expect(Object.keys(baseline).sort()).toEqual([...names].sort());
     expect(names).toEqual(expect.arrayContaining(Object.keys(WIRE_DEPARTURES)));
+    // Each is replayed by exactly one of the tests below.
+    expect(
+      [...unchanged, ...configReplies, ...departing.map((d) => d.scenario)]
+        .map((s) => s.name)
+        .sort(),
+    ).toEqual([...names].sort());
   });
 
   it.for(unchanged)('$name', async (scenario) => {

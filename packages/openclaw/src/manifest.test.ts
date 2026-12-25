@@ -3,11 +3,6 @@ import { readFileSync } from 'node:fs';
 import { validateSkillFrontmatter } from '@karmaniverous/jeeves';
 import { describe, expect, it } from 'vitest';
 
-interface ConfigProperty {
-  type: string;
-  default?: unknown;
-}
-
 const MAX_DESCRIPTION_CHARS = 160;
 
 const readJson = (relative: string): unknown =>
@@ -15,9 +10,7 @@ const readJson = (relative: string): unknown =>
 
 const manifest = readJson('../openclaw.plugin.json') as {
   configSchema: {
-    additionalProperties: boolean;
     required?: string[];
-    properties: Partial<Record<string, ConfigProperty>>;
   };
   skills: string[];
 };

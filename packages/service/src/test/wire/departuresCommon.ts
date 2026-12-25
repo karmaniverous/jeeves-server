@@ -10,10 +10,6 @@ interface DepartureBase {
   before: string;
   /** The spec decision or design section that allows it. */
   allowedBy: string;
-  /** HTTP status of the new reply. */
-  status: number;
-  /** The `code` of the new standard error body (error replies only). */
-  code?: string;
   /**
    * The releases whose migration guide (`guides/migrating-to-<release>.md`)
    * names the departure: each release that changed the reply.
@@ -23,6 +19,10 @@ interface DepartureBase {
 
 /** A departure whose new reply is pinned whole. */
 export interface PinnedDeparture extends DepartureBase {
+  /** HTTP status of the new reply. */
+  status: number;
+  /** The `code` of the new standard error body (error replies only). */
+  code?: string;
   /**
    * SHA-256 of the new normalised record (`JSON.stringify` of what
    * `runScenario` returns), so a later change to a departed reply fails
@@ -33,7 +33,7 @@ export interface PinnedDeparture extends DepartureBase {
 
 /**
  * A departure of a reply that shows the running config (`showsConfig`): the
- * settings it no longer carries. Every other setting still answers as recorded.
+ * settings it no longer carries. Its status, headers and every other setting still answer as recorded.
  */
 export interface ConfigDeparture extends DepartureBase {
   /** Dotted paths, in the reply's body, of the settings that are gone. */

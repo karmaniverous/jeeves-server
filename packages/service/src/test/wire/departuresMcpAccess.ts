@@ -16,7 +16,6 @@ const configReply = (retired: string): WireDeparture => ({
   before: 'The config in the reply held `mcp.scopes` (null when unset).',
   allowedBy:
     'jeeves-server 3.22.0 spec, Design 8: over MCP the scopes of the insider alone decide, and `mcp.scopes` is retired (Decisions 214, 215)',
-  status: 200,
   retired: [retired],
   guides: ['3.22'],
 });

@@ -60,7 +60,7 @@ npm run verify
 
 ## Wire baseline
 
-- `packages/service/src/test/wire/wire-baseline.json` is re-recorded from 3.21.0 in CN1's first commits, before any reply changes. **Never edit it after that.** A reply that changes is either listed in `packages/service/src/test/wire/departures*.ts` (with what the base sent and the decision that allows it) or a regression to fix.
+- `packages/service/src/test/wire/wire-baseline.json` is re-recorded from 3.21.0 in CN1's first commits, before any reply changes. **Never edit it after that.** A reply that changes is either listed in `packages/service/src/test/wire/departures*.ts` (with what the base sent and the decision that allows it) or a regression to fix. A setting added to the config needs no entry (`showsConfig` in [CONTRIBUTING.md](CONTRIBUTING.md)).
 - Every departure is also named in `packages/service/guides/migrating-to-3.22.md`; a test enforces it.
 
 ## Docs

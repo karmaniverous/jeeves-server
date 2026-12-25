@@ -41,8 +41,6 @@ const pkg = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
 ) as {
   version: string;
-  files: string[];
-  exports: Record<string, unknown>;
   dependencies?: Record<string, string>;
   scripts: Record<string, string>;
 };
