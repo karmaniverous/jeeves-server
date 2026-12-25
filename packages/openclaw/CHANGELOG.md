@@ -2,57 +2,90 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.22.0-0] - 2026-12-25
+
+### 🚀 Features
+
+- *(service)* Print styles can read the document's front matter and title
+
+### 🐛 Bug Fixes
+
+- Let the service and openclaw be released with today's packages
+
+### 🔨 Refactoring
+
+- Fix what the shared lint rules find
+
+### 📚 Documentation
+
+- *(openclaw)* Note blank last page and front matter box in PDF export
+- Another grantDir turns the authorization server off; 3.22 loads the OpenClaw slice by itself
+- *(openclaw)* 3.22 loads the slice by itself, and its config file needs expectedSha256
+
+### ⚙️ Chores
+
+- Move onto @karmaniverous/repo-tools
+- Upgrade repo-tools to 0.4.2
+
+### 📦 Dependencies
+
+- *(deps)* Move every package to @karmaniverous/jeeves 0.18.0
+
+### 💼 Other
+
+- Merge main (running headers in PDFs) into config reload
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_019XYVnG83KH8KW4Ca29Ed9e
+
 ## [0.21.0] - 2026-12-21
+
+### 📦 Dependencies
+
+- *(deps)* Update dependencies within peer constraints; jeeves 0.17.2, watcher-sdk 0.6.0, rollup 5
 
 ### 💼 Other
 
 - Updated core
 - Updated sdk
+
 ## [0.20.1] - 2026-12-16
-
-### 💼 Other
-
-- Merge remote-tracking branch 'origin/main' into feature/s6-transcript-hooks
 
 ### 📚 Documentation
 
 - *(openclaw)* Skill checks a recipient's scope with server_config $.resolvedInsiders before an insider link
 - *(openclaw)* Review fixes for the insider scope check (directories, share-for)
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.20.1
 ## [0.20.0] - 2026-12-15
 
-### 💼 Other
-
-- Updated core
-- Updated sdk
-- Merge remote-tracking branch 'origin/main' into feature/s5-hook-foundation
-
-# Conflicts:
-#	package-lock.json
-
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Move every package to @karmaniverous/jeeves ^0.17.0
-- Release @karmaniverous/jeeves-server-openclaw v0.20.0
-## [0.19.0] - 2026-12-08
 
 ### 💼 Other
 
-- Move every package to @karmaniverous/jeeves ^0.14.0
 - Updated core
 - Updated sdk
 
-### ⚙️ Miscellaneous Tasks
+## [0.19.0] - 2026-12-08
 
-- Release @karmaniverous/jeeves-server-openclaw v0.19.0
+### 🔧 Build & CI
+
+- Move every package to @karmaniverous/jeeves ^0.14.0
+
+### 📦 Dependencies
+
+- *(deps)* Patch and minor updates
+
+### 💼 Other
+
+- Updated core
+- Updated sdk
+
 ## [0.18.1] - 2026-12-07
 
-### ⚙️ Miscellaneous Tasks
+No changes to this package.
 
-- Release @karmaniverous/jeeves-server-openclaw v0.18.1
 ## [0.18.0] - 2026-12-06
 
 ### 💼 Other
@@ -60,9 +93,6 @@ All notable changes to this project will be documented in this file.
 - Updated core
 - Updated sdk
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.18.0
 ## [0.17.0] - 2026-12-04
 
 ### 🚀 Features
@@ -81,15 +111,7 @@ All notable changes to this project will be documented in this file.
 - *(oauth)* No nested tokens in extra; refresh=false accepted
 - *(service)* Restrict PlantUML for MCP keys only (owner decision)
 
-### 💼 Other
-
-- Centralized .env.local
-- Updated core
-- Updated sdk
-- Removed cross-env
-- Restored color to build
-
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - Client texts out of core; new @karmaniverous/jeeves-server-mcp
 - MCP texts as jeeves 0.13 content recipes
@@ -100,9 +122,20 @@ All notable changes to this project will be documented in this file.
 - *(openclaw)* The plugin's skill text lives in server-core
 - The T29 docs pass (T20)
 
-### ⚙️ Miscellaneous Tasks
+### 📦 Dependencies
 
-- Release @karmaniverous/jeeves-server-openclaw v0.17.0
+- *(deps)* @karmaniverous/jeeves ^0.12.0, @modelcontextprotocol/server ^2.4.0, others to latest
+- *(deps)* Update dependencies to their latest (peer-compatible) versions
+- *(deps)* Rollup 4.69.2, globals 17.15.0, lucide 1.85.0 (owner decision 7)
+
+### 💼 Other
+
+- Centralized .env.local
+- Updated core
+- Updated sdk
+- Removed cross-env
+- Restored color to build
+
 ## [0.16.1] - 2026-11-16
 
 ### 🐛 Bug Fixes
@@ -110,11 +143,7 @@ All notable changes to this project will be documented in this file.
 - *(openclaw)* Take server_export formats from link-info exportLinks
 - *(openclaw)* Drop export formats the tool doesn't accept, anchor export URL derivation
 
-### 💼 Other
-
-- Updated sdk
-
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - *(openclaw)* Server_export builds export URLs with the SDK's route-aware toExportUrl
 
@@ -122,15 +151,22 @@ All notable changes to this project will be documented in this file.
 
 - *(openclaw)* Shared export URLs on link-info routes; refactor route lookup; docs(sdk): route option TSDoc
 
-### ⚙️ Miscellaneous Tasks
+### 💼 Other
 
-- Release @karmaniverous/jeeves-server-openclaw v0.16.1
+- Updated sdk
+
 ## [0.16.0] - 2026-11-15
 
 ### 🚀 Features
 
 - *(sdk)* Add @karmaniverous/jeeves-server-sdk, a typed browser-safe client from SERVER_CATALOG (T10)
 - *(openclaw)* [**breaking**] Build the plugin on the server SDK and catalog
+
+server_rotate_key is removed (Decision 13), and
+server_export returns { path, format, url } instead of fetching the
+export.
+
+
 - *(service)* One Markdown document loader for file API, export and link-info
 - *(service)* Document titles - fileContent title, tab title {title} - {brand}, <title>/og:title in the gated /browse shell within a 1.5 s budget (T15, #262)
 - *(service)* Raw downloads - ?download=1 attachments with RFC 6266 file names, credentials replaced and other query kept by deep-share rewriting, linkInfo downloadUrl; deep share stack helpers split out (T16, #316)
@@ -144,27 +180,35 @@ All notable changes to this project will be documented in this file.
 - *(openclaw)* Server_export rejects share for directory archives (insider-only)
 - *(access)* Resolve catalog entries from the matched route; fail closed
 
-### 💼 Other
-
-- Updated core
-- Updated sdk
-
 ### 📚 Documentation
 
 - *(openclaw)* Record the jeeves install check against @karmaniverous/jeeves 0.11.0
 - *(service)* Event queue delivery, cursor, rotation and timeouts
 - [**breaking**] Migrating to 3.16 guide, READMEs and the jeeves-server skill for 3.16.0 (#274)
 
+jeeves-server 3.16.0 (with plugin 0.16.0, core 0.5.0 and SDK 0.1.0) changes the API in a minor version: Fastify's standard error body with SERVER_* codes and status changes, POST /rotate-key and GET /share removed, /config and /config/apply admin-only (unscoped insiders and keys), /status admin fields hidden, POST /event objects only, runner proxy pass-through, export cache reset, Node >=24.22.2, server_rotate_key removed and server_export returning URLs, serverEndpoints replaced by SERVER_CATALOG and the SDK. See packages/service/guides/migrating-to-3.16.md.
+
+
+
 ### 🧪 Testing
 
 - *(openclaw)* Record the 0.15.0 tool registration snapshot
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - *(skills)* Trim jeeves-server skill description to 160 chars or less
 - Require Node >=24.22.2 in every package, CI and the CLI start-up check
 - Remove the stale packages/service/vitest.config.js; package knip configs pass
-- Release @karmaniverous/jeeves-server-openclaw v0.16.0
+
+### 📦 Dependencies
+
+- *(deps)* Move to @karmaniverous/jeeves ^0.11.0 and bump every other dependency to latest
+
+### 💼 Other
+
+- Updated core
+- Updated sdk
+
 ## [0.15.0] - 2026-10-14
 
 ### 🚀 Features
@@ -184,10 +228,6 @@ All notable changes to this project will be documented in this file.
 - *(events)* Restrict /api/events to unscoped insiders
 - *(release)* Pass the package-prefixed tag to git-cliff
 
-### 💼 Other
-
-- Updated core
-
 ### 📚 Documentation
 
 - K parameter, /status and /health, skill additions (#279, #259, #274)
@@ -203,57 +243,44 @@ All notable changes to this project will be documented in this file.
 - *(events)* Pin the strict rule for insiders with any scopes configured
 - Replace constant-only and weak assertions with behaviour checks
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
+- *(release)* Tag-aware changelog and release notes (#276)
 - Revert package version bumps (releases are done locally)
-- Release @karmaniverous/jeeves-server-openclaw v0.15.0
+- *(release)* Check the declared core range before releasing server and plugin
+
+### 📦 Dependencies
+
+- *(deps)* Update dependencies, adopt @karmaniverous/jeeves 0.7.0
+
+### 💼 Other
+
+- Updated core
+
 ## [0.14.1] - 2026-10-04
 
 ### 🐛 Bug Fixes
 
 - *(service)* Address review on insider scope enforcement (#271)
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.14.1
 ## [0.14.0] - 2026-09-29
 
-### 💼 Other
+### 🚀 Features
 
-- Updated jeeves-core
-- Updated core
+- *(openclaw)* [**breaking**] Standard OpenClaw plugin on jeeves core 0.6.0 with lazy configRoot
 
-### ⚙️ Miscellaneous Tasks
+the `jeeves-server-openclaw install|uninstall` CLI is gone;
+install with `jeeves install server` (or `openclaw plugins install`). The
+plugin no longer writes TOOLS.md; use `server_status` and the skill.
 
-- Release @karmaniverous/jeeves-server-openclaw v0.14.0
-## [0.14.0-3] - 2026-09-28
 
-### 💼 Other
-
-- Updated core
-
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.14.0-3
-## [0.14.0-2] - 2026-09-27
-
-### 💼 Other
-
-- Updated core
-
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.14.0-2
-## [0.14.0-1] - 2026-09-27
+- *(openclaw)* Pass lazy apiUrl to createPluginToolset; pin core 0.6.0-4
 
 ### 🐛 Bug Fixes
 
+- *(openclaw)* Gate only tools that read configRoot
+- *(release)* Use --github.preRelease for release-it 21
 - *(openclaw)* Accurate configRoot-unset startup warning (#266)
-- Update root package-lock.json in release-it after:bump hook
-
-### 💼 Other
-
-- Updated core
 - [267] fix: tests and typecheck read core and CLI from source, not dist
 
 Service and openclaw vitest configs alias @karmaniverous/jeeves-server-core
@@ -269,45 +296,42 @@ Source resolution exposes core's @deprecated mermaidCliPath, so the ignored
 field is no longer copied into RuntimeConfig.
 
 Closes #267
-
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.14.0-1
-## [0.14.0-0] - 2026-09-27
-
-### 🚀 Features
-
-- *(openclaw)* [**breaking**] Standard OpenClaw plugin on jeeves core 0.6.0 with lazy configRoot
-- *(openclaw)* Pass lazy apiUrl to createPluginToolset; pin core 0.6.0-4
-
-### 🐛 Bug Fixes
-
-- *(openclaw)* Gate only tools that read configRoot
-- *(release)* Use --github.preRelease for release-it 21
-
-### 💼 Other
-
-- Updated core
+- Update root package-lock.json in release-it after:bump hook
 
 ### 🧪 Testing
 
 - *(openclaw)* Merge duplicate HTTP-tool configRoot tests
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - *(openclaw)* Update rollup, @rollup/plugin-commonjs and zod minors
 - Resolve knip findings and audit advisories (lodash-es override)
 - Apply prettier across the repo; ignore generated CHANGELOGs
-- Release @karmaniverous/jeeves-server-openclaw v0.14.0-0
+- *(release)* Prettier-format openclaw.plugin.json after bump
+
+### 📦 Dependencies
+
+- *(deps)* Ncu -u --peer across all packages
+- *(deps)* Pin @karmaniverous/jeeves 0.6.0-6
+- *(deps)* Pin @karmaniverous/jeeves 0.6.0-7
+- *(deps)* Pin @karmaniverous/jeeves 0.6.0-8
+- *(deps)* Pin @karmaniverous/jeeves 0.6.0-9
+
+### 💼 Other
+
+- Updated core
+- Updated core
+- Updated core
+- Updated core
+- Updated jeeves-core
+- Updated core
+
 ## [0.13.0] - 2026-07-02
 
 ### 📚 Documentation
 
 - Sync guides, skill, and API reference with #241 tar format, #252 OTP flow, #253 auth gate
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.13.0
 ## [0.12.0] - 2026-06-25
 
 ### 🐛 Bug Fixes
@@ -318,11 +342,7 @@ Closes #267
 - Make resolve-path endpoint unauthenticated (#247)
 - Remove publicUrl from plugin config, make eventQueueConcurrency configurable (#245, #247)
 
-### 💼 Other
-
-- Updated core
-
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - Extract resolveEventPaths helper, add skipAuth to ApiToolConfig (#245, #247)
 
@@ -331,103 +351,86 @@ Closes #267
 - Update guides for eventQueue, eventQueueConcurrency, publicUrl, server_resolve_path (#244, #245, #246, #247)
 - Sync skill, guides, and config reference with touched code (#244, #245, #246, #247)
 
-### ⚙️ Miscellaneous Tasks
+### 💼 Other
 
-- Release @karmaniverous/jeeves-server-openclaw v0.12.0
+- Updated core
+
 ## [0.11.1] - 2026-06-15
 
 ### 💼 Other
 
 - Updated core
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.11.1
 ## [0.11.0] - 2026-06-14
-
-### 💼 Other
-
-- Updated core
 
 ### 📚 Documentation
 
 - Update guides, README, and skill for magic link auth and branding
 - Fix stale auth references in setup, SKILL, and api-integration guides
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.11.0
-## [0.10.8] - 2026-06-13
-
 ### 💼 Other
 
 - Updated core
+
+## [0.10.8] - 2026-06-13
 
 ### 📚 Documentation
 
 - Sync SKILL.md and api-integration guide with touched code
 
-### ⚙️ Miscellaneous Tasks
+### 💼 Other
 
-- Release @karmaniverous/jeeves-server-openclaw v0.10.8
+- Updated core
+
 ## [0.10.7] - 2026-06-11
 
 ### 🐛 Bug Fixes
 
 - *(openclaw)* Externalize @karmaniverous/jeeves in rollup config (closes #224)
 
+### 🔨 Refactoring
+
+- *(openclaw)* Use builtinModules and shared external array per review
+
 ### 💼 Other
 
 - Updated deps
 
-### 🚜 Refactor
-
-- *(openclaw)* Use builtinModules and shared external array per review
-
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.10.7
 ## [0.10.6] - 2026-05-29
+
+### ⚙️ Chores
+
+- Update dependencies via ncu --peer
 
 ### 💼 Other
 
 - Updated core
 
-### ⚙️ Miscellaneous Tasks
-
-- Update dependencies via ncu --peer
-- Release @karmaniverous/jeeves-server-openclaw v0.10.6
 ## [0.10.5] - 2026-05-16
 
 ### 🐛 Bug Fixes
 
 - Pin jeeves-server-core dependency to ^0.1.2
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.10.5
 ## [0.10.4] - 2026-05-13
 
 ### 🚀 Features
 
 - Add contracts.tools to openclaw.plugin.json (#203)
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Add npm publish safety net (.npmignore + gitignore *.local)
 - Switch from auto-changelog to git-cliff
 - Bump @karmaniverous/jeeves to ^0.5.10
 - Apply safe dependency updates
-- Release @karmaniverous/jeeves-server-openclaw v0.10.4
+
 ## [0.10.3] - 2026-05-03
 
 ### 💼 Other
 
 - Updated jeeves-core
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.10.3
 ## [0.10.2] - 2026-04-22
 
 ### 🚀 Features
@@ -438,7 +441,7 @@ Closes #267
 
 - Address PR review — URL encoding, rawUrl regression, lockfile sync
 
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - Rename shared package to @karmaniverous/jeeves-server-core
 
@@ -446,18 +449,12 @@ Closes #267
 
 - Sync all documentation with current implementation
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.10.2
 ## [0.10.1] - 2026-04-22
 
 ### 💼 Other
 
 - Updated jeeves core
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.10.1
 ## [0.10.0] - 2026-04-20
 
 ### 🚀 Features
@@ -468,18 +465,12 @@ Closes #267
 
 - Resolve all pre-existing eslint errors
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.10.0
 ## [0.9.1] - 2026-04-15
 
 ### 💼 Other
 
 - Updated jeeves-core
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.9.1
 ## [0.9.0] - 2026-04-11
 
 ### 🚀 Features
@@ -492,7 +483,7 @@ Closes #267
 - Address Gemini review — URL boundary, checkbox regex, Cheerio, race condition
 - Toggle-checkbox route wildcard position (CI fix)
 
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - SOLID/DRY pass across v3.7.0 changes
 
@@ -504,48 +495,38 @@ Closes #267
 
 - Improve coverage and remove trivial tests
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Bump versions (service 3.7.0, openclaw 0.8.0)
-- Release @karmaniverous/jeeves-server-openclaw v0.9.0
+
 ## [0.7.5] - 2026-04-08
 
-### ⚙️ Miscellaneous Tasks
+No changes to this package.
 
-- Release @karmaniverous/jeeves-server-openclaw v0.7.5
 ## [0.7.4] - 2026-04-05
 
 ### 💼 Other
 
 - Unhoisted jeeves
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.7.4
 ## [0.7.3] - 2026-04-05
 
 ### 💼 Other
 
 - Hoisted jeeves
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.7.3
 ## [0.7.2] - 2026-04-05
 
 ### 🐛 Bug Fixes
 
 - Consume core importMetaUrl for plugin install (#150)
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.7.2
 ## [0.7.1] - 2026-04-05
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Update @karmaniverous/jeeves to ^0.5.3 and bump minor/patch deps
-- Release @karmaniverous/jeeves-server-openclaw v0.7.1
+
 ## [0.7.0] - 2026-04-03
 
 ### 🚀 Features
@@ -557,25 +538,19 @@ Closes #267
 
 - Phase 4 — documentation updates for v3.6.0
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.7.0
 ## [0.6.2] - 2026-03-31
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Bump core to v0.4.6 (init before run) + fix knip issues
 - Bump core to v0.4.6 (init before run) + fix knip issues
-- Release @karmaniverous/jeeves-server-openclaw v0.6.2
+
 ## [0.6.1] - 2026-03-30
 
 ### 🚀 Features
 
 - Integrate descriptor.run from core v0.4.5
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.6.1
 ## [0.6.0] - 2026-03-30
 
 ### 🐛 Bug Fixes
@@ -584,7 +559,7 @@ Closes #267
 - Add missing dirs param to server_share plugin tool (#99, #87)
 - Resolve lint errors from core v0.4.4 migration
 
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - Migrate openclaw plugin to core v0.4.4 SDK
 - Adopt createPluginToolset, health-nested status, event endpoint (#87, #112, #118, #128)
@@ -595,45 +570,32 @@ Closes #267
 - Sync documentation with SDK adoption changes
 - Add title front matter to all guides
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.6.0
 ## [0.5.1] - 2026-03-25
 
-### ⚙️ Miscellaneous Tasks
+No changes to this package.
 
-- Release @karmaniverous/jeeves-server-openclaw v0.5.1
 ## [0.5.0] - 2026-03-22
 
 ### 🚀 Features
 
 - Bump core to v0.3.0 and consolidate status endpoint (#117)
 
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - *(openclaw)* Use resolveOptionalPluginSetting for getPluginKey (#112)
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.5.0
 ## [0.4.1] - 2026-03-22
 
 ### 🚀 Features
 
 - Add host bind and metaUrl config options
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.4.1
 ## [0.4.0] - 2026-03-21
 
 ### 🚀 Features
 
 - Core v0.2.0 SDK adoption (#111) ([#111](https://github.com/karmaniverous/jeeves-server/pull/111))
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.4.0
 ## [0.3.1] - 2026-03-19
 
 ### 🚀 Features
@@ -647,7 +609,7 @@ Closes #267
 - *(openclaw)* Address Gemini review — error handling and writer cleanup
 - *(openclaw)* Bundle @karmaniverous/jeeves into plugin dist
 
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - *(openclaw)* Use createAsyncContentCache from jeeves v0.1.1
 - *(openclaw)* Resolve SOLID/DRY violations
@@ -662,28 +624,24 @@ Closes #267
 - *(openclaw)* Cover service commands
 - *(openclaw)* Expand coverage for openclawPaths, pluginRemove, serviceCommands
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - *(openclaw)* Update deps, clean knip config
 - *(openclaw)* Update @karmaniverous/jeeves to 0.1.3
 - *(openclaw)* Use resolveWorkspacePath from jeeves 0.1.4
 - *(openclaw)* Update @karmaniverous/jeeves to 0.1.5
 - *(openclaw)* Update jeeves to 0.1.6, add servicePackage/pluginPackage
-- Release @karmaniverous/jeeves-server-openclaw v0.3.1
+
 ## [0.3.0] - 2026-03-14
 
-### ⚙️ Miscellaneous Tasks
+No changes to this package.
 
-- Release @karmaniverous/jeeves-server-openclaw v0.3.0
 ## [0.2.1] - 2026-03-11
 
 ### 📚 Documentation
 
 - Document scope override precedence in OpenClaw skill
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.2.1
 ## [0.2.0] - 2026-03-09
 
 ### 🚀 Features
@@ -699,14 +657,7 @@ Closes #267
 
 - Document ?events=N query param on /api/status
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.2.0
 ## [0.1.1] - 2026-03-08
-
-### 💼 Other
-
-- Updated docs
 
 ### 📚 Documentation
 
@@ -714,31 +665,11 @@ Closes #267
 - Add changelogs as children of package guide indexes
 - Add guide index content and fix typedoc trailing comma
 
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.1.1
-## [0.1.0] - 2026-03-08
-
-### ⚙️ Miscellaneous Tasks
-
-- Release @karmaniverous/jeeves-server-openclaw v0.1.0
-## [0.1.0-1] - 2026-03-08
-
-### 🐛 Bug Fixes
-
-- Plugin auth chain, status endpoint improvements (#83) ([#83](https://github.com/karmaniverous/jeeves-server/pull/83))
-- Remove unnecessary auth from /api/status calls (endpoint is public)
-- Add pattern to StatusResponse events type
-
 ### 💼 Other
 
-- Lintfix
+- Updated docs
 
-### ⚙️ Miscellaneous Tasks
-
-- Add knip configs, remove dead exports, clean all code quality checks
-- Release @karmaniverous/jeeves-server-openclaw v0.1.0-1
-## [0.1.0-0] - 2026-03-08
+## [0.1.0] - 2026-03-08
 
 ### 🚀 Features
 
@@ -749,21 +680,25 @@ Closes #267
 - Address Gemini code review feedback across PRs #65-#76
 - Address all gap analysis findings
 - Resolve TS2352 warnings in openclaw test mocks
+- Plugin auth chain, status endpoint improvements (#83) ([#83](https://github.com/karmaniverous/jeeves-server/pull/83))
+- Remove unnecessary auth from /api/status calls (endpoint is public)
+- Add pattern to StatusResponse events type
 
-### 💼 Other
-
-- Incorporate main (PR #77 gap-analysis)
-- Zero version
-
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - Monorepo scaffolding (Phase 1, Step 1)
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Add tsdoc.json to both package roots
 - Add tsdoc.json to both package roots
 - Eliminate all lint warnings
 - SOLID/DRY pass #3 + plugin test coverage
 - Make both packages releasable
-- Release @karmaniverous/jeeves-server-openclaw v0.1.0-0
+- Add knip configs, remove dead exports, clean all code quality checks
+
+### 💼 Other
+
+- Incorporate main (PR #77 gap-analysis)
+- Zero version
+- Lintfix
