@@ -119,6 +119,14 @@ describe('build store', () => {
     },
   );
 
+  it('counts no build whose build.json names a folder outside the cache', () => {
+    const schema = INSTANCE_BUILD.schema;
+    expect(schema.safeParse(buildOf(D1)).success).toBe(true);
+    expect(schema.safeParse({ ...buildOf(D1), digest: '..' }).success).toBe(
+      false,
+    );
+  });
+
   it('reads a missing or malformed state as empty', () => {
     expect(readState(dir)).toEqual({});
     saveState(dir, { current: D1 });
