@@ -1,5 +1,5 @@
 When jeeves-tools says that an AWS profile's session is missing or expired, or that it has no credentials, sign the user in yourself, then run the command again. Don't use the `aws sso login` command it names as it stands: its link only works in a browser on this machine. Run these in the background, with their output in a file, give the user the link, and keep the command running until they are done:
 
 - An SSO profile (it has `sso_account_id` in `~/.aws/config`): `aws sso login --profile <profile> --no-browser --use-device-code`. Give the user the code it shows too. One sign-in covers every profile on the same SSO page.
-- An IAM profile (it has neither that nor an access key): `mkfifo <pipe>`, then `aws login --remote --profile <profile> 0<> <pipe>` (the `0<>` holds the pipe open). The browser gives the user a code: write it to the pipe. It fits only the command that gave the link, so first check that the command is still running; if it has stopped, start it again and give the user the new link.
-- A profile with `source_profile`: sign in to that profile instead.
+- An IAM profile (it has none of `sso_account_id`, `source_profile` or an access key): `mkfifo <pipe>`, then `aws login --remote --profile <profile> 0<> <pipe>` (the `0<>` holds the pipe open). The browser gives the user a code: write it to the pipe. It fits only the command that gave the link, so first check that the command is still running; if it has stopped, start it again and give the user the new link.
+- A profile with `source_profile`: sign in to the profile it names, by its kind.
