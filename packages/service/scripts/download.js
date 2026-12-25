@@ -28,6 +28,10 @@ export async function download(url, dest, timeoutMs = TIMEOUT_MS) {
     // Settles only once the file is closed, so it can be moved or removed.
     await fs.promises.writeFile(partial, res.body);
     fs.renameSync(partial, dest);
+  } catch (error) {
+    // A body left unread would hold the process open.
+    await res.body.cancel().catch(() => undefined);
+    throw error;
   } finally {
     fs.rmSync(partial, { force: true });
   }

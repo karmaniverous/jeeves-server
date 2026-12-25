@@ -91,3 +91,9 @@ it.each([
   },
   15_000,
 );
+
+it('ends at once when the file cannot be written, though the reply goes on', async () => {
+  const dest = path.join(dir, 'no such folder', 'jar');
+  const { stdout } = await run('/stall', dest, 60_000);
+  expect(stdout).toBe('Error\n');
+}, 15_000);
