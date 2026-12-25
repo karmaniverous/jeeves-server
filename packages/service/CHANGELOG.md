@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [3.22.0-0] - 2026-12-25
+## [3.22.0-1] - 2026-12-25
 
 ### 🚀 Features
 
@@ -13,6 +13,8 @@ All notable changes to this project will be documented in this file.
 - *(core)* Config write, apply and dashboard replies say what isn't in effect
 - *(service)* Config changes load without a restart
 - *(service)* Print styles can read the document's front matter and title
+- Offer jeeves-tools and jeeves-admin to those with access
+- *(service)* Show jeeves-admin and its install command on Connect
 
 ### 🐛 Bug Fixes
 
@@ -29,6 +31,8 @@ All notable changes to this project will be documented in this file.
 - *(client)* Hover controls follow a table scrolled as soon as they show
 - *(service)* A line break in the first heading is a space in the title
 - Let the service and openclaw be released with today's packages
+- *(service)* Take only bare file names from a cached build's record
+- *(service)* Name cached builds by their digest only
 
 ### 🔨 Refactoring
 
@@ -37,6 +41,7 @@ All notable changes to this project will be documented in this file.
 - *(service)* Remove an unused reading of watcher errors
 - *(service)* Wrap wide tables on one condition, and test the hover controls' scroll (#407)
 - *(service)* ReloadConfig answers why the file can't be loaded
+- Error statuses come from core alone
 
 ### 📚 Documentation
 
@@ -52,6 +57,12 @@ All notable changes to this project will be documented in this file.
 - Another grantDir turns the authorization server off; 3.22 loads the OpenClaw slice by itself
 - *(service)* The running-header example wraps long titles
 - *(service)* The print-style example starts page 1 at the margins
+- *(service)* How to offer jeeves-tools, and who gets it
+- Who can replace the offered files, what ends their links, and consumer keys
+- What a deny costs a machine key, and which links a rotation ends
+- *(service)* The whole pattern that closes the build folders, and which links a rotation ends
+- *(service)* Which plugin versions the service takes, without its range
+- *(service)* Name whose links a rotation ends in the key dialogs
 
 ### 🧪 Testing
 
@@ -68,6 +79,16 @@ All notable changes to this project will be documented in this file.
 - *(service)* An apply on an unreadable config file logs the reason as it is
 - *(client)* The editor's loading label stays on its own tab
 - *(service)* A document that nearly fills its page prints as one page
+- *(service)* Hold config replies to the recorded settings, not to a hash
+- *(service)* Run server tests in Node, and print only failing tests' output
+- Remove tests that repeat a declaration, a copy or another test
+- *(service)* Every wire departure is replayed by one test
+- *(service)* Links bound to their grant, previous builds after a restart
+- *(service)* No cached build may name a folder outside its cache
+- *(service)* Drop assertions that only repeat the page's text and defaults
+- *(service)* The jeeves-tools tests on Windows, where the drives are the roots
+- *(service)* Skip the PDF print tests where no Chromium is installed
+- *(service)* Serve the PlantUML URL include locally
 
 ### ⚙️ Chores
 
@@ -88,6 +109,11 @@ All notable changes to this project will be documented in this file.
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_019XYVnG83KH8KW4Ca29Ed9e
 - Updated dependencies
+- Merge commit '8949d8f' into feature/connect-jeeves-admin
+- Merge main into bugfix/pdf-tests-without-browser
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_019XYVnBsycY8A6bPDQ5Ej6r
 
 ## [3.21.0] - 2026-12-21
 
