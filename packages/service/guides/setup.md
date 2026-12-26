@@ -12,10 +12,10 @@ title: 'Setup & Configuration'
 ## Installation
 
 ```bash
-npm install -g @karmaniverous/jeeves-server
+npm install -g --allow-scripts=@karmaniverous/jeeves-server @karmaniverous/jeeves-server
 ```
 
-The `postinstall` script automatically downloads the PlantUML jar of the latest release it pins (1.2026.10, which also writes PDF) for local diagram rendering.
+The package's install script downloads the PlantUML jar it pins (1.2026.10, which also writes PDF) for local diagram rendering. npm 12 runs that script only with `--allow-scripts`: see [Deployment → Install scripts](deployment.md#install-scripts).
 
 ## Configuration
 
@@ -520,7 +520,7 @@ To override the default URL, configure it in `{configRoot}/jeeves-core/config.js
 
 Mermaid is bundled as a direct dependency — no configuration needed. PlantUML uses a fallback pipeline:
 
-1. **Local Java jar** (downloaded automatically via `postinstall`) — fastest, supports `!include` (local includes for every caller but MCP keys: see [Exports → PlantUML includes and MCP keys](exports.md#plantuml-includes-and-mcp-keys))
+1. **Local Java jar** (downloaded by the package's [install script](deployment.md#install-scripts)) — fastest, supports `!include` (local includes for every caller but MCP keys: see [Exports → PlantUML includes and MCP keys](exports.md#plantuml-includes-and-mcp-keys))
 2. **Configured PlantUML servers** — private instances, tried in order
 3. **Public community server** (`plantuml.com`) — always appended as last resort
 
@@ -534,7 +534,7 @@ Mermaid is bundled as a direct dependency — no configuration needed. PlantUML 
 }
 ```
 
-If `plantuml` is omitted entirely, only the community server is used.
+If `plantuml` is omitted entirely, the downloaded jar is used if there is one, then the community server.
 
 ---
 

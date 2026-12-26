@@ -16,13 +16,32 @@ How to run Jeeves Server in production.
 ### Bundled Dependencies
 
 - **Mermaid CLI** — bundled as a direct dependency (`@mermaid-js/mermaid-cli`). No separate install needed.
-- **PlantUML jar** — PlantUML's jar (1.2026.10, which also writes PDF), downloaded automatically during `npm install` (via the `postinstall` script). Requires Java (JDK 11+) at runtime for local rendering.
+- **PlantUML jar** — PlantUML's jar (1.2026.10, which also writes PDF), downloaded by the package's [install script](#install-scripts). Requires Java (JDK 11+) at runtime for local rendering.
 
 ## Installation
 
 ```bash
-npm install -g @karmaniverous/jeeves-server
+npm install -g --allow-scripts=@karmaniverous/jeeves-server @karmaniverous/jeeves-server
 ```
+
+### Install scripts
+
+npm 12 blocks the install scripts of every package that `--allow-scripts` doesn't name, and only warns about it. The server needs one: its own, which downloads the PlantUML jar. Use the flag on every install and update: npm replaces the package's folder each time, and the jar with it. npm 10 and 11 accept the flag, and run the scripts with or without it (later versions of 11 also list the scripts it doesn't name).
+
+npm still lists two packages as blocked, and the server works without their scripts:
+
+- `puppeteer` would download a Chrome of its own. The server uses only the one that `chromePath` names, so install Chrome or Chromium on the host and leave this script blocked. If `chromePath` names a Chrome that puppeteer downloaded, its folder (under `~/.cache/puppeteer/chrome` of the user who ran npm) carries the version: a newer one goes to another folder, and `chromePath` keeps naming the old one until you change it.
+- `@turbodocx/html-to-docx` only prints a message.
+
+If the server was installed without the flag, download the jar afterwards and restart the service:
+
+```bash
+node "$(npm root -g)/@karmaniverous/jeeves-server/scripts/download-plantuml.js"
+```
+
+Without the jar, SVG and PNG renders send the diagram's source to the configured PlantUML servers, then to the public one (plantuml.com), and local includes don't work. PDF and EPS exports aren't offered, and `server_render_diagram` refuses PlantUML. An SVG or PNG render that fails on the jar, for instance because Java is missing, goes to those servers too.
+
+### The Claude plugin's packages
 
 To serve the instance's Claude plugin, install its package and `@karmaniverous/jeeves` globally beside it, and set `publicUrl` ([The Claude plugin](claude-plugin.md)):
 
@@ -202,7 +221,7 @@ The `/status` endpoint returns version, uptime, connected services, export capab
 
 ```bash
 # Update the global package (and, if installed, the Claude plugin's packages)
-npm install -g @karmaniverous/jeeves-server@latest
+npm install -g --allow-scripts=@karmaniverous/jeeves-server @karmaniverous/jeeves-server@latest
 npm install -g @karmaniverous/jeeves-server-claude @karmaniverous/jeeves
 
 # Restart the service

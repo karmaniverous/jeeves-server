@@ -21,7 +21,7 @@ This is a monorepo with six packages:
 
 ```bash
 # Install globally
-npm install -g @karmaniverous/jeeves-server
+npm install -g --allow-scripts=@karmaniverous/jeeves-server @karmaniverous/jeeves-server
 
 # Create a config file (JSON only)
 # See guides/setup.md for full config reference
