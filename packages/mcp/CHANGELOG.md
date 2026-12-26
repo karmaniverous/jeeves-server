@@ -2,11 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.6.0-1] - 2026-12-25
+## [0.6.0] - 2026-12-26
 
 ### 🚀 Features
 
 - Offer jeeves-tools and jeeves-admin to those with access
+- *(service)* Let an MCP key download raw files and exports
+- *(service)* Signed download links to exports
 
 ### 🔨 Refactoring
 
@@ -16,6 +18,9 @@ All notable changes to this project will be documented in this file.
 
 - Comment every exported property
 - Describe MCP access by scopes in the guides, the MCP guide and the access diagram
+- *(mcp)* Name export links in the tool table and the skill
+- *(service,mcp,sdk)* Name every header and entry an MCP key downloads with
+- *(service,mcp)* Name what changes for exports and download links in 3.22
 
 ### 🧪 Testing
 
@@ -30,6 +35,10 @@ All notable changes to this project will be documented in this file.
 
 - *(deps)* Move every package to @karmaniverous/jeeves 0.18.0
 - *(deps)* Take @karmaniverous/jeeves-server-core 0.11.0-0
+
+### 💼 Other
+
+- Updated mcp deps
 
 ## [0.5.0] - 2026-12-21
 
