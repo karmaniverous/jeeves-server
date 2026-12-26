@@ -78,7 +78,7 @@ const EXPORT_ENTRIES: ReadonlySet<ServerEntryName> = new Set([
 /**
  * The issuer of the link a request without an identity carries, as that
  * identity stands now: an upload link on `fileUpload` (Decisions 97, 105), an
- * export link on the exports (Decision 231), a tools link on `toolsDownload` (spec 3.22 Design 5).
+ * export link on the exports (Decision 232), a tools link on `toolsDownload` (spec 3.22 Design 5).
  */
 export function linkIssuer(
   config: RuntimeConfig,

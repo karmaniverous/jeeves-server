@@ -1,5 +1,5 @@
 /**
- * Export links (Decision 231): a key that lets a request with no other credential download one path in one format (PDF, DOCX, an archive or a diagram) until it expires. Signed as an upload link is (`issuerLinks.ts`), under labels of its own, over the format, the expiry and the path as spelt, so it opens no other path or format, no raw file and no page, and no share or download key is one. It acts as its issuer stands now: the access hook checks those scopes again, and a link an MCP key made renders as that key's own exports do. Reads the running authorization server's grants; otherwise pure.
+ * Export links (Decision 232): a key that lets a request with no other credential download one path in one format (PDF, DOCX, an archive or a diagram) until it expires. Signed as an upload link is (`issuerLinks.ts`), under labels of its own, over the format, the expiry and the path as spelt, so it opens no other path or format, no raw file and no page, and no share or download key is one. It acts as its issuer stands now: the access hook checks those scopes again, and a link an MCP key made renders as that key's own exports do. Reads the running authorization server's grants; otherwise pure.
  *
  * @packageDocumentation
  */

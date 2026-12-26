@@ -21,7 +21,7 @@ The work ships as seven PRs into `main`, in waves. A wave starts when the PRs it
 - **Wave 3, CF1**: config writes and reloads (issue #402), after MC1.
 - **Wave 3, PS1**: running headers and footers in PDFs (issue #418), beside CF1. Both add to `setup.md` and `migrating-to-3.22.md`: whichever merges second takes `main` in first.
 - **Wave 4, JA2**: core and service build, serve and announce `jeeves-admin`, after JA1 and CF1.
-- **Before the release, DL1**: an MCP key downloads raw files and exports (Decision 231), on the routes, in the Claude plugin's fetch guard and in the guides.
+- **Before the release, DL1**: an MCP key downloads raw files and exports (Decision 231), and `downloadLink` signs links to exports (Decision 232): the routes, the Claude plugin's fetch guard, the `jeeves-corpus-gateway` skill and the guides.
 
 The owner then pre-releases every package, acceptance runs on the pre-release, and the release follows.
 

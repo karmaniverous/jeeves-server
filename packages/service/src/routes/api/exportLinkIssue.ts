@@ -1,5 +1,5 @@
 /**
- * `downloadLink`'s answer when it names a format: a signed link to that export of the path (Decision 231), logged as `download_link_issued` with its format. The access hook has checked the path against the caller's scopes. Reads the file system; appends to the event log.
+ * `downloadLink`'s answer when it names a format: a signed link to that export of the path (Decision 232), logged as `download_link_issued` with its format. The access hook has checked the path against the caller's scopes. Reads the file system; appends to the event log.
  *
  * @packageDocumentation
  */

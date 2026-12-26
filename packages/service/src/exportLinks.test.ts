@@ -1,5 +1,5 @@
 /**
- * Links to exports through the real app (Decision 231): `downloadLink` with a `format` mints one for a file, a folder or a diagram, within the caller's scopes, and logs it; the link downloads that path in that format with no other credential, as its maker stands now, until it expires or its maker's credential or access ends; it opens nothing else, and no other link is one.
+ * Links to exports through the real app (Decision 232): `downloadLink` with a `format` mints one for a file, a folder or a diagram, within the caller's scopes, and logs it; the link downloads that path in that format with no other credential, as its maker stands now, until it expires or its maker's credential or access ends; it opens nothing else, and no other link is one.
  */
 
 import fs from 'node:fs';

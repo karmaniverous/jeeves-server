@@ -11,7 +11,7 @@
 | `server_resolve_path` | Absolute filesystem path → browse path and page URL |
 | `server_file_content` | A file's source text (never rendered): all of it, some lines (`startLine`, `lineCount`) or the lines that hold a text (`find`); its `links` when it is Markdown |
 | `server_file_image` | An image (PNG, JPEG, GIF, WebP) as an image you can see |
-| `server_download_link` | An expiring download link for one file of any type |
+| `server_download_link` | An expiring download link: one file as it is, or with `format` a document as PDF or Word, a folder as ZIP, a diagram as an image |
 | `server_upload_link` | An expiring signed URL that uploads one file (new, or replacing the version you read) with `curl -T`, no key needed |
 | `server_render_diagram` | Render Mermaid or PlantUML from a file or from source, as PNG (default) or SVG |
 | `server_search` | Semantic search over the indexed files you may read |
