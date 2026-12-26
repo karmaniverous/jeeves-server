@@ -1,5 +1,5 @@
 /**
- * Loads `@karmaniverous/jeeves-server-claude` for generation (spec 3.20 Design 1, Decisions 176, 177, 185): from `claude.pluginDir` or beside the service, once at start, and checks it against the service's optional peer range and the service against the package's `jeevesServer` range. Reads the file system and imports the package.
+ * Loads `@karmaniverous/jeeves-server-claude` for generation (spec 3.20 Design 1, Decisions 176, 177, 185): from `claude.pluginDir` or beside the service, once at start, and checks the service's version against the package's `jeevesServer` range, which alone says which services a plugin release supports. Reads the file system and imports the package.
  *
  * @packageDocumentation
  */
@@ -38,14 +38,14 @@ export interface LoadedPlugin {
   root: string;
   /** Its version. */
   version: string;
-  /** It is this repository's own `packages/claude`: the ranges went unchecked. */
+  /** It is this repository's own `packages/claude`: the range went unchecked. */
   workspace: boolean;
 }
 
 /** Why no plugin is served, for the dashboard. */
 export interface PluginRefusal {
   /** What went wrong. */
-  reason: 'missing' | 'outOfRange' | 'serverOutOfRange';
+  reason: 'missing' | 'serverOutOfRange';
   /** What to show the operator. */
   message: string;
 }
@@ -97,36 +97,38 @@ export function entryOf(root: string, manifest: Manifest): string {
 }
 
 /**
- * Why a package version can't be used with this service, if it can't.
+ * Whether a range admits a version. A pre-release counts within a range, but
+ * a pre-release of the range's upper bound (4.0.0-rc.0 under <4.0.0) doesn't:
+ * its release must be in too, unless the range names that pre-release's own
+ * triple (a pinned rc).
  *
- * @param input - The package's version and `jeevesServer` range, the
- *   service's peer range on it and the service's own version.
- * @returns The refusal, or undefined when both ranges admit it.
+ * @param version - The version.
+ * @param range - The semver range.
+ * @returns True when it does; false for a version that isn't semver.
+ */
+function admits(version: string, range: string): boolean {
+  const parsed = semver.parse(version);
+  if (parsed === null) return false;
+  const release = `${String(parsed.major)}.${String(parsed.minor)}.${String(parsed.patch)}`;
+  return (
+    semver.satisfies(parsed, range, { includePrerelease: true }) &&
+    (semver.satisfies(release, range) || semver.satisfies(parsed, range))
+  );
+}
+
+/**
+ * Why a package can't be used with this service, if it can't.
+ *
+ * @param input - The package's version and `jeevesServer` range, and the
+ *   service's own version.
+ * @returns The refusal, or undefined when the range admits the service.
  */
 export function rangeRefusal(input: {
   version: string;
   jeevesServer: unknown;
-  peerRange: string;
   serviceVersion: string;
 }): PluginRefusal | undefined {
-  const { version, jeevesServer, peerRange, serviceVersion } = input;
-  // A pre-release counts within a range, but a pre-release of the range's
-  // upper bound (0.2.0-rc.1 under <0.2.0) doesn't: its release must be in
-  // too, unless the range names that pre-release's own triple (a pinned rc).
-  const admits = (v: string, range: string) => {
-    const parsed = semver.parse(v);
-    if (parsed === null) return false;
-    const release = `${String(parsed.major)}.${String(parsed.minor)}.${String(parsed.patch)}`;
-    return (
-      semver.satisfies(parsed, range, { includePrerelease: true }) &&
-      (semver.satisfies(release, range) || semver.satisfies(parsed, range))
-    );
-  };
-  if (!admits(version, peerRange))
-    return {
-      reason: 'outOfRange',
-      message: `${PLUGIN_PACKAGE} ${version} is outside this service's range ${peerRange}: install a version in it and restart the service.`,
-    };
+  const { version, jeevesServer, serviceVersion } = input;
   if (typeof jeevesServer !== 'string' || !admits(serviceVersion, jeevesServer))
     return {
       reason: 'serverOutOfRange',
@@ -154,18 +156,16 @@ function samePath(a: string, b: string): boolean {
 }
 
 /**
- * Loads the plugin package and checks both ranges, unless it is the
- * workspace's own package: a checkout's service and plugin come from one
+ * Loads the plugin package and checks its `jeevesServer` range, unless it is
+ * the workspace's own package: a checkout's service and plugin come from one
  * commit, whatever their unreleased versions say (owner, 2026-12-14).
  *
- * @param options - `pluginDir` (`claude.pluginDir`), the service's peer range
- *   on the package and its own version, `workspaceDir` (where a checkout's
- *   own plugin package is); `importer` for tests.
+ * @param options - `pluginDir` (`claude.pluginDir`), the service's own
+ *   version, `workspaceDir` (where a checkout's own plugin package is); `importer` for tests.
  * @returns The package, or why none is served.
  */
 export async function loadPlugin(options: {
   pluginDir?: string;
-  peerRange: string;
   serviceVersion: string;
   workspaceDir?: string;
   importer?: Importer;
@@ -202,7 +202,6 @@ export async function loadPlugin(options: {
     : rangeRefusal({
         version,
         jeevesServer: manifest.jeevesServer,
-        peerRange: options.peerRange,
         serviceVersion: options.serviceVersion,
       });
   return refusal

@@ -133,13 +133,13 @@ export async function startClaudePlugin(options: {
   };
 
   if ('refusal' in prepared) {
-    // Missing or out of range: no plugin at all (Decision 177).
+    // Missing, or it doesn't support this service: no plugin at all (Decision 177).
     builds.withdraw();
     fail(prepared.refusal.reason, prepared.refusal.message);
   } else if ('error' in prepared) fail('NO_INPUTS', prepared.error);
   else if (prepared.workspace)
     logger.info(
-      "Claude plugin package is this checkout's own packages/claude: its version ranges are not checked.",
+      "Claude plugin package is this checkout's own packages/claude: its jeevesServer range is not checked.",
     );
 
   const regenerate = (config: RuntimeConfig): Promise<void> =>

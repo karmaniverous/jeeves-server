@@ -19,7 +19,7 @@ These three are public: they carry no secret, and a plugin connects to the insta
 ## What it needs
 
 1. **`publicUrl`**, an `https` URL with no query or fragment. The plugin's name comes from its host (`jeeves.example.com` gives `jeeves-example-com`) and its MCP server points at `<publicUrl>/mcp`. Without `publicUrl` nothing is generated. **`branding.name`** names the instance in every plugin (`Jeeves (jeeves.example.com)`); renaming it later keeps the plugin's name and tool names, while a new domain is a new plugin.
-2. **`@karmaniverous/jeeves-server-claude`**, installed globally beside the service (`npm install -g @karmaniverous/jeeves-server-claude`), version 0.1.0 or later (3.20.0 capped it at `<0.2.0`, so on 3.20.0 install `@karmaniverous/jeeves-server-claude@0.1` or update the service first; later releases set no upper bound). The service also checks its own version against the range the package names (its `jeevesServer` field), so the package, not the service, says which services a plugin release supports. A package that is missing or out of either range means no plugin, and the log and the dashboard say why. A source checkout serving its own `packages/claude` skips both checks, since the two come from one commit, and logs that it did.
+2. **`@karmaniverous/jeeves-server-claude`**, installed globally beside the service (`npm install -g @karmaniverous/jeeves-server-claude`), any version whose `jeevesServer` field names the running service: the package, not the service, says which services a plugin release supports (3.20.0 alone also refuses 0.2.0 and later, so on 3.20.0 install `@karmaniverous/jeeves-server-claude@0.1` or update the service first). A package that is missing or doesn't support the service means no plugin, and the log and the dashboard say why. A source checkout serving its own `packages/claude` skips the check, since the two come from one commit, and logs that it did.
 3. **`@karmaniverous/jeeves`**, installed globally (`npm install -g @karmaniverous/jeeves`): its `skills/general/` skills go into `jeeves-skills`. The service looks beside its own package scope first (the global root, for a global install), then under `npm root -g`.
 4. **The `claude` block** (optional, every key in [Setup](./setup.md#event-queue-storage)'s table):
    - `description`: what the corpus holds, at most 600 characters, written into the instance's plugin. Left out, the plugin says a generic line naming the instance and pointing at `server_search_facets`; set it to say what your corpus is for.
@@ -51,7 +51,7 @@ With `claude.jeevesDir` set, update the package in that folder instead of the gl
 
 ### Updating the Claude plugin
 
-A new release of `@karmaniverous/jeeves-server-claude` (new hooks, the researcher, the package's own skills) needs no release of jeeves-server. The service doesn't bundle the package: it declares it as an optional peer dependency with no upper bound (from the release after 3.20.0; 3.20.0 accepts `<0.2.0` only) and loads whatever copy is installed beside it, or the one in `claude.pluginDir`, at start, once both range checks pass ([What it needs](#what-it-needs), item 2).
+A new release of `@karmaniverous/jeeves-server-claude` (new hooks, the researcher, the package's own skills) needs no release of jeeves-server. The service doesn't bundle the package: it loads whatever copy is installed beside it, or the one in `claude.pluginDir`, at start, once the package's `jeevesServer` range names the service ([What it needs](#what-it-needs), item 2).
 
 ```bash
 npm view @karmaniverous/jeeves-server-claude@latest jeevesServer    # must include the running service's version; on 3.20.0 (capped at <0.2.0): update the service first, or run the install below with @0.1 in place of @latest
@@ -61,7 +61,7 @@ jeeves-server service restart    # or: nssm restart JeevesServer / systemctl res
 
 With `claude.pluginDir` set, update the package in that folder instead of the global install. The restart regenerates both plugins, each with a new version (the package's version plus a hash of that plugin's files), so both zips are re-uploaded (below). Claude Code sessions with the instance's plugin show an update notice at their next start.
 
-**Check the range first.** A release out of either range (its `jeevesServer` leaves out the running service, or on 3.20.0 any release from 0.2.0 on) is refused at start, and unlike a failed generation the instance then serves **no** plugin, not the last good build: the marketplace and the zips answer 404 and `/status` loses its `claude` object. The log and the dashboard say why. Update the service, or reinstall the previous package version, and restart.
+**Check the range first.** A release whose `jeevesServer` leaves out the running service (or on 3.20.0 any release from 0.2.0 on) is refused at start, and unlike a failed generation the instance then serves **no** plugin, not the last good build: the marketplace and the zips answer 404 and `/status` loses its `claude` object. The log and the dashboard say why. Update the service, or reinstall the previous package version, and restart.
 
 ### Who picks the update up
 

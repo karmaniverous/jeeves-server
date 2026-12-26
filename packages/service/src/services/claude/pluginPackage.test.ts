@@ -1,5 +1,5 @@
 /**
- * Loading the plugin package (Decisions 177, 185): the ESM entry a folder exports, both range checks (pre-releases admitted), a missing package, `claude.pluginDir` imported by file URL, and the package resolved by name with its root from `packageRoot()`.
+ * Loading the plugin package (Decisions 177, 185): the ESM entry a folder exports, the `jeevesServer` range check (pre-releases admitted), a missing package, `claude.pluginDir` imported by file URL, and the package resolved by name with its root from `packageRoot()`.
  */
 
 import fs from 'node:fs';
@@ -17,9 +17,6 @@ import {
   type PluginModule,
   rangeRefusal,
 } from './pluginPackage.js';
-import { peerRangeOf, serviceRoot } from './prepare.js';
-
-const PEER = '>=0.1.0-0 <0.2.0';
 
 describe('entryOf', () => {
   it.each([
@@ -42,70 +39,37 @@ describe('entryOf', () => {
 });
 
 describe('rangeRefusal', () => {
-  const ok = { jeevesServer: '>=3.20.0-0 <4.0.0', peerRange: PEER };
   it.each([
-    ['0.1.0', '3.20.0', undefined],
-    ['0.1.0-rc.1', '3.20.0-rc.2', undefined],
-    // A later patch's pre-release: semver admits it only with includePrerelease.
-    ['0.1.1-rc.1', '3.20.1-rc.1', undefined],
-    ['0.0.0', '3.20.0', 'outOfRange'],
-    ['0.2.0-rc.1', '3.20.0', 'outOfRange'],
-    ['not-a-version', '3.20.0', 'outOfRange'],
-    ['0.1.0', '4.0.0-rc.0', 'serverOutOfRange'],
-    ['0.1.0', '3.21.0-rc.0', undefined],
-    ['0.2.0', '3.20.0', 'outOfRange'],
-    ['0.1.0', '3.19.0', 'serverOutOfRange'],
-    ['0.1.0', '4.0.0', 'serverOutOfRange'],
-  ])('package %s on service %s: %s', (version, serviceVersion, reason) => {
-    expect(rangeRefusal({ ...ok, version, serviceVersion })?.reason).toBe(
-      reason,
-    );
-  });
-
-  it.each([
+    ['>=3.20.0-0 <4.0.0', '3.20.0', undefined],
+    ['>=3.20.0-0 <4.0.0', '3.20.0-rc.2', undefined],
+    // A later version's pre-release: semver admits it only with includePrerelease.
+    ['>=3.20.0-0 <4.0.0', '3.21.0-rc.0', undefined],
+    ['>=3.20.0-0 <4.0.0', '3.19.0', 'serverOutOfRange'],
+    ['>=3.20.0-0 <4.0.0', '4.0.0', 'serverOutOfRange'],
+    // A pre-release of the upper bound is out, as its release is.
+    ['>=3.20.0-0 <4.0.0', '4.0.0-rc.0', 'serverOutOfRange'],
     // A plain lower bound refuses its own pre-releases.
     ['>=3.20.0 <4.0.0', '3.20.0-rc.1', 'serverOutOfRange'],
     // A range with pre-release bounds admits the pre-releases it names.
     ['3.20.0-rc.1', '3.20.0-rc.1', undefined],
+    ['*', 'not-a-version', 'serverOutOfRange'],
     ['>=3.20.0-rc.1 <=3.20.0-rc.9', '3.20.0-rc.5', undefined],
     ['>=3.20.0-rc.1 <=3.20.0-rc.9', '3.20.0-rc.10', 'serverOutOfRange'],
   ])(
     'jeevesServer %s on service %s: %s',
     (jeevesServer, serviceVersion, reason) => {
       expect(
-        rangeRefusal({ ...ok, jeevesServer, version: '0.1.0', serviceVersion })
+        rangeRefusal({ version: '0.1.0', jeevesServer, serviceVersion })
           ?.reason,
       ).toBe(reason);
     },
   );
-
-  describe("the service's own peer range", () => {
-    // No upper bound (owner, 2026-12-15): the package's jeevesServer range
-    // says which services it supports, so a later plugin line is admitted.
-    const peerRange = peerRangeOf(serviceRoot());
-    const jeevesServer = '>=3.20.0-0 <4.0.0';
-    it.each([
-      ['0.1.0', '3.20.0', undefined],
-      ['0.3.0', '3.20.0', undefined],
-      ['1.0.0', '3.21.0', undefined],
-      ['2.0.0-rc.1', '3.20.0', undefined],
-      ['0.1.0-rc.1', '3.20.0', undefined],
-      ['0.0.0', '3.20.0', 'outOfRange'],
-      ['0.0.9-rc.1', '3.20.0', 'outOfRange'],
-    ])('package %s on service %s: %s', (version, serviceVersion, reason) => {
-      expect(
-        rangeRefusal({ version, jeevesServer, peerRange, serviceVersion })
-          ?.reason,
-      ).toBe(reason);
-    });
-  });
 
   it('refuses a package without a jeevesServer range, naming both', () => {
     expect(
       rangeRefusal({
         version: '0.1.0',
         jeevesServer: undefined,
-        peerRange: PEER,
         serviceVersion: '3.20.0',
       }),
     ).toEqual({
@@ -143,7 +107,6 @@ describe('loadPlugin', () => {
     const imported: string[] = [];
     const load = await loadPlugin({
       pluginDir: dir,
-      peerRange: PEER,
       serviceVersion: '3.20.0',
       importer: (specifier) => {
         imported.push(specifier);
@@ -159,14 +122,13 @@ describe('loadPlugin', () => {
     });
   });
 
-  it("skips both ranges for the checkout's own package, by its real path", async () => {
+  it("skips the range for the checkout's own package, by its real path", async () => {
     writePackage('0.0.0');
     const link = `${dir}-link`;
     linkFolder(dir, link);
     try {
       const load = await loadPlugin({
         pluginDir: dir,
-        peerRange: PEER,
         serviceVersion: '3.19.0',
         workspaceDir: link,
         importer: () => Promise.resolve(module),
@@ -180,23 +142,21 @@ describe('loadPlugin', () => {
     }
   });
 
-  it('checks the ranges when the workspace folder is elsewhere or absent', async () => {
-    writePackage('0.0.0');
+  it('checks the range when the workspace folder is elsewhere or absent', async () => {
+    writePackage('0.1.0');
     const load = await loadPlugin({
       pluginDir: dir,
-      peerRange: PEER,
-      serviceVersion: '3.20.0',
+      serviceVersion: '3.19.0',
       workspaceDir: path.join(dir, 'none'),
       importer: () => Promise.resolve(module),
     });
-    expect(!load.ok && load.refusal.reason).toBe('outOfRange');
+    expect(!load.ok && load.refusal.reason).toBe('serverOutOfRange');
   });
 
   it('resolves the package by name and takes its root from packageRoot()', async () => {
     writePackage('0.1.5');
     const imported: string[] = [];
     const load = await loadPlugin({
-      peerRange: PEER,
       serviceVersion: '3.20.0',
       importer: (specifier) => {
         imported.push(specifier);
@@ -207,31 +167,17 @@ describe('loadPlugin', () => {
     expect(load.ok && load.plugin.version).toBe('0.1.5');
   });
 
-  it('refuses a package without a version', async () => {
-    writePackage('0.1.0');
-    const manifest = JSON.parse(
-      fs.readFileSync(path.join(dir, 'package.json'), 'utf8'),
-    ) as Record<string, unknown>;
-    delete manifest.version;
-    fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify(manifest));
+  it("leaves a package's missing version empty, which generate() refuses", async () => {
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      JSON.stringify({ jeevesServer: '*', main: './i.js' }),
+    );
     const load = await loadPlugin({
       pluginDir: dir,
-      peerRange: PEER,
       serviceVersion: '3.20.0',
       importer: () => Promise.resolve(module),
     });
-    expect(!load.ok && load.refusal.reason).toBe('outOfRange');
-  });
-
-  it('refuses a package out of range', async () => {
-    writePackage('0.0.0');
-    const load = await loadPlugin({
-      pluginDir: dir,
-      peerRange: PEER,
-      serviceVersion: '3.20.0',
-      importer: () => Promise.resolve(module),
-    });
-    expect(!load.ok && load.refusal.reason).toBe('outOfRange');
+    expect(load.ok && load.plugin.version).toBe('');
   });
 
   it.each([
@@ -240,7 +186,6 @@ describe('loadPlugin', () => {
   ])('says how to install a package missing %s', async (_where, sub) => {
     const load = await loadPlugin({
       ...(sub ? { pluginDir: path.join(dir, sub) } : {}),
-      peerRange: PEER,
       serviceVersion: '3.20.0',
       importer: () => Promise.reject(new Error('Cannot find package')),
     });
@@ -256,7 +201,7 @@ describe('loadPlugin', () => {
   });
 
   it('loads the workspace package by default', async () => {
-    const load = await loadPlugin({ peerRange: '*', serviceVersion: '3.20.0' });
+    const load = await loadPlugin({ serviceVersion: '3.20.0' });
     expect(load.ok && typeof load.plugin.module.generate).toBe('function');
   });
 });
