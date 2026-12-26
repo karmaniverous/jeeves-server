@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { INSTANCE } from '../test/hookPlugin.js';
-import { browsePathOf, instanceUrls, isSignedLink } from './instanceUrls.js';
+import {
+  browsePathOf,
+  instanceUrls,
+  isDownload,
+  isSignedLink,
+} from './instanceUrls.js';
 
 const hrefs = (text: string) =>
   instanceUrls(text, INSTANCE).map((url) => url.href);
@@ -56,6 +61,22 @@ describe('isSignedLink', () => {
     ['/browse/j/a.pdf?k=abc', false],
   ])('%s: %s', (path, signed) => {
     expect(isSignedLink(new URL(path, INSTANCE.publicUrl))).toBe(signed);
+  });
+});
+
+describe('isDownload', () => {
+  it.each([
+    ['/api/raw/j/a.pdf', true],
+    ['/api/export/j/a.md?format=docx', true],
+    ['/api/mermaid-export/j/a.mmd?format=png', true],
+    ['/api/plantuml-export/j/a.puml', true],
+    ['/jeeves-tools/jeeves-tools.tgz', true],
+    ['/api/export-cache/j/a.md', false],
+    ['/api/upload/j/a.pdf', false],
+    ['/api/file/j/a.md', false],
+    ['/browse/api/raw/a.md', false],
+  ])('%s: %s', (path, download) => {
+    expect(isDownload(new URL(path, INSTANCE.publicUrl))).toBe(download);
   });
 });
 

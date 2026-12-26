@@ -8,7 +8,7 @@ import type { InstanceFile } from '../contracts/instanceFile.js';
 import { READ_TOOLS } from '../contracts/readTools.js';
 import { commandWords } from './commandWords.js';
 import type { HookInput } from './input.js';
-import { instanceUrls, isSignedLink } from './instanceUrls.js';
+import { instanceUrls, isDownload, isSignedLink } from './instanceUrls.js';
 import type { PermissionDecision } from './output.js';
 import { researcherType } from './searchFirst.js';
 import { fill } from './text.js';
@@ -72,25 +72,29 @@ const POWERSHELL_FETCH = commandWords(
 );
 
 /**
- * What a tool call fetches from the instance that isn't a signed link.
+ * Whether a tool call fetches something from the instance that it should read
+ * through the tools: anything but a signed link and, in a shell, which can
+ * send the MCP key, a download (server Decision 231).
  *
  * @param input - The hook input.
  * @param instance - The instance file.
  * @returns Whether it fetches such a URL.
  */
 const fetchesInstance = (input: HookInput, instance: InstanceFile): boolean => {
-  const unsigned = (text: string) =>
-    instanceUrls(text, instance).some((url) => !isSignedLink(url));
+  const refused = (text: string, sendsKey: boolean) =>
+    instanceUrls(text, instance).some(
+      (url) => !isSignedLink(url) && !(sendsKey && isDownload(url)),
+    );
   switch (input.tool_name) {
     case 'WebFetch':
-      return unsigned(toolText(input, 'url'));
+      return refused(toolText(input, 'url'), false);
     case 'Bash': {
       const command = toolText(input, 'command');
-      return SHELL_FETCH.test(command) && unsigned(command);
+      return SHELL_FETCH.test(command) && refused(command, true);
     }
     case 'PowerShell': {
       const command = toolText(input, 'command');
-      return POWERSHELL_FETCH.test(command) && unsigned(command);
+      return POWERSHELL_FETCH.test(command) && refused(command, true);
     }
     default:
       return false;
@@ -100,7 +104,7 @@ const fetchesInstance = (input: HookInput, instance: InstanceFile): boolean => {
 /**
  * Denies fetching the instance with `WebFetch`, `curl` or `wget`, or
  * PowerShell's web cmdlets, naming the MCP tool to use instead; a signed
- * download or upload link goes through. The reason never repeats the
+ * download or upload link goes through, and so does a download in a shell. The reason never repeats the
  * command.
  *
  * @param input - The hook input.
