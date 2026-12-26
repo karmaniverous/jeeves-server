@@ -76,6 +76,7 @@ import { INSIDER_REQUIRED_ERROR } from '../routes/api/scopeGuard.js';
 import { unauthorizedFor } from '../services/authorizationServer/challenge.js';
 import { getRoots, type RootEntry } from '../util/platform.js';
 import {
+  exportLinkIssuer,
   identityOfBearer,
   identityWithoutBearer,
   linkIssuer,
@@ -205,6 +206,9 @@ export function authorizeRequest(request: FastifyRequest): void {
     throw access.resource
       ? unauthorizedFor(config, access.resource, true, INVALID_BEARER_ERROR)
       : new Unauthorized(INVALID_BEARER_ERROR);
+  // A file's download link opens the raw route and no other.
+  const shareOf = (path: string) =>
+    verifyShareCredential(config, path, query, match.name === 'raw');
   const issuer =
     identity === undefined
       ? linkIssuer(config, request, match.name, contentPath, query)
@@ -230,16 +234,21 @@ export function authorizeRequest(request: FastifyRequest): void {
     }
     if (tools || contentPath === undefined || isMcpIdentity(caller) || issuer)
       throw new OutOfScope();
-    const grant = verifyShareCredential(config, contentPath, query);
-    if (!grant) throw new OutOfScope();
-    admitOutsider(request, access, grant);
+    const grant = shareOf(contentPath);
+    if (grant) {
+      admitOutsider(request, access, grant);
+      return;
+    }
+    // A person signed in with narrower scopes still opens an export link, as
+    // they do a file's.
+    const maker = exportLinkIssuer(config, match.name, contentPath, query);
+    if (!maker || !scopesAllow(access, contentPath, maker, rootsOf))
+      throw new OutOfScope();
+    admitIdentity(request, maker);
     return;
   }
 
-  const grant =
-    contentPath === undefined
-      ? undefined
-      : verifyShareCredential(config, contentPath, query);
+  const grant = contentPath === undefined ? undefined : shareOf(contentPath);
   if (!grant) throw new Unauthorized('Unauthorized');
   admitOutsider(request, access, grant);
 }
@@ -250,8 +259,16 @@ export function authorizeRequest(request: FastifyRequest): void {
  * @param app - The app.
  */
 export function addAccessHook(app: FastifyInstance): void {
-  app.addHook('onRequest', (request, _reply, done) => {
+  app.addHook('onRequest', (request, reply, done) => {
     authorizeRequest(request);
+    // A cache in front knows not to keep a reply to `Authorization`, but not
+    // one to a header of our own.
+    if (
+      request.headers[EVENT_KEY_HEADER] !== undefined &&
+      request.access !== undefined &&
+      routeAccess(request.access.entry).eventKeyHeader
+    )
+      void reply.header('cache-control', 'private, no-store');
     done();
   });
 }

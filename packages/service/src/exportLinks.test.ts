@@ -160,6 +160,18 @@ describe('using a link', () => {
     expect((await get(link, { 'x-jeeves-event-key': 'old' })).status).toBe(200);
   });
 
+  it('opens for someone signed in who may not open the path', async () => {
+    const link = await linkFor(ADMIN, 'private');
+    expect((await get(link, scopedSession())).status).toBe(200);
+    // An MCP key answers for itself (Decision 59).
+    expect((await get(link, SCOPED)).status).toBe(403);
+    // Nor does it open for them once its maker may not open the path.
+    patchConfig((c: ConfigFile) => {
+      c.insiders[WIRE_EMAILS.admin].scopes = { deny: [`${root}/private/**`] };
+    });
+    expect((await get(link, scopedSession())).status).toBe(403);
+  });
+
   it('holds only what its maker may read', async () => {
     const link = await linkFor(bearer(MCP_KEYS.denied), '');
     const zip = (await get(link)).raw.toString('latin1');
@@ -181,6 +193,37 @@ describe('using a link', () => {
     ]) {
       expect(other).not.toBe(link);
       expect([other, (await get(other)).status]).toEqual([other, 401]);
+    }
+  });
+
+  it("is not opened by a file's download link, by its maker or an app's", async () => {
+    const swapped = async (headers: CallHeaders) => {
+      const reply = await get(
+        `/api/download-link${root}/public/shared.md`,
+        headers,
+      );
+      const { pathname, search } = new URL(String(reply.body.url));
+      expect((await get(`${pathname}${search}`)).status).toBe(200);
+      return Promise.all(
+        ['/api/export/', '/api/file/', '/api/path/'].map(
+          async (route) =>
+            (
+              await get(
+                `${pathname.replace('/api/raw/', route)}${search}&format=pdf`,
+              )
+            ).status,
+        ),
+      );
+    };
+    expect(await swapped(ADMIN)).toEqual([401, 401, 401]);
+    const as = await enableAuthorizationServer(mcp);
+    try {
+      const { tokens } = await grantFor(as, 'read');
+      expect(await swapped(bearer(tokens.accessToken))).toEqual([
+        401, 401, 401,
+      ]);
+    } finally {
+      disableAuthorizationServer(mcp);
     }
   });
 

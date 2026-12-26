@@ -26,9 +26,9 @@ const keys: ResolvedKey[] = [{ name: 'm', seed: 'machine-seed', scopes: null }];
 const later = () => String(Date.now() + 60_000);
 
 /** Verify a key for a path, as an insider's or a machine key's link. */
-const verify = (path: string, key: string, exp: string) => [
-  verifyKey([], path, key, exp, insiders),
-  verifyKey(keys, path, key, exp),
+const verify = (path: string, key: string, exp: string, fileLinks = true) => [
+  verifyKey([], path, key, exp, insiders, undefined, fileLinks),
+  verifyKey(keys, path, key, exp, undefined, undefined, fileLinks),
 ];
 
 describe('computeFileLinkKey', () => {
@@ -44,6 +44,17 @@ describe('computeFileLinkKey', () => {
         mode: 'outsider',
         matchedPath: '/r/Dir/Report.PDF',
       });
+    }
+  });
+
+  it('counts only where download links do', () => {
+    const exp = later();
+    for (const [i, seed] of [
+      [0, 'insider-seed'],
+      [1, 'machine-seed'],
+    ] as const) {
+      const key = computeFileLinkKey(seed, '/r/a.md', exp);
+      expect(verify('/r/a.md', key, exp, false)[i].valid).toBe(false);
     }
   });
 

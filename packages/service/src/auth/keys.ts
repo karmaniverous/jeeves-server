@@ -10,7 +10,8 @@
  * grants access to all descendants. Verification checks the provided key
  * against the requested path AND all ancestor paths. A download link's key
  * (`computeFileLinkKey`) is checked against the requested path alone, as
- * spelt, so it opens exactly its file.
+ * spelt, and only where the caller asks for it (`fileLinks`, the raw route),
+ * so it opens exactly its file.
  */
 
 import picomatch from 'picomatch';
@@ -112,6 +113,7 @@ function checkOutsiderKey(
   providedKey: string,
   expParam: string | undefined,
   deepParams?: { d: string; dirs: string; s: string },
+  fileLinks = false,
 ): string | null {
   // Deep share key check (when d and s params are present)
   if (deepParams) {
@@ -133,6 +135,7 @@ function checkOutsiderKey(
   const live = expParam !== undefined && isLive(expParam);
   // A download link opens exactly its file, as spelt (never an ancestor's)
   if (
+    fileLinks &&
     live &&
     timingSafeEqual(providedKey, computeFileLinkKey(seed, urlPath, expParam))
   )
@@ -168,7 +171,8 @@ function checkOutsiderKey(
  * never valid as insider URL keys.
  *
  * Outsider keys are checked against the requested path and all ancestor
- * paths, enabling directory-level outsider links.
+ * paths, enabling directory-level outsider links. A download link's key
+ * counts only with `fileLinks`: it opens the raw route and no other.
  */
 export function verifyKey(
   resolvedKeys: ResolvedKey[],
@@ -177,6 +181,7 @@ export function verifyKey(
   expParam: string | undefined,
   resolvedInsiders: ResolvedInsider[] = [],
   deepParams?: { d: string; dirs: string; s: string },
+  fileLinks = false,
 ): KeyVerificationResult {
   const fail: KeyVerificationResult = {
     valid: false,
@@ -214,6 +219,7 @@ export function verifyKey(
       providedKey,
       expParam,
       deepParams,
+      fileLinks,
     );
     if (machineMatch !== null) {
       if (rk.scopes && !pathMatchesScopes(urlPath, rk.scopes)) {
@@ -240,6 +246,7 @@ export function verifyKey(
       providedKey,
       expParam,
       deepParams,
+      fileLinks,
     );
     if (insiderMatch !== null) {
       if (ri.scopes && !pathMatchesScopes(urlPath, ri.scopes)) {

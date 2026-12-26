@@ -42,7 +42,8 @@ const FAIL: AuthResult = { valid: false };
 
 /**
  * Resolve auth from a key parameter (machine API keys + insider outsider keys).
- * Checks both resolvedKeys and resolvedInsiders.
+ * Checks both resolvedKeys and resolvedInsiders. A download link's key counts
+ * only with `fileLinks`.
  */
 export function resolveKeyAuth(
   config: RuntimeConfig,
@@ -50,6 +51,7 @@ export function resolveKeyAuth(
   key: string | undefined,
   expParam: string | undefined,
   deepParams?: { d: string; dirs: string; s: string },
+  fileLinks = false,
 ): AuthResult {
   if (!key) return FAIL;
 
@@ -60,6 +62,7 @@ export function resolveKeyAuth(
     expParam,
     config.resolvedInsiders,
     deepParams,
+    fileLinks,
   );
 
   if (result.valid) {

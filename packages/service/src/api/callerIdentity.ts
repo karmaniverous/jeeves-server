@@ -76,6 +76,19 @@ const EXPORT_ENTRIES: ReadonlySet<ServerEntryName> = new Set([
 ]);
 
 /**
+ * The issuer of the export link a request to an export carries.
+ */
+export const exportLinkIssuer = (
+  config: RuntimeConfig,
+  entry: ServerEntryName,
+  contentPath: string,
+  query: AuthQuery,
+): Identity | undefined =>
+  EXPORT_ENTRIES.has(entry)
+    ? resolveExportLinkIdentity(config, contentPath, query)
+    : undefined;
+
+/**
  * The issuer of the link a request without an identity carries, as that
  * identity stands now: an upload link on `fileUpload` (Decisions 97, 105), an
  * export link on the exports (Decision 232), a tools link on `toolsDownload` (spec 3.22 Design 5).
@@ -89,13 +102,13 @@ export function linkIssuer(
 ): Identity | undefined {
   if (entry === 'fileUpload' && contentPath !== undefined)
     return resolveUploadLinkIdentity(config, contentPath, query);
-  if (EXPORT_ENTRIES.has(entry) && contentPath !== undefined)
-    return resolveExportLinkIdentity(config, contentPath, query);
   if (entry === 'toolsDownload')
     return resolveToolsLinkIdentity(
       config,
       (request.params as { file: string }).file,
       query,
     );
-  return undefined;
+  return contentPath === undefined
+    ? undefined
+    : exportLinkIssuer(config, entry, contentPath, query);
 }

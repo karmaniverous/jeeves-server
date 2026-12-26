@@ -120,6 +120,16 @@ describe('X-Jeeves-Event-Key on the downloads', () => {
     ).toEqual([401, 'SERVER_UNAUTHORIZED']);
   });
 
+  it('tells a cache in front not to keep the reply, which a bearer reply needs no word for', async () => {
+    const file = `/api/raw${mcp.wire.rootUrl}/public/shared.md`;
+    const cacheControl = async (headers: Record<string, string>) =>
+      (await get(file, headers)).headers['cache-control'];
+    expect(await cacheControl(event(MCP_KEYS.scoped))).toBe(
+      'private, no-store',
+    );
+    expect(await cacheControl(bearer(MCP_KEYS.scoped))).toBeUndefined();
+  });
+
   it('leaves a signed link working, whatever the header holds', async () => {
     const res = await mcp.wire.app.inject({
       method: 'GET',
