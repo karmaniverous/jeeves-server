@@ -109,8 +109,11 @@ const run = (
 const versionOf = (node: string, env: HookEnv): Promise<string> =>
   run(node, ['--version'], env, VERSION_MS).catch(() => '');
 
-/** How the folder of an unfinished download begins. */
-const UNFINISHED = 'tmp-';
+/**
+ * How the folder of an unfinished download begins. It names the version, as
+ * the lock does: a plugin of another release may be fetching another one.
+ */
+const UNFINISHED = `tmp-v${OWN_NODE_VERSION}-`;
 
 /**
  * Downloads the binary, checked, to its place.

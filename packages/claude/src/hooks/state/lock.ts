@@ -155,7 +155,7 @@ const release = async (path: string, token: string): Promise<void> => {
  * the lock and removes it. Nothing else removes a lock but its holder (and
  * the catch-up hook's sweep, of one an hour old), and a holder never outlives
  * the stale age, since a hook holds it for a few file operations only (the
- * hooks' own Node is set up under a longer age, `ownNode.ts`); so the stale
+ * hooks' own Node takes longer to set up, and renews its lock, `ownNode.ts`); so the stale
  * lock the breaker removes is still the one it checked. A break file left by a
  * breaker that died is removed once it is stale, by {@link removeIfStale};
  * only then, with several hooks racing over it, can two breakers overlap. A

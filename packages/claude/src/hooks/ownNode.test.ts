@@ -149,12 +149,15 @@ cp "${dir}/served/$host" "$out" 2>/dev/null || { echo "curl: no $host" >&2; exit
   it('takes over from a hook that was stopped, and clears what it left', async () => {
     const cache = join(dir, '.cache', 'jeeves');
     const lock = join(cache, `node-v${OWN_NODE_VERSION}.lock`);
-    await mkdir(join(cache, 'tmp-left'), { recursive: true });
+    const others = 'tmp-v99.0.0-x';
+    for (const left of [`tmp-v${OWN_NODE_VERSION}-x`, others])
+      await mkdir(join(cache, left), { recursive: true });
     await writeFile(lock, 'gone');
     const before = new Date(Date.now() - 11_000);
     await utimes(lock, before, before);
     expect(await setUp()).toBeNull();
-    expect(await readdir(cache)).toEqual([`node-v${OWN_NODE_VERSION}`]);
+    // Another version's download is another lock's.
+    expect(await readdir(cache)).toEqual([`node-v${OWN_NODE_VERSION}`, others]);
   });
 
   it('keeps its lock fresh while it works', async () => {

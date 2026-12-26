@@ -28,7 +28,7 @@ export const WAIT_MS = 45_000;
  * left by one that was stopped is soon known as stale.
  */
 const RENEW_MS = 2000;
-const STALE_MS = 10_000;
+const STALE_MS = 5 * RENEW_MS;
 
 /**
  * How long a failure stands. The hooks of a session's start run at once: the
