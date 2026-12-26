@@ -69,7 +69,6 @@ describe('browseLink', () => {
 describe('errorHeadline', () => {
   it.each([
     ['missing', false, 'not installed'],
-    ['outOfRange', false, "outside this server's range"],
     ['serverOutOfRange', false, "doesn't support this server's version"],
     ['NO_INPUTS', true, 'the previous build'],
     ['NO_INPUTS', false, 'could not be generated'],

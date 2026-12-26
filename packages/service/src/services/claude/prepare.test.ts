@@ -1,5 +1,5 @@
 /**
- * What start reads for generation (Decisions 176, 177, 185): the service's own peer range, a package refused by range, a package whose files can't be read, and both inputs read with their digest from `claude.pluginDir` and `claude.jeevesDir`.
+ * What start reads for generation (Decisions 176, 177, 185): a package refused by its range, a package whose files can't be read, and both inputs read with their digest from `claude.pluginDir` and `claude.jeevesDir`.
  */
 
 import fs from 'node:fs';
@@ -11,7 +11,7 @@ import type { RuntimeConfig } from '../../config/types.js';
 import { linkFolder } from '../../testing/folderLink.js';
 import { packageVersion } from '../../util/packageVersion.js';
 import { startDigest } from './buildInputs.js';
-import { peerRangeOf, prepare, serviceRoot } from './prepare.js';
+import { prepare, serviceRoot } from './prepare.js';
 
 /** The workspace plugin package. */
 const CLAUDE_ROOT = path.resolve(serviceRoot(), '..', 'claude');
@@ -20,17 +20,8 @@ const SCRATCH = path.resolve(serviceRoot(), '../../node_modules/.cache');
 
 let dir: string;
 let root: string;
-/** A service root naming `range` as its peer range. */
-const serviceWith = (range: string) => {
-  fs.writeFileSync(
-    path.join(root, 'package.json'),
-    JSON.stringify({
-      peerDependencies: { '@karmaniverous/jeeves-server-claude': range },
-    }),
-  );
-};
-/** A plugin folder of the workspace package's code and files (its build included), in range for this service. */
-const pluginDir = (withFiles: boolean) => {
+/** A plugin folder of the workspace package's code and files (its build included), supporting `jeevesServer`: this service unless given. */
+const pluginDir = (withFiles: boolean, jeevesServer = packageVersion) => {
   const plugin = path.join(dir, 'plugin');
   fs.mkdirSync(plugin);
   fs.writeFileSync(
@@ -38,7 +29,7 @@ const pluginDir = (withFiles: boolean) => {
     JSON.stringify({
       name: '@karmaniverous/jeeves-server-claude',
       version: '0.1.0',
-      jeevesServer: packageVersion,
+      jeevesServer,
       main: path.relative(plugin, path.join(CLAUDE_ROOT, 'dist', 'index.js')),
     }),
   );
@@ -74,24 +65,15 @@ afterEach(() => {
 });
 
 describe('prepare', () => {
-  it("reads a service's peer range, and none as empty", () => {
-    serviceWith('*');
-    expect(peerRangeOf(root)).toBe('*');
-    fs.writeFileSync(path.join(root, 'package.json'), '{}');
-    expect(peerRangeOf(root)).toBe('');
-  });
-
-  it('refuses a package outside the range', async () => {
-    serviceWith('>=9.0.0');
+  it("refuses a package that doesn't support this service", async () => {
     const prepared = await prepare(
-      config({ pluginDir: pluginDir(true) }),
+      config({ pluginDir: pluginDir(true, '>=9.0.0') }),
       root,
     );
-    expect(prepared).toMatchObject({ refusal: { reason: 'outOfRange' } });
+    expect(prepared).toMatchObject({ refusal: { reason: 'serverOutOfRange' } });
   });
 
   it('reports inputs it cannot read, keeping the package', async () => {
-    serviceWith('*');
     const prepared = await prepare(
       config({ pluginDir: pluginDir(false), jeevesDir: jeevesDir() }),
       root,
@@ -103,7 +85,6 @@ describe('prepare', () => {
   });
 
   it('reports a missing general skills folder', async () => {
-    serviceWith('*');
     const prepared = await prepare(
       config({ pluginDir: pluginDir(true), jeevesDir: path.join(dir, 'none') }),
       root,
@@ -113,7 +94,7 @@ describe('prepare', () => {
     });
   });
 
-  it("loads a checkout's own packages/claude without checking its ranges", async () => {
+  it("loads a checkout's own packages/claude without checking its range", async () => {
     const prepared = await prepare(
       config({ jeevesDir: jeevesDir() }),
       serviceRoot(),
@@ -124,8 +105,7 @@ describe('prepare', () => {
     ]);
   });
 
-  it("checks the ranges of a package that is not the checkout's own", async () => {
-    serviceWith('*');
+  it("checks the range of a package that is not the checkout's own", async () => {
     const prepared = await prepare(
       config({ pluginDir: pluginDir(true), jeevesDir: jeevesDir() }),
       root,
@@ -134,15 +114,10 @@ describe('prepare', () => {
   });
 
   it('finds the general skills beside the service scope without claude.jeevesDir', async () => {
-    serviceWith('*');
     // <dir>/lib/@karmaniverous/{jeeves-server,jeeves}: a global install.
     const scope = path.join(dir, 'lib', '@karmaniverous');
     const service = path.join(scope, 'jeeves-server');
     fs.mkdirSync(service, { recursive: true });
-    fs.renameSync(
-      path.join(root, 'package.json'),
-      path.join(service, 'package.json'),
-    );
     fs.renameSync(jeevesDir(), path.join(scope, 'jeeves'));
     const prepared = await prepare(
       config({ pluginDir: pluginDir(true) }),
@@ -154,7 +129,6 @@ describe('prepare', () => {
   });
 
   it('reads both inputs and their digest', async () => {
-    serviceWith('*');
     const prepared = await prepare(
       config({ pluginDir: pluginDir(true), jeevesDir: jeevesDir() }),
       root,

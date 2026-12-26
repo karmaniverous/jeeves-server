@@ -97,7 +97,7 @@ export const claudeDashboardResponseSchema = z.object({
   /** The last generation error, or why no plugin is served; null after a good build. */
   error: z
     .object({
-      /** `missing`, `outOfRange`, `serverOutOfRange`, `NO_INPUTS`, a generator code or `WRITE_FAILED`. */
+      /** `missing`, `serverOutOfRange`, `NO_INPUTS`, a generator code or `WRITE_FAILED`. */
       code: z.string(),
       /** What went wrong, for the operator: null unless the caller is an admin, since it can name the host's paths. */
       message: z

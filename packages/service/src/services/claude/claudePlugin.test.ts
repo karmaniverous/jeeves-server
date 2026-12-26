@@ -159,11 +159,11 @@ describe('startClaudePlugin', () => {
     [true, 1],
     [false, 0],
   ])(
-    'says when the ranges went unchecked (workspace %s)',
+    'says when the range went unchecked (workspace %s)',
     async (workspace, n) => {
       await startWith(configWith(), { ...ready, workspace });
       expect(
-        logged.filter((m) => m.includes('version ranges are not checked')),
+        logged.filter((m) => m.includes('jeevesServer range is not checked')),
       ).toHaveLength(n);
     },
   );
@@ -249,11 +249,11 @@ describe('startClaudePlugin', () => {
   it('serves nothing when the package is refused', async () => {
     await startWith();
     const refused = await startWith(configWith(), {
-      refusal: { reason: 'outOfRange', message: 'out of range' },
+      refusal: { reason: 'serverOutOfRange', message: 'out of range' },
     });
     expect(refused.status()).toBeUndefined();
     expect(refused.marketplace()).toBeUndefined();
-    expect(refused.lastError()?.code).toBe('outOfRange');
+    expect(refused.lastError()?.code).toBe('serverOutOfRange');
   });
 
   it('prunes record ids over a day old at start', async () => {

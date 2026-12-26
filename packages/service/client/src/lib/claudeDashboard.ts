@@ -101,7 +101,6 @@ export const browseLink = (browsePath: string): string =>
 /** Why no plugin is served, for each refusal code. */
 const REFUSALS: Record<string, string> = {
   missing: 'The plugin package is not installed on this server.',
-  outOfRange: "The installed plugin package is outside this server's range.",
   serverOutOfRange:
     "The installed plugin package doesn't support this server's version.",
 };
