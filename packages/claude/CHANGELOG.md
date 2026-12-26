@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.5.0-1] - 2026-12-25
+## [0.5.0] - 2026-12-26
 
 ### 🚀 Features
 
@@ -11,6 +11,8 @@ All notable changes to this project will be documented in this file.
 - *(claude)* The jeeves-admin hooks
 - *(claude)* GenerateAdmin() builds jeeves-admin and the jeeves-tools package
 - *(claude)* Jeeves-cloud-setup and jeeves-status cover jeeves-admin
+- *(claude)* Let a shell download raw files and exports from the instance
+- *(claude)* Teach jeeves-corpus-gateway to download without a browser
 
 ### 🐛 Bug Fixes
 
@@ -22,6 +24,20 @@ All notable changes to this project will be documented in this file.
 - *(claude)* The guard reads what pwsh -Command - is fed, and launchers get 5 seconds
 - *(claude)* Wait for a session lock that another hook is removing on Windows
 - *(claude)* Check a session file again before a second try at removing it
+- *(claude)* Let Claude fetch a signed jeeves-tools link
+- *(claude)* Tell every session which jeeves-tools it has
+- *(claude)* Never call jeeves-tools ready on too old a Node
+- *(claude)* Say why no jeeves-tools is ready on a person's computer
+- *(claude)* Have jeeves-cloud-setup always ask for the AWS sign-ins
+- *(claude)* Ask which AWS accounts, SSO or IAM, and which permission set
+- *(claude)* Tell cloud sessions how to sign in to AWS
+- *(claude)* Check that the sign-in still waits before passing it the code
+- *(claude)* Tell IAM profiles from role profiles in the sign-in note
+- *(claude)* Have Claude carry on by itself after an AWS sign-in
+- *(claude)* Say how an AWS sign-in ends, and what to do when it fails
+- *(claude)* Let jeeves-cloud-setup add one fleet at a time
+- *(claude)* Tell a cloud session which fleet each AWS profile is for
+- *(claude)* Write fleet names as jeeves-tools takes them, and ask when unsure
 
 ### 🔨 Refactoring
 
@@ -36,6 +52,7 @@ All notable changes to this project will be documented in this file.
 - Correct property comments that did not match the code
 - Correct five more property comments
 - *(claude)* Guide and README sections on jeeves-admin
+- *(mcp)* Name export links in the tool table and the skill
 
 ### 🧪 Testing
 
@@ -44,6 +61,7 @@ All notable changes to this project will be documented in this file.
 - *(claude)* The start hook goes on without the plugin's own version
 - *(claude)* The cloud setup test needs no build
 - Remove tests that repeat a declaration, a copy or another test
+- *(claude)* Cover a failed install that takes the old copy away
 
 ### ⚙️ Chores
 
