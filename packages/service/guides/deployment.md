@@ -39,7 +39,7 @@ If the server was installed without the flag, download the jar afterwards and re
 node "$(npm root -g)/@karmaniverous/jeeves-server/scripts/download-plantuml.js"
 ```
 
-Without the jar, SVG and PNG renders send the diagram's source to the configured PlantUML servers, then to the public one (plantuml.com), and local includes don't work. PDF and EPS exports aren't offered, and `server_render_diagram` refuses PlantUML.
+Without the jar, SVG and PNG renders send the diagram's source to the configured PlantUML servers, then to the public one (plantuml.com), and local includes don't work. PDF and EPS exports aren't offered, and `server_render_diagram` refuses PlantUML. An SVG or PNG render that fails on the jar, for instance because Java is missing, goes to those servers too.
 
 ### The Claude plugin's packages
 

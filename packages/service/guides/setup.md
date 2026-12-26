@@ -534,7 +534,7 @@ Mermaid is bundled as a direct dependency — no configuration needed. PlantUML 
 }
 ```
 
-If `plantuml` is omitted entirely, the downloaded jar is used, then the community server.
+If `plantuml` is omitted entirely, the downloaded jar is used if there is one, then the community server.
 
 ---
 

@@ -305,7 +305,7 @@ Without `jarPath` the server uses the jar its [install script](deployment.md#ins
 
 What a host offers depends on whether it has a jar: `GET /api/link-info/*`, `/status` and the web download menu list only the formats it can produce.
 
-PDF needs a jar that writes PDF: PlantUML's stock jar does from 1.2026.4 (with OpenPDF); before that only the `plantuml-pdf-<version>.jar` build did, and the stock jar wrote an empty file. The jar that comes with the server is the stock jar of the latest PlantUML release (1.2026.10), and a jar from an earlier install is replaced on the next install that runs the [install script](deployment.md#install-scripts) (#328). If `jarPath` points at a jar of your own, use 1.2026.4 or later (or an older `plantuml-pdf` build) for PDF. An empty render is never served or cached: with a stock jar, a PDF export falls back to the servers, and answers **502** `SERVER_EXPORT_FAILED` when none of them can produce it.
+PDF needs a jar that writes PDF: PlantUML's stock jar does from 1.2026.4 (with OpenPDF); before that only the `plantuml-pdf-<version>.jar` build did, and the stock jar wrote an empty file. The jar that comes with the server is the stock jar of the latest PlantUML release (1.2026.10), fetched by the [install script](deployment.md#install-scripts) (#328). If `jarPath` points at a jar of your own, use 1.2026.4 or later (or an older `plantuml-pdf` build) for PDF. An empty render is never served or cached: with an older stock jar, a PDF export falls back to the servers, and answers **502** `SERVER_EXPORT_FAILED` when none of them can produce it.
 
 ### Export endpoint
 
@@ -317,7 +317,7 @@ Without `format` the export is SVG. A format this host can't produce (`pdf` or `
 
 ### `!include` support
 
-Only the **local jar** method resolves local `!include` directives. If your diagrams reference shared PlantUML libraries (e.g., AWS icons, company style files), you must configure `jarPath`. The jar runs with `cwd` set to the diagram's parent directory, so relative includes resolve naturally. The same holds for PlantUML embedded in a Markdown document: relative includes, images and themes resolve against the document's folder. A cached render does not notice edits to the files it includes; see [How it works](#how-it-works).
+Only the **local jar** method resolves local `!include` directives. If your diagrams reference shared PlantUML libraries (e.g., AWS icons, company style files), you need a local jar (the downloaded one, or your own in `jarPath`). The jar runs with `cwd` set to the diagram's parent directory, so relative includes resolve naturally. The same holds for PlantUML embedded in a Markdown document: relative includes, images and themes resolve against the document's folder. A cached render does not notice edits to the files it includes; see [How it works](#how-it-works).
 
 ### PlantUML includes and MCP keys
 
