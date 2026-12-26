@@ -33,6 +33,12 @@ interface ReadyImage {
 /** The pictures of a document, by the placeholder its page holds for each. */
 export type PlacedImages = ReadonlyMap<string, string>;
 
+/**
+ * How much of the HTML the pictures may take up, in characters: about 300 MB
+ * of pictures. A string holds little more than 500 million.
+ */
+const MAX_PICTURES_LENGTH = 400_000_000;
+
 /** Longest side of a redrawn picture, in pixels: 600 dpi across a page. */
 const MAX_REDRAWN_PX = 4096;
 
@@ -141,15 +147,18 @@ async function redrawn(
  *
  * The pictures themselves stay out of the page: together they can be more
  * than Chrome takes in one message. {@link placeImages} puts them in the
- * HTML that comes out of it.
+ * HTML that comes out of it. One that no longer fits there gives way to its
+ * alternative text too.
  *
  * @param page - The rendered page.
  * @param images - What {@link collectImages} kept of it.
+ * @param maxLength - The most the pictures may take up, in characters.
  * @returns The pictures, by placeholder.
  */
 export async function takeImages(
   page: Page,
   images: LoadedImages,
+  maxLength = MAX_PICTURES_LENGTH,
 ): Promise<PlacedImages> {
   const shown = await page.$$eval(IMAGES, (els) =>
     els.map((el) => ({
@@ -160,26 +169,44 @@ export async function takeImages(
   );
   // No text of the document can be a placeholder by chance or design.
   const prefix = `docx-image:${randomUUID()}:`;
-  const placeholders = new Map<string, string>();
+  /** The placeholder of each address, or `null` for one not to be had. */
+  const placeholders = new Map<string, string | null>();
   const placed = new Map<string, string>();
-  for (const { src, ...size } of shown) {
-    if (placeholders.has(src) || size.width === 0 || size.height === 0)
-      continue;
+  const place = async (
+    src: string,
+    size: { width: number; height: number },
+  ) => {
     const image = await images.get(withoutHash(src));
-    if (!image) continue;
+    if (!image || size.width === 0 || size.height === 0) return null;
     const dataUrl = await redrawn(page, readyImage(image), size);
-    if (dataUrl === null) continue;
+    if (dataUrl === null) return null;
     const placeholder = `${prefix}${String(placed.size)}:`;
-    placeholders.set(src, placeholder);
     placed.set(placeholder, dataUrl);
+    return placeholder;
+  };
+
+  let length = 0;
+  const sources: {
+    placeholder: string | null;
+    width: number;
+    height: number;
+  }[] = [];
+  for (const { src, ...size } of shown) {
+    if (!placeholders.has(src)) placeholders.set(src, await place(src, size));
+    let placeholder = placeholders.get(src) ?? null;
+    // A picture shown again takes up its length again.
+    const more = placed.get(placeholder ?? '')?.length ?? 0;
+    if (length + more > maxLength) placeholder = null;
+    else length += more;
+    sources.push({ placeholder, ...size });
   }
 
   // Runs in the page.
   await page.$$eval(
     IMAGES,
-    (els, sources) => {
+    (els, bySource) => {
       els.forEach((el, i) => {
-        const source = sources[i];
+        const source = bySource[i];
         if (source.placeholder === null) {
           el.replaceWith(el.alt);
           return;
@@ -189,11 +216,7 @@ export async function takeImages(
         el.src = source.placeholder;
       });
     },
-    shown.map(({ src, width, height }) => ({
-      placeholder: placeholders.get(src) ?? null,
-      width,
-      height,
-    })),
+    sources,
   );
   return placed;
 }
