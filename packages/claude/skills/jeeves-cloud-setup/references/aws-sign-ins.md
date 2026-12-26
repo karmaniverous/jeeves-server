@@ -13,7 +13,7 @@ Say why in one line: "jeeves-tools works on your AWS accounts, so your sessions 
 3. **For each SSO account, which permission set?** It is the name listed under the account on that page, such as `AdministratorAccess`. Someone who uses two in one account gives both.
 4. **What is the address of the SSO page?** Once for each organisation, not for each account.
 
-Someone who has these on their own computer can paste the `[sso-session …]` and `[profile …]` parts of `~/.aws/config` instead (on Windows `%USERPROFILE%\.aws\config`), never the file `credentials` beside it, which holds keys.
+Someone who has these on their own computer can paste the `[sso-session …]` and `[profile …]` parts of `~/.aws/config` instead (on Windows `%USERPROFILE%\.aws\config`), never the file `credentials` beside it, which holds keys. Someone who already has a cloud environment that signs in to AWS can paste its setup script: take the accounts from what its lines write, not from its comments, and ask which of them this environment needs, naming any that is production.
 
 ## What to work out yourself
 
@@ -49,7 +49,7 @@ Before the user uses the script, list the sign-ins in it for them to confirm: ac
 
 In each new session they sign in once Claude needs an account: Claude gives them a link to open. Nothing is stored in the environment.
 
-- **SSO:** the page asks them to confirm a code. One sign-in covers every account on the same SSO page.
+- **SSO:** the page asks them to confirm a code. Claude carries on by itself once they approve. One sign-in covers every account on the same SSO page.
 - **IAM:** the page gives them a code to paste back to Claude. The IAM user needs the AWS policy `SignInLocalDevelopmentAccess`. The sign-in lasts at most 12 hours.
 
 The `jeeves-admin` plugin tells Claude how to do this as the session starts.
