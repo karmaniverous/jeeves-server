@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.11.0-1] - 2026-12-25
+## [0.11.0] - 2026-12-26
 
 ### 🚀 Features
 
@@ -11,6 +11,8 @@ All notable changes to this project will be documented in this file.
 - *(claude)* Contracts for the jeeves-admin plugin and claude.admin
 - *(core)* Config write, apply and dashboard replies say what isn't in effect
 - Offer jeeves-tools and jeeves-admin to those with access
+- *(service)* Let an MCP key download raw files and exports
+- *(service)* Signed download links to exports
 
 ### 🐛 Bug Fixes
 
@@ -32,6 +34,7 @@ All notable changes to this project will be documented in this file.
 - *(core)* Say what jeeves-admin is, not who it is for
 - Who can replace the offered files, what ends their links, and consumer keys
 - What a deny costs a machine key, and which links a rotation ends
+- *(service,mcp,sdk)* Name every header and entry an MCP key downloads with
 
 ### 🧪 Testing
 
