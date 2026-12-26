@@ -13,7 +13,7 @@ Say why in one line: "jeeves-tools works on your AWS accounts, so your sessions 
 3. **For each SSO account, which permission set?** It is the name listed under the account on that page, such as `AdministratorAccess`. Someone who uses two in one account gives both.
 4. **What is the address of the SSO page?** Once for each organisation, not for each account.
 
-Someone who has these on their own computer can paste the `[sso-session …]` and `[profile …]` parts of `~/.aws/config` instead (on Windows `%USERPROFILE%\.aws\config`), never the file `credentials` beside it, which holds keys. Someone who already has a cloud environment that signs in to AWS can paste its setup script: take the accounts from what its lines write, not from its comments, and ask which of them this environment needs, naming any that is production.
+Someone who has these on their own computer can paste the `[sso-session …]` and `[profile …]` parts of `~/.aws/config` instead (on Windows `%USERPROFILE%\.aws\config`), never the file `credentials` beside it, which holds keys. Someone who already has a cloud environment that signs in to AWS can paste the part of its setup script that writes `~/.aws/config`, without any secret: take the accounts from what its lines write, not from its comments, and ask which of them this environment needs, pointing out any whose name says production.
 
 ## What to work out yourself
 
