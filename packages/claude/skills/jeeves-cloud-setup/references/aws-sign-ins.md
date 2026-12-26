@@ -1,6 +1,6 @@
 # Asking for the AWS sign-ins
 
-jeeves-tools does nothing on AWS without a sign-in profile, and nothing in a session says which accounts a person works in. So always ask, before you draft the script, and wait for the answer. Don't guess an answer, hand over a script with a placeholder in it, or leave the profiles out because nobody mentioned them.
+jeeves-tools does nothing on AWS without a sign-in profile, and nothing in a session says which accounts a person works in. So always ask, before you draft the script, for whatever the user hasn't told you yet, and wait for the answer. Don't guess an answer, hand over a script with a placeholder in it, or leave the profiles out because nobody mentioned them.
 
 A person may run many fleets of Jeeves instances, in any number of organisations and accounts, some by SSO and some by IAM, and add them one at a time ("set up the Acme fleet in this environment"). Ask about the accounts of the fleets they name, and take nothing from one account to another: each has its own way to sign in and its own permission set, with whatever name its organisation gave it.
 
@@ -44,7 +44,7 @@ In the jeeves-admin block, beside the lines already there, which stay (a page th
   section 'profile <profile>' 'region = <region>' || F=1
 ```
 
-In both kinds, the first line of each profile, right after its name, is a comment that says what it is for, such as `'# Account 111122223333, fleet acme, home region us-east-1'` (no fleet: the account alone). A later session reads it to learn which profile belongs to a fleet, and you read it to show an IAM account's number.
+In both kinds, the first line of each profile, right after its name, is a comment that says what it is for, such as `'# Account 111122223333, fleet acme, home region us-east-1'` (no fleet: the account alone). Write the fleet's name as jeeves-tools takes it: two or more lower-case letters, digits or dashes, with a letter or digit at each end (`veterancrowd` for VeteranCrowd), and not a word of its own `fleet` command, such as `all` or `add`. Give a profile already in the script its comment too, once the user has said what it is for. A later session reads it to learn which profile belongs to a fleet, and you read it to show an IAM account's number.
 
 With no SSO account, drop the `sso-session` line.
 

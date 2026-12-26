@@ -21,7 +21,7 @@ Cover every environment the user's sessions start on. A session started without 
 
 Call `server_status` on each connected Jeeves server (tools whose names end in `server_status`). Each `claude` object gives the instance's `publicHost`, its `marketplaceUrl` and its plugin's name (`claude.plugin.name`, `jeeves-<instance>`). A server without a `claude` object serves no plugin: leave it out and say why.
 
-**jeeves-admin:** also ask which AWS accounts the user signs in to, whether each is by SSO or IAM, and with which permission set, as [the questions for the AWS sign-ins](references/aws-sign-ins.md) say, every time, and wait for the answer before step 2. jeeves-tools can't work on AWS without one.
+**jeeves-admin:** also ask which AWS accounts the user signs in to, whether each is by SSO or IAM, and with which permission set, as [the questions for the AWS sign-ins](references/aws-sign-ins.md) say, for whatever they haven't told you yet, and wait for the answer before step 2. jeeves-tools can't work on AWS without one.
 
 ## 2. Draft the script
 
@@ -59,7 +59,7 @@ Give the user this checklist for each environment, the Default included. Every i
 
 For an instance used without its plugin (above), only items 1 and 3 apply. On a shared environment, the variables and the secret apply to every member's sessions. Every member's events are sent with that key, but a member whose Claude account email is one of the instance's insiders has their transcripts filed under themselves; anyone else's go under the key's insider. Say both.
 
-**jeeves-admin:** when the environment's script already has this block, change nothing in it but the `section` lines: add the ones it lacks and keep every one it has (unless the user asks to correct or remove one), so that a new fleet joins the ones set up before. Tell the user that a session still signs in to AWS, and how, as [the reference](references/aws-sign-ins.md#what-to-tell-the-user) says for SSO and IAM.
+**jeeves-admin:** when the environment's script already has this block, change nothing in it but the `section` lines and their comments: add the ones it lacks and keep every one it has (unless the user asks to correct or remove one), so that a new fleet joins the ones set up before. Tell the user that a session still signs in to AWS, and how, as [the reference](references/aws-sign-ins.md#what-to-tell-the-user) says for SSO and IAM.
 
 ## 4. Propose it
 
