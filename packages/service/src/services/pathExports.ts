@@ -14,7 +14,10 @@ import {
   diagramFormats,
   DOCUMENT_FORMATS,
 } from './exportFormats.js';
-import { loadMarkdownDocument } from './markdownDocument.js';
+import {
+  loadMarkdownDocument,
+  type LoadMarkdownOptions,
+} from './markdownDocument.js';
 
 /** What a path exports as. */
 export interface PathExports {
@@ -38,9 +41,14 @@ function diagramRoute(
  * The exports of an existing path.
  *
  * @param fsPath - Its file system path.
+ * @param options - `requireWatcher`: throw when only the watcher could say,
+ *   and it can't be reached (default: no exports then).
  * @returns Them, or null for a file that has none.
  */
-export async function pathExports(fsPath: string): Promise<PathExports | null> {
+export async function pathExports(
+  fsPath: string,
+  options: LoadMarkdownOptions = {},
+): Promise<PathExports | null> {
   // Archives, in every format export accepts (#294).
   if (fs.statSync(fsPath).isDirectory())
     return { route: 'export', formats: ARCHIVE_FORMATS };
@@ -49,7 +57,7 @@ export async function pathExports(fsPath: string): Promise<PathExports | null> {
   if (diagram)
     return { route: diagram.route, formats: diagramFormats(diagram.engine) };
   // Whatever export accepts: native or watcher-rendered Markdown.
-  return (await loadMarkdownDocument(fsPath))
+  return (await loadMarkdownDocument(fsPath, options))
     ? { route: 'export', formats: DOCUMENT_FORMATS }
     : null;
 }

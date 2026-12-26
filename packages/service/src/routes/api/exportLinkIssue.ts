@@ -29,7 +29,8 @@ import { fsPathOf, NOT_FOUND_MESSAGE, requirePath } from './routePath.js';
  * @param format - The format asked for.
  * @returns The link and its expiry.
  * @throws `SERVER_NOT_FOUND` (404), `SERVER_EXPORT_UNSUPPORTED` (400) naming
- *   the formats the path has, or `SERVER_NOT_CONFIGURED` (501) without an
+ *   the formats the path has, `SERVER_WATCHER_UNAVAILABLE` (502) when only
+ *   the watcher could say, or `SERVER_NOT_CONFIGURED` (501) without an
  *   origin for the link.
  */
 export async function issueExportLink(
@@ -41,7 +42,7 @@ export async function issueExportLink(
   const config = getConfig();
   const resolved = fsPathOf(reqPath, getRoots(config.roots));
   if (!fs.existsSync(resolved)) throw new NotFound(NOT_FOUND_MESSAGE);
-  const exports = await pathExports(resolved);
+  const exports = await pathExports(resolved, { requireWatcher: true });
   if (!exports?.formats.includes(format))
     throw new ExportUnsupported(
       exports
