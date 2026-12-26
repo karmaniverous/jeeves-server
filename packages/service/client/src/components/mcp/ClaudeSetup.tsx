@@ -267,13 +267,13 @@ function WithoutTranscripts({ plugin, skills, mcpUrl }: ClaudeSetupProps) {
           agent, and transcripts, which only those hooks send.
         </li>
         <li>
-          <strong>Cloud sessions:</strong> the PR review hooks in{' '}
-          <code>{skills}</code> need Node 24.14.0 or later. Set up your Default
-          and other environments as {CLOUD} describes, but tell Claude, when you
-          ask it to run <code>jeeves-cloud-setup</code>, that you use the
-          instance through a connector without its plugin: it then drafts the
-          Node block and the <code>{skills}</code> install only, with no
-          transcript settings.
+          <strong>Cloud sessions:</strong> <code>{skills}</code> and its PR
+          review hooks work in the sessions you start without any setup. For
+          sessions that another session starts, set up your Default and other
+          environments as {CLOUD} describes, but tell Claude, when you ask it to
+          run <code>jeeves-cloud-setup</code>, that you use the instance through
+          a connector without its plugin: it then drafts the{' '}
+          <code>{skills}</code> install only, with no transcript settings.
         </li>
       </ol>
     </>
