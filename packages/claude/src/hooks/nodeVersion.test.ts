@@ -41,25 +41,18 @@ describe('isCloud', () => {
 describe('nodeCheck', () => {
   const cloud = { CLAUDE_CODE_REMOTE: 'true' };
 
-  it('tells Claude alone on an older Node in a cloud session, to pass on unless it is a project main thread', () => {
-    const output = nodeCheck(
-      'v22.11.0',
-      stdinOf(hookInputs.sessionStart),
-      cloud,
-    );
+  it('tells Claude alone on an older Node in a cloud session, with the reason there is no other', () => {
+    const output = nodeCheck('v22.11.0', stdinOf(hookInputs.sessionStart), {
+      ...cloud,
+      JEEVES_HOOKS_NODE_FAILURE: 'no network',
+    });
     expect(output?.systemMessage).toBeUndefined();
     const context = output?.hookSpecificOutput?.additionalContext ?? '';
     expect(context).toContain(`need Node ${MIN_NODE} or later`);
     expect(context).toContain('runs Node v22.11.0');
-    expect(context).toContain('main thread of a claude.ai project');
-    expect(context).toContain(
-      "Otherwise, and whenever you are not sure you are the project's main thread, tell the user, once",
-    );
-    expect(context).toContain(
-      `setup script should install Node ${MIN_NODE} or later (the \`jeeves-cloud-setup\` skill`,
-    );
-    expect(context).toContain("don't mention it");
-    expect(context).toContain('is not its main thread');
+    expect(context).toMatch(/^Tell the user, once:/);
+    expect(context).toContain('a Node of its own (no network)');
+    expect(context).not.toContain('{{');
   });
 
   it('says nothing in a cloud session on a new enough Node', () => {

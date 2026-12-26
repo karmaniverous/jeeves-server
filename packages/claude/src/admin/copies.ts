@@ -92,7 +92,7 @@ const prefixOf = (
 
 /**
  * How long a launcher may take to say its version. Asked before and after an
- * install, it must fit beside that in the start hook's 180 seconds.
+ * install, it must fit beside that in the start hook's 240 seconds.
  */
 export const ASK_TIMEOUT_MS = 5000;
 

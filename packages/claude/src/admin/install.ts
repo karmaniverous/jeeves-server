@@ -10,8 +10,9 @@ import { dirname } from 'node:path';
 import type { HookEnv } from '../hooks/settings.js';
 
 /**
- * How long the install may take: under the hook's own limit (180 seconds in
- * `hooks.json`), so that a slow one is still reported.
+ * How long the install may take: under the hook's own limit (240 seconds in
+ * `hooks.json`) less what setting up the hooks' own Node may take, so that a
+ * slow one is still reported.
  */
 export const INSTALL_TIMEOUT_MS = 165_000;
 

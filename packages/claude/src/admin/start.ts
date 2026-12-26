@@ -11,18 +11,19 @@ import {
   adminInstanceFileSchema,
 } from '../contracts/instanceFile.js';
 import { readInstanceFile, readPluginVersion } from '../hooks/instance.js';
-import { isCloud, meetsMinimum } from '../hooks/nodeVersion.js';
+import {
+  isCloud,
+  meetsMinimum,
+  MIN_TOOLS_NODE,
+  OWN_NODE_ENV,
+  ownNodeFailure,
+} from '../hooks/nodeVersion.js';
 import { contextOutput } from '../hooks/output.js';
 import { fetchStatus, type ServerStatus } from '../hooks/status.js';
 import { findCopies, type ToolsCopy } from './copies.js';
 import type { AdminContext, AdminHook } from './run.js';
+import { runOn, runOnCommand } from './runsOn.js';
 import { fill } from './text.js';
-
-/**
- * The oldest Node jeeves-tools runs on, its `engines.node`. Higher than the
- * other plugins' hooks need.
- */
-export const MIN_TOOLS_NODE = '24.22.2';
 
 /** The jeeves-tools a plugin carries. */
 interface Carried {
@@ -94,7 +95,9 @@ const readyNote = (env: AdminContext['env'], version: string): string =>
     : fill('ready', { version });
 
 /**
- * In a cloud session: the carried version is there, or is installed.
+ * In a cloud session: the carried version is there, or is installed. Where the
+ * session's `node` is too old for it, its command is made to run on the hooks'
+ * own Node, which runs this hook.
  *
  * @param context - The hook's context.
  * @param carried - The jeeves-tools the plugin carries.
@@ -105,25 +108,42 @@ const cloudNote = async (
   { version, file }: Carried,
 ): Promise<string> => {
   const { env, nodeVersion, install } = context;
-  const there = await firstCopy(context);
-  if (!meetsMinimum(nodeVersion, MIN_TOOLS_NODE))
-    return notReady(
-      fill('nodeCloud', { version, min: MIN_TOOLS_NODE, node: nodeVersion }),
-      there,
-    );
-  if (there?.version === version) return readyNote(env, version);
-  const reason = await install(file, env);
-  const now = await firstCopy(context);
-  if (reason !== null)
+  const ownNode = env[OWN_NODE_ENV];
+  const failed = (reason: string, now: ToolsCopy | undefined): string => {
+    const command = npmGlobal('install', file);
     return notReady(
       fill('installFailed', {
         version,
         reason,
-        command: npmGlobal('install', file),
+        command:
+          ownNode === undefined
+            ? command
+            : `${command} && ${runOnCommand(ownNode)}`,
       }),
       now,
     );
-  if (now?.version === version) return readyNote(env, version);
+  };
+  const ready = async (copy: ToolsCopy): Promise<string> => {
+    const reason =
+      ownNode === undefined ? null : await runOn(copy.path, ownNode);
+    return reason === null ? readyNote(env, version) : failed(reason, copy);
+  };
+  const there = await firstCopy(context);
+  if (!meetsMinimum(nodeVersion, MIN_TOOLS_NODE))
+    return notReady(
+      fill('nodeCloud', {
+        version,
+        min: MIN_TOOLS_NODE,
+        node: nodeVersion,
+        reason: ownNodeFailure(env),
+      }),
+      there,
+    );
+  if (there?.version === version) return ready(there);
+  const reason = await install(file, env);
+  const now = await firstCopy(context);
+  if (reason !== null) return failed(reason, now);
+  if (now?.version === version) return ready(now);
   const found =
     now === undefined
       ? 'not on `PATH`'

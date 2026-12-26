@@ -62,6 +62,9 @@ export default [
       fixtures: 'src/contracts/fixtures/index.ts',
     },
   }),
+  ...['dist/plugin-hooks', 'dist/skills-hooks', 'dist/admin-hooks'].map((dir) =>
+    hookScript('launch', 'src/hooks/launchMain.ts', dir),
+  ),
   hookScript('jeeves', 'src/hooks/jeevesMain.ts'),
   hookScript('node-check', 'src/hooks/nodeCheckMain.ts'),
   hookScript('review', 'src/review/main.ts', 'dist/skills-hooks'),

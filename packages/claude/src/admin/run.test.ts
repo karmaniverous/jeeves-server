@@ -12,14 +12,17 @@ const entries = await hookEntries('jeeves-admin');
 describe("jeeves-admin's hooks.json", () => {
   it('runs each event admin.mjs knows, and no other', () => {
     expect(
-      entries.map((entry) => eventArgument(entry, 'admin.mjs')).sort(),
+      entries.map((entry) => eventArgument(entry, 'admin')).sort(),
     ).toEqual(Object.keys(ADMIN_HOOKS).sort());
   });
 
   it('leaves the start hook time to report a slow install', () => {
     const start = entries.find(({ event }) => event === 'SessionStart');
-    expect(start?.timeout).toBe(180);
-    expect(INSTALL_TIMEOUT_MS + 2 * ASK_TIMEOUT_MS).toBeLessThan(180_000);
+    expect(start?.timeout).toBe(240);
+    // Beside the wait for the hooks' own Node, 45 seconds at most.
+    expect(45_000 + INSTALL_TIMEOUT_MS + 2 * ASK_TIMEOUT_MS).toBeLessThan(
+      240_000,
+    );
     expect(start?.async).toBeUndefined();
   });
 

@@ -7,8 +7,12 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/admin.mjs", "session-start"],
-            "timeout": 180,
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/launch.mjs",
+              "admin",
+              "session-start"
+            ],
+            "timeout": 240,
             "statusMessage": "Checking jeeves-tools",
             "onFailure": "continue"
           }
@@ -22,7 +26,11 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/admin.mjs", "pre-tool-use"],
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/launch.mjs",
+              "admin",
+              "pre-tool-use"
+            ],
             "timeout": 10,
             "onFailure": "continue"
           }

@@ -15,7 +15,7 @@ The skills for working with Jeeves, the same from every Jeeves instance. Install
 - When Claude opens a pull request, it is told to run the skill on it before marking it ready. A pull request opened ready is first turned back into a draft.
 - Claude can't mark a pull request ready until the skill has run in the session since the last push. You can always mark one ready yourself on GitHub.
 
-The variable `JEEVES_PR_REVIEW_SKILL` names the skill to enforce; set it empty to turn the hooks off. They make no network calls.
+The variable `JEEVES_PR_REVIEW_SKILL` names the skill to enforce; set it empty to turn the hooks off. They send nothing anywhere. They need Node 24.14.0 or later: in a cloud session whose `node` is older, they use the image's Node 24 or download one for themselves, from nodejs.org or npm's registry.
 
 ## Install
 
