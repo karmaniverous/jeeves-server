@@ -275,7 +275,11 @@ export function renderApiReference(): string {
         access.loginSeedKey ? '; also the insider-seed insider key' : ''
       }${access.noScopedMachineKey ? '; never a machine key with scopes' : ''}${
         access.resource === 'mcp'
-          ? "; also an insider's MCP key (`Authorization: Bearer`)"
+          ? `; also an insider's MCP key (\`Authorization: Bearer\`${
+              access.eventKeyHeader
+                ? ', or `X-Jeeves-Event-Key` when the request has no other credential'
+                : ''
+            })`
           : ''
       }.`,
       '',

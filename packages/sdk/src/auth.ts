@@ -36,9 +36,10 @@ export interface ShareCredential {
  *   SDK takes no seeds, so it stays browser-safe.
  * - `{ bearer }`: an insider's MCP key, sent as `Authorization: Bearer` to
  *   every entry whose `auth` declares the bearer scheme (the entries that
- *   accept an MCP key: the MCP tools' entries, `raw` and `fileUpload`);
- *   other entries, public ones included, get no credential (Decision 48). Only an MCP key: the server refuses
- *   any other bearer token with 401.
+ *   accept an MCP key: the MCP tools' entries, the uploads and the
+ *   downloads, exports included); other entries, public ones included, get
+ *   no credential (Decision 48). Only an MCP key: the server refuses any
+ *   other bearer token with 401.
  * - `{ share }`: a share-link credential, added to every request's query.
  * - `{ session: true }`: a browser's session cookie, sent with
  *   `credentials: 'same-origin'`.

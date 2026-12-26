@@ -3749,7 +3749,7 @@
             "in": "query",
             "name": "format",
             "schema": {
-              "description": "Link this export instead of the file as it is: pdf or docx for a Markdown document; zip or tar for a folder; svg, png, pdf or eps for a diagram file (linkInfo lists what a path has). Another format answers 400 SERVER_EXPORT_UNSUPPORTED naming those.",
+              "description": "Link this export instead of the file as it is: pdf or docx for a Markdown document; zip or tar for a folder; svg, png, pdf or eps for a diagram file (linkInfo lists what a path has). One of these that the path lacks answers 400 SERVER_EXPORT_UNSUPPORTED naming those it has.",
               "type": "string",
               "enum": [
                 "pdf",
@@ -3761,7 +3761,7 @@
                 "eps"
               ]
             },
-            "description": "Link this export instead of the file as it is: pdf or docx for a Markdown document; zip or tar for a folder; svg, png, pdf or eps for a diagram file (linkInfo lists what a path has). Another format answers 400 SERVER_EXPORT_UNSUPPORTED naming those."
+            "description": "Link this export instead of the file as it is: pdf or docx for a Markdown document; zip or tar for a folder; svg, png, pdf or eps for a diagram file (linkInfo lists what a path has). One of these that the path lacks answers 400 SERVER_EXPORT_UNSUPPORTED naming those it has."
           }
         ],
         "responses": {

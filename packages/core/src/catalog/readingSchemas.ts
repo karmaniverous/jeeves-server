@@ -108,7 +108,7 @@ export const downloadFormatSchema = z
   .enum(['pdf', 'docx', 'zip', 'tar', 'svg', 'png', 'eps'])
   .optional()
   .describe(
-    'Link this export instead of the file as it is: pdf or docx for a Markdown document; zip or tar for a folder; svg, png, pdf or eps for a diagram file (linkInfo lists what a path has). Another format answers 400 SERVER_EXPORT_UNSUPPORTED naming those.',
+    'Link this export instead of the file as it is: pdf or docx for a Markdown document; zip or tar for a folder; svg, png, pdf or eps for a diagram file (linkInfo lists what a path has). One of these that the path lacks answers 400 SERVER_EXPORT_UNSUPPORTED naming those it has.',
   );
 
 /** `downloadLink` response: an expiring link to one download. */
