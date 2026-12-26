@@ -10,6 +10,12 @@ import { chromium } from 'playwright';
 export const padded = (picture: Buffer, by: number) =>
   Buffer.concat([picture, Buffer.alloc(by, 'x')]);
 
+/** A BMP of two pixels side by side: a format told only by its bytes. */
+export const BMP = Buffer.from(
+  'Qk0+AAAAAAAAADYAAAAoAAAAAgAAAAEAAAABABgAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAA=',
+  'base64',
+);
+
 /** Pictures of 40 by 20 pixels (red on the left), drawn by the browser. */
 export async function drawPictures(): Promise<Record<string, Buffer>> {
   const browser = await chromium.launch();

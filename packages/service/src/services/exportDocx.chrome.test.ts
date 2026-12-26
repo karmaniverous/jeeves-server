@@ -12,7 +12,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { noBrowser } from '../testing/chromium.js';
 import { withExif } from '../testing/exif.js';
-import { drawPictures, padded } from '../testing/pictures.js';
+import { BMP, drawPictures, padded } from '../testing/pictures.js';
 import { imageTypeOf } from '../util/imageType.js';
 
 vi.mock('../config/index.js', () => ({
@@ -34,6 +34,8 @@ const files = new Map<string, { type: string; bytes: Buffer }>();
 let body = '';
 let origin = '';
 let server: Server;
+/** Every path asked for. */
+let requests: string[] = [];
 
 beforeAll(async () => {
   if (noBrowser) return;
@@ -64,11 +66,13 @@ beforeAll(async () => {
       'image/png',
       padded(png, 11_000_000 + i),
     );
+  add('/api/raw/r/a.bmp', 'application/octet-stream', BMP);
   add('/api/raw/r/broken.png', 'image/png', Buffer.from('no picture'));
   add('/api/raw/no/a.png', 'image/png', png);
 
   server = createServer((req, res) => {
     const { pathname } = new URL(req.url ?? '/', origin);
+    requests.push(pathname);
     if (pathname === '/api/raw/r/moved.png') {
       res.writeHead(302, { location: '/api/raw/r/a.png' }).end();
       return;
@@ -101,6 +105,7 @@ afterAll(() => {
 /** Export a page and read the DOCX back. */
 async function exported(html: string) {
   body = html;
+  requests = [];
   const docx = unzipSync(
     await exportPage({
       url: `${origin}/browse/r/a.md`,
@@ -196,6 +201,7 @@ describe.skipIf(noBrowser)('The pictures of a DOCX, in Chrome', () => {
 
   it.each([
     ['a WebP as a PNG', 'a.webp', 'image/png', [40, 20], [40, 20]],
+    ['a BMP as a PNG', 'a.bmp', 'image/png', [2, 1], [2, 1]],
     ['an SVG as a PNG twice as fine', 'a.svg', 'image/png', [30, 20], [60, 40]],
     ['an SVG without a size', 'bare.svg', 'image/png', [300, 150], [600, 300]],
     ['a huge SVG', 'huge.svg', 'image/png', [576, 384], [4096, 2731]],
@@ -215,6 +221,20 @@ describe.skipIf(noBrowser)('The pictures of a DOCX, in Chrome', () => {
           ? [picture.readUInt32BE(16), picture.readUInt32BE(20)]
           : null,
       ).toEqual(pixels);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'takes no HTML from the type another site sends a picture with',
+    async () => {
+      files.set('/api/raw/r/hostile', {
+        type: `image/x,"><img src="${origin}/planted.png" width="9" height="9"><i title="`,
+        bytes: BMP,
+      });
+      const { sizes } = await exported('<p><img src="/api/raw/r/hostile"></p>');
+      expect(requests).not.toContain('/planted.png');
+      expect(sizes).toEqual([[2, 1]]);
     },
     TIMEOUT_MS,
   );

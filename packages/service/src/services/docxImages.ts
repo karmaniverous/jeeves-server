@@ -76,15 +76,19 @@ export function collectImages(page: Page): LoadedImages {
 
 /** Ready a picture for Word: PNG, JPEG and GIF as they are, others redrawn. */
 function readyImage({ bytes, contentType }: LoadedImage): ReadyImage {
+  // Never the text another site sent as the type: it would end up in the
+  // HTML. The browser tells every format but SVG by its bytes.
   const type =
-    imageTypeOf(bytes) ?? contentType.split(';')[0].trim().toLowerCase();
+    imageTypeOf(bytes) ??
+    (/^image\/svg\+xml\b/i.test(contentType) ? 'image/svg+xml' : 'image/png');
   const dataUrl = `data:${type};base64,${bytes.toString('base64')}`;
   if (type === 'image/jpeg')
     // Word ignores the orientation a camera stores.
     return jpegOrientation(bytes) === 1
       ? { dataUrl }
       : { dataUrl, redraw: { type, scale: 1 } };
-  if (type === 'image/png' || type === 'image/gif') return { dataUrl };
+  if (imageTypeOf(bytes) === 'image/png' || type === 'image/gif')
+    return { dataUrl };
   // A drawing has no pixels of its own: twice its size keeps it sharp.
   const scale = type === 'image/svg+xml' ? 2 : 1;
   return { dataUrl, redraw: { type: 'image/png', scale } };
@@ -93,12 +97,14 @@ function readyImage({ bytes, contentType }: LoadedImage): ReadyImage {
 /**
  * Redraw a picture in the page. It is drawn from its data URL: a picture of
  * another site, drawn from its address, could not be read back.
+ *
+ * @returns Its data URL, or `null` when it can't be redrawn.
  */
 async function redrawn(
   page: Page,
   { dataUrl, redraw }: ReadyImage,
   size: { width: number; height: number },
-): Promise<string> {
+): Promise<string | null> {
   if (!redraw) return dataUrl;
   const scale = Math.min(
     redraw.scale,
@@ -123,8 +129,8 @@ async function redrawn(
       Math.max(1, Math.round(size.height * scale)),
     );
   } catch {
-    // Too damaged to redraw: as it is.
-    return dataUrl;
+    // One picture is no reason to lose the document.
+    return null;
   }
 }
 
@@ -161,9 +167,11 @@ export async function takeImages(
       continue;
     const image = await images.get(withoutHash(src));
     if (!image) continue;
+    const dataUrl = await redrawn(page, readyImage(image), size);
+    if (dataUrl === null) continue;
     const placeholder = `${prefix}${String(placed.size)}:`;
     placeholders.set(src, placeholder);
-    placed.set(placeholder, await redrawn(page, readyImage(image), size));
+    placed.set(placeholder, dataUrl);
   }
 
   // Runs in the page.
