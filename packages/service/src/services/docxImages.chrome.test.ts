@@ -29,17 +29,13 @@ describe.skipIf(noBrowser)('takeImages, in Chrome', () => {
       const page = await browser.newPage();
       const images = collectImages(page);
       await page.setContent(
-        `<article class="prose"><img src="${first}" alt="one"><img src="${second}" alt="two"><img src="${first}" alt="three"></article>`,
+        `<article class="prose"><img src="${first}" alt="one"><img src="${first}" alt="two"><img src="${first}" alt="three"><img src="${second}" alt="four"></article>`,
       );
-      const placed = await takeImages(
-        page,
-        images,
-        first.length + second.length,
-      );
+      const placed = await takeImages(page, images, 2 * first.length);
       const html = await page.$eval('article', (el) => el.innerHTML);
       const size = 'width="40" height="20"';
       expect(placeImages(html, placed)).toBe(
-        `<img src="${first}" alt="one" ${size}><img src="${second}" alt="two" ${size}>three`,
+        `<img src="${first}" alt="one" ${size}><img src="${first}" alt="two" ${size}>threefour`,
       );
     } finally {
       await browser.close();
