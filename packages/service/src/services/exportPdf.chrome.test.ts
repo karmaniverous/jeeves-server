@@ -9,7 +9,6 @@
  *
  * @packageDocumentation
  */
-import { existsSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
@@ -26,6 +25,8 @@ import {
   vi,
 } from 'vitest';
 
+import { noBrowser } from '../testing/chromium.js';
+
 vi.mock('../config/index.js', () => ({
   getConfig: () => ({ chromePath: chromium.executablePath() }),
 }));
@@ -35,14 +36,6 @@ const { pdfOptionsFor } = await import('./printStyles.js');
 const { RESTRICTED_RENDER_HEADER } = await import('./renderPolicy.js');
 
 const TIMEOUT_MS = 60_000;
-
-/** No browser to print with. CI installs one, so there a missing one fails. */
-const noBrowser = !process.env.CI && !existsSync(chromium.executablePath());
-// Vitest drops the console output of a file whose tests are all skipped.
-if (noBrowser)
-  process.stderr.write(
-    `PDF print style tests skipped: no Chromium at ${chromium.executablePath()}. Install it with: npx playwright install chromium\n`,
-  );
 
 const CSS = `
   @page {
@@ -66,8 +59,6 @@ let requests: {
   path?: string;
   restricted: unknown;
   k: string | null;
-  /** Whether the page asked, not the DOCX converter. */
-  browser: boolean;
 }[] = [];
 let server: Server;
 
@@ -78,7 +69,6 @@ beforeAll(async () => {
       path: url.pathname,
       restricted: req.headers[RESTRICTED_RENDER_HEADER],
       k: url.searchParams.get('k'),
-      browser: 'sec-fetch-dest' in req.headers,
     });
     res.setHeader('content-type', 'text/html; charset=utf-8');
     res.end(`<!doctype html><html data-render-state="ready">
@@ -153,13 +143,11 @@ describe.skipIf(noBrowser)("The exporter's requests, in Chrome", () => {
         path: '/browse/r/a.md',
         restricted,
         k: null,
-        browser: true,
       });
       expect(requests).toContainEqual({
         path: '/api/raw/r/i.png',
         restricted,
         k: 'abc',
-        browser: true,
       });
     },
     TIMEOUT_MS,
@@ -183,7 +171,6 @@ describe.skipIf(noBrowser)("The exporter's requests, in Chrome", () => {
         path: '/api/raw/r/o.png',
         restricted: undefined,
         k: null,
-        browser: expect.any(Boolean) as boolean,
       });
     },
     TIMEOUT_MS,
@@ -212,17 +199,15 @@ describe.skipIf(noBrowser)("The exporter's requests, in Chrome", () => {
         authKey: 'abc',
         mayRead: (urlPath) => !urlPath.startsWith('/r/no/'),
       });
-      const keyed = requests.filter((r) => r.k === 'abc');
-      expect(new Set(keyed.map((r) => r.path))).toEqual(
-        new Set(['/api/raw/r/i.png']),
-      );
-      // The DOCX converter asks for every image again by itself, without a
-      // key; the browser asks for none but the first.
+      // Each once: the DOCX converter fetches nothing by itself.
       expect(
         requests
-          .filter((r) => r.browser && r.path !== '/favicon.ico')
-          .map((r) => r.path),
-      ).not.toContainEqual(expect.stringMatching(/no|n%6F|%E0|image|file/));
+          .filter((r) => r.path !== '/favicon.ico')
+          .map((r) => [r.path, r.k]),
+      ).toEqual([
+        ['/browse/r/a.md', null],
+        ['/api/raw/r/i.png', 'abc'],
+      ]);
     },
     TIMEOUT_MS,
   );

@@ -7,6 +7,8 @@
 
 import HtmlToDocx from '@turbodocx/html-to-docx';
 
+import { joinCellText } from './docxCells.js';
+import { collectImages, embedImages } from './docxImages.js';
 import { exportPDF, type PdfExportOptions } from './exportPdf.js';
 import { setupAuthInterception } from './exportRequests.js';
 import {
@@ -37,11 +39,15 @@ async function exportDOCX(options: ExportOptions): Promise<Buffer> {
   try {
     const page = await browser.newPage();
     await setupAuthInterception(page, options);
+    const images = collectImages(page);
     await page.setViewport({ width: 1200, height: 800 });
     await page.goto(options.url, { waitUntil: 'networkidle0' });
     await assertRenderReady(page);
     await waitForSpaContent(page);
     await addPrintStyles(page);
+
+    await embedImages(page, images);
+    await joinCellText(page);
 
     // Capture SVGs as PNGs for DOCX embedding
     const svgPngDataUrls = await captureSvgsAsPng(browser, page);
@@ -103,14 +109,12 @@ async function exportDOCX(options: ExportOptions): Promise<Buffer> {
           }
         });
 
-        // Fix image URLs and set explicit dimensions
+        // Fit the images to the page (each carries its full size)
         contentClone.querySelectorAll('img').forEach((img) => {
-          if (img.src && !img.src.startsWith('data:')) {
-            img.src = new URL(img.src, window.location.origin).href;
-          }
-          const origW = img.naturalWidth || img.width || 400;
-          const origH = img.naturalHeight || img.height || 300;
-          const dims = calcScaled(origW, origH);
+          const dims = calcScaled(
+            Number(img.getAttribute('width')),
+            Number(img.getAttribute('height')),
+          );
           img.setAttribute('width', String(dims.width));
           img.setAttribute('height', String(dims.height));
           img.style.maxWidth = '';
@@ -194,8 +198,6 @@ async function exportDOCX(options: ExportOptions): Promise<Buffer> {
       table: { row: { cantSplit: true } },
       imageProcessing: {
         svgHandling: 'native',
-        maxRetries: 2,
-        downloadTimeout: 15000,
       },
     });
 
