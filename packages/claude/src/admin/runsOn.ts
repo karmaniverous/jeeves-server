@@ -12,14 +12,6 @@ const STARTS_NODE =
   /^#!\/usr\/bin\/env(?: -S)? (?:node|\/\S+\/node)(?= |\r?\n)/;
 
 /**
- * The first line's start, for a Node.
- *
- * @param node - The Node's path.
- * @returns The text that {@link STARTS_NODE} matches.
- */
-const startsWith = (node: string): string => `#!/usr/bin/env -S ${node}`;
-
-/**
  * Makes a command run on a Node.
  *
  * @param command - The command found on `PATH`.
@@ -37,10 +29,11 @@ export const runOn = async (
     const script = await readFile(file, 'utf8');
     if (!STARTS_NODE.test(script))
       return `${file} doesn't start node in its first line.`;
-    const changed = script.replace(STARTS_NODE, () => startsWith(node));
-    if (changed === script) return null;
     const temporary = `${file}.${randomUUID()}.tmp`;
-    await writeFile(temporary, changed);
+    await writeFile(
+      temporary,
+      script.replace(STARTS_NODE, () => `#!/usr/bin/env -S ${node}`),
+    );
     await chmod(temporary, 0o755);
     await rename(temporary, file);
     return null;

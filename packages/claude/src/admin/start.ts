@@ -21,6 +21,7 @@ import {
 import { contextOutput } from '../hooks/output.js';
 import { fetchStatus, type ServerStatus } from '../hooks/status.js';
 import { findCopies, type ToolsCopy } from './copies.js';
+import { npmGlobal } from './install.js';
 import type { AdminContext, AdminHook } from './run.js';
 import { runOn, runOnCommand } from './runsOn.js';
 import { fill } from './text.js';
@@ -40,21 +41,6 @@ interface Carried {
  */
 const versionText = ({ version }: ToolsCopy): string =>
   version === null ? 'a version that could not be read' : `version ${version}`;
-
-/**
- * An `npm` command on the global installs.
- *
- * @param verb - `install` or `uninstall`.
- * @param what - The package file's path, or the package.
- * @param prefix - The global prefix to act on, when it isn't npm's own.
- * @returns The command.
- */
-const npmGlobal = (
-  verb: 'install' | 'uninstall',
-  what: string,
-  prefix: string | null = null,
-): string =>
-  `npm ${verb} -g${prefix === null ? '' : ` --prefix "${prefix}"`} "${what}"`;
 
 /**
  * The jeeves-tools a shell runs.

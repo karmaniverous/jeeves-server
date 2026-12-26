@@ -126,4 +126,28 @@ describe('launch', () => {
       expect(JSON.stringify(launched)).toContain('could not be started');
     },
   );
+
+  it.skipIf(process.platform === 'win32')(
+    'passes the end of its time on to the script',
+    async () => {
+      await placeNode();
+      const started = join(dir, 'started');
+      await writeFile(
+        join(dir, 'review.mjs'),
+        `import { writeFileSync } from 'node:fs';
+process.once('SIGTERM', () => process.exit(4));
+setTimeout(() => {}, 20_000);
+writeFileSync(${JSON.stringify(started)}, '');`,
+      );
+      const { launched } = start();
+      await vi.waitFor(
+        () => {
+          expect(existsSync(started)).toBe(true);
+        },
+        { timeout: 5000 },
+      );
+      process.emit('SIGTERM');
+      expect(await launched).toEqual({ ran: true, code: 4 });
+    },
+  );
 });
