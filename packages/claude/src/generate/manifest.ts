@@ -22,8 +22,12 @@ export const CLAUDE_CODE_ENGINE = '>=2.1.337';
 /** The licence of the instance's plugin and `jeeves-skills` (SPDX). */
 export const LICENSE = 'BSD-3-Clause';
 
-/** Where the start hook's install fetches jeeves-tools' dependencies. */
-const NPM_REGISTRY_HOST = 'registry.npmjs.org';
+/**
+ * Where the hooks of every plugin may fetch a Node of their own, in a cloud
+ * session (`hooks/ownNode.ts`). `jeeves-admin`'s install fetches jeeves-tools'
+ * dependencies from the second, too.
+ */
+const NODE_HOSTS = ['nodejs.org', 'registry.npmjs.org'];
 
 /** Every plugin's icon, at the plugin's root. */
 export const ICON = 'icon.svg';
@@ -105,7 +109,7 @@ export const instanceManifest = (
     ? {}
     : { privacyPolicyUrl: facts.privacyPolicyUrl }),
   engines: { 'claude-code': CLAUDE_CODE_ENGINE },
-  network: { hosts: [facts.publicHost] },
+  network: { hosts: [facts.publicHost, ...NODE_HOSTS] },
   userConfig: USER_CONFIG,
 });
 
@@ -126,6 +130,7 @@ export const skillsManifest = (version?: string): Record<string, unknown> => ({
   license: LICENSE,
   icon: ICON,
   engines: { 'claude-code': CLAUDE_CODE_ENGINE },
+  network: { hosts: NODE_HOSTS },
 });
 
 /**
@@ -147,7 +152,7 @@ export const adminManifest = (
   author: { name: facts.brandingName },
   icon: ICON,
   engines: { 'claude-code': CLAUDE_CODE_ENGINE },
-  network: { hosts: [facts.publicHost, NPM_REGISTRY_HOST] },
+  network: { hosts: [facts.publicHost, ...NODE_HOSTS] },
 });
 
 /**

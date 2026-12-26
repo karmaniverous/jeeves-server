@@ -7,26 +7,31 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/node-check.mjs"],
-            "timeout": 10,
-            "onFailure": "continue"
-          },
-          {
-            "type": "command",
-            "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs", "session-start"],
-            "timeout": 10,
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/launch.mjs", "node-check"],
+            "timeout": 60,
             "onFailure": "continue"
           },
           {
             "type": "command",
             "command": "node",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs",
+              "${CLAUDE_PLUGIN_ROOT}/hooks/launch.mjs",
+              "jeeves",
+              "session-start"
+            ],
+            "timeout": 60,
+            "onFailure": "continue"
+          },
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/launch.mjs",
+              "jeeves",
               "session-catch-up"
             ],
             "async": true,
-            "timeout": 25,
+            "timeout": 60,
             "onFailure": "continue"
           }
         ]
@@ -39,7 +44,8 @@
             "type": "command",
             "command": "node",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs",
+              "${CLAUDE_PLUGIN_ROOT}/hooks/launch.mjs",
+              "jeeves",
               "subagent-start"
             ],
             "timeout": 10,
@@ -55,7 +61,8 @@
             "type": "command",
             "command": "node",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs",
+              "${CLAUDE_PLUGIN_ROOT}/hooks/launch.mjs",
+              "jeeves",
               "user-prompt-submit"
             ],
             "timeout": 10,
@@ -71,7 +78,11 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs", "pre-tool-use"],
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/launch.mjs",
+              "jeeves",
+              "pre-tool-use"
+            ],
             "timeout": 10,
             "onFailure": "continue"
           }
@@ -85,7 +96,11 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs", "post-tool-use"],
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/launch.mjs",
+              "jeeves",
+              "post-tool-use"
+            ],
             "timeout": 10,
             "onFailure": "continue"
           }
@@ -98,7 +113,11 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs", "stop"],
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/launch.mjs",
+              "jeeves",
+              "stop"
+            ],
             "async": true,
             "timeout": 25,
             "onFailure": "continue"
@@ -112,7 +131,11 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs", "pre-compact"],
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/launch.mjs",
+              "jeeves",
+              "pre-compact"
+            ],
             "async": true,
             "timeout": 25,
             "onFailure": "continue"
@@ -126,7 +149,11 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs", "subagent-stop"],
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/launch.mjs",
+              "jeeves",
+              "subagent-stop"
+            ],
             "async": true,
             "timeout": 25,
             "onFailure": "continue"
@@ -140,7 +167,11 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/jeeves.mjs", "session-end"],
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/launch.mjs",
+              "jeeves",
+              "session-end"
+            ],
             "timeout": 10,
             "onFailure": "continue"
           }

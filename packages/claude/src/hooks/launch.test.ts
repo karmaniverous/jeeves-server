@@ -1,0 +1,153 @@
+import { existsSync } from 'node:fs';
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { type Launch, launch } from './launch.js';
+import { OWN_NODE_ENV, OWN_NODE_FAILURE_ENV } from './nodeVersion.js';
+import { ownNodePath } from './ownNode.js';
+
+let dir: string;
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'jeeves-launch-'));
+  // A script that says how it was started, then ends with a code of its own.
+  await writeFile(
+    join(dir, 'review.mjs'),
+    `import { writeFileSync } from 'node:fs';
+writeFileSync(${JSON.stringify(join(dir, 'ran'))}, JSON.stringify([process.argv.slice(2), process.env.${OWN_NODE_ENV}]));
+process.exitCode = 3;`,
+  );
+});
+afterEach(() => rm(dir, { recursive: true, force: true }));
+
+/** Puts this test's Node in the place of the hooks' own. */
+const placeNode = async (): Promise<void> => {
+  const node = ownNodePath(dir);
+  await mkdir(dirname(node), { recursive: true });
+  await symlink(process.execPath, node);
+};
+
+/** Launches a script on Node 22 in a cloud session. */
+const start = (changes: Partial<Launch> = {}) => {
+  const setUp = vi.fn(() => Promise.resolve<string | null>(null));
+  const launched = launch({
+    script: 'review',
+    event: 'pre-tool-use',
+    hooksDir: dir,
+    nodeVersion: 'v22.24.0',
+    env: { ...process.env, CLAUDE_CODE_REMOTE: 'true' },
+    home: dir,
+    setUp,
+    ...changes,
+  });
+  return { launched, setUp };
+};
+
+describe('launch', () => {
+  it.each([
+    ['on a new enough Node', { nodeVersion: 'v24.14.0' }],
+    ["on a person's computer", { env: {} }],
+  ])('leaves the script to this Node %s', async (_case, changes) => {
+    const { launched, setUp } = start({ ...changes, event: 'session-start' });
+    expect(await launched).toEqual({ ran: false, env: {} });
+    expect(setUp).not.toHaveBeenCalled();
+    expect(existsSync(join(dir, 'ran'))).toBe(false);
+  });
+
+  it.each([
+    [undefined, true],
+    ['session-start', true],
+    ['session-catch-up', true],
+    ['pre-tool-use', false],
+    ['stop', false],
+  ])('sets a Node up for the event %s: %s', async (event, sets) => {
+    const { launched, setUp } = start({ event });
+    await launched;
+    expect(setUp).toHaveBeenCalledTimes(sets ? 1 : 0);
+  });
+
+  it("holds jeeves-admin's hooks to the Node jeeves-tools needs", async () => {
+    const on = async (nodeVersion: string): Promise<number> => {
+      const event = 'session-start';
+      const { launched, setUp } = start({
+        script: 'admin',
+        event,
+        nodeVersion,
+      });
+      await launched;
+      return setUp.mock.calls.length;
+    };
+    expect(await on('v24.22.1')).toBe(1);
+    expect(await on('v24.22.2')).toBe(0);
+  });
+
+  it('leaves the script to this Node, with the reason, when there is no other', async () => {
+    const { launched } = start({
+      event: 'session-start',
+      setUp: () => Promise.resolve('no network'),
+    });
+    expect(await launched).toEqual({
+      ran: false,
+      env: { [OWN_NODE_FAILURE_ENV]: 'no network' },
+    });
+    expect(await start().launched).toEqual({ ran: false, env: {} });
+  });
+
+  // Windows runners can't make the link.
+  it.skipIf(process.platform === 'win32')(
+    "runs the script in the hooks' own Node",
+    async () => {
+      await placeNode();
+      expect(await start().launched).toEqual({ ran: true, code: 3 });
+      expect(JSON.parse(await readFile(join(dir, 'ran'), 'utf8'))).toEqual([
+        ['pre-tool-use'],
+        ownNodePath(dir),
+      ]);
+    },
+  );
+
+  it.skipIf(process.platform === 'win32')(
+    "leaves the script to this Node when the hooks' own can't start",
+    async () => {
+      const node = ownNodePath(dir);
+      // A folder passes for a file that may be run, and can't start.
+      await mkdir(node, { recursive: true });
+      const launched = await start().launched;
+      expect(launched.ran).toBe(false);
+      expect(JSON.stringify(launched)).toContain('could not be started');
+    },
+  );
+
+  it.skipIf(process.platform === 'win32')(
+    'passes the end of its time on to the script',
+    async () => {
+      await placeNode();
+      const started = join(dir, 'started');
+      await writeFile(
+        join(dir, 'review.mjs'),
+        `import { writeFileSync } from 'node:fs';
+process.once('SIGTERM', () => process.exit(4));
+setTimeout(() => {}, 20_000);
+writeFileSync(${JSON.stringify(started)}, '');`,
+      );
+      const { launched } = start();
+      await vi.waitFor(
+        () => {
+          expect(existsSync(started)).toBe(true);
+        },
+        { timeout: 5000 },
+      );
+      process.emit('SIGTERM');
+      expect(await launched).toEqual({ ran: true, code: 4 });
+    },
+  );
+});

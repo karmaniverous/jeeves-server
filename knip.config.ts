@@ -14,6 +14,7 @@ export default createKnipConfig({
     'packages/claude': {
       entry: [
         'src/hooks/jeevesMain.ts',
+        'src/hooks/launchMain.ts',
         'src/hooks/nodeCheckMain.ts',
         'src/review/main.ts',
         'src/admin/main.ts',
