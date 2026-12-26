@@ -80,7 +80,7 @@ describe('researcherGuard', () => {
 describe('fetchGuard', () => {
   const denial = {
     decision: 'deny',
-    reason: `Jeeves (jeeves.example.com) is read through its MCP tools, not fetched: use \`${LOCAL}server_file_content\`. To download a file, call \`server_download_link\` and fetch the link; or, where this session sends the MCP key, fetch \`/api/raw/<path>\`, or \`/api/export/<path>?format=pdf\` (or \`docx\`), with \`curl -f\` in a shell.`,
+    reason: `Jeeves (jeeves.example.com) is read through its MCP tools, not fetched: use \`${LOCAL}server_file_content\`. To download a file, or a document as PDF or Word (\`format\`), call \`server_download_link\` and fetch the link with \`curl -f\` in a shell.`,
   };
   const page = 'https://jeeves.example.com/browse/j/a.md';
   const signed = 'https://jeeves.example.com/api/raw/j/a.pdf?k=abc&download=1';

@@ -1,1 +1,1 @@
-{{name}} is read through its MCP tools, not fetched: use {{tool}}. To download a file, call `server_download_link` and fetch the link; or, where this session sends the MCP key, fetch `/api/raw/<path>`, or `/api/export/<path>?format=pdf` (or `docx`), with `curl -f` in a shell.
+{{name}} is read through its MCP tools, not fetched: use {{tool}}. To download a file, or a document as PDF or Word (`format`), call `server_download_link` and fetch the link with `curl -f` in a shell.

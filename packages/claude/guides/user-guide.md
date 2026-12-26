@@ -150,7 +150,7 @@ The instance's plugin runs its hooks on Node 24.14.0 or later; on an older Node 
 - **A link to the instance** in your prompt is given to Claude as its browse path and the tool that reads it.
 - **Before a search** of files or the web, Claude is reminded to search the corpus first, at most three times for each kind, until it searches the corpus after a reminder of that kind.
 - **A delete, move or rename** on the instance asks you first, naming the path. A preview (a dry run) doesn't.
-- **The instance's pages** are read through its tools: fetching them with WebFetch, `curl`, `wget` or PowerShell's web commands is refused. A download or upload link the instance gives out still works, and so does downloading a file or an export (`/api/raw/…`, `/api/export/…`) with `curl`, `wget` or PowerShell, which needs your MCP key: a cloud environment with the [network secret](#cloud-environments) adds it.
+- **The instance's pages** are read through its tools: fetching them with WebFetch, `curl`, `wget` or PowerShell's web commands is refused. A download or upload link the instance gives out still works, and so does downloading a file or an export (`/api/raw/…`, `/api/export/…`) with `curl`, `wget` or PowerShell, which needs your MCP key: a cloud environment with the [network secret](#cloud-environments) adds it. Ask Claude for a document as PDF or Word, or a folder as ZIP, and it downloads it, on your computer too.
 - **The `researcher`** may use only the instance's read tools.
 - **Transcripts,** when you share them, are sent after each turn, before compaction and at the session's end (below).
 
