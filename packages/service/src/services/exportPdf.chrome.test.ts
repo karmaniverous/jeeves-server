@@ -165,6 +165,30 @@ describe.skipIf(noBrowser)("The exporter's requests, in Chrome", () => {
     TIMEOUT_MS,
   );
 
+  it(
+    'tells another origin nothing: no key and no policy',
+    async () => {
+      const { port } = server.address() as AddressInfo;
+      // The same server under another name.
+      body = `<img src="http://localhost:${String(port)}/api/raw/r/o.png">`;
+      requests = [];
+      await exportPage({
+        url: `http://127.0.0.1:${String(port)}/browse/r/a.md`,
+        fileName: 'a.md',
+        format: 'pdf',
+        authKey: 'abc',
+        renderPolicy: 'restricted',
+      });
+      expect(requests).toContainEqual({
+        path: '/api/raw/r/o.png',
+        restricted: undefined,
+        k: null,
+        browser: expect.any(Boolean) as boolean,
+      });
+    },
+    TIMEOUT_MS,
+  );
+
   it.each(['pdf', 'docx'] as const)(
     'a %s asks for no file its caller may not read',
     async (format) => {

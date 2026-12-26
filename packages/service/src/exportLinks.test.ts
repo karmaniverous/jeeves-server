@@ -118,6 +118,19 @@ describe('minting', () => {
     expect(image.body.message).toContain('leave format out');
   });
 
+  it('asks the watcher only for a document (502 while it is away)', async () => {
+    fs.writeFileSync(
+      path.join(mcp.wire.contentDir, 'public', 'data.json'),
+      '{}',
+    );
+    const outcome = async (format: string) => {
+      const reply = await ask(ADMIN, 'public/data.json', format);
+      return [reply.status, reply.code];
+    };
+    expect(await outcome('pdf')).toEqual([502, 'SERVER_WATCHER_UNAVAILABLE']);
+    expect(await outcome('zip')).toEqual([400, 'SERVER_EXPORT_UNSUPPORTED']);
+  });
+
   it('is refused for a missing path, outside the scopes and to a share key', async () => {
     expect((await ask(ADMIN, 'none.md', 'pdf')).status).toBe(404);
     expect((await ask(SCOPED, 'private', 'zip')).code).toBe(
