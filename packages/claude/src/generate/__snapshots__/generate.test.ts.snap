@@ -14,7 +14,7 @@ exports[`generate > writes jeeves-skills (golden) 1`] = `
     "icon": "icon.svg",
     "license": "BSD-3-Clause",
     "name": "jeeves-skills",
-    "version": "0.1.0+1dfb2a63",
+    "version": "0.1.0+4ce35f7c",
   },
   "name": "jeeves-skills",
   "paths": [
@@ -25,6 +25,7 @@ exports[`generate > writes jeeves-skills (golden) 1`] = `
     "icon.svg",
     "skills/jeeves-cloud-setup/SKILL.md",
     "skills/jeeves-cloud-setup/references/admin.sh",
+    "skills/jeeves-cloud-setup/references/aws-sign-ins.md",
     "skills/jeeves-cloud-setup/references/setup.sh",
     "skills/jeeves-coding/SKILL.md",
     "skills/jeeves-coding/references/deps.md",
@@ -33,7 +34,7 @@ exports[`generate > writes jeeves-skills (golden) 1`] = `
     "skills/jeeves-specs/SKILL.md",
     "skills/jeeves-status/SKILL.md",
   ],
-  "version": "0.1.0+1dfb2a63",
+  "version": "0.1.0+4ce35f7c",
 }
 `;
 

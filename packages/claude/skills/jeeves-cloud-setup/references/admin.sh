@@ -11,9 +11,9 @@
     get https://s3.amazonaws.com/session-manager-downloads/plugin/latest/ubuntu_64bit/session-manager-plugin.deb p.deb &&
       dpkg -i p.deb
   } || F=1
-  # AWS CLI 2.22 or later: older ones can't sign in with a link and a code the way jeeves-tools asks.
+  # AWS CLI 2.32 or later: older ones have no `aws login`, the sign-in by IAM without a key.
   A=$(aws --version | sed -n 's|^aws-cli/\([0-9.]*\).*|\1|p')
-  [ "$(printf '%s\n' 2.22.0 "${A:-0}" | sort -V | head -n 1)" = 2.22.0 ] || {
+  [ "$(printf '%s\n' 2.32.0 "${A:-0}" | sort -V | head -n 1)" = 2.32.0 ] || {
     get https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip a.zip && unzip -q a.zip && ./aws/install --update
   } || F=1
   # AWS sign-in profiles: names and account settings, never a key. A section already there is kept.

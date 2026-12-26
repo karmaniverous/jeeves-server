@@ -1,5 +1,5 @@
 /**
- * The `SessionStart` hook of `jeeves-admin` (server spec 3.22 Design 10): in a cloud session, installs the jeeves-tools the plugin carries unless that version is there; on a person's computer, installs nothing and says what is wrong, with the command that fixes it. In both, compares the plugin with the one the instance serves. Reads `PATH`; may run `npm`; sends one request to the instance.
+ * The `SessionStart` hook of `jeeves-admin` (server spec 3.22 Design 10): in a cloud session, installs the jeeves-tools the plugin carries unless that version is there; on a person's computer, installs nothing and says what is wrong, with the command that fixes it. In both, tells Claude which jeeves-tools the session has, or why it has none, and compares the plugin with the one the instance serves. Reads `PATH`; may run `npm`; sends one request to the instance.
  *
  * @packageDocumentation
  */
@@ -56,29 +56,74 @@ const npmGlobal = (
   `npm ${verb} -g${prefix === null ? '' : ` --prefix "${prefix}"`} "${what}"`;
 
 /**
+ * The jeeves-tools a shell runs.
+ *
+ * @param context - The hook's context.
+ * @returns The first copy on `PATH`, if any.
+ */
+const firstCopy = async ({
+  env,
+  platform,
+}: AdminContext): Promise<ToolsCopy | undefined> =>
+  (await findCopies(env.PATH ?? '', platform)).at(0);
+
+/**
+ * Why the carried version isn't ready, and which copy runs instead.
+ *
+ * @param why - The reason.
+ * @param there - The jeeves-tools a shell runs, if any.
+ * @returns What to tell Claude.
+ */
+const notReady = (why: string, there: ToolsCopy | undefined): string =>
+  there === undefined
+    ? why
+    : `${why}\n\n${fill('copyThere', { path: there.path, found: versionText(there) })}`;
+
+/**
+ * That the carried version is ready and, in a cloud session, how to sign in to
+ * AWS there: the sign-in jeeves-tools starts or names needs a terminal or a
+ * browser on the same machine.
+ *
+ * @param env - The hook's environment.
+ * @param version - The carried version.
+ * @returns What to tell Claude.
+ */
+const readyNote = (env: AdminContext['env'], version: string): string =>
+  isCloud(env)
+    ? `${fill('ready', { version })}\n\n${fill('signInCloud', {})}`
+    : fill('ready', { version });
+
+/**
  * In a cloud session: the carried version is there, or is installed.
  *
  * @param context - The hook's context.
  * @param carried - The jeeves-tools the plugin carries.
- * @returns What to tell Claude, or `null` when it was there already.
+ * @returns What to tell Claude.
  */
 const cloudNote = async (
-  { env, platform, nodeVersion, install }: AdminContext,
+  context: AdminContext,
   { version, file }: Carried,
-): Promise<string | null> => {
-  const first = async () => (await findCopies(env.PATH ?? '', platform)).at(0);
-  if ((await first())?.version === version) return null;
+): Promise<string> => {
+  const { env, nodeVersion, install } = context;
+  const there = await firstCopy(context);
   if (!meetsMinimum(nodeVersion, MIN_TOOLS_NODE))
-    return fill('nodeCloud', { min: MIN_TOOLS_NODE, version: nodeVersion });
+    return notReady(
+      fill('nodeCloud', { version, min: MIN_TOOLS_NODE, node: nodeVersion }),
+      there,
+    );
+  if (there?.version === version) return readyNote(env, version);
   const reason = await install(file, env);
+  const now = await firstCopy(context);
   if (reason !== null)
-    return fill('installFailed', {
-      version,
-      reason,
-      command: npmGlobal('install', file),
-    });
-  const now = await first();
-  if (now?.version === version) return fill('installReady', { version });
+    return notReady(
+      fill('installFailed', {
+        version,
+        reason,
+        command: npmGlobal('install', file),
+      }),
+      now,
+    );
+  if (now?.version === version) return readyNote(env, version);
   const found =
     now === undefined
       ? 'not on `PATH`'
@@ -107,19 +152,20 @@ const extraFinding = (copy: ToolsCopy): string => {
 };
 
 /**
- * On a person's computer: what is wrong with the jeeves-tools there. One copy
- * stays: the first of the plugin's version, else the first that npm can
- * replace; the others go. A copy is replaced or removed under its own npm
- * prefix, since the `npm` a shell runs may belong to another Node version.
+ * On a person's computer: whether the carried version is ready, and what is
+ * wrong with the jeeves-tools there. One copy stays: the first of the plugin's
+ * version, else the first that npm can replace; the others go. A copy is
+ * replaced or removed under its own npm prefix, since the `npm` a shell runs
+ * may belong to another Node version.
  *
  * @param context - The hook's context.
  * @param carried - The jeeves-tools the plugin carries.
- * @returns What to tell Claude, or `null` with one copy, of that version.
+ * @returns What to tell Claude.
  */
 const localNote = async (
   { env, platform, nodeVersion }: AdminContext,
   { version, file }: Carried,
-): Promise<string | null> => {
+): Promise<string> => {
   const copies = await findCopies(env.PATH ?? '', platform);
   const kept =
     copies.find((copy) => copy.version === version) ??
@@ -139,12 +185,19 @@ const localNote = async (
         command: npmGlobal('install', file, kept.prefix),
       }),
     );
-  if (findings.length === 0) return null;
-  if (!meetsMinimum(nodeVersion, MIN_TOOLS_NODE))
+  const nodeFits = meetsMinimum(nodeVersion, MIN_TOOLS_NODE);
+  if (!nodeFits)
     findings.unshift(
       fill('nodeLocal', { min: MIN_TOOLS_NODE, version: nodeVersion }),
     );
-  return fill('local', { version, findings: findings.join('\n') });
+  const first = copies.at(0);
+  const state =
+    nodeFits && first?.version === version
+      ? fill('ready', { version })
+      : notReady(fill('notReadyLocal', { version }), first);
+  return findings.length === 0
+    ? state
+    : `${state}\n\n${fill('local', { findings: findings.join('\n') })}`;
 };
 
 /**
@@ -178,29 +231,51 @@ const updateNote = (
 };
 
 /**
- * Checks jeeves-tools and the plugin's version, whenever a session starts or
- * resumes: a resumed cloud session can get a fresh container. Not on
- * compaction, which changes neither.
+ * After a compaction, which can drop what the session's start said: which
+ * version is ready. Installs nothing, and repeats no problem.
  *
  * @param context - The hook's context.
- * @returns What Claude should know; nothing when all is well.
+ * @param carried - The jeeves-tools the plugin carries.
+ * @returns What to tell Claude, or `null` when that version isn't ready.
+ */
+const compactNote = async (
+  context: AdminContext,
+  { version }: Carried,
+): Promise<string | null> =>
+  meetsMinimum(context.nodeVersion, MIN_TOOLS_NODE) &&
+  (await firstCopy(context))?.version === version
+    ? readyNote(context.env, version)
+    : null;
+
+/**
+ * Tells Claude which jeeves-tools the session has, whenever one starts,
+ * resumes, is cleared or is compacted. Except on compaction, which changes
+ * neither, it first installs or checks it, and compares the plugin's version:
+ * a resumed cloud session can get a fresh container.
+ *
+ * @param context - The hook's context.
+ * @returns What Claude should know.
  */
 export const startHook: AdminHook = async (context) => {
   const { input, env, hooksDir } = context;
-  if (input.source === 'compact') return null;
   const instance = await readInstanceFile(hooksDir, adminInstanceFileSchema);
   if (instance === null) return null;
   const { version, file } = instance.tools;
   const carried = { version, file: join(hooksDir, '..', 'tools', file) };
-  const [tools, status, own] = await Promise.all([
-    (isCloud(env) ? cloudNote : localNote)(context, carried),
-    fetchStatus(instance.publicUrl, context.fetch),
-    readPluginVersion(hooksDir),
-  ]);
-  const notes = [tools, updateNote(status, instance, own)].filter(
-    (note) => note !== null,
+  const [tools, update] =
+    input.source === 'compact'
+      ? [await compactNote(context, carried), null]
+      : await Promise.all([
+          (isCloud(env) ? cloudNote : localNote)(context, carried),
+          Promise.all([
+            fetchStatus(instance.publicUrl, context.fetch),
+            readPluginVersion(hooksDir),
+          ]).then(([status, own]) => updateNote(status, instance, own)),
+        ]);
+  if (tools === null) return null;
+  const notes = [tools, fill('asked', {}), update];
+  return contextOutput(
+    'SessionStart',
+    notes.filter((note) => note !== null).join('\n\n'),
   );
-  return notes.length === 0
-    ? null
-    : contextOutput('SessionStart', notes.join('\n\n'));
 };
