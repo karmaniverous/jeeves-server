@@ -42,7 +42,10 @@ export async function issueExportLink(
   const config = getConfig();
   const resolved = fsPathOf(reqPath, getRoots(config.roots));
   if (!fs.existsSync(resolved)) throw new NotFound(NOT_FOUND_MESSAGE);
-  const exports = await pathExports(resolved, { requireWatcher: true });
+  const exports = await pathExports(resolved, {
+    // Only a document's formats can hang on the watcher.
+    requireWatcher: format === 'pdf' || format === 'docx',
+  });
   if (!exports?.formats.includes(format))
     throw new ExportUnsupported(
       exports

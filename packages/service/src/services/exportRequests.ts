@@ -26,7 +26,10 @@ export interface ExportRequestOptions {
 /** The raw route, whose requests need the key added. */
 const RAW_PREFIX = '/api/raw/';
 
-/** The routes that give a file's content. */
+/**
+ * The routes the page itself fetches a file's content from. No other gets the
+ * key: a new fetch in the client that sends the page's credential belongs here.
+ */
 const FILE_PREFIXES = [RAW_PREFIX, '/api/file/', '/api/image/'];
 
 /**
@@ -40,7 +43,11 @@ function filePathOf(pathname: string): string | null | undefined {
   const prefix = FILE_PREFIXES.find((p) => pathname.startsWith(p));
   if (prefix === undefined) return undefined;
   try {
-    return `/${decodeURIComponent(pathname.slice(prefix.length))}`;
+    // The server reads an empty segment as none.
+    return `/${decodeURIComponent(pathname.slice(prefix.length))}`.replace(
+      /\/{2,}/g,
+      '/',
+    );
   } catch {
     return null;
   }

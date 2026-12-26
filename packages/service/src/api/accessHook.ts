@@ -260,15 +260,18 @@ export function authorizeRequest(request: FastifyRequest): void {
  */
 export function addAccessHook(app: FastifyInstance): void {
   app.addHook('onRequest', (request, reply, done) => {
-    authorizeRequest(request);
-    // A cache in front knows not to keep a reply to `Authorization`, but not
-    // one to a header of our own.
-    if (
-      request.headers[EVENT_KEY_HEADER] !== undefined &&
-      request.access !== undefined &&
-      routeAccess(request.access.entry).eventKeyHeader
-    )
-      void reply.header('cache-control', 'private, no-store');
+    try {
+      authorizeRequest(request);
+    } finally {
+      // A cache in front knows not to keep a reply to `Authorization`, but
+      // not one, a refusal included, to a header of our own.
+      if (
+        request.headers[EVENT_KEY_HEADER] !== undefined &&
+        request.access !== undefined &&
+        routeAccess(request.access.entry).eventKeyHeader
+      )
+        void reply.header('cache-control', 'private, no-store');
+    }
     done();
   });
 }

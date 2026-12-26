@@ -124,9 +124,8 @@ describe('X-Jeeves-Event-Key on the downloads', () => {
     const file = `/api/raw${mcp.wire.rootUrl}/public/shared.md`;
     const cacheControl = async (headers: Record<string, string>) =>
       (await get(file, headers)).headers['cache-control'];
-    expect(await cacheControl(event(MCP_KEYS.scoped))).toBe(
-      'private, no-store',
-    );
+    for (const key of [MCP_KEYS.scoped, 'rotated'])
+      expect(await cacheControl(event(key))).toBe('private, no-store');
     expect(await cacheControl(bearer(MCP_KEYS.scoped))).toBeUndefined();
   });
 

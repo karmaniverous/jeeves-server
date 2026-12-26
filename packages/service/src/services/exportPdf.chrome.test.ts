@@ -170,6 +170,7 @@ describe.skipIf(noBrowser)("The exporter's requests, in Chrome", () => {
     async (format) => {
       body = [
         '/api/raw/r/i.png',
+        '/api/raw/r//no/i.png',
         '/api/raw/r/no/i.png',
         '/api/raw/r/n%6F/i.png',
         '/api/raw/r/%E0%A4%A/i.png',
