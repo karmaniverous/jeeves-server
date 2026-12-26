@@ -4,6 +4,8 @@
  * @packageDocumentation
  */
 
+import { randomUUID } from 'node:crypto';
+
 import type { HTTPResponse, Page } from 'puppeteer-core';
 
 import { imageTypeOf } from '../util/imageType.js';
@@ -20,13 +22,22 @@ interface LoadedImage {
 /** The pictures a page loaded, by the address it asked for (`data:` ones too). */
 export type LoadedImages = ReadonlyMap<string, Promise<LoadedImage | null>>;
 
-/** A picture for the page to put in place of its address. */
-interface EmbeddedImage {
+/** A picture for the converter. */
+interface ReadyImage {
   /** The picture as a data URL. */
   dataUrl: string;
-  /** The type to redraw it as, when Word can't show it as it is. */
-  redrawAs?: 'image/png' | 'image/jpeg';
+  /** How to redraw it, when Word can't show it as it is. */
+  redraw?: { type: 'image/png' | 'image/jpeg'; scale: number };
 }
+
+/** The pictures of a document, by the placeholder its page holds for each. */
+export type PlacedImages = ReadonlyMap<string, string>;
+
+/** Longest side of a redrawn picture, in pixels: 600 dpi across a page. */
+const MAX_REDRAWN_PX = 4096;
+
+/** The document's pictures. */
+const IMAGES = 'article.prose img, .content img';
 
 /** An address without its fragment: the browser asks for `a.png` once, however many fragments the document gives it. */
 const withoutHash = (url: string) => url.replace(/#.*$/s, '');
@@ -63,75 +74,132 @@ export function collectImages(page: Page): LoadedImages {
   return images;
 }
 
-/** Ready a picture for Word: PNG, JPEG, GIF and SVG as they are, others redrawn. */
-function toEmbedded({ bytes, contentType }: LoadedImage): EmbeddedImage {
-  const sniffed = imageTypeOf(bytes);
-  const type = sniffed ?? contentType.split(';')[0].trim().toLowerCase();
+/** Ready a picture for Word: PNG, JPEG and GIF as they are, others redrawn. */
+function readyImage({ bytes, contentType }: LoadedImage): ReadyImage {
+  const type =
+    imageTypeOf(bytes) ?? contentType.split(';')[0].trim().toLowerCase();
   const dataUrl = `data:${type};base64,${bytes.toString('base64')}`;
   if (type === 'image/jpeg')
     // Word ignores the orientation a camera stores.
     return jpegOrientation(bytes) === 1
       ? { dataUrl }
-      : { dataUrl, redrawAs: 'image/jpeg' };
-  return ['image/png', 'image/gif', 'image/svg+xml'].includes(type)
-    ? { dataUrl }
-    : { dataUrl, redrawAs: 'image/png' };
+      : { dataUrl, redraw: { type, scale: 1 } };
+  if (type === 'image/png' || type === 'image/gif') return { dataUrl };
+  // A drawing has no pixels of its own: twice its size keeps it sharp.
+  const scale = type === 'image/svg+xml' ? 2 : 1;
+  return { dataUrl, redraw: { type: 'image/png', scale } };
 }
 
 /**
- * Turn the document's pictures into data URLs that carry their full size as
- * `width` and `height`. A picture the page doesn't show gives way to its
- * alternative text.
+ * Redraw a picture in the page. It is drawn from its data URL: a picture of
+ * another site, drawn from its address, could not be read back.
+ */
+async function redrawn(
+  page: Page,
+  { dataUrl, redraw }: ReadyImage,
+  size: { width: number; height: number },
+): Promise<string> {
+  if (!redraw) return dataUrl;
+  const scale = Math.min(
+    redraw.scale,
+    MAX_REDRAWN_PX / Math.max(size.width, size.height),
+  );
+  try {
+    // Runs in the page.
+    return await page.evaluate(
+      async (src, type, width, height) => {
+        const copy = new Image();
+        copy.src = src;
+        await copy.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d')?.drawImage(copy, 0, 0, width, height);
+        return canvas.toDataURL(type, 0.92);
+      },
+      dataUrl,
+      redraw.type,
+      Math.max(1, Math.round(size.width * scale)),
+      Math.max(1, Math.round(size.height * scale)),
+    );
+  } catch {
+    // Too damaged to redraw: as it is.
+    return dataUrl;
+  }
+}
+
+/**
+ * Put a placeholder for the address of each of the document's pictures, with
+ * its full size as `width` and `height`. A picture the page doesn't show
+ * gives way to its alternative text.
+ *
+ * The pictures themselves stay out of the page: together they can be more
+ * than Chrome takes in one message. {@link placeImages} puts them in the
+ * HTML that comes out of it.
  *
  * @param page - The rendered page.
  * @param images - What {@link collectImages} kept of it.
+ * @returns The pictures, by placeholder.
  */
-export async function embedImages(
+export async function takeImages(
   page: Page,
   images: LoadedImages,
-): Promise<void> {
-  const sources = await page.$$eval('article.prose img, .content img', (els) =>
-    els.map((el) => el.src),
+): Promise<PlacedImages> {
+  const shown = await page.$$eval(IMAGES, (els) =>
+    els.map((el) => ({
+      src: el.src,
+      width: el.naturalWidth,
+      height: el.naturalHeight,
+    })),
   );
-  const embedded: Record<string, EmbeddedImage> = {};
-  for (const src of new Set(sources)) {
+  // No text of the document can be a placeholder by chance or design.
+  const prefix = `docx-image:${randomUUID()}:`;
+  const placeholders = new Map<string, string>();
+  const placed = new Map<string, string>();
+  for (const { src, ...size } of shown) {
+    if (placeholders.has(src) || size.width === 0 || size.height === 0)
+      continue;
     const image = await images.get(withoutHash(src));
-    if (image) embedded[src] = toEmbedded(image);
+    if (!image) continue;
+    const placeholder = `${prefix}${String(placed.size)}:`;
+    placeholders.set(src, placeholder);
+    placed.set(placeholder, await redrawn(page, readyImage(image), size));
   }
 
   // Runs in the page.
   await page.$$eval(
-    'article.prose img, .content img',
-    async (els, bySrc) => {
-      const redraw = async (dataUrl: string, type: string) => {
-        // Drawn from the data URL: a picture of another site, drawn from its
-        // address, could not be read back.
-        const copy = new Image();
-        copy.src = dataUrl;
-        await copy.decode();
-        const canvas = document.createElement('canvas');
-        canvas.width = copy.naturalWidth;
-        canvas.height = copy.naturalHeight;
-        canvas.getContext('2d')?.drawImage(copy, 0, 0);
-        return canvas.toDataURL(type, 0.92);
-      };
-      for (const el of els) {
-        const { naturalWidth: width, naturalHeight: height } = el;
-        const image = Object.hasOwn(bySrc, el.src) ? bySrc[el.src] : undefined;
-        if (!image || width === 0 || height === 0) {
+    IMAGES,
+    (els, sources) => {
+      els.forEach((el, i) => {
+        const source = sources[i];
+        if (source.placeholder === null) {
           el.replaceWith(el.alt);
-          continue;
+          return;
         }
-        el.src = image.redrawAs
-          ? // As it is, if it is too damaged to redraw.
-            await redraw(image.dataUrl, image.redrawAs).catch(
-              () => image.dataUrl,
-            )
-          : image.dataUrl;
-        el.setAttribute('width', String(width));
-        el.setAttribute('height', String(height));
-      }
+        el.setAttribute('width', String(source.width));
+        el.setAttribute('height', String(source.height));
+        el.src = source.placeholder;
+      });
     },
-    embedded,
+    shown.map(({ src, width, height }) => ({
+      placeholder: placeholders.get(src) ?? null,
+      width,
+      height,
+    })),
+  );
+  return placed;
+}
+
+/**
+ * Put the pictures in the page's HTML.
+ *
+ * @param html - HTML with placeholders.
+ * @param placed - What {@link takeImages} returned.
+ * @returns The HTML with a data URL for each.
+ */
+export function placeImages(html: string, placed: PlacedImages): string {
+  return html.replace(
+    /docx-image:[\da-f-]+:\d+:/g,
+    (placeholder) => placed.get(placeholder) ?? placeholder,
   );
 }

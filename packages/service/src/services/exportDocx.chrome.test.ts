@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { noBrowser } from '../testing/chromium.js';
 import { withExif } from '../testing/exif.js';
+import { drawPictures, padded } from '../testing/pictures.js';
 import { imageTypeOf } from '../util/imageType.js';
 
 vi.mock('../config/index.js', () => ({
@@ -34,34 +35,6 @@ let body = '';
 let origin = '';
 let server: Server;
 
-/** Pictures of 40 by 20 pixels (red on the left), drawn by the browser. */
-async function drawPictures(): Promise<Record<string, Buffer>> {
-  const browser = await chromium.launch();
-  try {
-    const page = await browser.newPage();
-    const urls = await page.evaluate(() => {
-      const canvas = document.createElement('canvas');
-      canvas.width = 40;
-      canvas.height = 20;
-      const context = canvas.getContext('2d');
-      if (!context) throw new Error('no canvas');
-      context.fillStyle = 'blue';
-      context.fillRect(0, 0, 40, 20);
-      context.fillStyle = 'red';
-      context.fillRect(0, 0, 20, 20);
-      return ['png', 'jpeg', 'webp'].map((t) => [
-        t,
-        canvas.toDataURL(`image/${t}`),
-      ]);
-    });
-    return Object.fromEntries(
-      urls.map(([t, url]) => [t, Buffer.from(url.split(',')[1], 'base64')]),
-    );
-  } finally {
-    await browser.close();
-  }
-}
-
 beforeAll(async () => {
   if (noBrowser) return;
   const { png, jpeg, webp } = await drawPictures();
@@ -72,6 +45,25 @@ beforeAll(async () => {
   add('/api/raw/r/turned.jpg', 'image/jpeg', withExif(jpeg, 6));
   add('/api/raw/r/a.webp', 'image/webp', webp);
   add('/api/raw/r/a.svg', 'image/svg+xml; charset=utf-8', Buffer.from(SVG));
+  add(
+    '/api/raw/r/bare.svg',
+    'image/svg+xml',
+    Buffer.from(SVG.replace(' width="30" height="20"', '')),
+  );
+  add(
+    '/api/raw/r/huge.svg',
+    'image/svg+xml',
+    Buffer.from(
+      SVG.replace('width="30" height="20"', 'width="6000" height="4000"'),
+    ),
+  );
+  // More than Chrome takes in one message, together.
+  for (let i = 0; i < 10; i++)
+    add(
+      `/api/raw/r/large${String(i)}.png`,
+      'image/png',
+      padded(png, 11_000_000 + i),
+    );
   add('/api/raw/r/broken.png', 'image/png', Buffer.from('no picture'));
   add('/api/raw/no/a.png', 'image/png', png);
 
@@ -147,7 +139,6 @@ describe.skipIf(noBrowser)('The pictures of a DOCX, in Chrome', () => {
   it.each([
     ['a PNG', '/api/raw/r/a.png', '/api/raw/r/a.png', [40, 20]],
     ['a JPEG', '/api/raw/r/a.jpg', '/api/raw/r/a.jpg', [40, 20]],
-    ['an SVG', '/api/raw/r/a.svg', '/api/raw/r/a.svg', [30, 20]],
     ['a moved PNG', '/api/raw/r/moved.png#x', '/api/raw/r/a.png', [40, 20]],
   ])(
     'holds %s as it is, at its size',
@@ -163,11 +154,10 @@ describe.skipIf(noBrowser)('The pictures of a DOCX, in Chrome', () => {
     'holds a picture of another site, and large ones written into the document',
     async () => {
       const other = origin.replace('127.0.0.1', 'localhost');
-      // Bytes past the end of a picture are ignored by every reader.
-      const large = Buffer.concat([
+      const large = padded(
         files.get('/api/raw/r/a.png')?.bytes ?? Buffer.alloc(0),
-        Buffer.alloc(3_000_000, 'x'),
-      ]);
+        3_000_000,
+      );
       const { pictures } = await exported(
         `<p><img src="${other}/api/raw/r/a.jpg"></p><p><img src="data:image/png;base64,${large.toString('base64')}"></p>`,
       );
@@ -175,6 +165,20 @@ describe.skipIf(noBrowser)('The pictures of a DOCX, in Chrome', () => {
         files.get('/api/raw/r/a.jpg')?.bytes.length,
         large.length,
       ]);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'holds more pictures than Chrome takes in one message',
+    async () => {
+      const { pictures } = await exported(
+        Array.from(
+          { length: 10 },
+          (_, i) => `<p><img src="/api/raw/r/large${String(i)}.png"></p>`,
+        ).join(''),
+      );
+      expect(pictures).toHaveLength(10);
     },
     TIMEOUT_MS,
   );
@@ -191,17 +195,26 @@ describe.skipIf(noBrowser)('The pictures of a DOCX, in Chrome', () => {
   );
 
   it.each([
-    ['a WebP as a PNG', 'a.webp', 'image/png', [40, 20]],
-    ['a turned JPEG upright', 'turned.jpg', 'image/jpeg', [20, 40]],
+    ['a WebP as a PNG', 'a.webp', 'image/png', [40, 20], [40, 20]],
+    ['an SVG as a PNG twice as fine', 'a.svg', 'image/png', [30, 20], [60, 40]],
+    ['an SVG without a size', 'bare.svg', 'image/png', [300, 150], [600, 300]],
+    ['a huge SVG', 'huge.svg', 'image/png', [576, 384], [4096, 2731]],
+    ['a turned JPEG upright', 'turned.jpg', 'image/jpeg', [20, 40], null],
   ])(
     'redraws %s, which Word would not show right',
-    async (_name, file, type, size) => {
+    async (_name, file, type, size, pixels) => {
       const { pictures, sizes } = await exported(
         `<p><img src="/api/raw/r/${file}"></p>`,
       );
       expect(pictures.map(imageTypeOf)).toEqual([type]);
-      expect(pictures[0]).not.toEqual(files.get(`/api/raw/r/${file}`)?.bytes);
       expect(sizes).toEqual([size]);
+      // A PNG's own size is at byte 16.
+      const [picture] = pictures;
+      expect(
+        type === 'image/png'
+          ? [picture.readUInt32BE(16), picture.readUInt32BE(20)]
+          : null,
+      ).toEqual(pixels);
     },
     TIMEOUT_MS,
   );

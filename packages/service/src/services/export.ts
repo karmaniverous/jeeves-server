@@ -8,7 +8,7 @@
 import HtmlToDocx from '@turbodocx/html-to-docx';
 
 import { joinCellText } from './docxCells.js';
-import { collectImages, embedImages } from './docxImages.js';
+import { collectImages, placeImages, takeImages } from './docxImages.js';
 import { exportPDF, type PdfExportOptions } from './exportPdf.js';
 import { setupAuthInterception } from './exportRequests.js';
 import {
@@ -46,7 +46,7 @@ async function exportDOCX(options: ExportOptions): Promise<Buffer> {
     await waitForSpaContent(page);
     await addPrintStyles(page);
 
-    await embedImages(page, images);
+    const placed = await takeImages(page, images);
     await joinCellText(page);
 
     // Capture SVGs as PNGs for DOCX embedding
@@ -189,7 +189,7 @@ async function exportDOCX(options: ExportOptions): Promise<Buffer> {
 
     await browser.close();
 
-    const fullHtml = buildDocxHtml(processedHtml);
+    const fullHtml = buildDocxHtml(placeImages(processedHtml, placed));
     const baseName = options.fileName.replace(/\.md$/i, '');
 
     const docxBuffer = await HtmlToDocx(fullHtml, null, {

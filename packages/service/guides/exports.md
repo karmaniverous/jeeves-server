@@ -128,7 +128,7 @@ A one-page document is printed twice: once to count its pages, and again with th
 
 ### Images
 
-A PDF or DOCX is rendered for the person who asks for it: an image of a file on this server is left out unless their scopes let them open that file (for a share link, its creator's scopes). A DOCX holds the same pictures as the page, each inside the file, so it needs no connection to show them. PNG, JPEG, GIF and SVG pictures from another site go in as they are, and SVG files on this server as PNG. A format Word may not show (WebP, for instance) goes in as PNG, and a JPEG that a camera stored turned goes in upright. A picture that the page can't show gives way to its alternative text.
+A PDF or DOCX is rendered for the person who asks for it: an image of a file on this server is left out unless their scopes let them open that file (for a share link, its creator's scopes). A DOCX holds the same pictures as the page, each inside the file, so it needs no connection to show them. PNG, JPEG and GIF pictures go in as they are. SVG drawings, and formats Word may not show (WebP, for instance), go in as PNG, and a JPEG that a camera stored turned goes in upright. A picture that the page can't show gives way to its alternative text.
 
 ### Export cache
 
