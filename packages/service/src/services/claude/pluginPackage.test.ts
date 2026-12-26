@@ -167,7 +167,7 @@ describe('loadPlugin', () => {
     expect(load.ok && load.plugin.version).toBe('0.1.5');
   });
 
-  it("leaves a package's missing version empty, which generate() refuses", async () => {
+  it("leaves a package's missing version empty", async () => {
     fs.writeFileSync(
       path.join(dir, 'package.json'),
       JSON.stringify({ jeevesServer: '*', main: './i.js' }),

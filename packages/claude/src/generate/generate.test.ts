@@ -148,6 +148,7 @@ describe('generate refuses', () => {
     ],
     ['an empty query', { publicUrl: 'https://a.example/?' }, 'NO_PUBLIC_URL'],
     ['a long description', { description: 'x'.repeat(601) }, 'INVALID_INPUTS'],
+    ['no package version', { packageVersion: '' }, 'INVALID_INPUTS'],
     [
       'a duplicate skill',
       {

@@ -98,7 +98,7 @@ export function entryOf(root: string, manifest: Manifest): string {
 
 /**
  * Whether a range admits a version. A pre-release counts within a range, but
- * a pre-release of the range's upper bound (4.0.0-rc.0 under <4.0.0) doesn't:
+ * a pre-release of the range's upper bound (4.0.0-rc.0 under `<4.0.0`) doesn't:
  * its release must be in too, unless the range names that pre-release's own
  * triple (a pinned rc).
  *
