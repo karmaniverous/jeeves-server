@@ -5,7 +5,7 @@ Jeeves Server — secure file browser, markdown viewer, and webhook gateway with
 ## Install
 
 ```bash
-npm install -g @karmaniverous/jeeves-server
+npm install -g --allow-scripts=@karmaniverous/jeeves-server @karmaniverous/jeeves-server
 ```
 
 ## Run

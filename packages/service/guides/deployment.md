@@ -16,13 +16,32 @@ How to run Jeeves Server in production.
 ### Bundled Dependencies
 
 - **Mermaid CLI** — bundled as a direct dependency (`@mermaid-js/mermaid-cli`). No separate install needed.
-- **PlantUML jar** — PlantUML's jar (1.2026.10, which also writes PDF), downloaded automatically during `npm install` (via the `postinstall` script). Requires Java (JDK 11+) at runtime for local rendering.
+- **PlantUML jar** — PlantUML's jar (1.2026.10, which also writes PDF), downloaded by the package's [install script](#install-scripts). Requires Java (JDK 11+) at runtime for local rendering.
 
 ## Installation
 
 ```bash
-npm install -g @karmaniverous/jeeves-server
+npm install -g --allow-scripts=@karmaniverous/jeeves-server @karmaniverous/jeeves-server
 ```
+
+### Install scripts
+
+npm 12 blocks the install scripts of every package that `--allow-scripts` doesn't name, and only warns about it. The server needs one: its own, which downloads the PlantUML jar. The flag goes on every install and update, because each new version downloads the jar into its own folder. npm 10 and 11 accept the flag, and run the scripts with or without it.
+
+npm still lists two packages as blocked, and the server works without their scripts:
+
+- `puppeteer` would download a Chrome of its own. The server uses the Chrome that `chromePath` names, so allow this script (`"--allow-scripts=@karmaniverous/jeeves-server,puppeteer"`) only if the host has none, and set `chromePath` to the one it downloads.
+- `@turbodocx/html-to-docx` only prints a message.
+
+If the server was installed without the flag, download the jar afterwards and restart the service:
+
+```bash
+node "$(npm root -g)/@karmaniverous/jeeves-server/scripts/download-plantuml.js"
+```
+
+Without the jar, PlantUML diagrams go to the configured PlantUML servers, then to the public one.
+
+### The Claude plugin's packages
 
 To serve the instance's Claude plugin, install its package and `@karmaniverous/jeeves` globally beside it, and set `publicUrl` ([The Claude plugin](claude-plugin.md)):
 
@@ -202,7 +221,7 @@ The `/status` endpoint returns version, uptime, connected services, export capab
 
 ```bash
 # Update the global package (and, if installed, the Claude plugin's packages)
-npm install -g @karmaniverous/jeeves-server@latest
+npm install -g --allow-scripts=@karmaniverous/jeeves-server @karmaniverous/jeeves-server@latest
 npm install -g @karmaniverous/jeeves-server-claude @karmaniverous/jeeves
 
 # Restart the service
