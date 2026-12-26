@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { WAIT_MS } from './hooks/ownNode.js';
 import { hookEntries } from './test/hooksFile.js';
 
 /*
@@ -42,7 +43,8 @@ describe.each(['instance', 'jeeves-skills', 'jeeves-admin'])(
       );
       expect(starts.length).toBeGreaterThan(0);
       for (const { timeout } of starts)
-        expect(timeout).toBeGreaterThanOrEqual(60);
+        // The wait for it, and then the hook's own work.
+        expect((timeout ?? 0) * 1000).toBeGreaterThanOrEqual(WAIT_MS + 10_000);
     });
 
     it('lets the action go ahead when a hook fails', async () => {

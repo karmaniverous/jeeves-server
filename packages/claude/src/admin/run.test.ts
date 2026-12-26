@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { WAIT_MS } from '../hooks/ownNode.js';
 import { adminRun, type TempAdmin, tempAdmin } from '../test/adminPlugin.js';
 import { hookInputs, stdinOf } from '../test/hookInputs.js';
 import { eventArgument, hookEntries } from '../test/hooksFile.js';
@@ -19,8 +20,7 @@ describe("jeeves-admin's hooks.json", () => {
   it('leaves the start hook time to report a slow install', () => {
     const start = entries.find(({ event }) => event === 'SessionStart');
     expect(start?.timeout).toBe(240);
-    // Beside the wait for the hooks' own Node, 45 seconds at most.
-    expect(45_000 + INSTALL_TIMEOUT_MS + 2 * ASK_TIMEOUT_MS).toBeLessThan(
+    expect(WAIT_MS + INSTALL_TIMEOUT_MS + 2 * ASK_TIMEOUT_MS).toBeLessThan(
       240_000,
     );
     expect(start?.async).toBeUndefined();

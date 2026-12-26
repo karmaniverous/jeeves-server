@@ -61,12 +61,11 @@ describe('nodeCheck', () => {
     ).toBeNull();
   });
 
-  it.each([hookInputs.sessionCompact, hookInputs.sessionResume])(
-    'says nothing again in a cloud session on $source',
-    (input) => {
-      expect(nodeCheck('v22.11.0', stdinOf(input), cloud)).toBeNull();
-    },
-  );
+  it('says it again in a cloud session that resumes, maybe in a fresh container, and not on compaction', () => {
+    const on = (input: object) => nodeCheck('v22.11.0', stdinOf(input), cloud);
+    expect(on(hookInputs.sessionResume)).not.toBeNull();
+    expect(on(hookInputs.sessionCompact)).toBeNull();
+  });
 
   it('says nothing on a new enough Node', () => {
     expect(

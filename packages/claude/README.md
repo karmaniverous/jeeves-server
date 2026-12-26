@@ -83,12 +83,12 @@ Each hook starts `node` itself (exec form: `"command": "node"` with the launcher
 
 A Claude Code cloud session starts on Node 22, and the hooks need 24.14.0 (`jeeves-admin`'s, 24.22.2, for jeeves-tools). In a claude.ai project's main thread nobody can change that, and elsewhere another project may need the Node that is there. So in a cloud session whose `node` is too old, the hooks run in a Node of their own and leave the session's alone (server Decision 234):
 
-- **Where:** `~/.cache/jeeves/node-v<version>/bin/node`, one for all the plugins. It is a link to the image's `/opt/node24` when that is at least the version the plugins would download; otherwise a download from nodejs.org, or else from npm's registry (`node-linux-x64`), made with `curl` and `tar`, which take the environment's proxy. Only the `node` binary is kept, and only when its SHA-256 is the one in `src/hooks/ownNode.ts`.
-- **When:** the hooks of a session's start set it up, whenever it isn't there (a resumed session can get a fresh container). They start at the same time: one does it under a lock, the others wait. Every other hook only looks whether it is there, and otherwise does nothing.
+- **Where:** `~/.cache/jeeves/node-v<version>/bin/node`, one for all the plugins. It is a link to the image's `/opt/node24` when that is at least the version the plugins would download; otherwise a download from nodejs.org, or else from npm's registry (`node-linux-x64`), made with `curl` and `tar`, which take the environment's proxy. Only the `node` binary is kept, and only when its SHA-256 is the one in `src/hooks/nodeSource.ts` and it runs on the machine.
+- **When:** the hooks of a session's start set it up, whenever it isn't there (a resumed session can get a fresh container). They start at the same time: one does it under a lock that it keeps renewing, and the others wait; one that was stopped halfway holds the next up for 10 seconds at most. Every other hook only looks whether it is there, and otherwise does nothing.
 - **When it can't be had,** the scripts run in the session's `node`, as on any old Node: the hooks do nothing, and `node-check.mjs` and `admin.mjs` say why.
 - **On a person's computer** nothing is downloaded or set up: an old Node is reported, as before.
 
-To move to another Node, change `OWN_NODE_VERSION` and `sha256` in `src/hooks/ownNode.ts`: the checksum is that of `bin/node` in the linux-x64 archive (checked against the release's `SHASUMS256.txt`), the same file as in the npm package.
+To move to another Node, change `OWN_NODE_VERSION` and `sha256` in `src/hooks/nodeSource.ts`: the checksum is that of `bin/node` in the linux-x64 archive (checked against the release's `SHASUMS256.txt`), the same file as in the npm package.
 
 What each event does (§4.6):
 

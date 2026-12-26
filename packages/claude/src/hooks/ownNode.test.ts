@@ -19,16 +19,16 @@ import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
-  FAILURE_STANDS_MS,
   OWN_NODE_SOURCES,
   OWN_NODE_VERSION,
-  ownNodePath,
   type OwnNodeSources,
-  setUpOwnNode,
-} from './ownNode.js';
+} from './nodeSource.js';
+import { FAILURE_STANDS_MS, ownNodePath, setUpOwnNode } from './ownNode.js';
 
 /** What the stand-in archives hold as `bin/node`. */
-const BINARY = '#!/bin/sh\necho downloaded\n';
+const BINARY = `#!/bin/sh
+echo v${OWN_NODE_VERSION}
+`;
 
 // Only a cloud session's Linux container sets one up; Windows has neither the
 // shell of the stand-in commands nor links.
@@ -45,11 +45,9 @@ describe.skipIf(process.platform === 'win32')('setUpOwnNode', () => {
     return path;
   };
 
-  beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), 'jeeves-own-node-'));
-    await mkdir(join(dir, 'pkg', 'bin'), { recursive: true });
-    await writeFile(join(dir, 'pkg', 'bin', 'node'), BINARY);
-    await mkdir(join(dir, 'served'));
+  /** Packs the stand-in binary for each host. */
+  const serve = async (): Promise<void> => {
+    await chmod(join(dir, 'pkg', 'bin', 'node'), 0o755);
     for (const [host, flag] of [
       ['one.test', '--xz'],
       ['two.test', '--gzip'],
@@ -58,6 +56,14 @@ describe.skipIf(process.platform === 'win32')('setUpOwnNode', () => {
         ...['--create', flag, '--file', join(dir, 'served', host)],
         ...['--directory', dir, 'pkg/bin/node'],
       ]);
+  };
+
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'jeeves-own-node-'));
+    await mkdir(join(dir, 'pkg', 'bin'), { recursive: true });
+    await writeFile(join(dir, 'pkg', 'bin', 'node'), BINARY);
+    await mkdir(join(dir, 'served'));
+    await serve();
     // Downloads what `served/` holds for the URL's host, and counts.
     await command(
       join(dir, 'bin', 'curl'),
@@ -109,7 +115,7 @@ cp "${dir}/served/$host" "$out" 2>/dev/null || { echo "curl: no $host" >&2; exit
     expect(await setUp()).toBeNull();
     expect(
       execFileSync(ownNodePath(dir), { encoding: 'utf8', env }).trim(),
-    ).toBe('downloaded');
+    ).toBe(`v${OWN_NODE_VERSION}`);
     expect(await downloads()).toHaveLength(1);
     // Nothing else stays: no archive, lock or failure.
     expect(await readdir(join(dir, '.cache', 'jeeves'))).toEqual([
@@ -129,6 +135,43 @@ cp "${dir}/served/$host" "$out" 2>/dev/null || { echo "curl: no $host" >&2; exit
     expect(await setUp()).toBe(`one.test: ${wrong}; two.test: ${wrong}`);
     expect(existsSync(ownNodePath(dir))).toBe(false);
   });
+
+  it('refuses a binary that does not run here', async () => {
+    const other = '#!/bin/sh\nexit 126\n';
+    await writeFile(join(dir, 'pkg', 'bin', 'node'), other);
+    await serve();
+    const sha256 = createHash('sha256').update(other).digest('hex');
+    sources = { ...sources, sha256 };
+    expect(await setUp()).toContain("one.test: the download doesn't run on");
+    expect(existsSync(ownNodePath(dir))).toBe(false);
+  });
+
+  it('takes over from a hook that was stopped, and clears what it left', async () => {
+    const cache = join(dir, '.cache', 'jeeves');
+    const lock = join(cache, `node-v${OWN_NODE_VERSION}.lock`);
+    await mkdir(join(cache, 'tmp-left'), { recursive: true });
+    await writeFile(lock, 'gone');
+    const before = new Date(Date.now() - 11_000);
+    await utimes(lock, before, before);
+    expect(await setUp()).toBeNull();
+    expect(await readdir(cache)).toEqual([`node-v${OWN_NODE_VERSION}`]);
+  });
+
+  it('keeps its lock fresh while it works', async () => {
+    const cache = join(dir, '.cache', 'jeeves');
+    const lock = join(cache, `node-v${OWN_NODE_VERSION}.lock`);
+    await command(sources.image, 'exit 1');
+    await command(
+      join(dir, 'bin', 'curl'),
+      `touch -d '1 minute ago' "${lock}"; sleep 2.5; stat -c %Y "${lock}" >> "${dir}/renewed"; exit 22`,
+    );
+    const started = Date.now();
+    await setUp();
+    const [renewed] = (await readFile(join(dir, 'renewed'), 'utf8')).split(
+      '\n',
+    );
+    expect(Number(renewed) * 1000).toBeGreaterThan(started - 2000);
+  }, 10_000);
 
   it('lets one hook do it when several start at once', async () => {
     const all = await Promise.all([setUp(), setUp(), setUp(), setUp()]);

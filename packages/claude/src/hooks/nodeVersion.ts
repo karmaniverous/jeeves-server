@@ -111,8 +111,8 @@ export const isCloud = (env: Record<string, string | undefined>): boolean =>
  * @param version - The Node running the check (`process.version`).
  * @param stdin - The `SessionStart` hook input's text.
  * @param env - The environment (`process.env`).
- * @returns Nothing on a new enough Node, or when a compacted or resumed
- *   session already heard it. In a cloud session, a note for Claude, to pass
+ * @returns Nothing on a new enough Node, or when the session already
+ *   heard it: a compacted one, and a resumed one on the same computer. In a cloud session, a note for Claude, to pass
  *   on; elsewhere a message for the user and for Claude.
  */
 export const nodeCheck = (
@@ -121,7 +121,10 @@ export const nodeCheck = (
   env: Record<string, string | undefined>,
 ): HookOutput | null => {
   if (meetsMinimum(version)) return null;
-  if (continuesSession(sourceOf(stdin))) return null;
+  const source = sourceOf(stdin);
+  // A resumed cloud session can get a fresh container, with no Node any more.
+  if (isCloud(env) ? source === 'compact' : continuesSession(source))
+    return null;
   const values = { min: MIN_NODE, version };
   if (isCloud(env))
     return contextOutput(
