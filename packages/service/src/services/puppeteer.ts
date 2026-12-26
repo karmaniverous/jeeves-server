@@ -151,37 +151,6 @@ const PRINT_CSS = `
 `;
 
 /**
- * Intercept requests matching `/api/raw/` and append an auth key.
- *
- * Must be called **before** `page.goto()` so the interception is active
- * when the browser fetches sub-resources (images, etc.).
- */
-export async function setupAuthInterception(
-  page: Page,
-  authKey: string,
-  baseUrl: string,
-): Promise<void> {
-  const allowedOrigin = new URL(baseUrl).origin;
-  await page.setRequestInterception(true);
-  page.on('request', (req) => {
-    try {
-      const url = new URL(req.url());
-      if (
-        url.origin === allowedOrigin &&
-        url.pathname.startsWith('/api/raw/')
-      ) {
-        url.searchParams.set('k', authKey);
-        void req.continue({ url: url.toString() });
-      } else {
-        void req.continue();
-      }
-    } catch {
-      void req.continue();
-    }
-  });
-}
-
-/**
  * Add print styles to a Puppeteer page.
  */
 export async function addPrintStyles(page: Page): Promise<void> {

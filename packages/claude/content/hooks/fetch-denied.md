@@ -1,1 +1,1 @@
-{{name}} is read through its MCP tools, not fetched: use {{tool}} (or `server_download_link` for a file to download).
+{{name}} is read through its MCP tools, not fetched: use {{tool}}. To download a file, or a document as PDF or Word (`format`), call `server_download_link` and fetch the link with `curl -f` in a shell.

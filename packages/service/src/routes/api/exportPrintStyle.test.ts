@@ -21,7 +21,9 @@ import {
   vi,
 } from 'vitest';
 
+import { normalizeScopes } from '../../config/resolveScopes.js';
 import type { ResolvedPrintStyle } from '../../services/printStyles.js';
+import { RESTRICTED_RENDER_HEADER } from '../../services/renderPolicy.js';
 import { MACHINE_SEED, makeRuntimeConfig } from '../../testing/authFixture.js';
 import { catalogRoutes } from '../../testing/catalogRoutes.js';
 import { testApp } from '../../testing/testApp.js';
@@ -163,6 +165,56 @@ describe('print styles through the export route (#316)', () => {
     writeDoc(`jeeves:\n  print: ${value}`);
     expect(await exportDoc()).toEqual({ body: 'render 1', style: 'default' });
     expect(lastStyle()?.css).toBeUndefined();
+  });
+
+  it('renders and caches an export under the narrowest policy apart', async () => {
+    writeDoc('author: x');
+    expect((await exportDoc()).body).toBe('render 1');
+    expect(exportPageMock.mock.lastCall?.[0]).toMatchObject({
+      renderPolicy: 'unrestricted',
+    });
+    const restricted = async () =>
+      (
+        await app.inject({
+          url: `/api/export/r/docs/a.md?format=pdf&${KEY}`,
+          headers: { [RESTRICTED_RENDER_HEADER]: '1' },
+        })
+      ).body;
+    expect(await restricted()).toBe('render 2');
+    expect(exportPageMock.mock.lastCall?.[0]).toMatchObject({
+      renderPolicy: 'restricted',
+    });
+    expect(await restricted()).toBe('render 2');
+    expect((await exportDoc()).body).toBe('render 1');
+  });
+
+  it('renders for the scopes of the caller, and caches each apart', async () => {
+    writeDoc('author: x');
+    expect((await exportDoc()).body).toBe('render 1');
+    const mayRead = () =>
+      (
+        exportPageMock.mock.lastCall?.[0] as {
+          mayRead: (urlPath: string) => boolean;
+        }
+      ).mayRead;
+    expect(mayRead()('/r/private/i.png')).toBe(true);
+    const seed = 'scoped-seed-316';
+    config.resolvedKeys.push({
+      name: 'scoped',
+      seed,
+      scopes: normalizeScopes(['/r/docs/**']),
+    });
+    try {
+      const { body } = await app.inject(
+        `/api/export/r/docs/a.md?format=pdf&k=${computeInsiderKey(seed)}`,
+      );
+      expect(body).toBe('render 2');
+      expect(mayRead()('/r/docs/i.png')).toBe(true);
+      expect(mayRead()('/r/private/i.png')).toBe(false);
+    } finally {
+      config.resolvedKeys.pop();
+    }
+    expect((await exportDoc()).body).toBe('render 1');
   });
 
   it('ignores the style for DOCX', async () => {

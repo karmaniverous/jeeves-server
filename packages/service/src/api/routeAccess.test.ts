@@ -102,12 +102,15 @@ describe('ROUTE_ACCESS', () => {
     });
   });
 
-  it('admits MCP keys only on the MCP tool entries, raw, fileUpload (Decision 48) and toolsDownload', () => {
+  it('admits MCP keys only on the MCP tool entries, raw, the exports (Decision 231), fileUpload (Decision 48) and toolsDownload', () => {
     expect(where((n) => routeAccess(n).resource === 'mcp')).toEqual([
       'browse',
       'directoryCreate',
       'downloadLink',
       'drives',
+      'export',
+      'exportMermaid',
+      'exportPlantUml',
       'fileContent',
       'fileCreate',
       'fileEdit',
@@ -128,6 +131,29 @@ describe('ROUTE_ACCESS', () => {
       'searchFacets',
       'toolsDownload',
       'uploadLink',
+    ]);
+  });
+
+  it('takes X-Jeeves-Event-Key exactly on the entries that declare it, but /event', () => {
+    const declared = SERVER_CATALOG.entries
+      .filter(
+        (e) =>
+          e.auth !== 'none' &&
+          e.auth.schemes.some(
+            (s) => s.in === 'header' && s.name === 'X-Jeeves-Event-Key',
+          ),
+      )
+      .map((e) => e.name)
+      .filter((name) => name !== 'receiveEvent')
+      .sort();
+    expect(where((n) => routeAccess(n).eventKeyHeader === true)).toEqual(
+      declared,
+    );
+    expect(declared).toEqual([
+      'export',
+      'exportMermaid',
+      'exportPlantUml',
+      'raw',
     ]);
   });
 

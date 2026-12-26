@@ -30,7 +30,7 @@ if (Authorization: Bearer?\n(any case; other schemes ignored)) then (Yes)
     :DENIED (401);<<#f59e0b>>
     stop
   endif
-  if (Route accepts MCP keys?\n(MCP tools, raw and upload);\nnot session-only or admin) then (No)
+  if (Route accepts MCP keys?\n(MCP tools, downloads and upload);\nnot session-only or admin) then (No)
     :DENIED (403);<<#ef4444>>
     stop
   endif
@@ -68,6 +68,15 @@ if (Has ?k= share key?\n(legacy ?key= also accepted)) then (Yes)
     :OUTSIDER access;<<#22c55e>>
     stop
   endif
+endif
+
+if (Download, no ?k=, and an insider's MCP key\nin X-Jeeves-Event-Key?) then (Yes)
+  if (Path within the\ninsider's scopes?) then (Yes)
+    :MCP KEY access;<<#22c55e>>
+    stop
+  endif
+  :DENIED (403);<<#ef4444>>
+  stop
 endif
 
 if (Identity present?) then (Yes)

@@ -103,20 +103,25 @@ const BEARER = {
   in: 'bearer',
 } as const;
 
+/**
+ * An insider's MCP key in a header of its own, which a cloud environment can
+ * add by itself (Decisions 174, 231).
+ */
+const EVENT_KEY_HEADER = {
+  /** Sent in a header, so the MCP key stays out of URLs and their logs. */
+  in: 'header',
+  /**
+   * The header the MCP key travels in. `/event` and the downloads read it,
+   * and `/event` doesn't accept a key in `Authorization`.
+   */
+  name: 'X-Jeeves-Event-Key',
+} as const;
+
 /** What every identity-only auth spec carries. */
 const IDENTITY_ONLY = {
   /** A share credential is refused, even for a path it opens. */
   insiderOnly: true,
 } as const;
-
-/**
- * `navigation` and `content` entries: an identity (session or insider key)
- * or a share credential.
- */
-export const KEY_OR_SESSION = {
-  /** An insider, machine or share key in the URL, or a browser session. */
-  schemes: [URL_KEY, SESSION_COOKIE],
-} as const satisfies AuthSpec;
 
 /**
  * `insider`, `admin` and `content + insider` entries: an identity only
@@ -129,8 +134,8 @@ export const INSIDER_ONLY = {
 } as const satisfies AuthSpec;
 
 /**
- * `navigation` and `content` entries that also accept an MCP key
- * (`mcpKey`, Decision 48): {@link KEY_OR_SESSION} plus the bearer scheme.
+ * `navigation` and `content` entries: an identity (session, insider key, or
+ * an MCP key or access token as a bearer) or a share credential.
  */
 export const KEY_SESSION_OR_BEARER = {
   /**
@@ -138,6 +143,19 @@ export const KEY_SESSION_OR_BEARER = {
    * key or access token.
    */
   schemes: [URL_KEY, SESSION_COOKIE, BEARER],
+} as const satisfies AuthSpec;
+
+/**
+ * The downloads (raw files and exports): {@link KEY_SESSION_OR_BEARER}, and
+ * an insider's MCP key in `X-Jeeves-Event-Key`, read when the request has no
+ * other credential (Decision 231).
+ */
+export const DOWNLOADER = {
+  /**
+   * An insider, machine or share key in the URL, a browser session, an MCP
+   * key or access token, or an MCP key in its own header.
+   */
+  schemes: [URL_KEY, SESSION_COOKIE, BEARER, EVENT_KEY_HEADER],
 } as const satisfies AuthSpec;
 
 /**
@@ -198,18 +216,7 @@ export const EVENT_KEY = {
    * An event key in the URL for webhooks, or an insider's MCP key in its own
    * header.
    */
-  schemes: [
-    URL_KEY,
-    {
-      /** Sent in a header, so the MCP key stays out of URLs and their logs. */
-      in: 'header',
-      /**
-       * The header the MCP key travels in; `/event` doesn't accept one in
-       * `Authorization`.
-       */
-      name: 'X-Jeeves-Event-Key',
-    },
-  ],
+  schemes: [URL_KEY, EVENT_KEY_HEADER],
 } as const satisfies AuthSpec;
 
 /** `public` entries. */

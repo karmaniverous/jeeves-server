@@ -25,7 +25,7 @@ children:
 - [User Guide](./user-guide.md) — Browsing, searching, sharing, exports, and keyboard shortcuts.
 - [Setup & Configuration](./setup.md) — Installation, auth modes, JSON config, named scopes, and config reference.
 - [Insiders, Outsiders & Sharing](./sharing.md) — The access model, HMAC key derivation, expiring links, and key rotation.
-- [Exporting & Downloads](./exports.md) — PDF, DOCX, SVG, PNG, and ZIP export via Puppeteer and bundled Mermaid/PlantUML.
+- [Exporting & Downloads](./exports.md) — PDF, DOCX, SVG, PNG, and ZIP export via Puppeteer and bundled Mermaid/PlantUML, and [downloading without a browser](./exports.md#without-a-browser).
 - [Event Gateway](./event-gateway.md) — Webhook receiving, JSON Schema matching, JsonMap body transforms, and durable queue processing.
 - [Deployment](./deployment.md) — Running as a service (NSSM/systemd), reverse proxy setup, HTTPS, and updates.
 - [API & Integration](./api-integration.md) — SDK usage, route behaviour, error codes, Windows path conversion, share link generation, and AI assistant usage.

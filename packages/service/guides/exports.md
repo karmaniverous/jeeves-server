@@ -126,42 +126,64 @@ A title too long for one line wraps inside the margin. Chrome doesn't clip margi
 
 A one-page document is printed twice: once to count its pages, and again with the last row of the table set. A PDF printed with a named style has no blank last page; one without still ends with it ([#401](https://github.com/karmaniverous/jeeves-server/issues/401)).
 
+### Images
+
+A PDF or DOCX is rendered for the person who asks for it: an image of a file on this server is left out unless their scopes let them open that file (for a share link, its creator's scopes). A DOCX holds the SVG images and diagrams only: PNG, JPEG and other pictures from this server are missing from it for everyone, so choose PDF for a document with pictures.
+
 ### Export cache
 
-Rendered PDFs and DOCX files are cached in `exportCachePath` (default `.export-cache` in the server's working directory). An entry is keyed by the document's path, the format, the Markdown as loaded (so a changed file, or changed watcher output for a file the watcher renders, is a new render), the print style, the server version, and the path, modification time and size of every local image the Markdown references (`![](…)` or `<img src>`, relative or `/path/…`). Change any of them and the next export renders afresh; old entries are simply never used again. Failed renders are never cached.
+Rendered PDFs and DOCX files are cached in `exportCachePath` (default `.export-cache` in the server's working directory). An entry is keyed by the document's path, the format, the Markdown as loaded (so a changed file, or changed watcher output for a file the watcher renders, is a new render), the print style, the server version, the caller's scopes and whether their diagrams may include local files, and the path, modification time and size of every local image the Markdown references (`![](…)` or `<img src>`, relative or `/path/…`). Change any of them and the next export renders afresh; old entries are simply never used again. Failed renders are never cached.
 
 **Clear Cache** (`DELETE /api/export-cache/<path>`) removes every cached export of a file, or of every file under a directory, plus the file's cached diagrams.
 
-### Via URL
+### Without a browser
 
-Export and raw routes take the same path as the page URL, after their own prefix:
+A script, a command line or an AI client downloads any file or export with one request. There are two ways, and each reaches **every** download: files as they are, PDF and DOCX, ZIP and tar, and diagrams.
 
-```
-# PDF / DOCX export of a Markdown file
-/api/export/d/docs/design.md?format=pdf
-/api/export/d/docs/design.md?format=docx
-
-# ZIP / tar export of a directory
-/api/export/d/docs?format=zip
-
-# Raw file download
-/api/raw/d/docs/design.md
-```
-
-These work with insider keys (`?k=<insider-key>`), session cookies and outsider share links: swap `/browse/` for `/api/export/` or `/api/raw/` in a share URL and keep its query string.
-
-### Programmatic Access
+**1. A signed address.** Ask for a link, then fetch it. The key is in the address, so nothing else has to be sent, and it opens that one download until it expires (an hour by default):
 
 ```bash
-# Download PDF via curl
-curl -o design.pdf "https://jeeves.example.com/api/export/d/docs/design.md?format=pdf&k=<key>"
+# From an MCP client: the tool server_download_link with path, and format for an export.
+# From a command line:
+curl -H "Authorization: Bearer <mcp-key>" "https://jeeves.example.com/api/download-link/d/docs/design.md?format=pdf"
+# { "url": "https://jeeves.example.com/api/export/d/docs/design.md?format=pdf&k=…&exp=…", "exp": "…" }
 
-# Download DOCX
-curl -o design.docx "https://jeeves.example.com/api/export/d/docs/design.md?format=docx&k=<key>"
-
-# Download raw file
-curl -o design.md "https://jeeves.example.com/api/raw/d/docs/design.md?k=<key>"
+curl -fo design.pdf "<url>"
 ```
+
+**2. A bearer token.** Send your [MCP key](sharing.md#mcp-keys), or a connected app's access token, straight to the download's own address:
+
+```bash
+curl -fo design.pdf -H "Authorization: Bearer <mcp-key>" "https://jeeves.example.com/api/export/d/docs/design.md?format=pdf"
+```
+
+A cloud environment [set up for the Claude plugin](claude-plugin.md) adds the key to each request by itself (in `X-Jeeves-Event-Key`), so there the same command needs no header.
+
+| You want | `format` for the signed address | Address for the bearer token |
+| --- | --- | --- |
+| A file as it is | none | `/api/raw/<path>` |
+| A Markdown document as PDF or Word | `pdf`, `docx` | `/api/export/<path>?format=pdf` |
+| A folder | `zip`, `tar` | `/api/export/<path>?format=zip` |
+| A Mermaid diagram | `svg`, `png`, `pdf` | `/api/mermaid-export/<path>?format=svg` |
+| A PlantUML diagram | `svg`, `png`, `pdf`, `eps` | `/api/plantuml-export/<path>?format=svg` |
+
+`<path>` is the page's address after `/browse/`. `GET /api/link-info/<path>` lists the formats a path has.
+
+- **Which one.** Use a signed address when the program that downloads has no key, or when you hand the download to someone. Use the bearer token to fetch many files, or the same ones again and again.
+- **Always current.** An export is rendered when it is fetched, so the same signed address gives the document as it is then, not as it was when the link was made.
+- **Never put the MCP key itself in an address:** it is refused there, since addresses end up in logs and in a shell's history.
+- **What ends a signed address:** its expiry (`files.downloadLinkTtlMinutes`) and the end of its maker's access to the path. One to a file as it is also ends with **Rotate share key**; one to an export also ends with the credential that made it (a new MCP key, for one made with it).
+
+| Answer | What it means |
+| --- | --- |
+| `400 SERVER_EXPORT_UNSUPPORTED` | The path has no such export. The message names those it has |
+| `401 SERVER_UNAUTHORIZED` | No key, one that was replaced, or a signed address that expired: make a new one |
+| `403 SERVER_OUT_OF_SCOPE` | The path is outside what the key's owner may read |
+| `413 SERVER_ARCHIVE_TOO_LARGE` | The folder is over `maxZipSizeMb`: download its subfolders |
+| `502 SERVER_WATCHER_UNAVAILABLE` | Only jeeves-watcher can render this file, and the server can't reach it. Try again later |
+| `502 SERVER_EXPORT_FAILED` | The document didn't render: see [Troubleshooting](#troubleshooting) |
+
+**Other keys.** These addresses also take a session cookie, a [machine key](sharing.md#machine-keys)'s insider key as `?k=<insider-key>`, and a share link's own query: swap `/browse/` for `/api/export/` or `/api/raw/` in a share URL and keep what follows the `?`. A share link gives no ZIP or tar.
 
 ## PDF Export
 
@@ -227,7 +249,7 @@ DOCX exports:
 
 - Preserve headings, tables, lists, and basic formatting
 - Include code blocks (without syntax highlighting colors)
-- Embed images as inline content
+- Embed SVG images and diagrams as pictures; other images are missing ([Images](#images))
 - Need Chrome and the `_internal` key, like PDF exports (a page that does not render fails with 502, as above)
 
 ## Mermaid Export
@@ -299,7 +321,7 @@ Only the **local jar** method resolves local `!include` directives. If your diag
 
 ### PlantUML includes and MCP keys
 
-A render an **MCP key** triggers (the file view of a `.puml` file or of Markdown with its diagrams, and embedded diagrams fetched with the key) runs with PlantUML's `INTERNET` profile and no local file: URL includes (such as libraries on GitHub) and the bundled standard library (`!include <C4/…>`, `<aws/…>`) work, while every local include fails, relative ones included, and the diagram shows PlantUML's error. PlantUML itself reads an include, and it knows no scopes: a local include would let a scoped person's key, or a read-only app, read any file the server can. (A file your scopes allow, your key can read directly.) So no diagram rendered for an MCP client can include a local file. A document an MCP key writes is still rendered unrestricted when a person or a share-link viewer opens it, so a planted `!include` or `%load_json` can read a local file in that render and show it there or, through a URL include or image, send it to another host: the GHSA-hchf limitation, accepted for 3.17 by the owner. A render made for an MCP key is never served to anyone else, nor the other way round, and an embedded diagram an MCP key's request registered stays restricted whoever fetches it: its hash names the policy and, for PlantUML, is keyed with a server secret (`hash-key` in the diagram cache folder), so it can't be computed from the source. (Someone whose scopes hold the diagram cache folder can read that key and the cached renders; until 3.22 no MCP key could.) The jar runs without `_JAVA_OPTIONS`, `JAVA_TOOL_OPTIONS`, `JDK_JAVA_OPTIONS` and every `PLANTUML_*` or `plantuml.*` variable but `PLANTUML_LIMIT_SIZE` (which only bounds the output) for these renders. `renderDiagram` (`POST /api/render-diagram`, for MCP clients) renders diagram source or a file the caller may read, always on the local jar, never a server, and always under these rules, whoever calls it.
+A render an **MCP key** triggers (the file view of a `.puml` file or of Markdown with its diagrams, embedded diagrams fetched with the key, and exports) runs with PlantUML's `INTERNET` profile and no local file: URL includes (such as libraries on GitHub) and the bundled standard library (`!include <C4/…>`, `<aws/…>`) work, while every local include fails, relative ones included, and the diagram shows PlantUML's error. PlantUML itself reads an include, and it knows no scopes: a local include would let a scoped person's key, or a read-only app, read any file the server can. (A file your scopes allow, your key can read directly.) So no diagram rendered for an MCP client can include a local file. A document an MCP key writes is still rendered unrestricted when a person or a share-link viewer opens it, so a planted `!include` or `%load_json` can read a local file in that render and show it there or, through a URL include or image, send it to another host: the GHSA-hchf limitation, accepted for 3.17 by the owner. A render made for an MCP key is never served to anyone else, nor the other way round, and an embedded diagram an MCP key's request registered stays restricted whoever fetches it: its hash names the policy and, for PlantUML, is keyed with a server secret (`hash-key` in the diagram cache folder), so it can't be computed from the source. (Someone whose scopes hold the diagram cache folder can read that key and the cached renders; until 3.22 no MCP key could.) The jar runs without `_JAVA_OPTIONS`, `JAVA_TOOL_OPTIONS`, `JDK_JAVA_OPTIONS` and every `PLANTUML_*` or `plantuml.*` variable but `PLANTUML_LIMIT_SIZE` (which only bounds the output) for these renders. `renderDiagram` (`POST /api/render-diagram`, for MCP clients) renders diagram source or a file the caller may read, always on the local jar, never a server, and always under these rules, whoever calls it.
 
 Every other render (browser sessions, insider and machine keys, scoped or not, and share links) runs as before: the jar may read any file the server can, so a scoped insider's diagram can include a file outside their scopes. This is a known limitation, tracked as GHSA-hchf.
 
@@ -369,7 +391,7 @@ When the total directory size exceeds this limit, the archive options are disabl
 
 ### What's included
 
-For unscoped insiders, the archive contains the entire directory tree — all files and subdirectories. For scoped insiders (sessions or scoped machine keys), entries outside their scopes are omitted, names included. See [Sharing → How scopes are enforced](sharing.md#how-scopes-are-enforced).
+For unscoped insiders, the archive contains the entire directory tree — all files and subdirectories. For scoped insiders (sessions, scoped machine keys, MCP keys and connected apps), entries outside their scopes are omitted, names included. See [Sharing → How scopes are enforced](sharing.md#how-scopes-are-enforced).
 
 ## Export for Outsiders
 

@@ -5,42 +5,13 @@
  */
 
 import fs from 'node:fs';
-import path from 'node:path';
 
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { getConfig } from '../../config/index.js';
-import {
-  ARCHIVE_FORMATS,
-  type DiagramEngine,
-  diagramFormats,
-  DOCUMENT_FORMATS,
-} from '../../services/exportFormats.js';
-import { loadMarkdownDocument } from '../../services/markdownDocument.js';
-import { PLANTUML_EXTS } from '../../util/fileDetection.js';
+import { pathExports } from '../../services/pathExports.js';
 import { getRoots } from '../../util/platform.js';
 import { fsPathOf, requirePath } from './routePath.js';
 import { requireInScope } from './scopeGuard.js';
-
-/** A diagram source's engine and export route, by extension. */
-function diagramRoute(
-  ext: string,
-): { engine: DiagramEngine; route: string } | null {
-  if (ext === '.mmd') return { engine: 'mermaid', route: 'mermaid-export' };
-  if (PLANTUML_EXTS.includes(ext))
-    return { engine: 'plantuml', route: 'plantuml-export' };
-  return null;
-}
-
-/** Export links of `formats` on `route` for `reqPath`. */
-const exportLinksOf = (
-  route: string,
-  reqPath: string,
-  formats: readonly string[],
-) =>
-  formats.map((format) => ({
-    format,
-    url: `/api/${route}/${reqPath}?format=${format}`,
-  }));
 
 /** `linkInfo`: what views and exports exist for a path. */
 export const linkInfoHandlers: HandlersFor<'linkInfo'> = {
@@ -57,34 +28,18 @@ export const linkInfoHandlers: HandlersFor<'linkInfo'> = {
     const isDirectory = stats.isDirectory();
     // Navigation access covers directories; files must be in scope.
     if (!isDirectory) requireInScope(request, reqPath);
-    const ext = path.extname(resolved).toLowerCase();
 
     const pageUrl = `/browse/${reqPath}`;
-    let rawUrl: string | null = null;
-    const exportLinks: { format: string; url: string }[] = [];
-
-    if (isDirectory) {
-      // Archives are insider-only, in every format export accepts (#294).
-      if (request.accessMode === 'insider')
-        exportLinks.push(...exportLinksOf('export', reqPath, ARCHIVE_FORMATS));
-    } else {
-      rawUrl = `/api/raw/${reqPath}`;
-
-      const diagram = diagramRoute(ext);
-      if (diagram) {
-        // Only what the engine can produce on this host (#283).
-        exportLinks.push(
-          ...exportLinksOf(
-            diagram.route,
-            reqPath,
-            diagramFormats(diagram.engine),
-          ),
-        );
-      } else if (await loadMarkdownDocument(resolved)) {
-        // Whatever export accepts: native or watcher-rendered Markdown.
-        exportLinks.push(...exportLinksOf('export', reqPath, DOCUMENT_FORMATS));
-      }
-    }
+    const rawUrl = isDirectory ? null : `/api/raw/${reqPath}`;
+    // Archives are for insiders only (#294).
+    const exports =
+      isDirectory && request.accessMode !== 'insider'
+        ? null
+        : await pathExports(resolved);
+    const exportLinks = (exports?.formats ?? []).map((format) => ({
+      format,
+      url: `/api/${exports!.route}/${reqPath}?format=${format}`,
+    }));
 
     return ok({
       exists: true as const,

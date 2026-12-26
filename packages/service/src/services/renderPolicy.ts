@@ -33,6 +33,13 @@ export type RenderPolicy = z.infer<typeof renderPolicySchema>;
 export const NARROWEST_RENDER_POLICY: RenderPolicy = 'restricted';
 
 /**
+ * The header the exporter's browser sends with the page's requests when the
+ * export was asked for under the narrowest policy (Decision 231). It can only
+ * narrow a render, so any caller may send it.
+ */
+export const RESTRICTED_RENDER_HEADER = 'x-jeeves-restricted-render';
+
+/**
  * The narrower of two policies: restricted when either is.
  *
  * @param a - A policy.

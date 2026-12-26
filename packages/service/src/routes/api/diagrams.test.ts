@@ -30,7 +30,7 @@ const get = (
 ) =>
   diagramsHandlers.diagram(
     { params: { type, hash } } as never,
-    request as FastifyRequest,
+    { headers: {}, ...request } as FastifyRequest,
   );
 
 beforeEach(() => {

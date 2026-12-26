@@ -80,17 +80,23 @@ describe('researcherGuard', () => {
 describe('fetchGuard', () => {
   const denial = {
     decision: 'deny',
-    reason: `Jeeves (jeeves.example.com) is read through its MCP tools, not fetched: use \`${LOCAL}server_file_content\` (or \`server_download_link\` for a file to download).`,
+    reason: `Jeeves (jeeves.example.com) is read through its MCP tools, not fetched: use \`${LOCAL}server_file_content\`. To download a file, or a document as PDF or Word (\`format\`), call \`server_download_link\` and fetch the link with \`curl -f\` in a shell.`,
   };
   const page = 'https://jeeves.example.com/browse/j/a.md';
   const signed = 'https://jeeves.example.com/api/raw/j/a.pdf?k=abc&download=1';
   const upload = 'https://jeeves.example.com/api/upload/j/a.pdf?k=abc';
+  const raw = 'https://jeeves.example.com/api/raw/j/a.pdf';
+  const exported = 'https://jeeves.example.com/api/export/j/a.md?format=docx';
   const tools =
     'https://jeeves.example.com/jeeves-tools/jeeves-admin-0.13.0%2B1a2b3c4d.zip?k=abc&exp=1';
 
   it.each([
     call('WebFetch', { url: page }),
     call('WebFetch', { url: `${signed} ${page}` }),
+    // WebFetch can't send the MCP key.
+    call('WebFetch', { url: raw }),
+    call('Bash', { command: `curl ${raw} ${page}` }),
+    call('Bash', { command: `curl -T a.pdf ${upload.split('?')[0]}` }),
     call('Bash', { command: `curl -s ${page}` }),
     call('Bash', { command: `cd /tmp && wget "${page}"` }),
     call('Bash', { command: `curl ${signed} ${page}` }),
@@ -110,6 +116,9 @@ describe('fetchGuard', () => {
     call('Bash', { command: `curl -T a.pdf "${upload}"` }),
     call('Bash', { command: `curl -s "${tools}" -o jeeves-admin.zip` }),
     call('PowerShell', { command: `iwr '${signed}' -OutFile a.pdf` }),
+    call('Bash', { command: `curl -fo a.pdf ${raw}` }),
+    call('Bash', { command: `curl -fo a.docx "${exported}"` }),
+    call('PowerShell', { command: `iwr '${exported}' -OutFile a.docx` }),
     call('Bash', { command: 'curl -s https://example.org/a' }),
     call('Bash', { command: `echo ${page}` }),
     call('Bash', { command: `curlish ${page}` }),

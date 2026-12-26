@@ -98,6 +98,8 @@ const operationEventSchema = z.discriminatedUnion('kind', [
     kind: z.literal('download_link_issued'),
     actor,
     path: z.string().min(1),
+    /** The export it downloads; without it, the file as it is. */
+    format: z.string().min(1).optional(),
     /** Expiry of the link. */
     exp: z.string().min(1),
   }),

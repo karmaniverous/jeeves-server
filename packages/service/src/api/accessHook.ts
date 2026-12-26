@@ -9,7 +9,8 @@
  * so the scope check and the handler see one path. Public entries resolve an identity when one is
  * present and never fail on it. The key-exchange and webhook entries verify their machine seed or
  * event key; at `/event` an `X-Jeeves-Event-Key` header, when present, alone names the
- * insider whose MCP key it is (Decision 174). When a request carries `Authorization: Bearer` (Decision 59),
+ * insider whose MCP key it is (Decision 174); on the downloads it names the caller
+ * when the request has no other credential (Decision 231). When a request carries `Authorization: Bearer` (Decision 59),
  * that token alone decides who is calling: the session cookie and the URL
  * credentials are ignored (`credentialQuery` is emptied), a token that is
  * neither an insider's MCP key nor a live access token for the entry's
@@ -30,6 +31,8 @@
  * an identity, a `fileUpload` request may carry an upload link
  * (`auth/uploadLinks.ts`): it admits the link's issuer as that identity
  * stands now, scope-checked as any identity is and never falling back.
+ * An export may carry an export link (`auth/exportLinks.ts`), which admits
+ * its issuer in the same way, or else a share credential.
  * jeeves-tools and `jeeves-admin` (spec 3.22 Designs 3 to 5): `toolsDownload`,
  * and `downloadLink` for one of its files, need the scope `/jeeves-tools`
  * itself (`auth/toolsAccess.ts`) and never fall back; `toolsDownload` also
@@ -43,19 +46,14 @@
  * @packageDocumentation
  */
 
-import {
-  SERVER_CATALOG,
-  type ServerEntryName,
-} from '@karmaniverous/jeeves-server-core';
+import { SERVER_CATALOG } from '@karmaniverous/jeeves-server-core';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
 import { isAdminIdentity } from '../auth/admin.js';
-import { bearerToken, resolveBearerIdentity } from '../auth/bearer.js';
+import { bearerToken } from '../auth/bearer.js';
 import {
   type Identity,
   machineSeedFor,
-  resolveIdentity,
-  resolveMachineBearer,
   type ShareGrant,
   verifyShareCredential,
 } from '../auth/credentials.js';
@@ -69,10 +67,7 @@ import {
 } from '../auth/resolvedScope.js';
 import { scopeListOf } from '../auth/scopeAccess.js';
 import { canAccessTools, toolsFileOf } from '../auth/toolsAccess.js';
-import { resolveToolsLinkIdentity } from '../auth/toolsLinks.js';
-import { resolveUploadLinkIdentity } from '../auth/uploadLinks.js';
 import { getConfig } from '../config/index.js';
-import type { RuntimeConfig } from '../config/types.js';
 import {
   parseContentRoute,
   requireNoTraversal,
@@ -80,6 +75,12 @@ import {
 import { INSIDER_REQUIRED_ERROR } from '../routes/api/scopeGuard.js';
 import { unauthorizedFor } from '../services/authorizationServer/challenge.js';
 import { getRoots, type RootEntry } from '../util/platform.js';
+import {
+  exportLinkIssuer,
+  identityOfBearer,
+  identityWithoutBearer,
+  linkIssuer,
+} from './callerIdentity.js';
 import { matchCatalogRequest, normalizeWildcard } from './catalogMatch.js';
 import { InsiderRequired, OutOfScope, Unauthorized } from './errors.js';
 import { refuseIdentity } from './identityAccess.js';
@@ -145,29 +146,6 @@ function scopesAllow(
 }
 
 /**
- * The issuer of the link a request without an identity carries, as that
- * identity stands now: an upload link on `fileUpload` (Decisions 97, 105), a
- * tools link on `toolsDownload` (spec 3.22 Design 5).
- */
-function linkIssuer(
-  config: RuntimeConfig,
-  request: FastifyRequest,
-  entry: ServerEntryName,
-  contentPath: string | undefined,
-  query: AuthQuery,
-): Identity | undefined {
-  if (entry === 'fileUpload' && contentPath !== undefined)
-    return resolveUploadLinkIdentity(config, contentPath, query);
-  if (entry === 'toolsDownload')
-    return resolveToolsLinkIdentity(
-      config,
-      (request.params as { file: string }).file,
-      query,
-    );
-  return undefined;
-}
-
-/**
  * Enforce the access class of the catalog entry a request addresses.
  *
  * @param request - The request.
@@ -203,7 +181,7 @@ export function authorizeRequest(request: FastifyRequest): void {
       request.access.keyName = eventKeyFor(config, query);
       return;
     }
-    request.eventInsider = eventInsiderFor(config, header);
+    request.eventInsider = eventInsiderFor(config, header).email;
     request.access.keyName = request.eventInsider;
     return;
   }
@@ -212,12 +190,8 @@ export function authorizeRequest(request: FastifyRequest): void {
   if (bearer !== undefined) request.credentialQuery = {};
   const identity =
     bearer === undefined
-      ? resolveIdentity(config, request, query, access.loginSeedKey)
-      : (resolveBearerIdentity(
-          config,
-          bearer,
-          access.class === 'public' ? 'any' : access.resource,
-        ) ?? (access.tools ? resolveMachineBearer(config, bearer) : undefined));
+      ? identityWithoutBearer(config, request, access, query)
+      : identityOfBearer(config, bearer, access);
   if (access.class === 'public') {
     if (identity) admitIdentity(request, identity);
     return;
@@ -232,6 +206,9 @@ export function authorizeRequest(request: FastifyRequest): void {
     throw access.resource
       ? unauthorizedFor(config, access.resource, true, INVALID_BEARER_ERROR)
       : new Unauthorized(INVALID_BEARER_ERROR);
+  // A file's download link opens the raw route and no other.
+  const shareOf = (path: string) =>
+    verifyShareCredential(config, path, query, match.name === 'raw');
   const issuer =
     identity === undefined
       ? linkIssuer(config, request, match.name, contentPath, query)
@@ -257,16 +234,21 @@ export function authorizeRequest(request: FastifyRequest): void {
     }
     if (tools || contentPath === undefined || isMcpIdentity(caller) || issuer)
       throw new OutOfScope();
-    const grant = verifyShareCredential(config, contentPath, query);
-    if (!grant) throw new OutOfScope();
-    admitOutsider(request, access, grant);
+    const grant = shareOf(contentPath);
+    if (grant) {
+      admitOutsider(request, access, grant);
+      return;
+    }
+    // A person signed in with narrower scopes still opens an export link, as
+    // they do a file's.
+    const maker = exportLinkIssuer(config, match.name, contentPath, query);
+    if (!maker || !scopesAllow(access, contentPath, maker, rootsOf))
+      throw new OutOfScope();
+    admitIdentity(request, maker);
     return;
   }
 
-  const grant =
-    contentPath === undefined
-      ? undefined
-      : verifyShareCredential(config, contentPath, query);
+  const grant = contentPath === undefined ? undefined : shareOf(contentPath);
   if (!grant) throw new Unauthorized('Unauthorized');
   admitOutsider(request, access, grant);
 }
@@ -277,8 +259,19 @@ export function authorizeRequest(request: FastifyRequest): void {
  * @param app - The app.
  */
 export function addAccessHook(app: FastifyInstance): void {
-  app.addHook('onRequest', (request, _reply, done) => {
-    authorizeRequest(request);
+  app.addHook('onRequest', (request, reply, done) => {
+    try {
+      authorizeRequest(request);
+    } finally {
+      // A cache in front knows not to keep a reply to `Authorization`, but
+      // not one, a refusal included, to a header of our own.
+      if (
+        request.headers[EVENT_KEY_HEADER] !== undefined &&
+        request.access !== undefined &&
+        routeAccess(request.access.entry).eventKeyHeader
+      )
+        void reply.header('cache-control', 'private, no-store');
+    }
     done();
   });
 }

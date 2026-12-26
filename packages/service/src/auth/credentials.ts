@@ -161,18 +161,20 @@ export function resolveMachineBearer(
 /**
  * The share credential in the query, verified for `contentPath`: a path,
  * expiring or deep key signed by a machine key or an insider, within the
- * signer's scopes; else a download link minted through a grant that still
- * counts (`grantLinks.ts`).
+ * signer's scopes; on the raw route also a download link, one minted through
+ * a grant while that still counts (`grantLinks.ts`).
  *
  * @param config - Runtime config.
  * @param contentPath - The decoded content path.
  * @param query - The raw query.
+ * @param fileLinks - Whether download links count: on the raw route only.
  * @returns The grant, or undefined.
  */
 export function verifyShareCredential(
   config: RuntimeConfig,
   contentPath: string,
   query: AuthQuery,
+  fileLinks: boolean,
 ): ShareGrant | undefined {
   const deepShareParams = extractDeepParams(query);
   const result = resolveKeyAuth(
@@ -181,9 +183,10 @@ export function verifyShareCredential(
     getUrlKey(query),
     query.exp,
     deepShareParams,
+    fileLinks,
   );
   if (!result.valid || result.mode !== 'outsider' || !result.seed)
-    return deepShareParams
+    return deepShareParams || !fileLinks
       ? undefined
       : verifyGrantFileLink(config, contentPath, query);
   return {

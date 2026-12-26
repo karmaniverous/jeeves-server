@@ -31,9 +31,9 @@ import { fileMutateBodySchema } from './fileMutateSchema.js';
 import {
   access,
   BROWSE_PATH,
+  DOWNLOADER,
   INSIDER_ONLY,
   INSIDER_OR_BEARER,
-  KEY_OR_SESSION,
   KEY_SESSION_OR_BEARER,
   PUBLIC,
   route,
@@ -149,7 +149,7 @@ export const CONTENT_ENTRIES = [
         ),
     }),
     ...DOWNLOAD,
-    ...access(KEY_SESSION_OR_BEARER, 'read'),
+    ...access(DOWNLOADER, 'read'),
   },
   {
     ...route('export', 'GET', '/api/export/*'),
@@ -168,7 +168,7 @@ export const CONTENT_ENTRIES = [
         ),
     }),
     ...DOWNLOAD,
-    ...access(KEY_OR_SESSION, 'read'),
+    ...access(DOWNLOADER, 'read'),
   },
   {
     ...route('exportCacheClear', 'DELETE', '/api/export-cache/*'),
@@ -190,7 +190,7 @@ export const CONTENT_ENTRIES = [
       ),
     }),
     ...DOWNLOAD,
-    ...access(KEY_OR_SESSION, 'read'),
+    ...access(DOWNLOADER, 'read'),
   },
   {
     ...route('exportPlantUml', 'GET', '/api/plantuml-export/*'),
@@ -206,7 +206,7 @@ export const CONTENT_ENTRIES = [
       ),
     }),
     ...DOWNLOAD,
-    ...access(KEY_OR_SESSION, 'read'),
+    ...access(DOWNLOADER, 'read'),
   },
   {
     ...route('linkInfo', 'GET', '/api/link-info/*'),

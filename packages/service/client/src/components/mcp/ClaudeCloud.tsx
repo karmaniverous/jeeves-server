@@ -47,18 +47,18 @@ export function ClaudeCloud({ plugin, host }: ClaudeCloudProps) {
             </li>
             <li>
               A <strong>network secret</strong> for host <code>{host}</code>, in
-              the header <code>X-Jeeves-Event-Key</code> with no prefix (this
-              instance reads no other header for it, so not{' '}
-              <code>Authorization: Bearer</code>). Its value is an MCP key (
+              the header <code>X-Jeeves-Event-Key</code> with no prefix (not{' '}
+              <code>Authorization: Bearer</code>). It sends transcripts and lets
+              sessions download files and exports. Its value is an MCP key (
               <a href={`#${MCP_SECTIONS.key.slug}`}>{MCP_SECTIONS.key.text}</a>
-              ): an unscoped insider&apos;s for a team&apos;s shared
-              environment, your own for your own environment. On a Team or
-              Enterprise plan, your own environment&apos;s{' '}
-              <strong>Add secret</strong> form is shorter: <strong>Host</strong>{' '}
-              <code>{host}</code>, <strong>Secret type</strong>{' '}
-              <strong>Token</strong> (the key), and <strong>Header</strong>{' '}
-              <code>X-Jeeves-Event-Key</code>. Never put the key in a variable:
-              every session can read those.
+              ): your own for your own environment; for a team&apos;s shared
+              one, that of an insider whose scopes cover only what every member
+              may read. On a Team or Enterprise plan, your own
+              environment&apos;s <strong>Add secret</strong> form is shorter:{' '}
+              <strong>Host</strong> <code>{host}</code>,{' '}
+              <strong>Secret type</strong> <strong>Token</strong> (the key), and{' '}
+              <strong>Header</strong> <code>X-Jeeves-Event-Key</code>. Never put
+              the key in a variable: every session can read those.
             </li>
             <li>
               A <strong>setup script</strong> that gives sessions Node 24.14.0
@@ -98,8 +98,8 @@ export function ClaudeCloud({ plugin, host }: ClaudeCloudProps) {
         </li>
         <li>
           <strong>Shared environments</strong> apply their variables and their
-          network secret to every member&apos;s sessions: the secret is an
-          unscoped insider&apos;s key. See{' '}
+          network secret to every member&apos;s sessions: with it, they can
+          download whatever the key&apos;s insider may read. See{' '}
           <a href={CLAUDE_CLOUD_ENV_DOCS} target="_blank" rel="noreferrer">
             Claude Code&apos;s cloud environments
             <span className="sr-only"> (opens in a new tab)</span>

@@ -23,19 +23,34 @@ export const instanceUrls = (text: string, instance: InstanceFile): URL[] =>
     return url?.host === instance.publicHost.toLowerCase() ? [url] : [];
   });
 
-/** The signed routes: a raw file with a share key, an upload link, and a link to jeeves-tools or `jeeves-admin`. */
-const SIGNED_ROUTES = ['/api/raw/', '/api/upload/', '/jeeves-tools/'];
+/** The routes that download a file: raw files, exports, and jeeves-tools or `jeeves-admin`. */
+const DOWNLOAD_ROUTES = [
+  '/api/raw/',
+  '/api/export/',
+  '/api/mermaid-export/',
+  '/api/plantuml-export/',
+  '/jeeves-tools/',
+];
+
+/**
+ * Whether a URL downloads a file. An MCP key opens it as a bearer token, so a
+ * shell can fetch it without a signed link (server Decision 231).
+ *
+ * @param url - The URL.
+ * @returns Whether it does.
+ */
+export const isDownload = (url: URL): boolean =>
+  DOWNLOAD_ROUTES.some((route) => url.pathname.startsWith(route));
 
 /**
  * Whether a URL is a signed link the server's instructions tell Claude to
- * fetch: a download link (a raw file, jeeves-tools or `jeeves-admin`, with its
- * key) or an upload link (Decision 43).
+ * fetch: a download with its key, or an upload link (Decision 43).
  *
  * @param url - The URL.
  * @returns Whether it is.
  */
 export const isSignedLink = (url: URL): boolean =>
-  SIGNED_ROUTES.some((route) => url.pathname.startsWith(route)) &&
+  (isDownload(url) || url.pathname.startsWith('/api/upload/')) &&
   (url.searchParams.get('k') ?? '') !== '';
 
 /** The routes whose path after the prefix is a browse path. */

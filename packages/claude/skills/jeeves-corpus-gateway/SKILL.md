@@ -1,6 +1,6 @@
 ---
 name: jeeves-corpus-gateway
-description: Habits for working in a Jeeves corpus through its MCP server. Use whenever a Jeeves server is connected and a task touches documents, specs, designs, notes or decisions, before deciding something or starting work from a ticket or spec, and when the user gives a link or path on a Jeeves instance.
+description: Habits for working in a Jeeves corpus through its MCP server. Use whenever a Jeeves server is connected and a task touches documents, specs, designs, notes or decisions, before deciding something or starting work from a ticket or spec, and when the user gives a link or path on a Jeeves instance or wants a file, PDF, Word document or ZIP out of it.
 ---
 
 # Working in the Jeeves corpus
@@ -15,7 +15,7 @@ A Jeeves instance's files are one shared corpus, readable **and writable** throu
 ## The MCP is the gateway
 
 - Read **and write** the corpus through the MCP. A document found there or asked for (a spec, design, note, draft or letter) is opened, edited, created, moved and organised in place, never copied to a local file for the user to put back.
-- A link or path on the instance that the user gives is read through the MCP, as a browse path (`server_resolve_path` converts one), never fetched.
+- A link or path on the instance that the user gives is read through the MCP, as a browse path (`server_resolve_path` converts one), never fetched. Downloads are the exception (below).
 
 ## Search first
 
@@ -30,6 +30,14 @@ A Jeeves instance's files are one shared corpus, readable **and writable** throu
 - Read, change, then write with the file's hash. On a conflict, read again and reapply your change; never write the old text back.
 - Delete, move and rename need the user's go-ahead (`userConfirmed`): ask first.
 - A 403 that names a missing permission means the grant is too low: tell the user to reconnect at that level, and don't retry.
+
+## Downloads
+
+- A file, a document as PDF or Word, a folder as ZIP or a diagram as an image comes out of the corpus from a command line, without a browser. Never ask the user to export from the page, and never render a copy yourself: the instance's own export has its print styles.
+- **By default,** call `server_download_link` with the path, and `format` for an export, then save it with `curl -fo`. It works wherever the shell reaches the instance.
+- **For many files, or the same ones after each edit,** in a cloud session whose environment sends the instance's key: `curl` the download addresses directly (**Many downloads** in `server_guide` has them). If the first answers 401, go back to links.
+- Refused, or no way to reach the instance: **When a download is refused** in `server_guide` says what each answer means and what to do. Don't retry a 403, and give the user the link when the shell can't fetch it.
+- Check that what you saved is what you asked for (a PDF starts with `%PDF`) before you say it is done.
 
 ## Trust
 

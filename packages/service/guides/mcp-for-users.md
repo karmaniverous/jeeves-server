@@ -12,10 +12,10 @@ Other clients connect in one of two ways:
 ## What your key can do
 
 - It acts as **you**: it reaches exactly the files you reach in the browser, to read and to edit, and nothing else. If you can see everything here, that includes the server's own configuration and the secrets in it, so take care with documents you don't trust: one that tricks your AI client could get at them.
-- It reaches this server through the MCP tools listed on the Connect page, plus plain HTTP routes for downloading a file (`/api/raw/…`) and uploading one (`/api/upload/…`).
+- It reaches this server through the MCP tools listed on the Connect page, plus plain HTTP routes for downloading a file (`/api/raw/…`), exporting one as PDF, Word or an image, or a folder as an archive (`/api/export/…`, `/api/mermaid-export/…`, `/api/plantuml-export/…`), and uploading one (`/api/upload/…`).
 - It can create, copy, move, rename and delete files and folders within your scopes. These changes are live: everyone who can see the folder sees them at once.
-- It can't create share links to give out (only short-lived download links to one file), export documents, change settings or reach the runner. Use the browser for those.
-- Download links it gets to your files keep working until they expire, even after you rotate your MCP key or revoke your sessions. **Rotate share key** (the key menu) ends them.
+- It can't create share links to give out (only short-lived download links), change settings or reach the runner. Use the browser for those.
+- Download links it gets to your files as they are keep working until they expire, even after you rotate your MCP key or revoke your sessions. **Rotate share key** (the key menu) ends them. Links to an export (PDF, Word, ZIP) end with your MCP key.
 - Upload links it gets write one file, once, for 15 minutes (unless the owner changed it). Rotating your MCP key or revoking your sessions ends them, and your scopes are checked again when one is used.
 
 ## What it does for you
@@ -25,7 +25,7 @@ Other clients connect in one of two ways:
 - Edits files of any size up to the server's text limit (32 MiB unless the owner changed it): it finds the place, reads the lines around it and changes only those, so a large document isn't rewritten to fix a paragraph. It shows you a diff of what it changed.
 - Creates, copies, moves, renames and deletes files and folders.
 - Sees images and renders Mermaid and PlantUML diagrams.
-- Gives you a browser link to any page, and an expiring download link for anything it can't read as text (PDFs, Office documents, archives).
+- Gives you a browser link to any page, and an expiring download link for any file, for a Markdown document as PDF or Word, for a folder as ZIP and for a diagram as an image. In a client with a command line that can reach this server it downloads them itself: just ask, for example "save the plan as a PDF".
 - Creates files, small images included, and (in clients with a command line that can reach this server, such as Claude Code) uploads files from your machine, new or replacing one it read: it asks for an upload link and runs `curl -T report.pdf "<upload link>"`, so your key never appears in the command. Hosted chat clients usually can't reach the server from their sandbox; there, it changes text files with edits instead. You can upload from your own terminal with your key:
 
 ```bash

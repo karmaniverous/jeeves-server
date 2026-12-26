@@ -2511,6 +2511,9 @@
             "oauth2": [
               "read"
             ]
+          },
+          {
+            "header_X_Jeeves_Event_Key": []
           }
         ],
         "parameters": [
@@ -2614,6 +2617,17 @@
           },
           {
             "cookie_jeeves_session": []
+          },
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "read"
+            ]
+          },
+          {
+            "header_X_Jeeves_Event_Key": []
           }
         ],
         "parameters": [
@@ -2839,6 +2853,17 @@
           },
           {
             "cookie_jeeves_session": []
+          },
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "read"
+            ]
+          },
+          {
+            "header_X_Jeeves_Event_Key": []
           }
         ],
         "parameters": [
@@ -2942,6 +2967,17 @@
           },
           {
             "cookie_jeeves_session": []
+          },
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "read"
+            ]
+          },
+          {
+            "header_X_Jeeves_Event_Key": []
           }
         ],
         "parameters": [
@@ -3635,7 +3671,7 @@
     "/api/download-link/{*}": {
       "get": {
         "operationId": "downloadLink",
-        "description": "Get an expiring download link for one file (not a folder), signed for you and limited to your scopes: an absolute URL that anyone holding it can fetch until it expires (files.downloadLinkTtlMinutes, default 60 minutes). Fetch it, or give it to the user. Rotate share key ends every link an insider made this way to a file under a root.",
+        "description": "Get an expiring download link, signed for you and limited to your scopes: an absolute URL that anyone holding it can fetch, with no key, until it expires (files.downloadLinkTtlMinutes, default 60 minutes). Fetch it with curl, or give it to the user. Without format it downloads one file as it is; format pdf or docx downloads a Markdown document rendered, zip or tar a folder, svg, png, pdf or eps a diagram. The export is made when the link is fetched, so one link gives the latest version until it expires. It works for that path and format alone.",
         "security": [
           {
             "query_k": []
@@ -3708,6 +3744,24 @@
               "type": "string"
             },
             "description": "Legacy name of the k parameter."
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "schema": {
+              "description": "Link this export instead of the file as it is: pdf or docx for a Markdown document; zip or tar for a folder; svg, png, pdf or eps for a diagram file (linkInfo lists what a path has). One of these that the path lacks answers 400 SERVER_EXPORT_UNSUPPORTED naming those it has.",
+              "type": "string",
+              "enum": [
+                "pdf",
+                "docx",
+                "zip",
+                "tar",
+                "svg",
+                "png",
+                "eps"
+              ]
+            },
+            "description": "Link this export instead of the file as it is: pdf or docx for a Markdown document; zip or tar for a folder; svg, png, pdf or eps for a diagram file (linkInfo lists what a path has). One of these that the path lacks answers 400 SERVER_EXPORT_UNSUPPORTED naming those it has."
           }
         ],
         "responses": {

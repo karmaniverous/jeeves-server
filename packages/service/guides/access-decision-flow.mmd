@@ -3,7 +3,7 @@ flowchart TD
 
     X -- Yes --> Y{"Insider's\nMCP key?"}
     Y -- No --> Y1["❌ DENIED (401)\n(anonymous on public routes)"]
-    Y -- Yes --> Z{"Route accepts MCP keys?\n(MCP tools, raw and upload)"}
+    Y -- Yes --> Z{"Route accepts MCP keys?\n(MCP tools, downloads and upload)"}
     Z -- No --> Z1["❌ DENIED (403)"]
     Z -- Yes --> W{"Path within the\ninsider's scopes?"}
     W -- Yes --> W1["✅ MCP KEY access\n(cookie and URL keys ignored)"]
@@ -23,7 +23,9 @@ flowchart TD
     J -- No --> L["❌ DENIED"]
     I -- No --> M["❌ DENIED"]
 
-    F -- No --> N["❌ DENIED\n(or redirect to Google login)"]
+    F -- No --> P{"Download, with an insider's MCP key\nin X-Jeeves-Event-Key?"}
+    P -- Yes --> W
+    P -- No --> N["❌ DENIED\n(or redirect to Google login)"]
 
     style D fill:#22c55e,color:#fff,stroke:#16a34a
     style H fill:#22c55e,color:#fff,stroke:#16a34a

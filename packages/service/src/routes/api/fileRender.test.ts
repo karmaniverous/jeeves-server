@@ -71,7 +71,7 @@ describe('renderMarkdownContent', () => {
   });
 
   const request = (r: Partial<FastifyRequest> & { query?: object }) =>
-    ({ query: {}, ...r }) as FastifyRequest;
+    ({ headers: {}, query: {}, ...r }) as FastifyRequest;
 
   it('renders for insiders without link rewriting and registers diagram hashes', async () => {
     const out = await renderMarkdownContent(

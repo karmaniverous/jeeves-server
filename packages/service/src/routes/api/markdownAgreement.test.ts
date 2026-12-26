@@ -51,7 +51,7 @@ const { fileContentHandlers } = await import('./fileContent.js');
 const { exportHandlers } = await import('./export.js');
 const { linkInfoHandlers } = await import('./linkInfo.js');
 
-const request = { accessMode: 'insider', query: {} } as never;
+const request = { headers: {}, accessMode: 'insider', query: {} } as never;
 const md = (content: string): WatcherRenderOutcome => ({
   status: 'rendered',
   data: { renderAs: 'md', content, rules: ['r'], metadata: {} },

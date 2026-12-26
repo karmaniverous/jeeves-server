@@ -34,7 +34,8 @@ const { rewriteLinksForDeepShare } =
   await import('../../services/deepShareLinks.js');
 const { rewriteLinksForPathShare } =
   await import('../../services/pathShareLinks.js');
-const { setupAuthInterception } = await import('../../services/puppeteer.js');
+const { setupAuthInterception } =
+  await import('../../services/exportRequests.js');
 
 /**
  * Query parameter names OpenClaw (2026.9.6) masks in tool output
@@ -182,7 +183,10 @@ describe('generated URLs use k and no OpenClaw-sensitive names', () => {
         handlers.push(handler);
       },
     } as unknown as Page;
-    await setupAuthInterception(page, 'abc', 'http://127.0.0.1:1934/browse/x');
+    await setupAuthInterception(page, {
+      url: 'http://127.0.0.1:1934/browse/x',
+      authKey: 'abc',
+    });
     handlers[0]?.({
       url: () => 'http://127.0.0.1:1934/api/raw/r/i.png',
       continue: (opts?: { url?: string }) => {

@@ -100,9 +100,23 @@ export const fileContentLinkSchema = z.object({
   url: z.string().optional(),
 });
 
-/** `downloadLink` response: an expiring single-file share link. */
+/**
+ * `downloadLink`'s `format`: which export the link downloads. Left out, the
+ * file as it is.
+ */
+export const downloadFormatSchema = z
+  .enum(['pdf', 'docx', 'zip', 'tar', 'svg', 'png', 'eps'])
+  .optional()
+  .describe(
+    'Link this export instead of the file as it is: pdf or docx for a Markdown document; zip or tar for a folder; svg, png, pdf or eps for a diagram file (linkInfo lists what a path has). One of these that the path lacks answers 400 SERVER_EXPORT_UNSUPPORTED naming those it has.',
+  );
+
+/** `downloadLink` response: an expiring link to one download. */
 export const downloadLinkResponseSchema = z.object({
-  /** Absolute URL of the file on the raw route, with `download=1`. */
+  /**
+   * Absolute URL: the file on the raw route, with `download=1`, or the export
+   * asked for.
+   */
   url: z.string(),
   /** Expiry (Unix milliseconds, as a string). */
   exp: z.string(),

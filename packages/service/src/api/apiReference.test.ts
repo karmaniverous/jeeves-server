@@ -49,6 +49,9 @@ describe('guides/api-reference.md', () => {
     expect(access('browse')).toMatch(
       /; also an insider's MCP key \(`Authorization: Bearer`\)\.$/,
     );
+    expect(access('raw')).toMatch(
+      /`Authorization: Bearer`, or `X-Jeeves-Event-Key` when the request has no other credential\)\.$/,
+    );
     expect(access('share')).not.toMatch(/MCP key|browser session only/);
   });
 
