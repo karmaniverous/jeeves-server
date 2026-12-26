@@ -34,6 +34,7 @@ import {
 } from '../../services/mermaid.js';
 import { renderPlantUmlToBuffer } from '../../services/plantuml.js';
 import { requireChrome } from '../../services/puppeteer.js';
+import type { RenderPolicy } from '../../services/renderPolicy.js';
 import { sandboxHeaders } from '../../util/activeContent.js';
 import { attachmentDisposition } from '../../util/contentDisposition.js';
 import {
@@ -41,6 +42,7 @@ import {
   PLANTUML_EXTS,
 } from '../../util/fileDetection.js';
 import { getRoots } from '../../util/platform.js';
+import { renderPolicyOf } from './requestRenderPolicy.js';
 import { fsPathOf, requirePath } from './routePath.js';
 
 /**
@@ -98,18 +100,13 @@ async function serveDiagramExport(
   resolved: string,
   ext: string,
   format: string,
+  policy: RenderPolicy,
   render: (resolved: string, format: string) => Promise<Buffer | null>,
 ): Promise<ReturnType<typeof diagramResult>> {
   const source = fs.readFileSync(resolved, 'utf8');
   const baseName = path.basename(resolved, ext);
   const downloadName = `${baseName}.${format}`;
-  // MCP keys can't call the export routes: always unrestricted.
-  const key = diagramKey(
-    engine,
-    source,
-    path.dirname(resolved),
-    'unrestricted',
-  );
+  const key = diagramKey(engine, source, path.dirname(resolved), policy);
 
   const cached = getCachedDiagramBuffer(key, format);
   if (cached) return diagramResult(cached, format, downloadName);
@@ -127,7 +124,7 @@ async function serveDiagramExport(
 export const diagramExportHandlers: HandlersFor<
   'exportMermaid' | 'exportPlantUml'
 > = {
-  exportMermaid: ({ params, query }) => {
+  exportMermaid: ({ params, query }, request) => {
     const resolved = fsPathOf(
       requirePath(params['*']),
       getRoots(getConfig().roots),
@@ -142,10 +139,11 @@ export const diagramExportHandlers: HandlersFor<
       resolved,
       '.mmd',
       format,
+      renderPolicyOf(request),
       (filePath, fmt) => renderMermaidToBuffer(filePath, fmt as MermaidFormat),
     );
   },
-  exportPlantUml: ({ params, query }) => {
+  exportPlantUml: ({ params, query }, request) => {
     const resolved = fsPathOf(
       requirePath(params['*']),
       getRoots(getConfig().roots),
@@ -156,14 +154,15 @@ export const diagramExportHandlers: HandlersFor<
 
     const format = exportFormat('plantuml', query.format);
 
+    const policy = renderPolicyOf(request);
+
     return serveDiagramExport(
       'plantuml',
       resolved,
       ext,
       format,
-      // MCP keys can't call the export routes (Decision 48): every caller
-      // here renders unrestricted, as before 3.17.
-      (filePath, fmt) => renderPlantUmlToBuffer(filePath, fmt, 'unrestricted'),
+      policy,
+      (filePath, fmt) => renderPlantUmlToBuffer(filePath, fmt, policy),
     );
   },
 };

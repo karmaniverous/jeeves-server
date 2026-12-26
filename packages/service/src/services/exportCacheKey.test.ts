@@ -101,6 +101,11 @@ describe('documentExportKey', () => {
     expect(keyOf({ renderer: 'unsanitized' })).not.toBe(keyOf());
   });
 
+  it('changes when the render policy does (Decision 231)', () => {
+    expect(keyOf({ renderPolicy: 'restricted' })).not.toBe(keyOf());
+    expect(keyOf({ renderPolicy: 'unrestricted' })).toBe(keyOf());
+  });
+
   it('changes when the format changes', () => {
     expect(keyOf({}, 'docx')).not.toBe(keyOf({}, 'pdf'));
   });

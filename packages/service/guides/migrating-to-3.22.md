@@ -22,6 +22,10 @@ The config file holds the secrets behind everyone's access (the session secret, 
 
 **Everyone:** look through **Connected apps** on the Connect page, and disconnect any app that shouldn't reach everything you can.
 
+**MCP keys and connected apps can also export** (`GET /api/export/*`, `/api/mermaid-export/*`, `/api/plantuml-export/*`): PDF and Word documents, ZIP and tar archives and diagrams, of what the person's scopes allow. These routes answered them `403 SERVER_FORBIDDEN`. The `read` level is enough.
+
+**Shared cloud environments, check the key they hold.** A cloud environment set up for the Claude plugin adds an insider's MCP key to every request to the instance, in the `X-Jeeves-Event-Key` header. Until now only `/event` read that header. Now `/api/raw` and the exports take it too, when a request has no other credential, so a session in that environment can download **every file that insider may read**. Earlier versions of the plugin's guide asked for the key of an insider without scopes. Before you upgrade, replace it with the key of an insider whose scopes cover only what everyone who uses the environment may read. Your own environment, with your own key, needs no change.
+
 What else changes with it:
 
 - **`mcp.scopes` is retired.** A config that still sets it loads and starts as before, and the setting limits nobody. The server says so until you delete it: in the log at start, on the Connect page (to insiders without scopes only) and in `config validate`. Other retired settings a config still holds, such as `mermaidCliPath`, are now named in the same places.

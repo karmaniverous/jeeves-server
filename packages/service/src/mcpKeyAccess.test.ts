@@ -59,9 +59,9 @@ const PROBES: Record<string, Probe> = {
     method: 'GET',
     url: '/api/resolve-path?fsPath={fsroot}%2Fpublic%2Fshared.md',
   },
-  'content, no mcpKey (export)': {
+  'content (export)': {
     method: 'GET',
-    url: '/api/export{root}/public/shared.md?format=pdf',
+    url: '/api/export{root}/public?format=zip',
   },
   'content+insider, no mcpKey (fileMutate)': {
     method: 'POST',
@@ -102,7 +102,7 @@ const MCP_ROW: Record<string, Outcome> = {
   'content (raw)': OK,
   'content+insider (fileWrite)': OK,
   'insider (resolvePath)': OK,
-  'content, no mcpKey (export)': E403,
+  'content (export)': OK,
   'content+insider, no mcpKey (fileMutate)': E403,
   'insider, no mcpKey (share)': E403,
   'insider, loginSeedKey (shareFor)': E403,

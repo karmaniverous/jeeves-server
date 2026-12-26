@@ -14,15 +14,16 @@
  * refuses machine keys with scopes on entries scopes can't limit (the
  * runner proxy and OAuth, Decisions 28 and 29). `resource: 'mcp'` puts
  * the entry in the `mcp` resource (Decision 127): it admits an insider's
- * bearer MCP key (the MCP tools, `raw` and `fileUpload`, Decision 48; every
- * other entry refuses it) and a grant's access token for `/mcp`, each held
+ * bearer MCP key (the MCP tools, `raw`, the exports and `fileUpload`,
+ * Decisions 48 and 231; every other entry refuses it) and a grant's access token for `/mcp`, each held
  * by the access hook to the level the entry's catalog `kind` needs
  * (Decisions 128, 141; the MCP key holds all three, Decision 134); `sessionOnly` admits only a session
  * cookie (the MCP-key, revocation and grant routes); `bearerOnly` admits
  * only an `mcp` bearer, a grant or an MCP key (`record`, Decision 179);
  * `tools` admits a caller whose scopes allow `/jeeves-tools`, and also takes
  * a machine key as a bearer token and a tools link (`toolsDownload`, spec
- * 3.22 Design 4).
+ * 3.22 Design 4); `eventKeyHeader` takes an MCP key in `X-Jeeves-Event-Key`
+ * when the request has no other credential (the downloads, Decision 231).
  *
  * @packageDocumentation
  */
@@ -55,6 +56,7 @@ export type RouteAccessValue =
       sessionOnly?: true;
       bearerOnly?: true;
       tools?: true;
+      eventKeyHeader?: true;
     };
 
 /** An entry's access with every option resolved. */
@@ -82,6 +84,11 @@ export interface RouteAccess {
   contentPath?: '/';
   /** True when access to `/jeeves-tools` decides (`auth/toolsAccess.ts`). */
   tools?: true;
+  /**
+   * True when an MCP key in `X-Jeeves-Event-Key` counts, on a request with no
+   * other credential.
+   */
+  eventKeyHeader?: true;
 }
 
 /** An insider entry that scopes can't limit: no scoped machine keys. */
@@ -91,7 +98,7 @@ const UNSCOPED_KEYS_ONLY = {
 } as const satisfies RouteAccessValue;
 
 /**
- * An entry of the `mcp` resource: an MCP tool (or `raw`). It also admits an
+ * An entry of the `mcp` resource: an MCP tool, `raw` or an export. It also admits an
  * insider's MCP key (Decision 48) and an access token for `/mcp`
  * (Decision 127).
  *
@@ -100,6 +107,17 @@ const UNSCOPED_KEYS_ONLY = {
  */
 const withMcpKey = (accessClass: AccessClass) =>
   ({ class: accessClass, resource: 'mcp' }) as const satisfies RouteAccessValue;
+
+/**
+ * A download of what the insider may read: raw files and exports. It also
+ * takes the MCP key a cloud environment adds as `X-Jeeves-Event-Key`
+ * (Decision 231).
+ */
+const DOWNLOAD = {
+  class: 'content',
+  resource: 'mcp',
+  eventKeyHeader: true,
+} as const satisfies RouteAccessValue;
 
 /** The access class of every catalog entry. */
 export const ROUTE_ACCESS: Readonly<Record<ServerEntryName, RouteAccessValue>> =
@@ -120,11 +138,11 @@ export const ROUTE_ACCESS: Readonly<Record<ServerEntryName, RouteAccessValue>> =
     fileWrite: withMcpKey('content+insider'),
     fileEdit: withMcpKey('content+insider'),
     fileMutate: 'content+insider',
-    raw: withMcpKey('content'),
-    export: 'content',
+    raw: DOWNLOAD,
+    export: DOWNLOAD,
     exportCacheClear: 'content+insider',
-    exportMermaid: 'content',
-    exportPlantUml: 'content',
+    exportMermaid: DOWNLOAD,
+    exportPlantUml: DOWNLOAD,
     linkInfo: withMcpKey('navigation'),
     fileImage: withMcpKey('content'),
     // Identity only: no share credential mints a share link (Decision 50).
@@ -197,6 +215,7 @@ export function routeAccess(name: ServerEntryName): RouteAccess {
     bearerOnly: options.bearerOnly ?? false,
     ...(options.contentPath ? { contentPath: options.contentPath } : {}),
     ...(options.tools ? { tools: options.tools } : {}),
+    ...(options.eventKeyHeader ? { eventKeyHeader: true as const } : {}),
   };
 }
 

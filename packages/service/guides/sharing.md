@@ -261,7 +261,9 @@ The `_internal` key and share links never open it. The expiring link the Connect
 
 ### MCP keys
 
-An insider can also hold an **MCP key**, derived from a separate MCP seed (`mcpSeed` in the insider entry) and sent by MCP clients as `Authorization: Bearer <key>`. It identifies that insider, with the insider's scopes, and signs its download links to files with the insider's login seed, so rotating or revoking it never breaks the insider's share links. A link to [jeeves-tools](#jeeves-tools) made with it ends with it. It is accepted only on the MCP tool routes, `/api/raw`, the upload route (`PUT /api/upload/*`) and the [jeeves-tools](#jeeves-tools) download, and it is never an admin.
+An insider can also hold an **MCP key**, derived from a separate MCP seed (`mcpSeed` in the insider entry) and sent by MCP clients as `Authorization: Bearer <key>`. It identifies that insider, with the insider's scopes, and signs its download links to files with the insider's login seed, so rotating or revoking it never breaks the insider's share links. A link to [jeeves-tools](#jeeves-tools) made with it ends with it. It is accepted only on the MCP tool routes, the downloads (`/api/raw`, `/api/export`, `/api/mermaid-export` and `/api/plantuml-export`), the upload route (`PUT /api/upload/*`) and the [jeeves-tools](#jeeves-tools) download, and it is never an admin.
+
+The downloads also take the key in the `X-Jeeves-Event-Key` header, when the request has no other credential: a cloud environment set up for the Claude plugin adds that header to every request its sessions make to the instance (3.22). **So whoever uses such an environment can download what the key's insider may read.** For an environment that several people share, use the key of an insider whose scopes cover only what all of them may read.
 
 **Over MCP a person reaches what their own scopes allow, to read and to edit** (3.22). The server adds no limit of its own, so an instance can be managed without being on it:
 

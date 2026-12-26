@@ -102,10 +102,15 @@ describe('openapi.json', () => {
       { bearer: [] },
       { oauth2: ['read'] },
     ]);
-    expect(byId('export')?.security).toEqual([
-      { query_k: [] },
-      { cookie_jeeves_session: [] },
-    ]);
+    // The downloads also take the key a cloud environment adds (Decision 231).
+    for (const id of ['raw', 'export', 'exportMermaid', 'exportPlantUml'])
+      expect(byId(id)?.security).toEqual([
+        { query_k: [] },
+        { cookie_jeeves_session: [] },
+        { bearer: [] },
+        { oauth2: ['read'] },
+        { header_X_Jeeves_Event_Key: [] },
+      ]);
     expect(byId('fileMutate')?.security).toEqual([
       { query_k: [] },
       { cookie_jeeves_session: [] },

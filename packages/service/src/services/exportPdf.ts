@@ -19,6 +19,7 @@ import {
   setupAuthInterception,
   waitForSpaContent,
 } from './puppeteer.js';
+import type { RenderPolicy } from './renderPolicy.js';
 
 /** What a PDF export needs. */
 export interface PdfExportOptions {
@@ -28,6 +29,8 @@ export interface PdfExportOptions {
   fileName: string;
   /** Internal auth key appended to `/api/raw/` sub-resource requests. */
   authKey?: string;
+  /** The render policy of the page's diagrams (unrestricted without one). */
+  renderPolicy?: RenderPolicy;
   /** The print style (default styling without one). */
   printStyle?: Pick<ResolvedPrintStyle, 'css' | 'pdf'>;
   /** The document's parsed front matter, which a named style can read. */
@@ -144,7 +147,12 @@ export async function exportPDF(options: PdfExportOptions): Promise<Buffer> {
   try {
     const page = await browser.newPage();
     if (options.authKey) {
-      await setupAuthInterception(page, options.authKey, options.url);
+      await setupAuthInterception(
+        page,
+        options.authKey,
+        options.url,
+        options.renderPolicy,
+      );
     }
     await page.goto(options.url, { waitUntil: 'networkidle0' });
     await assertRenderReady(page);

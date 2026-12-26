@@ -8,6 +8,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createSessionCookie } from './auth/session.js';
+import { RESTRICTED_RENDER_HEADER } from './services/renderPolicy.js';
 import { WIRE_EMAILS, WIRE_SESSION_SECRET } from './test/wire/wireFixture.js';
 import { MCP_KEYS, type McpWire, startMcpWire } from './testing/mcpWire.js';
 import { readConfigFile, realJarReady, useRealJar } from './testing/realJar.js';
@@ -125,5 +126,15 @@ describe.skipIf(!realJarReady)('PlantUML render policy (real jar)', () => {
   it('exports PlantUML for a scoped session with its include, as before 3.17', async () => {
     const url = `/api/plantuml-export${mcp.wire.rootUrl}/public/rel.puml`;
     expect(await body(url, SCOPED)).toContain(SECRET);
+    // An MCP key exports too, without the include (Decisions 80, 231), and
+    // is not served the session's cached render.
+    expect(await body(url, SCOPED_MCP)).not.toContain(SECRET);
+  }, 60_000);
+
+  it("renders an exporter's page without the include when an MCP caller asked, signed in as anyone", async () => {
+    const headers = { ...ADMIN, [RESTRICTED_RENDER_HEADER]: '1' };
+    expect(await html('embedded.md?render_diagrams=1', headers)).not.toContain(
+      SECRET,
+    );
   }, 60_000);
 });

@@ -40,6 +40,7 @@ import { attachmentDisposition } from '../../util/contentDisposition.js';
 import { getRoots } from '../../util/platform.js';
 import { pathKeyQuery } from '../../util/shareQuery.js';
 import { directoryArchive, isArchiveFormat } from './archiveExport.js';
+import { renderPolicyOf } from './requestRenderPolicy.js';
 import { fsPathOf, NOT_FOUND_MESSAGE, requirePath } from './routePath.js';
 import { requireInsider } from './scopeGuard.js';
 
@@ -141,10 +142,15 @@ export const exportHandlers: HandlersFor<'export' | 'exportCacheClear'> = {
         ? resolvePrintStyle(doc.directives, resolved)
         : undefined;
 
+    // An MCP caller's export renders its diagrams as every other render of
+    // theirs does: no local include (Decisions 80, 231).
+    const renderPolicy = renderPolicyOf(request);
+
     // Served from the export cache when there; rendered and cached if not.
     const key = documentExportKey(resolved, doc, format, {
       roots: getRoots(config.roots),
       style,
+      renderPolicy,
     });
     const cached = getCachedExport(key, format);
     const buffer =
@@ -155,6 +161,7 @@ export const exportHandlers: HandlersFor<'export' | 'exportCacheClear'> = {
           fileName,
           format: format,
           authKey: exportKey,
+          renderPolicy,
           printStyle: style,
           frontMatter: doc.frontMatter.data,
         }),

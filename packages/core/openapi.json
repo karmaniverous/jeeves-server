@@ -2511,6 +2511,9 @@
             "oauth2": [
               "read"
             ]
+          },
+          {
+            "header_X_Jeeves_Event_Key": []
           }
         ],
         "parameters": [
@@ -2614,6 +2617,17 @@
           },
           {
             "cookie_jeeves_session": []
+          },
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "read"
+            ]
+          },
+          {
+            "header_X_Jeeves_Event_Key": []
           }
         ],
         "parameters": [
@@ -2839,6 +2853,17 @@
           },
           {
             "cookie_jeeves_session": []
+          },
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "read"
+            ]
+          },
+          {
+            "header_X_Jeeves_Event_Key": []
           }
         ],
         "parameters": [
@@ -2942,6 +2967,17 @@
           },
           {
             "cookie_jeeves_session": []
+          },
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "read"
+            ]
+          },
+          {
+            "header_X_Jeeves_Event_Key": []
           }
         ],
         "parameters": [

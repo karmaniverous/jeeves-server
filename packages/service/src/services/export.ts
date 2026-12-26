@@ -37,7 +37,12 @@ async function exportDOCX(options: ExportOptions): Promise<Buffer> {
   try {
     const page = await browser.newPage();
     if (options.authKey) {
-      await setupAuthInterception(page, options.authKey, options.url);
+      await setupAuthInterception(
+        page,
+        options.authKey,
+        options.url,
+        options.renderPolicy,
+      );
     }
     await page.setViewport({ width: 1200, height: 800 });
     await page.goto(options.url, { waitUntil: 'networkidle0' });

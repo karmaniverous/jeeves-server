@@ -3,7 +3,8 @@
  * client's browser tests install). A page shaped like the web client's is
  * exported with a print style of CSS margin boxes, and the PDF is read back:
  * header, page numbers, Title, page count, and no second print but for a
- * one-page document. Skipped, with a warning, where that Chromium isn't
+ * one-page document. Also what the exporter tells the server with each
+ * request (Decision 231). Skipped, with a warning, where that Chromium isn't
  * installed, so a local release doesn't need it; never skipped in CI.
  *
  * @packageDocumentation
@@ -31,6 +32,7 @@ vi.mock('../config/index.js', () => ({
 
 const { exportPage } = await import('./export.js');
 const { pdfOptionsFor } = await import('./printStyles.js');
+const { RESTRICTED_RENDER_HEADER } = await import('./renderPolicy.js');
 
 const TIMEOUT_MS = 60_000;
 
@@ -59,10 +61,18 @@ const CSS = `
 `;
 
 let body = '';
+/** The path and restricted-render header of each request to the server. */
+let requests: { path?: string; restricted: unknown; k: string | null }[] = [];
 let server: Server;
 
 beforeAll(async () => {
-  server = createServer((_req, res) => {
+  server = createServer((req, res) => {
+    const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+    requests.push({
+      path: url.pathname,
+      restricted: req.headers[RESTRICTED_RENDER_HEADER],
+      k: url.searchParams.get('k'),
+    });
     res.setHeader('content-type', 'text/html; charset=utf-8');
     res.end(`<!doctype html><html data-render-state="ready">
       <head><title>a.md - Jeeves Server</title></head>
@@ -112,6 +122,40 @@ async function exported(
   const { info } = await doc.getMetadata();
   return { pages, title: (info as { Title?: string }).Title };
 }
+
+// No Chromium installed (see noBrowser).
+describe.skipIf(noBrowser)("The exporter's requests, in Chrome", () => {
+  it.each([
+    ['pdf', 'restricted', '1'],
+    ['docx', 'restricted', '1'],
+    ['pdf', 'unrestricted', undefined],
+  ] as const)(
+    'a %s under the %s policy says so to the server, page and files alike',
+    async (format, renderPolicy, restricted) => {
+      body = '<h1>A</h1><img src="/api/raw/r/i.png">';
+      requests = [];
+      const { port } = server.address() as AddressInfo;
+      await exportPage({
+        url: `http://127.0.0.1:${String(port)}/browse/r/a.md`,
+        fileName: 'a.md',
+        format,
+        authKey: 'abc',
+        renderPolicy,
+      });
+      expect(requests).toContainEqual({
+        path: '/browse/r/a.md',
+        restricted,
+        k: null,
+      });
+      expect(requests).toContainEqual({
+        path: '/api/raw/r/i.png',
+        restricted,
+        k: 'abc',
+      });
+    },
+    TIMEOUT_MS,
+  );
+});
 
 const LONG = `<h1>First<br><em>heading</em><a class="anchor">#</a></h1>${'<p>Text.</p>'.repeat(60)}`;
 

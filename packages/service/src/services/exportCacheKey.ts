@@ -1,7 +1,7 @@
 /**
  * The export cache key (#288): SHA-256 of the source path, format,
  * contentHash, print-style fingerprint, server version, renderer version
- * (Decision 54) and image fingerprint. Anything that changes what an export would contain changes
+ * (Decision 54), image fingerprint and render policy (Decision 231). Anything that changes what an export would contain changes
  * the key, so there is no mtime comparison and old entries are simply
  * never hit again. The source path is part of it because the file name is
  * (DOCX title, and the page title of a document without a front-matter
@@ -17,6 +17,7 @@ import type { RootEntry } from '../util/platform.js';
 import { imageFingerprint } from './imageFingerprint.js';
 import { indexKey } from './pathIndex.js';
 import { RENDERER_VERSION } from './rendererVersion.js';
+import type { RenderPolicy } from './renderPolicy.js';
 
 /** The print style an export renders with, as the cache key sees it. */
 export interface PrintStyleKey {
@@ -48,6 +49,8 @@ export interface ExportKeyParts {
   renderer: string;
   /** Fingerprint of the local images the document references. */
   images: string;
+  /** Render policy: an export with local includes never reaches an MCP caller. */
+  policy: RenderPolicy;
 }
 
 /**
@@ -67,6 +70,7 @@ export function exportCacheKey(parts: ExportKeyParts): string {
         parts.version,
         parts.renderer,
         parts.images,
+        parts.policy,
       ].join('\0'),
     )
     .digest('hex');
@@ -82,6 +86,8 @@ export interface DocumentExportKeyOptions {
   version?: string;
   /** Renderer version; {@link RENDERER_VERSION} by default. */
   renderer?: string;
+  /** The caller's render policy; unrestricted by default. */
+  renderPolicy?: RenderPolicy;
 }
 
 /**
@@ -107,5 +113,6 @@ export function documentExportKey(
     version: options.version ?? packageVersion,
     renderer: options.renderer ?? RENDERER_VERSION,
     images: imageFingerprint(doc.source, fsPath, options.roots),
+    policy: options.renderPolicy ?? 'unrestricted',
   });
 }

@@ -502,7 +502,7 @@ Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see
 
 Export a Markdown document as PDF or DOCX, or a directory as a ZIP or Tar archive (archives for insiders only).
 
-**Access:** `content`: an identity, or a share credential for the path; the path itself must be in scope.
+**Access:** `content`: an identity, or a share credential for the path; the path itself must be in scope; also an insider's MCP key (`Authorization: Bearer`).
 
 **Request:**
 
@@ -541,7 +541,7 @@ Clear the export and diagram caches for a given path.
 
 Export a Mermaid diagram file as SVG, PNG or PDF.
 
-**Access:** `content`: an identity, or a share credential for the path; the path itself must be in scope.
+**Access:** `content`: an identity, or a share credential for the path; the path itself must be in scope; also an insider's MCP key (`Authorization: Bearer`).
 
 **Request:**
 
@@ -560,7 +560,7 @@ Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see
 
 Export a PlantUML diagram file as SVG or PNG, or with a local PlantUML jar also PDF or EPS.
 
-**Access:** `content`: an identity, or a share credential for the path; the path itself must be in scope.
+**Access:** `content`: an identity, or a share credential for the path; the path itself must be in scope; also an insider's MCP key (`Authorization: Bearer`).
 
 **Request:**
 
