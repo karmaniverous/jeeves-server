@@ -10,27 +10,23 @@
 import { PDFDocument } from '@cantoo/pdf-lib';
 import type { Page } from 'puppeteer-core';
 
+import {
+  type ExportRequestOptions,
+  setupAuthInterception,
+} from './exportRequests.js';
 import { DEFAULT_PDF_OPTIONS, type ResolvedPrintStyle } from './printStyles.js';
 import { cssString, frontMatterValues, printTitles } from './printStyleVars.js';
 import {
   addPrintStyles,
   assertRenderReady,
   launchBrowser,
-  setupAuthInterception,
   waitForSpaContent,
 } from './puppeteer.js';
-import type { RenderPolicy } from './renderPolicy.js';
 
 /** What a PDF export needs. */
-export interface PdfExportOptions {
-  /** The page to print. */
-  url: string;
+export interface PdfExportOptions extends ExportRequestOptions {
   /** The document's file name. */
   fileName: string;
-  /** Internal auth key appended to `/api/raw/` sub-resource requests. */
-  authKey?: string;
-  /** The render policy of the page's diagrams (unrestricted without one). */
-  renderPolicy?: RenderPolicy;
   /** The print style (default styling without one). */
   printStyle?: Pick<ResolvedPrintStyle, 'css' | 'pdf'>;
   /** The document's parsed front matter, which a named style can read. */
@@ -146,14 +142,7 @@ export async function exportPDF(options: PdfExportOptions): Promise<Buffer> {
   const browser = await launchBrowser();
   try {
     const page = await browser.newPage();
-    if (options.authKey) {
-      await setupAuthInterception(
-        page,
-        options.authKey,
-        options.url,
-        options.renderPolicy,
-      );
-    }
+    await setupAuthInterception(page, options);
     await page.goto(options.url, { waitUntil: 'networkidle0' });
     await assertRenderReady(page);
     await waitForSpaContent(page);

@@ -8,12 +8,12 @@
 import HtmlToDocx from '@turbodocx/html-to-docx';
 
 import { exportPDF, type PdfExportOptions } from './exportPdf.js';
+import { setupAuthInterception } from './exportRequests.js';
 import {
   addPrintStyles,
   assertRenderReady,
   captureSvgsAsPng,
   launchBrowser,
-  setupAuthInterception,
   SVG_CONTAINER_SELECTORS,
   waitForSpaContent,
 } from './puppeteer.js';
@@ -36,14 +36,7 @@ async function exportDOCX(options: ExportOptions): Promise<Buffer> {
   const browser = await launchBrowser();
   try {
     const page = await browser.newPage();
-    if (options.authKey) {
-      await setupAuthInterception(
-        page,
-        options.authKey,
-        options.url,
-        options.renderPolicy,
-      );
-    }
+    await setupAuthInterception(page, options);
     await page.setViewport({ width: 1200, height: 800 });
     await page.goto(options.url, { waitUntil: 'networkidle0' });
     await assertRenderReady(page);

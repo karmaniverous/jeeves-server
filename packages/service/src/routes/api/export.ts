@@ -19,6 +19,7 @@ import {
   NotFound,
 } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
+import { canAccessResolved } from '../../auth/resolvedScope.js';
 import { getConfig } from '../../config/index.js';
 import { appendEvent } from '../../services/eventQueue.js';
 import { exportPage } from '../../services/export.js';
@@ -145,12 +146,18 @@ export const exportHandlers: HandlersFor<'export' | 'exportCacheClear'> = {
     // An MCP caller's export renders its diagrams as every other render of
     // theirs does: no local include (Decisions 80, 231).
     const renderPolicy = renderPolicyOf(request);
+    // The page renders with a key that reads everything: hold its files to
+    // the scopes of the caller (a share link's, to its signer's).
+    const scopes = request.scopes ?? [];
+    const mayRead = (urlPath: string) =>
+      canAccessResolved(urlPath, scopes, () => getRoots(config.roots));
 
     // Served from the export cache when there; rendered and cached if not.
     const key = documentExportKey(resolved, doc, format, {
       roots: getRoots(config.roots),
       style,
       renderPolicy,
+      scopes,
     });
     const cached = getCachedExport(key, format);
     const buffer =
@@ -162,6 +169,7 @@ export const exportHandlers: HandlersFor<'export' | 'exportCacheClear'> = {
           format: format,
           authKey: exportKey,
           renderPolicy,
+          mayRead,
           printStyle: style,
           frontMatter: doc.frontMatter.data,
         }),

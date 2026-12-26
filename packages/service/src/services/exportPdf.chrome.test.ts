@@ -62,7 +62,13 @@ const CSS = `
 
 let body = '';
 /** The path and restricted-render header of each request to the server. */
-let requests: { path?: string; restricted: unknown; k: string | null }[] = [];
+let requests: {
+  path?: string;
+  restricted: unknown;
+  k: string | null;
+  /** Whether the page asked, not the DOCX converter. */
+  browser: boolean;
+}[] = [];
 let server: Server;
 
 beforeAll(async () => {
@@ -72,6 +78,7 @@ beforeAll(async () => {
       path: url.pathname,
       restricted: req.headers[RESTRICTED_RENDER_HEADER],
       k: url.searchParams.get('k'),
+      browser: 'sec-fetch-dest' in req.headers,
     });
     res.setHeader('content-type', 'text/html; charset=utf-8');
     res.end(`<!doctype html><html data-render-state="ready">
@@ -146,12 +153,51 @@ describe.skipIf(noBrowser)("The exporter's requests, in Chrome", () => {
         path: '/browse/r/a.md',
         restricted,
         k: null,
+        browser: true,
       });
       expect(requests).toContainEqual({
         path: '/api/raw/r/i.png',
         restricted,
         k: 'abc',
+        browser: true,
       });
+    },
+    TIMEOUT_MS,
+  );
+
+  it.each(['pdf', 'docx'] as const)(
+    'a %s asks for no file its caller may not read',
+    async (format) => {
+      body = [
+        '/api/raw/r/i.png',
+        '/api/raw/r/no/i.png',
+        '/api/raw/r/n%6F/i.png',
+        '/api/raw/r/%E0%A4%A/i.png',
+        '/api/image/r/no/i.png',
+        '/api/file/r/no/i.svg',
+      ]
+        .map((src) => `<img src="${src}">`)
+        .join('');
+      requests = [];
+      const { port } = server.address() as AddressInfo;
+      await exportPage({
+        url: `http://127.0.0.1:${String(port)}/browse/r/a.md`,
+        fileName: 'a.md',
+        format,
+        authKey: 'abc',
+        mayRead: (urlPath) => !urlPath.startsWith('/r/no/'),
+      });
+      const keyed = requests.filter((r) => r.k === 'abc');
+      expect(new Set(keyed.map((r) => r.path))).toEqual(
+        new Set(['/api/raw/r/i.png']),
+      );
+      // The DOCX converter asks for every image again by itself, without a
+      // key; the browser asks for none but the first.
+      expect(
+        requests
+          .filter((r) => r.browser && r.path !== '/favicon.ico')
+          .map((r) => r.path),
+      ).not.toContainEqual(expect.stringMatching(/no|n%6F|%E0|image|file/));
     },
     TIMEOUT_MS,
   );

@@ -126,9 +126,13 @@ A title too long for one line wraps inside the margin. Chrome doesn't clip margi
 
 A one-page document is printed twice: once to count its pages, and again with the last row of the table set. A PDF printed with a named style has no blank last page; one without still ends with it ([#401](https://github.com/karmaniverous/jeeves-server/issues/401)).
 
+### Images
+
+A PDF or DOCX is rendered for the person who asks for it: an image of a file on this server appears only where their scopes let them open that file (for a share link, its creator's scopes).
+
 ### Export cache
 
-Rendered PDFs and DOCX files are cached in `exportCachePath` (default `.export-cache` in the server's working directory). An entry is keyed by the document's path, the format, the Markdown as loaded (so a changed file, or changed watcher output for a file the watcher renders, is a new render), the print style, the server version, and the path, modification time and size of every local image the Markdown references (`![](…)` or `<img src>`, relative or `/path/…`). Change any of them and the next export renders afresh; old entries are simply never used again. Failed renders are never cached.
+Rendered PDFs and DOCX files are cached in `exportCachePath` (default `.export-cache` in the server's working directory). An entry is keyed by the document's path, the format, the Markdown as loaded (so a changed file, or changed watcher output for a file the watcher renders, is a new render), the print style, the server version, the caller's scopes and whether their diagrams may include local files, and the path, modification time and size of every local image the Markdown references (`![](…)` or `<img src>`, relative or `/path/…`). Change any of them and the next export renders afresh; old entries are simply never used again. Failed renders are never cached.
 
 **Clear Cache** (`DELETE /api/export-cache/<path>`) removes every cached export of a file, or of every file under a directory, plus the file's cached diagrams.
 
@@ -386,7 +390,7 @@ When the total directory size exceeds this limit, the archive options are disabl
 
 ### What's included
 
-For unscoped insiders, the archive contains the entire directory tree — all files and subdirectories. For scoped insiders (sessions or scoped machine keys), entries outside their scopes are omitted, names included. See [Sharing → How scopes are enforced](sharing.md#how-scopes-are-enforced).
+For unscoped insiders, the archive contains the entire directory tree — all files and subdirectories. For scoped insiders (sessions, scoped machine keys, MCP keys and connected apps), entries outside their scopes are omitted, names included. See [Sharing → How scopes are enforced](sharing.md#how-scopes-are-enforced).
 
 ## Export for Outsiders
 

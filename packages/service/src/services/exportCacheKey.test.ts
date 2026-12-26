@@ -10,6 +10,8 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { scopeListOf } from '../auth/scopeAccess.js';
+import { normalizeScopes } from '../config/resolveScopes.js';
 import { packageVersion } from '../util/packageVersion.js';
 import {
   DEFAULT_PRINT_STYLE,
@@ -62,6 +64,16 @@ describe('documentExportKey', () => {
         renderer: RENDERER_VERSION,
       }),
     ).toBe(key);
+  });
+
+  it('changes with the scopes of the caller, who sees only the images they allow', () => {
+    const scoped = (allow: string) =>
+      keyOf({ scopes: scopeListOf(normalizeScopes([allow])) });
+    expect(keyOf({ scopes: [] })).toBe(keyOf());
+    expect(scoped('/r/a/**')).toBe(scoped('/r/a/**'));
+    expect(new Set([keyOf(), scoped('/r/a/**'), scoped('/r/b/**')]).size).toBe(
+      3,
+    );
   });
 
   it('changes when the content changes', () => {

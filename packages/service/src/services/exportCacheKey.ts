@@ -12,6 +12,7 @@
 
 import { createHash } from 'node:crypto';
 
+import type { ScopeList } from '../auth/scopeAccess.js';
 import { packageVersion } from '../util/packageVersion.js';
 import type { RootEntry } from '../util/platform.js';
 import { imageFingerprint } from './imageFingerprint.js';
@@ -51,6 +52,8 @@ export interface ExportKeyParts {
   images: string;
   /** Render policy: an export with local includes never reaches an MCP caller. */
   policy: RenderPolicy;
+  /** The caller's scopes: they decide which images the export shows. */
+  scopes: ScopeList;
 }
 
 /**
@@ -71,6 +74,7 @@ export function exportCacheKey(parts: ExportKeyParts): string {
         parts.renderer,
         parts.images,
         parts.policy,
+        ...(parts.scopes.length > 0 ? [JSON.stringify(parts.scopes)] : []),
       ].join('\0'),
     )
     .digest('hex');
@@ -88,6 +92,8 @@ export interface DocumentExportKeyOptions {
   renderer?: string;
   /** The caller's render policy; unrestricted by default. */
   renderPolicy?: RenderPolicy;
+  /** The caller's scopes; none by default. */
+  scopes?: ScopeList;
 }
 
 /**
@@ -114,5 +120,6 @@ export function documentExportKey(
     renderer: options.renderer ?? RENDERER_VERSION,
     images: imageFingerprint(doc.source, fsPath, options.roots),
     policy: options.renderPolicy ?? 'unrestricted',
+    scopes: options.scopes ?? [],
   });
 }

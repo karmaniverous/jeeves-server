@@ -17,7 +17,6 @@ import {
   RENDER_STATE_ATTR,
   type RenderState,
 } from '../util/renderState.js';
-import { type RenderPolicy, RESTRICTED_RENDER_HEADER } from './renderPolicy.js';
 
 /** Budget for each wait while a render page settles. */
 export const RENDER_TIMEOUT_MS = 15_000;
@@ -150,43 +149,6 @@ const PRINT_CSS = `
   }
   img { object-fit: contain !important; }
 `;
-
-/**
- * Intercept the page's requests to its own origin: those matching `/api/raw/`
- * get the auth key, and under a restricted policy every one says so
- * ({@link RESTRICTED_RENDER_HEADER}).
- *
- * Must be called **before** `page.goto()` so the interception is active
- * when the browser fetches sub-resources (images, etc.).
- */
-export async function setupAuthInterception(
-  page: Page,
-  authKey: string,
-  baseUrl: string,
-  policy: RenderPolicy = 'unrestricted',
-): Promise<void> {
-  const allowedOrigin = new URL(baseUrl).origin;
-  await page.setRequestInterception(true);
-  page.on('request', (req) => {
-    try {
-      const url = new URL(req.url());
-      if (url.origin !== allowedOrigin) {
-        void req.continue();
-        return;
-      }
-      const raw = url.pathname.startsWith('/api/raw/');
-      if (raw) url.searchParams.set('k', authKey);
-      void req.continue({
-        ...(raw ? { url: url.toString() } : {}),
-        ...(policy === 'restricted'
-          ? { headers: { ...req.headers(), [RESTRICTED_RENDER_HEADER]: '1' } }
-          : {}),
-      });
-    } catch {
-      void req.continue();
-    }
-  });
-}
 
 /**
  * Add print styles to a Puppeteer page.
