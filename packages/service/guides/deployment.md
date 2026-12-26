@@ -26,11 +26,11 @@ npm install -g --allow-scripts=@karmaniverous/jeeves-server @karmaniverous/jeeve
 
 ### Install scripts
 
-npm 12 blocks the install scripts of every package that `--allow-scripts` doesn't name, and only warns about it. The server needs one: its own, which downloads the PlantUML jar. The flag goes on every install and update, because each new version downloads the jar into its own folder. npm 10 and 11 accept the flag, and run the scripts with or without it.
+npm 12 blocks the install scripts of every package that `--allow-scripts` doesn't name, and only warns about it. The server needs one: its own, which downloads the PlantUML jar. Use the flag on every install and update: npm replaces the package's folder each time, and the jar with it. npm 10 and 11 accept the flag, and run the scripts with or without it (later versions of 11 also list the scripts it doesn't name).
 
 npm still lists two packages as blocked, and the server works without their scripts:
 
-- `puppeteer` would download a Chrome of its own. The server uses the Chrome that `chromePath` names, so allow this script (`"--allow-scripts=@karmaniverous/jeeves-server,puppeteer"`) only if the host has none, and set `chromePath` to the one it downloads.
+- `puppeteer` would download a Chrome of its own. The server uses only the one that `chromePath` names, so install Chrome or Chromium on the host and leave this script blocked. If `chromePath` names a Chrome that puppeteer downloaded, its folder (under `~/.cache/puppeteer/chrome` of the user who ran npm) carries the version: a newer one goes to another folder, and `chromePath` keeps naming the old one until you change it.
 - `@turbodocx/html-to-docx` only prints a message.
 
 If the server was installed without the flag, download the jar afterwards and restart the service:
@@ -39,7 +39,7 @@ If the server was installed without the flag, download the jar afterwards and re
 node "$(npm root -g)/@karmaniverous/jeeves-server/scripts/download-plantuml.js"
 ```
 
-Without the jar, PlantUML diagrams go to the configured PlantUML servers, then to the public one.
+Without the jar, SVG and PNG renders send the diagram's source to the configured PlantUML servers, then to the public one (plantuml.com), and local includes don't work. PDF and EPS exports aren't offered, and `server_render_diagram` refuses PlantUML.
 
 ### The Claude plugin's packages
 

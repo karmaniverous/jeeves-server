@@ -292,7 +292,7 @@ PlantUML uses a **fallback rendering pipeline** — each method is tried in orde
 }
 ```
 
-If `plantuml` is omitted entirely, only the public community server is used.
+Without `jarPath` the server uses the jar its [install script](deployment.md#install-scripts) downloaded, if there is one. The public community server is always the last resort.
 
 ### Export formats
 
@@ -303,9 +303,9 @@ If `plantuml` is omitted entirely, only the public community server is used.
 | PDF    | ✅  | ❌     |
 | EPS    | ✅  | ❌     |
 
-What a host offers depends on whether `jarPath` is set: `GET /api/link-info/*`, `/status` and the web download menu list only the formats it can produce.
+What a host offers depends on whether it has a jar: `GET /api/link-info/*`, `/status` and the web download menu list only the formats it can produce.
 
-PDF needs a jar that writes PDF: PlantUML's stock jar does from 1.2026.4 (with OpenPDF); before that only the `plantuml-pdf-<version>.jar` build did, and the stock jar wrote an empty file. The jar `postinstall` downloads is the stock jar of the latest PlantUML release (1.2026.10), and a jar from an earlier install is replaced on the next install that runs the [install script](deployment.md#install-scripts) (#328). If `jarPath` points at a jar of your own, use 1.2026.4 or later (or an older `plantuml-pdf` build) for PDF. An empty render is never served or cached: with a stock jar, a PDF export falls back to the servers, and answers **502** `SERVER_EXPORT_FAILED` when none of them can produce it.
+PDF needs a jar that writes PDF: PlantUML's stock jar does from 1.2026.4 (with OpenPDF); before that only the `plantuml-pdf-<version>.jar` build did, and the stock jar wrote an empty file. The jar that comes with the server is the stock jar of the latest PlantUML release (1.2026.10), and a jar from an earlier install is replaced on the next install that runs the [install script](deployment.md#install-scripts) (#328). If `jarPath` points at a jar of your own, use 1.2026.4 or later (or an older `plantuml-pdf` build) for PDF. An empty render is never served or cached: with a stock jar, a PDF export falls back to the servers, and answers **502** `SERVER_EXPORT_FAILED` when none of them can produce it.
 
 ### Export endpoint
 

@@ -91,7 +91,7 @@ Other codes (`SERVER_MACHINE_KEY_NOT_ROTATABLE`, `SERVER_SIGN_IN_REJECTED`, `SER
 - Config is `{configRoot}/jeeves-server/config.json` (JSON, `${VAR}` substitution). Insider seeds live there too (no `state.json`). Back up `config.json` and the event queue (`logs/event-queue.jsonl` and its `.cursor`); neither is in the package.
 - `keys._internal` is required for PDF/DOCX (never an admin). The plugin's key is the consumer slice `consumers.jeeves-server-openclaw.key`, written by `jeeves install` (a 3.16 `keys._plugin`, unscoped, still works). Admin insiders have no `scopes`. `GET /config` redacts every secret, and `config apply` refuses `[REDACTED]` written back (`400 JEEVES_CONFIG_REDACTED_WRITE`).
 - `roots` (Linux) maps root ids to paths; `events` maps names to schema + command; `oauth` (`credentialDir`, `providers`) backs the `oauth_*` tools; `go` maps `/go/<slug>` shortlinks; `printStyles` names PDF styles; `exportCachePath` moves the export cache.
-- `publicUrl` (or `trustProxyHeaders: true`) is required when email, Google or OAuth login is configured. Mermaid is bundled; PlantUML's jar downloads on install (Java optional). PlantUML rendered for an MCP key can't include local files (URL and standard-library includes work); every other caller's can.
+- `publicUrl` (or `trustProxyHeaders: true`) is required when email, Google or OAuth login is configured. Mermaid is bundled; PlantUML's jar downloads on install, with npm 12 only when `--allow-scripts` names the server (on updates too; Java optional). PlantUML rendered for an MCP key can't include local files (URL and standard-library includes work); every other caller's can.
 - CLI: `jeeves-server config` and `config apply` need an admin key: `--key`, `JEEVES_SERVER_KEY`, or `--config` (derives it from the plugin's slice key, else `keys._plugin`). Failures print `HTTP <status> <code>: <message>`.
 - `diagrams.render.maxConcurrent` (default 4) caps local diagram renders at once, for every caller and path; a render waiting longer than `diagrams.render.timeoutMs` fails.
 
@@ -100,7 +100,7 @@ Other codes (`SERVER_MACHINE_KEY_NOT_ROTATABLE`, `SERVER_SIGN_IN_REJECTED`, `SER
 Node.js 24.22.2 or later, Chrome/Chromium for PDF, NSSM (Windows) or systemd (Linux), and a reverse proxy (Caddy recommended).
 
 ```bash
-npm install -g @karmaniverous/jeeves-server
+npm install -g --allow-scripts=@karmaniverous/jeeves-server @karmaniverous/jeeves-server
 jeeves-server init --config <config-dir>      # starter config
 jeeves-server config validate --config <path>
 jeeves-server service install --config <path>
