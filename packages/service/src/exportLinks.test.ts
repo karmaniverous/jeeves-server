@@ -118,7 +118,7 @@ describe('minting', () => {
     expect(image.body.message).toContain('leave format out');
   });
 
-  it('asks the watcher only for a document (502 while it is away)', async () => {
+  it('needs the watcher only for a PDF or DOCX (502 while it is away)', async () => {
     fs.writeFileSync(
       path.join(mcp.wire.contentDir, 'public', 'data.json'),
       '{}',

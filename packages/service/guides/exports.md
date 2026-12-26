@@ -128,7 +128,7 @@ A one-page document is printed twice: once to count its pages, and again with th
 
 ### Images
 
-A PDF or DOCX is rendered for the person who asks for it: an image of a file on this server is left out unless their scopes let them open that file (for a share link, its creator's scopes).
+A PDF or DOCX is rendered for the person who asks for it: an image of a file on this server is left out unless their scopes let them open that file (for a share link, its creator's scopes). A DOCX holds the SVG images and diagrams only: PNG, JPEG and other pictures from this server are missing from it for everyone, so choose PDF for a document with pictures.
 
 ### Export cache
 
@@ -178,9 +178,9 @@ A cloud environment [set up for the Claude plugin](claude-plugin.md) adds the ke
 | --- | --- |
 | `400 SERVER_EXPORT_UNSUPPORTED` | The path has no such export. The message names those it has |
 | `401 SERVER_UNAUTHORIZED` | No key, one that was replaced, or a signed address that expired: make a new one |
-| `502 SERVER_WATCHER_UNAVAILABLE` | Only jeeves-watcher can render this file, and the server can't reach it. Try again later |
 | `403 SERVER_OUT_OF_SCOPE` | The path is outside what the key's owner may read |
 | `413 SERVER_ARCHIVE_TOO_LARGE` | The folder is over `maxZipSizeMb`: download its subfolders |
+| `502 SERVER_WATCHER_UNAVAILABLE` | Only jeeves-watcher can render this file, and the server can't reach it. Try again later |
 | `502 SERVER_EXPORT_FAILED` | The document didn't render: see [Troubleshooting](#troubleshooting) |
 
 **Other keys.** These addresses also take a session cookie, a [machine key](sharing.md#machine-keys)'s insider key as `?k=<insider-key>`, and a share link's own query: swap `/browse/` for `/api/export/` or `/api/raw/` in a share URL and keep what follows the `?`. A share link gives no ZIP or tar.
@@ -249,7 +249,7 @@ DOCX exports:
 
 - Preserve headings, tables, lists, and basic formatting
 - Include code blocks (without syntax highlighting colors)
-- Embed images as inline content
+- Embed SVG images and diagrams as pictures; other images are missing ([Images](#images))
 - Need Chrome and the `_internal` key, like PDF exports (a page that does not render fails with 502, as above)
 
 ## Mermaid Export

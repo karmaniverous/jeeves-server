@@ -27,8 +27,9 @@ export interface ExportRequestOptions {
 const RAW_PREFIX = '/api/raw/';
 
 /**
- * The routes the page itself fetches a file's content from. No other gets the
- * key: a new fetch in the client that sends the page's credential belongs here.
+ * The routes that give a file's content, held to the caller. Only raw gets the
+ * key here; the client adds the page's own to `/api/file`. Another route the
+ * client comes to fetch content from with that credential belongs here too.
  */
 const FILE_PREFIXES = [RAW_PREFIX, '/api/file/', '/api/image/'];
 
