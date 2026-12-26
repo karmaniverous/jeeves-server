@@ -1,6 +1,6 @@
 ---
 name: jeeves-cloud-setup
-description: Draft the setup script and settings of the Claude Code cloud environments the user's sessions run on (the Default included) for the connected Jeeves instances, so their plugins load in every session. Use in a cloud session when the user asks to set Jeeves up for cloud sessions or a cloud environment.
+description: Draft the setup script and settings of the Claude Code cloud environments the user's sessions run on (the Default included) for the connected Jeeves instances, so their plugins load in every session. Use in a cloud session when the user asks to set Jeeves up for cloud sessions or a cloud environment, or to add a Jeeves fleet to one.
 ---
 
 # Setting Jeeves up for cloud environments
@@ -59,11 +59,11 @@ Give the user this checklist for each environment, the Default included. Every i
 
 For an instance used without its plugin (above), only items 1 and 3 apply. On a shared environment, the variables and the secret apply to every member's sessions. Every member's events are sent with that key, but a member whose Claude account email is one of the instance's insiders has their transcripts filed under themselves; anyone else's go under the key's insider. Say both.
 
-**jeeves-admin:** when the environment's script already has this block without `section` lines, add them. Tell the user that a session still signs in to AWS, and how, as [the reference](references/aws-sign-ins.md#what-to-tell-the-user) says for SSO and IAM.
+**jeeves-admin:** when the environment's script already has this block, change nothing in it but the `section` lines: add the ones it lacks and keep every one it has, so that a new fleet joins the ones set up before. Tell the user that a session still signs in to AWS, and how, as [the reference](references/aws-sign-ins.md#what-to-tell-the-user) says for SSO and IAM.
 
 ## 4. Propose it
 
-Where this session has tools for the cloud environment, read the environment it runs in and propose that environment's script and settings through them. A session can change only its own environment, and can't read another one's script. For each other one (often the Default), look it up (`list_environments`, then `get_environment` with its id) and say which environment each part is for. With no setup script there, print the whole script and the settings for the user to enter. With one, print the blocks to add to it, not a replacement, and ask the user to leave out any block their script already covers (a link of Node 24.14.0 or later into `/opt/node22/bin`, the plugin installs); with an existing link of Node 24.14.0 or later, keep, inside the block's subshell and log with `N` set to that Node's folder, the `chown -R root:root "$N"` if their script unpacks its own Node, and the npm prefix line (`config set prefix /opt/node22`) unless `npm prefix -g` prints `/opt/node22` there; with an older Node, keep the whole block. Wherever this session has no such tools, print the script and the settings for the user to enter.
+Where this session has tools for the cloud environment, read the environment it runs in and propose that environment's script and settings through them. A session can change only its own environment, and can't read another one's script. For each other one (often the Default), look it up (`list_environments`, then `get_environment` with its id) and say which environment each part is for. With no setup script there, print the whole script and the settings for the user to enter. With one, print the blocks to add to it, not a replacement, and ask the user to leave out any block their script already covers (a link of Node 24.14.0 or later into `/opt/node22/bin`, the plugin installs); with an existing link of Node 24.14.0 or later, keep, inside the block's subshell and log with `N` set to that Node's folder, the `chown -R root:root "$N"` if their script unpacks its own Node, and the npm prefix line (`config set prefix /opt/node22`) unless `npm prefix -g` prints `/opt/node22` there; with an older Node, keep the whole block. When the user pastes that script, give back the whole script with the additions in it instead. Wherever this session has no such tools, print the script and the settings for the user to enter.
 
 ## 5. Check it
 
