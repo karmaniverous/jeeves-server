@@ -2,11 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.8.0-0] - 2026-12-25
+## [0.8.0] - 2026-12-26
 
 ### 🚀 Features
 
 - Rename the MCP page to Connect, at /connect (#413)
+- *(service)* Let an MCP key download raw files and exports
 
 ### 🔨 Refactoring
 
@@ -15,6 +16,11 @@ All notable changes to this project will be documented in this file.
 ### 📚 Documentation
 
 - Comment every exported property
+- *(service,mcp,sdk)* Name every header and entry an MCP key downloads with
+
+### 🧪 Testing
+
+- Remove tests that repeat a declaration, a copy or another test
 
 ### ⚙️ Chores
 
@@ -25,6 +31,10 @@ All notable changes to this project will be documented in this file.
 
 - *(deps)* Move every package to @karmaniverous/jeeves 0.18.0
 - *(deps)* Take @karmaniverous/jeeves-server-core 0.11.0-0
+
+### 💼 Other
+
+- Updated sdk deps
 
 ## [0.7.0] - 2026-12-21
 
