@@ -52,6 +52,7 @@
     "@types/nodemailer": "^8.0.2",
     "@types/picomatch": "^4.0.3",
     "@types/semver": "^7.8.0",
+    "fflate": "^0.8.4",
     "happy-dom": "^21.0.4",
     "pdfjs-dist": "^6.5.438",
     "playwright": "^1.66.1"
