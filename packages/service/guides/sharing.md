@@ -203,7 +203,7 @@ The 🔑 button in the header opens the key menu, with two items, each confirmed
 
 **Rotate share key** rotates the insider's key seed (`POST /api/rotate-key`). This:
 
-- **Invalidates all outsider links** that insider has ever generated (MCP download links to files included, but not a [jeeves-tools](#jeeves-tools) link made with an MCP key: a new MCP key ends that one)
+- **Invalidates all outsider links** that insider has ever generated (MCP download links to files included, but not a link to an export or to [jeeves-tools](#jeeves-tools) made with an MCP key: a new MCP key ends that one)
 - **Generates a new insider key** for the insider
 - Leaves the insider's sessions and MCP key alone
 - Is **irreversible** — old links cannot be restored
@@ -261,7 +261,9 @@ The `_internal` key and share links never open it. The expiring link the Connect
 
 ### MCP keys
 
-An insider can also hold an **MCP key**, derived from a separate MCP seed (`mcpSeed` in the insider entry) and sent by MCP clients as `Authorization: Bearer <key>`. It identifies that insider, with the insider's scopes, and signs its download links to files with the insider's login seed, so rotating or revoking it never breaks the insider's share links. A link to [jeeves-tools](#jeeves-tools) made with it ends with it. It is accepted only on the MCP tool routes, the downloads (`/api/raw`, `/api/export`, `/api/mermaid-export` and `/api/plantuml-export`), the upload route (`PUT /api/upload/*`) and the [jeeves-tools](#jeeves-tools) download, and it is never an admin.
+An insider can also hold an **MCP key**, derived from a separate MCP seed (`mcpSeed` in the insider entry) and sent by MCP clients as `Authorization: Bearer <key>`. It identifies that insider, with the insider's scopes, and signs its download links to files with the insider's login seed, so rotating or revoking it never breaks the insider's share links. A link to an export or to [jeeves-tools](#jeeves-tools) made with it ends with it. It is accepted only on the MCP tool routes, the downloads (`/api/raw`, `/api/export`, `/api/mermaid-export` and `/api/plantuml-export`), the upload route (`PUT /api/upload/*`) and the [jeeves-tools](#jeeves-tools) download, and it is never an admin.
+
+[Downloading without a browser](exports.md#without-a-browser) shows both ways to use it for downloads: as a bearer token, or to make a signed address.
 
 The downloads also take the key in the `X-Jeeves-Event-Key` header, when the request has no other credential: a cloud environment set up for the Claude plugin adds that header to every request its sessions make to the instance (3.22). **So whoever uses such an environment can download what the key's insider may read.** For an environment that several people share, use the key of an insider whose scopes cover only what all of them may read.
 

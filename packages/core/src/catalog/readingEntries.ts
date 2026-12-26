@@ -1,12 +1,15 @@
 /**
- * The reading entries beside `fileContent` (Decisions 42, 47, 50, 72): `fileImage` (an image's bytes with its real type), `downloadLink` (an expiring single-file share link for any other file) and `guide` (the server's guide for agents, as Markdown; the service supplies its text). Pure.
+ * The reading entries beside `fileContent` (Decisions 42, 47, 50, 72): `fileImage` (an image's bytes with its real type), `downloadLink` (an expiring link to one file as it is, or to one export of a path) and `guide` (the server's guide for agents, as Markdown; the service supplies its text). Pure.
  *
  * @packageDocumentation
  */
 
 import { z } from 'zod';
 
-import { downloadLinkResponseSchema } from './readingSchemas.js';
+import {
+  downloadFormatSchema,
+  downloadLinkResponseSchema,
+} from './readingSchemas.js';
 import {
   access,
   BROWSE_PATH,
@@ -14,6 +17,7 @@ import {
   KEY_SESSION_OR_BEARER,
   route,
   SHARE_QUERY,
+  shareQuerySchema,
 } from './route.js';
 
 /** The reading entries. */
@@ -35,7 +39,11 @@ export const READING_ENTRIES = [
   {
     ...route('downloadLink', 'GET', '/api/download-link/*'),
     ...BROWSE_PATH,
-    ...SHARE_QUERY,
+    /** The share parameters, and the format. */
+    query: shareQuerySchema.extend({
+      /** Which export; left out, the file as it is. */
+      format: downloadFormatSchema,
+    }),
     /**
      * The signed URL and when it expires. Anyone who holds the URL can use it.
      */

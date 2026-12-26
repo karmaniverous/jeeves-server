@@ -17,6 +17,7 @@ import {
   resolveMachineBearer,
 } from '../auth/credentials.js';
 import { EVENT_KEY_HEADER, eventInsiderFor } from '../auth/eventInsider.js';
+import { resolveExportLinkIdentity } from '../auth/exportLinks.js';
 import type { AuthQuery } from '../auth/resolve.js';
 import { resolveToolsLinkIdentity } from '../auth/toolsLinks.js';
 import { resolveUploadLinkIdentity } from '../auth/uploadLinks.js';
@@ -67,10 +68,17 @@ export function identityWithoutBearer(
     : mcpKeyIdentityOf(config, eventInsiderFor(config, header));
 }
 
+/** The entries an export link opens. */
+const EXPORT_ENTRIES: ReadonlySet<ServerEntryName> = new Set([
+  'export',
+  'exportMermaid',
+  'exportPlantUml',
+]);
+
 /**
  * The issuer of the link a request without an identity carries, as that
- * identity stands now: an upload link on `fileUpload` (Decisions 97, 105), a
- * tools link on `toolsDownload` (spec 3.22 Design 5).
+ * identity stands now: an upload link on `fileUpload` (Decisions 97, 105), an
+ * export link on the exports (Decision 231), a tools link on `toolsDownload` (spec 3.22 Design 5).
  */
 export function linkIssuer(
   config: RuntimeConfig,
@@ -81,6 +89,8 @@ export function linkIssuer(
 ): Identity | undefined {
   if (entry === 'fileUpload' && contentPath !== undefined)
     return resolveUploadLinkIdentity(config, contentPath, query);
+  if (EXPORT_ENTRIES.has(entry) && contentPath !== undefined)
+    return resolveExportLinkIdentity(config, contentPath, query);
   if (entry === 'toolsDownload')
     return resolveToolsLinkIdentity(
       config,

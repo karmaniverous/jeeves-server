@@ -1,5 +1,5 @@
 /**
- * The reading entries for MCP clients beside `fileContent`: `fileImage` (an image's bytes with its real type, up to `mcp.maxImageBytes`; Decision 42), `downloadLink` (an expiring link to exactly one file on the raw route, signed with a key derived from the caller's seed, logged; Decisions 43, 47, 50; or to jeeves-tools and `jeeves-admin`, `toolsFiles.ts`) and `guide` (the jeeves-server guide for MCP clients, its recipe evaluated per call; Decision 72). Reads the file system; `downloadLink` appends to the event log.
+ * The reading entries for MCP clients beside `fileContent`: `fileImage` (an image's bytes with its real type, up to `mcp.maxImageBytes`; Decision 42), `downloadLink` (an expiring link to exactly one file on the raw route, signed with a key derived from the caller's seed, logged; Decisions 43, 47, 50; or, with a `format`, to an export of the path, `exportLinkIssue.ts`; or to jeeves-tools and `jeeves-admin`, `toolsFiles.ts`) and `guide` (the jeeves-server guide for MCP clients, its recipe evaluated per call; Decision 72). Reads the file system; `downloadLink` appends to the event log.
  *
  * @packageDocumentation
  */
@@ -24,6 +24,7 @@ import { NOSNIFF } from '../../util/activeContent.js';
 import { readHead } from '../../util/fileHead.js';
 import { IMAGE_SIGNATURE_BYTES, imageTypeOf } from '../../util/imageType.js';
 import { getRoots } from '../../util/platform.js';
+import { issueExportLink } from './exportLinkIssue.js';
 import { expiryAfter, requireLinkOrigin } from './linkIssue.js';
 import { actorOf } from './pathOperationContext.js';
 import { fsPathOf, NOT_FOUND_MESSAGE, requirePath } from './routePath.js';
@@ -71,15 +72,16 @@ export const readingEntryHandlers: HandlersFor<
       ok(fs.readFileSync(resolved), { 'content-type': type, ...NOSNIFF }),
     );
   },
-  downloadLink: ({ params }, request) => {
+  downloadLink: async ({ params, query }, request) => {
     const toolsFile = toolsFileOf(`/${params['*']}`, () =>
       getRoots(getConfig().roots),
     );
-    if (toolsFile !== undefined)
-      return Promise.resolve(ok(issueToolsLink(request, toolsFile)));
+    if (toolsFile !== undefined) return ok(issueToolsLink(request, toolsFile));
+    if (query.format !== undefined)
+      return ok(await issueExportLink(request, params['*'], query.format));
     const { urlPath } = requireFile(
       params['*'],
-      'downloadLink links one file, not a folder',
+      'downloadLink links one file: for a folder, ask for format zip or tar',
     );
     const config = getConfig();
     const origin = requireLinkOrigin(request, 'a download link');
@@ -105,7 +107,7 @@ export const readingEntryHandlers: HandlersFor<
       path: urlPath,
       exp,
     });
-    return Promise.resolve(ok({ url, exp }));
+    return ok({ url, exp });
   },
   guide: async (_input, request) =>
     ok(await serverGuide(request.log, getConfig()), {

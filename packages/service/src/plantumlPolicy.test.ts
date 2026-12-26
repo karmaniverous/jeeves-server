@@ -129,6 +129,19 @@ describe.skipIf(!realJarReady)('PlantUML render policy (real jar)', () => {
     // An MCP key exports too, without the include (Decisions 80, 231), and
     // is not served the session's cached render.
     expect(await body(url, SCOPED_MCP)).not.toContain(SECRET);
+    // A link renders as its maker's own exports do.
+    const link = async (headers: Record<string, string>) => {
+      const res = JSON.parse(
+        await body(
+          `/api/download-link${mcp.wire.rootUrl}/public/rel.puml?format=svg`,
+          headers,
+        ),
+      ) as { url: string };
+      const { pathname, search } = new URL(res.url);
+      return `${pathname}${search}`;
+    };
+    expect(await body(await link(SCOPED_MCP))).not.toContain(SECRET);
+    expect(await body(await link(SCOPED))).toContain(SECRET);
   }, 60_000);
 
   it("renders an exporter's page without the include when an MCP caller asked, signed in as anyone", async () => {

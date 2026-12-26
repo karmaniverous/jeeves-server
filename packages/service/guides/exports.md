@@ -132,39 +132,53 @@ Rendered PDFs and DOCX files are cached in `exportCachePath` (default `.export-c
 
 **Clear Cache** (`DELETE /api/export-cache/<path>`) removes every cached export of a file, or of every file under a directory, plus the file's cached diagrams.
 
-### Via URL
+### Without a browser
 
-Export and raw routes take the same path as the page URL, after their own prefix:
+A script, a command line or an AI client downloads any file or export with one request. There are two ways, and each reaches **every** download: files as they are, PDF and DOCX, ZIP and tar, and diagrams.
 
-```
-# PDF / DOCX export of a Markdown file
-/api/export/d/docs/design.md?format=pdf
-/api/export/d/docs/design.md?format=docx
-
-# ZIP / tar export of a directory
-/api/export/d/docs?format=zip
-
-# Raw file download
-/api/raw/d/docs/design.md
-```
-
-These work with insider keys (`?k=<insider-key>`), session cookies, an insider's [MCP key](sharing.md#mcp-keys) (`Authorization: Bearer <key>`, never in the URL) and outsider share links: swap `/browse/` for `/api/export/` or `/api/raw/` in a share URL and keep its query string.
-
-### Programmatic Access
+**1. A signed address.** Ask for a link, then fetch it. The key is in the address, so nothing else has to be sent, and it opens that one download until it expires (an hour by default):
 
 ```bash
-# Download PDF via curl
-curl -o design.pdf "https://jeeves.example.com/api/export/d/docs/design.md?format=pdf&k=<key>"
+# From an MCP client: the tool server_download_link with path, and format for an export.
+# From a command line:
+curl -H "Authorization: Bearer <mcp-key>" "https://jeeves.example.com/api/download-link/d/docs/design.md?format=pdf"
+# { "url": "https://jeeves.example.com/api/export/d/docs/design.md?format=pdf&k=…&exp=…", "exp": "…" }
 
-# Download DOCX
-curl -o design.docx "https://jeeves.example.com/api/export/d/docs/design.md?format=docx&k=<key>"
-
-# With an MCP key, which stays out of the URL
-curl -fo design.pdf -H "Authorization: Bearer <mcp-key>" "https://jeeves.example.com/api/export/d/docs/design.md?format=pdf"
-
-# Download raw file
-curl -o design.md "https://jeeves.example.com/api/raw/d/docs/design.md?k=<key>"
+curl -fo design.pdf "<url>"
 ```
+
+**2. A bearer token.** Send your [MCP key](sharing.md#mcp-keys), or a connected app's access token, straight to the download's own address:
+
+```bash
+curl -fo design.pdf -H "Authorization: Bearer <mcp-key>" "https://jeeves.example.com/api/export/d/docs/design.md?format=pdf"
+```
+
+A cloud environment [set up for the Claude plugin](claude-plugin.md) adds the key to each request by itself (in `X-Jeeves-Event-Key`), so there the same command needs no header.
+
+| You want | `format` for the signed address | Address for the bearer token |
+| --- | --- | --- |
+| A file as it is | none | `/api/raw/<path>` |
+| A Markdown document as PDF or Word | `pdf`, `docx` | `/api/export/<path>?format=pdf` |
+| A folder | `zip`, `tar` | `/api/export/<path>?format=zip` |
+| A Mermaid diagram | `svg`, `png`, `pdf` | `/api/mermaid-export/<path>?format=svg` |
+| A PlantUML diagram | `svg`, `png`, `pdf`, `eps` | `/api/plantuml-export/<path>?format=svg` |
+
+`<path>` is the page's address after `/browse/`. `GET /api/link-info/<path>` lists the formats a path has.
+
+- **Which one.** Use a signed address when the program that downloads has no key, or when you hand the download to someone. Use the bearer token to fetch many files, or the same ones again and again.
+- **Always current.** An export is rendered when it is fetched, so the same signed address gives the document as it is then, not as it was when the link was made.
+- **Never put the MCP key itself in an address:** it is refused there, since addresses end up in logs and in a shell's history.
+- **What ends a signed address:** its expiry (`files.downloadLinkTtlMinutes`) and the end of its maker's access to the path. One to a file as it is also ends with **Rotate share key**; one to an export also ends with the credential that made it (a new MCP key, for one made with it).
+
+| Answer | What it means |
+| --- | --- |
+| `400 SERVER_EXPORT_UNSUPPORTED` | The path has no such export. The message names those it has |
+| `401 SERVER_UNAUTHORIZED` | No key, one that was replaced, or a signed address that expired: make a new one |
+| `403 SERVER_OUT_OF_SCOPE` | The path is outside what the key's owner may read |
+| `413 SERVER_ARCHIVE_TOO_LARGE` | The folder is over `maxZipSizeMb`: download its subfolders |
+| `502 SERVER_EXPORT_FAILED` | The document didn't render: see [Troubleshooting](#troubleshooting) |
+
+**Other keys.** These addresses also take a session cookie, a [machine key](sharing.md#machine-keys)'s insider key as `?k=<insider-key>`, and a share link's own query: swap `/browse/` for `/api/export/` or `/api/raw/` in a share URL and keep what follows the `?`. A share link gives no ZIP or tar.
 
 ## PDF Export
 

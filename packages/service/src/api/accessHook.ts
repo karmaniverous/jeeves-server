@@ -31,6 +31,8 @@
  * an identity, a `fileUpload` request may carry an upload link
  * (`auth/uploadLinks.ts`): it admits the link's issuer as that identity
  * stands now, scope-checked as any identity is and never falling back.
+ * An export may carry an export link (`auth/exportLinks.ts`), which admits
+ * its issuer in the same way, or else a share credential.
  * jeeves-tools and `jeeves-admin` (spec 3.22 Designs 3 to 5): `toolsDownload`,
  * and `downloadLink` for one of its files, need the scope `/jeeves-tools`
  * itself (`auth/toolsAccess.ts`) and never fall back; `toolsDownload` also

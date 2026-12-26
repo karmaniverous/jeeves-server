@@ -48,7 +48,7 @@ const { publicContentHandlers } = await import('./publicContent.js');
 const get = (slug: string, request: Partial<FastifyRequest> = {}) =>
   publicContentHandlers.publicContent(
     { params: { slug } } as never,
-    request as FastifyRequest,
+    { headers: {}, ...request } as FastifyRequest,
   );
 
 describe('publicContent', () => {
