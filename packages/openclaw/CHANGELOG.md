@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.22.0-0] - 2026-12-25
+## [0.22.0] - 2026-12-26
 
 ### 🚀 Features
 
@@ -22,6 +22,11 @@ All notable changes to this project will be documented in this file.
 - Another grantDir turns the authorization server off; 3.22 loads the OpenClaw slice by itself
 - *(openclaw)* 3.22 loads the slice by itself, and its config file needs expectedSha256
 
+### 🧪 Testing
+
+- Remove tests that repeat a declaration, a copy or another test
+- *(service)* Every wire departure is replayed by one test
+
 ### ⚙️ Chores
 
 - Move onto @karmaniverous/repo-tools
@@ -37,6 +42,12 @@ All notable changes to this project will be documented in this file.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_019XYVnG83KH8KW4Ca29Ed9e
+- Merge commit '8949d8f' into feature/connect-jeeves-admin
+- Merge main into bugfix/pdf-tests-without-browser
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_019XYVnBsycY8A6bPDQ5Ej6r
+- Updated openclaw deps
 
 ## [0.21.0] - 2026-12-21
 
