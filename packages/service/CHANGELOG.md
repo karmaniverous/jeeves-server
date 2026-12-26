@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.22.1] - 2026-12-26
+
+### 🐛 Bug Fixes
+
+- *(service)* Let the plugin package alone say which services it supports
+- Clear two lint errors and test that a package needs a version
+- *(service)* Show every picture in a DOCX and keep table cell text on one line
+- *(service)* Export a DOCX with any number of pictures, and SVGs without a size
+- *(service)* Never put a picture's sent type in the HTML of a DOCX
+- *(service)* Export a DOCX whose pictures pass what a string can hold
+
+### 📚 Documentation
+
+- Allow the server's install script, which npm 12 blocks
+- *(service,openclaw)* Say what a server without the PlantUML jar can't do
+- *(service)* Agree on which PlantUML jar is used, and when servers are
+
+### 🧪 Testing
+
+- *(service)* Count every showing of a picture in a DOCX
+
 ## [3.22.0] - 2026-12-26
 
 ### 🚀 Features
