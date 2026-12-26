@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [3.22.0-1] - 2026-12-25
+## [3.22.0] - 2026-12-26
 
 ### 🚀 Features
 
@@ -15,6 +15,10 @@ All notable changes to this project will be documented in this file.
 - *(service)* Print styles can read the document's front matter and title
 - Offer jeeves-tools and jeeves-admin to those with access
 - *(service)* Show jeeves-admin and its install command on Connect
+- *(service)* List jeeves-admin with the plugins on the Connect page
+- *(service)* Let an MCP key download raw files and exports
+- *(service)* Signed download links to exports
+- *(service)* Render exports within the scopes of the person who asks
 
 ### 🐛 Bug Fixes
 
@@ -33,6 +37,17 @@ All notable changes to this project will be documented in this file.
 - Let the service and openclaw be released with today's packages
 - *(service)* Take only bare file names from a cached build's record
 - *(service)* Name cached builds by their digest only
+- *(service)* Keep a contents click on its heading when the page renders again
+- *(service)* Leave the reader's scrolling alone when the heading is in place
+- *(service)* End the install once the PlantUML jar is downloaded
+- *(service)* Survive a PlantUML download that breaks off
+- *(service)* Download the PlantUML jar with fetch
+- *(service)* Let a failed PlantUML download end by itself
+- *(service)* End at once when the PlantUML jar can't be written
+- *(service)* Open each download link for whoever holds it, on its own route
+- *(service)* Name an unreachable watcher when a link to an export is asked for
+- *(service)* Keep refusals out of caches, and ask the watcher only about documents
+- Fixed peer dep range
 
 ### 🔨 Refactoring
 
@@ -63,6 +78,10 @@ All notable changes to this project will be documented in this file.
 - *(service)* The whole pattern that closes the build folders, and which links a rotation ends
 - *(service)* Which plugin versions the service takes, without its range
 - *(service)* Name whose links a rotation ends in the key dialogs
+- *(mcp)* Name export links in the tool table and the skill
+- *(service,mcp,sdk)* Name every header and entry an MCP key downloads with
+- *(service,mcp)* Name what changes for exports and download links in 3.22
+- *(service)* Say which images a DOCX holds
 
 ### 🧪 Testing
 
@@ -89,6 +108,7 @@ All notable changes to this project will be documented in this file.
 - *(service)* The jeeves-tools tests on Windows, where the drives are the roots
 - *(service)* Skip the PDF print tests where no Chromium is installed
 - *(service)* Serve the PlantUML URL include locally
+- *(service)* Cover images from another origin and links asked for without the watcher
 
 ### ⚙️ Chores
 
@@ -114,6 +134,7 @@ Claude-Session: https://claude.ai/code/session_019XYVnG83KH8KW4Ca29Ed9e
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_019XYVnBsycY8A6bPDQ5Ej6r
+- Updated service deps
 
 ## [3.21.0] - 2026-12-21
 
