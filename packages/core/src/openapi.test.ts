@@ -14,6 +14,7 @@ import {
   openApiInfo,
   openApiOptions,
 } from '../scripts/openapiInfo.js';
+import { PERMISSION_WORDS } from './catalog/grantSchemas.js';
 import { SERVER_CATALOG } from './catalog/serverCatalog.js';
 import * as root from './index.js';
 import { SERVER_OPENAPI_DOCUMENT } from './openapi.js';
@@ -135,9 +136,11 @@ describe('the oauth2 scheme (spec 3.19 §8.1, Decision 148)', () => {
           authorizationUrl: '/oauth2/authorize',
           tokenUrl: '/oauth2/token',
           scopes: {
-            read: expect.any(String) as string,
-            write: expect.any(String) as string,
-            destructive: expect.any(String) as string,
+            read: expect.stringContaining(PERMISSION_WORDS.read) as string,
+            write: expect.stringContaining(PERMISSION_WORDS.write) as string,
+            destructive: expect.stringContaining(
+              PERMISSION_WORDS.destructive,
+            ) as string,
           },
         },
       },
