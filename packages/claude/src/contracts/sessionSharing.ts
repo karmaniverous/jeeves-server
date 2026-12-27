@@ -17,6 +17,8 @@ export const sharingInstanceSchema = z.looseObject({
   name: z.string().min(1),
   /** This machine's own setting for it is on: that counts as always. */
   always: z.boolean(),
+  /** Claude was told to ask it, and it hasn't answered since. */
+  checking: z.boolean().optional(),
   /** What `server_sharing` last said of the session; absent until it did. */
   answer: z
     .looseObject({
@@ -61,8 +63,8 @@ export const sessionSharingSchema = z.looseObject({
    */
   held: z.array(
     z.looseObject({
-      /** For the checks, or for the question or the notice. */
-      step: z.enum(['check', 'question']),
+      /** For the checks, the question or a notice. */
+      step: z.enum(['check', 'question', 'notice']),
       /** The turn's `prompt_id`, and whether a hook had held it already. */
       stop: z.string(),
     }),

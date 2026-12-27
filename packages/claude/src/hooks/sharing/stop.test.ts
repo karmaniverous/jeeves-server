@@ -108,16 +108,27 @@ describe('the end of a turn', () => {
     },
   );
 
+  it('is held for a question also after a notice', async () => {
+    const it = await started([A], { CLAUDE_CODE_SESSION_ATTENDED: '' });
+    const notice = { ...ON, tell: true };
+    await it.answer(A, notice, { agent_id: AGENT_ID });
+    expect(await it.stop('1')).toEqual([NOTICE]);
+    await it.answer(A, ASK, { agent_id: AGENT_ID });
+    expect(await it.stop('2')).toEqual([openQuestion(askOne(A))]);
+  });
+
   it('is not held for a notice that was given', async () => {
     const it = await started();
     await it.answer(A, { ...ON, tell: true });
     expect(await it.stop('1')).toEqual([null]);
   });
 
-  it('is not held once it is settled, but for a question that comes later', async () => {
+  it('is not held once it is settled, but for what comes later', async () => {
     const it = await started();
     await it.answer(A, OFF, { agent_id: AGENT_ID });
     expect(await it.stop('1')).toEqual([null]);
+    await it.answer(A, { ...ON, tell: true }, { agent_id: AGENT_ID });
+    expect(await it.stop('1', true)).toEqual([NOTICE]);
     await it.answer(A, ASK, { agent_id: AGENT_ID });
     expect(await it.stop('2')).toEqual([openQuestion(askOne(A))]);
   });
@@ -152,6 +163,14 @@ describe('an instance that is not connected', () => {
     expect(await it.start('resume')).toContain(check(A));
   });
 
+  it('is not one that answered before', async () => {
+    const it = await started();
+    await it.answer(A, OFF);
+    await it.start('resume');
+    await it.stop('1');
+    expect(await it.start('resume')).toContain(check(A));
+  });
+
   it('holds no turn', async () => {
     const it = await open();
     await jeevesFile(it, stampFile);
@@ -167,6 +186,18 @@ describe('an instance that is not connected', () => {
     await it.start();
     await it.stop('1');
     expect((await stat(stamp)).mtimeMs).toBe(before.getTime());
+  });
+
+  it('is spoken of once also when the session is resumed', async () => {
+    const it = await started();
+    await it.stop('1');
+    await it.stop('1', true);
+    const stamp = await jeevesFile(it, stampFile);
+    const old = new Date(Date.now() - QUIET_MS - 1000);
+    await utimes(stamp, old, old);
+    expect(await it.start('resume')).toContain(check(A));
+    expect(await it.stop('2')).toEqual([null]);
+    expect(await it.start('resume')).toContain(check(A, QUIETLY));
   });
 
   it('is spoken of again a week later', async () => {

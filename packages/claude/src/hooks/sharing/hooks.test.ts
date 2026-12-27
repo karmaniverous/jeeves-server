@@ -80,9 +80,11 @@ describe('the start of a session', () => {
 
   it('after a compaction only says how to change it', async () => {
     const it = await started();
+    await it.answer(A, ON);
     const text = await it.start('compact');
     expect(text).toContain(standing(A));
     expect(text).not.toContain(check(A));
+    expect((await it.file())?.instances[A.plugin].checking).toBe(false);
   });
 
   it('resumed keeps the answer it had, and asks whether it changed', async () => {
@@ -92,6 +94,17 @@ describe('the start of a session', () => {
     expect((await it.file())?.chosen).toBe(A.plugin);
     await it.answer(A, OFF);
     expect((await it.file())?.chosen).toBeNull();
+  });
+
+  it('resumed weighs the answers together, not each beside an old one', async () => {
+    const it = await started([A, B]);
+    await it.answer(A, ON);
+    await it.answer(B, OFF);
+    await it.start('resume');
+    // Changed over elsewhere.
+    expect(await it.answer(B, ON)).toBeNull();
+    expect(await it.answer(A, OFF)).toBeNull();
+    expect((await it.file())?.chosen).toBe(B.plugin);
   });
 
   it.each<[string, Parameters<typeof sharingSession>]>([

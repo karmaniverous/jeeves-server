@@ -37,6 +37,34 @@ export const sharingPaths = (
   sessionId: string,
 ): StatePaths => statePaths(join(dirname(paths.folder), 'sessions'), sessionId);
 
+/**
+ * Marks instances as being asked, or no longer.
+ *
+ * @param file - The shared file.
+ * @param plugins - Their plugins.
+ * @param checking - Whether Claude was told to ask them.
+ * @returns The file with the marks.
+ */
+export const markChecking = (
+  file: SessionSharing,
+  plugins: readonly string[],
+  checking: boolean,
+): SessionSharing => ({
+  ...file,
+  instances: Object.fromEntries(
+    Object.entries(file.instances).map(([plugin, instance]) => [
+      plugin,
+      plugins.includes(plugin) ? { ...instance, checking } : instance,
+    ]),
+  ),
+});
+
+/** The plugins whose instances Claude was told to ask, and that haven't answered. */
+export const beingChecked = ({ instances }: SessionSharing): string[] =>
+  Object.entries(instances).flatMap(([plugin, { checking }]) =>
+    checking === true ? [plugin] : [],
+  );
+
 /** A new file, with no plugin in it. */
 const EMPTY: SessionSharing = {
   v: 1,

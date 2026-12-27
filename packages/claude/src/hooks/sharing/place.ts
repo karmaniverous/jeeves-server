@@ -40,8 +40,8 @@ export const attended = (env: HookEnv): Attended => {
 /** `git@github.com:owner/repo.git`. */
 const SCP_ADDRESS = /^(?:[^@/]+@)?([^:/]{2,}):(?!\/\/)(.+)$/;
 
-/** What comes before the host, also where the rest is no valid address. */
-const PROTOCOL_AND_USER = /^[a-z][\w+.-]*:\/\/(?:.*@)?/i;
+/** What comes before the host, also where the rest is no valid address. A file's has no user. */
+const PROTOCOL_AND_USER = /^(?:file:\/\/|[a-z][\w+.-]*:\/\/(?:.*@)?)/i;
 
 /**
  * A repository's address without what differs between its clones: the

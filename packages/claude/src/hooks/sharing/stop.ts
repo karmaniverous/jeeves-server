@@ -9,8 +9,13 @@ import type { HookContext, HookHandler } from '../context.js';
 import { holdOutput, type HookOutput } from '../output.js';
 import { fill } from '../text.js';
 import { knownDisconnected, noteConnected } from './connected.js';
-import { decide, type Named, type Outcome } from './decide.js';
-import { changeSharing, readSharing } from './file.js';
+import { decide, type Outcome } from './decide.js';
+import {
+  beingChecked,
+  changeSharing,
+  markChecking,
+  readSharing,
+} from './file.js';
 import { attended } from './place.js';
 import { mayShare, saysHow } from './session.js';
 import { askText, checkText, noticeText, sharingWords } from './texts.js';
@@ -61,10 +66,9 @@ const holdFor = async (
 
 /**
  * At the end of a turn: keeps Claude from ending it before it has asked every
- * instance, and then before it has put a question or
- * given a notice that is due. Once each, so
- * that it can't go round in circles, and never where nobody is there. After
- * that an instance that hasn't answered is left out.
+ * instance, and then before it has put a question or given a notice that is
+ * due. Once each, so that it can't go round in circles, and never where nobody
+ * is there. After that an instance that hasn't answered is left out.
  *
  * @param context - The hook's context.
  * @returns What Claude has to do first, or nothing.
@@ -76,11 +80,11 @@ export const stopSharingHook: HookHandler = async (context) => {
   const somebody = attended(context.env) !== 'no';
   const stop = `${context.input.prompt_id ?? ''} ${String(context.input.stop_hook_active ?? false)}`;
   let hold: Hold | undefined;
-  let left: Named[] = [];
+  let left: string[] = [];
   await changeSharing(context, (before) => {
     // Another plugin's hook, or another copy's, already saw to this end.
     if (before.held.some((held) => held.stop === stop)) return null;
-    const holds = (step: 'check' | 'question') =>
+    const holds = (step: SessionSharing['held'][number]['step']) =>
       somebody && !before.held.some((held) => held.step === step);
     const now = decide(before);
     const missing = now.kind === 'incomplete' ? now.missing : [];
@@ -89,22 +93,27 @@ export const stopSharingHook: HookHandler = async (context) => {
       hold = { kind: 'incomplete', missing: speaking };
       return { ...before, held: [...before.held, { step: 'check', stop }] };
     }
-    left = speaking;
-    const file = { ...before, turned: true };
+    const checked = beingChecked(before);
+    left = checked.filter(
+      (plugin) =>
+        before.instances[plugin].answer === undefined && !quiet.has(plugin),
+    );
+    const file = { ...markChecking(before, checked, false), turned: true };
     const outcome = decide(file);
     const told = JSON.stringify(outcome);
     const due =
       outcome.kind === 'ask'
         ? !file.asked
         : 'tell' in outcome && outcome.tell && told !== file.told;
-    if (outcome.kind === 'wait' || !due || !holds('question'))
-      return before.turned ? null : file;
+    const step = outcome.kind === 'ask' ? 'question' : 'notice';
+    if (outcome.kind === 'wait' || !due || !holds(step))
+      return before.turned && checked.length === 0 ? null : file;
     hold = outcome;
-    return { ...file, told, held: [...file.held, { step: 'question', stop }] };
+    return { ...file, told, held: [...file.held, { step, stop }] };
   });
   // Nobody there: Claude may have had no reason to ask.
   if (somebody)
-    for (const { plugin } of left)
+    for (const plugin of left)
       await noteConnected(context.paths, plugin, false);
   return holdFor(context, hold);
 };

@@ -12,7 +12,7 @@ import {
 import { corpusNote } from './grounding.js';
 import { browsePathOf, instanceUrls } from './instanceUrls.js';
 import { contextOutput } from './output.js';
-import { promptSharing } from './sharing/hooks.js';
+import { promptSharing } from './sharing/prompt.js';
 import { fill } from './text.js';
 import { toolMention } from './toolNames.js';
 

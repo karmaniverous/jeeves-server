@@ -30,6 +30,10 @@ describe('repositoryName', () => {
     expect(repositoryName(address)).toBe('github.com/acme/app');
   });
 
+  it('keeps an @ in the path of a file', () => {
+    expect(repositoryName('file:///srv/a@x/app.git')).toBe('/srv/a@x/app');
+  });
+
   it.each(['/srv/git/app', 'C:/git/app'])('keeps a folder: %s', (address) => {
     expect(repositoryName(`${address}.git`)).toBe(address);
   });

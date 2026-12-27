@@ -21,6 +21,7 @@ import {
 import { TEMPLATES } from '../text.js';
 
 const OFF: Says = { sharing: 'off', level: 'person' };
+const ON: Says = { sharing: 'on', level: 'person' };
 const ASK: Says = { sharing: 'ask' };
 const WAIT: Says = { sharing: 'wait' };
 
@@ -56,6 +57,7 @@ describe('a later message of the person', () => {
     const it = await unanswered([A, B]);
     const question = askMany(choice(A), choice(B));
     expect(await it.prompt()).toEqual([askedAgain(question), null]);
+    await it.stop('2');
     expect(await it.prompt()).toEqual([null, null]);
   });
 
@@ -98,8 +100,15 @@ describe('a later message of the person', () => {
     expect(await it.answer(B, WAIT)).toBeNull();
     expect(await it.stop('1')).toEqual([null, null]);
     // Every time, until there is one.
-    for (let i = 0; i < 2; i += 1)
-      expect(await it.prompt()).toEqual([null, check(B, QUIETLY)]);
+    for (let i = 0; i < 2; i += 1) {
+      // One plugin has Claude ask both.
+      expect(await it.prompt()).toEqual([
+        `${check(A, QUIETLY)}\n\n${check(B, QUIETLY)}`,
+        null,
+      ]);
+      await it.answer(A, OFF);
+      expect(await it.answer(B, WAIT)).toBeNull();
+    }
     await it.answer(B, { sharing: 'on', level: 'parent' });
     expect(await it.prompt()).toEqual([null, null]);
     expect((await it.file())?.chosen).toBe(B.plugin);
@@ -112,13 +121,76 @@ describe('a later message of the person', () => {
     await it.stop('1', true);
     const args = filled(TEMPLATES.sharingArgsClaude, { session: SESSION_ID });
     expect(await it.prompt()).toEqual([askedAgain(askOne(A, args, 'project'))]);
+    expect(await it.answer(A, ASK)).toBe(askOne(A, args, 'project'));
     for (let i = 0; i < 2; i += 1) {
       expect(await it.prompt()).toEqual([check(A, QUIETLY, args)]);
-      // Still open: no second question.
-      expect(await it.answer(A, ASK)).toBeNull();
+      // Still open: no second question. Nor does Claude have to ask.
+      if (i === 0) await it.stop('3');
+      else await it.answer(A, ASK);
     }
     await it.answer(A, { sharing: 'on', level: 'project' });
     expect(await it.prompt()).toEqual([null]);
     expect((await it.file())?.chosen).toBe(A.plugin);
+  });
+
+  it.each<[string, Parameters<typeof sharingSession>[1], Says, Says]>([
+    [
+      'another thread of the project',
+      { CLAUDE_CODE_PROJECTS_SESSION: '1' },
+      ASK,
+      { sharing: 'on', level: 'project' },
+    ],
+    [
+      'the session that started this one',
+      {},
+      WAIT,
+      { sharing: 'on', level: 'parent' },
+    ],
+  ])(
+    'follows a choice of the one that is always on, made in %s',
+    async (_, env, open, chosen) => {
+      const it = await started([A, B], env);
+      await it.answer(A, ON);
+      await it.answer(B, open);
+      await it.stop('1');
+      await it.stop('1', true);
+      // The question once more, or the checks; then the checks.
+      await it.prompt();
+      expect(await it.answer(B, { ...chosen, sharing: 'off' })).toBeNull();
+      expect(await it.answer(A, chosen)).toBeNull();
+      expect((await it.file())?.chosen).toBe(A.plugin);
+    },
+  );
+
+  it('has the question again once every answer leaves it open', async () => {
+    const it = await unanswered([A, B]);
+    await it.prompt();
+    expect(await it.answer(A, ASK)).toBeNull();
+    expect(await it.answer(B, ASK)).toBe(askMany(choice(A), choice(B)));
+    expect(await it.stop('2')).toEqual([null, null]);
+  });
+
+  it('leaves out an instance that never answered', async () => {
+    const it = await started([A, B]);
+    await it.answer(A, WAIT);
+    await it.stop('1');
+    await it.stop('1', true);
+    expect(await it.prompt()).toEqual([check(A, QUIETLY), null]);
+  });
+
+  it('has none where it was always B in another session', async () => {
+    const it = await unanswered([A, B]);
+    await it.prompt();
+    expect(await it.answer(A, OFF)).toBeNull();
+    expect(await it.answer(B, ON)).toBeNull();
+    expect((await it.file())?.chosen).toBe(B.plugin);
+  });
+
+  it('has the question also where nobody can say who is there', async () => {
+    const it = await started([A], { CLAUDE_CODE_SESSION_ATTENDED: '' });
+    await it.answer(A, ASK);
+    await it.stop('1');
+    await it.prompt();
+    expect(await it.answer(A, ASK)).toBe(askOne(A));
   });
 });
