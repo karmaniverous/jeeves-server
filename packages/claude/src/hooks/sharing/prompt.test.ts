@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { filled } from '../../test/filled.js';
-import { SESSION_ID } from '../../test/hookInputs.js';
+import { hookInputs, SESSION_ID } from '../../test/hookInputs.js';
 import {
   A,
   B,
@@ -183,6 +183,10 @@ describe('a later message of the person', () => {
 
   it('has the question at the end of the turn when a check failed', async () => {
     const it = await unanswered([A, B]);
+    await it.hook(A, 'pre-tool-use', hookInputs.preToolUseGrep, {
+      tool_name: 'AskUserQuestion',
+      tool_input: { question: `Save to ${A.displayName}?` },
+    });
     await it.prompt();
     await it.answer(A, ASK);
     const question = openQuestion(askMany(choice(A), choice(B)));
@@ -201,7 +205,10 @@ describe('a later message of the person', () => {
   it('that resumes the session has the question with the last answer', async () => {
     const it = await unanswered([A, B]);
     await it.start('resume');
-    expect(await it.prompt()).toEqual([null, null]);
+    expect(await it.prompt()).toEqual([
+      filled(TEMPLATES.sharingAnswered),
+      null,
+    ]);
     expect(await it.answer(A, ASK)).toBeNull();
     expect(await it.answer(B, ASK)).toBe(askMany(choice(A), choice(B)));
   });

@@ -51,7 +51,10 @@ export const promptSharing = async (
     // An answer that leaves it open then brings the question again.
     const file = first ? { ...before, askedAgain: true, told: '' } : before;
     // Asked already: by another plugin's hook, or as the session was resumed.
-    if (beingChecked(before).length > 0) return first ? file : null;
+    if (beingChecked(before).length > 0) {
+      if (first) lead = [fill('sharingAnswered', {})];
+      return first ? file : null;
+    }
     const elsewhere =
       outcome.kind === 'wait' ||
       (outcome.kind === 'ask' && inClaudeProject(context.env));
@@ -67,7 +70,7 @@ export const promptSharing = async (
       true,
     );
   });
-  if (checks.length === 0) return null;
+  if (lead.length + checks.length === 0) return null;
   const words = await sharingWords(context);
   return [...lead, ...checks.map((at) => checkText(at, words, false))].join(
     '\n\n',

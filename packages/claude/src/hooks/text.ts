@@ -16,6 +16,7 @@ import reminder from '../../content/hooks/reminder.md';
 import researcherDenied from '../../content/hooks/researcher-denied.md';
 import serverRange from '../../content/hooks/server-range.md';
 import sharing from '../../content/hooks/sharing.md';
+import sharingAnswered from '../../content/hooks/sharing-answered.md';
 import sharingArgs from '../../content/hooks/sharing-args.md';
 import sharingArgsClaude from '../../content/hooks/sharing-args-claude.md';
 import sharingArgsNamed from '../../content/hooks/sharing-args-named.md';
@@ -51,6 +52,7 @@ export const TEMPLATES = {
   researcherDenied,
   serverRange,
   sharing,
+  sharingAnswered,
   sharingArgs,
   sharingArgsClaude,
   sharingArgsNamed,

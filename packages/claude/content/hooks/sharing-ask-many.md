@@ -12,6 +12,6 @@ Once they have answered, in whatever words, pass it on to every one of these ins
 - Always an instance: the same with `"level":"person"`. If the answers you got before said `on` with another `level` than `person`, make the calls of the line above as well, since that setting goes before it
 - Not this {{level}}: on each of them, `set`: `{"level":"{{level}}","sharing":"off"}`
 
-Where an answer you got before said `on` with the `level` `session` or `parent`, use `session` for `{{level}}` in all of these.
+Where the answers you got before said `on` with a `level` other than `person`, use that one in place of {{level}} (`session` for `parent`).
 
 A conversation is saved to one instance at most, and nothing is saved until they have answered, so never choose for them. If any of these calls fails, nothing may be saved: tell them.
