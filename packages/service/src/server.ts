@@ -21,6 +21,7 @@ import { initExportCache } from './services/exportCache.js';
 import { startQueueProcessor } from './services/queueProcessor.js';
 import { sweepAtStartup } from './services/startupSweep.js';
 import { errorText } from './util/errorText.js';
+import { loggerOptions } from './util/loggerOptions.js';
 import { redirectUriLogLines } from './util/redirectUris.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -30,19 +31,7 @@ async function start() {
     const config = isConfigInitialized() ? getConfig() : initConfig();
 
     // Logging config (not hot-reloadable — requires service restart)
-    const loggerConfig: Record<string, unknown> = {
-      level: config.logging?.level ?? 'info',
-    };
-    if (config.logging?.file) {
-      loggerConfig.transport = {
-        target: 'pino/file',
-        options: { destination: config.logging.file, mkdir: true },
-      };
-    }
-
-    const fastify = Fastify({
-      logger: loggerConfig,
-    });
+    const fastify = Fastify({ logger: await loggerOptions(config.logging) });
 
     // Serve the React SPA when it is built. When running from source (tsx),
     // __dirname is packages/service/src and the sibling client/ dir has

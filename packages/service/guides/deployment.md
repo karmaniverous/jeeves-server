@@ -188,7 +188,7 @@ OAuth client allowed: "https://claude.ai/oauth/mcp-oauth-client-metadata" (known
 To collect the IDs of refused apps, search the service log:
 
 ```bash
-grep "OAuth client refused" /path/to/jeeves-server.log
+grep "OAuth client refused" /path/to/server.*.log
 ```
 
 and add those you trust to `authorizationServer.clients.allow` (they are added to the known clients). An allowed line names what admitted the app: `known`, `config` (`clients.allow`) or `static` (`clients.static`). A refused line's reason is:

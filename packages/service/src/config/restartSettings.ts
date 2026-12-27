@@ -22,6 +22,8 @@ const RESTART_SETTINGS: Readonly<
   port: (c) => c.port,
   'logging.level': (c) => c.logging?.level ?? 'info',
   'logging.file': (c) => c.logging?.file ?? null,
+  // Without a file there is nothing to rotate.
+  'logging.rotation': (c) => (c.logging?.file ? c.logging.rotation : undefined),
   diagramCachePath: (c) => diagramCacheDir(c.diagramCachePath),
   exportCachePath: (c) => exportCacheDir(c.exportCachePath),
   // The Claude plugin's builds stay beside the queue of the start.

@@ -7,6 +7,43 @@
 
 import { z } from 'zod';
 
+/** A log size: bytes, or a string such as `10m` (binary units). */
+const logSizeSchema = z.union([
+  z.number().int().positive(),
+  z
+    .string()
+    .regex(
+      /^(?=.*[1-9])\d+(\.\d+)?[kmg]$/i,
+      'Expected a size: a number of bytes, or a number with a k, m or g suffix',
+    ),
+]);
+
+/** Rotation of `logging.file`: the same keys and defaults as jeeves-watcher's. */
+const logRotationConfigSchema = z.object({
+  /** Start a new file when the current one reaches this size. */
+  maxSize: logSizeSchema
+    .default('10m')
+    .describe(
+      'Start a new log file when the current one reaches this size: bytes, or a string with a k, m or g suffix (binary units). Default "10m".',
+    ),
+  /** Start a new file on this schedule too. */
+  frequency: z
+    .union([z.enum(['daily', 'hourly']), z.number().int().positive()])
+    .default('daily')
+    .describe(
+      'Also start a new log file "daily", "hourly" or every N milliseconds. Default "daily".',
+    ),
+  /** Files kept besides the current one. */
+  maxFiles: z
+    .number()
+    .int()
+    .positive()
+    .default(14)
+    .describe(
+      'Log files kept besides the current one; older ones are deleted. Default 14.',
+    ),
+});
+
 /** Logging configuration. Not hot-reloadable — changes require service restart. */
 export const loggingConfigSchema = z.object({
   /** Log level. */
@@ -19,6 +56,13 @@ export const loggingConfigSchema = z.object({
     .string()
     .optional()
     .describe('Path to log file (logs to stdout if omitted).'),
+  /** Rotation of the log file. */
+  rotation: z
+    .union([z.literal(false), logRotationConfigSchema])
+    .prefault({})
+    .describe(
+      'Rotation of the log file: { maxSize, frequency, maxFiles }, or false for one file that is never rotated.',
+    ),
 });
 
 /** Inferred logging config type. */
