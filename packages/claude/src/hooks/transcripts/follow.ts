@@ -111,7 +111,9 @@ export const settle = async (
   context: HookContext,
   whose: Whose,
 ): Promise<boolean> => {
-  const { plugin } = context.instance;
+  const { plugin, sharing } = context.instance;
+  // One without `server_sharing` has no part in it.
+  if (sharing !== true) return true;
   const file = await readSharing(context, whose.session.sessionId).catch(
     () => null,
   );
