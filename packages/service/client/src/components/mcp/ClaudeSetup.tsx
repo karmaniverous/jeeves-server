@@ -59,9 +59,8 @@ const SAVING = (
   <li>
     <strong>Transcripts:</strong> nothing to set up. In a new conversation or
     claude.ai project Claude asks whether to save it to this instance, and saves
-    nothing until you answer (except where a computer or a cloud environment is
-    still set up to send with a key: {CLOUD}). To have it always or never save,
-    choose so under {TRANSCRIPTS}.
+    nothing until you answer. To have it always or never save, choose so under{' '}
+    {TRANSCRIPTS}, which also says what still sends with a key without asking.
   </li>
 );
 
