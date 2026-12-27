@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import nodeCloud from '../../content/hooks/node-cloud.md';
+import nodeLocal from '../../content/hooks/node-local.md';
+import { filled } from '../test/filled.js';
 import { hookInputs, stdinOf } from '../test/hookInputs.js';
 import { isCloud, meetsMinimum, MIN_NODE, nodeCheck } from './nodeVersion.js';
 
@@ -47,12 +50,13 @@ describe('nodeCheck', () => {
       JEEVES_HOOKS_NODE_FAILURE: 'no network',
     });
     expect(output?.systemMessage).toBeUndefined();
-    const context = output?.hookSpecificOutput?.additionalContext ?? '';
-    expect(context).toContain(`need Node ${MIN_NODE} or later`);
-    expect(context).toContain('runs Node v22.11.0');
-    expect(context).toMatch(/^Tell the user, once:/);
-    expect(context).toContain('a Node of its own (no network)');
-    expect(context).not.toContain('{{');
+    expect(output?.hookSpecificOutput?.additionalContext).toBe(
+      filled(nodeCloud, {
+        min: MIN_NODE,
+        version: 'v22.11.0',
+        reason: 'no network',
+      }),
+    );
   });
 
   it('says nothing in a cloud session on a new enough Node', () => {
@@ -79,12 +83,11 @@ describe('nodeCheck', () => {
     ['input without a source', '{}'],
   ])('tells the user and Claude on an older Node, at %s', (_, stdin) => {
     const output = nodeCheck('v22.11.0', stdin, {});
-    expect(output?.systemMessage).toBe(
-      `The Jeeves plugin's hooks need Node ${MIN_NODE} or later, and this machine runs Node v22.11.0, so they are off. Install Node ${MIN_NODE} or later and start a new session.`,
-    );
+    const message = filled(nodeLocal, { min: MIN_NODE, version: 'v22.11.0' });
+    expect(output?.systemMessage).toBe(message);
     expect(output?.hookSpecificOutput).toEqual({
       hookEventName: 'SessionStart',
-      additionalContext: `Tell the user, once: ${output?.systemMessage ?? ''}`,
+      additionalContext: expect.stringContaining(message) as string,
     });
   });
 

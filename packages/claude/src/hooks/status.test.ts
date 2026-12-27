@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { filled } from '../test/filled.js';
 import { INSTANCE } from '../test/hookPlugin.js';
 import type { HookFetch } from './context.js';
 import { fetchStatus, statusNotes } from './status.js';
+import { TEMPLATES } from './text.js';
 
 /** A `fetch` answering with this body and status. */
 const answering = (body: unknown, status = 200): HookFetch =>
@@ -78,7 +80,11 @@ describe('statusNotes', () => {
 
   it("names a server version outside the plugin's range", () => {
     expect(statusNotes({ version: '3.19.2' }, check)).toEqual([
-      'Jeeves (jeeves.example.com) runs jeeves-server 3.19.2, outside the range this plugin supports (>=3.20.0-0 <4.0.0), so its tools may not behave as this plugin expects.',
+      filled(TEMPLATES.serverRange, {
+        name: INSTANCE.displayName,
+        server: '3.19.2',
+        range: INSTANCE.serverRange,
+      }),
     ]);
   });
 
@@ -86,25 +92,25 @@ describe('statusNotes', () => {
     expect(statusNotes({ version: 'dev' }, check)).toEqual([]);
   });
 
+  /** What both update notices name. */
+  const update = {
+    plugin: INSTANCE.plugin,
+    installed: '0.0.9+11111111',
+    served: '0.1.0+00000000',
+    name: INSTANCE.displayName,
+  };
+  const old = { ...check, version: update.installed };
+
   it('gives the local update notice when the instance serves another version', () => {
-    const [notice] = statusNotes(SERVED, {
-      ...check,
-      version: '0.0.9+11111111',
-    });
-    expect(notice).toContain('0.0.9+11111111 installed, 0.1.0+00000000 on');
-    expect(notice).toContain(
-      '`claude plugin update jeeves-example-com@jeeves-example-com`',
-    );
+    expect(statusNotes(SERVED, old)).toEqual([
+      filled(TEMPLATES.updateLocal, update),
+    ]);
   });
 
   it('gives the claude.ai update notice in a cloud session', () => {
-    const [notice] = statusNotes(SERVED, {
-      ...check,
-      version: '0.0.9+11111111',
-      remote: true,
-    });
-    expect(notice).toContain('upload it on claude.ai');
-    expect(notice).toContain('https://jeeves.example.com');
+    expect(statusNotes(SERVED, { ...old, remote: true })).toEqual([
+      filled(TEMPLATES.updateCloud, { ...update, url: INSTANCE.publicUrl }),
+    ]);
   });
 
   it("says nothing of versions without this copy's own, or for another plugin", () => {

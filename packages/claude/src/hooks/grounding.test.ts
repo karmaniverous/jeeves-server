@@ -1,52 +1,52 @@
 import { describe, expect, it } from 'vitest';
 
+import { filled } from '../test/filled.js';
 import { INSTANCE } from '../test/hookPlugin.js';
 import { corpusNote, reminderText, threadLine } from './grounding.js';
+import { TEMPLATES } from './text.js';
 
 const local = { plugin: INSTANCE.plugin, remote: false, ownNameSeen: false };
 const cloud = { ...local, remote: true };
-const LOCAL_SEARCH = `mcp__plugin_${INSTANCE.plugin}_${INSTANCE.plugin}__server_search`;
+const LOCAL_SEARCH = `\`mcp__plugin_${INSTANCE.plugin}_${INSTANCE.plugin}__server_search\``;
 const multiline = { ...INSTANCE, description: 'Line one.\nLine two.' };
+const name = INSTANCE.displayName;
 
 describe('corpusNote', () => {
-  it('names the search tool in full, quotes the description and says to search first', () => {
+  it('names the search tool in full and quotes the description', () => {
     expect(corpusNote(multiline, local)).toBe(
-      [
-        `Jeeves (jeeves.example.com) is connected, and its files are writable. Its \`${LOCAL_SEARCH}\` searches a document corpus by meaning. Its description:`,
-        '',
-        '> Line one.',
-        '> Line two.',
-        '',
-        'When you look for anything it may hold, search it first.',
-      ].join('\n'),
+      filled(TEMPLATES.corpus, {
+        name,
+        search: LOCAL_SEARCH,
+        description: '> Line one.\n> Line two.',
+      }),
     );
   });
 
   it("names the tool by the instance until a cloud session has seen the connector's name", () => {
-    expect(corpusNote(INSTANCE, cloud)).toContain(
-      'Its `server_search` on Jeeves (jeeves.example.com) searches',
+    expect(corpusNote(INSTANCE, cloud)).toBe(
+      filled(TEMPLATES.corpus, {
+        name,
+        search: `\`server_search\` on ${name}`,
+        description: '> A test corpus.',
+      }),
     );
   });
 });
 
 describe('threadLine', () => {
   it('gives the thread id', () => {
-    expect(threadLine('abc')).toBe(
-      "This session's thread id, for `jeeves-record`: `abc`.",
-    );
+    expect(threadLine('abc')).toBe(filled(TEMPLATES.thread, { thread: 'abc' }));
   });
 });
 
 describe('reminderText', () => {
-  it('follows the spec text', () => {
+  it('names the tool called and the search tool, and quotes the description', () => {
     expect(reminderText(INSTANCE, local, 'Grep')).toBe(
-      [
-        `\`${LOCAL_SEARCH}\` searches a document corpus by meaning. Its description:`,
-        '',
-        '> A test corpus.',
-        '',
-        `If what you were looking for with \`Grep\` could also be there, search with \`${LOCAL_SEARCH}\` next.`,
-      ].join('\n'),
+      filled(TEMPLATES.reminder, {
+        search: LOCAL_SEARCH,
+        description: '> A test corpus.',
+        tool: 'Grep',
+      }),
     );
   });
 });

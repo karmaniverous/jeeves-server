@@ -9,7 +9,9 @@ import {
   type TempAdmin,
   tempAdmin,
 } from '../test/adminPlugin.js';
+import { filled } from '../test/filled.js';
 import type { AdminRun } from './run.js';
+import { ADMIN_TEMPLATES } from './text.js';
 
 let admin: TempAdmin;
 beforeEach(async () => {
@@ -37,31 +39,32 @@ describe('the update check', () => {
   const installed = ADMIN.plugin.version;
   const same = { name: 'jeeves-admin', version: installed };
 
-  /** The notes about the plugin's version alone. */
-  const update = async (served: unknown): Promise<string | undefined> =>
-    (await start(serving(served)))
-      ?.split('\n\n')
-      .find((note) => note.includes('serves another version'));
+  const newer = '0.14.0+99999999';
 
-  it('names both versions and the Connect page', async () => {
-    const note = await update({
-      ...same,
-      version: '0.14.0+99999999',
-      tools: { version: '0.14.0', policyVersion: 1 },
-    });
-    expect(note).toContain(`(${installed} installed, 0.14.0+99999999 served)`);
-    expect(note).toContain('(https://jeeves.johngalt.id/connect)');
-    expect(note).not.toContain('fleet init');
+  /** What the hook adds when the instance offers this. */
+  const added = async (served: unknown): Promise<string | undefined> => {
+    const alone = await start({});
+    const said = await start(serving(served));
+    expect(said?.startsWith(alone ?? '-')).toBe(true);
+    return said?.slice(alone?.length).trim();
+  };
+  const update = filled(ADMIN_TEMPLATES.update, {
+    name: 'Jeeves (jeeves.johngalt.id)',
+    installed,
+    served: newer,
+    url: 'https://jeeves.johngalt.id',
   });
 
-  it('names fleet init when the policy version went up', async () => {
-    const note = await update({
-      ...same,
-      version: '0.14.0+99999999',
-      tools: { version: '0.14.0', policyVersion: 2 },
-    });
-    expect(note).toContain('(version 2, against 1 now)');
-    expect(note).toContain('`jeeves-tools fleet init`');
+  it('names both versions and the instance', async () => {
+    const tools = { version: '0.14.0', policyVersion: 1 };
+    expect(await added({ ...same, version: newer, tools })).toBe(update);
+  });
+
+  it('names both policy versions when that version went up', async () => {
+    const tools = { version: '0.14.0', policyVersion: 2 };
+    expect(await added({ ...same, version: newer, tools })).toBe(
+      `${update} ${filled(ADMIN_TEMPLATES.updatePolicy, { served: '2', installed: '1' })}`,
+    );
   });
 
   it.each([
@@ -69,17 +72,13 @@ describe('the update check', () => {
     ['no jeeves-admin', undefined],
     ['one it cannot read', { version: 1 }],
   ])('says nothing when the instance offers %s', async (_case, served) => {
-    expect(await update(served)).toBeUndefined();
+    expect(await added(served)).toBe('');
   });
 
-  it("leaves the served version out when it can't read its own", async () => {
+  it("says nothing when it can't read its own version", async () => {
     await rm(join(admin.root, 'plugin', '.claude-plugin'), { recursive: true });
-    const said = await start(
-      serving({ ...same, version: '0.14.0+9', tools: { version: '0.14.0' } }),
-    );
-    expect(said).not.toContain('serves another version');
-    // The check of jeeves-tools goes on without it.
-    expect(said).toContain('npm install -g');
+    const tools = { version: '0.14.0' };
+    expect(await added({ ...same, version: newer, tools })).toBe('');
   });
 
   it('asks the instance for its status', async () => {

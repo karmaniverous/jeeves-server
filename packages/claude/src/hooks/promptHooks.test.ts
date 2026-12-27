@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { filled } from '../test/filled.js';
 import { hookInputs, stdinOf } from '../test/hookInputs.js';
 import {
   hookRun,
@@ -10,6 +11,7 @@ import {
 } from '../test/hookPlugin.js';
 import type { HookRun } from './context.js';
 import { runHook } from './run.js';
+import { TEMPLATES } from './text.js';
 import { toolPrefixes } from './toolNames.js';
 
 const { local: LOCAL, connector: CONNECTOR } = toolPrefixes(INSTANCE.plugin);
@@ -68,27 +70,39 @@ describe('the SubagentStart hook', () => {
 });
 
 describe('the UserPromptSubmit hook', () => {
+  /** What the hook says of one link. */
+  const said = (link: string, path: string, tool: string): string =>
+    filled(TEMPLATES.browsePath, {
+      link,
+      path,
+      name: INSTANCE.displayName,
+      tool,
+    });
+
   it('gives the browse path of each instance link once', async () => {
     const page = 'https://jeeves.example.com/browse/j/specs/a%20b.md';
+    const tool = `\`${LOCAL}server_file_content\``;
     const output = await prompt(
       `Compare ${page} with https://jeeves.example.com/api/raw/j/c.md?k=x, and ${page} again. Ignore https://other.example.com/browse/j/d.md.`,
     );
     expect(output?.hookSpecificOutput).toEqual({
       hookEventName: 'UserPromptSubmit',
       additionalContext: [
-        `${page} is \`j/specs/a b.md\` on Jeeves (jeeves.example.com): read it with \`${LOCAL}server_file_content\`.`,
-        `https://jeeves.example.com/api/raw/j/c.md?k=x is \`j/c.md\` on Jeeves (jeeves.example.com): read it with \`${LOCAL}server_file_content\`.`,
+        said(page, 'j/specs/a b.md', tool),
+        said('https://jeeves.example.com/api/raw/j/c.md?k=x', 'j/c.md', tool),
       ].join('\n'),
     });
   });
 
   it('names the tool on the instance in a cloud session that has not seen it', async () => {
-    const output = await prompt(
-      'Read https://jeeves.example.com/browse/j/a.md',
-      CLOUD,
-    );
-    expect(output?.hookSpecificOutput?.additionalContext).toContain(
-      'read it with `server_file_content` on Jeeves (jeeves.example.com)',
+    const link = 'https://jeeves.example.com/browse/j/a.md';
+    const output = await prompt(`Read ${link}`, CLOUD);
+    expect(output?.hookSpecificOutput?.additionalContext).toBe(
+      said(
+        link,
+        'j/a.md',
+        `\`server_file_content\` on ${INSTANCE.displayName}`,
+      ),
     );
   });
 

@@ -5,7 +5,7 @@ import { fill, quote, type TemplateName, TEMPLATES } from './text.js';
 describe('fill', () => {
   it('fills every name and trims the text', () => {
     expect(fill('thread', { thread: 'abc' })).toBe(
-      "This session's thread id, for `jeeves-record`: `abc`.",
+      TEMPLATES.thread.trim().replace('{{thread}}', 'abc'),
     );
   });
 
