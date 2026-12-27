@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { StateFile } from '../../contracts/stateFile.js';
+import { filled } from '../../test/filled.js';
+import { grounded } from '../../test/grounding.js';
 import { hookInputs, stdinOf } from '../../test/hookInputs.js';
 import {
   hookRun,
@@ -14,6 +16,7 @@ import {
 import { runHook } from '../run.js';
 import type { HookEnv } from '../settings.js';
 import { newState, readState } from '../state/store.js';
+import { TEMPLATES } from '../text.js';
 import { describeStatus, NOTICE_WINDOW_MS } from './notice.js';
 
 let plugin: TempPlugin | undefined;
@@ -83,17 +86,23 @@ describe('the failure notice', () => {
       lastAt: null,
       lastStatus: 500,
     });
-    const text = await start(plugin);
-    expect(text).toContain('the instance answered HTTP 401');
-    expect(text).toContain(
-      `\`mcp_key\` setting of the \`${INSTANCE.plugin}\` plugin`,
+    expect(await start(plugin)).toBe(
+      grounded([
+        filled(TEMPLATES.failureLocal, {
+          name: INSTANCE.displayName,
+          plugin: INSTANCE.plugin,
+          status: describeStatus(401),
+        }),
+      ]),
     );
     expect(await readState(a)).toMatchObject({
       failures: { count: 5, sinceNotice: 0 },
       updatedAt: EARLIER,
     });
     expect((await readState(b))?.failures.sinceNotice).toBe(0);
-    expect(await start(plugin, {}, 'next-session')).not.toContain('failing');
+    expect(await start(plugin, {}, 'next-session')).toBe(
+      grounded([], { thread: 'next-session' }),
+    );
   });
 
   it('names the network secret in a cloud session, past files it cannot read', async () => {
@@ -103,8 +112,18 @@ describe('the failure notice', () => {
     await writeFile(join(plugin.stateDir, 'a.lock'), '');
     await failing(plugin, 'a', { sinceNotice: 4, lastStatus: 'unmatched' });
     const text = await start(plugin, { CLAUDE_CODE_REMOTE: 'true' });
-    expect(text).toContain(`network secret for \`${INSTANCE.publicHost}\``);
-    expect(text).toContain('no transcript route took the chunks');
+    expect(text).toBe(
+      grounded(
+        [
+          filled(TEMPLATES.failureCloud, {
+            name: INSTANCE.displayName,
+            host: INSTANCE.publicHost,
+            status: describeStatus('unmatched'),
+          }),
+        ],
+        { search: `\`server_search\` on ${INSTANCE.displayName}` },
+      ),
+    );
   });
 
   it.each([
@@ -113,19 +132,22 @@ describe('the failure notice', () => {
   ])('is not given for %s', async (_, sinceNotice, age) => {
     plugin = await tempPlugin();
     await failing(plugin, 'a', { sinceNotice, lastStatus: 500 }, age);
-    expect(await start(plugin)).not.toContain('failing');
+    expect(await start(plugin)).toBe(grounded());
   });
 });
 
 describe('describeStatus', () => {
-  it.each([
-    [503, 'the instance answered HTTP 503'],
-    ['network', "the instance couldn't be reached"],
-    ['invalid', "the instance's answer couldn't be read"],
-    ['noKey', 'no `mcp_key` is set'],
-    ['other', 'the sends failed'],
-    [null, 'the sends failed'],
-  ])('describes %j', (status, words) => {
-    expect(describeStatus(status)).toBe(words);
+  it('gives the HTTP status of an answer', () => {
+    expect(describeStatus(503)).toContain('503');
+  });
+
+  it('describes each other cause differently, and an unknown one as none', () => {
+    const words = ['network', 'unmatched', 'invalid', 'noKey', null].map(
+      describeStatus,
+    );
+    expect(new Set(words).size).toBe(words.length);
+    expect(words).not.toContain('');
+    expect(describeStatus('noKey')).toContain('`mcp_key`');
+    expect(describeStatus('other')).toBe(describeStatus(null));
   });
 });

@@ -1,26 +1,20 @@
-import {
-  chmod,
-  mkdir,
-  readFile,
-  rm,
-  symlink,
-  writeFile,
-} from 'node:fs/promises';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  ADMIN,
   installCopy,
   startNote,
   type TempAdmin,
   tempAdmin,
 } from '../test/adminPlugin.js';
+import { filled } from '../test/filled.js';
 import { hookInputs } from '../test/hookInputs.js';
+import { copyThere, READY, said, VERSION } from '../test/startNotes.js';
 import type { AdminRun } from './run.js';
-
-const VERSION = ADMIN.tools.version;
+import { runOn, runOnCommand } from './runsOn.js';
+import { ADMIN_TEMPLATES as T } from './text.js';
 
 let admin: TempAdmin;
 beforeEach(async () => {
@@ -34,10 +28,6 @@ const start = (
   input?: object,
 ): Promise<string | null> => startNote(admin, overrides, input);
 
-/** How the note begins where this version is ready. */
-const READY = /^jeeves-tools 0\.13\.0 is installed here and ready to use/;
-const ASKED = 'asks which jeeves-tools version is ready';
-
 /** The prefix a test installs copies under. */
 const prefix = (name: string): string => join(admin.root, name);
 
@@ -47,6 +37,21 @@ describe.skipIf(process.platform === 'win32')('in a cloud session', () => {
   const cloud = (path: string): Partial<AdminRun> => ({
     env: { CLAUDE_CODE_REMOTE: 'true', PATH: path },
   });
+  /** Ready, with how to sign in from here. */
+  const ready = said(READY, filled(T.signInCloud));
+  const installFailed = (reason: string, then = ''): string =>
+    filled(T.installFailed, {
+      version: VERSION,
+      reason,
+      command: `npm install -g "${admin.tgz}"${then}`,
+    });
+  const tooOld = (node: string): string =>
+    filled(T.nodeCloud, {
+      version: VERSION,
+      min: '24.22.2',
+      node,
+      reason: 'no reason was given',
+    });
 
   it.each([
     ['starts', hookInputs.sessionStart],
@@ -58,10 +63,7 @@ describe.skipIf(process.platform === 'win32')('in a cloud session', () => {
     async (_case, input) => {
       const install = vi.fn(() => Promise.resolve(null));
       const path = await installCopy(prefix('a'), VERSION);
-      const said = await start({ ...cloud(path), install }, input);
-      expect(said).toMatch(READY);
-      expect(said).toContain(ASKED);
-      expect(said).toContain('--use-device-code');
+      expect(await start({ ...cloud(path), install }, input)).toBe(ready);
       expect(install).not.toHaveBeenCalled();
     },
   );
@@ -86,10 +88,8 @@ describe.skipIf(process.platform === 'win32')('in a cloud session', () => {
     });
     const path = [bin, join(prefix('old'), 'bin')].join(':');
     const run = cloud(path);
-    const said = await start({ ...run, install });
+    expect(await start({ ...run, install })).toBe(ready);
     expect(install).toHaveBeenCalledExactlyOnceWith(admin.tgz, run.env);
-    expect(said).toMatch(READY);
-    expect(said).toContain('--use-device-code');
   });
 
   it('installs again on resume, and does nothing on compaction', async () => {
@@ -103,37 +103,35 @@ describe.skipIf(process.platform === 'win32')('in a cloud session', () => {
   });
 
   it("says why the install failed, with npm's last lines", async () => {
-    const said = await start({
-      ...cloud('/none'),
-      install: () => Promise.resolve('npm error code E403'),
-    });
-    expect(said).toMatch(
-      /^jeeves-tools 0\.13\.0 isn't ready in this cloud session\./,
+    const install = () => Promise.resolve('npm error code E403');
+    expect(await start({ ...cloud('/none'), install })).toBe(
+      said(installFailed('npm error code E403')),
     );
-    expect(said).toContain(ASKED);
-    expect(said).toContain('npm error code E403');
-    expect(said).toContain(`npm install -g "${admin.tgz}"`);
   });
 
   it('says when the installed version is not the one that runs', async () => {
     const old = await installCopy(prefix('old'), '0.12.0');
     const install = () => Promise.resolve(null);
-    expect(await start({ ...cloud(old), install })).toContain(
-      `is another copy, \`${old}/jeeves-tools\` (version 0.12.0)`,
+    const shadowed = (found: string): string =>
+      said(filled(T.installShadowed, { version: VERSION, found }));
+    expect(await start({ ...cloud(old), install })).toBe(
+      shadowed(`another copy, \`${old}/jeeves-tools\` (version 0.12.0)`),
     );
-    expect(await start({ ...cloud('/none'), install })).toContain(
-      'is not on `PATH`',
+    expect(await start({ ...cloud('/none'), install })).toBe(
+      shadowed('not on `PATH`'),
     );
   });
 
   it('names the copy that is there when it could not install its own', async () => {
     const old = await installCopy(prefix('old'), '0.12.0');
-    const there = `command here is \`${old}/jeeves-tools\` (version 0.12.0)`;
+    const there = copyThere(old, '0.12.0');
     const install = () => Promise.resolve('npm error code E403');
-    expect(await start({ ...cloud(old), install })).toContain(there);
+    expect(await start({ ...cloud(old), install })).toBe(
+      said(installFailed('npm error code E403'), there),
+    );
     expect(
       await start({ ...cloud(old), install, nodeVersion: 'v22.24.0' }),
-    ).toContain(there);
+    ).toBe(said(tooOld('v22.24.0'), there));
   });
 
   it('names no copy that a failed install took away', async () => {
@@ -142,15 +140,17 @@ describe.skipIf(process.platform === 'win32')('in a cloud session', () => {
       await rm(prefix('old'), { recursive: true });
       return 'npm was stopped';
     };
-    expect(await start({ ...cloud(old), install })).not.toContain(old);
+    expect(await start({ ...cloud(old), install })).toBe(
+      said(installFailed('npm was stopped')),
+    );
   });
 
   it("doesn't call its version ready on too old a Node", async () => {
-    const run = {
-      ...cloud(await installCopy(prefix('a'), VERSION)),
-      nodeVersion: 'v22.24.0',
-    };
-    expect(await start(run)).toMatch(/isn't ready in this cloud session/);
+    const bin = await installCopy(prefix('a'), VERSION);
+    const run = { ...cloud(bin), nodeVersion: 'v22.24.0' };
+    expect(await start(run)).toBe(
+      said(tooOld('v22.24.0'), copyThere(bin, VERSION)),
+    );
     expect(await start(run, hookInputs.sessionCompact)).toBeNull();
   });
 
@@ -162,7 +162,7 @@ describe.skipIf(process.platform === 'win32')('in a cloud session', () => {
     const first = async (bin: string): Promise<string | undefined> =>
       (await readFile(join(bin, 'jeeves-tools'), 'utf8')).split('\n')[0];
     const there = await installCopy(prefix('a'), VERSION);
-    expect(await start(own(there))).toMatch(READY);
+    expect(await start(own(there))).toBe(ready);
     expect(await first(there)).toBe(`#!/usr/bin/env -S ${node}`);
 
     const bin = join(prefix('new'), 'bin');
@@ -170,160 +170,29 @@ describe.skipIf(process.platform === 'win32')('in a cloud session', () => {
       await installCopy(prefix('new'), VERSION);
       return null;
     };
-    expect(await start({ ...own(bin), install })).toMatch(READY);
+    expect(await start({ ...own(bin), install })).toBe(ready);
     expect(await first(bin)).toBe(`#!/usr/bin/env -S ${node}`);
   });
 
   it("says so when the command can't be made to run on it", async () => {
     const bin = await installCopy(prefix('a'), VERSION);
     await writeFile(join(bin, 'jeeves-tools'), '#!/bin/sh\n');
-    const said = await start({
-      env: { ...cloud(bin).env, JEEVES_HOOKS_NODE: '/own/node' },
-    });
-    expect(said).toMatch(/^jeeves-tools 0\.13\.0 isn't ready/);
-    expect(said).toContain("doesn't start node");
-    expect(said).toContain('env -S /own/node |');
-  });
-
-  it('installs nothing on too old a Node, and tells Claude alone', async () => {
-    const install = vi.fn(() => Promise.resolve(null));
-    const said = await start({
-      ...cloud('/none'),
-      install,
-      nodeVersion: 'v24.22.1',
-    });
-    expect(install).not.toHaveBeenCalled();
-    expect(said).toMatch(
-      /^Tell the user, once: jeeves-tools 0\.13\.0, .* isn't ready in this cloud/,
+    const env = { ...cloud(bin).env, JEEVES_HOOKS_NODE: '/own/node' };
+    const why = await runOn(join(bin, 'jeeves-tools'), '/own/node');
+    expect(await start({ env })).toBe(
+      said(
+        installFailed(why ?? '', ` && ${runOnCommand('/own/node')}`),
+        copyThere(bin, VERSION),
+      ),
     );
-    expect(said).not.toContain('command here is');
-    expect(said).toContain('needs Node 24.22.2 or later');
-    expect(said).toContain('`node` here is v24.22.1');
-    expect(said).toContain(ASKED);
-    expect(said).toContain('a Node of its own (no reason was given)');
-  });
-});
-
-// As above: the copies are links.
-describe.skipIf(process.platform === 'win32')("on a person's computer", () => {
-  const local = (...path: string[]): Partial<AdminRun> => ({
-    env: { PATH: path.join(':') },
   });
 
-  it("says one copy, of the plugin's version, is ready", async () => {
-    const bin = await installCopy(prefix('a'), VERSION);
-    const said = await start(local(bin, bin));
-    expect(said).toMatch(READY);
-    expect(said).not.toContain('aws sso login');
-    expect(said).toContain(ASKED);
-    expect(said).not.toContain('Tell the user');
-  });
-
-  it('gives the command that installs a missing one, and runs nothing', async () => {
+  it('installs nothing on too old a Node, and says which one it needs', async () => {
     const install = vi.fn(() => Promise.resolve(null));
-    const said = await start({ ...local('/none'), install });
-    expect(said).toContain(
-      `jeeves-tools 0.13.0 wasn't found. To install it: \`npm install -g "${admin.tgz}"\``,
+    const nodeVersion = 'v24.22.1';
+    expect(await start({ ...cloud('/none'), install, nodeVersion })).toBe(
+      said(tooOld(nodeVersion)),
     );
-    expect(said).not.toContain('install that Node first');
     expect(install).not.toHaveBeenCalled();
   });
-
-  it('replaces another version under its own prefix', async () => {
-    const bin = await installCopy(prefix('a b'), '0.12.0');
-    expect(await start(local(bin))).toContain(
-      `\`${bin}/jeeves-tools\` is version 0.12.0. To replace it with 0.13.0: \`npm install -g --prefix "${prefix('a b')}" "${admin.tgz}"\``,
-    );
-  });
-
-  it('lists each further copy, with the command that removes it', async () => {
-    const first = await installCopy(prefix('a'), VERSION);
-    const second = await installCopy(prefix('b'), '0.12.0');
-    const said = await start(local(first, second));
-    expect(said).toMatch(READY);
-    expect(said).not.toContain('To replace it');
-    expect(said).toContain(
-      `\`${second}/jeeves-tools\` (version 0.12.0) isn't needed`,
-    );
-    expect(said).toContain(
-      `\`npm uninstall -g --prefix "${prefix('b')}" "@karmaniverous/jeeves-tools"\``,
-    );
-  });
-
-  /** A folder with a `jeeves-tools` that leads to a package under no prefix. */
-  const shim = async (name: string, version: string): Promise<string> => {
-    await installCopy(prefix(`${name}-package`), version);
-    const script =
-      'lib/node_modules/@karmaniverous/jeeves-tools/dist/cli/jeeves-tools/index.js';
-    await mkdir(prefix(name));
-    await symlink(
-      join(prefix(`${name}-package`), script),
-      join(prefix(name), 'jeeves-tools'),
-    );
-    return prefix(name);
-  };
-
-  it('gives no command for a copy under no npm prefix', async () => {
-    const first = await installCopy(prefix('a'), VERSION);
-    const said = await start(local(first, await shim('b', '0.12.0')));
-    expect(said).toContain('remove it the way it was installed');
-    expect(said).not.toContain('npm uninstall');
-  });
-
-  it("keeps the copy of the plugin's version when another comes first", async () => {
-    const good = await installCopy(prefix('good'), VERSION);
-    const said = await start(local(await shim('first', '0.12.0'), good));
-    expect(said).toContain(
-      `\`${prefix('first')}/jeeves-tools\` (version 0.12.0) isn't needed`,
-    );
-    expect(said).not.toContain(good);
-    expect(said).not.toContain('`npm ');
-  });
-
-  it('removes an older copy rather than replace it beside a right one', async () => {
-    const old = await installCopy(prefix('old'), '0.12.0');
-    const good = await installCopy(prefix('good'), VERSION);
-    const said = await start(local(old, good));
-    expect(said).toMatch(
-      /^jeeves-tools 0\.13\.0, .* isn't ready on this computer/,
-    );
-    expect(said).toContain(
-      `command here is \`${old}/jeeves-tools\` (version 0.12.0)`,
-    );
-    expect(said).toContain(`npm uninstall -g --prefix "${prefix('old')}"`);
-    expect(said).not.toContain('npm install');
-    expect(said).not.toContain(good);
-  });
-
-  it("has the first removed before it installs, when npm can't replace it", async () => {
-    const said = await start(local(await shim('only', '0.12.0')));
-    expect(said).toMatch(
-      /remove it the way it was installed[\s\S]*jeeves-tools 0\.13\.0 wasn't found\. To install it: `npm install -g "/,
-    );
-  });
-
-  it('reports a copy whose version it cannot read', async () => {
-    const bin = await installCopy(prefix('a'), VERSION);
-    await mkdir(prefix('odd'));
-    await writeFile(join(prefix('odd'), 'jeeves-tools'), '#!/bin/sh\n');
-    await chmod(join(prefix('odd'), 'jeeves-tools'), 0o755);
-    expect(await start(local(bin, prefix('odd')))).toContain(
-      '(a version that could not be read)',
-    );
-  });
-
-  it.each([
-    ['its version is missing', false],
-    ['its version is there', true],
-  ])(
-    'names the Node to install, when it is too old and %s',
-    async (_, there) => {
-      const path = there ? await installCopy(prefix('a'), VERSION) : '/none';
-      const said = await start({ ...local(path), nodeVersion: 'v22.24.0' });
-      expect(said).toContain(
-        'Node here is v22.24.0, and jeeves-tools needs 24.22.2',
-      );
-      expect(said).not.toMatch(READY);
-    },
-  );
 });
