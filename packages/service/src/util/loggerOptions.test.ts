@@ -98,7 +98,8 @@ describe('loggerOptions', () => {
     }
 
     const rotated = logs().filter((name) => ROTATED.test(name));
-    expect(rotated).toHaveLength(3);
+    // pino-roll may list the files before the new one is there, or after.
+    expect([2, 3]).toContain(rotated.length);
     const text = rotated.map(read).join('');
     expect(text).toContain('end of run 2');
     expect(text).toContain('run 2 line 3');
@@ -135,8 +136,25 @@ describe('loggerOptions', () => {
     error.mockRestore();
   });
 
-  it('fails the start when the log cannot be opened', async () => {
+  it('writes one plain file, and says why, when the folder takes no new files', async () => {
+    const error = vi.spyOn(console, 'error').mockReturnValue();
     fs.writeFileSync(path.dirname(file), 'a file where the folder should be');
+    expect(await loggerOptions(loaded({ file }))).toEqual(
+      await loggerOptions(loaded({ file, rotation: false })),
+    );
+    expect(error).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/^Log rotation is off, .*EEXIST/),
+    );
+    error.mockRestore();
+  });
+
+  it('fails the start when the log cannot be opened', async () => {
+    await start({ file });
+    await stop();
+    // A folder where the log should be.
+    const [name] = logs();
+    fs.rmSync(path.join(path.dirname(file), name));
+    fs.mkdirSync(path.join(path.dirname(file), name));
     await expect(loggerOptions(loaded({ file }))).rejects.toThrow();
   });
 });

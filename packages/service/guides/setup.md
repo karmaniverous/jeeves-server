@@ -88,7 +88,7 @@ Optional logging configuration. Matches the pattern used by jeeves-watcher and j
   "logging": {
     "level": "debug",
     "file": "/var/log/jeeves-server/server.log",
-    "rotation": { "maxSize": "10m", "frequency": "daily", "maxFiles": 14 }
+    "rotation": { "maxSize": "10m", "maxFiles": 14 }
   }
 }
 ```
@@ -97,14 +97,15 @@ Optional logging configuration. Matches the pattern used by jeeves-watcher and j
 | --- | --- | --- | --- |
 | `level` | string | `info` | Pino log level: `trace`, `debug`, `info`, `warn`, `error`, `fatal` |
 | `file` | string | — | Log file path. When omitted, logs go to stdout. |
-| `rotation` | object or `false` | on | Rotation of `file`. Leave it out for the defaults below; `false` writes one file that is never rotated. |
+| `rotation` | object or `false` | on | Rotation of `file`: a new file each day, and at `maxSize`. Leave it out for the defaults below; `false` writes one file that is never rotated. |
 | `rotation.maxSize` | number or string | `10m` | Start a new file when the current one reaches this size: bytes, or a string with a `k`, `m` or `g` suffix (binary units) |
-| `rotation.frequency` | string or number | `daily` | Also start a new file `daily`, `hourly` or every N milliseconds |
 | `rotation.maxFiles` | number | `14` | Files kept besides the current one; older ones are deleted |
 
 The entire `logging` block is optional. When absent, the server uses pino's default (`info` level, stdout).
 
 **The names of rotated files.** With rotation on, every file, the current one included, is named after `file` with the date and a number: for `server.log`, `server.2026-12-27.1.log`. Nothing is written to `server.log` itself, so follow the newest file. Old files are deleted when a new one starts, those of earlier runs included. The defaults keep at most about 150 MB.
+
+**The folder.** Give the log a folder the server can create files in. Where it can't, the server goes on writing one plain `file`, never rotated, and says so on stderr at start.
 
 **A log from before rotation.** Earlier versions wrote everything to `file` and never trimmed it. The server leaves that file as it is: once it has restarted on a version that rotates, delete or archive it by hand.
 

@@ -18,20 +18,17 @@ const logSizeSchema = z.union([
     ),
 ]);
 
-/** Rotation of `logging.file`: the same keys and defaults as jeeves-watcher's. */
+/**
+ * Rotation of `logging.file`, each day and by size, with jeeves-watcher's keys
+ * and defaults. It has no `frequency`: with any but daily, pino-roll can
+ * delete the newest lines after a restart, and a long one overflows its timer.
+ */
 const logRotationConfigSchema = z.object({
   /** Start a new file when the current one reaches this size. */
   maxSize: logSizeSchema
     .default('10m')
     .describe(
       'Start a new log file when the current one reaches this size: bytes, or a string with a k, m or g suffix (binary units). Default "10m".',
-    ),
-  /** Start a new file on this schedule too. */
-  frequency: z
-    .union([z.enum(['daily', 'hourly']), z.number().int().positive()])
-    .default('daily')
-    .describe(
-      'Also start a new log file "daily", "hourly" or every N milliseconds. Default "daily".',
     ),
   /** Files kept besides the current one. */
   maxFiles: z
@@ -61,7 +58,7 @@ export const loggingConfigSchema = z.object({
     .union([z.literal(false), logRotationConfigSchema])
     .prefault({})
     .describe(
-      'Rotation of the log file: { maxSize, frequency, maxFiles }, or false for one file that is never rotated.',
+      'Rotation of the log file, each day and by size: { maxSize, maxFiles }, or false for one file that is never rotated.',
     ),
 });
 

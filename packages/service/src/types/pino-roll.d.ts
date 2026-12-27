@@ -16,7 +16,7 @@ declare module 'pino-roll' {
     file: string;
     /** `<n>b`, `<n>k`, `<n>m` or `<n>g`; a bare number means megabytes. */
     size: string;
-    frequency: 'daily' | 'hourly' | number;
+    frequency: 'daily';
     /** A date-fns format. */
     dateFormat: string;
     limit: {

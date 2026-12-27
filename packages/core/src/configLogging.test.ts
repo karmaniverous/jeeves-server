@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { loggingConfigSchema } from './configFeatureSchemas.js';
 
-const DEFAULTS = { maxSize: '10m', frequency: 'daily', maxFiles: 14 };
+const DEFAULTS = { maxSize: '10m', maxFiles: 14 };
 
 const rotationOf = (rotation?: unknown) =>
   loggingConfigSchema.safeParse({ file: '/l/server.log', rotation }).data
@@ -28,7 +28,6 @@ describe('loggingConfigSchema rotation', () => {
     // pino-roll would read it as megabytes, a person as bytes.
     { maxSize: '1024' },
     { maxSize: '10 MB' },
-    { frequency: 'weekly' },
     { maxFiles: 0 },
     true,
   ])('refuses %j', (rotation) => {
