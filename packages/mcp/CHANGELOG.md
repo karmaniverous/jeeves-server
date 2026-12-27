@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.0-0] - 2026-12-27
+
+### 🚀 Features
+
+- Transcript sharing in the catalog, the MCP tools and the plugin generator
+- *(claude)* Tell nobody to set a key or variables for transcripts any more
+
+### 📦 Dependencies
+
+- *(deps)* Take @karmaniverous/jeeves-server-core 0.12.0-0
+
 ## [0.6.0] - 2026-12-26
 
 ### 🚀 Features
