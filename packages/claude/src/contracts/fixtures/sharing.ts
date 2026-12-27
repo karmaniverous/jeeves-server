@@ -91,6 +91,11 @@ export const sharingInput = {
   invalid: {
     /** A check is about a session. */
     withoutSession: {},
+    /** Naming a project isn't enough either. */
+    projectAlone: {
+      /** Which project. */
+      project: PROJECT,
+    },
     /** Too long to go in a header with a pass. */
     longProject: {
       ...check,

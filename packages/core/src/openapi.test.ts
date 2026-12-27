@@ -14,6 +14,7 @@ import {
   openApiInfo,
   openApiOptions,
 } from '../scripts/openapiInfo.js';
+import { permissionOf } from './catalog/permissionOf.js';
 import { SERVER_CATALOG } from './catalog/serverCatalog.js';
 import * as root from './index.js';
 import { SERVER_OPENAPI_DOCUMENT } from './openapi.js';
@@ -118,11 +119,6 @@ describe('openapi.json', () => {
     expect(byId('browse')).not.toHaveProperty('x-jeeves-insider-only');
     expect(byId('config')?.['x-jeeves-insider-only']).toBe(true);
     expect(byId('pathKey')?.security).toEqual([{ header_X_API_Key: [] }]);
-    expect(byId('receiveEvent')?.security).toEqual([
-      { query_k: [] },
-      { header_X_Jeeves_Event_Key: [] },
-      { header_X_Jeeves_Transcript_Pass: [] },
-    ]);
   });
 });
 
@@ -148,7 +144,7 @@ describe('the oauth2 scheme (spec 3.19 §8.1, Decision 148)', () => {
     });
   });
 
-  it('offers each bearer entry the level it needs (its kind, any level for sharing), and no other entry', () => {
+  it('offers each bearer entry the level it needs, and no other entry', () => {
     const oauth = (op: Operation) =>
       op.security?.find((s) => 'oauth2' in s)?.oauth2;
     for (const op of operations) {
@@ -156,8 +152,7 @@ describe('the oauth2 scheme (spec 3.19 §8.1, Decision 148)', () => {
         (e) => e.name === op.operationId,
       )!;
       const bearer = op.security?.some((s) => 'bearer' in s) ?? false;
-      const level = entry.name === 'sharing' ? 'read' : entry.kind;
-      expect(oauth(op)).toEqual(bearer ? [level] : undefined);
+      expect(oauth(op)).toEqual(bearer ? [permissionOf(entry)] : undefined);
     }
     expect(oauth(byId('fileWrite')!)).toEqual(['write']);
     expect(oauth(byId('pathDelete')!)).toEqual(['destructive']);

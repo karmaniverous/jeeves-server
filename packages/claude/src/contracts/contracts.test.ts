@@ -88,6 +88,7 @@ const reasons: Record<string, Record<string, string>> = {
   },
   'sharing input': {
     withoutSession: 'session',
+    projectAlone: 'session',
     longProject: 'project',
     sessionSetWithoutSession: 'session',
     projectSetWithoutProject: 'project',
