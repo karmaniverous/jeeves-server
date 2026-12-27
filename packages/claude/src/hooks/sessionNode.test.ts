@@ -137,17 +137,27 @@ describe.skipIf(process.platform === 'win32')('useInSession', () => {
     "keeps npm's global folder and settings with the Node from the %s",
     async (from, folder) => {
       await mkdir(join(dir, 'old', 'etc'), { recursive: true });
-      await writeFile(join(dir, 'old', 'etc', 'npmrc'), 'fund=false\n');
+      await writeFile(join(dir, 'old', 'etc', 'npmrc'), 'fund=false\n', {
+        mode: 0o600,
+      });
       const node = await ownNode(from);
       await use(node);
       const written = `prefix=${join(dir, 'old')}\nfund=false\n`;
       expect(await settings(folder)).toBe(written);
+      // They can hold a token.
+      const { mode } = await stat(join(dir, folder, 'etc', 'npmrc'));
+      expect(mode & 0o777).toBe(0o600);
       // Later starts leave what the session has set since.
       await writeFile(join(dir, folder, 'etc', 'npmrc'), 'prefix=/theirs\n');
       await use(node);
       expect(await settings(folder)).toBe('prefix=/theirs\n');
     },
   );
+
+  it("keeps npm's global folder when there are no settings", async () => {
+    await use(await ownNode('image'));
+    expect(await settings('image')).toBe(`prefix=${join(dir, 'old')}\n`);
+  });
 
   it("adds npm's global folder to settings that name none", async () => {
     const node = await ownNode('image');
