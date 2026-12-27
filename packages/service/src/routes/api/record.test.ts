@@ -81,6 +81,7 @@ vi.mock('../../services/eventQueue.js', () => ({ enqueue }));
 vi.mock('../../services/eventLog.js', () => ({ logEvent: vi.fn() }));
 
 const { addAccessHook } = await import('../../api/accessHook.js');
+const { EventsDenied } = await import('../../api/errors.js');
 const { bearerRequiredError } = await import('../../api/identityAccess.js');
 const { forgetRecordIds } = await import('../../services/recordIds.js');
 const { recordHandlers } = await import('./record.js');
@@ -205,7 +206,10 @@ describe('record with any other credential', () => {
     const res = await post(minimal, mcpKey);
     ann.scopes = null;
     expect(res.statusCode).toBe(403);
-    expect(res.json()).toMatchObject({ code: 'SERVER_OUT_OF_SCOPE' });
+    expect(res.json()).toMatchObject({
+      code: 'SERVER_OUT_OF_SCOPE',
+      message: new EventsDenied().message,
+    });
     expect(enqueue).not.toHaveBeenCalled();
   });
 
