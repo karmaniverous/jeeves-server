@@ -206,6 +206,17 @@ describe('SDK round trip: insider entries', () => {
     ).resolves.toMatchObject({ status: 401, code: 'SERVER_UNAUTHORIZED' });
   });
 
+  it('transcriptSetting: from a browser session only', async () => {
+    calls('transcriptSetting');
+    const body = { set: { level: 'person', sharing: 'off' } } as const;
+    await expect(
+      sdkClient(wire.app, { session: true }).transcriptSetting(body),
+    ).resolves.toEqual({ sharing: 'denied', projects: [], sessions: [] });
+    await expect(failure(admin.transcriptSetting(body))).resolves.toMatchObject(
+      { status: 401 },
+    );
+  });
+
   it('called every insider entry', () => {
     expect([...called].sort()).toEqual([...INSIDER_ENTRIES].sort());
   });

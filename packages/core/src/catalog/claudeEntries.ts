@@ -13,6 +13,7 @@ import { z } from 'zod';
 
 import { access, PUBLIC, route, SESSION_ONLY } from './route.js';
 import { adminDashboardSchema, adminStatusSchema } from './toolsEntries.js';
+import { sharingSettingsSchema } from './transcriptSchemas.js';
 
 /** A plugin and the version the instance serves. */
 const servedPluginSchema = z.object({
@@ -145,6 +146,12 @@ export const claudeDashboardResponseSchema = z.object({
     })
     .describe(
       "The calling insider's Claude transcripts: their folder, when their newest transcript event ran, and whether filing it failed.",
+    ),
+  /** Whether the calling insider's transcripts are kept, or null when the settings can't be read. */
+  transcriptSharing: sharingSettingsSchema
+    .nullable()
+    .describe(
+      "The calling insider's settings for keeping their Claude transcripts here, which transcriptSetting changes, or null when the file that holds them can't be read.",
     ),
   /** The settings the config file still holds that no longer do anything (admins only). */
   deprecatedSettings: z

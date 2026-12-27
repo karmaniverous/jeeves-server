@@ -76,6 +76,7 @@ export const INSIDER_ENTRIES: ServerEntryName[] = [
   'record',
   'sharing',
   'transcriptPass',
+  'transcriptSetting',
 ];
 
 /** Base URL the clients address (never contacted: requests are injected). */

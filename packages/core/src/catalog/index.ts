@@ -184,11 +184,15 @@ export {
   sharingBodySchema,
   type SharingResponse,
   sharingResponseSchema,
+  type SharingSettings,
+  sharingSettingsSchema,
   type SharingState,
   sharingStateSchema,
   type TranscriptPass,
   transcriptPassBodySchema,
   transcriptPassResponseSchema,
+  type TranscriptSettingBody,
+  transcriptSettingBodySchema,
 } from './transcriptSchemas.js';
 export {
   fileUploadCreatedSchema,

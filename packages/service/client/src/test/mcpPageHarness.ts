@@ -1,6 +1,7 @@
 /**
  * Browser-test harness of the Connect page and its user guide page (Decision 35): mounts a page in the document (inside a router and the undo provider, as the app does), finds what the tests click and read (dialogs render in portals), and the replies and texts the mocked server answers. The caller mocks `@/lib/server` and calls {@link setUpMcpPageTests}. Test-only.
  */
+import type { SharingSettings } from '@karmaniverous/jeeves-server-core';
 import { ServerError } from '@karmaniverous/jeeves-server-sdk';
 import { afterEach, beforeEach, expect, type Mock, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -47,11 +48,19 @@ export const serverError = (status: number, code: string, message: string) =>
 
 let unmount: () => Promise<void> = () => Promise.resolve();
 
+/** The settings of a person who set nothing. */
+const UNSET_SHARING: SharingSettings = {
+  sharing: 'ask',
+  projects: [],
+  sessions: [],
+};
+
 /** The dashboard of an instance that serves no plugin and has no transcripts. */
 export const NO_PLUGIN_DASHBOARD = {
   served: null,
   error: null,
   transcripts: { folder: null, lastAt: null, lastFailed: false },
+  transcriptSharing: UNSET_SHARING,
 };
 
 /** The two plugins an instance serves everyone. */

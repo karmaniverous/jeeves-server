@@ -64,8 +64,8 @@ function Plugins({ served, admin }: ServedProps) {
           use. It brings the instance&apos;s <strong>connector</strong> (its MCP
           tools, signed in as you), <strong>hooks</strong> that tell Claude what
           the corpus holds at each session&apos;s start, ask you before a
-          delete, move or rename, and send your transcripts here only when you
-          turn sharing on, and the read-only <strong>researcher</strong> agent.
+          delete, move or rename, and save your conversations here if you agree
+          when Claude asks, and the read-only <strong>researcher</strong> agent.
           Download{' '}
           <a href={served.pluginUrl} download>
             {downloadName(served.pluginUrl)}

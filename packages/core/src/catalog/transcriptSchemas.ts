@@ -122,6 +122,61 @@ export const sharingResponseSchema = z.object({
   ticket: z.string().min(1).optional(),
 });
 
+/**
+ * `transcriptSetting` body: what a person sets on the Connect page. Theirs to
+ * change is their own setting; a project's or session's they can only clear,
+ * since it is set in the conversation it is about.
+ */
+export const transcriptSettingBodySchema = z.strictObject({
+  /** What to change. */
+  set: z.discriminatedUnion('level', [
+    z.strictObject({
+      /** The person: every session with no nearer setting. */
+      level: z.literal('person'),
+      /** Always, never, or ask in each new session. */
+      sharing: z.enum(['on', 'off', 'ask']),
+    }),
+    z.strictObject({
+      /** Whose setting to clear. */
+      level: z.enum(['session', 'project']),
+      /** Its id, as `sharingSettingsSchema` lists it. */
+      id,
+      /** No setting: the next one that applies decides again. */
+      sharing: z.null(),
+    }),
+  ]),
+});
+
+/** A person's own settings for keeping transcripts. */
+export const sharingSettingsSchema = z.object({
+  /** Their own setting; `denied` where they may not send, or nothing here files transcripts. */
+  sharing: z
+    .enum(['on', 'off', 'ask', 'denied'])
+    .describe(
+      "The person's own setting: on (always), off (never), ask (in each new session), or denied where they may not send transcripts or this instance files none.",
+    ),
+  /** Their projects with a setting of their own. */
+  projects: z.array(
+    z.object({
+      /** A claude.ai project's id, or a repository or folder. */
+      id: z.string(),
+      /** Its setting. */
+      sharing: z.enum(['on', 'off']),
+    }),
+  ),
+  /** Their sessions with a setting of their own, the last active first. */
+  sessions: z.array(
+    z.object({
+      /** The session's id. */
+      id: z.string(),
+      /** Its setting. */
+      sharing: z.enum(['on', 'off']),
+      /** The UTC day it was last active. */
+      lastActive: z.iso.date(),
+    }),
+  ),
+});
+
 /** `transcriptPass` body. */
 export const transcriptPassBodySchema = z.strictObject({
   /** From `sharing`'s answer: it names the person and the session. */
@@ -144,6 +199,12 @@ export type SharingState = z.infer<typeof sharingStateSchema>;
 
 /** A `sharing` answer. */
 export type SharingResponse = z.infer<typeof sharingResponseSchema>;
+
+/** A `transcriptSetting` body. */
+export type TranscriptSettingBody = z.infer<typeof transcriptSettingBodySchema>;
+
+/** A person's own settings for keeping transcripts. */
+export type SharingSettings = z.infer<typeof sharingSettingsSchema>;
 
 /** A pass, with its end. */
 export type TranscriptPass = z.infer<typeof transcriptPassResponseSchema>;
