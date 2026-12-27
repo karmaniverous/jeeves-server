@@ -6,10 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { StateFile } from '../../contracts/stateFile.js';
 import { eventServer, hangingFetch } from '../../test/eventServer.js';
+import { said } from '../../test/transcriptHooks.js';
 import type { HookFetch } from '../context.js';
 import { statePaths } from '../state/paths.js';
 import { newState, readState } from '../state/store.js';
-import { type ShipJob, shipLog, withLogPath, withShipResult } from './ship.js';
+import { type ShipJob, shipLog } from './ship.js';
+import { withLogPath, withShipResult } from './shipState.js';
 
 const NOW = '2026-12-15T01:00:00.000Z';
 const share = newState(
@@ -23,34 +25,33 @@ const withLog = (acked: number): StateFile => ({
 
 describe('withLogPath', () => {
   it('records a new path, keeping acked, and leaves a known one', () => {
-    expect(withLogPath(share, 'main', '/log')?.logs).toEqual({
+    expect(withLogPath(share, '/log')?.logs).toEqual({
       main: { path: '/log', acked: 0 },
     });
-    expect(withLogPath(withLog(7), 'main', '/LOG')?.logs.main).toEqual({
+    expect(withLogPath(withLog(7), '/LOG')?.logs.main).toEqual({
       path: '/LOG',
       acked: 7,
     });
-    expect(withLogPath(withLog(7), 'main', '/log')).toBeNull();
-    expect(withLogPath(share, 'main', undefined)).toBeNull();
-    expect(withLogPath(share, 'main', '')).toBeNull();
+    expect(withLogPath(withLog(7), '/log')).toBeNull();
+    expect(withLogPath(share, undefined)).toBeNull();
+    expect(withLogPath(share, '')).toBeNull();
   });
 });
 
 describe('withShipResult', () => {
   it('moves acked forward only', () => {
-    expect(
-      withShipResult(withLog(5), 'main', { acked: 9 }, NOW).logs.main.acked,
-    ).toBe(9);
-    expect(
-      withShipResult(withLog(9), 'main', { acked: 5 }, NOW).logs.main.acked,
-    ).toBe(9);
-    expect(withShipResult(share, 'main', { acked: 5 }, NOW)).toEqual(share);
+    expect(withShipResult(withLog(5), { acked: 9 }, NOW).logs.main.acked).toBe(
+      9,
+    );
+    expect(withShipResult(withLog(9), { acked: 5 }, NOW).logs.main.acked).toBe(
+      9,
+    );
+    expect(withShipResult(share, { acked: 5 }, NOW)).toEqual(share);
   });
 
   it('counts a failure', () => {
     expect(
-      withShipResult(withLog(5), 'main', { acked: 5, failure: 503 }, NOW)
-        .failures,
+      withShipResult(withLog(5), { acked: 5, failure: 503 }, NOW).failures,
     ).toEqual({ count: 1, sinceNotice: 1, lastAt: NOW, lastStatus: 503 });
   });
 });
@@ -63,19 +64,20 @@ describe('shipLog', () => {
     dir = await mkdtemp(join(tmpdir(), 'jeeves-ship-'));
     server.posts.length = 0;
     server.answers = [{ status: 200, matched: 'claude-transcript' }];
-    await writeFile(join(dir, 'log.jsonl'), '{"a":1}\n');
+    await writeFile(join(dir, 'log.jsonl'), `${said('1')}\n`);
     job = {
       paths: statePaths(join(dir, 'state'), 's1'),
       session: { sessionId: 's1', cwd: '/w', decideShare: () => true },
-      log: 'main',
       path: join(dir, 'log.jsonl'),
-      sender: {
-        participant: null,
-        keyVia: 'local',
-        client: { name: 'jeeves-example-com', version: '1' },
-      },
-      target: { publicUrl: 'https://j.example', key: 'k', fetch: server.fetch },
-      missingKey: false,
+      participant: null,
+      client: { name: 'jeeves-example-com', version: '1' },
+      target: { publicUrl: 'https://j.example', fetch: server.fetch },
+      permit: () =>
+        Promise.resolve({
+          kind: 'send',
+          credential: { via: 'local', key: 'k' },
+        }),
+      others: () => Promise.resolve([]),
       now: () => NOW,
     };
   });
@@ -115,7 +117,7 @@ describe('shipLog', () => {
       { status: 413 },
     ];
     // One chunk a line, so the first is acknowledged before the second fails.
-    const long = `{"a":"${'x'.repeat(600 * 1024)}"}\n`;
+    const long = `${said('x'.repeat(600 * 1024))}\n`;
     await writeFile(join(dir, 'log.jsonl'), long + long);
     expect(await shipLog({ ...job, countFailure: false })).toEqual({
       acked: long.length,
@@ -194,7 +196,7 @@ describe('shipLog', () => {
   });
 
   it('starts no part of a long line past its deadline', async () => {
-    await writeFile(join(dir, 'log.jsonl'), `"${'x'.repeat(2_000_000)}"\n`);
+    await writeFile(join(dir, 'log.jsonl'), `${said('x'.repeat(2_000_000))}\n`);
     const deadline = Date.now() + 60_000;
     // The first part's send takes until the deadline.
     const slow = vi.fn<HookFetch>((url, init) => {

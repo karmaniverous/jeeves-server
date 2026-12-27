@@ -32,6 +32,12 @@ export const sharingInput = {
       /** The session named in its first message. */
       parent: PARENT_SESSION_ID,
     } satisfies SharingInput,
+    /** From a run that nobody watches. */
+    checkUnattended: {
+      ...check,
+      /** Nobody could be told. */
+      unattended: true,
+    } satisfies SharingInput,
     /** The person chose to save this session. */
     sessionOn: {
       ...check,

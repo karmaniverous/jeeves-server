@@ -18,7 +18,7 @@ import { mayShare } from './session.js';
 import { checkText, sharingWords } from './texts.js';
 
 /** A message that a person wrote: not an event, nor another session's. */
-const isFromPerson = (prompt: string): boolean =>
+export const isFromPerson = (prompt: string): boolean =>
   !/<(?:task-notification>|agent-message from=|relay from=)/.test(prompt) &&
   (!/<wake\b/.test(prompt) || /<message\b[^>]*\bfrom="human"/.test(prompt));
 

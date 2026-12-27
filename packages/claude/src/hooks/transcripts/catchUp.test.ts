@@ -3,15 +3,18 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { sessionSharing } from '../../contracts/fixtures/index.js';
 import type { StateFile } from '../../contracts/stateFile.js';
 import { type EventServer, eventServer } from '../../test/eventServer.js';
 import { hookInputs, stdinOf } from '../../test/hookInputs.js';
 import {
   hookRun,
+  INSTANCE,
   T0,
   type TempPlugin,
   tempPlugin,
 } from '../../test/hookPlugin.js';
+import { said } from '../../test/transcriptHooks.js';
 import { runHook } from '../run.js';
 import type { HookEnv } from '../settings.js';
 import { newState, readState } from '../state/store.js';
@@ -29,6 +32,9 @@ const SHARING: HookEnv = {
   CLAUDE_PLUGIN_OPTION_MCP_KEY: 'key-1',
 };
 
+/** What an earlier session left unsent. */
+const OLD_LINE = `${said('old')}\n`;
+
 /** Long enough ago that a session is idle. */
 const OLD = new Date(Date.now() - IDLE_MS - 60_000);
 
@@ -41,7 +47,7 @@ const earlier = async (
 ): Promise<string> => {
   await mkdir(p.stateDir, { recursive: true });
   const logPath = join(p.home, `${id}.jsonl`);
-  if (log) await writeFile(logPath, '{"old":1}\n');
+  if (log) await writeFile(logPath, OLD_LINE);
   const file = join(p.stateDir, `${id}.json`);
   await writeFile(
     file,
@@ -82,8 +88,8 @@ describe('session-catch-up', () => {
       'ended',
       'idle',
     ]);
-    expect((await readState(idle))?.logs.main.acked).toBe(10);
-    expect((await readState(ended))?.logs.main.acked).toBe(10);
+    expect((await readState(idle))?.logs.main.acked).toBe(OLD_LINE.length);
+    expect((await readState(ended))?.logs.main.acked).toBe(OLD_LINE.length);
   });
 
   it('skips a session that may still be running, and its own', async () => {
@@ -170,6 +176,49 @@ describe('session-catch-up', () => {
     ]);
   });
 
+  it("sends an earlier session's rest with its own pass, if it still has the session", async () => {
+    plugin = await tempPlugin({ instance: { ...INSTANCE, sharing: true } });
+    const server = eventServer();
+    const sending = {
+      pass: { pass: 'p', expiresAt: '2999-01-01T00:00:00.000Z' },
+    };
+    const sessions = join(plugin.home, '.claude', 'jeeves', 'sessions');
+    await mkdir(sessions, { recursive: true });
+    for (const [id, chosen] of [
+      ['mine', INSTANCE.plugin],
+      ['other', 'jeeves-other-org'],
+      ['nobody', null],
+    ] as const) {
+      await earlier(plugin, id, { sending, share: false });
+      await writeFile(
+        join(sessions, `${id}.json`),
+        JSON.stringify({ ...sessionSharing.valid.file, chosen }),
+      );
+    }
+    // No shared file.
+    await earlier(plugin, 'unknown', { sending, share: false });
+    await catchUp(plugin, server, {});
+    expect(
+      server.posts.map(({ pass, chunk }) => [pass, chunk.sessionId]),
+    ).toEqual([['p', 'mine']]);
+  });
+
+  it("removes the plugin's own logs once they are old", async () => {
+    plugin = await tempPlugin();
+    await mkdir(plugin.stateDir, { recursive: true });
+    for (const [name, age] of [
+      ['old', NO_LOG_MS],
+      ['recent', NO_LOG_MS - 60_000],
+    ] as const) {
+      const path = join(plugin.stateDir, `${name}.project.jsonl`);
+      await writeFile(path, '');
+      const at = new Date(Date.now() - age);
+      await utimes(path, at, at);
+    }
+    await catchUp(plugin, eventServer());
+    expect(await readdir(plugin.stateDir)).toEqual(['recent.project.jsonl']);
+  });
+
   it('carries on past a state file it cannot read', async () => {
     plugin = await tempPlugin();
     const server = eventServer();
@@ -216,7 +265,7 @@ describe('session-catch-up', () => {
     ]);
     expect((await readState(a))?.failures.count).toBe(1);
     expect((await readState(b))?.failures.count).toBe(0);
-    expect((await readState(c))?.logs.main.acked).toBe(10);
+    expect((await readState(c))?.logs.main.acked).toBe(OLD_LINE.length);
   });
 
   it('starts no send past its budget', async () => {

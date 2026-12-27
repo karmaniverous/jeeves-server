@@ -12,6 +12,7 @@ import type { HookEnv } from '../hooks/settings.js';
 import { type EventServer, eventServer } from './eventServer.js';
 import { stdinOf } from './hookInputs.js';
 import { hookRun, type TempPlugin, tempPlugin } from './hookPlugin.js';
+import { claude, user } from './logRows.js';
 
 /** Sharing on for the recorded session's folder, with a key. */
 export const SHARING: HookEnv = {
@@ -19,6 +20,19 @@ export const SHARING: HookEnv = {
   CLAUDE_PLUGIN_OPTION_TRANSCRIPT_PROJECTS: '["/home/ann/work"]',
   CLAUDE_PLUGIN_OPTION_MCP_KEY: 'key-1',
 };
+
+/**
+ * A log line in which the person says something.
+ *
+ * @param text - What they say.
+ * @returns The line, without its newline.
+ */
+export const said = (text: string): string => JSON.stringify(user(text));
+
+/** A log line that is no conversation. */
+export const TOOL_CALL = JSON.stringify(
+  claude([{ type: 'tool_use', name: 'Bash', input: { command: 'ls' } }]),
+);
 
 /** The plugins made, to remove after each test. */
 const made: TempPlugin[] = [];
@@ -32,7 +46,7 @@ export const removePlugins = async (): Promise<void> => {
  * A plugin, a fake `/event`, and the session's log with these lines.
  *
  * @param lines - The log's lines.
- * @returns The plugin, the server, and the session's and an agent's log paths.
+ * @returns The plugin, the server, and the log's path.
  */
 export const setUp = async (lines: string[]) => {
   const plugin = await tempPlugin();
@@ -40,9 +54,8 @@ export const setUp = async (lines: string[]) => {
   const server = eventServer();
   await mkdir(plugin.home, { recursive: true });
   const log = join(plugin.home, 'main.jsonl');
-  const agentLog = join(plugin.home, 'agent.jsonl');
   await writeFile(log, lines.map((l) => `${l}\n`).join(''));
-  return { plugin, server, log, agentLog };
+  return { plugin, server, log };
 };
 
 /**

@@ -7,6 +7,7 @@
 import { z } from 'zod';
 
 import { isoSchema } from './common.js';
+import { passSchema } from './pass.js';
 
 const count = z.int().nonnegative();
 
@@ -25,6 +26,42 @@ const logStateSchema = z.strictObject({
   /** Only moves forward. */
   acked: count,
 });
+
+/**
+ * How the session's transcript goes to the instance (server spec 3.23, Design
+ * 16). Loose: another copy of the plugin may keep more.
+ */
+const sendingSchema = z.looseObject({
+  /** From `server_sharing`'s last `on`, until it is traded or refused. */
+  ticket: z
+    .looseObject({
+      /** What to trade. */
+      ticket: z.string().min(1),
+      /** When the instance gave it (ISO); it lasts ten minutes. */
+      at: isoSchema,
+    })
+    .optional(),
+  /**
+   * What the session sends with. One that ended or was refused stays, with its
+   * end in the past: a session that had a pass never goes back to a key.
+   */
+  pass: passSchema.optional(),
+  /**
+   * Sharing was off when the hooks last heard. What is said meanwhile is never
+   * sent: at the next `on` the log goes on from its end.
+   */
+  paused: z.boolean().optional(),
+  /**
+   * The environment's network refuses the instance: Claude has to be told, or
+   * was.
+   */
+  blocked: z.enum(['due', 'told']).optional(),
+  /** When Claude was last asked for a new ticket (ISO). */
+  askedAt: isoSchema.optional(),
+});
+
+/** How the session's transcript goes to the instance. */
+export type Sending = z.infer<typeof sendingSchema>;
 
 /** The state file, version 1 (Claude plugin spec §4.13). */
 export const stateFileSchema = z.strictObject({
@@ -45,7 +82,10 @@ export const stateFileSchema = z.strictObject({
   updatedAt: isoSchema,
   /** The working directory at `SessionStart`. */
   cwd: z.string().min(1),
-  /** The transcript gate, decided at `SessionStart`. */
+  /**
+   * This machine's own settings allow it with a key, decided at
+   * `SessionStart`.
+   */
   share: z.boolean(),
   /**
    * Once-per-session work, and which copy of the plugin claimed it: a session
@@ -76,7 +116,10 @@ export const stateFileSchema = z.strictObject({
     /** Web searches and fetches, and subagents. */
     web: reminderSchema,
   }),
-  /** Keyed by agent id, or `main` for the session's own log. */
+  /**
+   * `main` is the session's own log. Files of plugins before 3.23.0 also hold
+   * subagents' logs, by agent id; nothing reads those any more.
+   */
   logs: z.record(z.string().min(1), logStateSchema),
   /** Transcript sends that failed. */
   failures: z.strictObject({
@@ -92,6 +135,8 @@ export const stateFileSchema = z.strictObject({
     /** The HTTP status of the last failed send, or why it had none. */
     lastStatus: z.union([z.int(), z.string().min(1)]).nullable(),
   }),
+  /** Absent until `server_sharing` said something of the session. */
+  sending: sendingSchema.optional(),
   /** `SessionEnd` ran. */
   endedAt: isoSchema.optional(),
 });

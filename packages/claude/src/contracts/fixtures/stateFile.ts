@@ -93,6 +93,33 @@ export const stateFile = {
       /** When its `SessionEnd` hook ran. */
       endedAt: '2026-12-14T05:40:00.000Z',
     },
+    /** A session sent with a pass. */
+    sending: {
+      ...state,
+      /** What `server_sharing` led to. */
+      sending: {
+        /** The pass the ticket was traded for. */
+        pass: {
+          /** What the hooks send. */
+          pass: 'pass-1',
+          /** A week later. */
+          expiresAt: '2026-12-21T05:20:00.000Z',
+        },
+        /** Sharing was turned off since, and another ticket has come. */
+        paused: true,
+        /** Not traded yet. */
+        ticket: {
+          /** What to trade. */
+          ticket: 'ticket-2',
+          /** When it came. */
+          at: '2026-12-14T05:29:00.000Z',
+        },
+        /** The network refused the instance, and Claude knows. */
+        blocked: 'told',
+        /** Claude asked for a new ticket then. */
+        askedAt: '2026-12-14T05:28:00.000Z',
+      },
+    },
     /** A session whose sends fail. */
     failing: {
       ...state,

@@ -6135,6 +6135,10 @@
                   "blocked": {
                     "description": "True when the session's network refuses this instance's host.",
                     "type": "boolean"
+                  },
+                  "unattended": {
+                    "description": "True when nobody watches this session (the start note says so): then nothing has to be told, and the user is told in a later session.",
+                    "type": "boolean"
                   }
                 },
                 "additionalProperties": false

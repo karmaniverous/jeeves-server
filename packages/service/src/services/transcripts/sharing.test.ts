@@ -230,6 +230,15 @@ describe('tell', () => {
     expect(ask({ session: 'a' }).tell).toBe(true);
   });
 
+  it('leaves the telling to a later session where nobody is there', () => {
+    deny();
+    const alone = { session: 'a', unattended: true };
+    expect(ask(alone).tell).toBe(false);
+    expect(ask({ ...alone, blocked: true }).tell).toBe(false);
+    expect(ask({ session: 'b' }).tell).toBe(true);
+    expect(ask({ session: 'b', blocked: true }).tell).toBe(true);
+  });
+
   it('tells of a blocked network once a week', () => {
     const blocked = { session: 'a', blocked: true };
     expect(ask(blocked).tell).toBe(true);

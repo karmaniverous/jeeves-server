@@ -71,7 +71,10 @@ export const writeState = async (
 ): Promise<void> => {
   const temp = `${file}.${randomUUID()}.tmp`;
   try {
-    await writeFile(temp, `${JSON.stringify(state, null, 2)}\n`);
+    // It can hold a pass: for this user alone.
+    await writeFile(temp, `${JSON.stringify(state, null, 2)}\n`, {
+      mode: 0o600,
+    });
     await whileBusy(() => rename(temp, file));
   } catch (error) {
     await rm(temp, { force: true });

@@ -1,13 +1,14 @@
-import { appendFile, mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { AGENT_ID, hookInputs } from '../../test/hookInputs.js';
+import { hookInputs } from '../../test/hookInputs.js';
 import { stateOf } from '../../test/hookPlugin.js';
 import {
   removePlugins,
   run,
+  said,
   setUp,
   SHARING,
 } from '../../test/transcriptHooks.js';
@@ -16,36 +17,21 @@ import { sessionEndBudget } from './hooks.js';
 afterEach(removePlugins);
 
 describe('session-end', () => {
-  it('records the end and sends every log, the last chunk of the session final', async () => {
-    const { plugin: p, server, log, agentLog } = await setUp(['{"a":1}']);
-    await writeFile(agentLog, '{"s":1}\n');
-    await run(p, server, 'subagent-stop', hookInputs.subagentStop, {
-      agent_transcript_path: agentLog,
-      agent_id: AGENT_ID,
-    });
-    server.answers = [{ status: 500 }];
-    await run(p, server, 'subagent-stop', hookInputs.subagentStop, {
-      agent_transcript_path: agentLog,
-    });
-    await appendFile(agentLog, '{"s":2}\n');
-    server.answers = [{ status: 200, matched: 'claude-transcript' }];
-    server.posts.length = 0;
+  it('records the end and sends the rest, its last chunk final', async () => {
+    const {
+      plugin: p,
+      server,
+      log,
+    } = await setUp([said('x'.repeat(600_000)), said('y'.repeat(600_000))]);
     await run(p, server, 'session-end', hookInputs.sessionEnd, {
       transcript_path: log,
     });
-    expect(
-      server.posts.map((post) => [post.chunk.agentId, post.chunk.final]),
-    ).toEqual([
-      [null, true],
-      [AGENT_ID, false],
-    ]);
-    const state = await stateOf(p);
-    expect(state.endedAt).toBeDefined();
-    expect(state.logs[AGENT_ID].acked).toBe(16);
+    expect(server.posts.map(({ chunk }) => chunk.final)).toEqual([false, true]);
+    expect((await stateOf(p)).endedAt).toBeDefined();
   });
 
   it('only records the end of a session that does not share', async () => {
-    const { plugin: p, server, log } = await setUp(['{"a":1}']);
+    const { plugin: p, server, log } = await setUp([said('one')]);
     await run(
       p,
       server,
@@ -61,7 +47,7 @@ describe('session-end', () => {
   });
 
   it('stops at its budget', async () => {
-    const { plugin: p, server, log } = await setUp(['{"a":1}']);
+    const { plugin: p, server, log } = await setUp([said('one')]);
     await run(
       p,
       server,
@@ -76,7 +62,7 @@ describe('session-end', () => {
   });
 
   it('waits for a busy lock no longer than its budget', async () => {
-    const { plugin: p, server, log } = await setUp(['{"a":1}']);
+    const { plugin: p, server, log } = await setUp([said('one')]);
     await mkdir(p.stateDir, { recursive: true });
     await writeFile(
       join(p.stateDir, `${hookInputs.sessionEnd.session_id}.lock`),
@@ -94,24 +80,6 @@ describe('session-end', () => {
     );
     expect(Date.now() - start).toBeLessThan(700);
     expect(server.posts).toEqual([]);
-  });
-});
-
-describe('session-end failing', () => {
-  it('stops at the first failed send, counting one failure', async () => {
-    const { plugin: p, server, log, agentLog } = await setUp(['{"a":1}']);
-    await writeFile(agentLog, '{"s":1}\n');
-    server.answers = [{ status: 503 }];
-    await run(p, server, 'subagent-stop', hookInputs.subagentStop, {
-      agent_transcript_path: agentLog,
-      agent_id: AGENT_ID,
-    });
-    server.posts.length = 0;
-    await run(p, server, 'session-end', hookInputs.sessionEnd, {
-      transcript_path: log,
-    });
-    expect(server.posts.map((post) => post.chunk.agentId)).toEqual([null]);
-    expect((await stateOf(p)).failures.count).toBe(2);
   });
 });
 

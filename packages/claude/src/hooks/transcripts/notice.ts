@@ -100,7 +100,12 @@ export const failureNotice = async (
     (b.lastAt ?? '') > (a.lastAt ?? '') ? b : a,
   );
   const { instance, settings } = context;
-  return fill(settings.remote ? 'failureCloud' : 'failureLocal', {
+  const text = !settings.shareTranscripts
+    ? 'failurePass'
+    : settings.remote
+      ? 'failureCloud'
+      : 'failureLocal';
+  return fill(text, {
     name: instance.displayName,
     plugin: instance.plugin,
     host: instance.publicHost,

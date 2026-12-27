@@ -18,6 +18,7 @@ import {
   check,
   openQuestion,
   QUIETLY,
+  UNATTENDED,
 } from '../../test/sharingTexts.js';
 import { TEMPLATES } from '../text.js';
 import { QUIET_MS } from './connected.js';
@@ -166,7 +167,7 @@ describe('an instance that is not connected', () => {
   it('is not one that nobody was there to sign in to', async () => {
     const it = await started([A], { CLAUDE_CODE_SESSION_ATTENDED: '0' });
     // Nor does Claude tell nobody how to.
-    expect(await it.start('resume')).toContain(check(A, QUIETLY));
+    expect(await it.start('resume')).toContain(check(A, QUIETLY, UNATTENDED));
     await it.stop('1');
     it.env({ CLAUDE_CODE_SESSION_ATTENDED: '1' });
     expect(await it.start('resume')).toContain(check(A));

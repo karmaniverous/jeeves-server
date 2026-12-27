@@ -80,36 +80,57 @@ const EMPTY: SessionSharing = {
 };
 
 /**
- * Reads the session's shared file.
+ * Reads a session's shared file.
  *
  * @param context - The hook's context.
+ * @param sessionId - The session; the hook's own by default.
  * @returns The file, or `null` without one.
  * @throws UnreadableStateError when it isn't one this version knows.
  */
 export const readSharing = (
   context: HookContext,
+  sessionId: string = context.input.session_id,
 ): Promise<SessionSharing | null> =>
   readStateFile(
-    sharingPaths(context.paths, context.input.session_id).file,
+    sharingPaths(context.paths, sessionId).file,
     sessionSharingSchema,
   );
 
 /**
- * Changes the session's shared file under its lock, and works out again which
+ * The names of the other instances whose plugins are in a session.
+ *
+ * @param context - The hook's context.
+ * @param sessionId - The session; the hook's own by default.
+ * @returns The names; none without a readable shared file.
+ */
+export const otherInstances = async (
+  context: HookContext,
+  sessionId?: string,
+): Promise<string[]> => {
+  const file = await readSharing(context, sessionId).catch(() => null);
+  return Object.entries(file?.instances ?? {}).flatMap(([plugin, { name }]) =>
+    plugin === context.instance.plugin ? [] : [name],
+  );
+};
+
+/**
+ * Changes a session's shared file under its lock, and works out again which
  * instance gets the transcript.
  *
  * @param context - The hook's context.
  * @param change - The change: the new file, or `null` to leave it as it is.
+ * @param sessionId - The session; the hook's own by default.
  * @returns The file after the change, or `null` when nothing was changed or
  *   the lock wasn't taken in time.
  */
 export const changeSharing = async (
   context: HookContext,
   change: (file: SessionSharing) => SessionSharing | null,
+  sessionId: string = context.input.session_id,
 ): Promise<SessionSharing | null> => {
-  const paths = sharingPaths(context.paths, context.input.session_id);
+  const paths = sharingPaths(context.paths, sessionId);
   const result = await withLock(paths.lock, async () => {
-    const next = change((await readSharing(context)) ?? EMPTY);
+    const next = change((await readSharing(context, sessionId)) ?? EMPTY);
     if (next === null) return null;
     const outcome = decide(next);
     const written: SessionSharing = {

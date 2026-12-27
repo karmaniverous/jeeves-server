@@ -14,7 +14,8 @@ import { decide } from './decide.js';
 import { changeSharing, readSharing } from './file.js';
 
 /** The tools that put a card with choices to the person. */
-const CARD_TOOL = /^AskUserQuestion$|__(?:ask_decision|request_decision)$/;
+export const CARD_TOOL =
+  /^AskUserQuestion$|__(?:ask_decision|request_decision)$/;
 
 /** The tools known to start a session. For any other, Claude is told what to write. */
 const START_TOOL = /__(?:start_thread|create_trigger)$/;

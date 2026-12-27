@@ -1,14 +1,19 @@
 /**
- * The transcript hooks (Claude plugin spec §4.7): `Stop` and `PreCompact` ship the session's log, `SubagentStop` a subagent's own log (Claude Code's internal agents, with an empty `agent_type`, skipped), and `SessionEnd` records the end and ships every log within its short budget, the last chunk marked `final`. They write no output. Read and write the state file and the logs; send requests.
+ * The transcript hooks (Claude plugin spec §4.7; server spec 3.23, Design 16): `Stop` and `PreCompact` ship the conversation in the session's log, and `SessionEnd` records the end and ships within its short budget, the last chunk marked `final`. They write no output. Read and write the state file, the shared file and the plugin's own log; send requests.
  *
  * @packageDocumentation
  */
 
 import type { HookContext, HookHandler } from '../context.js';
 import type { HookEnv } from '../settings.js';
+import { otherInstances } from '../sharing/file.js';
 import { LOCK_WAIT_MS } from '../state/lock.js';
 import { updateState } from '../state/store.js';
-import { MAIN_LOG, type ShipJob, shipLog, timeLeft } from './ship.js';
+import { hear, ownSession, settle, type Whose } from './follow.js';
+import { permitFor } from './permit.js';
+import { type ShipJob, shipLog, timeLeft } from './ship.js';
+import type { ShipResult } from './shipState.js';
+import { tradeTicket } from './ticket.js';
 
 /** `SessionEnd`'s budget when Claude Code's variable doesn't set one. */
 export const SESSION_END_BUDGET_MS = 1500;
@@ -17,64 +22,62 @@ export const SESSION_END_BUDGET_MS = 1500;
 const SESSION_END_MARGIN_MS = 300;
 
 /**
- * The job for one of this session's logs.
+ * The job for a session's log.
  *
  * @param context - The hook's context.
- * @param log - `main`, or the subagent's id.
- * @param path - The log's path from the hook input.
+ * @param whose - The session; the hook's own by default.
  * @returns The job.
  */
 export const shipJob = (
   context: HookContext,
-  log: string,
-  path?: string,
+  { paths, session, path }: Whose = ownSession(context),
 ): ShipJob => {
-  const { remote, mcpKey } = context.settings;
+  const { instance } = context;
+  const { remote } = context.settings;
   const email = context.env.CLAUDE_CODE_USER_EMAIL;
   return {
-    paths: context.paths,
-    session: context.session,
-    log,
+    paths,
+    session,
     path,
-    sender: {
-      participant: remote && email !== undefined && email !== '' ? email : null,
-      keyVia: remote ? 'networkSecret' : 'local',
-      client: { name: context.instance.plugin, version: context.version },
-    },
-    target: {
-      publicUrl: context.instance.publicUrl,
-      key: remote ? null : mcpKey,
-      fetch: context.fetch,
-    },
-    missingKey: !remote && mcpKey === null,
+    participant: remote && email !== undefined && email !== '' ? email : null,
+    client: { name: instance.plugin, version: context.version },
+    target: { publicUrl: instance.publicUrl, fetch: context.fetch },
+    permit: (state) => permitFor(context, state),
+    others: ({ sessionId }) => otherInstances(context, sessionId),
     now: context.now,
   };
 };
 
 /**
- * `Stop` and `PreCompact`: ships the session's log.
+ * Ships a session's log, and follows what the instance says of its sharing.
+ *
+ * @param context - The hook's context.
+ * @param changes - What differs from the session's usual job.
+ * @param whose - The session; the hook's own by default.
+ * @returns What it did, if anything.
+ */
+export const ship = async (
+  context: HookContext,
+  changes: Partial<ShipJob>,
+  whose: Whose = ownSession(context),
+): Promise<ShipResult | null> => {
+  await settle(context, whose);
+  const result = await shipLog({ ...shipJob(context, whose), ...changes });
+  if (result?.sharing !== undefined) await hear(context, whose, result.sharing);
+  return result;
+};
+
+/**
+ * `Stop` and `PreCompact`: ships the session's log, with the pass its ticket
+ * is traded for where it has none yet. While sharing is off, only asks
+ * whether it still is.
  *
  * @param context - The hook's context.
  * @returns No output.
  */
 export const stopHook: HookHandler = async (context) => {
-  await shipLog(shipJob(context, MAIN_LOG, context.input.transcript_path));
-  return null;
-};
-
-/**
- * `SubagentStop`: ships the subagent's own log, for agents the session
- * started.
- *
- * @param context - The hook's context.
- * @returns No output.
- */
-export const subagentStopHook: HookHandler = async (context) => {
-  const { agent_id: agentId, agent_type: agentType } = context.input;
-  const path = context.input.agent_transcript_path;
-  if (agentId === undefined || agentId === '' || (agentType ?? '') === '')
-    return null;
-  await shipLog(shipJob(context, agentId, path));
+  await tradeTicket(context).catch(() => undefined);
+  await ship(context, { looks: true });
   return null;
 };
 
@@ -92,8 +95,8 @@ export const sessionEndBudget = (env: HookEnv): number => {
 };
 
 /**
- * `SessionEnd`: records that the session ended, then ships each log, the
- * session's own first, until the budget runs out or a send fails.
+ * `SessionEnd`: records that the session ended, then ships its log until the
+ * budget runs out.
  *
  * @param context - The hook's context.
  * @returns No output.
@@ -109,23 +112,6 @@ export const sessionEndHook: HookHandler = async (context) => {
     // No longer than the budget: the lock may be busy.
     { waitMs: Math.min(LOCK_WAIT_MS, timeLeft(deadline)) },
   );
-  if (!ended?.state.share) return null;
-  const logs = [
-    MAIN_LOG,
-    ...Object.keys(ended.state.logs).filter((log) => log !== MAIN_LOG),
-  ];
-  for (const log of logs) {
-    const result = await shipLog({
-      ...shipJob(
-        context,
-        log,
-        log === MAIN_LOG ? context.input.transcript_path : undefined,
-      ),
-      deadline,
-      final: log === MAIN_LOG,
-    });
-    // One failure says enough: the rest would likely fail the same way.
-    if (result?.failure !== undefined) break;
-  }
+  if (ended !== null) await ship(context, { deadline, final: true });
   return null;
 };

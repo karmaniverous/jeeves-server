@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { transcriptChunk } from '../../contracts/fixtures/index.js';
+import { PASS_HEADER } from '../../contracts/pass.js';
 import { hangingFetch } from '../../test/eventServer.js';
 import type { HookFetch } from '../context.js';
 import { EVENT_KEY_HEADER, rejectsContent, sendChunk } from './send.js';
@@ -34,7 +35,11 @@ describe('sendChunk', () => {
     const fetch = answering(200, '{"matched":"claude-transcript"}');
     expect(
       await sendChunk(
-        { publicUrl: 'https://j.example', key: 'k1', fetch },
+        {
+          publicUrl: 'https://j.example',
+          credential: { via: 'local', key: 'k1' },
+          fetch,
+        },
         chunk,
       ),
     ).toEqual({ acked: true });
@@ -47,10 +52,48 @@ describe('sendChunk', () => {
     expect(JSON.parse(init?.body as string)).toEqual(chunk);
   });
 
+  it('sends a pass in its own header, and says what the answer brings besides', async () => {
+    const renewed = { pass: 'p2', expiresAt: '2026-12-22T01:00:00.000Z' };
+    const target = {
+      publicUrl: 'https://j.example',
+      credential: { via: 'pass', pass: 'p1' } as const,
+    };
+    const fetch = answering(
+      200,
+      JSON.stringify({
+        matched: 'claude-transcript',
+        sharing: 'on',
+        pass: renewed,
+      }),
+    );
+    expect(await sendChunk({ ...target, fetch }, chunk)).toEqual({
+      acked: true,
+      sharing: 'on',
+      pass: renewed,
+    });
+    expect(fetch.mock.calls[0][1]?.headers).toEqual({
+      'content-type': 'application/json',
+      [PASS_HEADER]: 'p1',
+    });
+    expect(
+      await sendChunk(
+        {
+          ...target,
+          fetch: answering(200, '{"matched":null,"sharing":"off"}'),
+        },
+        chunk,
+      ),
+    ).toEqual({ acked: false, status: 'unmatched', sharing: 'off' });
+  });
+
   it('sends no key in a cloud session', async () => {
     const fetch = answering(200, '{"matched":"claude-transcript"}');
     await sendChunk(
-      { publicUrl: 'https://j.example', key: null, fetch },
+      {
+        publicUrl: 'https://j.example',
+        credential: { via: 'networkSecret' },
+        fetch,
+      },
       chunk,
     );
     expect(fetch.mock.calls[0][1]?.headers).toEqual({
@@ -68,7 +111,7 @@ describe('sendChunk', () => {
       await sendChunk(
         {
           publicUrl: 'https://j.example',
-          key: 'k',
+          credential: { via: 'local', key: 'k' },
           fetch: answering(status, body),
         },
         chunk,
@@ -80,7 +123,11 @@ describe('sendChunk', () => {
     const fetch = vi.fn<HookFetch>(() => Promise.reject(new Error('down')));
     expect(
       await sendChunk(
-        { publicUrl: 'https://j.example', key: 'k', fetch },
+        {
+          publicUrl: 'https://j.example',
+          credential: { via: 'local', key: 'k' },
+          fetch,
+        },
         chunk,
       ),
     ).toEqual({ acked: false, status: 'network' });
@@ -92,7 +139,7 @@ describe('sendChunk', () => {
       await sendChunk(
         {
           publicUrl: 'https://j.example',
-          key: 'k',
+          credential: { via: 'local', key: 'k' },
           fetch: hanging,
           timeoutMs: 20,
         },
@@ -111,7 +158,10 @@ describe('sendChunk', () => {
       res.writeHead(307, { location: `${elsewhere}/event` }).end();
     });
     expect(
-      await sendChunk({ publicUrl: instance, key: 'k', fetch }, chunk),
+      await sendChunk(
+        { publicUrl: instance, credential: { via: 'local', key: 'k' }, fetch },
+        chunk,
+      ),
     ).toEqual({ acked: false, status: 307 });
     expect(keys).toEqual([]);
   });

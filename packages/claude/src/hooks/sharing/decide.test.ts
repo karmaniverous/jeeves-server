@@ -169,4 +169,19 @@ describe("decide, with this machine's own setting on", () => {
   ])('%s', (_, said, expected) => {
     expect(outcome(said, { always: ['a'] })).toEqual(expected);
   });
+
+  it.each<[string, (Said | null)[], string[], Outcome]>([
+    ['one that no connector reaches', [null], ['a'], saved(a)],
+    ['it beside an off elsewhere', [null, OFF], ['a'], saved(a)],
+    [
+      'neither of two',
+      [null, null],
+      ['a', 'b'],
+      { kind: 'denied', at: [], tell: false },
+    ],
+    ['not one without that setting', [null, OFF], [], off(false, b)],
+    ['not one beside a choice still open', [null, ASK], ['a'], ask(false, b)],
+  ])('lets a key decide alone: %s', (_, said, always, expected) => {
+    expect(outcome(said, { always, turned: true })).toEqual(expected);
+  });
 });

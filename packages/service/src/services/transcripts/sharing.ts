@@ -98,16 +98,18 @@ function noteSession(
 /**
  * Whether Claude should tell the person, who counts as told from here on: of a
  * blocked network once a week; else of their own setting, or that they may not
- * send, once until it changes other than by their own hand.
+ * send, once until it changes other than by their own hand. Where nobody is
+ * there, nobody is told, and a later session does it.
  */
 function tellNow(
   draft: SharingFile,
   insider: string,
-  { blocked, set }: SharingBody,
+  { blocked, unattended, set }: SharingBody,
   { sharing, level }: Setting,
   now: number,
 ): boolean {
   const person = () => personOf(draft, insider);
+  if (unattended) return false;
   if (blocked) {
     const last = person().toldBlockedAt;
     if (last !== undefined && now - Date.parse(last) < BLOCKED_AGAIN_MS)

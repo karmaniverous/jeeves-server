@@ -18,6 +18,9 @@ export interface LogLine {
   end: number;
 }
 
+/** How much is read at once. */
+const BLOCK_BYTES = 1024 * 1024;
+
 /** At most this many bytes are read in one go; the rest waits for the next. */
 export const MAX_TAIL_BYTES = 16 * 1024 * 1024;
 
@@ -50,7 +53,7 @@ export const readLogTail = async (
     let pending: Buffer[] = [];
     let pendingStart = from;
     while (at < size && (lines.length === 0 || at - from < maxBytes)) {
-      const length = Math.min(size - at, 1024 * 1024);
+      const length = Math.min(size - at, BLOCK_BYTES);
       const buffer = Buffer.alloc(length);
       const { bytesRead } = await handle.read(buffer, 0, length, at);
       if (bytesRead === 0) break;
@@ -75,6 +78,36 @@ export const readLogTail = async (
       at += bytesRead;
     }
     return lines;
+  } finally {
+    await handle.close();
+  }
+};
+
+/**
+ * Where a log's last complete line ends.
+ *
+ * @param path - The log.
+ * @returns The byte after its last newline; 0 without one, or without a log.
+ */
+export const endOfLog = async (path: string): Promise<number> => {
+  let handle;
+  try {
+    handle = await open(path, 'r');
+  } catch (error) {
+    if (isFsError(error, 'ENOENT')) return 0;
+    throw error;
+  }
+  try {
+    let end = (await handle.stat()).size;
+    while (end > 0) {
+      const start = Math.max(0, end - BLOCK_BYTES);
+      const buffer = Buffer.alloc(end - start);
+      const { bytesRead } = await handle.read(buffer, 0, buffer.length, start);
+      const at = buffer.subarray(0, bytesRead).lastIndexOf(0x0a);
+      if (at !== -1) return start + at + 1;
+      end = start;
+    }
+    return 0;
   } finally {
     await handle.close();
   }

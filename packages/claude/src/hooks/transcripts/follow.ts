@@ -1,0 +1,172 @@
+/**
+ * Follows what an instance says of a session's sharing (server spec 3.23, Designs 5 and 16). At `off` or `denied`, and while another plugin's instance has the session, it pauses: what is said meanwhile is never sent, and the log the plugin writes itself is deleted. At the next `on` it goes on from the log's end. Reads and writes the state file and the shared file; deletes the plugin's own log.
+ *
+ * @packageDocumentation
+ */
+
+import { rm } from 'node:fs/promises';
+
+import type { SharingState } from '../../contracts/sharing.js';
+import type { Sending, StateFile } from '../../contracts/stateFile.js';
+import type { HookContext } from '../context.js';
+import { changeSharing, readSharing } from '../sharing/file.js';
+import type { StatePaths } from '../state/paths.js';
+import { type NewSession, readState, updateState } from '../state/store.js';
+import { endOfLog } from './logTail.js';
+import { ownLogOf } from './ownLog.js';
+import { MAIN_LOG, mainLog } from './shipState.js';
+
+/** Which session is meant: the hook's own, or one that is caught up. */
+export interface Whose {
+  paths: StatePaths;
+  session: NewSession;
+  /** The log's path, where the hook input gives it. */
+  path?: string;
+}
+
+/**
+ * The hook's own session.
+ *
+ * @param context - The hook's context.
+ * @returns It, with the log's path.
+ */
+export const ownSession = ({ paths, session, input }: HookContext): Whose => ({
+  paths,
+  session,
+  path: input.transcript_path,
+});
+
+/** The state with the session paused. */
+const paused = (state: StateFile, own: boolean): StateFile => ({
+  ...state,
+  // The plugin's own log starts again from nothing.
+  ...(own ? { logs: {} } : {}),
+  sending: { ...state.sending, paused: true, ticket: undefined },
+});
+
+/** The state with the session going on from where its log ends. */
+const goingOn = (state: StateFile, path: string, end: number): StateFile => ({
+  ...state,
+  logs:
+    path === ''
+      ? state.logs
+      : {
+          ...state.logs,
+          [MAIN_LOG]: {
+            path,
+            acked: Math.max(mainLog(state)?.acked ?? 0, end),
+          },
+        },
+  sending: { ...state.sending, paused: undefined },
+});
+
+/**
+ * Pauses a session, or has it go on, as its instance says.
+ *
+ * @param context - The hook's context.
+ * @param whose - The session.
+ * @param sharing - What the instance says of it.
+ * @param more - What else to keep of what it said.
+ */
+export const follow = async (
+  context: HookContext,
+  { paths, session, path }: Whose,
+  sharing: SharingState,
+  more: Pick<Sending, 'ticket'> = {},
+): Promise<void> => {
+  const now = context.now();
+  const before = await readState(paths.file);
+  if (sharing === 'off' || sharing === 'denied') {
+    const { paused: already, ticket } = before?.sending ?? {};
+    if (already === true && ticket === undefined) return;
+    const log = ownLogOf(paths);
+    await updateState(
+      paths,
+      session,
+      (state) => paused(state, mainLog(state)?.path === log),
+      now,
+    );
+    await rm(log, { force: true });
+    return;
+  }
+  if (sharing !== 'on') return;
+  const resumes = before?.sending?.paused === true;
+  if (!resumes && more.ticket === undefined) return;
+  const log =
+    path === undefined || path === ''
+      ? ((before === null ? undefined : mainLog(before)?.path) ?? '')
+      : path;
+  const end = resumes && log !== '' ? await endOfLog(log) : 0;
+  await updateState(
+    paths,
+    session,
+    (state) => {
+      const on = resumes ? goingOn(state, log, end) : state;
+      return { ...on, sending: { ...on.sending, ...more } };
+    },
+    now,
+  );
+};
+
+/**
+ * Follows which instance has the session, where the file the plugins share
+ * names one: any other pauses, so that no text goes to two; and the one that
+ * got it through another's answer goes on.
+ *
+ * @param context - The hook's context.
+ * @param whose - The session.
+ */
+export const settle = async (
+  context: HookContext,
+  whose: Whose,
+): Promise<void> => {
+  const { sharing, plugin } = context.instance;
+  if (sharing !== true) return;
+  const file = await readSharing(context, whose.session.sessionId).catch(
+    () => null,
+  );
+  if (file === null || file.chosen === null) return;
+  await follow(context, whose, file.chosen === plugin ? 'on' : 'off');
+};
+
+/**
+ * Notes what an instance said of sharing in answer to a send, where it wasn't
+ * what the file the plugins share says, and follows it.
+ *
+ * @param context - The hook's context.
+ * @param whose - The session.
+ * @param sharing - What it said.
+ */
+export const hear = async (
+  context: HookContext,
+  whose: Whose,
+  sharing: SharingState,
+): Promise<void> => {
+  const { plugin } = context.instance;
+  await changeSharing(
+    context,
+    (file) => {
+      if (!Object.hasOwn(file.instances, plugin)) return null;
+      const own = file.instances[plugin];
+      if (own.answer?.sharing === sharing) return null;
+      const decided = sharing === 'on' || sharing === 'off';
+      return {
+        ...file,
+        instances: {
+          ...file.instances,
+          [plugin]: {
+            ...own,
+            // The nearest setting it had before is the likeliest to have changed.
+            answer: {
+              sharing,
+              level: decided ? (own.answer?.level ?? 'person') : null,
+              tell: false,
+            },
+          },
+        },
+      };
+    },
+    whose.session.sessionId,
+  );
+  await follow(context, whose, sharing);
+};

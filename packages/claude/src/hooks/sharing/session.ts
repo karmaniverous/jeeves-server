@@ -11,22 +11,31 @@ import type { Named } from './decide.js';
 import { attended } from './place.js';
 
 /**
- * Whether anything of this session may leave this machine: the server has the
+ * Whether anything of a session may leave this machine: the server has the
  * tool, sharing isn't switched off here, and the folder is one of those
  * listed, where any are.
  *
  * @param context - The hook's context.
+ * @param cwd - The folder the session started in.
+ * @returns Whether it may.
+ */
+export const allowedIn = (
+  { instance, settings }: HookContext,
+  cwd: string,
+): boolean =>
+  instance.sharing === true &&
+  !settings.sharingOff &&
+  (settings.transcriptProjects.length === 0 ||
+    isListedProject(cwd, settings.transcriptProjects));
+
+/**
+ * Whether anything of this session may leave this machine.
+ *
+ * @param context - The hook's context.
  * @returns Whether to ask.
  */
-export const mayShare = async (context: HookContext): Promise<boolean> => {
-  const { sharingOff, transcriptProjects } = context.settings;
-  return (
-    context.instance.sharing === true &&
-    !sharingOff &&
-    (transcriptProjects.length === 0 ||
-      isListedProject(await startedIn(context), transcriptProjects))
-  );
-};
+export const mayShare = async (context: HookContext): Promise<boolean> =>
+  allowedIn(context, await startedIn(context));
 
 /**
  * This instance in the shared file, before it has answered.
