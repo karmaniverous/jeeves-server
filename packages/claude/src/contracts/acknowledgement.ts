@@ -34,7 +34,9 @@ export const eventAnswerSchema = z
     /**
      * Only with a pass: where the session stands now. At anything but `on`
      * nothing was stored, and the hooks send no more text until it is `on`
-     * again.
+     * again. With a key the answer never has it. There, a chunk that sharing
+     * keeps from being stored is answered like a stored one, since plugins
+     * before 3.23.0 would count anything else as a failure and send it again.
      */
     sharing: sharingStateSchema.optional(),
     /** Only with a pass older than a day: the one to send with from now on. */

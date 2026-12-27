@@ -96,6 +96,8 @@ const reasons: Record<string, Record<string, string>> = {
   },
   'sharing answer': {
     ticketWhileOff: 'ticket',
+    onWithoutLevel: 'level',
+    askWithLevel: 'level',
     withoutTell: 'tell',
     unknownState: 'sharing',
     httpUrl: 'publicUrl',

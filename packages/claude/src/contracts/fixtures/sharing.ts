@@ -219,6 +219,18 @@ export const sharingAnswer = {
       /** Off, with a ticket. */
       sharing: 'off',
     },
+    /** On is always somebody's setting. */
+    onWithoutLevel: {
+      ...on,
+      /** Whose? */
+      level: null,
+    },
+    /** Nothing is set, so nothing decided. */
+    askWithLevel: {
+      ...untraded,
+      /** To be chosen. */
+      sharing: 'ask',
+    },
     /** Claude must know whether to tell the person. */
     withoutTell: {
       ...on,

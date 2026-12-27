@@ -1,5 +1,5 @@
 /**
- * The parts of a Claude Code log row that `conversationOf` reads, as Zod schemas. Claude Code's log format is internal, so every schema is loose: it names only what decides, and leaves the rest alone. Pure.
+ * The parts of a Claude Code log row that `conversationOf` reads, as Zod schemas. Claude Code's log format is internal, so every schema is loose: it names only what decides, and leaves the rest alone. A field that may be missing may also be null. Pure.
  *
  * @packageDocumentation
  */
@@ -9,8 +9,8 @@ import { z } from 'zod';
 /** One content block of a message. */
 const blockSchema = z.looseObject({
   type: z.string(),
-  text: z.string().optional(),
-  name: z.string().optional(),
+  text: z.string().nullish(),
+  name: z.string().nullish(),
   content: z.unknown().optional(),
 });
 
@@ -24,14 +24,14 @@ const originSchema = z.looseObject({ kind: z.string() });
 export const messageRowSchema = z.looseObject({
   type: z.enum(['user', 'assistant']),
   message: z.looseObject({
-    model: z.string().optional(),
+    model: z.string().nullish(),
     content: contentSchema,
   }),
-  origin: originSchema.optional(),
-  isMeta: z.boolean().optional(),
-  isSidechain: z.boolean().optional(),
-  isCompactSummary: z.boolean().optional(),
-  isApiErrorMessage: z.boolean().optional(),
+  origin: originSchema.nullish(),
+  isMeta: z.boolean().nullish(),
+  isSidechain: z.boolean().nullish(),
+  isCompactSummary: z.boolean().nullish(),
+  isApiErrorMessage: z.boolean().nullish(),
   toolUseResult: z.unknown().optional(),
 });
 
@@ -41,9 +41,9 @@ export const queuedRowSchema = z.looseObject({
   attachment: z.looseObject({
     type: z.literal('queued_command'),
     prompt: contentSchema,
-    commandMode: z.string().optional(),
-    origin: originSchema.optional(),
-    isMeta: z.boolean().optional(),
+    commandMode: z.string().nullish(),
+    origin: originSchema.nullish(),
+    isMeta: z.boolean().nullish(),
   }),
 });
 

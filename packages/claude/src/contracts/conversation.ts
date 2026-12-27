@@ -58,6 +58,9 @@ const WITH_WORDS =
 const ADDED =
   /^\s*(?:<task-notification\b|<local-command-(?:stdout|stderr|caveat)>|<bash-(?:stdout|stderr)>|\[Request interrupted by user)/;
 
+/** A block an editor adds beside a person's words: the code they selected, or the file they have open. */
+const FROM_EDITOR = /^\s*<(ide_selection|ide_opened_file)>[\s\S]*<\/\1>\s*$/;
+
 /** A message passed on from a person or another session, in its envelope. */
 const PASSED_ON = /<relay from=|<wake\b[^>]*>[\s\S]*<message\b/;
 
@@ -91,6 +94,8 @@ const leftOutBlock = (block: Block, row: MessageRow): LeftOut | undefined => {
       WITH_WORDS.test(textOf(block.content))
       ? undefined
       : 'tool result';
+  if (row.type === 'user' && FROM_EDITOR.test(block.text ?? ''))
+    return 'notice';
   if (row.type === 'user' && !isHuman(row) && ADDED.test(block.text ?? ''))
     return 'notice';
   return undefined;
@@ -117,7 +122,6 @@ const fromMessage = (
   given: Record<string, unknown>,
   row: MessageRow,
 ): Conversation => {
-  if (row.isSidechain) return { keep: false, why: 'subagent' };
   const { content } = row.message;
   let kept: Content = content;
   if (typeof content !== 'string') {
@@ -133,10 +137,17 @@ const fromMessage = (
   if (added) return { keep: false, why: 'notice' };
   if (kept.length === content.length)
     return { keep: true, row: given, recognised: known(row) };
-  const { toolUseResult: _result, ...rest } = row;
+  const { toolUseResult, ...rest } = row;
+  // What marks a tool result as a person's words stays with it, so that a
+  // second pass over the row finds the same.
+  const answered = answeredSchema.safeParse(toolUseResult).success;
   return {
     keep: true,
-    row: { ...rest, message: { ...row.message, content: kept } },
+    row: {
+      ...rest,
+      ...(answered && { toolUseResult }),
+      message: { ...row.message, content: kept },
+    },
     recognised: known(row),
   };
 };
@@ -175,6 +186,7 @@ const fromQueue = (row: Record<string, unknown>): Conversation => {
  */
 export const conversationOf = (row: Record<string, unknown>): Conversation => {
   if (row.type === 'system') return { keep: false, why: 'system row' };
+  if (row.isSidechain === true) return { keep: false, why: 'subagent' };
   if (isQueued(row)) return fromQueue(row);
   if (row.type !== 'user' && row.type !== 'assistant')
     return { keep: false, why: 'bookkeeping' };

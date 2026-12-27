@@ -78,7 +78,8 @@ export type SharingInput = z.infer<typeof sharingInputSchema>;
 /**
  * Where a session stands. `on` and `off`: kept, or not. `ask`: the person has
  * to choose. `wait`: the session that started it has no answer yet. `denied`:
- * the operator doesn't let this person send.
+ * nobody can choose, because the operator doesn't let this person send, or the
+ * instance has no transcript route. Such an instance isn't offered.
  */
 export const sharingStateSchema = z.enum([
   'on',
@@ -119,7 +120,12 @@ export const sharingAnswerSchema = z
   .refine(({ sharing, ticket }) => sharing === 'on' || ticket === undefined, {
     error: 'a ticket comes only with on',
     path: ['ticket'],
-  });
+  })
+  .refine(
+    ({ sharing, level }) =>
+      (sharing === 'on' || sharing === 'off') === (level !== null),
+    { error: 'on and off name the setting that decided', path: ['level'] },
+  );
 
 /** `server_sharing`'s answer. */
 export type SharingAnswer = z.infer<typeof sharingAnswerSchema>;

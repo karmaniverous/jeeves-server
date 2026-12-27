@@ -5,26 +5,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { conversationOf } from './conversation.js';
+import { claude, from, result, text, user } from '../test/logRows.js';
 
-const user = (content: unknown, over: object = {}) => ({
-  type: 'user',
-  uuid: 'u1',
-  message: { role: 'user', content },
-  ...over,
-});
-const claude = (content: unknown, over: object = {}) => ({
-  type: 'assistant',
-  uuid: 'a1',
-  message: { role: 'assistant', model: 'claude-x', content },
-  ...over,
-});
-const text = (t: string) => ({ type: 'text', text: t });
 const call = (name: string) => ({ type: 'tool_use', name, input: {} });
-const result = (content: unknown) => ({ type: 'tool_result', content });
-const from = (kind: string, isMeta?: boolean) => ({
-  origin: { kind },
-  ...(isMeta && { isMeta }),
-});
 const REFUSAL =
   "The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). ";
 const WAKE =

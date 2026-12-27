@@ -13,7 +13,8 @@ export const PASS_PATH = '/api/transcript-pass';
 
 /**
  * The header a pass travels in. It goes before an `X-Jeeves-Event-Key`, which a
- * cloud environment may still add.
+ * cloud environment may still add: a request with a pass that is no longer
+ * good is refused, never taken under that key, which can be someone else's.
  */
 export const PASS_HEADER = 'X-Jeeves-Transcript-Pass';
 
