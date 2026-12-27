@@ -12,7 +12,7 @@ import { sharingAnswerSchema } from './sharing.js';
 const answerFields = sharingAnswerSchema.shape;
 
 /** One instance's plugin in the session. */
-const sharingInstanceSchema = z.looseObject({
+export const sharingInstanceSchema = z.looseObject({
   /** The instance's display name. */
   name: z.string().min(1),
   /** This machine's own setting for it is on: that counts as always. */
@@ -20,7 +20,9 @@ const sharingInstanceSchema = z.looseObject({
   /** What `server_sharing` last said of the session; absent until it did. */
   answer: z
     .looseObject({
+      /** Where the session stands. */
       sharing: answerFields.sharing,
+      /** Which setting decided. */
       level: answerFields.level,
       /** The person hadn't been told. */
       tell: answerFields.tell,
@@ -58,7 +60,12 @@ export const sessionSharingSchema = z.looseObject({
    * of a turn: several plugins' hooks run at the same one.
    */
   held: z.array(
-    z.looseObject({ step: z.enum(['check', 'question']), stop: z.string() }),
+    z.looseObject({
+      /** For the checks, or for the question. */
+      step: z.enum(['check', 'question']),
+      /** The turn's `prompt_id`, and whether a hook had held it already. */
+      stop: z.string(),
+    }),
   ),
   /** Starting a session was held back once, for want of the parent line. */
   parentLine: z.boolean(),

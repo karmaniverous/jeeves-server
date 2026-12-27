@@ -171,7 +171,7 @@ The [user guide](guides/user-guide.md) covers installing, updating and removing 
 | `filedEnvelopeSchema` | a filed file, `{ v, metadata, message }` | the drain | jeeves-watcher's rule, readers |
 | `READ_TOOLS` | the server's read tools by bare name (`server_search`, …), the only MCP tools the `researcher` may call | jeeves-server's catalog (its tests check the list) | the hooks |
 
-Each schema's type is exported beside it (`InstanceFile`, `TranscriptChunk`, …). The building blocks are exported too: `pluginNameSchema` (`jeeves-<name>`), `instancePluginNameSchema` (any of those but `SKILLS_PLUGIN`, `jeeves-skills`, and `ADMIN_PLUGIN`, `jeeves-admin`), `clientSchema` (what a sender claims), `keyViaSchema` (what a hook sent with), `sharingStateSchema` and `isoMillisSchema`.
+Each schema's type is exported beside it (`InstanceFile`, `TranscriptChunk`, …). The building blocks are exported too: `pluginNameSchema` (`jeeves-<name>`), `instancePluginNameSchema` (any of those but `SKILLS_PLUGIN`, `jeeves-skills`, and `ADMIN_PLUGIN`, `jeeves-admin`), `clientSchema` (what a sender claims), `keyViaSchema` (what a hook sent with), `sharingInstanceSchema` (one instance in the shared file), `sharingStateSchema` and `isoMillisSchema`.
 
 ## Fixtures
 
