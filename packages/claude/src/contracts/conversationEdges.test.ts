@@ -4,8 +4,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { conversationOf } from './conversation.js';
 import { claude, from, result, text, user } from '../test/logRows.js';
+import { conversationOf } from './conversation.js';
 
 describe('conversationOf, on what it filed itself', () => {
   it.each<[string, object]>([

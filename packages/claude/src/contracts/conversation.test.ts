@@ -4,8 +4,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { conversationOf } from './conversation.js';
 import { claude, from, result, text, user } from '../test/logRows.js';
+import { conversationOf } from './conversation.js';
 
 const call = (name: string) => ({ type: 'tool_use', name, input: {} });
 const REFUSAL =
