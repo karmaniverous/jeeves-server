@@ -35,7 +35,7 @@ A Jeeves instance's files are one shared corpus, readable **and writable** throu
 
 - A file, a document as PDF or Word, a folder as ZIP or a diagram as an image comes out of the corpus from a command line, without a browser. Never ask the user to export from the page, and never render a copy yourself: the instance's own export has its print styles.
 - **By default,** call `server_download_link` with the path, and `format` for an export, then save it with `curl -fo`. It works wherever the shell reaches the instance.
-- **For many files, or the same ones after each edit,** ask for a link each time. (A cloud environment set up before server 3.23 may still send the instance's key by itself. There, `curl` on the download addresses that **Many downloads** in `server_guide` lists works without a link; if the first answers 401, use links.)
+- **Many files, or the same ones after each edit,** need a link each time. Only where a cloud environment set up before server 3.23 still sends the instance's key does `curl` work on the plain download addresses (**Many downloads** in `server_guide`); if the first answers 401, use links.
 - Refused, or no way to reach the instance: **When a download is refused** in `server_guide` says what each answer means and what to do. Don't retry a 403, and give the user the link when the shell can't fetch it.
 - Check that what you saved is what you asked for (a PDF starts with `%PDF`) before you say it is done.
 

@@ -60,7 +60,7 @@ Not seeing a secret doesn't prove that there is none: only people who may edit t
 - Do it when no session runs there whose transcript must be complete: a running one may keep the variables, and its sends then fail.
 - Claude then asks the people who use the environment whether to save. Whoever wants no question first chooses always or never on the instance's **Connect** page, under **Your transcripts**. In a shared environment, that goes for every member.
 - `curl` on an instance's file addresses then needs a signed link (`server_download_link`, `server_upload_link`).
-- If something fails afterwards, putting all of them back together restores the old way. A secret can't be read back: its value is the MCP key on the instance's dashboard.
+- If something fails afterwards, putting all of them back together restores the old way. A secret can't be read back: its value is the MCP key of the insider it was set up with, from the instance's dashboard. In a shared environment, that has to be an insider whose scopes cover only what every member may read.
 
 **jeeves-admin:** when the environment's script already has this block, change nothing in it but the `section` lines and their comments: add the ones it lacks and keep every one it has (unless the user asks to correct or remove one), so that a new fleet joins the ones set up before. Tell the user that a session still signs in to AWS, and how, as [the reference](references/aws-sign-ins.md#what-to-tell-the-user) says for SSO and IAM.
 
@@ -73,5 +73,5 @@ Where this session has tools for the cloud environment, read the environment it 
 Ask the user to start a new session on each environment, and a new thread in each project, once its settings are saved: a running session keeps what it started with. What follows is checked in that new session, not in this one.
 
 - At the session's start the hooks say nothing about Node. When one can't get the Node it needs, Claude is told why and tells the user: most often neither `nodejs.org` nor `registry.npmjs.org` is within the environment's network access. `node -v`, run by Claude, prints 24.14.0 or later.
-- When an earlier setup's settings were removed: Claude asks whether to save the conversation (or doesn't, where the user chose always or never), and after a yes it is in the user's transcript folder from its first message on; no variable of the two is in the session; `curl -fo` works with a signed link from `server_download_link`, and without one the same address is refused.
+- When an earlier setup's settings were removed: no removed variable is in the session; Claude asks whether to save the conversation (not where the user chose always or never, nor where a variable was kept that rules it out), and after a yes it is in the user's transcript folder from its first message on; `curl -fo` works with a signed link from `server_download_link`, and without one the same address is refused.
 - **jeeves-admin:** the user can ask "Which jeeves-tools version is ready?". The answer is the version installed there, or the reason there is none, such as npm's registry being out of reach: fix what it names.

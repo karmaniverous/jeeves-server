@@ -20,7 +20,7 @@ exports[`generate > writes jeeves-skills (golden) 1`] = `
         "registry.npmjs.org",
       ],
     },
-    "version": "0.1.0+c1445676",
+    "version": "0.1.0+277cd8fc",
   },
   "name": "jeeves-skills",
   "paths": [
@@ -41,7 +41,7 @@ exports[`generate > writes jeeves-skills (golden) 1`] = `
     "skills/jeeves-specs/SKILL.md",
     "skills/jeeves-status/SKILL.md",
   ],
-  "version": "0.1.0+c1445676",
+  "version": "0.1.0+277cd8fc",
 }
 `;
 
@@ -78,24 +78,24 @@ exports[`generate > writes the instance plugin (golden) 1`] = `
     "privacyPolicyUrl": "https://jeeves.johngalt.id/privacy",
     "userConfig": {
       "mcp_key": {
-        "description": "Your MCP key from the instance's dashboard. Signs transcript events; needed only with share_transcripts.",
+        "description": "Your MCP key from the instance's dashboard. Needed only with share_transcripts on.",
         "sensitive": true,
         "title": "MCP key",
         "type": "string",
       },
       "share_transcripts": {
-        "description": "On: ship the logs of sessions in transcript_projects to the instance. Off: never, and never ask. Not set: ask in each session.",
+        "description": "Leave it unset, and Claude asks before it saves a conversation. Off: never save from this computer, and never ask. On, with your MCP key: save those in transcript_projects without asking.",
         "title": "Share transcripts",
         "type": "boolean",
       },
       "transcript_projects": {
-        "description": "Absolute project folders, or globs with * and **, whose sessions may be shipped, and the only ones to ask about. Empty: none is shipped without asking.",
+        "description": "Absolute project folders, or globs with * and **, whose conversations may be saved, and the only ones to ask about. Empty: Claude asks everywhere.",
         "multiple": true,
         "title": "Transcript projects",
         "type": "string",
       },
     },
-    "version": "0.1.0+53a48ce0",
+    "version": "0.1.0+69daf902",
   },
   "mcp": {
     "mcpServers": {
@@ -118,6 +118,6 @@ exports[`generate > writes the instance plugin (golden) 1`] = `
     "hooks/node-check.mjs",
     "icon.svg",
   ],
-  "version": "0.1.0+53a48ce0",
+  "version": "0.1.0+69daf902",
 }
 `;

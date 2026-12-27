@@ -46,7 +46,7 @@ export const USER_CONFIG = {
     type: 'boolean',
     title: 'Share transcripts',
     description:
-      'Leave it unset, and Claude asks before it saves a conversation. Off: never save from this computer, and never ask. On: save those in transcript_projects with your MCP key, without asking.',
+      'Leave it unset, and Claude asks before it saves a conversation. Off: never save from this computer, and never ask. On, with your MCP key: save those in transcript_projects without asking.',
   },
   transcript_projects: {
     type: 'string',
