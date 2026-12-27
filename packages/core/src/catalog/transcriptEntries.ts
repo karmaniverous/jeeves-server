@@ -1,15 +1,17 @@
 /**
- * The transcript entries of the server catalog (server spec 3.23, Design 16): a person's setting for keeping Claude transcripts, asked and set through the MCP endpoint (`sharing`), and the trade of its ticket for the pass the Claude plugin's hooks send with (`transcriptPass`). Pure.
+ * The transcript entries of the server catalog (server spec 3.23, Design 16): a person's setting for keeping Claude transcripts, asked and set through the MCP endpoint (`sharing`) and changed on the Connect page (`transcriptSetting`), and the trade of its ticket for the pass the Claude plugin's hooks send with (`transcriptPass`). Pure.
  *
  * @packageDocumentation
  */
 
-import { access, BEARER_ONLY, PUBLIC, route } from './route.js';
+import { access, BEARER_ONLY, PUBLIC, route, SESSION_ONLY } from './route.js';
 import {
   sharingBodySchema,
   sharingResponseSchema,
+  sharingSettingsSchema,
   transcriptPassBodySchema,
   transcriptPassResponseSchema,
+  transcriptSettingBodySchema,
 } from './transcriptSchemas.js';
 
 /** The transcript entries. */
@@ -23,6 +25,14 @@ export const TRANSCRIPT_ENTRIES = [
     // It changes only the caller's own settings: every permission level may
     // call it (`permissionOf`).
     ...access(BEARER_ONLY, 'write'),
+  },
+  {
+    ...route('transcriptSetting', 'PUT', '/api/transcript-setting'),
+    /** What to set, or whose setting to clear. */
+    body: transcriptSettingBodySchema,
+    /** The caller's settings after the change. */
+    response: sharingSettingsSchema,
+    ...access(SESSION_ONLY, 'write'),
   },
   {
     ...route('transcriptPass', 'POST', '/api/transcript-pass'),

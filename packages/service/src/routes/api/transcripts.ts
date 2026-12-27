@@ -1,5 +1,5 @@
 /**
- * The transcript routes (server spec 3.23, Design 16): `sharing` (`POST /api/transcript-sharing`, the MCP tool `server_sharing`), where Claude asks whether a session's transcript is kept here and passes on what the person chose; and `transcriptPass` (`POST /api/transcript-pass`), where the Claude plugin's hooks trade the ticket of that answer for a pass. The access hook admits only a connector, a grant at any level or an MCP key, to the first; the ticket is the second's credential. Reads and writes the sharing file.
+ * The transcript routes (server spec 3.23, Design 16): `sharing` (`POST /api/transcript-sharing`, the MCP tool `server_sharing`), where Claude asks whether a session's transcript is kept here and passes on what the person chose; `transcriptSetting` (`PUT /api/transcript-setting`), where a browser session changes its insider's own settings on the Connect page; and `transcriptPass` (`POST /api/transcript-pass`), where the Claude plugin's hooks trade the ticket of that answer for a pass. The access hook admits only a connector, a grant at any level or an MCP key, to the first; the ticket is the second's credential. Reads and writes the sharing file.
  *
  * @packageDocumentation
  */
@@ -10,7 +10,10 @@ import {
   NotConfigured,
 } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
-import { bearerRequiredError } from '../../api/identityAccess.js';
+import {
+  bearerRequiredError,
+  requireSession,
+} from '../../api/identityAccess.js';
 import {
   isConnector,
   ticketFor,
@@ -18,6 +21,7 @@ import {
 } from '../../auth/transcriptPass.js';
 import { getConfig } from '../../config/index.js';
 import { instanceLabel } from '../../services/mcpInstance.js';
+import { changeSettings } from '../../services/transcripts/personSettings.js';
 import { askOrSet } from '../../services/transcripts/sharing.js';
 import { instanceAddress } from '../../util/instanceAddress.js';
 
@@ -33,7 +37,9 @@ export const NO_ADDRESS_ERROR =
   'Transcript sharing needs this server to have an HTTPS publicUrl';
 
 /** The transcript handlers. */
-export const transcriptHandlers: HandlersFor<'sharing' | 'transcriptPass'> = {
+export const transcriptHandlers: HandlersFor<
+  'sharing' | 'transcriptPass' | 'transcriptSetting'
+> = {
   sharing: ({ body }, request) => {
     const config = getConfig();
     // Defence in depth: the access hook admits only a connector.
@@ -60,6 +66,13 @@ export const transcriptHandlers: HandlersFor<'sharing' | 'transcriptPass'> = {
         },
         NO_STORE,
       ),
+    );
+  },
+
+  transcriptSetting: ({ body }, request) => {
+    const { email } = requireSession(request.access?.identity);
+    return Promise.resolve(
+      ok(changeSettings(getConfig(), email, body, Date.now()), NO_STORE),
     );
   },
 

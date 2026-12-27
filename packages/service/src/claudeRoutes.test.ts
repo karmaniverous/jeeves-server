@@ -164,6 +164,7 @@ describe('with a build served', () => {
       },
       error: null,
       transcripts: { folder: null, lastAt: null, lastFailed: false },
+      transcriptSharing: { sharing: 'denied', projects: [], sessions: [] },
     });
   });
 

@@ -61,7 +61,7 @@ describe('ROUTE_ACCESS', () => {
     });
   });
 
-  it('admits only a browser session on revokeSessions, the MCP-key routes, the grant routes and the Claude dashboard (next-api.md; Decision 144)', () => {
+  it('admits only a browser session on revokeSessions, the MCP-key routes, the grant routes, the Claude dashboard and the transcript setting (next-api.md; Decision 144)', () => {
     const sessionOnly = [
       'claudeDashboard',
       'grantRevoke',
@@ -70,6 +70,7 @@ describe('ROUTE_ACCESS', () => {
       'mcpKeyCreate',
       'mcpKeyRotate',
       'revokeSessions',
+      'transcriptSetting',
     ] as const;
     expect(where((n) => routeAccess(n).sessionOnly)).toEqual(sessionOnly);
     for (const name of sessionOnly)

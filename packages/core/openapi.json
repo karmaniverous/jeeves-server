@@ -6217,6 +6217,178 @@
         }
       }
     },
+    "/api/transcript-setting": {
+      "put": {
+        "operationId": "transcriptSetting",
+        "description": "Change the calling insider's own setting for keeping their Claude transcripts here (always, never, or ask in each new session), or clear the setting of one of their projects or sessions, which then follows the next one that applies. Where they may not send transcripts, turning it on changes nothing. Answers all their settings. Browser sessions only; never cached.",
+        "security": [
+          {
+            "cookie_jeeves_session": []
+          }
+        ],
+        "x-jeeves-insider-only": true,
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "set": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "level": {
+                            "type": "string",
+                            "const": "person"
+                          },
+                          "sharing": {
+                            "type": "string",
+                            "enum": [
+                              "on",
+                              "off",
+                              "ask"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "level",
+                          "sharing"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "level": {
+                            "type": "string",
+                            "enum": [
+                              "session",
+                              "project"
+                            ]
+                          },
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 1000
+                          },
+                          "sharing": {
+                            "type": "null"
+                          }
+                        },
+                        "required": [
+                          "level",
+                          "id",
+                          "sharing"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "set"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sharing": {
+                      "type": "string",
+                      "enum": [
+                        "on",
+                        "off",
+                        "ask",
+                        "denied"
+                      ],
+                      "description": "The person's own setting: on (always), off (never), ask (in each new session), or denied where they may not send transcripts or this instance files none."
+                    },
+                    "projects": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "sharing": {
+                            "type": "string",
+                            "enum": [
+                              "on",
+                              "off"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "sharing"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "sessions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "sharing": {
+                            "type": "string",
+                            "enum": [
+                              "on",
+                              "off"
+                            ]
+                          },
+                          "lastActive": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "sharing",
+                          "lastActive"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "sharing",
+                    "projects",
+                    "sessions"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/transcript-pass": {
       "post": {
         "operationId": "transcriptPass",
@@ -7523,7 +7695,7 @@
     "/api/claude": {
       "get": {
         "operationId": "claudeDashboard",
-        "description": "What the Connect page shows the calling insider about Claude: the plugins this instance serves with both zip URLs, the last generation error (or why no plugin is served), and their own transcripts: their folder under claude.transcriptRoot and when their newest claude-transcript event ran; for a caller with access to /jeeves-tools, also jeeves-admin and jeeves-tools with the addresses of both files; for an admin, also the ignored settings the config file still holds. Browser sessions only; never cached.",
+        "description": "What the Connect page shows the calling insider about Claude: the plugins this instance serves with both zip URLs, the last generation error (or why no plugin is served), and their own transcripts: their folder under claude.transcriptRoot, when their newest claude-transcript event ran, and their settings for keeping them; for a caller with access to /jeeves-tools, also jeeves-admin and jeeves-tools with the addresses of both files; for an admin, also the ignored settings the config file still holds. Browser sessions only; never cached.",
         "security": [
           {
             "cookie_jeeves_session": []
@@ -7748,6 +7920,87 @@
                       "additionalProperties": false,
                       "description": "The calling insider's Claude transcripts: their folder, when their newest transcript event ran, and whether filing it failed."
                     },
+                    "transcriptSharing": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "sharing": {
+                              "type": "string",
+                              "enum": [
+                                "on",
+                                "off",
+                                "ask",
+                                "denied"
+                              ],
+                              "description": "The person's own setting: on (always), off (never), ask (in each new session), or denied where they may not send transcripts or this instance files none."
+                            },
+                            "projects": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "sharing": {
+                                    "type": "string",
+                                    "enum": [
+                                      "on",
+                                      "off"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "sharing"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "sessions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "sharing": {
+                                    "type": "string",
+                                    "enum": [
+                                      "on",
+                                      "off"
+                                    ]
+                                  },
+                                  "lastActive": {
+                                    "type": "string",
+                                    "format": "date",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "sharing",
+                                  "lastActive"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "sharing",
+                            "projects",
+                            "sessions"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The calling insider's settings for keeping their Claude transcripts here, which transcriptSetting changes, or null when the file that holds them can't be read."
+                    },
                     "deprecatedSettings": {
                       "description": "The settings this server's config file still holds that are ignored, each with the reason; only for an admin, and only when there are any.",
                       "type": "array",
@@ -7789,7 +8042,8 @@
                   "required": [
                     "served",
                     "error",
-                    "transcripts"
+                    "transcripts",
+                    "transcriptSharing"
                   ],
                   "additionalProperties": false
                 }

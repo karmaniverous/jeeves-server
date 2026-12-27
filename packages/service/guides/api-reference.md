@@ -67,6 +67,7 @@ Navigation and content entries also accept a share link's query parameters: `k` 
 | [`eventLink`](#eventlink) | `POST` | `/api/event-link` | admin |
 | [`record`](#record) | `POST` | `/api/record` | insider |
 | [`sharing`](#sharing) | `POST` | `/api/transcript-sharing` | insider |
+| [`transcriptSetting`](#transcriptsetting) | `PUT` | `/api/transcript-setting` | insider |
 | [`transcriptPass`](#transcriptpass) | `POST` | `/api/transcript-pass` | public |
 | [`oauthStart`](#oauthstart) | `POST` | `/api/oauth/start` | insider |
 | [`oauthStatus`](#oauthstatus) | `GET` | `/api/oauth/status` | insider |
@@ -1201,6 +1202,28 @@ Ask or set whether Claude session transcripts are kept on this instance, for the
 | `tell` | `boolean` |  |
 | `ticket` | `string` (optional) |  |
 
+### transcriptSetting
+
+`PUT /api/transcript-setting`
+
+Change the calling insider's own setting for keeping their Claude transcripts here (always, never, or ask in each new session), or clear the setting of one of their projects or sessions, which then follows the next one that applies. Where they may not send transcripts, turning it on changes nothing. Answers all their settings. Browser sessions only; never cached.
+
+**Access:** `insider`: a browser session only (the `jeeves_session` cookie); every other identity is refused.
+
+**Request:**
+
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `set` | body | `object` |  |
+
+**Response** (JSON):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `sharing` | `"on" \| "off" \| "ask" \| "denied"` | The person's own setting: on (always), off (never), ask (in each new session), or denied where they may not send transcripts or this instance files none. |
+| `projects` | `object[]` |  |
+| `sessions` | `object[]` |  |
+
 ### transcriptPass
 
 `POST /api/transcript-pass`
@@ -1553,7 +1576,7 @@ A plugin zip the marketplace names, served immutable; the previous build stays s
 
 `GET /api/claude`
 
-What the Connect page shows the calling insider about Claude: the plugins this instance serves with both zip URLs, the last generation error (or why no plugin is served), and their own transcripts: their folder under claude.transcriptRoot and when their newest claude-transcript event ran; for a caller with access to /jeeves-tools, also jeeves-admin and jeeves-tools with the addresses of both files; for an admin, also the ignored settings the config file still holds. Browser sessions only; never cached.
+What the Connect page shows the calling insider about Claude: the plugins this instance serves with both zip URLs, the last generation error (or why no plugin is served), and their own transcripts: their folder under claude.transcriptRoot, when their newest claude-transcript event ran, and their settings for keeping them; for a caller with access to /jeeves-tools, also jeeves-admin and jeeves-tools with the addresses of both files; for an admin, also the ignored settings the config file still holds. Browser sessions only; never cached.
 
 **Access:** `insider`: a browser session only (the `jeeves_session` cookie); every other identity is refused.
 
@@ -1565,6 +1588,7 @@ What the Connect page shows the calling insider about Claude: the plugins this i
 | `error` | `object \| null` | Why the last generation failed (the last good build stays served), or why no plugin is served; null when the last build succeeded. |
 | `admin` | `object` (optional) | jeeves-admin and the jeeves-tools it carries. Only for a caller whose scopes allow /jeeves-tools, and only while the instance offers them or, for an admin, can't. |
 | `transcripts` | `object` | The calling insider's Claude transcripts: their folder, when their newest transcript event ran, and whether filing it failed. |
+| `transcriptSharing` | `object \| null` | The calling insider's settings for keeping their Claude transcripts here, which transcriptSetting changes, or null when the file that holds them can't be read. |
 | `deprecatedSettings` | `object[]` (optional) | The settings this server's config file still holds that are ignored, each with the reason; only for an admin, and only when there are any. |
 | `configError` | `object` (optional) | Why this server's config file, as it is now, can't be loaded: the running server keeps its earlier settings, and wouldn't start again. Only for an admin, and only while it is so. |
 

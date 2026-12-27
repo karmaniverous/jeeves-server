@@ -1,10 +1,13 @@
 /**
- * The Claude plugin routes (spec 3.20 Designs 5 and 6, Decision 170): `claudeMarketplace` serves the current build's `marketplace.json` and `claudeArchive` the version-named zips it names (immutable, the previous build's for a day after a new one), both public and credential-free, 404 while no build is served and for any other name; `claudeDashboard` tells a browser session what is served, the last generation error (its message to admins only), `jeeves-admin` and jeeves-tools to a caller who may have them, the caller's own transcripts and, to admins only, the deprecated settings the config file still holds and why the file can't be loaded. Reads the build cache and the event log's index.
+ * The Claude plugin routes (spec 3.20 Designs 5 and 6, Decision 170): `claudeMarketplace` serves the current build's `marketplace.json` and `claudeArchive` the version-named zips it names (immutable, the previous build's for a day after a new one), both public and credential-free, 404 while no build is served and for any other name; `claudeDashboard` tells a browser session what is served, the last generation error (its message to admins only), `jeeves-admin` and jeeves-tools to a caller who may have them, the caller's own transcripts and their settings for them and, to admins only, the deprecated settings the config file still holds and why the file can't be loaded. Reads the build cache and the event log's index.
  *
  * @packageDocumentation
  */
 
-import type { ServerResponse } from '@karmaniverous/jeeves-server-core';
+import type {
+  ServerResponse,
+  SharingSettings,
+} from '@karmaniverous/jeeves-server-core';
 
 import { NotFound } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
@@ -13,6 +16,7 @@ import { isAdminIdentity } from '../../auth/admin.js';
 import { configLoadError, getConfig } from '../../config/index.js';
 import { claudePlugin } from '../../services/claude/claudePlugin.js';
 import { transcriptFacts } from '../../services/claude/transcripts.js';
+import { settingsOf } from '../../services/transcripts/personSettings.js';
 import { streamFile } from './streamFile.js';
 import { toolsDashboard } from './toolsFiles.js';
 
@@ -21,6 +25,16 @@ const NO_PLUGIN = 'This instance serves no Claude plugin.';
 
 /** A zip's name never changes its bytes: cache it for a year. */
 const IMMUTABLE = 'public, max-age=31536000, immutable';
+
+/** An insider's transcript settings; null, and logged, when they can't be read. */
+function sharingFor(insider: string): SharingSettings | null {
+  try {
+    return settingsOf(getConfig(), insider, Date.now());
+  } catch (error) {
+    console.error('[transcripts] could not read the settings:', error);
+    return null;
+  }
+}
 
 /** The plugin routes' handlers. */
 export const claudeHandlers: HandlersFor<
@@ -47,6 +61,7 @@ export const claudeHandlers: HandlersFor<
             : null,
           ...(admin ? { admin } : {}),
           transcripts: transcriptFacts(identity.email, claude?.transcriptRoot),
+          transcriptSharing: sharingFor(identity.email),
           ...(isAdmin && deprecatedSettings ? { deprecatedSettings } : {}),
           ...(isAdmin && configError ? { configError } : {}),
         },

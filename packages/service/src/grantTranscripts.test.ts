@@ -2,21 +2,28 @@
  * `server_sharing` and its ticket through the real app (server spec 3.23, Designs 14 and 16): asked through a grant at any level or an MCP key and nothing else, turned on only with the person's yes, and its ticket traded once for a pass. The answers are read with the Claude plugin's contracts; the pass is `transcriptPass.test.ts`.
  */
 
+import fs from 'node:fs';
+
 import { textOf } from '@karmaniverous/jeeves/mcp/testing';
 import {
   passSchema,
   sharingAnswerSchema,
 } from '@karmaniverous/jeeves-server-claude/contracts';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { bearerRequiredError } from './api/identityAccess.js';
 import { createSessionCookie } from './auth/session.js';
 import { INVALID_TICKET_ERROR } from './auth/transcriptPass.js';
+import { getConfig } from './config/index.js';
 import {
   CONFIRM_ON_ERROR,
   NO_ADDRESS_ERROR,
 } from './routes/api/transcripts.js';
 import { revokeGrant } from './services/authorizationServer/grants.js';
+import {
+  forgetSharingFiles,
+  sharingPathOf,
+} from './services/transcripts/sharingFile.js';
 import { WIRE_SESSION_SECRET } from './test/wire/wireFixture.js';
 import { patchConfig } from './testing/grantWire.js';
 import { bearer, connectMcp } from './testing/mcpClient.js';
@@ -142,5 +149,68 @@ describe('a ticket', () => {
     const ticket = await ticketOf();
     await revokeGrant(wire.as, wire.grantId, 'insider', ANN);
     expect((await trade(ticket)).statusCode).toBe(401);
+  });
+});
+
+describe('transcriptSetting', () => {
+  const put = (headers: object, payload: object) =>
+    wire.mcp.wire.app.inject({
+      method: 'PUT',
+      url: '/api/transcript-setting',
+      headers: { ...headers },
+      payload,
+    });
+  const session = {
+    cookie: `jeeves_session=${createSessionCookie(ANN, WIRE_SESSION_SECRET)}`,
+  };
+  const off = { set: { level: 'person', sharing: 'off' } };
+
+  it("changes the person's own setting, which Claude's next check hears and the page shows", async () => {
+    const res = await put(session, off);
+    expect(res.headers['cache-control']).toBe('no-store');
+    const settings = { sharing: 'off', projects: [], sessions: [] };
+    expect(res.json()).toEqual(settings);
+    expect((await share(check)).json()).toMatchObject({
+      sharing: 'off',
+      level: 'person',
+      // They set it themselves.
+      tell: false,
+    });
+    const page = await wire.mcp.wire.app.inject({
+      url: '/api/claude',
+      headers: session,
+    });
+    expect(page.json()).toMatchObject({ transcriptSharing: settings });
+  });
+
+  it.each([
+    ['a connected app', () => bearer(wire.token), off, 401],
+    [
+      'a session turned on, which is done in the conversation',
+      () => session,
+      { set: { level: 'session', id: 's', sharing: 'on' } },
+      400,
+    ],
+  ])('refuses %s', async (_, headers, body, status) => {
+    expect((await put(headers(), body)).statusCode).toBe(status);
+    expect((await share(check)).json()).toMatchObject({ sharing: 'ask' });
+  });
+
+  it("leaves the dashboard working where the settings can't be read", async () => {
+    const error = vi.spyOn(console, 'error').mockReturnValue(undefined);
+    const file = sharingPathOf(getConfig().eventQueuePath);
+    fs.writeFileSync(file, '{');
+    forgetSharingFiles();
+    try {
+      const page = await wire.mcp.wire.app.inject({
+        url: '/api/claude',
+        headers: session,
+      });
+      expect(page.json()).toMatchObject({ transcriptSharing: null });
+      expect(error).toHaveBeenCalledOnce();
+    } finally {
+      fs.rmSync(file);
+      error.mockRestore();
+    }
   });
 });
