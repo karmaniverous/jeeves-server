@@ -11,6 +11,7 @@ import {
   readFile,
   realpath,
   rename,
+  stat,
   symlink,
   writeFile,
 } from 'node:fs/promises';
@@ -49,27 +50,46 @@ const linkTools = async (node: string): Promise<void> => {
 const npmPrefix = (node: string): string => dirname(dirname(node));
 
 /**
+ * Reads npm's settings. They can hold a token, so whoever copies them keeps
+ * who may read them.
+ *
+ * @param file - The settings file.
+ * @returns Its text and mode, or `null` when it can't be read.
+ */
+const readSettings = async (
+  file: string,
+): Promise<{ text: string; mode: number } | null> => {
+  try {
+    const [text, { mode }] = [await readFile(file, 'utf8'), await stat(file)];
+    return { text, mode };
+  } catch {
+    return null;
+  }
+};
+
+/**
  * Keeps npm's global folder where it was. npm takes it from where the running
  * Node is, and what is installed there would else be out of its sight. Its
- * global settings are found the same way, so those come along.
+ * global settings are found the same way, so those come along, unless the new
+ * Node has some of its own.
  *
  * @param node - The hooks' own Node.
  * @param was - The Node the session had.
  */
 const keepGlobals = async (node: string, was: string): Promise<void> => {
-  const read = (file: string): Promise<string | null> =>
-    readFile(file, 'utf8').catch(() => null);
   const prefix = npmPrefix(was);
   const settings = join('etc', 'npmrc');
   const file = join(npmPrefix(await realpath(node)), settings);
-  const there = await read(file);
-  if (there !== null && /^\s*prefix\s*=/m.test(there)) return;
-  const kept = there ?? (await read(join(prefix, settings))) ?? '';
+  const there = await readSettings(file);
+  if (there !== null && /^\s*prefix\s*=/m.test(there.text)) return;
+  const kept = there ?? (await readSettings(join(prefix, settings)));
   await mkdir(dirname(file), { recursive: true });
   // In one step: the hooks of a start run at once, and npm may read it.
   const temporary = `${file}.${randomUUID()}.tmp`;
   // The last value of a setting counts: a prefix the old settings have stays.
-  await writeFile(temporary, `prefix=${prefix}\n${kept}`);
+  await writeFile(temporary, `prefix=${prefix}\n${kept?.text ?? ''}`, {
+    mode: kept?.mode,
+  });
   await rename(temporary, file);
 };
 

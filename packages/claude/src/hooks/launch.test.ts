@@ -137,6 +137,28 @@ describe('launch', () => {
     },
   );
 
+  it.skipIf(process.platform === 'win32').each([
+    ['node-check', 'v24.14.0'],
+    ['admin', 'v24.22.2'],
+  ] as const)(
+    'gives the session a Node new enough for %s: %s',
+    async (script, min) => {
+      await placeNode();
+      await writeFile(join(dir, `${script}.mjs`), '');
+      const file = join(dir, 'env.sh');
+      await start({
+        script,
+        event: 'session-start',
+        env: {
+          ...process.env,
+          CLAUDE_CODE_REMOTE: 'true',
+          CLAUDE_ENV_FILE: file,
+        },
+      }).launched;
+      expect(await readFile(file, 'utf8')).toContain(` ${min} `);
+    },
+  );
+
   it.skipIf(process.platform === 'win32')(
     "leaves the session's Node when the hooks' own couldn't be set up",
     async () => {

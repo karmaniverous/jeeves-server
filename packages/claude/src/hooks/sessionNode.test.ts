@@ -9,6 +9,7 @@ import {
   readlink,
   realpath,
   rm,
+  stat,
   symlink,
   writeFile,
 } from 'node:fs/promises';
@@ -151,12 +152,15 @@ describe.skipIf(process.platform === 'win32')('useInSession', () => {
   it("adds npm's global folder to settings that name none", async () => {
     const node = await ownNode('image');
     await mkdir(join(dir, 'image', 'etc'));
-    await writeFile(join(dir, 'image', 'etc', 'npmrc'), 'audit=false\n');
+    const file = join(dir, 'image', 'etc', 'npmrc');
+    await writeFile(file, 'audit=false\n', { mode: 0o600 });
     await use(node);
     expect(await settings('image')).toBe(
       `prefix=${join(dir, 'old')}\naudit=false\n`,
     );
-    expect(await readdir(join(dir, 'image', 'etc'))).toEqual(['npmrc']);
+    expect(await readdir(dirname(file))).toEqual(['npmrc']);
+    // It can hold a token.
+    expect((await stat(file)).mode & 0o777).toBe(0o600);
   });
 
   it("switches the Node when npm's settings can't be written", async () => {
