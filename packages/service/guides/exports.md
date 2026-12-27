@@ -157,7 +157,7 @@ curl -fo design.pdf "<url>"
 curl -fo design.pdf -H "Authorization: Bearer <mcp-key>" "https://jeeves.example.com/api/export/d/docs/design.md?format=pdf"
 ```
 
-A cloud environment [set up for the Claude plugin](claude-plugin.md) adds the key to each request by itself (in `X-Jeeves-Event-Key`), so there the same command needs no header.
+In a Claude session there is no key to send: Claude gets a signed address with `server_download_link`, which needs no header.
 
 | You want | `format` for the signed address | Address for the bearer token |
 | --- | --- | --- |

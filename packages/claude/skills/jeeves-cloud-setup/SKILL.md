@@ -11,9 +11,9 @@ Run this in a cloud session a person started, when the user asks to set Jeeves u
 
 The claude.ai upload of the instance's plugin and of `jeeves-skills` stays needed: only the upload brings the connector (the instance's MCP), unless the user added the connector by hand without the plugin (below). The setup script adds the hooks, the researcher and the skills to the sessions the upload doesn't reach, such as sessions another session starts.
 
-Cover every environment the user's sessions start on. A session started without choosing an environment runs on the user's Default environment; a claude.ai project's environment setting applies to the threads that project starts. So set up the Default environment as well as each project's or repository's environment. A project's main thread is the exception: it runs on a generic environment nobody can set up, so don't propose anything for it. The plugins from the user's claude.ai account and their hooks work there without a setup. The Default gets the reference script and nothing repository-specific; a repository's own steps stay in that repository's environment. Each environment needs its own settings (step 3): check its network access with the environment tools rather than assuming this session's, since a command that worked here may not reach the network there.
+Cover every environment the user's sessions start on. A session started without choosing an environment runs on the user's Default environment; a claude.ai project's environment setting applies to the threads that project starts. So set up the Default environment as well as each project's or repository's environment. A project's main thread has the network access, the variables and the secrets of the project's environment, but doesn't run its setup script; the plugins from the user's claude.ai account and their hooks work there without one. The Default gets the reference script and nothing repository-specific; a repository's own steps stay in that repository's environment. Each environment needs its own settings (step 3): check its network access with the environment tools rather than assuming this session's, since a command that worked here may not reach the network there.
 
-**Without the instance's plugin.** Someone may use an instance through a connector they added by hand, with `jeeves-skills` alone and no `jeeves-<instance>`, so that none of their sessions reach that instance's corpus. Ask whether that is their setup when `claude plugin list` shows no `jeeves-<instance>` for a connected instance. For such an instance, draft, from its marketplace, the `marketplace add` and the `jeeves-skills` install only: never install its `jeeves-<instance>`, and list no transcript settings, no network secret and no `JEEVES_*` variables for it. Its host must still be reachable (step 3, item 1), for the marketplace.
+**Without the instance's plugin.** Someone may use an instance through a connector they added by hand, with `jeeves-skills` alone and no `jeeves-<instance>`, so that none of their sessions reach that instance's corpus. Ask whether that is their setup when `claude plugin list` shows no `jeeves-<instance>` for a connected instance. For such an instance, draft, from its marketplace, the `marketplace add` and the `jeeves-skills` install only: never install its `jeeves-<instance>`. Its host must still be reachable (step 3, item 1), for the marketplace.
 
 **With `jeeves-admin`.** That plugin carries jeeves-tools, the command-line tool for running instances on AWS. Look for it in `claude plugin list`, or among this session's skills by its `jeeves-admin:` prefix. Only when the user has it, follow the parts of these steps marked **jeeves-admin**; otherwise leave them out and don't mention them. On a shared environment, say that every member's sessions get these tools and the AWS profile names, though not the access: each person signs in to AWS as themselves.
 
@@ -38,20 +38,26 @@ The script must keep to the environment's limits:
 - at most 100 lines, each at most 200 bytes (when it doesn't fit, say so rather than leave something out);
 - no step that can fail, since a failing setup script stops sessions from starting: every command's output goes to a log inside a block that cannot fail (the reference's blocks end `|| true` or `|| echo`);
 - only commands you have seen work in this session;
-- no secrets and no `--config`: cloud hooks read the environment's variables.
+- no secrets and no `--config`.
 
 It runs only when a container is built fresh.
 
 ## 3. List the settings
 
-Give the user this checklist for each environment, the Default included. Every item is needed (except as the next paragraph says): don't drop one or call it optional.
+Give the user this checklist for each environment, the Default included. Both items are needed: don't drop one or call it optional.
 
 1. **Network access:** Full (recommended), or at least Limited with each instance's host in Allowed domains and `nodejs.org` (from which the hooks download their Node when the image has none that is new enough). **jeeves-admin:** Limited also needs `*.amazonaws.com` (the AWS services, the sign-in, and the AWS CLI and Session Manager plugin downloads), `registry.npmjs.org` (the start hook's install, and the hooks' Node when `nodejs.org` can't be reached) and `archive.ubuntu.com` and `security.ubuntu.com` (OpenSSH). **Allow package managers**, checked, covers all four. A sign-in by IAM needs `*.signin.aws.amazon.com` in Allowed domains as well.
-2. **Network secret** for each instance's host: header `X-Jeeves-Event-Key`, no prefix (not `Authorization: Bearer`, which the instance's `/event` doesn't read and which would override signed links). It sends the transcripts, and lets the environment's sessions download files and exports. Its value is an MCP key from the instance's dashboard: the user's own for their own environment (the Default included); for a team's shared environment, that of an insider whose scopes cover only what every member may read, because every session there can download whatever that insider can.
-3. **Setup script:** the one drafted in step 2.
-4. **Environment variables:** `JEEVES_SHARE_TRANSCRIPTS=true` and `JEEVES_TRANSCRIPT_PROJECTS=/home/user`, the folder cloud sessions work in, which covers every folder under it. Narrow it (comma-separated folders or globs) only when the user asks.
+2. **Setup script:** the one drafted in step 2. Don't ask about transcripts, and never ask for a key: in a session, Claude asks the user whether to save the conversation, and it is sent under their own sign-in.
 
-For an instance used without its plugin (above), only items 1 and 3 apply. On a shared environment, the variables and the secret apply to every member's sessions. Every member's events are sent with that key, but a member whose Claude account email is one of the instance's insiders has their transcripts filed under themselves; anyone else's go under the key's insider. Say both.
+**Settings from an earlier setup.** Versions of this skill before server 3.23 also had the user add a network secret for each instance's host (header `X-Jeeves-Event-Key`) and the variables `JEEVES_SHARE_TRANSCRIPTS` and `JEEVES_TRANSCRIPT_PROJECTS`. Look for them in each environment's settings (names only). Where one is there and every connected instance's `server_status` says version 3.23.0 or later, with the plugin installed here at the version it serves (`claude plugin list`), offer to remove them, and say what changes:
+
+- Remove the secret of every instance and both variables together, since with the variables alone a session goes on sending the old way and is refused. Leave every other secret and variable.
+- Do it when no session runs there whose transcript must be complete: a running one may keep the variables, and its sends then fail.
+- Claude then asks the people who use the environment whether to save. Whoever wants no question first chooses always or never on the instance's **Connect** page, under **Your transcripts**. In a shared environment, that goes for every member.
+- `curl` on an instance's file addresses then needs a signed link (`server_download_link`, `server_upload_link`).
+- If something fails afterwards, putting all of them back together restores the old way.
+
+With an older instance or plugin in the environment, leave them all: its transcripts still need them.
 
 **jeeves-admin:** when the environment's script already has this block, change nothing in it but the `section` lines and their comments: add the ones it lacks and keep every one it has (unless the user asks to correct or remove one), so that a new fleet joins the ones set up before. Tell the user that a session still signs in to AWS, and how, as [the reference](references/aws-sign-ins.md#what-to-tell-the-user) says for SSO and IAM.
 
@@ -64,4 +70,5 @@ Where this session has tools for the cloud environment, read the environment it 
 Ask the user to start a new session on each environment, and a new thread in each project, once its settings are saved: a running session keeps what it started with. What follows is checked in that new session, not in this one.
 
 - At the session's start the hooks say nothing about Node. When one can't get the Node it needs, Claude is told why and tells the user: most often neither `nodejs.org` nor `registry.npmjs.org` is within the environment's network access. `node -v`, run by Claude, prints 24.14.0 or later.
+- When an earlier setup's settings were removed: Claude asks whether to save the conversation (or doesn't, where the user chose always or never), and after a yes it is in the user's transcript folder from its first message on; no variable of the two is in the session; `curl -fo` works with a signed link from `server_download_link`, and without one the same address is refused.
 - **jeeves-admin:** the user can ask "Which jeeves-tools version is ready?". The answer is the version installed there, or the reason there is none, such as npm's registry being out of reach: fix what it names.

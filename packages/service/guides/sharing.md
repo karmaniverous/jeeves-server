@@ -265,7 +265,7 @@ An insider can also hold an **MCP key**, derived from a separate MCP seed (`mcpS
 
 [Downloading without a browser](exports.md#without-a-browser) shows both ways to use it for downloads: as a bearer token, or to make a signed address.
 
-The downloads also take the key in the `X-Jeeves-Event-Key` header, when the request has no other credential: a cloud environment set up for the Claude plugin adds that header to every request its sessions make to the instance (3.22). **So whoever uses such an environment can download what the key's insider may read.** For an environment that several people share, use the key of an insider whose scopes cover only what all of them may read.
+The downloads also take the key in the `X-Jeeves-Event-Key` header, when the request has no other credential. Before 3.23, cloud environments were set up to add that header to every request their sessions make to the instance. **Whoever uses such an environment can download what the key's insider may read,** and nothing needs it any more: [remove it](./migrating-to-3.23.md#cloud-environments-remove-the-key-and-the-two-variables). Without it, a session downloads with a signed link (`server_download_link`).
 
 **Over MCP a person reaches what their own scopes allow, to read and to edit** (3.22). The server adds no limit of its own, so an instance can be managed without being on it:
 

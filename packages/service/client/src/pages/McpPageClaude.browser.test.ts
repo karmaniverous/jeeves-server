@@ -88,21 +88,12 @@ describe('Claude', () => {
         id,
         shown: true,
       });
-    expect(byTestId('claude-setup-individual')?.textContent).toContain(
-      'share_transcripts',
-    );
     expect(byTestId('claude-mcp-url')?.textContent).toBe(
       'https://jeeves.test/mcp',
     );
     const settings = byTestId('claude-cloud-settings');
-    expect(settings?.children).toHaveLength(4);
-    const secret = settings?.children[1].textContent;
-    expect(secret).toContain('jeeves.test');
-    expect(secret).toContain('X-Jeeves-Event-Key');
-    expect(settings?.textContent).toContain('JEEVES_SHARE_TRANSCRIPTS=true');
-    expect(settings?.textContent).toContain(
-      'JEEVES_TRANSCRIPT_PROJECTS=/home/user',
-    );
+    expect(settings?.children).toHaveLength(2);
+    expect(settings?.children[0].textContent).toContain('jeeves.test');
     expect(byTestId('claude-marketplace-url')?.textContent).toBe(MARKET);
     await waitFor(() => {
       expect(byTestId('claude-code-install')?.textContent).toContain(

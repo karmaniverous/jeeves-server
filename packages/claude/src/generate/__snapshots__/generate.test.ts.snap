@@ -20,7 +20,7 @@ exports[`generate > writes jeeves-skills (golden) 1`] = `
         "registry.npmjs.org",
       ],
     },
-    "version": "0.1.0+6dab0506",
+    "version": "0.1.0+c1445676",
   },
   "name": "jeeves-skills",
   "paths": [
@@ -41,7 +41,7 @@ exports[`generate > writes jeeves-skills (golden) 1`] = `
     "skills/jeeves-specs/SKILL.md",
     "skills/jeeves-status/SKILL.md",
   ],
-  "version": "0.1.0+6dab0506",
+  "version": "0.1.0+c1445676",
 }
 `;
 
@@ -95,7 +95,7 @@ exports[`generate > writes the instance plugin (golden) 1`] = `
         "type": "string",
       },
     },
-    "version": "0.1.0+425e46b9",
+    "version": "0.1.0+53a48ce0",
   },
   "mcp": {
     "mcpServers": {
@@ -118,6 +118,6 @@ exports[`generate > writes the instance plugin (golden) 1`] = `
     "hooks/node-check.mjs",
     "icon.svg",
   ],
-  "version": "0.1.0+425e46b9",
+  "version": "0.1.0+53a48ce0",
 }
 `;

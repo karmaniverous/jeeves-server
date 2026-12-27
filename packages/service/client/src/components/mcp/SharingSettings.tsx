@@ -1,10 +1,7 @@
 /**
  * Whether the caller's Claude conversations are saved here (server spec 3.23, Designs 5 and 14), in the Connect page's **Your transcripts** section: their own setting (always, ask, never), changed only by its button, since arrow keys pass through every choice; and the projects and sessions set otherwise, each with a way to clear it. A button stays enabled while a change runs, so that it keeps the focus. Where they may not send transcripts, it says so instead.
  */
-import type {
-  SharingSettings as Settings,
-  TranscriptSettingBody,
-} from '@karmaniverous/jeeves-server-core';
+import type { SharingSettings as Settings } from '@karmaniverous/jeeves-server-core';
 import { type ReactNode, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -27,8 +24,6 @@ const DIMMED = 'aria-disabled:opacity-50';
 
 /** A ref that focuses what appears; one function, so it runs only then. */
 const takeFocus = (element: HTMLElement | null) => element?.focus();
-
-type Change = TranscriptSettingBody['set'];
 
 interface SharingSettingsProps {
   /** The settings as the dashboard said. */
@@ -78,6 +73,8 @@ export function SharingSettings({ loaded, folder }: SharingSettingsProps) {
   const [message, setMessage] = useState('');
   /** The first conversation that "Show all" added, once pressed. */
   const [firstAdded, setFirstAdded] = useState<string>();
+  /** How often a choice was marked. */
+  const marked = useRef(0);
   const status = useRef<HTMLParagraphElement>(null);
 
   if (sharing === 'denied')
@@ -88,22 +85,25 @@ export function SharingSettings({ loaded, folder }: SharingSettingsProps) {
       </p>
     );
 
-  const set = async (body: Change, done: string) => {
+  const save = async () => {
+    if (choice === 'denied') return;
     setMessage('');
-    const now = await change(body);
-    if (!now) return false;
-    // A choice marked but not saved stays marked.
-    setChoice((marked) => (marked === sharing ? now.sharing : marked));
-    setMessage(done);
-    return true;
+    const before = marked.current;
+    const now = await change({ level: 'person', sharing: choice });
+    // Not beside another choice, marked meanwhile.
+    if (now && marked.current === before) setMessage('Saved.');
   };
   /** Its button goes with it, so the focus moves to what says it is done. */
   const clear = async (level: 'project' | 'session', id: string) => {
     const from = document.activeElement;
-    const done = `Cleared the setting of ${id}.`;
-    const cleared = await set({ level, id, sharing: null }, done);
+    setMessage('');
+    const now = await change({ level, id, sharing: null });
+    if (!now) return;
+    // A choice marked but not saved stays marked.
+    setChoice((current) => (current === sharing ? now.sharing : current));
+    setMessage(`Cleared the setting of ${id}.`);
     const { activeElement, body } = document;
-    if (cleared && (activeElement === from || activeElement === body))
+    if (activeElement === from || activeElement === body)
       status.current?.focus();
   };
   const shown =
@@ -114,8 +114,7 @@ export function SharingSettings({ loaded, folder }: SharingSettingsProps) {
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (choice !== 'denied')
-            void set({ level: 'person', sharing: choice }, 'Saved.');
+          void save();
         }}
       >
         <fieldset>
@@ -128,6 +127,7 @@ export function SharingSettings({ loaded, folder }: SharingSettingsProps) {
                 value={value}
                 checked={choice === value}
                 onChange={() => {
+                  marked.current += 1;
                   setChoice(value);
                   setMessage('');
                 }}
