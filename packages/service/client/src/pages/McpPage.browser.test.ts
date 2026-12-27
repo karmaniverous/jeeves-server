@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
+import { mcpToolRows } from '@/lib/mcpPage';
 import {
   byTestId,
   click,
@@ -166,9 +167,7 @@ describe('what the page says', () => {
     const tools = [
       ...(byTestId('mcp-tools')?.querySelectorAll('code') ?? []),
     ].map((c) => c.textContent);
-    expect(tools).toHaveLength(24);
-    expect(tools).toContain('server_guide');
-    expect(tools).toContain('server_path_delete');
+    expect(tools).toEqual(mcpToolRows().map((row) => row.name));
   });
 
   it('says when the server knows no public URL, and uses a placeholder', async () => {

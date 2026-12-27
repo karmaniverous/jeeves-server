@@ -53,7 +53,6 @@ describe('curl connection test', () => {
         .map((r) => r.name)
         .sort(),
     );
-    expect(names).toHaveLength(24);
   });
 
   it('tools/call answers who the key is', async () => {

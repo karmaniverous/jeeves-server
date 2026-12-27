@@ -3,8 +3,7 @@
  * in the migration guide of each release that changed its reply
  * (`guides/migrating-to-<release>.md`, its `guides`), so operators can find
  * why a reply changed from the `wire-baseline.json` recorded from 3.22.1,
- * the release before 3.23. The 3.23 guide must also say so while nothing
- * departs.
+ * the release before 3.23.
  */
 
 import { readFileSync } from 'node:fs';
@@ -50,13 +49,5 @@ describe('migration guides', () => {
       .filter(([, departure]) => !departure?.guides.length)
       .map(([name]) => name);
     expect(unguided).toEqual([]);
-  });
-});
-
-describe('migrating-to-3.23 guide', () => {
-  it('says None only while no reply departs', () => {
-    expect(guideOf('3.23').includes('## Changed replies\n\nNone.')).toBe(
-      Object.keys(WIRE_DEPARTURES).length === 0,
-    );
   });
 });
