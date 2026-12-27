@@ -99,7 +99,7 @@ Optional logging configuration. Matches the pattern used by jeeves-watcher and j
 | `file` | string | — | Log file path. When omitted, logs go to stdout. |
 | `rotation` | object or `false` | on | Rotation of `file`: a new file each day, and at `maxSize`. Leave it out for the defaults below; `false` writes one file that is never rotated. |
 | `rotation.maxSize` | number or string | `10m` | Start a new file when the current one reaches this size: bytes, or a string with a `k`, `m` or `g` suffix (binary units) |
-| `rotation.maxFiles` | number | `14` | Files kept besides the current one; older ones are deleted |
+| `rotation.maxFiles` | number | `14` | The most files kept besides the current one; older ones are deleted |
 
 The entire `logging` block is optional. When absent, the server uses pino's default (`info` level, stdout).
 

@@ -136,25 +136,42 @@ describe('loggerOptions', () => {
     error.mockRestore();
   });
 
-  it('writes one plain file, and says why, when the folder takes no new files', async () => {
+  it.each([
+    ['folder', () => file],
+    // pino-roll refuses it, though Linux doesn't.
+    ['name', () => path.join(dir, 'a:b.log')],
+  ])(
+    'writes one plain file, and says why, where the %s allows no dated files',
+    async (_, logFile) => {
+      const error = vi.spyOn(console, 'error').mockReturnValue();
+      fs.writeFileSync(path.dirname(file), 'a file where the folder should be');
+      expect(await loggerOptions(loaded({ file: logFile() }))).toEqual(
+        await loggerOptions(loaded({ file: logFile(), rotation: false })),
+      );
+      expect(error).toHaveBeenCalledExactlyOnceWith(
+        expect.stringMatching(/^Log rotation is off: ./),
+      );
+      error.mockRestore();
+    },
+  );
+
+  it('stops the daily timer of a log that could not be opened', async () => {
     const error = vi.spyOn(console, 'error').mockReturnValue();
+    const cleared = vi.spyOn(globalThis, 'clearTimeout');
     fs.writeFileSync(path.dirname(file), 'a file where the folder should be');
+    const scheduled = vi.spyOn(globalThis, 'setTimeout');
+    await loggerOptions(loaded({ file }));
+    const daily = scheduled.mock.results.map(({ value }): unknown => value);
+    expect(daily).toHaveLength(1);
+    expect(cleared).toHaveBeenCalledWith(daily[0]);
+    for (const spy of [error, cleared, scheduled]) spy.mockRestore();
+  });
+
+  it('never rotates what is not a file, such as /dev/stdout', async () => {
+    fs.mkdirSync(file, { recursive: true });
     expect(await loggerOptions(loaded({ file }))).toEqual(
       await loggerOptions(loaded({ file, rotation: false })),
     );
-    expect(error).toHaveBeenCalledExactlyOnceWith(
-      expect.stringMatching(/^Log rotation is off, .*EEXIST/),
-    );
-    error.mockRestore();
-  });
-
-  it('fails the start when the log cannot be opened', async () => {
-    await start({ file });
-    await stop();
-    // A folder where the log should be.
-    const [name] = logs();
-    fs.rmSync(path.join(path.dirname(file), name));
-    fs.mkdirSync(path.join(path.dirname(file), name));
-    await expect(loggerOptions(loaded({ file }))).rejects.toThrow();
+    expect(logs()).toEqual(['server.log']);
   });
 });

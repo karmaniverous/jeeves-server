@@ -8,7 +8,7 @@ What changes for existing installations in jeeves-server 3.23.0.
 
 ## The log file is rotated
 
-Until now the server wrote everything to `logging.file` and never trimmed it. It now starts a new file each day and at 10 MB, and keeps 14 besides the current one, with no change to your config. Without `logging.file` nothing changes.
+Until now the server wrote everything to `logging.file` and never trimmed it. It now starts a new file each day and at 10 MB, and keeps up to 14 besides the current one, with no change to your config. Without `logging.file` nothing changes.
 
 - **The log has new file names.** For `server.log` they are `server.<date>.<n>.log`, such as `server.2026-12-27.1.log`. Point anything that follows `server.log` at the newest of them.
 - **The old file stays.** The server no longer writes, trims or deletes it. Once the server has restarted, delete or archive it by hand.

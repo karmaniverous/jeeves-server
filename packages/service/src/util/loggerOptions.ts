@@ -8,31 +8,12 @@
 
 import { once } from 'node:events';
 import fs from 'node:fs';
-import path from 'node:path';
 
 import type { FastifyServerOptions } from 'fastify';
 import pinoRoll, { type RollStream } from 'pino-roll';
 
 import type { LoggingConfig } from '../config/types.js';
 import { errorText } from './errorText.js';
-
-/**
- * Whether the log's folder takes new files. A service may be allowed to write
- * its log but not to add files beside it: an upgrade must not stop it.
- */
-function canRotate(file: string): boolean {
-  try {
-    const folder = path.dirname(file);
-    fs.mkdirSync(folder, { recursive: true });
-    fs.rmdirSync(fs.mkdtempSync(path.join(folder, '.log-rotation-')));
-    return true;
-  } catch (error) {
-    console.error(
-      `Log rotation is off, since the log's folder takes no new files: ${errorText(error)}`,
-    );
-    return false;
-  }
-}
 
 /** Open the rotated log, ready to write; rejects when it can't be opened. */
 async function openRotatedLog(
@@ -47,7 +28,13 @@ async function openRotatedLog(
     limit: { count: maxFiles, removeOtherLogFiles: true },
     mkdir: true,
   });
-  if (stream.fd < 0) await once(stream, 'ready');
+  try {
+    if (stream.fd < 0) await once(stream, 'ready');
+  } catch (error) {
+    // Stops pino-roll's daily timer, which would try this file again.
+    stream.emit('close');
+    throw error;
+  }
   // A full disk must not stop the server.
   stream.on('error', (error: unknown) => {
     console.error(`Log file error: ${errorText(error)}`);
@@ -63,6 +50,24 @@ async function openRotatedLog(
 }
 
 /**
+ * The rotated log, or `undefined` where there can be none: the log is a
+ * device such as `/dev/stdout`, or its folder or name doesn't allow dated
+ * files. One plain file worked there before: an upgrade must not stop it.
+ */
+async function rotatedLog(
+  file: string,
+  rotation: Exclude<LoggingConfig['rotation'], false>,
+): Promise<RollStream | undefined> {
+  try {
+    const existing = fs.statSync(file, { throwIfNoEntry: false });
+    if (existing?.isFile() === false) return;
+    return await openRotatedLog(file, rotation);
+  } catch (error) {
+    console.error(`Log rotation is off: ${errorText(error)}`);
+  }
+}
+
+/**
  * The logger options for the `logging` config.
  *
  * @param logging - The config's `logging` block, if any.
@@ -73,17 +78,15 @@ export async function loggerOptions(
 ): Promise<NonNullable<FastifyServerOptions['logger']>> {
   const level = logging?.level ?? 'info';
   if (!logging?.file) return { level };
-  if (logging.rotation === false || !canRotate(logging.file)) {
-    return {
-      level,
-      transport: {
-        target: 'pino/file',
-        options: { destination: logging.file, mkdir: true },
-      },
-    };
-  }
+  const { file, rotation } = logging;
+  const stream =
+    rotation === false ? undefined : await rotatedLog(file, rotation);
+  if (stream) return { level, stream };
   return {
     level,
-    stream: await openRotatedLog(logging.file, logging.rotation),
+    transport: {
+      target: 'pino/file',
+      options: { destination: file, mkdir: true },
+    },
   };
 }
