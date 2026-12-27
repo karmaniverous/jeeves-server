@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.6.0] - 2026-12-27
+
+### 🚀 Features
+
+- *(claude)* Run the plugins' hooks on a Node of their own in cloud sessions
+
+### 🐛 Bug Fixes
+
+- *(service)* Let the plugin package alone say which services it supports
+- Clear two lint errors and test that a package needs a version
+- *(claude)* Never keep a Node that can't run, and recover fast from a stopped setup
+- *(claude)* Clear only the unfinished downloads of the same Node version
+
+### 🔨 Refactoring
+
+- *(claude)* Tidy the own-Node code, and test that a hook's end is passed on
+
+### 🧪 Testing
+
+- *(claude)* Keep the launcher test's script on the checkout's drive
+
 ## [0.5.0] - 2026-12-26
 
 ### 🚀 Features
