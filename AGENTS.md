@@ -1,35 +1,41 @@
 # AGENTS.md
 
-These are the standing rules for every agent, human or AI, working in this repository. They cover every task of the **jeeves-server 3.22.0** release and stay until replaced.
+These are the standing rules for every agent, human or AI, working in this repository. They cover every task of the **jeeves-server 3.23.0** release and stay until replaced.
 
-3.22.0 renames the MCP page to the Connect page, opens MCP to everything a person's own scopes allow, loads config changes without a restart, lets print styles print running headers, and builds and serves the `jeeves-admin` plugin. Its packages and versions:
+3.23.0 keeps transcripts under each person's own sign-in. Claude asks people first, through the new tool `server_sharing`; only the conversation is sent, to one instance at most; and the plugin's hooks send it with a short-lived pass instead of a key. It also has the log rotation of PR 434 and the Node 24 of PR 433, both merged. Its packages, with the versions the last release left them at:
 
-- service 3.22.0
+- service 3.22.1
 - core 0.11.0
-- `@karmaniverous/jeeves-server-claude` (`packages/claude`) 0.5.0
+- `@karmaniverous/jeeves-server-claude` (`packages/claude`) 0.6.0
 - SDK 0.8.0
 - `@karmaniverous/jeeves-server-mcp` 0.6.0
-- the OpenClaw plugin 0.22.0 (dependency ranges only)
+- the OpenClaw plugin 0.22.0
 
-The branch base is `main` at `8721bdc` (service 3.21.0), or `main` as each PR merges.
+The branch base is `main` at `2f0267dd`, or `main` as each PR merges.
 
-The work ships as seven PRs into `main`, in waves. A wave starts when the PRs it depends on have merged, each PR on its own branch from an up-to-date `main`. The owner merges each one. The row ids are the Dev Plan's.
+The work ships as six PRs into `main`, in waves. A wave starts when the PRs it depends on have merged, each PR on its own branch from an up-to-date `main`. The owner merges each one. The row ids are the Dev Plan's.
 
-- **Wave 1, CN1**: the Connect page (issue #413) and wide Markdown tables (issue #407). The first commits update this file, re-record the wire baseline and start `migrating-to-3.22.md`.
-- **Wave 2, MC1**: what MCP may reach. The MCP fence and `mcp.scopes` go.
-- **Wave 2, JA1** (`packages/claude` and the shared shapes): `generateAdmin()`, the `jeeves-admin` plugin and its hooks. It runs beside MC1; if both regenerate `openapi.json` and `api-reference.md`, JA1 rebases after MC1 and generates them again. It also waits for JA0, the delivery test, which has no PR.
-- **Wave 3, CF1**: config writes and reloads (issue #402), after MC1.
-- **Wave 3, PS1**: running headers and footers in PDFs (issue #418), beside CF1. Both add to `setup.md` and `migrating-to-3.22.md`: whichever merges second takes `main` in first.
-- **Wave 4, JA2**: core and service build, serve and announce `jeeves-admin`, after JA1 and CF1.
-- **Before the release, DL1**: an MCP key downloads raw files and exports (Decision 231), and `downloadLink` signs links to exports (Decision 232): the routes, the Claude plugin's fetch guard, the `jeeves-corpus-gateway` skill and the guides.
+- **CT1** (`packages/claude/src/contracts/`): the shared shapes for asking, the ticket, the pass and the answer to a send, and the function that picks the conversation. It also updates this file.
+- **SV1** (`packages/core/src/`, `packages/service/src/` without the client, the changed replies in `migrating-to-3.23.md`), after CT1: the catalog entries with their routes, since an entry without a route doesn't build; tickets and passes; the sharing settings; the `/event` rule. Its first commits re-record the wire baseline.
+- **PL1** (`packages/claude/src/hooks/`, `content/hooks/`, and in `src/contracts/` the state file and the file the instances' plugins share), after CT1 and beside SV1: the plugin asks.
+- **PL2** (`packages/claude/src/`), after PL1 and SV1: the plugin sends with a pass, and only the conversation.
+- **CP1** (`packages/service/client/` without _Cloud environments_, `packages/service/guides/`), after SV1 and beside PL2: the Connect page and the operator's guides.
+- **GD1**, after PL2 and CP1: nobody is told to set the key or the variables any more.
 
-The owner then pre-releases every package, acceptance runs on the pre-release, and the release follows.
+The owner then pre-releases every package, acceptance runs on the pre-release, and the release follows. jeeves-scripts-core takes the contracts in a PR of its own (row SC1), and is installed on a host before the service.
+
+These hold in every one of them:
+
+- **Nothing but the conversation leaves the machine.** Tool calls, results, reasoning and subagents are left out by `conversationOf` before a request is made, and before a long line is cut into parts. The drain applies it again.
+- **No text goes to any instance before the person has chosen one,** and never to two.
+- **A pass never appears in a log, in an error or in Claude's context.** Nothing changes anyone's `settings.json`.
+- **The event endpoint stays compatible:** a plugin with a key works with a new server, and a new plugin with an old one.
 
 Each PR is opened as a draft when its task starts. Its gates, the `jeeves-pull-requests` finishing passes and an independent review of its diff are completed in that PR before it is marked ready. A PR that outgrows one context window is split at a commit boundary. Branch names follow the commit hook (`feature/…`, `bugfix/…`, `chore/…`, `docs/…`) and carry no number the hook would take for an issue; a Claude cloud thread pushes its branch under that same name, not to the `claude/…` branch it is given. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup and conventions; these rules sit on top of it.
 
 ## Source of truth
 
-- The product spec on the Jeeves server is the source of truth: `jeeves-server-v3.22.0.md` and the two decision logs, `jeeves-server-decisions.md` and `jeeves-server-claude-decisions.md` (the Claude plugin's, closed: new decisions go in the server's). The Dev Plan of `jeeves-server-v3.22.0.md` is the plan of record for these PRs. Do only the task of your row, inside the footprint its Waves table gives; a change needed outside it is reported.
+- The product spec on the Jeeves server is the source of truth: `jeeves-server-v3.23.0.md` and the two decision logs, `jeeves-server-decisions.md` and `jeeves-server-claude-decisions.md` (the Claude plugin's, closed: new decisions go in the server's). The Dev Plan of `jeeves-server-v3.23.0.md` is the plan of record for these PRs. Do only the task of your row, inside the footprint its Waves table gives; a change needed outside it is reported.
 - Owner decisions in the spec are fixed. Never reverse one in code, and don't edit the spec from a PR. If the code contradicts the spec, or a decision looks wrong, stop and report it.
 - Build only on released `@karmaniverous/jeeves`. If a design detail needs a jeeves change, stop and report it.
 
@@ -61,8 +67,8 @@ npm run verify
 
 ## Wire baseline
 
-- `packages/service/src/test/wire/wire-baseline.json` is re-recorded from 3.21.0 in CN1's first commits, before any reply changes. **Never edit it after that.** A reply that changes is either listed in `packages/service/src/test/wire/departures*.ts` (with what the base sent and the decision that allows it) or a regression to fix. A setting added to the config needs no entry (`showsConfig` in [CONTRIBUTING.md](CONTRIBUTING.md)).
-- Every departure is also named in `packages/service/guides/migrating-to-3.22.md`; a test enforces it.
+- `packages/service/src/test/wire/wire-baseline.json` is re-recorded from the branch base in SV1's first commits, before any reply changes. **Never edit it after that.** A reply that changes is either listed in `packages/service/src/test/wire/departures*.ts` (with what the base sent and the decision that allows it) or a regression to fix. A setting added to the config needs no entry (`showsConfig` in [CONTRIBUTING.md](CONTRIBUTING.md)).
+- Every departure is also named in `packages/service/guides/migrating-to-3.23.md`; a test enforces it.
 
 ## Docs
 

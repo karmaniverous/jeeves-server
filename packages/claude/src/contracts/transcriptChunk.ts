@@ -6,7 +6,12 @@
 
 import { z } from 'zod';
 
-import { clientSchema, instancePluginNameSchema, utf8Bytes } from './common.js';
+import {
+  clientSchema,
+  instancePluginNameSchema,
+  keyViaSchema,
+  utf8Bytes,
+} from './common.js';
 
 /** The event type of a transcript chunk. */
 export const TRANSCRIPT_TYPE = 'jeeves.claude.transcript';
@@ -39,7 +44,10 @@ export const transcriptChunkFields = z.strictObject({
   sessionId: z.string().min(1),
   /** Null for the session's own log. */
   agentId: z.string().min(1).nullable(),
-  /** `CLAUDE_CODE_USER_EMAIL` in a cloud session; null elsewhere. */
+  /**
+   * `CLAUDE_CODE_USER_EMAIL` in a cloud session; null elsewhere. The server
+   * ignores it on a chunk sent with a pass, which names the person itself.
+   */
   participant: z.string().min(1).nullable(),
   /** The session's working directory. */
   cwd: z.string().min(1),
@@ -51,14 +59,18 @@ export const transcriptChunkFields = z.strictObject({
   offset,
   /** Exclusive. */
   endOffset: offset,
-  /** Complete JSONL lines without newlines, or one fragment with `part`. */
+  /**
+   * Complete JSONL lines without newlines, or one fragment with `part`. Only
+   * the conversation (`conversationOf`): the offsets also count the lines left
+   * out. Empty when the hook only reads the sharing setting.
+   */
   lines: z.array(z.string()),
   /**
    * Which fragment of a long line `lines` holds; null when its lines are whole.
    */
   part: partSchema.nullable(),
   /** A claim the hook makes; kept in metadata only. */
-  keyVia: z.enum(['local', 'networkSecret']),
+  keyVia: keyViaSchema,
   /** The plugin that sends it: a claim, never used to decide access. */
   client: clientSchema.extend({
     /** Always an instance's own plugin, never `jeeves-skills`. */

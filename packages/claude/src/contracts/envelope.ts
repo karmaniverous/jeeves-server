@@ -6,7 +6,7 @@
 
 import { z } from 'zod';
 
-import { copiedClientSchema, isoMillisSchema } from './common.js';
+import { copiedClientSchema, isoMillisSchema, keyViaSchema } from './common.js';
 
 /** The filed envelope, version 1 (Claude plugin spec §4.13). */
 export const filedEnvelopeSchema = z.strictObject({
@@ -23,7 +23,10 @@ export const filedEnvelopeSchema = z.strictObject({
     agentId: z.string().min(1).nullable(),
     /** The folder the file is under. */
     participant: z.string().min(1),
-    /** How `participant` was known: the chunk's email, the key's insider, or the record's insider. */
+    /**
+     * How `participant` was known: the chunk's email, the key's insider, or the
+     * insider who connected the app (a record's, or a pass's).
+     */
     participantRule: z.enum(['email', 'key', 'grant']),
     /** What the sender signed in with. */
     credential: z.strictObject({
@@ -32,13 +35,16 @@ export const filedEnvelopeSchema = z.strictObject({
        * someone other than `participant`.
        */
       insider: z.string().min(1),
-      /** An insider's MCP key, or an app they connected. */
+      /**
+       * An insider's MCP key, or an app they connected. For a pass, the one it
+       * came from.
+       */
       via: z.enum(['mcpKey', 'grant']),
       /**
        * Where the hook got the key: set on the user's machine, or a cloud
-       * environment's secret. Absent for a record.
+       * environment's secret, or a pass. Absent for a record.
        */
-      keyVia: z.enum(['local', 'networkSecret']).optional(),
+      keyVia: keyViaSchema.optional(),
     }),
     /**
      * The client that sent it, as it named itself. Absent when it sent none the

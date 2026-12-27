@@ -22,6 +22,12 @@ export const PARTICIPANT = 'bob@example.com';
 /** A session id. */
 export const SESSION_ID = '7f1c2a9e-3b4d-4e5f-8a6b-1c2d3e4f5a6b';
 
+/** The session that started it. */
+export const PARENT_SESSION_ID = '2d5b8f70-6c1e-4b3a-9f42-8e7d6c5b4a39';
+
+/** A claude.ai project's id. */
+export const PROJECT = 'chan_01AbCdEfGhIjKlMnOpQrStUv';
+
 /** A subagent id. */
 export const AGENT_ID = 'a9f3c21e07b4d5e6';
 
@@ -30,6 +36,9 @@ export const RECORD_ID = '0b9e6c4a-5d3f-4a2b-9c8d-7e6f5a4b3c2d';
 
 /** When the instance received an event. */
 export const RECEIVED_AT = '2026-12-14T05:30:00.123Z';
+
+/** When a pass issued then runs out: seven days on. */
+export const PASS_EXPIRES_AT = '2026-12-21T05:30:00.123Z';
 
 /** The instance plugin's client claim. */
 export const PLUGIN_CLIENT = {

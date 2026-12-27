@@ -5,6 +5,7 @@
  */
 
 import type { EventAnswer, TranscriptChunk } from '../index.js';
+import { passAnswer } from './pass.js';
 import {
   AGENT_ID,
   LOG_LINE,
@@ -69,6 +70,12 @@ export const transcriptChunk = {
       /** The key is the cloud environment's secret. */
       keyVia: 'networkSecret',
     } satisfies TranscriptChunk,
+    /** A chunk sent with a pass, as every session without a key does. */
+    withPass: {
+      ...main,
+      /** The hook has no key. */
+      keyVia: 'pass',
+    } satisfies TranscriptChunk,
     /** The first fragment of a line too long for one chunk. */
     part: {
       ...main,
@@ -89,8 +96,8 @@ export const transcriptChunk = {
       final: true,
     } satisfies TranscriptChunk,
     /**
-     * A chunk with nothing in it. The hooks send none, but a reader must take
-     * one.
+     * A chunk with nothing in it: with a pass the hooks send one to read the
+     * setting while a session is off, and a reader must take one.
      */
     empty: {
       ...main,
@@ -146,10 +153,10 @@ export const transcriptChunk = {
         of: 2,
       },
     },
-    /** Hooks get a key in one of two ways, and this is neither. */
+    /** Hooks send with a key of theirs, the environment's or a pass. */
     badKeyVia: {
       ...main,
-      /** Never how a hook gets its key. */
+      /** Never what a hook sends with. */
       keyVia: 'url',
     },
     /** The shared plugin sends no transcripts. */
@@ -202,9 +209,58 @@ export const eventAnswer = {
       /** No route. */
       matched: null,
     } satisfies EventAnswer,
+    /** A chunk sent with a pass was taken. */
+    withPass: {
+      /** Acknowledged as with a key. */
+      matched: 'claude-transcript',
+      /** The session is still kept. */
+      sharing: 'on',
+    } satisfies EventAnswer,
+    /** The same, and the pass was more than a day old. */
+    renewed: {
+      /** Acknowledged. */
+      matched: 'claude-transcript',
+      /** Still kept. */
+      sharing: 'on',
+      /** For the sends that follow. */
+      pass: passAnswer.valid.issued,
+    } satisfies EventAnswer,
+    /** The person turned sharing off meanwhile. */
+    off: {
+      /** Nothing was stored. */
+      matched: null,
+      /** The hooks send no more text. */
+      sharing: 'off',
+    } satisfies EventAnswer,
+    /** A newer server says more than this schema knows. */
+    newerServer: {
+      /** Acknowledged all the same. */
+      matched: 'claude-transcript',
+      /** A field of a later version. */
+      later: true,
+    },
   },
   /** Answers the schema refuses. */
   invalid: {
+    /** Nothing is stored for a session that is off. */
+    storedWhileOff: {
+      /** A route can't have taken it. */
+      matched: 'claude-transcript',
+      /** Off. */
+      sharing: 'off',
+    },
+    /** A pass always says when it ends. */
+    passWithoutEnd: {
+      /** Valid. */
+      matched: 'claude-transcript',
+      /** Valid. */
+      sharing: 'on',
+      /** The time is missing. */
+      pass: {
+        /** A valid value. */
+        pass: 'x',
+      },
+    },
     /** `matched` is always sent, null included. */
     missing: {},
     /** A route has a name. */

@@ -19,10 +19,16 @@ export {
   copiedClientSchema,
   instancePluginNameSchema,
   isoMillisSchema,
+  keyViaSchema,
   type PluginName,
   pluginNameSchema,
   SKILLS_PLUGIN,
 } from './common.js';
+export {
+  type Conversation,
+  conversationOf,
+  type LeftOut,
+} from './conversation.js';
 export { type FiledEnvelope, filedEnvelopeSchema } from './envelope.js';
 export { type Identity, identitySchema } from './identity.js';
 export {
@@ -38,6 +44,14 @@ export {
   marketplaceEntrySchema,
   marketplaceSchema,
 } from './marketplace.js';
+export {
+  type Pass,
+  PASS_HEADER,
+  PASS_PATH,
+  type PassRequest,
+  passRequestSchema,
+  passSchema,
+} from './pass.js';
 export { READ_TOOLS } from './readTools.js';
 export {
   MAX_RECORD_BODY_BYTES,
@@ -49,6 +63,15 @@ export {
   type RecordInput,
   recordInputSchema,
 } from './record.js';
+export {
+  SHARING_TOOL,
+  type SharingAnswer,
+  sharingAnswerSchema,
+  type SharingInput,
+  sharingInputSchema,
+  type SharingState,
+  sharingStateSchema,
+} from './sharing.js';
 export { type StateFile, stateFileSchema } from './stateFile.js';
 export {
   recordStdinSchema,

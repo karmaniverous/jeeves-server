@@ -31,9 +31,21 @@ export const instanceFile = {
   valid: {
     /** A complete file. */
     instance,
+    /** From a server that has `server_sharing`. */
+    withSharing: {
+      ...instance,
+      /** The hooks may ask. */
+      sharing: true,
+    } satisfies InstanceFile,
   },
   /** Files the schema refuses, each for one reason. */
   invalid: {
+    /** A server without the tool leaves the field out. */
+    sharingFalse: {
+      ...instance,
+      /** Never written. */
+      sharing: false,
+    },
     /** A later version, which this schema can't read. */
     unknownVersion: {
       ...instance,
