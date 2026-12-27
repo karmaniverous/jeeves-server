@@ -4,10 +4,10 @@
  * @packageDocumentation
  */
 
-import { Forbidden, OutOfScope } from '../../api/errors.js';
+import { Forbidden } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { bearerRequiredError } from '../../api/identityAccess.js';
-import { maySendEvents } from '../../auth/eventScope.js';
+import { requireMaySend } from '../../auth/eventScope.js';
 import { isConnector } from '../../auth/transcriptPass.js';
 import { getConfig } from '../../config/index.js';
 import { dispatchEvent } from '../../services/eventDispatch.js';
@@ -23,7 +23,7 @@ export const recordHandlers: HandlersFor<'record'> = {
     const identity = request.access?.identity;
     if (!isConnector(identity))
       throw new Forbidden(bearerRequiredError('write'));
-    if (!maySendEvents(getConfig(), identity.email)) throw new OutOfScope();
+    requireMaySend(getConfig(), identity.email);
     const receivedAt = receivedAtFor(
       getConfig().eventQueuePath,
       identity.email,

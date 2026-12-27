@@ -4,6 +4,7 @@
  * @packageDocumentation
  */
 
+import { EventsDenied } from '../api/errors.js';
 import type { RuntimeConfig } from '../config/types.js';
 import { EVENT_KEY_PATH } from './eventKeys.js';
 import { findInsider } from './resolve.js';
@@ -33,4 +34,18 @@ export function maySendEvents(
       },
     ),
   );
+}
+
+/**
+ * Refuse an insider who may not send events.
+ *
+ * @param config - The insiders.
+ * @param email - The insider's email.
+ * @throws `SERVER_OUT_OF_SCOPE` (403) when they may not ({@link maySendEvents}).
+ */
+export function requireMaySend(
+  config: Pick<RuntimeConfig, 'resolvedInsiders'>,
+  email: string,
+): void {
+  if (!maySendEvents(config, email)) throw new EventsDenied();
 }
