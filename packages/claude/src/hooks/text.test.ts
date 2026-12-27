@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import nodeCloud from '../../content/hooks/node-cloud.md';
+import nodeLocal from '../../content/hooks/node-local.md';
+import { templateFiles } from '../test/templateFiles.js';
 import { fill, quote, type TemplateName, TEMPLATES } from './text.js';
 
 describe('fill', () => {
@@ -24,6 +27,15 @@ describe('fill', () => {
       expect(filled).not.toMatch(/[{}]/);
     },
   );
+});
+
+describe('the templates', () => {
+  it('are the files of content/hooks/ by name', async () => {
+    // The Node check imports the last two itself.
+    expect({ ...TEMPLATES, nodeCloud, nodeLocal }).toEqual(
+      await templateFiles('hooks'),
+    );
+  });
 });
 
 describe('quote', () => {

@@ -85,10 +85,11 @@ describe('nodeCheck', () => {
     const output = nodeCheck('v22.11.0', stdin, {});
     const message = filled(nodeLocal, { min: MIN_NODE, version: 'v22.11.0' });
     expect(output?.systemMessage).toBe(message);
-    expect(output?.hookSpecificOutput).toEqual({
-      hookEventName: 'SessionStart',
-      additionalContext: expect.stringContaining(message) as string,
-    });
+    expect(output?.hookSpecificOutput?.hookEventName).toBe('SessionStart');
+    // The message ends it, once, after what to do with it.
+    expect(
+      output?.hookSpecificOutput?.additionalContext?.split(message),
+    ).toEqual([expect.stringMatching(/\S/), '']);
   });
 
   it.each([hookInputs.sessionCompact, hookInputs.sessionResume])(

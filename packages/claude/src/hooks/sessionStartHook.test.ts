@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { filled } from '../test/filled.js';
+import { grounded } from '../test/grounding.js';
 import { hookInputs, SESSION_ID, stdinOf } from '../test/hookInputs.js';
 import {
   hookRun,
@@ -17,7 +18,7 @@ import {
 import type { HookFetch } from './context.js';
 import type { HookOutput } from './output.js';
 import { runHook } from './run.js';
-import { quote, TEMPLATES } from './text.js';
+import { TEMPLATES } from './text.js';
 import { toolPrefixes } from './toolNames.js';
 
 let plugin: TempPlugin | undefined;
@@ -36,18 +37,8 @@ const outdated: HookFetch = vi.fn(() =>
   ),
 );
 
-const { local: LOCAL, connector: CONNECTOR } = toolPrefixes(INSTANCE.plugin);
+const { connector: CONNECTOR } = toolPrefixes(INSTANCE.plugin);
 const name = INSTANCE.displayName;
-
-/** The grounding: the corpus note, naming this search tool, and the thread id. */
-const grounding = (search = `${LOCAL}server_search`): string[] => [
-  filled(TEMPLATES.corpus, {
-    name,
-    search: `\`${search}\``,
-    description: quote(INSTANCE.description),
-  }),
-  filled(TEMPLATES.thread, { thread: SESSION_ID }),
-];
 
 /** The note on {@link outdated}'s server version. */
 const RANGE = filled(TEMPLATES.serverRange, {
@@ -55,9 +46,6 @@ const RANGE = filled(TEMPLATES.serverRange, {
   server: '3.19.0',
   range: INSTANCE.serverRange,
 });
-
-/** The notes, as one text. */
-const together = (...notes: string[]): string => notes.join('\n\n');
 
 /** The context a hook added. */
 const contextOf = (output: HookOutput | null): string =>
@@ -88,7 +76,7 @@ describe('the SessionStart hook', () => {
       served: '0.2.0+99999999',
       name,
     });
-    expect(text).toBe(together(...grounding(), RANGE, update));
+    expect(text).toBe(grounded([RANGE, update]));
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
@@ -105,13 +93,13 @@ describe('the SessionStart hook', () => {
       await start();
       const fetch = vi.fn(outdated);
       const text = contextOf(await start(input, { fetch }));
-      expect(text).toBe(together(...grounding()));
+      expect(text).toBe(grounded());
       expect(fetch).not.toHaveBeenCalled();
     },
   );
 
   it('grounds without status notes when the instance is unreachable', async () => {
-    expect(contextOf(await start())).toBe(together(...grounding()));
+    expect(contextOf(await start())).toBe(grounded());
   });
 
   it('gives no update notice when its manifest has no version', async () => {
@@ -119,7 +107,7 @@ describe('the SessionStart hook', () => {
     const text = contextOf(
       await start(hookInputs.sessionStart, { fetch: outdated }),
     );
-    expect(text).toBe(together(...grounding(), RANGE));
+    expect(text).toBe(grounded([RANGE]));
   });
 
   it("names the connector's search tool in a cloud session that has seen it", async () => {
@@ -130,7 +118,9 @@ describe('the SessionStart hook', () => {
         env: { CLAUDE_CODE_REMOTE: 'true' },
       }),
     );
-    expect(text).toBe(together(...grounding(`${CONNECTOR}server_search`)));
+    expect(text).toBe(
+      grounded([], { search: `\`${CONNECTOR}server_search\`` }),
+    );
     expect((await stateOf(plugin)).claims.sessionStart).toBeDefined();
   });
 
