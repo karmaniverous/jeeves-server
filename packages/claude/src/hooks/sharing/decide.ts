@@ -107,6 +107,24 @@ const byPerson = (answers: readonly Answered[]): Outcome => {
 };
 
 /**
+ * An instance that no connector reaches, on a machine set up to send there
+ * with a key: that setting decides alone. With two of them nobody can choose,
+ * so neither gets it.
+ *
+ * @param instances - The instances.
+ * @returns The outcome, or `null` without exactly one.
+ */
+const byKey = (instances: SessionSharing['instances']): Outcome | null => {
+  const silent = Object.entries(instances).flatMap(
+    ([plugin, { name, always, answer }]) =>
+      always && answer === undefined ? [{ plugin, name }] : [],
+  );
+  return silent.length === 1
+    ? { kind: 'saved', at: silent[0], tell: false }
+    : null;
+};
+
+/**
  * What the answers in the shared file come to.
  *
  * @param file - The shared file.
@@ -123,10 +141,11 @@ export const decide = ({
   );
   if (missing.length > 0 && !turned) return { kind: 'incomplete', missing };
   const answers = Object.entries(instances).flatMap(answered);
-  return (
-    nearest(answers) ??
-    (answers.some((a) => a.sharing === 'wait')
-      ? { kind: 'wait' }
-      : byPerson(answers))
-  );
+  const near = nearest(answers);
+  if (near !== null) return near;
+  if (answers.some((a) => a.sharing === 'wait')) return { kind: 'wait' };
+  const person = byPerson(answers);
+  return person.kind === 'off' || person.kind === 'denied'
+    ? (byKey(instances) ?? person)
+    : person;
 };

@@ -245,6 +245,7 @@ describe('the answers', () => {
   it("follow this machine's own setting where nobody chose", async () => {
     const it = await started([A], {
       JEEVES_SHARE_TRANSCRIPTS: 'true',
+      CLAUDE_PLUGIN_OPTION_MCP_KEY: 'key-1',
       JEEVES_TRANSCRIPT_PROJECTS: '/home/ann/**',
     });
     expect(await it.answer(A, ASK)).toBeNull();

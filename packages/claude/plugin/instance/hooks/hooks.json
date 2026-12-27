@@ -91,7 +91,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "__server_[a-z_]+$",
+        "matcher": "__(server_[a-z_]+|post_message|edit_message|post_widget|ask_decision|request_decision|start_thread)$",
         "hooks": [
           {
             "type": "command",
@@ -146,24 +146,6 @@
               "${CLAUDE_PLUGIN_ROOT}/hooks/launch.mjs",
               "jeeves",
               "pre-compact"
-            ],
-            "async": true,
-            "timeout": 25,
-            "onFailure": "continue"
-          }
-        ]
-      }
-    ],
-    "SubagentStop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/launch.mjs",
-              "jeeves",
-              "subagent-stop"
             ],
             "async": true,
             "timeout": 25,

@@ -59,6 +59,11 @@ const sharingFields = z.strictObject({
   userConfirmed: z.boolean().optional(),
   /** The session's network refuses the instance's host. */
   blocked: z.boolean().optional(),
+  /**
+   * Nobody is there to be told, as in a scripted run: `tell` is false, and the
+   * person is told in a later session.
+   */
+  unattended: z.boolean().optional(),
 });
 
 /** `server_sharing`'s input. */

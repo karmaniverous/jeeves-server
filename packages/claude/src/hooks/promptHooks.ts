@@ -1,5 +1,5 @@
 /**
- * `SubagentStart` and `UserPromptSubmit` (Claude plugin spec §4.6, Decisions 9, 26): the corpus note for a subagent, and, for a prompt, the browse path of an instance link and an open question about saving the conversation. Neither treats a `UserPromptSubmit` as a person's turn: a subagent's hand-back fires one too (Decision 64). Reads the state file.
+ * `SubagentStart` and `UserPromptSubmit` (Claude plugin spec §4.6, Decisions 9, 26): the corpus note for a subagent, and, for a prompt, the browse path of an instance link and what is open about saving the conversation, for which it also keeps the prompt where Claude Code has no log. Neither treats a `UserPromptSubmit` as a person's turn: a subagent's hand-back fires one too (Decision 64). Reads and writes the state file.
  *
  * @packageDocumentation
  */
@@ -12,9 +12,11 @@ import {
 import { corpusNote } from './grounding.js';
 import { browsePathOf, instanceUrls } from './instanceUrls.js';
 import { contextOutput } from './output.js';
-import { promptSharing } from './sharing/prompt.js';
+import { isFromPerson, promptSharing } from './sharing/prompt.js';
 import { fill } from './text.js';
 import { toolMention } from './toolNames.js';
+import { noteSaid } from './transcripts/ownLog.js';
+import { promptTicket } from './transcripts/ticket.js';
 
 /**
  * Tells a subagent what the corpus holds, and to search it first.
@@ -58,15 +60,21 @@ const browsePaths = async (context: HookContext): Promise<string | null> => {
 
 /**
  * Gives the browse paths of the instance's links in the prompt, and brings up
- * a question about saving the conversation that is still open.
+ * what is still open about saving the conversation: the question, or something
+ * to send it with. In a claude.ai project the prompt goes into the plugin's own
+ * log.
  *
  * @param context - The hook's context.
- * @returns Both, or nothing.
+ * @returns All of it, or nothing.
  */
 export const userPromptSubmitHook: HookHandler = async (context) => {
+  await noteSaid(context).catch(() => undefined);
   const texts = [
     await browsePaths(context),
     await promptSharing(context).catch(() => null),
+    isFromPerson(context.input.prompt ?? '')
+      ? await promptTicket(context).catch(() => null)
+      : null,
   ].filter((text) => text !== null);
   return texts.length === 0
     ? null
