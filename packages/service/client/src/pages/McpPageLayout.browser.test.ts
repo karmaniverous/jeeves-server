@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
+import { MCP_PAGE_TITLE, MCP_SECTIONS } from '@/lib/mcpSections';
 import {
   byTestId,
   KEY,
@@ -29,6 +30,16 @@ const server = vi.hoisted(() => ({
 vi.mock('@/lib/server', () => ({ server, client: server }));
 
 setUpMcpPageTests(server);
+
+const TITLE = MCP_PAGE_TITLE.text;
+const SECTIONS = Object.values(MCP_SECTIONS).map(({ text }) => text);
+/** The page's title and the sections that load without the key. */
+const WITHOUT_KEY = [
+  TITLE,
+  MCP_SECTIONS.claude.text,
+  MCP_SECTIONS.transcripts.text,
+  MCP_SECTIONS.instance.text,
+];
 
 it('limits the contents sidebar by the header’s measured height', async () => {
   await page.viewport(1280, 600);
@@ -59,21 +70,13 @@ describe('laid out as the document pages are (#356)', () => {
       ...document.body.querySelectorAll<HTMLElement>('.toc-sidebar nav button'),
     ].filter((b) => b.textContent.trim() !== '');
     expect(entries.map((b) => b.textContent.trim())).toEqual([
-      'Connect',
-      'Claude',
-      'Other MCP clients',
-      'Connect your AI client',
-      'Connect without a key',
-      'Connected apps',
-      'Your transcripts',
-      'The instance',
-      'Using Jeeves from your AI client',
-      'The tools your client gets',
+      TITLE,
+      ...SECTIONS,
     ]);
     expect(
       getComputedStyle(entries[0].closest('aside') as Element).display,
     ).toBe('block');
-    const tools = document.getElementById('the-tools-your-client-gets');
+    const tools = document.getElementById(MCP_SECTIONS.tools.slug);
     const offset = () =>
       tools!.getBoundingClientRect().top - main().getBoundingClientRect().top;
     expect(offset()).toBeGreaterThan(100);
@@ -100,12 +103,12 @@ describe('laid out as the document pages are (#356)', () => {
     await mountPage();
     await waitFor(() => {
       expect(pageAlert()).not.toBeNull();
-      expect(contents()).toEqual(['Connect']);
+      expect(contents()).toEqual([TITLE]);
     });
     expect(
       document.body.textContent.match(/Browser session required/g),
     ).toHaveLength(1);
-    expect(document.getElementById('claude')).toBeNull();
+    expect(document.getElementById(MCP_SECTIONS.claude.slug)).toBeNull();
   });
 
   it('keeps the sections that load on their own when both loads fail for another reason', async () => {
@@ -116,12 +119,7 @@ describe('laid out as the document pages are (#356)', () => {
       expect(byTestId('claude-load-error')?.textContent).toBe(
         'dashboard offline',
       );
-      expect(contents()).toEqual([
-        'Connect',
-        'Claude',
-        'Your transcripts',
-        'The instance',
-      ]);
+      expect(contents()).toEqual(WITHOUT_KEY);
     });
     expect(byTestId('instance-status')).not.toBeNull();
   });
@@ -131,12 +129,7 @@ describe('laid out as the document pages are (#356)', () => {
     await mountPage();
     await waitFor(() => {
       expect(pageAlert()).not.toBeNull();
-      expect(contents()).toEqual([
-        'Connect',
-        'Claude',
-        'Your transcripts',
-        'The instance',
-      ]);
+      expect(contents()).toEqual(WITHOUT_KEY);
     });
   });
 
@@ -145,22 +138,14 @@ describe('laid out as the document pages are (#356)', () => {
     await mountPage();
     await keyShown();
     const card = document.body.querySelector('article.prose')!;
-    expect(card.querySelector('h1')?.textContent).toBe('Connect');
+    expect(card.querySelector('h1')?.textContent).toBe(TITLE);
     expect(document.body.querySelector('header nav')?.textContent).toContain(
-      'Connect',
+      TITLE,
     );
     const sections = [...card.querySelectorAll('section')];
-    expect(sections.map((x) => x.querySelector('h2')?.textContent)).toEqual([
-      'Claude',
-      'Other MCP clients',
-      'Connect your AI client',
-      'Connect without a key',
-      'Connected apps',
-      'Your transcripts',
-      'The instance',
-      'Using Jeeves from your AI client',
-      'The tools your client gets',
-    ]);
+    expect(sections.map((x) => x.querySelector('h2')?.textContent)).toEqual(
+      SECTIONS,
+    );
     for (const section of sections)
       expect(getComputedStyle(section).borderTopWidth).toBe('0px');
     const size = (selector: string) =>

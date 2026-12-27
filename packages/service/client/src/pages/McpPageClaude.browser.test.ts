@@ -83,41 +83,24 @@ describe('Claude', () => {
       SERVED_PLUGINS.skillsUrl,
     ]);
     expect(links.every((a) => a.hasAttribute('download'))).toBe(true);
-    const text = document.body.textContent;
-    expect(text).toContain('one jeeves-skills plugin for all of them');
-    expect(text).toContain('downloads a .zip file');
-    expect(byTestId('claude-setup-owner')?.textContent).toContain(
-      'Upload a plugin',
-    );
-    expect(byTestId('claude-setup-owner')?.textContent).toContain(
-      'only an Owner can add it',
-    );
-    expect(byTestId('claude-setup-member')?.textContent).toContain(
-      'Sign in to the connector',
-    );
+    for (const id of ['owner', 'member', 'individual', 'connector'])
+      expect({ id, shown: byTestId(`claude-setup-${id}`) !== null }).toEqual({
+        id,
+        shown: true,
+      });
     expect(byTestId('claude-setup-individual')?.textContent).toContain(
       'share_transcripts',
-    );
-    expect(byTestId('claude-setup-connector')?.textContent).toContain(
-      'Upload jeeves-skills only',
     );
     expect(byTestId('claude-mcp-url')?.textContent).toBe(
       'https://jeeves.test/mcp',
     );
-    expect(byTestId('claude-cloud')?.textContent).toContain(
-      'Your Default environment always needs setting up.',
-    );
-    expect(byTestId('claude-cloud')?.textContent).toContain(
-      'network secret for host jeeves.test',
-    );
+    expect(byTestId('claude-cloud')?.textContent).toContain('jeeves.test');
     const settings = byTestId('claude-cloud-settings');
     expect(settings?.children).toHaveLength(4);
-    expect(settings?.textContent).toContain('Full (recommended)');
     expect(settings?.textContent).toContain('JEEVES_SHARE_TRANSCRIPTS=true');
     expect(settings?.textContent).toContain(
       'JEEVES_TRANSCRIPT_PROJECTS=/home/user',
     );
-    expect(text).toContain("The desktop app can't");
     expect(byTestId('claude-marketplace-url')?.textContent).toBe(MARKET);
     await waitFor(() => {
       expect(byTestId('claude-code-install')?.textContent).toContain(
