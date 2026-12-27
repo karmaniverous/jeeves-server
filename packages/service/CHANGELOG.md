@@ -2,6 +2,61 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.23.0-0] - 2026-12-27
+
+### 🚀 Features
+
+- Limit the size of the server's log file
+- Ask people before keeping transcripts, and take them with a short-lived pass
+- *(service)* Let people set on the Connect page whether their transcripts are saved
+- *(claude)* Send the conversation with a pass, to the chosen instance alone
+- *(claude)* Tell nobody to set a key or variables for transcripts any more
+
+### 🐛 Bug Fixes
+
+- Rotate the log daily only, and never stop the server over it
+- Keep one plain log wherever dated files can't be made
+- *(service)* Keep nothing of a session whose person may not send
+- *(service)* Keep a person's off for a chunk without a session, and file on when activity can't be noted
+- *(service)* Save the transcript setting by its button alone, and say what applies
+- *(service)* Keep the marked transcript choice and its message true to the setting
+- *(service)* Leave a transcript choice that is marked but not saved
+- *(claude)* Take an earlier setup's key out only where nothing needs it
+- *(claude)* Say whose key an environment holds, and which variable may stay
+- *(claude)* Have everyone sign in before an environment's key goes
+
+### 🔨 Refactoring
+
+- *(service)* One module for who sends to /event, and a refusal that says why
+
+### 📚 Documentation
+
+- *(client)* Say on the Connect page that hooks need no Node setup
+- *(service)* What a key, a damaged settings file and an older jeeves-scripts-core mean for transcripts
+- *(service)* Say which setting counts for a transcript sent with a key
+- *(claude)* Name the sign-in everywhere a key's removal is described
+- *(service)* Say what still applies when a variable or a key is kept
+
+### 🧪 Testing
+
+- *(service)* Record the wire baseline from 3.22.1 and start the list of changed replies for 3.23
+- Count the new tool on the Connect page, and tidy its guides
+- Stop pinning the upgrade notes' wording and the number of tools
+- *(service)* Close the gaps a mutation check found in transcript sharing
+- Drop tests that repeat a declaration, and compare the instance's address with the plugin's
+- *(service)* A chunk without a session names none in the queue
+- Take the Connect page's headings and tool texts from their source
+- Take the OAuth scope texts from the permission words
+- *(service)* Give each queued command its own file
+
+### 📦 Dependencies
+
+- *(deps)* Take @karmaniverous/jeeves-server-core 0.12.0-0, @karmaniverous/jeeves-server-mcp 0.7.0-0, @karmaniverous/jeeves-server-sdk 0.9.0-0
+
+### 💼 Other
+
+- Update peer range
+
 ## [3.22.1] - 2026-12-26
 
 ### 🐛 Bug Fixes
