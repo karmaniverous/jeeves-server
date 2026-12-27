@@ -42,7 +42,10 @@ it.each<[string, object[]]>([
 
 it('judges a row by what is kept of it', () => {
   const row = user(
-    [result('<relay from="x">'), text('Base directory for this skill')],
+    [
+      text('<task-notification><relay from="x">'),
+      text('Base directory for this skill'),
+    ],
     { isMeta: true },
   );
   expect(conversationOf(row)).toEqual({ keep: false, why: 'notice' });
@@ -87,6 +90,11 @@ describe('conversationOf, on optional fields that are null', () => {
         },
       },
       'notice',
+    ],
+    [
+      'a result in a form it does not know',
+      user([result(['x'])]),
+      'tool result',
     ],
   ])('still leaves out %s', (_name, row, why) => {
     expect(conversationOf(row)).toEqual({ keep: false, why });
@@ -143,6 +151,7 @@ describe('conversationOf, on what an editor adds to a message', () => {
 
   it.each([
     '<ide_selection> what is this?',
+    '<ide_selection>Mine</ide_selection>',
     '<terminal name="a">x</terminal> Why? <terminal name="b">y</terminal>',
   ])("keeps a person's own words about such a block (%s)", (words) => {
     const row = user([text(words)]);
