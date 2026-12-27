@@ -190,7 +190,7 @@ export const mayStillFile = (
  * @param place - The session, and its project where the sender names one.
  * @param now - The time (ms).
  * @returns The state.
- * @throws When the sharing file can't be read or written.
+ * @throws When the sharing file can't be read.
  */
 export function setTo(
   config: Parameters<typeof sharingFile>[0],
@@ -201,9 +201,14 @@ export function setTo(
   const day = dayOf(now);
   const entry = sessionEntry(sharingFile(config, now), insider, place.session);
   if (entry && entry.day !== day)
-    changeSharingFile(config, now, (draft) => {
-      sessionOf(draft, insider, entry.session, day);
-    });
+    try {
+      changeSharingFile(config, now, (draft) => {
+        sessionOf(draft, insider, entry.session, day);
+      });
+    } catch (error) {
+      // The setting is known: at worst an `on` runs out too early.
+      console.error('[transcripts] could not note a session as active:', error);
+    }
   return settingFor(sharingFile(config, now), insider, place).sharing;
 }
 
@@ -215,7 +220,7 @@ export function setTo(
  * @param place - The session, and its project where the sender names one.
  * @param now - The time (ms).
  * @returns The state.
- * @throws When the sharing file can't be read or written.
+ * @throws When the sharing file can't be read.
  */
 export const sharingOf = (
   config: Config,

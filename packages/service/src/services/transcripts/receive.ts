@@ -43,20 +43,26 @@ export async function receiveWithKey(
 ): Promise<Answer> {
   const sender = { insider, via: 'mcpKey' } as const;
   const { type, sessionId } = body;
-  if (type !== TRANSCRIPT_TYPE || typeof sessionId !== 'string')
+  if (type !== TRANSCRIPT_TYPE)
     return { matched: await dispatchEvent(body, sender) };
   // In a shared cloud environment the key is one person's and the session
   // another's, whose setting and own deny count.
   const person =
     participantOf(config.resolvedInsiders, body.participant) ?? insider;
-  const place = { session: sessionId };
+  // Without a session, which no released plugin sends, their own setting.
+  const session = typeof sessionId === 'string' ? sessionId : undefined;
   if (
     !maySendEvents(config, person) ||
-    setTo(config, person, place, Date.now()) === 'off'
+    setTo(config, person, { session }, Date.now()) === 'off'
   )
     return { matched: matchEvent(body, true)?.name ?? null };
-  const transcript = { insider: person, ...place };
-  return { matched: await dispatchEvent(body, { ...sender, transcript }) };
+  const transcript = session && { insider: person, session };
+  return {
+    matched: await dispatchEvent(body, {
+      ...sender,
+      ...(transcript ? { transcript } : {}),
+    }),
+  };
 }
 
 /**

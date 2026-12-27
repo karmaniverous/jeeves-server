@@ -206,6 +206,15 @@ describe('an MCP key at /event', () => {
     expect(stored()).toEqual(before);
   });
 
+  it("goes by the person's own setting for a chunk without a session", async () => {
+    const { sessionId: _sessionId, ...nameless } = main;
+    await post('/event', nameless, key);
+    expect(queued()).toHaveLength(1);
+    await share({ set: { level: 'person', sharing: 'off' } });
+    await post('/event', nameless, key);
+    expect(queued()).toHaveLength(1);
+  });
+
   it('still files other events of a session that is off', async () => {
     const { events } = getConfig();
     const { cmd, insiders } = events[TRANSCRIPT_ROUTE];

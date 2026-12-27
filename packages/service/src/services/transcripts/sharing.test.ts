@@ -251,6 +251,16 @@ describe('sharingOf', () => {
     expect(at('a', T0 + 270 * DAY)).toBe('ask');
   });
 
+  it('still answers when the day cannot be written', () => {
+    ask({ session: 'a', set: set('session', 'on') });
+    vi.spyOn(fs, 'renameSync').mockImplementation(() => {
+      throw new Error('disk full');
+    });
+    const report = vi.spyOn(console, 'error').mockReturnValue(undefined);
+    expect(at('a', T0 + DAY)).toBe('on');
+    expect(report).toHaveBeenCalledOnce();
+  });
+
   it("follows the project the sender's pass names", () => {
     ask({ project: 'p', set: set('project', 'on') });
     expect([at('a', T0, 'p'), at('a')]).toEqual(['on', 'ask']);
