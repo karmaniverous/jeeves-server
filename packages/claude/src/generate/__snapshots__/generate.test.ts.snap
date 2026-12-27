@@ -95,7 +95,7 @@ exports[`generate > writes the instance plugin (golden) 1`] = `
         "type": "string",
       },
     },
-    "version": "0.1.0+e77e57e8",
+    "version": "0.1.0+8b48b011",
   },
   "mcp": {
     "mcpServers": {
@@ -118,6 +118,6 @@ exports[`generate > writes the instance plugin (golden) 1`] = `
     "hooks/node-check.mjs",
     "icon.svg",
   ],
-  "version": "0.1.0+e77e57e8",
+  "version": "0.1.0+8b48b011",
 }
 `;
