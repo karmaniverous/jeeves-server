@@ -8,6 +8,7 @@ import type { SessionSharing } from '../../contracts/sessionSharing.js';
 import type { HookContext, HookHandler } from '../context.js';
 import { contextOutput } from '../output.js';
 import { toolField, toolFlag } from '../toolInput.js';
+import { settle } from '../transcripts/follow.js';
 import { blockedHelp, takeAnswer } from '../transcripts/ticket.js';
 import { answerOf } from './answer.js';
 import { knownDisconnected, noteConnected } from './connected.js';
@@ -147,6 +148,8 @@ export const noteAnswer: HookHandler = async (context) => {
       ? contextOutput('PostToolUse', blockedHelp(context))
       : null;
   const chose = toolField(input, 'set') !== undefined;
+  // An earlier no may not have got to the session's state.
+  await settle(context, context).catch(() => undefined);
   let next: { outcome: Outcome; turned: boolean } | undefined;
   await changeSharing(context, (before) => {
     const file: SessionSharing = {

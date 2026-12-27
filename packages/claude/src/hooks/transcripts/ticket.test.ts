@@ -83,22 +83,34 @@ describe('a ticket', () => {
   });
 
   it.each([
-    ['the server fails', { status: 500, pass: PASS }],
-    ['the answer holds no pass', { status: 200, pass: {} as typeof PASS }],
-    ['the network fails', new TypeError('fetch failed')],
-  ])('is tried again when %s, until it is too old', async (_, trade) => {
-    const it = await started();
-    it.server.trade = trade;
-    await it.answer(A, ON);
-    await it.send();
-    expect(it.server.tickets).toHaveLength(2);
-    // Nor does Claude get another: it would fare no better.
-    expect(await it.prompt()).toEqual([null]);
-    it.later(TICKET_MS);
-    await it.send();
-    expect(it.server.tickets).toHaveLength(3);
-    expect(it.sent()).toEqual([]);
-  });
+    ['the server fails', { status: 500, pass: PASS }, 500],
+    [
+      'the answer holds no pass',
+      { status: 200, pass: {} as typeof PASS },
+      'invalid',
+    ],
+    ['the network fails', new TypeError('fetch failed'), 'network'],
+    ["the person's own proxy refuses", refusal(403), 'network'],
+  ])(
+    'is tried again when %s, until it is too old, each a failure',
+    async (_, trade, lastStatus) => {
+      const it = await started();
+      it.server.trade = trade;
+      await it.answer(A, ON);
+      await it.send();
+      expect(it.server.tickets).toHaveLength(2);
+      // Nor does Claude get another: it would fare no better.
+      expect(await it.prompt()).toEqual([null]);
+      it.later(TICKET_MS);
+      await it.send();
+      expect(it.server.tickets).toHaveLength(3);
+      expect((await it.state()).failures).toMatchObject({
+        count: 3,
+        lastStatus,
+      });
+      expect(it.sent()).toEqual([]);
+    },
+  );
 
   it('that is refused is let go', async () => {
     const it = await started();
@@ -107,6 +119,19 @@ describe('a ticket', () => {
     await it.send();
     expect(it.server.tickets).toHaveLength(1);
     expect((await it.state()).sending?.ticket).toBeUndefined();
+  });
+
+  it('that another hook traded first leaves its pass, and the next ticket', async () => {
+    const it = await started();
+    const take = it.server.fetch.getMockImplementation();
+    it.server.fetch.mockImplementationOnce(async (...args) => {
+      await it.send();
+      it.server.trade = { status: 401 };
+      return take!(...args);
+    });
+    await it.answer(A, ON);
+    expect((await it.state()).sending?.pass).toEqual(PASS);
+    expect((await it.state()).failures.count).toBe(0);
   });
 
   it('that arrives during a trade is kept', async () => {

@@ -20,6 +20,8 @@ import { MAIN_LOG, mainLog } from './shipState.js';
 export interface Whose {
   paths: StatePaths;
   session: NewSession;
+  /** How long to wait for a busy lock, where the hook has little time. */
+  waitMs?: number;
 }
 
 /** The state with the session paused. */
@@ -56,7 +58,7 @@ const goingOn = (state: StateFile, end: number): StateFile => {
  */
 export const follow = async (
   context: HookContext,
-  { paths, session }: Whose,
+  { paths, session, waitMs }: Whose,
   sharing: SharingState,
   more: Pick<Sending, 'ticket'> = {},
 ): Promise<void> => {
@@ -70,6 +72,7 @@ export const follow = async (
       session,
       (state) => paused(state, mainLog(state)?.path === log),
       now,
+      { waitMs },
     );
     await rm(log, { force: true });
     return;
@@ -87,13 +90,16 @@ export const follow = async (
       return { ...on, sending: { ...on.sending, ...more } };
     },
     now,
+    { waitMs },
   );
 };
 
 /**
- * Follows which instance has the session, where the file the plugins share
- * names one: any other pauses, so that no text goes to two; and the one that
- * got it through another's answer goes on.
+ * Brings the session's state in line with the file the plugins share: this
+ * instance goes on where that names it, and pauses where it names another, so
+ * that no text goes to two. It pauses too where its own last answer there was
+ * no: the hook that heard it may not have got to the state, or the state is a
+ * new one.
  *
  * @param context - The hook's context.
  * @param whose - The session.
@@ -106,8 +112,15 @@ export const settle = async (
   const file = await readSharing(context, whose.session.sessionId).catch(
     () => null,
   );
-  if (file === null || file.chosen === null) return;
-  await follow(context, whose, file.chosen === plugin ? 'on' : 'off');
+  if (file === null) return;
+  if (file.chosen !== null) {
+    await follow(context, whose, file.chosen === plugin ? 'on' : 'off');
+    return;
+  }
+  const said = Object.hasOwn(file.instances, plugin)
+    ? file.instances[plugin].answer?.sharing
+    : undefined;
+  if (said === 'off' || said === 'denied') await follow(context, whose, said);
 };
 
 /**
@@ -148,6 +161,7 @@ export const hear = async (
       };
     },
     whose.session.sessionId,
+    { waitMs: whose.waitMs },
   );
   await follow(context, whose, sharing);
 };

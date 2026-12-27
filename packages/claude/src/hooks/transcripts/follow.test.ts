@@ -1,8 +1,10 @@
-import { appendFile, truncate } from 'node:fs/promises';
+import { appendFile, rm, truncate, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { PASS } from '../../test/eventServer.js';
+import { SESSION_ID } from '../../test/hookInputs.js';
 import {
   type SendingSession,
   sendingSession,
@@ -125,6 +127,30 @@ describe('while sharing is off', () => {
     expect(it.sent()).toEqual([['public']]);
   });
 
+  it('what is said is not sent either where the off never got to the state', async () => {
+    const it = await saved();
+    const lock = join(it.jeevesDir, A.plugin, `${SESSION_ID}.lock`);
+    await writeFile(lock, 'someone');
+    await it.choose(A, OFF);
+    await rm(lock);
+    expect((await it.state()).sending?.paused).toBeUndefined();
+    await it.say('private');
+    await it.choose(A, ON);
+    await it.say('public');
+    await it.send();
+    expect(it.sent()).toEqual([['public']]);
+  });
+
+  it('nor where the state is a new one, and the next turn already notes it', async () => {
+    const it = await saved();
+    await it.choose(A, OFF);
+    await rm(join(it.jeevesDir, A.plugin, `${SESSION_ID}.json`));
+    await it.say('private');
+    await it.send();
+    expect((await it.state()).sending?.paused).toBe(true);
+    expect(it.sent()).toEqual([]);
+  });
+
   it("an answer that says nothing of sharing changes nothing, and isn't a failure", async () => {
     const it = await saved();
     await it.choose(A, OFF);
@@ -204,6 +230,22 @@ describe('a pass', () => {
       'pass-1',
       'pass-2',
     ]);
+    expect((await it.state()).sending?.pass?.pass).toBe('pass-2');
+  });
+
+  it('is kept where a later chunk of the same send fails', async () => {
+    const it = await saved();
+    it.server.answers = [
+      { status: 200 }, // The one before.
+      {
+        status: 200,
+        matched: 'claude-transcript',
+        pass: { ...PASS, pass: 'pass-2' },
+      },
+      { status: 503 },
+    ];
+    await it.say('x'.repeat(600_000), 'y'.repeat(600_000));
+    await it.send();
     expect((await it.state()).sending?.pass?.pass).toBe('pass-2');
   });
 

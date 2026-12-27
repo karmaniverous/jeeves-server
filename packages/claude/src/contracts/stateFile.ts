@@ -32,6 +32,11 @@ const logStateSchema = z.strictObject({
  * 16). Loose: another copy of the plugin may keep more.
  */
 const sendingSchema = z.looseObject({
+  /**
+   * The session began then (ISO) as a copy of another: the messages from
+   * before are that session's to send, or not to.
+   */
+  since: isoSchema.optional(),
   /** From `server_sharing`'s last `on`, until it is traded or refused. */
   ticket: z
     .looseObject({

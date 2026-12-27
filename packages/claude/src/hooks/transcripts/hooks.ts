@@ -10,10 +10,17 @@ import { otherInstances } from '../sharing/file.js';
 import { LOCK_WAIT_MS } from '../state/lock.js';
 import { updateState } from '../state/store.js';
 import { hear, settle, type Whose } from './follow.js';
+import { logPathOf } from './ownLog.js';
 import { permitFor } from './permit.js';
 import { type ShipJob, shipLog, timeLeft } from './ship.js';
 import type { ShipResult } from './shipState.js';
 import { tradeTicket } from './ticket.js';
+
+/**
+ * Sending stops after this long, within the hooks' timeout: what arrived is
+ * noted, and the rest goes next time.
+ */
+export const SEND_BUDGET_MS = 20_000;
 
 /** `SessionEnd`'s budget when Claude Code's variable doesn't set one. */
 export const SESSION_END_BUDGET_MS = 1500;
@@ -60,9 +67,15 @@ export const ship = async (
   changes: Partial<ShipJob>,
   whose: Whose = context,
 ): Promise<ShipResult | null> => {
-  await settle(context, whose);
+  // A hook with a deadline waits no longer for a busy lock.
+  const soon = (): Whose => ({
+    ...whose,
+    waitMs: Math.min(LOCK_WAIT_MS, Math.max(0, timeLeft(changes.deadline))),
+  });
+  await settle(context, soon());
   const result = await shipLog({ ...shipJob(context, whose), ...changes });
-  if (result?.sharing !== undefined) await hear(context, whose, result.sharing);
+  if (result?.sharing !== undefined)
+    await hear(context, soon(), result.sharing);
   return result;
 };
 
@@ -75,8 +88,9 @@ export const ship = async (
  * @returns No output.
  */
 export const stopHook: HookHandler = async (context) => {
+  const deadline = Date.now() + SEND_BUDGET_MS;
   await tradeTicket(context).catch(() => undefined);
-  await ship(context, { path: context.input.transcript_path, looks: true });
+  await ship(context, { path: logPathOf(context), deadline, looks: true });
   return null;
 };
 
@@ -113,7 +127,7 @@ export const sessionEndHook: HookHandler = async (context) => {
   );
   if (ended !== null)
     await ship(context, {
-      path: context.input.transcript_path,
+      path: logPathOf(context),
       deadline,
       final: true,
     });

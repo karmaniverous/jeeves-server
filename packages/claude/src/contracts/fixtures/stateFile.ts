@@ -98,6 +98,8 @@ export const stateFile = {
       ...state,
       /** What `server_sharing` led to. */
       sending: {
+        /** It began as a copy of another session. */
+        since: '2026-12-14T05:20:00.000Z',
         /** The pass the ticket was traded for. */
         pass: {
           /** What the hooks send. */

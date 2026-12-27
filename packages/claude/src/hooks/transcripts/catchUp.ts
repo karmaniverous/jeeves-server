@@ -17,8 +17,8 @@ import {
   statePaths,
 } from '../state/paths.js';
 import { otherSession, readState } from '../state/store.js';
-import { ship } from './hooks.js';
-import { OWN_LOG } from './ownLog.js';
+import { SEND_BUDGET_MS, ship } from './hooks.js';
+import { OWN_LOG, ownLogOf } from './ownLog.js';
 import { rejectsContent } from './send.js';
 
 /** A session whose state changed more recently than this may still be running. */
@@ -31,9 +31,6 @@ export const IDLE_MS = 60 * 60 * 1000;
  * the plugin wrote itself is kept as long.
  */
 export const NO_LOG_MS = 30 * 24 * 60 * 60 * 1000;
-
-/** Catch-up stops starting sends after this long, within the hook's timeout. */
-export const CATCH_UP_BUDGET_MS = 20_000;
 
 /**
  * When a file last changed, or `null` when it can't be read (gone).
@@ -140,7 +137,7 @@ const sweep = async (path: string, ageMs: number): Promise<void> => {
  * @returns No output.
  */
 export const catchUpHook: HookHandler = async (context) => {
-  let deadline = Date.now() + CATCH_UP_BUDGET_MS;
+  let deadline = Date.now() + SEND_BUDGET_MS;
   let failed = false;
   const { folder } = context.paths;
   // No folder (or one that can't be read): nothing to catch up.
@@ -165,7 +162,8 @@ export const catchUpHook: HookHandler = async (context) => {
           if (!rejectsContent(failure)) deadline = 0;
         }
       } else if (LEFTOVER.test(name)) await sweep(path, IDLE_MS);
-      else if (OWN_LOG.test(name)) await sweep(path, NO_LOG_MS);
+      else if (OWN_LOG.test(name) && path !== ownLogOf(context.paths))
+        await sweep(path, NO_LOG_MS);
     } catch {
       // One session's trouble leaves the others to be caught up.
     }

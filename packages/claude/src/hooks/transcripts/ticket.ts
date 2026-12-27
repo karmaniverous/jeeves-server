@@ -12,7 +12,7 @@ import { parseJson } from '../json.js';
 import { changeSharing, markChecking, readSharing } from '../sharing/file.js';
 import { attended } from '../sharing/place.js';
 import { checkText, sharingWords } from '../sharing/texts.js';
-import { readState, updateState } from '../state/store.js';
+import { countFailure, readState, updateState } from '../state/store.js';
 import { fill } from '../text.js';
 import { follow, settle } from './follow.js';
 import { keyOf, passOf } from './permit.js';
@@ -35,7 +35,7 @@ type Trade =
   /** A proxy doesn't let the request through. */
   | 'blocked'
   /** Anything else: it can be tried again. */
-  | 'failed';
+  | { failed: number | string };
 
 /**
  * Whether a proxy refused to open a connection to the instance. Node gives
@@ -56,7 +56,7 @@ const isFresh = (ticket: NonNullable<Sending['ticket']>, now: string) =>
 
 /** Trades a ticket at the instance. */
 const trade = async (
-  { instance, fetch }: HookContext,
+  { instance, settings, fetch }: HookContext,
   ticket: string,
 ): Promise<Trade> => {
   try {
@@ -73,21 +73,28 @@ const trade = async (
     const pass = passSchema.safeParse(
       response.status === 200 ? parseJson(text) : undefined,
     );
-    return pass.success ? { pass: pass.data } : 'failed';
+    if (pass.success) return { pass: pass.data };
+    return { failed: response.status === 200 ? 'invalid' : response.status };
   } catch (error) {
-    return proxyRefused(error) ? 'blocked' : 'failed';
+    // What a person can open is a cloud environment's network.
+    return settings.remote && proxyRefused(error)
+      ? 'blocked'
+      : { failed: 'network' };
   }
 };
 
-/** The state after a trade. */
+/** The state after a trade that failed or not, at a time (ISO). */
 const traded = (
   state: StateFile,
   ticket: string,
-  outcome: Exclude<Trade, 'failed'>,
+  outcome: Trade,
+  now: string,
 ): StateFile => {
   const { ticket: kept, blocked, ...rest } = state.sending ?? {};
   // Another answer may have brought a new one meanwhile.
   const other = kept !== undefined && kept.ticket !== ticket ? kept : undefined;
+  if (typeof outcome === 'object' && 'failed' in outcome)
+    return countFailure(state, outcome.failed, now);
   if (outcome === 'blocked')
     return {
       ...state,
@@ -140,12 +147,12 @@ export const tradeTicket = async (context: HookContext): Promise<void> => {
   )
     return;
   const outcome = await trade(context, ticket.ticket);
-  if (outcome === 'failed') return;
+  const now = context.now();
   await updateState(
     context.paths,
     context.session,
-    (state) => traded(state, ticket.ticket, outcome),
-    context.now(),
+    (state) => traded(state, ticket.ticket, outcome, now),
+    now,
   );
 };
 

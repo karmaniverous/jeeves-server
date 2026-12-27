@@ -12,7 +12,7 @@ import {
   sessionSharingSchema,
 } from '../../contracts/sessionSharing.js';
 import type { HookContext } from '../context.js';
-import { withLock } from '../state/lock.js';
+import { type LockTimings, withLock } from '../state/lock.js';
 import {
   LEFTOVER,
   sessionIdOf,
@@ -120,6 +120,7 @@ export const otherInstances = async (
  * @param context - The hook's context.
  * @param change - The change: the new file, or `null` to leave it as it is.
  * @param sessionId - The session; the hook's own by default.
+ * @param timings - How long to wait for a busy lock.
  * @returns The file after the change, or `null` when nothing was changed or
  *   the lock wasn't taken in time.
  */
@@ -127,20 +128,25 @@ export const changeSharing = async (
   context: HookContext,
   change: (file: SessionSharing) => SessionSharing | null,
   sessionId: string = context.input.session_id,
+  timings?: LockTimings,
 ): Promise<SessionSharing | null> => {
   const paths = sharingPaths(context.paths, sessionId);
-  const result = await withLock(paths.lock, async () => {
-    const next = change((await readSharing(context, sessionId)) ?? EMPTY);
-    if (next === null) return null;
-    const outcome = decide(next);
-    const written: SessionSharing = {
-      ...next,
-      chosen: outcome.kind === 'saved' ? outcome.at.plugin : null,
-      updatedAt: context.now(),
-    };
-    await writeState(paths.file, written);
-    return written;
-  });
+  const result = await withLock(
+    paths.lock,
+    async () => {
+      const next = change((await readSharing(context, sessionId)) ?? EMPTY);
+      if (next === null) return null;
+      const outcome = decide(next);
+      const written: SessionSharing = {
+        ...next,
+        chosen: outcome.kind === 'saved' ? outcome.at.plugin : null,
+        updatedAt: context.now(),
+      };
+      await writeState(paths.file, written);
+      return written;
+    },
+    timings,
+  );
   return result.locked ? result.value : null;
 };
 

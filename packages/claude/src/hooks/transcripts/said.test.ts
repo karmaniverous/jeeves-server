@@ -37,9 +37,28 @@ describe('saidIn', () => {
     ]);
   });
 
-  it('keeps a line in no known form, but no blank one', () => {
-    const odd = lines('not JSON', '[1]', 'null', '  ');
-    expect(saidIn(odd, [])).toEqual(odd.slice(0, 3));
+  it('keeps a row in no known form, but no line that is none', () => {
+    const [odd, ...rest] = lines(
+      '{"type":"user","message":7}',
+      '"content":"a piece of a tool result"}',
+      '[1]',
+      'null',
+      '',
+    );
+    expect(saidIn([odd, ...rest], [])).toEqual([odd]);
+  });
+
+  it('leaves out rows from before a time', () => {
+    const at = (timestamp: string) => JSON.stringify(user('a', { timestamp }));
+    const [before, on, none] = lines(
+      at('2026-12-15T00:59:59.999+01:00'),
+      at('2026-12-15T00:00:00.000Z'),
+      JSON.stringify(user('a')),
+    );
+    expect(saidIn([before, on, none], [], '2026-12-15T00:00:00.000Z')).toEqual([
+      on,
+      none,
+    ]);
   });
 
   it.each([

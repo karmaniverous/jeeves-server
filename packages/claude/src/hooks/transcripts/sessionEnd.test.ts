@@ -1,10 +1,13 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { hookInputs } from '../../test/hookInputs.js';
-import { stateOf } from '../../test/hookPlugin.js';
+import { sessionSharing } from '../../contracts/fixtures/index.js';
+import { hookInputs, SESSION_ID, stdinOf } from '../../test/hookInputs.js';
+import { hookRun, stateOf, tempPlugin } from '../../test/hookPlugin.js';
+import { sendingSession } from '../../test/sendingSession.js';
+import { A, B } from '../../test/sharingSession.js';
 import {
   removePlugins,
   run,
@@ -12,7 +15,8 @@ import {
   setUp,
   SHARING,
 } from '../../test/transcriptHooks.js';
-import { sessionEndBudget } from './hooks.js';
+import { hookContext } from '../context.js';
+import { SEND_BUDGET_MS, sessionEndBudget, ship } from './hooks.js';
 
 afterEach(removePlugins);
 
@@ -80,6 +84,45 @@ describe('session-end', () => {
     );
     expect(Date.now() - start).toBeLessThan(700);
     expect(server.posts).toEqual([]);
+  });
+});
+
+describe('a deadline', () => {
+  it('bounds the wait for a busy state in a session that another instance has', async () => {
+    const p = await tempPlugin({ instance: A });
+    const sessions = join(p.home, '.claude', 'jeeves', 'sessions');
+    await mkdir(sessions, { recursive: true });
+    await writeFile(
+      join(sessions, `${SESSION_ID}.json`),
+      JSON.stringify({ ...sessionSharing.valid.file, chosen: B.plugin }),
+    );
+    await mkdir(p.stateDir, { recursive: true });
+    await writeFile(join(p.stateDir, `${SESSION_ID}.lock`), 'someone');
+    const context = await hookContext(hookRun(p, stdinOf(hookInputs.stop)));
+    const start = Date.now();
+    await ship(context!, { deadline: start + 100 });
+    expect(Date.now() - start).toBeLessThan(700);
+    await p.remove();
+  });
+
+  it('ends a turn before its timeout, and keeps what arrived', async () => {
+    const it = await sendingSession();
+    await it.start();
+    await it.answer(A, { sharing: 'on', level: 'session' });
+    await it.say('x'.repeat(600_000), 'y'.repeat(600_000));
+    const start = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(start);
+    const take = it.server.fetch.getMockImplementation();
+    it.server.fetch.mockImplementationOnce((...args) => {
+      clock.mockReturnValue(start + SEND_BUDGET_MS);
+      return take!(...args);
+    });
+    await it.send();
+    clock.mockRestore();
+    expect(it.sent()).toHaveLength(1);
+    await it.send();
+    expect(it.sent()).toEqual([['y'.repeat(600_000)]]);
+    await it.remove();
   });
 });
 

@@ -16,7 +16,8 @@ import { said } from '../../test/transcriptHooks.js';
 import { runHook } from '../run.js';
 import type { HookEnv } from '../settings.js';
 import { newState, readState } from '../state/store.js';
-import { CATCH_UP_BUDGET_MS, IDLE_MS, NO_LOG_MS } from './catchUp.js';
+import { IDLE_MS, NO_LOG_MS } from './catchUp.js';
+import { SEND_BUDGET_MS } from './hooks.js';
 
 let plugin: TempPlugin | undefined;
 afterEach(async () => {
@@ -245,9 +246,7 @@ describe('session-catch-up', () => {
     await earlier(plugin, 'a');
     const start = Date.now();
     const clock = vi.spyOn(Date, 'now');
-    clock
-      .mockReturnValueOnce(start)
-      .mockReturnValue(start + CATCH_UP_BUDGET_MS);
+    clock.mockReturnValueOnce(start).mockReturnValue(start + SEND_BUDGET_MS);
     try {
       await catchUp(plugin, server);
     } finally {

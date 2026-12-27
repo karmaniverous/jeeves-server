@@ -95,6 +95,8 @@ export interface NewSession {
    * log is kept.
    */
   logPath?: string;
+  /** It starts as a copy of another session, whose messages are that one's. */
+  isFork?: boolean;
 }
 
 /**
@@ -138,6 +140,7 @@ export const newState = (session: NewSession, now: string): StateFile => ({
       ? {}
       : { main: { path: session.logPath, acked: 0 } },
   failures: { count: 0, sinceNotice: 0, lastAt: null, lastStatus: null },
+  ...(session.isFork === true ? { sending: { since: now } } : {}),
 });
 
 /**

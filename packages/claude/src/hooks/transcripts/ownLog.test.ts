@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, rm, utimes } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
@@ -10,6 +10,7 @@ import {
 } from '../../test/sendingSession.js';
 import { A, B, type Instance } from '../../test/sharingSession.js';
 import type { HookEnv } from '../settings.js';
+import { NO_LOG_MS } from './catchUp.js';
 
 let open: SendingSession | undefined;
 afterEach(async () => {
@@ -111,6 +112,45 @@ describe("a claude.ai project's session", () => {
     expect(it.sent()).toEqual([['two']]);
   });
 
+  it('is written down whatever log Claude Code names', async () => {
+    const it = await project();
+    it.input({ transcript_path: it.log });
+    await it.prompt('one');
+    await it.answer(A, ON);
+    await it.hook(A, 'stop', hookInputs.stop, {});
+    expect(it.sent()).toEqual([['one']]);
+  });
+
+  it('is written down too where nobody watches it', async () => {
+    const it = await project({
+      ...PROJECT,
+      CLAUDE_CODE_SESSION_ATTENDED: '0',
+    });
+    await it.prompt('one');
+    expect(await written(it)).toEqual(['one']);
+  });
+
+  it('is sent from its start again where its log was deleted since', async () => {
+    const it = await project();
+    await it.answer(A, ON);
+    await it.prompt('one');
+    await send(it);
+    await rm(logOf(it));
+    await it.prompt('two');
+    await it.prompt('three');
+    await send(it);
+    expect(it.sent()).toEqual([['one'], ['two', 'three']]);
+  });
+
+  it('keeps its log when it is resumed after a long time', async () => {
+    const it = await project();
+    await it.prompt('one');
+    const old = new Date(Date.now() - NO_LOG_MS);
+    await utimes(logOf(it), old, old);
+    await it.hook(A, 'session-catch-up', hookInputs.sessionStart);
+    expect(await written(it)).toEqual(['one']);
+  });
+
   it('is kept by the plugin that has it alone', async () => {
     const it = await project(PROJECT, [A, B]);
     await it.prompt('one');
@@ -153,11 +193,18 @@ describe('no log is written', () => {
     expect(await written(it)).toBeNull();
   });
 
-  it('where Claude Code keeps one', async () => {
-    const it = await project();
+  it('for a run started from there, which has its own', async () => {
+    const it = await project({
+      ...PROJECT,
+      CLAUDE_CODE_SESSION_ATTENDED: '0',
+    });
     it.input({ transcript_path: it.log });
     await it.prompt('one');
     expect(await written(it)).toBeNull();
+    await it.answer(A, ON);
+    await it.say('two');
+    await it.send();
+    expect(it.sent()).toEqual([['two']]);
   });
 
   it('where sharing is switched off', async () => {

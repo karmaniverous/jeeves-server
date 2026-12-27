@@ -1,5 +1,8 @@
+import { appendFile } from 'node:fs/promises';
+
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { user } from '../../test/logRows.js';
 import {
   type SendingSession,
   sendingSession,
@@ -81,5 +84,20 @@ describe('changing over', () => {
     await it.say('two');
     await it.send(B);
     expect(it.sent()).toEqual([['two']]);
+  });
+});
+
+describe('a session that begins as a copy of another', () => {
+  it('sends only what is new in it', async () => {
+    open = await sendingSession();
+    const it = open;
+    const row = (text: string, timestamp: string) =>
+      `${JSON.stringify(user(text, { timestamp }))}\n`;
+    await appendFile(it.log, row('private', '2026-12-14T00:00:00.000Z'));
+    await it.start('fork');
+    await it.answer(A, ON);
+    await appendFile(it.log, row('new', '2026-12-16T00:00:00.000Z'));
+    await it.send();
+    expect(it.sent()).toEqual([['new']]);
   });
 });

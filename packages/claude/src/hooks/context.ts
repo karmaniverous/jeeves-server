@@ -89,6 +89,7 @@ export const hookContext = async (
       cwd: input.cwd,
       decideShare: (cwd) => decideShare(settings, cwd),
       logPath: input.transcript_path,
+      isFork: input.source === 'fork',
     },
     now: () => clock().toISOString(),
     fetch: run.fetch ?? fetch,

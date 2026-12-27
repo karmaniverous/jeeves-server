@@ -4,18 +4,19 @@
  * @packageDocumentation
  */
 
-import { appendFile } from 'node:fs/promises';
+import { access, appendFile } from 'node:fs/promises';
 
+import type { StateFile } from '../../contracts/stateFile.js';
 import type { HookContext } from '../context.js';
 import { otherInstances } from '../sharing/file.js';
 import { CARD_TOOL } from '../sharing/guards.js';
-import { inClaudeProject } from '../sharing/place.js';
+import { attended, inClaudeProject } from '../sharing/place.js';
 import { allowedIn } from '../sharing/session.js';
 import type { StatePaths } from '../state/paths.js';
 import { updateState } from '../state/store.js';
 import { rowOf } from './projectRows.js';
 import { namesOther } from './said.js';
-import { withLogPath } from './shipState.js';
+import { MAIN_LOG, mainLog, withLogPath } from './shipState.js';
 
 /** Such a log's name. */
 export const OWN_LOG = /^[\w-]{1,128}\.project\.jsonl$/;
@@ -30,6 +31,34 @@ export const ownLogOf = ({ file }: StatePaths): string =>
   file.replace(/\.json$/, '.project.jsonl');
 
 /**
+ * Whether the plugin keeps the session's log: in a claude.ai project, where
+ * Claude Code may name a log but writes no messages to it. A `claude -p` run
+ * started from such a session has a log of its own.
+ */
+const keepsLog = ({ env, input }: HookContext): boolean =>
+  inClaudeProject(env) &&
+  ((input.transcript_path ?? '') === '' || attended(env) !== 'no');
+
+/**
+ * The log to send of the hook's session.
+ *
+ * @param context - The hook's context.
+ * @returns The path; the plugin's own, or the one Claude Code names.
+ */
+export const logPathOf = (context: HookContext): string | undefined =>
+  keepsLog(context) ? ownLogOf(context.paths) : context.input.transcript_path;
+
+/** The state with the log there from its start, where the file is a new one. */
+const withOwnLog = (
+  state: StateFile,
+  path: string,
+  isNew: boolean,
+): StateFile | null =>
+  isNew && mainLog(state)?.acked !== 0
+    ? { ...state, logs: { ...state.logs, [MAIN_LOG]: { path, acked: 0 } } }
+    : withLogPath(state, path);
+
+/**
  * Writes down what the hook sees of a claude.ai project's conversation: what
  * comes in, and what Claude posts. Nothing while sharing is off, nothing where
  * Claude Code keeps a log, and not the question about saving the conversation,
@@ -38,8 +67,8 @@ export const ownLogOf = ({ file }: StatePaths): string =>
  * @param context - The hook's context.
  */
 export const noteSaid = async (context: HookContext): Promise<void> => {
-  const { env, input, paths, session } = context;
-  if (!inClaudeProject(env) || (input.transcript_path ?? '') !== '') return;
+  const { input, paths, session } = context;
+  if (!keepsLog(context)) return;
   const row = rowOf(input, context.now());
   if (
     row === null ||
@@ -48,12 +77,17 @@ export const noteSaid = async (context: HookContext): Promise<void> => {
   )
     return;
   const log = ownLogOf(paths);
+  // Deleted since, by age or at an off: what was sent of it says nothing now.
+  const isNew = await access(log).then(
+    () => false,
+    () => true,
+  );
   const update = await updateState(
     paths,
     session,
     (state) =>
       allowedIn(context, state.cwd) && state.sending?.paused !== true
-        ? withLogPath(state, log)
+        ? withOwnLog(state, log, isNew)
         : null,
     context.now(),
   );

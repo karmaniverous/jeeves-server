@@ -188,7 +188,7 @@ const sendTail = async (
   const lines = await readLogTail(entry.path, entry.acked);
   if (lines === null || lines.length === 0) return null;
   const units = planChunks(
-    saidIn(lines, await job.others(state)),
+    saidIn(lines, await job.others(state), state.sending?.since),
     baseOf(job, state, first),
   );
   if (job.final === true && units.length > 0) {
