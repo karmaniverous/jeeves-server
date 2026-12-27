@@ -59,11 +59,11 @@ const ADDED =
   /^\s*(?:<task-notification\b|<local-command-(?:stdout|stderr|caveat)>|<bash-(?:stdout|stderr)>|\[Request interrupted by user)/;
 
 /**
- * A block Claude Code adds beside a person's words, and nothing else: the code
+ * What Claude Code adds beside a person's words, and nothing else: the code
  * they selected, the file they have open, a terminal or a browser page.
  */
 const BESIDE =
-  /^\s*(?=<ide_\w+>The user |<(?:terminal name|browser tabGroupId)="|<browser_instruction>)<(ide_selection|ide_opened_file|terminal|browser|browser_instruction)\b(?:(?!<\/\1>)[\s\S])*<\/\1>\s*$/;
+  /^\s*(?:(?=<ide_\w+>The user |<(?:terminal name|browser tabGroupId)="|<browser_instruction>)<(ide_selection|ide_opened_file|terminal|browser|browser_instruction)\b(?:(?!<\/\1>)[\s\S])*<\/\1>\s*)+$/;
 
 /** A message passed on from a person or another session, in its envelope. */
 const PASSED_ON = /<relay from=|<wake\b[^>]*>[\s\S]*<message\b/;

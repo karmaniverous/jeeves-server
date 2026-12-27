@@ -136,6 +136,9 @@ describe('conversationOf, on what an editor adds to a message', () => {
     text('<terminal name="zsh">npm test</terminal>'),
     text('<browser tabGroupId="1">A page</browser>'),
     text('<browser_instruction>Use it</browser_instruction>'),
+    text(
+      '<terminal name="a">x</terminal>\n<browser tabGroupId="1">y</browser>',
+    ),
   ];
 
   it.each([{}, from('human')])('leaves it out (%j)', (over) => {
@@ -152,6 +155,8 @@ describe('conversationOf, on what an editor adds to a message', () => {
   it.each([
     '<ide_selection> what is this?',
     '<ide_selection>Mine</ide_selection>',
+    '<terminal>Mine</terminal>',
+    '<browser>Mine</browser>',
     '<terminal name="a">x</terminal> Why? <terminal name="b">y</terminal>',
   ])("keeps a person's own words about such a block (%s)", (words) => {
     const row = user([text(words)]);
