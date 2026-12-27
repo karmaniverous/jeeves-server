@@ -30,13 +30,13 @@ A person's Claude transcripts can now be sent under their own sign-in, with no M
 
 ### Cloud environments: remove the key and the two variables
 
-Once this version is installed and people have the new plugins, a cloud environment needs nothing for transcripts but access to the instance's host. Not before: older plugins need the key.
+Once this version is installed and people have the new plugins, a cloud environment needs nothing for transcripts but access to the instance's host. Not before: older plugins need the key, and so does any other instance used there that is older than 3.23. In a cloud session, `jeeves-cloud-setup` checks this with you.
 
-1. Tell the people who use the environment. Claude will ask them from now on, and whoever wants no question sets **Your transcripts** to always or never first. `curl` on an `/api/raw/…` or `/api/export/…` address then needs a signed link, which Claude gets with `server_download_link` (`server_upload_link` for uploads).
+1. Have everyone who uses the environment sign in to the instance's connector on claude.ai: without the key, the conversations of someone who isn't signed in are no longer saved, and nothing tells them. Tell them what changes, too. Claude will ask them from now on, and whoever wants no question sets **Your transcripts** to always or never first. `curl` on an `/api/raw/…` or `/api/export/…` address then needs a signed link, which Claude gets with `server_download_link` (`server_upload_link` for uploads).
 2. Check that the environment's network access allows the instance's host.
 3. Choose a time when no session runs there whose transcript must be complete: a running one may keep the variables, and what it sends is then refused.
-4. Remove all three together: the network secret for that host (header `X-Jeeves-Event-Key`), `JEEVES_SHARE_TRANSCRIPTS` and `JEEVES_TRANSCRIPT_PROJECTS`. With the variables left alone, a session goes on sending the old way and is refused.
-5. Start a new session there, and one in a claude.ai project that uses the environment. Check that:
+4. Remove all three together: the network secret for that host (header `X-Jeeves-Event-Key`), `JEEVES_SHARE_TRANSCRIPTS` and `JEEVES_TRANSCRIPT_PROJECTS`. With the variables left alone, a session goes on sending the old way and is refused. Where a variable is there to save less, keep it, without the rest: `JEEVES_SHARE_TRANSCRIPTS=false` saves nothing there and asks nobody, and `JEEVES_TRANSCRIPT_PROJECTS` alone limits which folders Claude asks in.
+5. Start a new session there, and one in a claude.ai project that uses the environment, as someone who didn't choose never. Where you kept a variable to save less, Claude asks and saves only where that variable allows it; everything else in this list still applies. Check that:
    - Claude asks, unless you chose always, when it may say nothing;
    - nothing says that sending failed, and the **Connect** page shows when your last transcript arrived;
    - your folder has the whole conversation, its first message included, each message once;

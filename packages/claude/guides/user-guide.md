@@ -6,7 +6,7 @@ title: User Guide
 
 Each Jeeves instance serves two Claude plugins: its own, `jeeves-<instance>` (the instance's MCP server, its hooks and the read-only `researcher`), and `jeeves-skills` (every Jeeves skill and the PR review hooks, the same from every instance). Install one `jeeves-<instance>` for each instance you use, and one `jeeves-skills` for all of them. An instance may also offer a third, [`jeeves-admin`](#jeeves-admin), to the people who run instances with jeeves-tools.
 
-- **`jeeves-<instance>`** brings the instance's connector (its MCP tools, signed in as you), hooks that tell Claude what the corpus holds, ask you before a delete, move or rename, and send your transcripts only when you turn sharing on, and the read-only `researcher` agent.
+- **`jeeves-<instance>`** brings the instance's connector (its MCP tools, signed in as you), hooks that tell Claude what the corpus holds, ask you before a delete, move or rename, and save a conversation there when you say so, and the read-only `researcher` agent.
 - **`jeeves-skills`** brings the Jeeves skills (`jeeves-corpus-gateway`, `jeeves-status`, `jeeves-record`, `jeeves-cloud-setup`, and engineering and spec practice) and the [PR review hooks](#pr-review-hooks). It is the same from every instance.
 
 The instance's **Connect** page, under **Claude**, has both as `.zip` downloads, this instance's marketplace, and a short form of the setups below.
@@ -17,7 +17,7 @@ The instance's **Connect** page, under **Claude**, has both as `.zip` downloads,
 | --- | --- | --- |
 | [A Team or Enterprise Owner](#a-team-or-enterprise-owner) | Both zips for the organisation, and the organisation's connector | Each member's choice |
 | [A Team or Enterprise member](#a-team-or-enterprise-member) | Whatever the Owner gave you, or both zips for yourself | Your choice |
-| [On your own plan, with transcripts](#on-your-own-plan-with-transcripts) | Both zips | Yes |
+| [On your own plan, with transcripts](#on-your-own-plan-with-transcripts) | Both zips | Your choice |
 | [On your own plan, without transcripts](#on-your-own-plan-without-transcripts) | A connector you add by hand, and `jeeves-skills` alone | Never |
 
 Whichever you are, set up your [cloud environments](#cloud-environments) too if you use cloud sessions, your Default environment first.
@@ -31,10 +31,10 @@ Whichever you are, set up your [cloud environments](#cloud-environments) too if 
    - **Available to install:** members find it on the plugins page and add it themselves.
    - **Not available:** hidden.
 
-   Give both plugins the same access. Either required or available works: a required copy can't be shadowed by a member's own marketplace install, but its settings can still be set (`claude plugin configure jeeves-<instance>@synced`), so members can share transcripts from it.
+   Give both plugins the same access. Either required or available works: a required copy can't be shadowed by a member's own marketplace install, and each member still chooses whether their conversations are saved.
 
 3. **Add the connector for the organisation.** On a Team or Enterprise plan, a plugin's connector always belongs to the organisation, never to one member, whoever installed the plugin; only an Owner (or, on Enterprise, a role that manages the organisation's libraries) can add it. Open the plugin from **Customize**, **Plugins**, and add its connector under **Connectors** if it shows **Not added**. Don't add a separate custom connector to the instance as well: members would get the instance twice. Adding it signs no one in: every member, the Owner included, then connects it with their own sign-in, and works within their own scopes.
-4. **Shared cloud environments** (Organization settings, **Cloud environments**) need the same setup as anyone's ([Cloud environments](#cloud-environments)). Their variables and network secret apply to every member's sessions, and the secret is one insider's MCP key. Every session there can download whatever that insider may read, so use an insider whose scopes cover only what every member may read, never an administrator. Replace it when that insider leaves or their key is rotated. Members' Default environments are their own, so each member sets theirs up. If you set an organisation default environment (Organization settings, **Claude Code**), members' sessions start there until they pick their own; if you turn personal environments off (which needs that default), members' sessions run on the shared ones only.
+4. **Shared cloud environments** (Organization settings, **Cloud environments**) need the same setup as anyone's ([Cloud environments](#cloud-environments)). Members' Default environments are their own, so each member sets theirs up. If you set an organisation default environment (Organization settings, **Claude Code**), members' sessions start there until they pick their own; if you turn personal environments off (which needs that default), members' sessions run on the shared ones only.
 5. **Updates:** when the instance's dashboard shows a new version, upload the new zip with the same plugin name. It becomes a new version, and members get it automatically. Earlier versions are kept, and you can go back to one.
 6. Then follow the member's steps for yourself.
 
@@ -43,7 +43,7 @@ Whichever you are, set up your [cloud environments](#cloud-environments) too if 
 1. **Get both plugins** in **Customize**, **Plugins**. A required or installed-by-default plugin is already there; an available one, select and **Add**. If your organisation offers neither, upload both zips yourself (**Add**, **Upload plugin**): they install for you alone, but their connector still has to be added by an Owner for the organisation, as on every Team or Enterprise plan. Ask one.
 2. **Sign in to the connector.** Having the plugin isn't enough: until you connect, Claude has the skills but can't reach the instance. In **Customize**, **Connectors**, find `jeeves-<instance>`, the custom connector at the instance's host, select **Connect**, sign in to the instance, and choose what Claude may do (`read`, `write` or `destructive`).
 3. **Claude Code on your computer:** signed in with your Claude account, the plugins arrive as `jeeves-<instance>@synced` and `jeeves-skills@synced` (run `/reload-plugins`, or start Claude Code again). Otherwise, [install from the marketplace](#claude-code-and-the-marketplace). Then sign in with `/mcp` ([Signing in](#signing-in)).
-4. **Transcripts** are off until you turn them on ([Settings](#settings)): `/plugin`, **Installed**, the instance's plugin, **Configure options** (or `claude plugin configure jeeves-<instance>@synced` from your shell).
+4. **Transcripts** need no setup: Claude asks before it saves a conversation ([Transcripts](#transcripts)).
 5. **Cloud sessions:** set up your Default environment and your own environments ([Cloud environments](#cloud-environments)). Your Default is yours even on a team, unless your Owner turned personal environments off.
 
 ### On your own plan, with transcripts
@@ -52,8 +52,9 @@ On Pro, Max or Ultra. Transcripts come from Claude Code, which the Free plan doe
 
 1. **Upload both zips** in **Customize**, **Plugins**, **Add**, **Upload plugin**. They reach chat, Cowork, cloud sessions and, as `@synced` copies, your Claude Code.
 2. **Sign in to the connector** the plugin brings: Claude may connect it as you add the plugin, or ask you to sign in; otherwise, open the plugin's **Connectors** (or **Customize**, **Connectors**) and **Connect**.
-3. **Claude Code:** sign in with `/mcp`, and turn sharing on in the plugin's settings ([Settings](#settings)).
-4. **Cloud sessions:** set up your Default environment and each environment your projects use, with the transcript variables and the network secret ([Cloud environments](#cloud-environments)).
+3. **Claude Code:** sign in with `/mcp`.
+4. **Transcripts** need no setup: Claude asks before it saves a conversation ([Transcripts](#transcripts)).
+5. **Cloud sessions:** set up your Default environment and each environment your projects use ([Cloud environments](#cloud-environments)).
 
 ### On your own plan, without transcripts
 
@@ -63,7 +64,7 @@ On any plan, Free included. For when you want the instance's tools and every ski
 2. **Upload `jeeves-skills` only.** Leave the instance's plugin out: beside the connector, it would give Claude the instance twice. The skills name the instance's tools by their bare names (`server_search`), so they work with the connector.
 3. **Claude Code:** the connector and `jeeves-skills` arrive from your Claude account (sign the connector in under `/mcp` if asked). From the marketplace, install `jeeves-skills` alone.
 4. **What you go without:** the instance plugin's hooks (the corpus note at each session's start, the question before a delete, move or rename, the update notice), its `researcher`, and transcripts, which only those hooks send.
-5. **Cloud sessions:** `jeeves-skills` and its PR review hooks work in the sessions you start without any setup. For the sessions another session starts, set up your environments as [Cloud environments](#cloud-environments) says, but tell Claude, when you ask it to run `jeeves-cloud-setup`, that you use the instance through a connector without its plugin: it then drafts the `jeeves-skills` install only, with no transcript settings.
+5. **Cloud sessions:** `jeeves-skills` and its PR review hooks work in the sessions you start without any setup. For the sessions another session starts, set up your environments as [Cloud environments](#cloud-environments) says, but tell Claude, when you ask it to run `jeeves-cloud-setup`, that you use the instance through a connector without its plugin: it then drafts the `jeeves-skills` install only.
 
 ## Claude Code and the marketplace
 
@@ -86,17 +87,16 @@ From your shell, without a session, the same commands start `claude plugin` inst
 
 Claude Code's cloud sessions (claude.ai/code, cloud sessions in the desktop and mobile apps, and every thread of a claude.ai project) run in a container built from a cloud environment. They come with Pro, Max, Ultra and Team plans, and with Enterprise seats that include Claude Code.
 
-- **The Default environment always needs setting up.** Every user has a personal environment called **Default**, on a team too. A session you start without choosing an environment runs on your Default; a claude.ai project's environment setting applies to the threads the project starts. So set up the Default, then each environment your projects or repositories use. A project's main thread is the exception: it runs on a generic environment that nobody can set up. The plugins from your claude.ai account and their hooks work there too.
-- **Without setup,** sessions you start get your claude.ai plugins, and their hooks run, but they usually send no transcripts: that takes the variables and the network secret below. Sessions another session starts may not get the plugins at all.
+- **The Default environment always needs setting up.** Every user has a personal environment called **Default**, on a team too. A session you start without choosing an environment runs on your Default; a claude.ai project's environment setting applies to the threads the project starts. So set up the Default, then each environment your projects or repositories use. A project's main thread has its environment's network access, but doesn't run the setup script. The plugins from your claude.ai account and their hooks work there too.
+- **Without setup,** sessions you start get your claude.ai plugins, and their hooks run; saving conversations needs only that the environment's network reaches the instance. Sessions another session starts may not get the plugins at all.
 - **Node:** a cloud session's own `node` is version 22, and the hooks need 24.14.0 or later. In a cloud session they see to that themselves, at the session's start: they use the Node 24 in the container's image, or else download one from `nodejs.org` or npm's registry (a few seconds). When they can't get one, Claude tells you why. The Node they use becomes the session's `node` too, so what Claude runs there is on Node 24, `npm` included, unless your shell profile already brings one that is new enough. A setup script runs before that, on version 22. When a repository needs an older Node, tell Claude to switch to it (`nvm use`) in its commands.
 - **A setup script with a Node step,** which `jeeves-cloud-setup` drafted until this version, goes on working. The plugins no longer need the step: remove it if no other step of the script needs Node 24.
-- **Each environment needs all four:**
+- **Each environment needs both:**
   1. **Network access:** **Full** (recommended), or at least **Limited** with the instance's host in **Allowed domains** and `nodejs.org`.
-  2. A **network secret** for the instance's host, in the header `X-Jeeves-Event-Key` with no prefix (not `Authorization: Bearer`, which wouldn't send transcripts and would override signed links). It sends your transcripts, and lets sessions download files and exports from the instance. Its value is an MCP key from the instance's dashboard: your own for your own environment ([Settings](#settings)); for a team's shared environment, that of an insider whose scopes cover only what every member may read.
-  3. A **setup script** that installs the plugins from the instance's marketplace. It runs when a container is first built, and must never fail: a failing script stops sessions from starting.
-  4. The **environment variables** `JEEVES_SHARE_TRANSCRIPTS=true` and `JEEVES_TRANSCRIPT_PROJECTS=/home/user`, the folder cloud sessions work in, which covers every folder under it (or narrower comma-separated folders or globs).
+  2. A **setup script** that installs the plugins from the instance's marketplace. It runs when a container is first built, and must never fail: a failing script stops sessions from starting.
 - **Getting the script:** in a cloud session with the plugins, ask Claude to run `jeeves-cloud-setup`. It reads each connected instance's status, drafts the script and the settings, and proposes them for the environment it runs in. A session can change only its own environment, so for every other one (often the Default) it prints the whole script, or the blocks to add to the script already there, for you to paste.
-- **Where to enter it:** at claude.ai/code, open the environment selector under the message box, hover over the environment and select its settings icon: **Setup script**, **Network access**, **Environment variables**, **Network secrets**. In a running session, the **⋯** menu's **Edit environment** opens the same. A shared environment opens read-only there: an Owner edits it in Organization settings, **Cloud environments**. On a Team or Enterprise plan, the network secret form for your own environment takes one host: enter the host and a **Token** in the header `X-Jeeves-Event-Key`.
+- **Where to enter it:** at claude.ai/code, open the environment selector under the message box, hover over the environment and select its settings icon: **Setup script**, **Network access**. In a running session, the **⋯** menu's **Edit environment** opens the same. A shared environment opens read-only there: an Owner edits it in Organization settings, **Cloud environments**.
+- **Set up before server 3.23?** The network secret and the two variables of [Sending with a key](#sending-with-a-key) are usually no longer needed. Ask Claude to run `jeeves-cloud-setup`: it checks whether they still are, and says how to remove them, all together.
 
 ## jeeves-admin
 
@@ -131,17 +131,15 @@ One is enough, from any instance: every instance's has the same name.
 
 ## Settings
 
-The instance's plugin has three settings. Claude Code asks for them when you enable the plugin, and `/plugin` changes them. A setting you leave unset takes its default.
+Whether your conversations are saved is a setting of the instance, not of the plugin: tell Claude, or choose on the instance's **Connect** page, under **Your transcripts** ([Transcripts](#transcripts)).
 
-| Setting | Default | Cloud variable | What it does |
-| --- | --- | --- | --- |
-| `mcp_key` | none | none: a network secret | Your MCP key from the instance's dashboard. It signs the transcripts you share, and is needed only with `share_transcripts`. Claude Code keeps it in its credential store. |
-| `share_transcripts` | off | `JEEVES_SHARE_TRANSCRIPTS` | Send your session logs to the instance. |
-| `transcript_projects` | none | `JEEVES_TRANSCRIPT_PROJECTS` | The project folders (absolute paths, or globs with `*` and `**`) whose sessions may be sent. With none listed, nothing is sent. |
+The plugin has three settings of its own. Claude Code asks for them when you enable the plugin, and `/plugin` changes them (or `claude plugin configure jeeves-<instance>@synced`, for a synced copy). Most people leave all three unset.
 
-- **Locally,** the hooks read each setting, and where a setting is unset, its cloud variable (the table's third column) from your environment. The key comes from the setting alone. A `transcript_projects` value that isn't a JSON list reads as a comma-separated list.
-- **In a cloud session,** the hooks read only the cloud environment's variables, set in the environment's settings: a claude.ai upload carries no plugin settings. `JEEVES_SHARE_TRANSCRIPTS` is on when it is `true` (or `1`, `yes`, `on`), and `JEEVES_TRANSCRIPT_PROJECTS` is a comma-separated list, so a folder whose path holds a comma can't be listed. The key is never a variable there: add it as a network secret for the instance's host, sent in the header `X-Jeeves-Event-Key`, so that the environment's proxy adds it and it never enters the container. Set them on each environment your sessions use, the Default included, or that environment's sessions send nothing.
-- **A shared cloud environment's** variables and network secret apply to every member's sessions. With sharing on there, each member's sessions in the listed folders are sent with that key, and filed under the member when their Claude account email is one of the instance's insiders, otherwise under the key's insider.
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `share_transcripts` | unset | Off: nothing is saved from this computer, and Claude doesn't ask here. On: sends with your key ([Sending with a key](#sending-with-a-key)). |
+| `transcript_projects` | none | With folders listed (absolute paths, or globs with `*` and `**`), only sessions in them, or in a folder inside them, are asked about and saved from this computer. |
+| `mcp_key` | none | Your MCP key, only for [Sending with a key](#sending-with-a-key). Claude Code keeps it in its credential store. |
 
 ## What the hooks do
 
@@ -152,9 +150,9 @@ The instance's plugin runs its hooks on Node 24.14.0 or later; on your computer,
 - **A link to the instance** in your prompt is given to Claude as its browse path and the tool that reads it.
 - **Before a search** of files or the web, Claude is reminded to search the corpus first, at most three times for each kind, until it searches the corpus after a reminder of that kind.
 - **A delete, move or rename** on the instance asks you first, naming the path. A preview (a dry run) doesn't.
-- **The instance's pages** are read through its tools: fetching them with WebFetch, `curl`, `wget` or PowerShell's web commands is refused. A download or upload link the instance gives out still works, and so does downloading a file or an export (`/api/raw/…`, `/api/export/…`) with `curl`, `wget` or PowerShell, which needs your MCP key: a cloud environment with the [network secret](#cloud-environments) adds it. Ask Claude for a document as PDF or Word, or a folder as ZIP, and it downloads it, on your computer too.
+- **The instance's pages** are read through its tools: fetching them with WebFetch, `curl`, `wget` or PowerShell's web commands is refused. A download or upload link the instance gives out still works, and so does downloading a file or an export (`/api/raw/…`, `/api/export/…`) with `curl`, `wget` or PowerShell, which without a link needs your MCP key. Ask Claude for a document as PDF or Word, or a folder as ZIP, and it downloads it, on your computer too.
 - **The `researcher`** may use only the instance's read tools.
-- **Transcripts,** when you share them, are sent after each turn, before compaction and at the session's end (below).
+- **Saving the conversation:** they have Claude ask you, and once you agree they send it after each turn, before compaction and at the session's end ([Transcripts](#transcripts)).
 
 ### PR review hooks
 
@@ -167,18 +165,28 @@ The instance's plugin runs its hooks on Node 24.14.0 or later; on your computer,
 
 ## Transcripts
 
-With `share_transcripts` on, the hooks send the logs of sessions whose working directory is in `transcript_projects` (the folder itself, or a folder inside it) to the instance, which files each message of the conversation in its corpus under you. Whether a session is sent is decided when it starts, and kept.
+Claude can save your conversations to the instance, which files each message in its corpus under you. Nobody needs a key or a setting for it: they are sent under your own sign-in to the instance's connector.
 
-- **What is sent:** the session's log and each subagent's own log, from the last line the instance acknowledged: your messages, Claude's replies and reasoning, tool calls and their results, attached files, and what hooks and the harness added. Claude Code's internal agents and its bookkeeping are not filed, and the instance masks values that look like secrets (keys, tokens, `Authorization` headers, `.env`-style assignments) before filing. A transcript copies the text of every document the session read.
-- **When:** after each of Claude's turns and before compaction, in the background, so Claude never waits; and at the session's end, in the foreground, within Claude Code's budget for `SessionEnd` hooks (1.5 seconds). For more time, set `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` (in milliseconds) in your environment. What a session ending too soon, a crash or a headless run (`claude -p`) left unsent goes at the start of a later session on the same machine, as long as Claude Code still has the log (its `cleanupPeriodDays` setting).
+- **Claude asks first.** In a new conversation, a card asks whether to save it; in a claude.ai project, one answer counts for the whole project. You can save it, always save, or not save this one. Until you answer, nothing is sent, except where a computer or a cloud environment is set up to [send with a key](#sending-with-a-key). Afterwards the conversation is sent from its first message on.
+- **Change it at any time:** tell Claude ("don't save this conversation", "always save my conversations"), or choose always, never or ask on the instance's **Connect** page, under **Your transcripts**, which also lists the projects and conversations set otherwise. The nearest setting counts: the conversation's, that of the one that started it, the project's, then yours.
+- **What is sent:** the conversation: what you and Claude say, pictures in your messages, and messages passed on from other sessions. Tool calls and their results, Claude's reasoning and subagents' logs stay where they are. Before filing, the instance masks values that look like secrets (keys, tokens, `Authorization` headers). What was said while saving was off is never sent.
+- **When:** after each of Claude's turns and before compaction, in the background, so Claude never waits; and at the session's end, within Claude Code's budget for `SessionEnd` hooks (1.5 seconds). For more time, set `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` (in milliseconds) in your environment. What a session ending too soon or a crash left unsent goes at the start of a later session on the same machine, as long as Claude Code still has the log (its `cleanupPeriodDays` setting).
 - **Who can read them:** whoever the instance's scopes let read the folder your transcripts are filed in. Ask its operator.
-- **Two instances:** each instance's plugin has its own `transcript_projects`. List each project under the instance it belongs to, so that its sessions go there and not to the other.
-- **A cloud session** sends only when the environment's `JEEVES_SHARE_TRANSCRIPTS` is on and the network secret is set (below). A self-hosted environment has no network secrets, so it sends none.
-- **When sending fails** (the instance down, a key that changed), nothing is lost while the log is kept: it goes once sending works. After three failed sends, Claude tells you at the start of a session, once.
+- **Two instances:** Claude asks once, with a choice for each, and a conversation goes to one of them at most.
+- **With nobody there** (`claude -p`), nobody is asked, and only a setting you made counts.
+- **Not signed in:** nothing is saved, except [with a key](#sending-with-a-key). On your own computer Claude says so, at most once a week, and that `/mcp` connects the instance. On claude.ai, connect it yourself ([Signing in](#signing-in)).
+- **A cloud environment that can't reach the instance:** Claude tells you which host to allow in its network access.
+- **When sending fails** (the instance down), nothing is lost while the log is kept: it goes once sending works. After three failed sends, Claude tells you at the start of a session, once.
 
-## Keys
+### Sending with a key
 
-Your MCP key signs the transcripts you send. Signing out everywhere on the instance's dashboard rotates it, and so may the operator. After a rotation, copy the new key from the dashboard into `mcp_key` (`/plugin`, then the instance's plugin), or, in a cloud environment, into the network secret for the instance's host (header `X-Jeeves-Event-Key`). Until then, sends fail and Claude tells you so.
+Before server 3.23, transcripts were sent with your MCP key. That still works, and is needed only where the plugin has no sign-in to the instance, or with an instance older than 3.23 (`jeeves-status` shows its version).
+
+- **On your own computer:** in the plugin's [settings](#settings), set `share_transcripts` on, `transcript_projects` to the folders whose sessions may be sent, and `mcp_key` to your MCP key from the instance's dashboard. This counts as "always" for those folders, so with one instance Claude doesn't ask there. Never on the Connect page, or a conversation you turned off, still stops it. A project you turned off stops it only while the plugin is signed in as well. A setting you leave unset is read from the variables below, if your shell has them; the key never is.
+- **In a cloud environment,** an earlier setup has a **network secret** for the instance's host, in the header `X-Jeeves-Event-Key`, and the variables `JEEVES_SHARE_TRANSCRIPTS=true` and `JEEVES_TRANSCRIPT_PROJECTS` (comma-separated folders). Its proxy adds the key to every request to the instance, so every session there can post as that key's insider and download what they may read. While `JEEVES_SHARE_TRANSCRIPTS` is on and the folder is listed, with one instance Claude doesn't ask there: conversations are saved unless you chose never or turned one off. Those sent with the key are filed under you when your Claude account's email is one of the instance's insiders, otherwise under the key's insider.
+- **Taking it out:** once every instance used in the environment is at 3.23, and everyone who uses it has the current plugins and is signed in to the connector on claude.ai (without the key, nothing of theirs is saved otherwise), remove all three together, in the environment's settings under **Network secrets** and **Environment variables**.
+- **To save less in a cloud environment,** keep the variables, without the secret: `JEEVES_SHARE_TRANSCRIPTS=false` saves nothing there and asks nobody, and with `JEEVES_TRANSCRIPT_PROJECTS` alone, Claude asks only in those folders.
+- **When the key changes** (signing out everywhere on the instance's dashboard rotates it, and so may the operator), copy the new one into `mcp_key`, or into the network secret. In a shared environment that is the key of the insider it was set up with, whose scopes should cover only what every member may read. Until then sends fail, and Claude tells you so.
 
 ## Updates
 
@@ -193,7 +201,7 @@ An installed plugin is a copy. Its version is the package's version with a hash 
 
 - **Uninstalling** the instance's plugin leaves its state folder, `~/.claude/jeeves/<plugin name>/`, so a reinstall still sends what earlier sessions left unsent. Delete the folder to drop it.
 - **Removing a claude.ai upload** leaves the connector it brought. Remove the connector separately, in claude.ai's connectors.
-- **Each cloud environment you set up** keeps its variables (`JEEVES_SHARE_TRANSCRIPTS`, `JEEVES_TRANSCRIPT_PROJECTS`) and its network secret after the plugin is gone. Remove them in the environment's settings. When the insider whose key a shared environment's network secret holds leaves, the operator replaces the secret with the key of another insider whose scopes fit.
+- **Each cloud environment you set up** keeps its setup script after the plugin is gone, and what an [earlier setup](#sending-with-a-key) left. Remove them in the environment's settings.
 
 ## Surfaces
 
@@ -202,15 +210,15 @@ An installed plugin is a copy. Its version is the package's version with a hash 
 | The instance's MCP | The plugin's own server, signed in with `/mcp` | The connector the claude.ai upload brings | The connector | The connector |
 | `jeeves-skills` | Yes | Yes | Yes | Yes |
 | The `researcher` | Yes | Yes | Yes | No: chat runs no agents |
-| Hooks | Yes | Yes | Not verified | No: chat runs no hooks |
-| Transcripts | When you turn sharing on | When the environment turns sharing on | Not verified | No |
+| Hooks | Yes | Yes | Not verified | Not verified |
+| Transcripts | When you agree | When you agree | Not verified | Not verified |
 
-- **Chat** gets the skills and the instance's MCP, as a connector. It runs no hooks and no agents, so nothing of a chat reaches the corpus except a record you ask for (`jeeves-record`).
-- **Cloud sessions** get the hooks, the `researcher` and the skills from your claude.ai upload, and from the environment's setup script, which also reaches the sessions another session starts: ask Claude to run `jeeves-cloud-setup`. Set up the Default, which a session started without choosing an environment runs on, as well as each project's environment, which the threads a project starts run on. A project's main thread runs on a generic environment nobody can set up; it has the plugins of your claude.ai upload, hooks included.
+- **Chat** gets the skills and the instance's MCP, as a connector. A chat that runs hooks asks you before it saves anything, like any session; otherwise nothing of it reaches the corpus except a record you ask for (`jeeves-record`).
+- **Cloud sessions** get the hooks, the `researcher` and the skills from your claude.ai upload, and from the environment's setup script, which also reaches the sessions another session starts: ask Claude to run `jeeves-cloud-setup`. Set up the Default, which a session started without choosing an environment runs on, as well as each project's environment, which the threads a project starts run on. A project's main thread doesn't run the setup script; it has the plugins of your claude.ai upload, hooks included.
 - **Cowork** loads the plugin from the claude.ai upload, hooks included, but nothing there has been verified.
 
 ## Limits and changes
 
 - **A headless run** (`claude -p`) can't delete, move or rename on the instance: those ask you first, and a headless run has no one to ask.
-- **In a cloud session** with the network secret set, the environment's proxy adds the key to every request to the instance, so any code that runs in the session can post as the insider whose key it is.
+- **In a cloud session** whose environment still has a [network secret](#sending-with-a-key), its proxy adds the key to every request to the instance, so any code that runs in the session can post as the insider whose key it is.
 - **Renaming the instance** (`branding.name`) changes only what people read. The plugin's name, its tool names and any permission rules written for them come from the instance's host, so they stay. A new domain is a new plugin: uninstall the old one and install the new.

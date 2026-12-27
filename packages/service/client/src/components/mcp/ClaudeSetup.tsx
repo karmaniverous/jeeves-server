@@ -27,8 +27,12 @@ const CLOUD = (
   </a>
 );
 
-/** A link to the page's MCP key. */
-const KEY = <a href={`#${MCP_SECTIONS.key.slug}`}>{MCP_SECTIONS.key.text}</a>;
+/** A link to the page's transcript settings. */
+const TRANSCRIPTS = (
+  <a href={`#${MCP_SECTIONS.transcripts.slug}`}>
+    {MCP_SECTIONS.transcripts.text}
+  </a>
+);
 
 /** A link that opens in a new tab. */
 function External({ href, children }: { href: string; children: string }) {
@@ -50,21 +54,16 @@ function SetupHeading({
   return <h4 id={slug}>{text}</h4>;
 }
 
-/** Turning transcript sharing on in Claude Code, shared by two setups. */
-function LocalTranscripts({ plugin }: { plugin: string }) {
-  return (
-    <>
-      <strong>Transcripts</strong> (off until you turn them on): in Claude Code,{' '}
-      <code>/plugin</code>, <strong>Installed</strong>, <code>{plugin}</code>,{' '}
-      <strong>Configure options</strong> (or{' '}
-      <code>claude plugin configure {plugin}@synced</code> from your shell for a
-      synced copy). Set <code>share_transcripts</code> on,{' '}
-      <code>transcript_projects</code> to the project folders whose sessions may
-      be sent, and <code>mcp_key</code> to your MCP key ({KEY}, below). Cloud
-      sessions take these from the environment instead ({CLOUD}).
-    </>
-  );
-}
+/** Saving conversations, shared by two setups. */
+const SAVING = (
+  <li>
+    <strong>Transcripts:</strong> nothing to set up. In a new conversation or
+    claude.ai project Claude asks whether to save it to this instance, and saves
+    nothing until you answer. To have it always or never save, choose so under{' '}
+    {TRANSCRIPTS}. Only what is still set up to send with a key saves without
+    asking.
+  </li>
+);
 
 /** The Team or Enterprise Owner. */
 function Owner({ plugin, skills }: ClaudeSetupProps) {
@@ -116,11 +115,7 @@ function Owner({ plugin, skills }: ClaudeSetupProps) {
           an organisation default environment (Organization settings,{' '}
           <strong>Claude Code</strong>), members&apos; sessions start there
           until they pick their own, and if you turn personal environments off,
-          they run only on shared ones: set those up. A shared
-          environment&apos;s network secret is one insider&apos;s MCP key, and
-          every member&apos;s session can download what that insider may read.
-          Use an insider whose scopes cover only what every member may read, and
-          replace the key when that insider leaves or rotates it.
+          they run only on shared ones: set those up.
         </li>
         <li>
           <strong>Updates:</strong> when this page shows a new version, upload
@@ -166,9 +161,7 @@ function Member({ plugin, skills, host }: ClaudeSetupProps) {
           otherwise install them from the marketplace (below). Then sign in with{' '}
           <code>/mcp</code>, a sign-in of its own.
         </li>
-        <li>
-          <LocalTranscripts plugin={plugin} />
-        </li>
+        {SAVING}
         <li>
           <strong>Cloud sessions:</strong> set up your Default environment, and
           your own environments, as {CLOUD} describes. Your Default is yours
@@ -207,13 +200,10 @@ function WithTranscripts({ plugin, host }: ClaudeSetupProps) {
           <strong>Claude Code</strong>: the uploads arrive as{' '}
           <code>@synced</code> copies; sign in with <code>/mcp</code>.
         </li>
-        <li>
-          <LocalTranscripts plugin={plugin} />
-        </li>
+        {SAVING}
         <li>
           <strong>Cloud sessions:</strong> set up your Default environment and
-          each environment your projects use, with the transcript settings, as{' '}
-          {CLOUD} describes.
+          each environment your projects use, as {CLOUD} describes.
         </li>
       </ol>
     </>
@@ -273,7 +263,7 @@ function WithoutTranscripts({ plugin, skills, mcpUrl }: ClaudeSetupProps) {
           environments as {CLOUD} describes, but tell Claude, when you ask it to
           run <code>jeeves-cloud-setup</code>, that you use the instance through
           a connector without its plugin: it then drafts the{' '}
-          <code>{skills}</code> install only, with no transcript settings.
+          <code>{skills}</code> install only.
         </li>
       </ol>
     </>

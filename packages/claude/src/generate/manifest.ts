@@ -39,20 +39,20 @@ export const USER_CONFIG = {
     type: 'string',
     title: 'MCP key',
     description:
-      "Your MCP key from the instance's dashboard. Signs transcript events; needed only with share_transcripts.",
+      "Your MCP key from the instance's dashboard. Needed only with share_transcripts on.",
     sensitive: true,
   },
   share_transcripts: {
     type: 'boolean',
     title: 'Share transcripts',
     description:
-      'On: ship the logs of sessions in transcript_projects to the instance. Off: never, and never ask. Not set: ask in each session.',
+      'Leave it unset, and Claude asks before it saves a conversation. Off: never save from this computer, and never ask. On, with your MCP key: save those in transcript_projects without asking.',
   },
   transcript_projects: {
     type: 'string',
     title: 'Transcript projects',
     description:
-      'Absolute project folders, or globs with * and **, whose sessions may be shipped, and the only ones to ask about. Empty: none is shipped without asking.',
+      'Absolute project folders, or globs with * and **, whose conversations may be saved, and the only ones to ask about. Empty: Claude asks everywhere.',
     multiple: true,
   },
 } as const;
