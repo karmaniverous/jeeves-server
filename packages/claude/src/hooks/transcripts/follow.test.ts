@@ -65,7 +65,9 @@ describe('while sharing is off', () => {
     expect(it.sent()).toEqual([['refused']]);
     expect(await it.file()).toMatchObject({
       chosen: null,
-      instances: { [A.plugin]: { answer: { sharing: 'off' } } },
+      instances: {
+        [A.plugin]: { answer: { sharing: 'off', level: 'session' } },
+      },
     });
     expect((await it.state()).failures.count).toBe(0);
     await it.say('private');
@@ -100,6 +102,33 @@ describe('while sharing is off', () => {
     expect(it.sent()).toEqual([]);
   });
 
+  it('hearing that it still is changes nothing but the pass', async () => {
+    const it = await saved();
+    await it.choose(A, OFF);
+    const file = await it.file();
+    it.later(1000);
+    it.server.answers = [
+      { status: 200, sharing: 'off', pass: { ...PASS, pass: 'pass-2' } },
+    ];
+    await it.send();
+    expect(await it.file()).toEqual(file);
+    expect((await it.state()).sending).toEqual({
+      paused: true,
+      pass: { ...PASS, pass: 'pass-2' },
+    });
+  });
+
+  it('what is said is not sent later either, though Claude asks in between', async () => {
+    const it = await saved();
+    await it.choose(A, OFF);
+    await it.answer(A, { sharing: 'ask' });
+    await it.say('private');
+    await it.choose(A, ON);
+    await it.say('public');
+    await it.send();
+    expect(it.sent()).toEqual([['public']]);
+  });
+
   it("an answer that says nothing of sharing changes nothing, and isn't a failure", async () => {
     const it = await saved();
     await it.choose(A, OFF);
@@ -121,22 +150,33 @@ describe('while sharing is off', () => {
 });
 
 describe('an instance that may no longer be sent to', () => {
-  it.each(['denied', 'ask', 'wait'] as const)(
-    'by an answer of %s gets no more text',
-    async (sharing) => {
-      const it = await saved();
-      it.server.answers = [{ status: 200, sharing }];
-      await it.say('two');
-      await it.send();
-      it.sent();
-      await it.send();
-      expect(it.sent().flat()).toEqual([]);
-      expect(await it.file()).toMatchObject({
-        chosen: null,
-        instances: { [A.plugin]: { answer: { sharing, level: null } } },
-      });
-    },
-  );
+  it.each([
+    // It is asked whether that changed.
+    ['denied', [[]]],
+    ['ask', []],
+    ['wait', []],
+  ] as const)('by an answer of %s gets no more text', async (sharing, sent) => {
+    const it = await saved();
+    it.server.answers = [{ status: 200, sharing }];
+    await it.say('two');
+    await it.send();
+    it.sent();
+    await it.send();
+    expect(it.sent()).toEqual(sent);
+    expect(await it.file()).toMatchObject({
+      chosen: null,
+      instances: { [A.plugin]: { answer: { sharing, level: null } } },
+    });
+  });
+
+  it('is never sent what was said while it was denied', async () => {
+    const it = await saved();
+    await it.answer(A, { sharing: 'denied' });
+    await it.say('private');
+    await it.answer(A, ON);
+    await it.send();
+    expect(it.sent()).toEqual([]);
+  });
 
   it('loses nothing said before the person chose again', async () => {
     const it = await saved();
@@ -191,20 +231,31 @@ describe('changing over', () => {
     expect(it.sent()).toEqual([['three']]);
   });
 
-  it('sends nothing of before when the first message is what changes it', async () => {
-    const it = await sendingSession([A, B]);
-    open = it;
+  it('leaves the state of the one that waits alone', async () => {
+    const it = await atA();
+    const state = await it.state(B);
+    it.later(1000);
+    await it.send(B);
+    expect(await it.state(B)).toEqual(state);
+  });
+
+  it("goes on at the person's next message where there is a key", async () => {
+    open = await sendingSession([A, B], {
+      CLAUDE_PLUGIN_OPTION_SHARE_TRANSCRIPTS: 'true',
+      CLAUDE_PLUGIN_OPTION_TRANSCRIPT_PROJECTS: '["/home/ann/work"]',
+      CLAUDE_PLUGIN_OPTION_MCP_KEY: 'key-1',
+    });
+    const it = open;
     await it.start();
+    await it.answer(B, { sharing: 'on', level: 'project' });
+    await it.answer(A, ON);
     await it.say('one');
-    await it.choose(A, ON);
-    await it.choose(B, OFF);
-    await it.send(A);
-    await it.choose(A, OFF);
-    // B's hooks have noted no log yet.
-    await it.choose(B, ON);
+    await it.send(B);
+    await it.answer(A, { sharing: 'off', level: 'person' });
+    await it.prompt();
     await it.say('two');
     await it.send(B);
-    expect(it.sent()).toEqual([['one'], ['two']]);
+    expect(it.sent()).toEqual([['two']]);
   });
 });
 

@@ -20,21 +20,7 @@ import { MAIN_LOG, mainLog } from './shipState.js';
 export interface Whose {
   paths: StatePaths;
   session: NewSession;
-  /** The log's path, where the hook input gives it. */
-  path?: string;
 }
-
-/**
- * The hook's own session.
- *
- * @param context - The hook's context.
- * @returns It, with the log's path.
- */
-export const ownSession = ({ paths, session, input }: HookContext): Whose => ({
-  paths,
-  session,
-  path: input.transcript_path,
-});
 
 /** The state with the session paused. */
 const paused = (state: StateFile, own: boolean): StateFile => ({
@@ -45,20 +31,20 @@ const paused = (state: StateFile, own: boolean): StateFile => ({
 });
 
 /** The state with the session going on from where its log ends. */
-const goingOn = (state: StateFile, path: string, end: number): StateFile => ({
-  ...state,
-  logs:
-    path === ''
-      ? state.logs
-      : {
-          ...state.logs,
-          [MAIN_LOG]: {
-            path,
-            acked: Math.max(mainLog(state)?.acked ?? 0, end),
+const goingOn = (state: StateFile, end: number): StateFile => {
+  const entry = mainLog(state);
+  return {
+    ...state,
+    logs:
+      entry === undefined
+        ? state.logs
+        : {
+            ...state.logs,
+            [MAIN_LOG]: { ...entry, acked: Math.max(entry.acked, end) },
           },
-        },
-  sending: { ...state.sending, paused: undefined },
-});
+    sending: { ...state.sending, paused: undefined },
+  };
+};
 
 /**
  * Pauses a session, or has it go on, as its instance says.
@@ -70,15 +56,14 @@ const goingOn = (state: StateFile, path: string, end: number): StateFile => ({
  */
 export const follow = async (
   context: HookContext,
-  { paths, session, path }: Whose,
+  { paths, session }: Whose,
   sharing: SharingState,
   more: Pick<Sending, 'ticket'> = {},
 ): Promise<void> => {
   const now = context.now();
   const before = await readState(paths.file);
   if (sharing === 'off' || sharing === 'denied') {
-    const { paused: already, ticket } = before?.sending ?? {};
-    if (already === true && ticket === undefined) return;
+    if (before?.sending?.paused === true) return;
     const log = ownLogOf(paths);
     await updateState(
       paths,
@@ -92,16 +77,13 @@ export const follow = async (
   if (sharing !== 'on') return;
   const resumes = before?.sending?.paused === true;
   if (!resumes && more.ticket === undefined) return;
-  const log =
-    path === undefined || path === ''
-      ? ((before === null ? undefined : mainLog(before)?.path) ?? '')
-      : path;
-  const end = resumes && log !== '' ? await endOfLog(log) : 0;
+  const path = before === null ? undefined : mainLog(before)?.path;
+  const end = resumes && path !== undefined ? await endOfLog(path) : 0;
   await updateState(
     paths,
     session,
     (state) => {
-      const on = resumes ? goingOn(state, log, end) : state;
+      const on = resumes ? goingOn(state, end) : state;
       return { ...on, sending: { ...on.sending, ...more } };
     },
     now,
@@ -120,8 +102,7 @@ export const settle = async (
   context: HookContext,
   whose: Whose,
 ): Promise<void> => {
-  const { sharing, plugin } = context.instance;
-  if (sharing !== true) return;
+  const { plugin } = context.instance;
   const file = await readSharing(context, whose.session.sessionId).catch(
     () => null,
   );

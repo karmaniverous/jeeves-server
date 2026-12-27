@@ -89,18 +89,21 @@ describe('stop and pre-compact', () => {
     expect((await stateOf(p)).share).toBe(false);
   });
 
-  it('count a failure and keep the offset when the route did not match', async () => {
-    const { plugin: p, server, log } = await setUp([said('one')]);
-    server.answers = [{ status: 200, matched: null }];
-    await run(p, server, 'stop', hookInputs.stop, { transcript_path: log });
-    const state = await stateOf(p);
-    expect(state.logs.main.acked).toBe(0);
-    expect(state.failures).toMatchObject({
-      count: 1,
-      sinceNotice: 1,
-      lastStatus: 'unmatched',
-    });
-  });
+  it.each([undefined, 'on' as const])(
+    'count a failure and keep the offset when the route did not match (sharing: %s)',
+    async (sharing) => {
+      const { plugin: p, server, log } = await setUp([said('one')]);
+      server.answers = [{ status: 200, matched: null, sharing }];
+      await run(p, server, 'stop', hookInputs.stop, { transcript_path: log });
+      const state = await stateOf(p);
+      expect(state.logs.main.acked).toBe(0);
+      expect(state.failures).toMatchObject({
+        count: 1,
+        sinceNotice: 1,
+        lastStatus: 'unmatched',
+      });
+    },
+  );
 
   it('count a missing key locally and send nothing', async () => {
     const { plugin: p, server, log } = await setUp([said('one')]);

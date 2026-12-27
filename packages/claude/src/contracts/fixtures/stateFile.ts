@@ -105,9 +105,18 @@ export const stateFile = {
           /** A week later. */
           expiresAt: '2026-12-21T05:20:00.000Z',
         },
-        /** Sharing was turned off since, and another ticket has come. */
+        /** Sharing was turned off since. */
         paused: true,
-        /** Not traded yet. */
+        /** Claude asked for a new ticket then. */
+        askedAt: '2026-12-14T05:28:00.000Z',
+      },
+    },
+    /** A session with a ticket that can't be traded yet. */
+    waiting: {
+      ...state,
+      /** What `server_sharing` led to. */
+      sending: {
+        /** From its last answer. */
         ticket: {
           /** What to trade. */
           ticket: 'ticket-2',
@@ -116,8 +125,6 @@ export const stateFile = {
         },
         /** The network refused the instance, and Claude knows. */
         blocked: 'told',
-        /** Claude asked for a new ticket then. */
-        askedAt: '2026-12-14T05:28:00.000Z',
       },
     },
     /** A session whose sends fail. */

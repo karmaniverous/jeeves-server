@@ -199,9 +199,7 @@ const sendTail = async (
   let acked = entry.acked;
   let renewed: Pick<ShipResult, 'pass'> = {};
   const sent = (): ShipResult | null =>
-    acked === entry.acked && renewed.pass === undefined
-      ? null
-      : { acked, ...renewed };
+    acked === entry.acked ? null : { acked, ...renewed };
   for (const [i, unit] of units.entries()) {
     if (i > 0 && (await job.permit(state))?.kind !== 'send') return sent();
     for (const chunk of unit.chunks) {

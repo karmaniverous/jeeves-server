@@ -14,7 +14,7 @@ import { attended } from '../sharing/place.js';
 import { checkText, sharingWords } from '../sharing/texts.js';
 import { readState, updateState } from '../state/store.js';
 import { fill } from '../text.js';
-import { follow, ownSession, settle } from './follow.js';
+import { follow, settle } from './follow.js';
 import { keyOf, passOf } from './permit.js';
 
 /** How long a trade may take: a person may be waiting for the hook. */
@@ -210,7 +210,7 @@ export const takeAnswer = async (
 ): Promise<string | null> => {
   await follow(
     context,
-    ownSession(context),
+    context,
     sharing,
     ticket === undefined ? {} : { ticket: { ticket, at: context.now() } },
   );
@@ -231,7 +231,7 @@ export const takeAnswer = async (
 export const promptTicket = async (
   context: HookContext,
 ): Promise<string | null> => {
-  await settle(context, ownSession(context));
+  await settle(context, context);
   await tradeTicket(context);
   const blocked = await blockedText(context);
   if (blocked !== null) return blocked;
@@ -248,11 +248,7 @@ export const promptTicket = async (
     return null;
   const { plugin, displayName: name } = context.instance;
   const file = await readSharing(context);
-  if (
-    file?.chosen !== plugin ||
-    file.instances[plugin].answer?.sharing !== 'on' ||
-    file.instances[plugin].checking === true
-  )
+  if (file?.chosen !== plugin || file.instances[plugin].checking === true)
     return null;
   const update = await updateState(
     context.paths,

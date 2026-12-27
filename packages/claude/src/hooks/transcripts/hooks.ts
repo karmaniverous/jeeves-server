@@ -9,7 +9,7 @@ import type { HookEnv } from '../settings.js';
 import { otherInstances } from '../sharing/file.js';
 import { LOCK_WAIT_MS } from '../state/lock.js';
 import { updateState } from '../state/store.js';
-import { hear, ownSession, settle, type Whose } from './follow.js';
+import { hear, settle, type Whose } from './follow.js';
 import { permitFor } from './permit.js';
 import { type ShipJob, shipLog, timeLeft } from './ship.js';
 import type { ShipResult } from './shipState.js';
@@ -30,7 +30,7 @@ const SESSION_END_MARGIN_MS = 300;
  */
 export const shipJob = (
   context: HookContext,
-  { paths, session, path }: Whose = ownSession(context),
+  { paths, session }: Whose = context,
 ): ShipJob => {
   const { instance } = context;
   const { remote } = context.settings;
@@ -38,7 +38,6 @@ export const shipJob = (
   return {
     paths,
     session,
-    path,
     participant: remote && email !== undefined && email !== '' ? email : null,
     client: { name: instance.plugin, version: context.version },
     target: { publicUrl: instance.publicUrl, fetch: context.fetch },
@@ -59,7 +58,7 @@ export const shipJob = (
 export const ship = async (
   context: HookContext,
   changes: Partial<ShipJob>,
-  whose: Whose = ownSession(context),
+  whose: Whose = context,
 ): Promise<ShipResult | null> => {
   await settle(context, whose);
   const result = await shipLog({ ...shipJob(context, whose), ...changes });
@@ -77,7 +76,7 @@ export const ship = async (
  */
 export const stopHook: HookHandler = async (context) => {
   await tradeTicket(context).catch(() => undefined);
-  await ship(context, { looks: true });
+  await ship(context, { path: context.input.transcript_path, looks: true });
   return null;
 };
 
@@ -112,6 +111,11 @@ export const sessionEndHook: HookHandler = async (context) => {
     // No longer than the budget: the lock may be busy.
     { waitMs: Math.min(LOCK_WAIT_MS, timeLeft(deadline)) },
   );
-  if (ended !== null) await ship(context, { deadline, final: true });
+  if (ended !== null)
+    await ship(context, {
+      path: context.input.transcript_path,
+      deadline,
+      final: true,
+    });
   return null;
 };

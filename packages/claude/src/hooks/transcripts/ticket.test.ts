@@ -156,6 +156,22 @@ describe('a session with nothing to send with', () => {
     await it.answer(A, { sharing: 'off', level: 'session' });
     await it.answer(B, ON);
     expect(await it.prompt()).toEqual([null, null]);
+    // Two are on: neither has it.
+    await it.answer(A, ON);
+    it.later(TICKET_MS);
+    await it.prompt();
+    expect((await it.state()).sending?.askedAt).toBeUndefined();
+  });
+
+  it("has nothing more told while Claude is on it, or by what isn't the person's", async () => {
+    const it = await started();
+    await it.answer(A, ON);
+    it.later(8 * 24 * 60 * 60 * 1000);
+    expect(
+      await it.prompt('<task-notification>done</task-notification>'),
+    ).toEqual([null]);
+    await it.start('resume');
+    expect(await it.prompt()).toEqual([null]);
   });
 
   it("isn't one with a key of the person's own", async () => {

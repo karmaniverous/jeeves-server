@@ -3,13 +3,14 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { hookInputs, SESSION_ID } from '../../test/hookInputs.js';
+import { SESSION_ID } from '../../test/hookInputs.js';
 import {
   type SendingSession,
   sendingSession,
 } from '../../test/sendingSession.js';
 import { A, B } from '../../test/sharingSession.js';
 import type { HookEnv } from '../settings.js';
+import { LOCK_WAIT_MS } from '../state/lock.js';
 
 let open: SendingSession | undefined;
 afterEach(async () => {
@@ -123,18 +124,44 @@ describe('a log is sent', () => {
     expect(it.sent()).toEqual([]);
   });
 
-  it('no further once another plugin took over between two batches', async () => {
+  it('no text while the state was too busy to note where it goes on', async () => {
+    const it = await started([A, B]);
+    await it.answer(B, OFF);
+    await it.answer(A, OFF);
+    await it.answer(A, ON);
+    await it.answer(A, OFF);
+    await it.say('private');
+    const lock = join(it.jeevesDir, A.plugin, `${SESSION_ID}.lock`);
+    await writeFile(lock, 'someone');
+    // The answer reaches the shared file, not the session's own.
+    await it.answer(A, ON);
+    await writeFile(lock, 'someone');
+    setTimeout(() => void rm(lock, { force: true }), LOCK_WAIT_MS * 1.3);
+    await it.send();
+    expect(it.sent().flat()).toEqual([]);
+  });
+
+  it.each<[string, (it: SendingSession) => Promise<unknown>]>([
+    ['another plugin took over', (it) => it.choose(A, OFF)],
+    [
+      "the shared file can't be read",
+      (it) =>
+        writeFile(join(it.jeevesDir, 'sessions', `${SESSION_ID}.json`), '{'),
+    ],
+  ])('no further once %s between two batches', async (_, change) => {
     const it = await started();
     await it.answer(A, ON);
     // Two chunks, each with one line.
     await it.say('x'.repeat(600_000), 'y'.repeat(600_000));
     const take = it.server.fetch.getMockImplementation();
     it.server.fetch.mockImplementation(async (...args) => {
-      await it.choose(A, OFF);
+      await change(it);
       return take!(...args);
     });
     await it.send();
     expect(it.server.posts).toHaveLength(1);
+    // What arrived is not sent again.
+    expect((await it.state()).logs.main.acked).toBeGreaterThan(600_000);
   });
 });
 
@@ -147,6 +174,32 @@ describe('the MCP key', () => {
     expect(it.server.posts).toMatchObject([
       { key: 'key-1', chunk: { keyVia: 'local' } },
     ]);
+  });
+
+  it('goes before a pass the session has', async () => {
+    const it = await started([A], { ...KEY, CLAUDE_PLUGIN_OPTION_MCP_KEY: '' });
+    await it.answer(A, ON);
+    it.env(KEY);
+    await it.send();
+    expect(it.server.posts).toMatchObject([{ key: 'key-1' }]);
+    expect(it.server.posts[0].pass).toBeUndefined();
+  });
+
+  it('that is refused is a failure', async () => {
+    const it = await started([A], KEY);
+    await it.answer(A, ON);
+    it.server.answers = [{ status: 401 }];
+    await it.send();
+    expect((await it.state()).failures).toMatchObject({
+      count: 1,
+      lastStatus: 401,
+    });
+  });
+
+  it('that is missing leaves the choice to the person', async () => {
+    const it = await started([A], { ...KEY, CLAUDE_PLUGIN_OPTION_MCP_KEY: '' });
+    expect(await it.answer(A, ASK)).not.toBeNull();
+    expect((await it.file())?.chosen).toBeNull();
   });
 
   it('decides alone where no connector answers', async () => {
@@ -195,7 +248,10 @@ describe('the MCP key', () => {
     };
     await it.say('two');
     await it.send();
-    expect(it.server.posts[1]).toMatchObject({ pass: 'p' });
+    expect(it.server.posts[1]).toMatchObject({
+      pass: 'p',
+      chunk: { participant: null },
+    });
     // It ran out.
     it.later(2 * 60 * 60 * 1000);
     await it.say('three');
@@ -203,11 +259,13 @@ describe('the MCP key', () => {
     expect(it.server.posts).toHaveLength(2);
   });
 
-  it('goes to an instance without the tool as before', async () => {
+  it('goes to an instance without the tool as before, whatever another has', async () => {
     const { sharing: _, ...old } = A;
-    open = await sendingSession([old as unknown as typeof A], KEY);
+    open = await sendingSession([old as unknown as typeof A, B], KEY);
+    await open.start();
     await open.say('one');
-    await open.hook(A, 'stop', hookInputs.stop, { transcript_path: open.log });
+    await open.answer(B, ON);
+    await open.send();
     expect(open.server.posts).toMatchObject([{ key: 'key-1' }]);
   });
 });

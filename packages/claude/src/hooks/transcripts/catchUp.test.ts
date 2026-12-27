@@ -1,9 +1,17 @@
-import { mkdir, readdir, rm, utimes, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  readdir,
+  readFile,
+  rm,
+  utimes,
+  writeFile,
+} from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { sessionSharing } from '../../contracts/fixtures/index.js';
+import type { SessionSharing } from '../../contracts/sessionSharing.js';
 import type { StateFile } from '../../contracts/stateFile.js';
 import { type EventServer, eventServer } from '../../test/eventServer.js';
 import { hookInputs, stdinOf } from '../../test/hookInputs.js';
@@ -201,6 +209,14 @@ describe('session-catch-up', () => {
     expect(
       server.posts.map(({ pass, chunk }) => [pass, chunk.sessionId]),
     ).toEqual([['p', 'mine']]);
+    // What the answer says is noted for that session.
+    await earlier(plugin, 'mine', { sending, share: false });
+    server.answers = [{ status: 200, sharing: 'off' }];
+    await catchUp(plugin, server, {});
+    const file = JSON.parse(
+      await readFile(join(sessions, 'mine.json'), 'utf8'),
+    ) as SessionSharing;
+    expect(file.chosen).toBeNull();
   });
 
   it("removes the plugin's own logs once they are old", async () => {

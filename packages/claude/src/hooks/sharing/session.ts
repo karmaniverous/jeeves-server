@@ -47,7 +47,10 @@ export const entryOf = async (
   context: HookContext,
 ): Promise<SharingInstance> => ({
   name: context.instance.displayName,
-  always: context.session.decideShare(await startedIn(context)),
+  // Without a key the setting alone sends nothing: the person is asked.
+  always:
+    (context.settings.remote || context.settings.mcpKey !== null) &&
+    context.session.decideShare(await startedIn(context)),
 });
 
 /** This plugin's instance. */
