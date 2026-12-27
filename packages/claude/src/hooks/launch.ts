@@ -100,7 +100,7 @@ export const launch = async ({
   if (failure !== null)
     return { ran: false, env: { [OWN_NODE_FAILURE_ENV]: failure } };
   if (!(await isRunnable(node))) return { ran: false, env: {} };
-  if (sets) await useInSession(node, process.execPath, env);
+  if (sets) await useInSession(node, process.execPath, min, env);
   const code = await runIn(
     node,
     [join(hooksDir, `${script}.mjs`), ...(event === undefined ? [] : [event])],

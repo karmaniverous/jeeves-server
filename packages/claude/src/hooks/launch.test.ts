@@ -128,6 +128,26 @@ describe('launch', () => {
       };
       await start({ event, env }).launched;
       expect(existsSync(file)).toBe(makes);
+      if (!makes) return;
+      // npm keeps the global folder of the Node that ran the launch.
+      const folder = dirname(dirname(ownNodePath(dir)));
+      expect(await readFile(join(folder, 'etc', 'npmrc'), 'utf8')).toMatch(
+        `prefix=${dirname(dirname(process.execPath))}\n`,
+      );
+    },
+  );
+
+  it.skipIf(process.platform === 'win32')(
+    "leaves the session's Node when the hooks' own couldn't be set up",
+    async () => {
+      await placeNode();
+      const file = join(dir, 'env.sh');
+      await start({
+        event: 'session-start',
+        env: { CLAUDE_CODE_REMOTE: 'true', CLAUDE_ENV_FILE: file },
+        setUp: () => Promise.resolve('no network'),
+      }).launched;
+      expect(existsSync(file)).toBe(false);
     },
   );
 

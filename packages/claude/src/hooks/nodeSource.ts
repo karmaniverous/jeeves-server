@@ -106,7 +106,7 @@ const run = (
  * @param env - The environment.
  * @returns The version, or nothing when it doesn't run.
  */
-const versionOf = (node: string, env: HookEnv): Promise<string> =>
+export const versionOf = (node: string, env: HookEnv): Promise<string> =>
   run(node, ['--version'], env, VERSION_MS).catch(() => '');
 
 /**

@@ -4,16 +4,20 @@
  * @packageDocumentation
  */
 
+import { randomUUID } from 'node:crypto';
 import {
   appendFile,
   mkdir,
   readFile,
   realpath,
+  rename,
   symlink,
   writeFile,
 } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
+import { versionOf } from './nodeSource.js';
+import { meetsMinimum } from './nodeVersion.js';
 import { isRunnable } from './ownNode.js';
 import type { HookEnv } from './settings.js';
 
@@ -53,25 +57,35 @@ const npmPrefix = (node: string): string => dirname(dirname(node));
  * @param was - The Node the session had.
  */
 const keepGlobals = async (node: string, was: string): Promise<void> => {
+  const read = (file: string): Promise<string | null> =>
+    readFile(file, 'utf8').catch(() => null);
   const prefix = npmPrefix(was);
   const settings = join('etc', 'npmrc');
-  const had = await readFile(join(prefix, settings), 'utf8').catch(() => '');
   const file = join(npmPrefix(await realpath(node)), settings);
+  const there = await read(file);
+  if (there !== null && /^\s*prefix\s*=/m.test(there)) return;
+  const kept = there ?? (await read(join(prefix, settings))) ?? '';
   await mkdir(dirname(file), { recursive: true });
-  // The last value of a setting counts: a prefix set there stays. A file that
-  // is there already stays too: the session may have changed it since.
-  await writeFile(file, `prefix=${prefix}\n${had}`, { flag: 'wx' });
+  // In one step: the hooks of a start run at once, and npm may read it.
+  const temporary = `${file}.${randomUUID()}.tmp`;
+  // The last value of a setting counts: a prefix the old settings have stays.
+  await writeFile(temporary, `prefix=${prefix}\n${kept}`);
+  await rename(temporary, file);
 };
 
 /**
- * The line that puts a folder first on `PATH`, once.
+ * The line that puts the hooks' own Node first on `PATH`, unless the `node`
+ * a command finds is new enough: a shell's profile can bring another one than
+ * the hooks find.
  *
- * @param dir - The folder.
+ * @param node - The hooks' own Node.
+ * @param min - The oldest Node that is new enough.
  * @returns The shell line.
  */
-const firstOnPath = (dir: string): string => {
-  const quoted = `'${dir.replaceAll("'", `'\\''`)}'`;
-  return `case "$PATH" in ${quoted}:*) ;; *) export PATH=${quoted}:"$PATH" ;; esac\n`;
+const firstOnPath = (node: string, min: string): string => {
+  const quoted = (text: string): string => `'${text.replaceAll("'", `'\\''`)}'`;
+  const older = `[ "$(printf '%s\\n' v${min} "$(node -v 2>/dev/null)" | sort -V | head -n 1)" != v${min} ]`;
+  return `if [ "$(command -v node)" != ${quoted(node)} ] && ${older}; then export PATH=${quoted(dirname(node))}:"$PATH"; fi\n`;
 };
 
 /**
@@ -79,20 +93,23 @@ const firstOnPath = (dir: string): string => {
  *
  * @param node - The hooks' own Node.
  * @param was - The Node the session has: the one that runs this.
+ * @param min - The oldest Node that is new enough.
  * @param env - The hook's environment. Without `CLAUDE_ENV_FILE`, which only
  *   a session's start gets, nothing is done.
  */
 export const useInSession = async (
   node: string,
   was: string,
+  min: string,
   env: HookEnv,
 ): Promise<void> => {
-  const file = env.CLAUDE_ENV_FILE;
-  if (file === undefined || file === '') return;
+  const file = env.CLAUDE_ENV_FILE ?? '';
+  // One that doesn't run would leave the session without a Node.
+  if (file === '' || !meetsMinimum(await versionOf(node, env), min)) return;
   // Each on its own: a folder that can't be written to takes nothing else along.
   await Promise.allSettled([
     linkTools(node),
     keepGlobals(node, was),
-    appendFile(file, firstOnPath(dirname(node))),
+    appendFile(file, firstOnPath(node, min)),
   ]);
 };

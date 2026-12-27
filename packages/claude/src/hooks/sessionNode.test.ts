@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import {
   chmod,
   mkdir,
@@ -24,22 +25,26 @@ beforeEach(async () => {
 });
 afterEach(() => rm(dir, { recursive: true, force: true }));
 
-/** Writes a command that prints its own path. */
-const command = async (...path: string[]): Promise<string> => {
-  const file = join(dir, ...path);
+/** Writes a command that prints what `node -v` does. */
+const command = async (
+  folder: string,
+  name = 'node',
+  version = 'v24.24.0',
+): Promise<string> => {
+  const file = join(dir, folder, 'bin', name);
   await mkdir(dirname(file), { recursive: true });
-  await writeFile(file, '#!/bin/sh\necho "$0"\n');
+  await writeFile(file, `#!/bin/sh\necho ${version}\n`);
   await chmod(file, 0o755);
   return file;
 };
 
 /** Puts a Node in the hooks' place: a link to the image's, or a download. */
 const ownNode = async (from: 'image' | 'download'): Promise<string> => {
-  if (from === 'download') return command('own', 'bin', 'node');
+  if (from === 'download') return command('own');
   const node = join(dir, 'own', 'bin', 'node');
   await mkdir(dirname(node), { recursive: true });
-  await symlink(await command('image', 'bin', 'node'), node);
-  for (const tool of ['npm', 'npx']) await command('image', 'bin', tool);
+  await symlink(await command('image'), node);
+  for (const tool of ['npm', 'npx', 'corepack']) await command('image', tool);
   return node;
 };
 
@@ -47,10 +52,18 @@ const ownNode = async (from: 'image' | 'download'): Promise<string> => {
 const envFile = (): string => join(dir, 'env.sh');
 
 /** Makes a Node the session's, whose own was in `old/bin`. */
-const use = (node: string, file = envFile()): Promise<void> =>
-  useInSession(node, join(dir, 'old', 'bin', 'node'), {
-    CLAUDE_ENV_FILE: file,
-  });
+const use = (
+  node: string,
+  env: { CLAUDE_ENV_FILE?: string } = { CLAUDE_ENV_FILE: envFile() },
+): Promise<void> =>
+  useInSession(node, join(dir, 'old', 'bin', 'node'), '24.14.0', env);
+
+/** What a shell with this `PATH` prints, after the lines of the start. */
+const shell = (script: string, bin: string): string =>
+  execFileSync('/bin/sh', ['-c', `. "$1"; ${script}`, 'sh', envFile()], {
+    env: { PATH: `${bin}:/usr/bin:/bin` },
+    encoding: 'utf8',
+  }).trim();
 
 /** The npm settings beside a Node. */
 const settings = (folder: string): Promise<string> =>
@@ -59,31 +72,54 @@ const settings = (folder: string): Promise<string> =>
 // Cloud sessions run on Linux; Windows has neither the links nor the shell.
 describe.skipIf(process.platform === 'win32')('useInSession', () => {
   it("puts the Node first on the shell's PATH, once however many hooks do", async () => {
-    const old = dirname(await command('old', 'bin', 'node'));
+    const old = dirname(await command('old', 'node', 'v22.24.0'));
     const node = await ownNode('image');
     await use(node);
     await use(node);
-    const shell = (script: string): string =>
-      execFileSync('/bin/sh', ['-c', `. "$1"; ${script}`, 'sh', envFile()], {
-        env: { PATH: `${old}:/usr/bin:/bin` },
-        encoding: 'utf8',
-      }).trim();
-    expect(shell('command -v node')).toBe(node);
-    expect(shell('echo "$PATH"')).toBe(`${dirname(node)}:${old}:/usr/bin:/bin`);
+    expect(shell('command -v node', old)).toBe(node);
+    expect(shell('echo "$PATH"', old)).toBe(
+      `${dirname(node)}:${old}:/usr/bin:/bin`,
+    );
+  });
+
+  it.each([
+    ['v24.9.0', true],
+    ['v24.13.9', true],
+    ['v24.14.0', false],
+    ['v26.3.0', false],
+  ])(
+    'goes by the Node a command finds: from %s, switches: %s',
+    async (version, switches) => {
+      const node = await ownNode('image');
+      await use(node);
+      const theirs = await command('theirs', 'node', version);
+      expect(shell('command -v node', dirname(theirs))).toBe(
+        switches ? node : theirs,
+      );
+    },
+  );
+
+  it.each([
+    ["doesn't run", 'exit 1'],
+    ['is too old', 'echo v24.13.9'],
+  ])('leaves the session alone when the Node %s', async (_case, does) => {
+    const node = await ownNode('download');
+    await writeFile(node, `#!/bin/sh\n${does}\n`);
+    await use(node);
+    expect(existsSync(envFile())).toBe(false);
   });
 
   it('keeps what an earlier hook left for the shell', async () => {
     await writeFile(envFile(), 'export THEIRS=1\n');
     await use(await ownNode('download'));
-    expect(await readFile(envFile(), 'utf8')).toMatch(
-      /^export THEIRS=1\ncase /,
-    );
+    expect(await readFile(envFile(), 'utf8')).toMatch(/^export THEIRS=1\nif /);
   });
 
   it("brings the tools the image's Node has", async () => {
     const node = await ownNode('image');
     await use(node);
     expect((await readdir(dirname(node))).sort()).toEqual([
+      'corepack',
       'node',
       'npm',
       'npx',
@@ -112,6 +148,17 @@ describe.skipIf(process.platform === 'win32')('useInSession', () => {
     },
   );
 
+  it("adds npm's global folder to settings that name none", async () => {
+    const node = await ownNode('image');
+    await mkdir(join(dir, 'image', 'etc'));
+    await writeFile(join(dir, 'image', 'etc', 'npmrc'), 'audit=false\n');
+    await use(node);
+    expect(await settings('image')).toBe(
+      `prefix=${join(dir, 'old')}\naudit=false\n`,
+    );
+    expect(await readdir(join(dir, 'image', 'etc'))).toEqual(['npmrc']);
+  });
+
   it("switches the Node when npm's settings can't be written", async () => {
     const node = await ownNode('image');
     // A file where the folder should be.
@@ -120,9 +167,12 @@ describe.skipIf(process.platform === 'win32')('useInSession', () => {
     expect(await readFile(envFile(), 'utf8')).toContain('export PATH=');
   });
 
-  it('does nothing without a file for the shell', async () => {
-    const node = await ownNode('image');
-    await use(node, '');
-    expect(await readdir(dirname(node))).toEqual(['node']);
-  });
+  it.each([[{}], [{ CLAUDE_ENV_FILE: '' }]])(
+    'does nothing without a file for the shell: %j',
+    async (env) => {
+      const node = await ownNode('image');
+      await use(node, env);
+      expect(await readdir(dirname(node))).toEqual(['node']);
+    },
+  );
 });
