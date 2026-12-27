@@ -3,7 +3,7 @@
  *
  * @remarks
  * jeeves' three standard entries (`status` public; `config` and
- * `configApply` admin), then the content, file operation, sharing, utility, event, OAuth,
+ * `configApply` admin), then the content, file operation, sharing, utility, event, transcript, OAuth,
  * runner, system, session, MCP-key, grant, Claude plugin and jeeves-tools entries; `status`
  * also carries the Claude plugin's `claude` object. Entry names are the SDK method, the OpenAPI
  * `operationId` and the base of a catalog-built tool's name (a client's
@@ -36,6 +36,7 @@ import { SHARING_ENTRIES } from './sharingEntries.js';
 import { serverHealthSchema } from './statusSchemas.js';
 import { SYSTEM_ENTRIES } from './systemEntries.js';
 import { TOOLS_ENTRIES } from './toolsEntries.js';
+import { TRANSCRIPT_ENTRIES } from './transcriptEntries.js';
 import { UTILITY_ENTRIES } from './utilityEntries.js';
 
 const [statusEntry, configEntry, configApplyEntry] = standardEntries('server', {
@@ -81,6 +82,7 @@ export const SERVER_CATALOG = defineCatalog([
   ...FILE_OPERATION_ENTRIES,
   ...SHARING_ENTRIES,
   ...EVENT_ENTRIES,
+  ...TRANSCRIPT_ENTRIES,
   ...OAUTH_ENTRIES,
   ...RUNNER_ENTRIES,
   ...SYSTEM_ENTRIES,

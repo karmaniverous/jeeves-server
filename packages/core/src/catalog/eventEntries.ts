@@ -14,11 +14,22 @@ import {
   INSIDER_ONLY,
   route,
 } from './route.js';
+import {
+  sharingStateSchema,
+  transcriptPassResponseSchema,
+} from './transcriptSchemas.js';
 
 /** `receiveEvent` response. */
 export const receiveEventResponseSchema = z.object({
   /** Name of the event that matched, or null (the body is logged). */
   matched: z.string().nullable(),
+  /**
+   * Only with a transcript pass: where the session stands. At anything but
+   * `on` nothing was stored.
+   */
+  sharing: sharingStateSchema.optional(),
+  /** Only with a pass more than a day old: the one to send with from now on. */
+  pass: transcriptPassResponseSchema.optional(),
 });
 
 /** `eventLink` body: strict, so share options such as `depth` or `dirs` are refused (400), never ignored. */

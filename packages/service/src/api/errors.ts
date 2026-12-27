@@ -61,6 +61,12 @@ export const OutOfScope = serverError(
   'Path is outside your access scope',
 );
 
+/** An event or record of an insider whose own `deny` covers `/event`. */
+export const EventsDenied = serverError(
+  'SERVER_OUT_OF_SCOPE',
+  'This server is set not to take events, records or transcripts from you: your own entry in its config denies /event. Its administrator can change that.',
+);
+
 /** A share credential on a route that needs an insider. */
 export const InsiderRequired = serverError('SERVER_INSIDER_REQUIRED', '%s');
 

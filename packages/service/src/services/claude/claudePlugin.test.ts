@@ -130,15 +130,18 @@ describe('startClaudePlugin', () => {
     // Each zip is the one the marketplace pins, byte for byte.
     const [pluginEntry] = marketplaceSchema.parse(market).plugins;
     expect(zip(plugin, pluginFile)).toEqual(
-      claudePackage.generate({
-        packageVersion: '0.1.0',
-        packageFiles: (ready as { start: StartInputs }).start.packageFiles,
-        generalSkills: (ready as { start: StartInputs }).start.generalSkills,
-        publicUrl: 'https://jeeves.example.com',
-        brandingName: 'Jeeves',
-        description:
-          "Jeeves (jeeves.example.com): the organisation's shared context. Search it before deciding; server_search_facets shows what it holds.",
-      }).plugin.zip,
+      claudePackage.generate(
+        {
+          packageVersion: '0.1.0',
+          packageFiles: (ready as { start: StartInputs }).start.packageFiles,
+          generalSkills: (ready as { start: StartInputs }).start.generalSkills,
+          publicUrl: 'https://jeeves.example.com',
+          brandingName: 'Jeeves',
+          description:
+            "Jeeves (jeeves.example.com): the organisation's shared context. Search it before deciding; server_search_facets shows what it holds.",
+        },
+        { sharing: true },
+      ).plugin.zip,
     );
     expect(pluginEntry.source.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(plugin.zipPath('jeeves-skills-0.0.1.zip')).toBeUndefined();

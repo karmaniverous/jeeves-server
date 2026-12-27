@@ -39,7 +39,7 @@ export interface EventIdentity {
  * @param participant - The body's `participant`.
  * @returns Their email, or undefined.
  */
-function participantOf(
+export function participantOf(
   insiders: readonly ResolvedInsider[],
   participant: unknown,
 ): string | undefined {

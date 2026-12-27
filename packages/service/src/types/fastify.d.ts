@@ -4,6 +4,7 @@ import type { AccessClass } from '../api/routeAccess.js';
 import type { Identity } from '../auth/credentials.js';
 import type { AuthQuery } from '../auth/resolve.js';
 import type { ScopeList } from '../auth/scopeAccess.js';
+import type { HeldPass } from '../auth/transcriptPass.js';
 import type { AccessMode } from '../config/types.js';
 
 declare module 'fastify' {
@@ -43,5 +44,10 @@ declare module 'fastify' {
      * (Decision 174): their event reaches only insider routes.
      */
     eventInsider?: string;
+    /**
+     * At `/event`, the pass `X-Jeeves-Transcript-Pass` carried: the event may
+     * only be its session's transcript.
+     */
+    transcriptPass?: HeldPass;
   }
 }

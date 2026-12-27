@@ -17,6 +17,8 @@ import {
   PERMISSION_WORDS,
   PERMISSIONS,
 } from '../src/catalog/grantSchemas.js';
+import { permissionOf } from '../src/catalog/permissionOf.js';
+import type { ServerEntryName } from '../src/catalog/serverCatalog.js';
 
 /** The committed document. */
 export const OPENAPI_FILE = fileURLToPath(
@@ -54,8 +56,8 @@ const SCOPES = Object.fromEntries(
 /**
  * The document's options: the authorization server's `oauth2` scheme
  * (Decision 148), its URLs relative to the server, its scopes the three
- * permission levels, and each bearer entry offered the level its `kind`
- * needs (Decision 128).
+ * permission levels, and each bearer entry offered the level it
+ * needs (`permissionOf`, Decision 128).
  *
  * @returns OpenAPI options.
  */
@@ -67,7 +69,9 @@ export function openApiOptions(): OpenApiOptions {
       authorizationUrl: '/oauth2/authorize',
       tokenUrl: '/oauth2/token',
       scopes: SCOPES,
-      scopesOf: (entry) => [entry.kind],
+      scopesOf: ({ kind, name }) => [
+        permissionOf({ kind, name: name as ServerEntryName }),
+      ],
     },
   };
 }

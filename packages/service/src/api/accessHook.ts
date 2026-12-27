@@ -7,9 +7,9 @@
  * segment is read as none, except on the file and folder operations, where
  * a path not spelt plainly is `SERVER_INVALID_PATH` (`normalizeWildcard`),
  * so the scope check and the handler see one path. Public entries resolve an identity when one is
- * present and never fail on it. The key-exchange and webhook entries verify their machine seed or
- * event key; at `/event` an `X-Jeeves-Event-Key` header, when present, alone names the
- * insider whose MCP key it is (Decision 174); on the downloads it names the caller
+ * present and never fail on it. The key-exchange entry verifies its machine seed, and
+ * the webhook entry its own credentials (`eventAccess.ts`); on the downloads an
+ * `X-Jeeves-Event-Key` header names the caller
  * when the request has no other credential (Decision 231). When a request carries `Authorization: Bearer` (Decision 59),
  * that token alone decides who is calling: the session cookie and the URL
  * credentials are ignored (`credentialQuery` is emptied), a token that is
@@ -46,7 +46,10 @@
  * @packageDocumentation
  */
 
-import { SERVER_CATALOG } from '@karmaniverous/jeeves-server-core';
+import {
+  permissionOf,
+  SERVER_CATALOG,
+} from '@karmaniverous/jeeves-server-core';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
 import { isAdminIdentity } from '../auth/admin.js';
@@ -57,8 +60,7 @@ import {
   type ShareGrant,
   verifyShareCredential,
 } from '../auth/credentials.js';
-import { EVENT_KEY_HEADER, eventInsiderFor } from '../auth/eventInsider.js';
-import { eventKeyFor } from '../auth/eventKeys.js';
+import { EVENT_KEY_HEADER } from '../auth/eventInsider.js';
 import { isMcpIdentity } from '../auth/mcpIdentity.js';
 import type { AuthQuery } from '../auth/resolve.js';
 import {
@@ -83,6 +85,7 @@ import {
 } from './callerIdentity.js';
 import { matchCatalogRequest, normalizeWildcard } from './catalogMatch.js';
 import { InsiderRequired, OutOfScope, Unauthorized } from './errors.js';
+import { admitEvent } from './eventAccess.js';
 import { refuseIdentity } from './identityAccess.js';
 import { type RouteAccess, routeAccess } from './routeAccess.js';
 
@@ -174,15 +177,7 @@ export function authorizeRequest(request: FastifyRequest): void {
     return;
   }
   if (access.class === 'eventKey') {
-    // An insider's MCP key in `X-Jeeves-Event-Key` decides alone: `k` is
-    // ignored and an unknown key is no fallback to it (Decision 174).
-    const header = request.headers[EVENT_KEY_HEADER];
-    if (header === undefined) {
-      request.access.keyName = eventKeyFor(config, query);
-      return;
-    }
-    request.eventInsider = eventInsiderFor(config, header).email;
-    request.access.keyName = request.eventInsider;
+    admitEvent(request, request.access, query);
     return;
   }
   // A bearer header alone decides who is calling (Decision 59).
@@ -215,7 +210,11 @@ export function authorizeRequest(request: FastifyRequest): void {
       : undefined;
   const caller = identity ?? issuer;
   if (caller) {
-    refuseIdentity(access, caller, SERVER_CATALOG.byName(match.name).kind);
+    refuseIdentity(
+      access,
+      caller,
+      permissionOf(SERVER_CATALOG.byName(match.name)),
+    );
     const rootsOf = () => getRoots(config.roots);
     // jeeves-tools isn't content: one scope decides, whichever file it is.
     const tools =

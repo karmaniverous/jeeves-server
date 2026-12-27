@@ -30,7 +30,11 @@ import {
 } from 'vitest';
 
 import type { Identity } from '../../auth/credentials.js';
-import { MACHINE_SEED, makeRuntimeConfig } from '../../testing/authFixture.js';
+import {
+  MACHINE_SEED,
+  makeRuntimeConfig,
+  scopes,
+} from '../../testing/authFixture.js';
 import { catalogRoutes } from '../../testing/catalogRoutes.js';
 import { serverError, testApp } from '../../testing/testApp.js';
 import { computeInsiderKey } from '../../util/crypto.js';
@@ -77,6 +81,7 @@ vi.mock('../../services/eventQueue.js', () => ({ enqueue }));
 vi.mock('../../services/eventLog.js', () => ({ logEvent: vi.fn() }));
 
 const { addAccessHook } = await import('../../api/accessHook.js');
+const { EventsDenied } = await import('../../api/errors.js');
 const { bearerRequiredError } = await import('../../api/identityAccess.js');
 const { forgetRecordIds } = await import('../../services/recordIds.js');
 const { recordHandlers } = await import('./record.js');
@@ -130,11 +135,11 @@ describe('record with an MCP key', () => {
     expect(recordAnswerSchema.parse(res.json())).toEqual(
       recordAnswer.valid.filed,
     );
-    const [name, cmd, , , insider] = enqueue.mock.calls[0] as unknown[];
-    expect([name, cmd, insider]).toEqual([
+    const [name, cmd, , , sender] = enqueue.mock.calls[0] as unknown[];
+    expect([name, cmd, sender]).toEqual([
       'claude-record',
       'drain',
-      values.INSIDER,
+      { insider: values.INSIDER },
     ]);
     expect(recordStdinSchema.parse(queued())).toEqual(
       stdinEvent.valid.recordByMcpKey,
@@ -163,7 +168,7 @@ describe('record with an MCP key', () => {
     expect(bob.json()).toMatchObject({
       receivedAt: '2026-12-14T05:31:00.123Z',
     });
-    expect((enqueue.mock.calls[1] as unknown[])[4]).toBe(BOB);
+    expect((enqueue.mock.calls[1] as unknown[])[4]).toEqual({ insider: BOB });
   });
 
   it('answers matched: null, unfiled, when no insider route takes it', async () => {
@@ -192,6 +197,19 @@ describe('record with any other credential', () => {
     expect(res.json()).toEqual(
       serverError('SERVER_FORBIDDEN', bearerRequiredError('write')),
     );
+    expect(enqueue).not.toHaveBeenCalled();
+  });
+
+  it('refuses an insider whose own deny covers /event with 403', async () => {
+    const [, ann] = config.resolvedInsiders;
+    ann.scopes = { ...scopes(['/**']), explicitDeny: ['/event'] };
+    const res = await post(minimal, mcpKey);
+    ann.scopes = null;
+    expect(res.statusCode).toBe(403);
+    expect(res.json()).toMatchObject({
+      code: 'SERVER_OUT_OF_SCOPE',
+      message: new EventsDenied().message,
+    });
     expect(enqueue).not.toHaveBeenCalled();
   });
 

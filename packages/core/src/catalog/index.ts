@@ -126,6 +126,7 @@ export {
   oauthTokenQuerySchema,
   oauthTokenResponseSchema,
 } from './oauthEntries.js';
+export { permissionOf } from './permissionOf.js';
 export {
   downloadLinkResponseSchema,
   fileContentLinkSchema,
@@ -178,6 +179,17 @@ export {
   SYSTEM_COMPONENTS,
   systemStatusResponseSchema,
 } from './systemEntries.js';
+export {
+  type SharingBody,
+  sharingBodySchema,
+  type SharingResponse,
+  sharingResponseSchema,
+  type SharingState,
+  sharingStateSchema,
+  type TranscriptPass,
+  transcriptPassBodySchema,
+  transcriptPassResponseSchema,
+} from './transcriptSchemas.js';
 export {
   fileUploadCreatedSchema,
   fileUploadQuerySchema,

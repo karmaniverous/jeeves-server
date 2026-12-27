@@ -5,7 +5,7 @@
  */
 
 import { getConfig } from '../config/index.js';
-import type { QueueEntry } from '../config/types.js';
+import type { QueuedTranscript, QueueEntry } from '../config/types.js';
 import { nowIso } from '../util/formatters.js';
 import { appendJsonlLine } from '../util/jsonl.js';
 import { withFileLock } from '../util/lockManager.js';
@@ -42,15 +42,16 @@ export function withQueueLock<T>(fn: () => Promise<T>): Promise<T> {
  * @param cmd - Command to run.
  * @param body - Body piped to the command.
  * @param timeoutMs - Command timeout.
- * @param insider - The insider who sent it, on an insider route: the entry
- *   is then marked `insiders`, so a failed command is retried.
+ * @param sender - The insider who sent it, on an insider route: the entry
+ *   is then marked `insiders`, so a failed command is retried; and a
+ *   transcript's session.
  */
 export async function enqueue(
   event: string,
   cmd: string,
   body: Record<string, unknown>,
   timeoutMs: number,
-  insider?: string,
+  sender?: { insider: string; transcript?: QueuedTranscript },
 ): Promise<void> {
   const entry: QueueEntry = {
     ts: nowIso(),
@@ -58,12 +59,25 @@ export async function enqueue(
     cmd,
     body,
     timeoutMs,
-    ...(insider === undefined ? {} : { insiders: true, insider }),
+    ...(sender === undefined ? {} : { insiders: true, ...sender }),
   };
   await withQueueLock(() => {
     appendJsonlLine(getConfig().eventQueuePath, entry);
     return Promise.resolve();
   });
+}
+
+/** Whether an entry's `transcript` names a person and a session. */
+function isQueuedTranscript(value: unknown): value is QueuedTranscript {
+  const { insider, session, project } = (value ?? {}) as Record<
+    string,
+    unknown
+  >;
+  return (
+    typeof insider === 'string' &&
+    typeof session === 'string' &&
+    (project === undefined || typeof project === 'string')
+  );
 }
 
 /**
@@ -84,6 +98,7 @@ export function isQueueEntry(
     !Array.isArray(value.body) &&
     typeof value.timeoutMs === 'number' &&
     (value.insiders === undefined || value.insiders === true) &&
-    (value.insider === undefined || typeof value.insider === 'string')
+    (value.insider === undefined || typeof value.insider === 'string') &&
+    (value.transcript === undefined || isQueuedTranscript(value.transcript))
   );
 }

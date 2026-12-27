@@ -28,6 +28,7 @@ const configOf = (oauth: boolean) =>
     configPath: path.join(dir, 'config.json'),
     eventLogPath: path.join(dir, 'logs', 'event-log.jsonl'),
     eventQueueCursorPath: path.join(dir, 'logs', 'event-queue.cursor'),
+    eventQueuePath: path.join(dir, 'logs', 'event-queue.jsonl'),
     diagramCachePath: path.join(dir, 'diagrams'),
     oauth: oauth
       ? { credentialDir: path.join(dir, 'creds'), providers: {} }
@@ -51,6 +52,7 @@ describe('serverFilesOf', () => {
         path.join(dir, 'config.json'),
         path.join(dir, 'logs', 'event-log.jsonl'),
         path.join(dir, 'logs', 'event-queue.cursor'),
+        path.join(dir, 'logs', 'event-queue.jsonl.sharing.json'),
       ],
       folders: [
         {

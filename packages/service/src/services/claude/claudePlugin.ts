@@ -11,7 +11,12 @@ import type { ServerResponse } from '@karmaniverous/jeeves-server-core';
 import type { RuntimeConfig } from '../../config/types.js';
 import { errorText } from '../../util/errorText.js';
 import { pruneRecordIds } from '../recordIds.js';
-import { buildDigest, configFacts, generateInputs } from './buildInputs.js';
+import {
+  buildDigest,
+  configFacts,
+  generateInputs,
+  SERVER_FEATURES,
+} from './buildInputs.js';
 import {
   claudeDirOf,
   INSTANCE_BUILD,
@@ -105,6 +110,7 @@ export async function startClaudePlugin(options: {
     try {
       const result = prepared.module.generate(
         generateInputs(prepared.start, facts),
+        SERVER_FEATURES,
       );
       const next: InstanceBuild = {
         digest,
