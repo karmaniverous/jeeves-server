@@ -6,6 +6,7 @@
 
 export { filedEnvelope } from './envelope.js';
 export { adminInstanceFile, instanceFile } from './instanceFile.js';
+export { passAnswer, passRequest } from './pass.js';
 export { claudeStatus, marketplaceFile as marketplace } from './plugin.js';
 export {
   recordAnswer,
@@ -13,6 +14,7 @@ export {
   recordInput,
 } from './record.js';
 export { eventAnswer, transcriptChunk } from './session.js';
+export { sharingAnswer, sharingInput } from './sharing.js';
 export { stateFile } from './stateFile.js';
 export { stdinEvent } from './stdinEvent.js';
 export * as values from './values.js';

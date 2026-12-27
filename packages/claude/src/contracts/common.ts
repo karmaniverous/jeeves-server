@@ -63,6 +63,15 @@ export const copiedClientSchema = z.strictObject({
 /** A copied client claim. */
 export type CopiedClient = z.infer<typeof copiedClientSchema>;
 
+/**
+ * An instance's `publicUrl`: HTTPS, with no trailing slash, query or fragment,
+ * since the hooks append paths to it.
+ */
+export const publicUrlSchema = z
+  .url({ protocol: /^https$/ })
+  .regex(/[^/]$/, 'no trailing slash')
+  .refine((url) => !/[?#]/.test(url), 'no query or fragment');
+
 /** An ISO 8601 UTC timestamp with milliseconds (`2026-12-14T05:30:00.000Z`). */
 export const isoMillisSchema = z.iso.datetime({ precision: 3 });
 
@@ -80,3 +89,9 @@ export const sha256Schema = z.string().regex(/^[0-9a-f]{64}$/, 'a sha256');
  */
 export const utf8Bytes = (text: string): number =>
   new TextEncoder().encode(text).length;
+
+/**
+ * What a transcript hook sends with: a key set on the user's machine, a cloud
+ * environment's network secret, or a pass (`passSchema`).
+ */
+export const keyViaSchema = z.enum(['local', 'networkSecret', 'pass']);

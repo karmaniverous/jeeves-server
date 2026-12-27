@@ -131,24 +131,27 @@ The [user guide](guides/user-guide.md) covers installing, updating and removing 
 
 | Schema | Shape | Written by | Read by |
 | --- | --- | --- | --- |
-| `instanceFileSchema` | `hooks/instance.json`: the plugin's name, URL, host, display name, server range and corpus description | the generator | the hooks |
+| `instanceFileSchema` | `hooks/instance.json`: the plugin's name, URL, host, display name, server range and corpus description, and `sharing` when the server has `server_sharing` | the generator | the hooks |
 | `adminInstanceFileSchema` | `jeeves-admin`'s `hooks/instance.json`: the instance's URL, host and display name, and the jeeves-tools version, file and policy version | the generator | the `jeeves-admin` hooks |
 | `claudeStatusSchema` | the `claude` object of `/status` and `server_status`, with `admin` (the `jeeves-admin` version and its jeeves-tools) only where the instance offers it | jeeves-server | the hooks, `jeeves-status` |
 | `marketplaceSchema` | the instance's `marketplace.json`: two `archive` entries, no `version` | jeeves-server | Claude Code |
 | `stateFileSchema` | the per-session state file | the hooks | the hooks |
 | `transcriptChunkSchema` | a `jeeves.claude.transcript` chunk posted to `/event` (under 900 KiB) | the transcript hooks | jeeves-server |
-| `eventAnswerSchema`, `isTranscriptAck` | `/event`'s `{ matched }`: only `claude-transcript` acknowledges a chunk | jeeves-server | the transcript hooks |
+| `conversationOf` | what of a log row is conversation: a function, for whoever sends or files one | — | the transcript hooks, the drain |
+| `eventAnswerSchema`, `isTranscriptAck` | `/event`'s `{ matched, sharing?, pass? }`: only `claude-transcript` acknowledges a chunk; the other two come only for a chunk sent with a pass | jeeves-server | the transcript hooks |
+| `sharingInputSchema`, `sharingAnswerSchema`, `SHARING_TOOL` | `server_sharing`'s input (a check, or a setting for the session, the project or the person) and its answer, with a ticket when the session is kept | Claude, jeeves-server | jeeves-server, the hooks |
+| `passRequestSchema`, `passSchema`, `PASS_PATH`, `PASS_HEADER` | the trade of a ticket for a pass, which files one session's transcript, and the header the pass travels in | the hooks, jeeves-server | jeeves-server, the hooks |
 | `recordInputSchema`, `recordEventSchema`, `recordAnswerSchema` | `server_record`'s input, the `jeeves.claude.record` event, its answer | `jeeves-record`, jeeves-server | jeeves-server, the drain |
 | `identitySchema` | the server's `identity`: `{ insider, via, client?, participant? }`, where `client` is any `{ name, version }` the body sent (`copiedClientSchema`) | jeeves-server | the drain |
 | `stdinEventSchema` | an insider-route event as a drain command reads it on stdin: the chunk or record, with the server's `identity` and `receivedAt` | jeeves-server | the drain |
 | `filedEnvelopeSchema` | a filed file, `{ v, metadata, message }` | the drain | jeeves-watcher's rule, readers |
 | `READ_TOOLS` | the server's read tools by bare name (`server_search`, …), the only MCP tools the `researcher` may call | jeeves-server's catalog (its tests check the list) | the hooks |
 
-Each schema's type is exported beside it (`InstanceFile`, `TranscriptChunk`, …). The building blocks are exported too: `pluginNameSchema` (`jeeves-<name>`), `instancePluginNameSchema` (any of those but `SKILLS_PLUGIN`, `jeeves-skills`, and `ADMIN_PLUGIN`, `jeeves-admin`), `clientSchema` (what a sender claims) and `isoMillisSchema`.
+Each schema's type is exported beside it (`InstanceFile`, `TranscriptChunk`, …). The building blocks are exported too: `pluginNameSchema` (`jeeves-<name>`), `instancePluginNameSchema` (any of those but `SKILLS_PLUGIN`, `jeeves-skills`, and `ADMIN_PLUGIN`, `jeeves-admin`), `clientSchema` (what a sender claims), `keyViaSchema` (what a hook sent with), `sharingStateSchema` and `isoMillisSchema`.
 
 ## Fixtures
 
-`@karmaniverous/jeeves-server-claude/contracts/fixtures` exports, for each shape, `valid` examples its schema accepts and `invalid` ones it refuses: `instanceFile`, `adminInstanceFile`, `claudeStatus`, `marketplace`, `stateFile`, `transcriptChunk`, `eventAnswer`, `recordInput`, `recordEvent`, `recordAnswer`, `stdinEvent` and `filedEnvelope`. It also exports the shared `values` (one instance, insider, session and record). The plugin, jeeves-server and jeeves-scripts-core test their sides against the same fixtures:
+`@karmaniverous/jeeves-server-claude/contracts/fixtures` exports, for each shape, `valid` examples its schema accepts and `invalid` ones it refuses: `instanceFile`, `adminInstanceFile`, `claudeStatus`, `marketplace`, `stateFile`, `transcriptChunk`, `eventAnswer`, `sharingInput`, `sharingAnswer`, `passRequest`, `passAnswer`, `recordInput`, `recordEvent`, `recordAnswer`, `stdinEvent` and `filedEnvelope`. It also exports the shared `values` (one instance, insider, session and record). The plugin, jeeves-server and jeeves-scripts-core test their sides against the same fixtures:
 
 ```ts
 import { stdinEvent } from '@karmaniverous/jeeves-server-claude/contracts/fixtures';

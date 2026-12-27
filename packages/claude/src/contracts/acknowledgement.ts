@@ -1,10 +1,13 @@
 /**
- * `/event`'s answer, `200 { matched }`, and the route names the drain registers: a transcript hook advances its offset only on `matched: "claude-transcript"`.
+ * `/event`'s answer, `200 { matched }` (with a pass also `sharing`, and at times a new `pass`), and the route names the drain registers: a transcript hook advances its offset only on `matched: "claude-transcript"`.
  *
  * @packageDocumentation
  */
 
 import { z } from 'zod';
+
+import { passSchema } from './pass.js';
+import { sharingStateSchema } from './sharing.js';
 
 /** The drain's routes, as jeeves-scripts-core ships them. */
 export const DRAIN_ROUTES = {
@@ -17,14 +20,31 @@ export const DRAIN_ROUTES = {
   record: 'claude-record',
 } as const;
 
-/** `/event`'s answer: the route that matched, or null. */
-export const eventAnswerSchema = z.strictObject({
-  /**
-   * The route that queued the event; null when none did, so nothing will file
-   * it.
-   */
-  matched: z.string().min(1).nullable(),
-});
+/**
+ * `/event`'s answer: the route that matched, or null. Not strict: a server
+ * newer than the plugin may say more.
+ */
+export const eventAnswerSchema = z
+  .object({
+    /**
+     * The route that queued the event; null when none did, so nothing will
+     * file it.
+     */
+    matched: z.string().min(1).nullable(),
+    /**
+     * Only with a pass: where the session stands now. At anything but `on`
+     * nothing was stored, and the hooks send no more text until it is `on`
+     * again.
+     */
+    sharing: sharingStateSchema.optional(),
+    /** Only with a pass older than a day: the one to send with from now on. */
+    pass: passSchema.optional(),
+  })
+  .refine(
+    ({ matched, sharing }) =>
+      sharing === undefined || sharing === 'on' || matched === null,
+    { error: 'nothing is stored unless sharing is on', path: ['matched'] },
+  );
 
 /** `/event`'s answer. */
 export type EventAnswer = z.infer<typeof eventAnswerSchema>;

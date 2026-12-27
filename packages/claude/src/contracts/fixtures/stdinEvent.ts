@@ -15,7 +15,7 @@ import {
   SKILLS_CLIENT,
 } from './values.js';
 
-const { main, cloud, part } = transcriptChunk.valid;
+const { main, cloud, part, withPass } = transcriptChunk.valid;
 
 const transcript = {
   ...main,
@@ -53,6 +53,21 @@ export const stdinEvent = {
          * The session's user, set because the chunk's email is an insider's.
          */
         participant: PARTICIPANT,
+      },
+      /** Stamped by the server. */
+      receivedAt: RECEIVED_AT,
+    } satisfies StdinEvent,
+    /** A chunk sent with a pass that came from a connected app. */
+    transcriptByPass: {
+      ...withPass,
+      /** The person signed in to the app. */
+      identity: {
+        /** The insider the pass names. */
+        insider: INSIDER,
+        /** What the pass came from. */
+        via: 'grant',
+        /** Copied from the chunk's own `client`. */
+        client: PLUGIN_CLIENT,
       },
       /** Stamped by the server. */
       receivedAt: RECEIVED_AT,

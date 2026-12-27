@@ -10,6 +10,7 @@ import {
   ADMIN_PLUGIN,
   instancePluginNameSchema,
   pluginNameSchema,
+  publicUrlSchema,
 } from './common.js';
 
 /** What both plugins' instance files say. */
@@ -22,10 +23,7 @@ const instanceBaseSchema = z.strictObject({
   /** The plugin's name. */
   plugin: pluginNameSchema,
   /** The instance's `publicUrl`: HTTPS, no trailing slash, query or fragment (the hooks append paths). */
-  publicUrl: z
-    .url({ protocol: /^https$/ })
-    .regex(/[^/]$/, 'no trailing slash')
-    .refine((url) => !/[?#]/.test(url), 'no query or fragment'),
+  publicUrl: publicUrlSchema,
   /**
    * The host of `publicUrl`, without a port. The hooks recognise fetches of the
    * instance by it.
@@ -43,6 +41,11 @@ export const instanceFileSchema = instanceBaseSchema.extend({
   serverRange: z.string().min(1),
   /** The corpus description, or the generic line (server Decision 184). */
   description: z.string().min(1).max(600),
+  /**
+   * Present when the server has `server_sharing`. Without it the hooks ask for
+   * nothing, and send only with a key.
+   */
+  sharing: z.literal(true).optional(),
 });
 
 /** The instance file. */

@@ -103,6 +103,25 @@ export const filedEnvelope = {
       /** One line of the log, parsed. */
       message,
     } satisfies FiledEnvelope,
+    /** A transcript sent with a pass that came from a connected app. */
+    byPass: {
+      ...byKey,
+      /** The same log, without a key. */
+      metadata: {
+        ...byKey.metadata,
+        /** Known from the app the person connected. */
+        participantRule: 'grant',
+        /** The app's sign-in, and how the hook sent. */
+        credential: {
+          /** The insider who connected the app. */
+          insider: INSIDER,
+          /** What the pass came from. */
+          via: 'grant',
+          /** The hook had a pass, no key. */
+          keyVia: 'pass',
+        },
+      },
+    } satisfies FiledEnvelope,
     /** A record, not a log line. */
     record: {
       /** The current version. */

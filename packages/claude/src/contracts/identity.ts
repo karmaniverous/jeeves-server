@@ -12,11 +12,17 @@ import { copiedClientSchema } from './common.js';
 export const identitySchema = z.strictObject({
   /** The insider's email. */
   insider: z.string().min(1),
-  /** The credential: an MCP key (`X-Jeeves-Event-Key`, or an MCP-key bearer) or a grant. */
+  /**
+   * The credential: an MCP key (`X-Jeeves-Event-Key`, or an MCP-key bearer) or a
+   * grant. For a pass, the one it came from.
+   */
   via: z.enum(['mcpKey', 'grant']),
   /** The body's `client`, when it has the shape `{ name, version }`: a claim. */
   client: copiedClientSchema.optional(),
-  /** The insider whose email the body's `participant` gives. */
+  /**
+   * The insider whose email the body's `participant` gives. Never set for a
+   * pass.
+   */
   participant: z.string().min(1).optional(),
 });
 
