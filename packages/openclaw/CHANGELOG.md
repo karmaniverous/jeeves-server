@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.23.0-0] - 2026-12-27
+
+### 📚 Documentation
+
+- *(service,openclaw)* Say what a server without the PlantUML jar can't do
+
+### 🧪 Testing
+
+- Take the Connect page's headings and tool texts from their source
+
+### 📦 Dependencies
+
+- *(deps)* Take @karmaniverous/jeeves-server-core 0.12.0-0, @karmaniverous/jeeves-server-sdk 0.9.0-0
+
 ## [0.22.0] - 2026-12-26
 
 ### 🚀 Features
