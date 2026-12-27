@@ -46,9 +46,9 @@ function ownPaths(configFolder: string, grantDir?: string) {
 }
 
 describe('serverOwnPaths', () => {
-  it('names the config, its lock, both caches and the one of jeeves-admin', () => {
+  it('names the config, its lock, the sharing file, both caches and the one of jeeves-admin', () => {
     expect(ownPaths('real')).toEqual({
-      files: ['real/config.json'],
+      files: ['real/config.json', 'queue.jsonl.sharing.json'],
       folders: [
         'real/config.json.lock',
         'real/config.json.lock.takeover',
@@ -68,7 +68,11 @@ describe('serverOwnPaths', () => {
   it('names the real path too when the config is loaded through a link', () => {
     fs.symlinkSync(path.join(dir, 'real'), path.join(dir, 'link'), 'junction');
     const { files, folders } = ownPaths('link');
-    expect(files).toEqual(['link/config.json', 'real/config.json']);
+    expect(files).toEqual([
+      'link/config.json',
+      'real/config.json',
+      'queue.jsonl.sharing.json',
+    ]);
     // Not made yet, a lock is still found under the real folder.
     expect(folders).toEqual(
       expect.arrayContaining([

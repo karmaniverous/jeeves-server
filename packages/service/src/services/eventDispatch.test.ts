@@ -82,13 +82,13 @@ describe('dispatchEvent', () => {
         receivedAt: RECEIVED_AT,
       }),
     ).resolves.toBe('transcript');
-    const [name, cmd, body, timeoutMs, insider] = enqueue.mock
+    const [name, cmd, body, timeoutMs, sender] = enqueue.mock
       .calls[0] as unknown[];
-    expect([name, cmd, timeoutMs, insider]).toEqual([
+    expect([name, cmd, timeoutMs, sender]).toEqual([
       'transcript',
       'drain',
       1000,
-      values.INSIDER,
+      { insider: values.INSIDER },
     ]);
     expect(body).toEqual({
       ...main,

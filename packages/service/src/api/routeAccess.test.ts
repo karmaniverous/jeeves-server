@@ -82,8 +82,10 @@ describe('ROUTE_ACCESS', () => {
       });
   });
 
-  it('admits only an mcp bearer on record (Decision 179)', () => {
-    expect(where((n) => routeAccess(n).bearerOnly)).toEqual(['record']);
+  it('admits only an mcp bearer on record (Decision 179) and sharing', () => {
+    const bearerOnly = where((n) => routeAccess(n).bearerOnly);
+    expect(bearerOnly).toEqual(['record', 'sharing']);
+    expect(routeAccess('sharing')).toEqual(routeAccess('record'));
     expect(routeAccess('record')).toEqual({
       class: 'insider',
       loginSeedKey: false,
@@ -129,6 +131,7 @@ describe('ROUTE_ACCESS', () => {
       'resolvePath',
       'search',
       'searchFacets',
+      'sharing',
       'toolsDownload',
       'uploadLink',
     ]);

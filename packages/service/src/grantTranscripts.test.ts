@@ -1,0 +1,142 @@
+/**
+ * `server_sharing` and its ticket through the real app (server spec 3.23, Designs 14 and 16): asked through a grant at any level or an MCP key and nothing else, turned on only with the person's yes, and its ticket traded once for a pass. The answers are read with the Claude plugin's contracts; the pass is `transcriptPass.test.ts`.
+ */
+
+import { textOf } from '@karmaniverous/jeeves/mcp/testing';
+import {
+  passSchema,
+  sharingAnswerSchema,
+} from '@karmaniverous/jeeves-server-claude/contracts';
+import { describe, expect, it } from 'vitest';
+
+import { bearerRequiredError } from './api/identityAccess.js';
+import { createSessionCookie } from './auth/session.js';
+import { INVALID_TICKET_ERROR } from './auth/transcriptPass.js';
+import {
+  CONFIRM_ON_ERROR,
+  NO_ADDRESS_ERROR,
+} from './routes/api/transcripts.js';
+import { revokeGrant } from './services/authorizationServer/grants.js';
+import { WIRE_SESSION_SECRET } from './test/wire/wireFixture.js';
+import { patchConfig } from './testing/grantWire.js';
+import { connectMcp } from './testing/mcpClient.js';
+import {
+  ANN,
+  check,
+  later,
+  sessionOff,
+  sessionOn,
+  transcriptCalls,
+  useTranscriptWire,
+} from './testing/transcriptWire.js';
+
+const DAY = 86_400_000;
+
+const wire = useTranscriptWire();
+const { share, trade, ticketOf, passOf, send } = transcriptCalls(wire);
+
+describe('server_sharing', () => {
+  it('answers through a read grant, with a ticket only once it is on', async () => {
+    const asked = await share(check);
+    expect(asked.statusCode).toBe(200);
+    expect(asked.headers['cache-control']).toBe('no-store');
+    expect(sharingAnswerSchema.parse(asked.json())).toEqual({
+      instance: expect.stringContaining('(wire.test)') as string,
+      publicUrl: 'https://wire.test',
+      sharing: 'ask',
+      level: null,
+      tell: false,
+    });
+    expect((await share(sessionOn)).json()).toMatchObject({
+      sharing: 'on',
+      level: 'session',
+      ticket: expect.any(String) as string,
+    });
+    expect((await share(check)).json()).toHaveProperty('ticket');
+    expect((await share(sessionOff)).json()).not.toHaveProperty('ticket');
+  });
+
+  it('is the MCP tool server_sharing', async () => {
+    const client = await connectMcp(wire.mcp.wire.app, wire.token);
+    const result = await client.callTool({
+      name: 'server_sharing',
+      arguments: check,
+    });
+    await client.close();
+    expect(sharingAnswerSchema.parse(JSON.parse(textOf(result)))).toMatchObject(
+      { sharing: 'ask' },
+    );
+  });
+
+  it('gives no ticket where no session is named', async () => {
+    const res = await share({
+      set: { level: 'person', sharing: 'on' },
+      userConfirmed: true,
+    });
+    const answer = sharingAnswerSchema.parse(res.json());
+    expect(answer).toMatchObject({ sharing: 'on', level: 'person' });
+    expect(answer).not.toHaveProperty('ticket');
+  });
+
+  it('refuses a browser session', async () => {
+    const cookie = `jeeves_session=${createSessionCookie(ANN, WIRE_SESSION_SECRET)}`;
+    const res = await share(check, { cookie });
+    expect(res.statusCode).toBe(403);
+    expect(res.json()).toMatchObject({ message: bearerRequiredError('read') });
+  });
+
+  it.each(['session', 'project', 'person'] as const)(
+    'turns nothing on for a %s without their yes',
+    async (level) => {
+      const set = { level, sharing: 'on' } as const;
+      const res = await share({ ...check, project: 'p', set });
+      expect(res.statusCode).toBe(428);
+      expect(res.json()).toMatchObject({ message: CONFIRM_ON_ERROR });
+      expect((await share(check)).json()).toMatchObject({ sharing: 'ask' });
+    },
+  );
+
+  it('answers 501 without an HTTPS address', async () => {
+    patchConfig({ publicUrl: 'http://wire.test' });
+    const res = await share(check);
+    expect(res.statusCode).toBe(501);
+    expect(res.json()).toMatchObject({ message: NO_ADDRESS_ERROR });
+  });
+});
+
+describe('a ticket', () => {
+  it('is traded once', async () => {
+    const ticket = await ticketOf();
+    const res = await trade(ticket);
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['cache-control']).toBe('no-store');
+    const { expiresAt } = passSchema.parse(res.json());
+    const days = (Date.parse(expiresAt) - Date.now()) / DAY;
+    expect(days).toBeGreaterThan(6.99);
+    expect(days).toBeLessThanOrEqual(7);
+    const again = await trade(ticket);
+    expect(again.statusCode).toBe(401);
+    expect(again.json()).toMatchObject({ message: INVALID_TICKET_ERROR });
+  });
+
+  it('lasts ten minutes', async () => {
+    const [first, second] = [await ticketOf(), await ticketOf()];
+    later(9 * 60_000);
+    expect((await trade(first)).statusCode).toBe(200);
+    later(60_000);
+    expect((await trade(second)).statusCode).toBe(401);
+  });
+
+  it('is not a pass, nor a pass a ticket', async () => {
+    const ticket = await ticketOf();
+    expect((await send(ticket)).statusCode).toBe(401);
+    const pass = await passOf();
+    expect((await trade(pass)).statusCode).toBe(401);
+  });
+
+  it('ends with its grant', async () => {
+    const ticket = await ticketOf();
+    await revokeGrant(wire.as, wire.grantId, 'insider', ANN);
+    expect((await trade(ticket)).statusCode).toBe(401);
+  });
+});

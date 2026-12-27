@@ -5,6 +5,7 @@
  */
 
 import { getConfig } from '../config/index.js';
+import type { QueuedTranscript } from '../config/types.js';
 import { storedBody } from '../util/eventBody.js';
 import { nowIso } from '../util/formatters.js';
 import { eventIdentity, type EventVia } from './eventIdentity.js';
@@ -23,6 +24,8 @@ export interface EventSender {
   via: EventVia;
   /** When the server received it (ISO, milliseconds); default now. */
   receivedAt?: string;
+  /** A Claude transcript's session, for the queue to check again. */
+  transcript?: QueuedTranscript;
 }
 
 /**
@@ -66,12 +69,15 @@ export async function dispatchEvent(
     await enqueue(match.name, match.cmd, transformed, match.timeoutMs);
     return match.name;
   }
-  const { insider, via, receivedAt = nowIso() } = sender;
+  const { insider, via, receivedAt = nowIso(), transcript } = sender;
   const stamped = {
     ...transformed,
     identity: eventIdentity(getConfig().resolvedInsiders, body, insider, via),
     receivedAt,
   };
-  await enqueue(match.name, match.cmd, stamped, match.timeoutMs, insider);
+  await enqueue(match.name, match.cmd, stamped, match.timeoutMs, {
+    insider,
+    transcript,
+  });
   return match.name;
 }

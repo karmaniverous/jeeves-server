@@ -1,5 +1,5 @@
 /**
- * The startup sweep of the server's own folders (Decisions 112, 114): the folders of the config file, the event log and the queue cursor, the grant folder (3.19), the OAuth credential folder and the diagram registry, where a crash may have left a temporary file of the write path or of an earlier version's writers. Reads config; writes the file system; never throws.
+ * The startup sweep of the server's own folders (Decisions 112, 114): the folders of the config file, the event log, the queue cursor and the transcript sharing file, the grant folder (3.19), the OAuth credential folder and the diagram registry, where a crash may have left a temporary file of the write path or of an earlier version's writers. Reads config; writes the file system; never throws.
  *
  * @packageDocumentation
  */
@@ -9,6 +9,7 @@ import path from 'node:path';
 import { diagramCacheDir } from '../config/cachePaths.js';
 import type { RuntimeConfig } from '../config/types.js';
 import { type ServerFiles, sweepServerFolders } from '../util/tempSweep.js';
+import { sharingPathOf } from './transcripts/sharingFile.js';
 
 /** What 3.17 named a credential file's temporary: `<provider>-<account>-oauth2.json.tmp`. */
 const OLD_CREDENTIAL_TEMP = /^[^.].*-oauth2\.json\.tmp$/;
@@ -28,6 +29,7 @@ export function serverFilesOf(config: RuntimeConfig): ServerFiles {
       config.configPath,
       config.eventLogPath,
       config.eventQueueCursorPath,
+      sharingPathOf(config.eventQueuePath),
     ],
     folders: [
       ...(config.authorizationServer?.grantDir === undefined

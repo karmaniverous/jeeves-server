@@ -192,6 +192,18 @@ export interface QueueEntry {
   insiders?: true;
   /** The insider who sent it, for the event log (insider routes only). */
   insider?: string;
+  /** A Claude transcript's session, whose setting is read again before it is filed. */
+  transcript?: QueuedTranscript;
+}
+
+/** Whose transcript a queue entry holds, and of which session. */
+export interface QueuedTranscript {
+  /** The person it is filed under. */
+  insider: string;
+  /** The session's id. */
+  session: string;
+  /** Its project, where the sender's pass names one. */
+  project?: string;
 }
 
 /** An operation or incident entry of the event log (3.17), from core's schema. */

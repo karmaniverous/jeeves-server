@@ -117,6 +117,10 @@ describe('digests', () => {
       expect(buildDigest(start, configFacts(config(over)))).not.toBe(digest);
   });
 
+  it('follow what the server can do, so an upgraded server builds anew', () => {
+    expect(buildDigest(start, facts, {})).not.toBe(buildDigest(start, facts));
+  });
+
   it('feed generate() the trees and facts, not the digest', () => {
     expect(generateInputs(start, facts)).toEqual({ ...trees, ...facts });
   });

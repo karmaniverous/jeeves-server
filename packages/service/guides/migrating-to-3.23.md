@@ -17,6 +17,20 @@ Until now the server wrote everything to `logging.file` and never trimmed it. It
 
 The settings are in [Setup & Configuration → Logging](./setup.md#logging).
 
+## Transcripts without a key
+
+A person's Claude transcripts can now be sent under their own sign-in, with no MCP key in the plugin or the cloud environment. The server's side is here: the MCP tool `server_sharing` (the 24th), with which Claude asks whether a session is kept and passes on what the person chose, `POST /api/transcript-sharing` behind it, and `POST /api/transcript-pass`, where the plugin's hooks get a short-lived pass for one session. See [Event Gateway → Insider routes](./event-gateway.md#insider-routes).
+
+- **Existing setups keep working.** Transcripts sent with an MCP key are taken as before, unless the person turns sharing off.
+- **It needs an HTTPS `publicUrl`** and the `claude-transcript` route the plugin already uses.
+- **There is a new file beside the queue,** `<eventQueue>.sharing.json`, with people's settings and no transcript text. Back it up with the queue; the server keeps it from being changed through its own API.
+
+## A `deny` on `/event` now stops insiders
+
+Until now an insider's MCP key could send events, and `server_record` could file records, even when the insider's config entry said `"deny": ["/event"]`. That `deny` now counts: both are refused with `403 SERVER_OUT_OF_SCOPE`. Only a `deny` directly in the person's own entry does this. Everyone else may send, whatever their scopes.
+
+Look for insiders with a `deny` that covers `/event`, such as `/event` itself or `/**`, before you upgrade.
+
 ## Changed replies
 
-None.
+None, except the `403` above.

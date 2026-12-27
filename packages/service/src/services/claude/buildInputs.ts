@@ -6,7 +6,10 @@
 
 import { createHash } from 'node:crypto';
 
-import type { GenerateInputs } from '@karmaniverous/jeeves-server-claude';
+import type {
+  GenerateInputs,
+  ServerFeatures,
+} from '@karmaniverous/jeeves-server-claude';
 
 import type { RuntimeConfig } from '../../config/types.js';
 import {
@@ -17,6 +20,9 @@ import {
 
 /** A file tree: bytes by path. */
 export type FileTree = Record<string, Uint8Array>;
+
+/** What this server can do, for the plugin's hooks (server spec 3.23, Design 16). */
+export const SERVER_FEATURES: ServerFeatures = { sharing: true };
 
 /** The inputs read once at start. */
 export interface StartInputs {
@@ -110,16 +116,22 @@ export function startDigest(inputs: Omit<StartInputs, 'digest'>): string {
 }
 
 /**
- * The digest of a build's inputs: what keys the cache.
+ * The digest of a build's inputs, this server's features among them: what
+ * keys the cache.
  *
  * @param start - The inputs read at start.
  * @param facts - The config facts.
+ * @param features - What this server can do.
  * @returns Hex SHA-256.
  */
-export function buildDigest(start: StartInputs, facts: ConfigFacts): string {
+export function buildDigest(
+  start: StartInputs,
+  facts: ConfigFacts,
+  features = SERVER_FEATURES,
+): string {
   return createHash('sha256')
     .update(start.digest)
-    .update(JSON.stringify(facts))
+    .update(JSON.stringify([facts, features]))
     .digest('hex');
 }
 

@@ -33,6 +33,7 @@ import {
   type RunEntry,
   runRetries,
 } from './queueRetry.js';
+import { mayStillFile } from './transcripts/sharing.js';
 
 /** A caught-up queue larger than this is rotated to `<queue>.1`. */
 export const ROTATE_BYTES = 64 * 1024 * 1024;
@@ -63,7 +64,8 @@ function recordIncident(event: KindEntry): void {
 }
 
 /**
- * Run an entry's command and log the result to the event log: a retry
+ * Run an entry's command and log the result to the event log (a transcript
+ * whose session was turned off meanwhile is dropped instead): a retry
  * with its `attempt`, and the last retry of an insider entry that fails
  * again (or whose runner throws) as `failed`.
  *
@@ -85,6 +87,12 @@ async function runEntry(entry: QueueEntry, attempt = 0): Promise<boolean> {
   };
   let result: Awaited<ReturnType<typeof runEventCommand>>;
   try {
+    // Sharing turned off meanwhile: dropped, and not logged either.
+    if (
+      entry.transcript &&
+      !mayStillFile(getConfig(), entry.transcript, Date.now())
+    )
+      return true;
     result = await runEventCommand(entry.cmd, entry.body, entry.timeoutMs);
   } catch (err) {
     console.error(`[event-queue] ${entry.event} failed:`, err);

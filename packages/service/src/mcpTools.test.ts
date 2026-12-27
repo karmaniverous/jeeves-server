@@ -64,7 +64,7 @@ describe('tool list', () => {
     expect(tools.map((t) => t.name).sort()).toEqual(
       MCP_TOOL_ENTRIES.map((e) => toToolName(MCP_TOOL_PREFIX, e)).sort(),
     );
-    expect(tools).toHaveLength(23);
+    expect(tools).toHaveLength(24);
   });
 
   it("hides fileContent's fixed fields and names every * path parameter path", async () => {

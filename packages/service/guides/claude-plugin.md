@@ -162,7 +162,7 @@ The name without a version always gives the version served now. A job that needs
 
 ## Transcripts and records
 
-The plugin sends each insider's Claude transcripts (`claude-transcript`) and records (`claude-record`, also from `server_record`) to `/event` as that insider ([Event Gateway](./event-gateway.md#insider-routes)). Nothing files them until the instance has insider routes of those names: [jeeves-scripts-core](https://github.com/karmaniverous/jeeves-scripts-core)'s route config block adds both, with the drain that files them under its root, one folder per insider. Set `claude.transcriptRoot` to that root's browse path so the dashboard can link each insider's folder, and give insiders scopes so that each one's folder is readable only by whoever should read it: an insider whose scopes cover the root can read every transcript through `server_search` and `server_browse`.
+The plugin sends each insider's Claude transcripts (`claude-transcript`) and records (`claude-record`, also from `server_record`) to `/event` as that insider ([Event Gateway](./event-gateway.md#insider-routes)). An insider whose own entry's `deny` covers `/event` can send neither. Nothing files them until the instance has insider routes of those names: [jeeves-scripts-core](https://github.com/karmaniverous/jeeves-scripts-core)'s route config block adds both, with the drain that files them under its root, one folder per insider. Set `claude.transcriptRoot` to that root's browse path so the dashboard can link each insider's folder, and give insiders scopes so that each one's folder is readable only by whoever should read it: an insider whose scopes cover the root can read every transcript through `server_search` and `server_browse`.
 
 ## The dashboard
 

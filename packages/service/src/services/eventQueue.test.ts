@@ -63,7 +63,9 @@ describe('enqueue', () => {
   });
 
   it("marks an insider route's entry and names the insider", async () => {
-    await enqueue('claude-record', 'file', {}, 1000, 'ann@example.com');
+    await enqueue('claude-record', 'file', {}, 1000, {
+      insider: 'ann@example.com',
+    });
     const entry = JSON.parse(
       fs.readFileSync(path.join(tmpDir, 'event-queue.jsonl'), 'utf-8'),
     ) as QueueEntry;
@@ -146,6 +148,15 @@ describe('isQueueEntry', () => {
     ).toBe(true);
   });
 
+  const transcript = { insider: 'ann@example.com', session: 's' };
+
+  it.each([
+    ['a session', transcript],
+    ['a session of a project', { ...transcript, project: 'p' }],
+  ])('accepts the transcript of %s', (_name, value) => {
+    expect(isQueueEntry({ ...entry, transcript: value })).toBe(true);
+  });
+
   it.each([
     ['event', { ...entry, event: 1 }],
     ['cmd', { ...entry, cmd: null }],
@@ -156,6 +167,10 @@ describe('isQueueEntry', () => {
     ['timeoutMs', { ...entry, timeoutMs: '1' }],
     ['insiders', { ...entry, insiders: false }],
     ['insider', { ...entry, insiders: true, insider: 1 }],
+    ['transcript', { ...entry, transcript: null }],
+    ['transcript insider', { ...entry, transcript: { session: 's' } }],
+    ['transcript session', { ...entry, transcript: { insider: 'a' } }],
+    ['project', { ...entry, transcript: { ...transcript, project: 1 } }],
   ])('rejects a bad %s', (_field, value) => {
     expect(isQueueEntry(value)).toBe(false);
   });
