@@ -1,5 +1,5 @@
 /**
- * The hooks' own Node, for a cloud session whose `node` is too old for them (server Decision 234): one copy under the user's cache folder, shared by every Jeeves plugin, so that the environment's `node` stays as it is. Runs on an old Node: Node built-ins only. Writes under the cache folder.
+ * The hooks' own Node, for a cloud session whose `node` is too old for them (server Decision 234): one copy under the user's cache folder, shared by every Jeeves plugin. `sessionNode.ts` makes it the session's too. Runs on an old Node: Node built-ins only. Writes under the cache folder.
  *
  * @packageDocumentation
  */

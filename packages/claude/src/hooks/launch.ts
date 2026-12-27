@@ -1,5 +1,5 @@
 /**
- * How a hook script is started (server Decision 234): in the Node that runs this one when that is new enough for it, and, in a Claude Code cloud session where it isn't, in the hooks' own Node, which a session's start sets up. Where there is none, the script runs in this Node, and says what it says on an old one. On a person's computer nothing is set up. Runs on an old Node: Node built-ins only. May start a process.
+ * How a hook script is started (server Decision 234): in the Node that runs this one when that is new enough for it, and, in a Claude Code cloud session where it isn't, in the hooks' own Node, which a session's start sets up and makes the session's `node` too (Decision 235). Where there is none, the script runs in this Node, and says what it says on an old one. On a person's computer nothing is set up. Runs on an old Node: Node built-ins only. May start a process.
  *
  * @packageDocumentation
  */
@@ -16,6 +16,7 @@ import {
   OWN_NODE_FAILURE_ENV,
 } from './nodeVersion.js';
 import { isRunnable, ownNodePath, setUpOwnNode } from './ownNode.js';
+import { useInSession } from './sessionNode.js';
 import type { HookEnv } from './settings.js';
 
 /** The launches that set the hooks' Node up: a session's start, whose hooks have the time. The Node check has no event. */
@@ -94,10 +95,12 @@ export const launch = async ({
   if (meetsMinimum(nodeVersion, min) || !isCloud(env))
     return { ran: false, env: {} };
   const node = ownNodePath(home);
-  const failure = SETS_UP.includes(event) ? await setUp(home, env) : null;
+  const sets = SETS_UP.includes(event);
+  const failure = sets ? await setUp(home, env) : null;
   if (failure !== null)
     return { ran: false, env: { [OWN_NODE_FAILURE_ENV]: failure } };
   if (!(await isRunnable(node))) return { ran: false, env: {} };
+  if (sets) await useInSession(node, process.execPath, min, env);
   const code = await runIn(
     node,
     [join(hooksDir, `${script}.mjs`), ...(event === undefined ? [] : [event])],
