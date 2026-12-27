@@ -213,7 +213,7 @@ export function heldPass(
 ): HeldPass {
   const found =
     typeof header === 'string'
-      ? opened(config, PASS_LABELS, header.trim(), now)
+      ? opened(config, PASS_LABELS, header, now)
       : undefined;
   if (!found) throw new Unauthorized(INVALID_PASS_ERROR);
   return found;

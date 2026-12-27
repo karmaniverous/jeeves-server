@@ -136,6 +136,20 @@ describe('askOrSet', () => {
     expect(saved().sessions).toEqual([]);
   });
 
+  it("never touches another person's setting for the same project", () => {
+    ask({ project: 'p', set: set('project', 'on') });
+    const body = { project: 'p', set: set('project', 'off') };
+    askOrSet(config, 'bob@example.com', body, T0);
+    expect(at('a', T0, 'p')).toBe('on');
+  });
+
+  it('writes nothing when nothing changes', () => {
+    ask({ session: 'a' });
+    const write = vi.spyOn(fs, 'renameSync');
+    ask({ session: 'a' });
+    expect(write).not.toHaveBeenCalled();
+  });
+
   it('remembers it over a restart', () => {
     ask({ session: 'a', set: set('session', 'off') });
     forgetSharingFiles();

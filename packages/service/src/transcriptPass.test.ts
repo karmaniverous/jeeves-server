@@ -21,6 +21,7 @@ import {
   sharingPathOf,
 } from './services/transcripts/sharingFile.js';
 import { WIRE_EMAILS } from './test/wire/wireFixture.js';
+import { patchConfig } from './testing/grantWire.js';
 import { bearer } from './testing/mcpClient.js';
 import { MCP_KEYS } from './testing/mcpWire.js';
 import {
@@ -203,6 +204,18 @@ describe('an MCP key at /event', () => {
     // An older plugin would send a chunk that wasn't taken again forever.
     expect(res.json()).toEqual({ matched: TRANSCRIPT_ROUTE });
     expect(stored()).toEqual(before);
+  });
+
+  it('still files other events of a session that is off', async () => {
+    const { events } = getConfig();
+    const { cmd, insiders } = events[TRANSCRIPT_ROUTE];
+    const type = 'jeeves.claude.record';
+    const schema = { properties: { type: { const: type } } };
+    patchConfig({ events: { ...events, other: { cmd, insiders, schema } } });
+    await share(sessionOff);
+    const res = await post('/event', { ...main, type }, key);
+    expect(res.json()).toEqual({ matched: 'other' });
+    expect(queued()).toHaveLength(1);
   });
 
   it('follows the setting of the person whose session it is', async () => {

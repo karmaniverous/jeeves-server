@@ -19,7 +19,8 @@ import {
 import { revokeGrant } from './services/authorizationServer/grants.js';
 import { WIRE_SESSION_SECRET } from './test/wire/wireFixture.js';
 import { patchConfig } from './testing/grantWire.js';
-import { connectMcp } from './testing/mcpClient.js';
+import { bearer, connectMcp } from './testing/mcpClient.js';
+import { MCP_KEYS } from './testing/mcpWire.js';
 import {
   ANN,
   check,
@@ -127,10 +128,13 @@ describe('a ticket', () => {
     expect((await trade(second)).statusCode).toBe(401);
   });
 
-  it('is not a pass, nor a pass a ticket', async () => {
-    const ticket = await ticketOf();
+  it.each([
+    ['a grant', undefined],
+    ['an MCP key', bearer(MCP_KEYS.admin)],
+  ])("is not a pass, nor a pass a ticket (%s's)", async (_name, headers) => {
+    const ticket = await ticketOf(headers);
     expect((await send(ticket)).statusCode).toBe(401);
-    const pass = await passOf();
+    const pass = await passOf(headers);
     expect((await trade(pass)).statusCode).toBe(401);
   });
 
