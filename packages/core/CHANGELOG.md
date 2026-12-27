@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.12.0-0] - 2026-12-27
+
+### 🚀 Features
+
+- Limit the size of the server's log file
+- Transcript sharing in the catalog, the MCP tools and the plugin generator
+- *(service)* Let people set on the Connect page whether their transcripts are saved
+- *(claude)* Send the conversation with a pass, to the chosen instance alone
+
+### 🐛 Bug Fixes
+
+- *(service)* Let the plugin package alone say which services it supports
+- Rotate the log daily only, and never stop the server over it
+
+### 🧪 Testing
+
+- Count the new tool on the Connect page, and tidy its guides
+- Drop tests that repeat a declaration, and compare the instance's address with the plugin's
+- Take the Connect page's headings and tool texts from their source
+- Take the OAuth scope texts from the permission words
+
 ## [0.11.0] - 2026-12-26
 
 ### 🚀 Features
