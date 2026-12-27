@@ -7,6 +7,40 @@
 
 import { z } from 'zod';
 
+/** A log size: bytes, or a string such as `10m` (binary units). */
+const logSizeSchema = z.union([
+  z.number().int().positive(),
+  z
+    .string()
+    .regex(
+      /^(?=.*[1-9])\d+(\.\d+)?[kmg]$/i,
+      'Expected a size: a number of bytes, or a number with a k, m or g suffix',
+    ),
+]);
+
+/**
+ * Rotation of `logging.file`, each day and by size, with jeeves-watcher's keys
+ * and defaults. It has no `frequency`: with any but daily, pino-roll can
+ * delete the newest lines after a restart, and a long one overflows its timer.
+ */
+const logRotationConfigSchema = z.object({
+  /** Start a new file when the current one reaches this size. */
+  maxSize: logSizeSchema
+    .default('10m')
+    .describe(
+      'Start a new log file when the current one reaches this size: bytes, or a string with a k, m or g suffix (binary units). Default "10m".',
+    ),
+  /** Files kept besides the current one. */
+  maxFiles: z
+    .number()
+    .int()
+    .positive()
+    .default(14)
+    .describe(
+      'Log files kept besides the current one; older ones are deleted. Default 14.',
+    ),
+});
+
 /** Logging configuration. Not hot-reloadable — changes require service restart. */
 export const loggingConfigSchema = z.object({
   /** Log level. */
@@ -19,6 +53,13 @@ export const loggingConfigSchema = z.object({
     .string()
     .optional()
     .describe('Path to log file (logs to stdout if omitted).'),
+  /** Rotation of the log file. */
+  rotation: z
+    .union([z.literal(false), logRotationConfigSchema])
+    .prefault({})
+    .describe(
+      'Rotation of the log file, each day and by size: { maxSize, maxFiles }, or false for one file that is never rotated.',
+    ),
 });
 
 /** Inferred logging config type. */

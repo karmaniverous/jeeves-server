@@ -17,6 +17,7 @@ children:
   - ./migrating-to-3.19.md
   - ./migrating-to-3.20.md
   - ./migrating-to-3.22.md
+  - ./migrating-to-3.23.md
   - ../CHANGELOG.md
 ---
 
@@ -38,4 +39,5 @@ children:
 - [Migrating to 3.19](./migrating-to-3.19.md) — What changes in 3.19.0 (additive: an optional OAuth authorization server for MCP apps, Connected apps).
 - [Migrating to 3.20](./migrating-to-3.20.md) — What changes in 3.20.0 (additive: the Claude plugin's server work).
 - [Migrating to 3.22](./migrating-to-3.22.md) — What changes in 3.22.0 (the MCP page becomes the Connect page, at `/connect`).
+- [Migrating to 3.23](./migrating-to-3.23.md) — What changes in 3.23.0 (the server rotates its log file).
 - [Changelog](../CHANGELOG.md) — Release history for `@karmaniverous/jeeves-server`.

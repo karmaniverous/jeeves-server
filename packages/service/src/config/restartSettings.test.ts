@@ -48,6 +48,10 @@ const CHANGES: Record<string, [from: object, to: object]> = {
   port: [{}, { port: 1 }],
   'logging.level': [{}, { logging: { level: 'debug' } }],
   'logging.file': [{ logging: { file: '/l' } }, {}],
+  'logging.rotation': [
+    { logging: { file: '/l' } },
+    { logging: { file: '/l', rotation: false } },
+  ],
   diagramCachePath: [{}, { diagramCachePath: '/d' }],
   exportCachePath: [{}, { exportCachePath: '/e' }],
   eventQueue: [{}, { eventQueue: '/q.jsonl' }],

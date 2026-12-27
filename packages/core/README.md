@@ -69,7 +69,7 @@ Shared workspace package consumed by the jeeves-server packages (the service, th
 
 | Export | Description |
 | --- | --- |
-| `loggingConfigSchema` | Zod schema for `logging` config block (`level`, `file`, both optional) |
+| `loggingConfigSchema` | Zod schema for `logging` config block (`level`, `file`, `rotation`, all optional) |
 | `LoggingConfig` | Inferred TypeScript type from `loggingConfigSchema` |
 | `jeevesConfigSchema` | Full server config Zod schema (includes `logging`, `oauth`, `publicUrl`, `trustProxyHeaders`, the 3.17 `mcp`, `files`, `diagrams` and `browse` blocks, the 3.20 `raw` and `claude` blocks, `consumers` and all other fields; requires `publicUrl` or `trustProxyHeaders: true` when email, Google or OAuth login is configured) |
 | `prepareConfigFile` | A config file as written, made ready to validate: deprecated properties stripped, nested ones such as `mcp.scopes` included (each reported to an optional callback) and `${VAR}` references substituted; the raw object is not changed |

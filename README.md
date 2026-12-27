@@ -131,6 +131,7 @@ jeeves-server service start|stop|restart|status [--name <service-name>]
 - [Migrating to 3.19](packages/service/guides/migrating-to-3.19.md) — What changes for existing callers in 3.19.0
 - [Migrating to 3.20](packages/service/guides/migrating-to-3.20.md) — What changes for existing callers in 3.20.0
 - [Migrating to 3.22](packages/service/guides/migrating-to-3.22.md) — What changes for existing callers in 3.22.0
+- [Migrating to 3.23](packages/service/guides/migrating-to-3.23.md) — What changes for existing installations in 3.23.0
 - [OpenClaw Integration](packages/openclaw/guides/openclaw-integration.md) — Plugin installation, configuration, tool reference
 
 ## Upgrading from 3.15

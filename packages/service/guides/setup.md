@@ -87,7 +87,8 @@ Optional logging configuration. Matches the pattern used by jeeves-watcher and j
 {
   "logging": {
     "level": "debug",
-    "file": "/var/log/jeeves-server.log"
+    "file": "/var/log/jeeves-server/server.log",
+    "rotation": { "maxSize": "10m", "maxFiles": 14 }
   }
 }
 ```
@@ -95,9 +96,20 @@ Optional logging configuration. Matches the pattern used by jeeves-watcher and j
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `level` | string | `info` | Pino log level: `trace`, `debug`, `info`, `warn`, `error`, `fatal` |
-| `file` | string | — | Log file path. When set, logs are written to this file via pino file transport. When omitted, logs go to stdout. |
+| `file` | string | — | Log file path. When omitted, logs go to stdout. |
+| `rotation` | object or `false` | on | Rotation of `file`: a new file each day, and at `maxSize`. Leave it out for the defaults below; `false` writes one file that is never rotated. |
+| `rotation.maxSize` | number or string | `10m` | Start a new file when the current one reaches this size: bytes, or a string with a `k`, `m` or `g` suffix (binary units) |
+| `rotation.maxFiles` | number | `14` | The most files kept besides the current one; older ones are deleted |
 
 The entire `logging` block is optional. When absent, the server uses pino's default (`info` level, stdout).
+
+**The names of rotated files.** With rotation on, every file, the current one included, is named after `file` with the date and a number: for `server.log`, `server.2026-12-27.1.log`. Nothing is written to `server.log` itself, so follow the newest file. Old files are deleted when a new one starts, those of earlier runs included. The defaults keep at most about 150 MB.
+
+**The folder.** Give the log a folder the server can create files in. Where it can't, the server goes on writing one plain `file`, never rotated, and says so on stderr at start.
+
+**A log from before rotation.** Earlier versions wrote everything to `file` and never trimmed it. The server leaves that file as it is: once it has restarted on a version that rotates, delete or archive it by hand.
+
+**Another program rotates the log.** Set `rotation` to `false` when logrotate or a similar tool already rotates `file`, or both will.
 
 > **Not hot-reloadable.** Logging config is set when the Fastify server is constructed. Changes require `jeeves-server service restart`.
 
@@ -270,6 +282,7 @@ These settings are read only when the server starts. A change to one is loaded w
 | `port` | The port it listens on |
 | `logging.level` | The log level |
 | `logging.file` | Where the log goes |
+| `logging.rotation` | When a new log file starts, and how many are kept |
 | `diagramCachePath` | The folder of cached diagrams |
 | `exportCachePath` | The folder of cached exports |
 | `eventQueue` | The folders of the Claude plugins' builds, beside the queue. The queue and the event log themselves move at once. After the restart, delete the old `<queue>.claude` and `<queue>.claude-admin` by hand: the second holds jeeves-tools, and the server no longer guards or empties it |
