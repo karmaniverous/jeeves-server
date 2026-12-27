@@ -60,8 +60,8 @@ const SAVING = (
     <strong>Transcripts:</strong> nothing to set up. In a new conversation or
     claude.ai project Claude asks whether to save it to this instance, and saves
     nothing until you answer. To have it always or never save, choose so under{' '}
-    {TRANSCRIPTS}. Only what is still set up to send with a key doesn&apos;t
-    ask.
+    {TRANSCRIPTS}. Only what is still set up to send with a key saves without
+    asking.
   </li>
 );
 
