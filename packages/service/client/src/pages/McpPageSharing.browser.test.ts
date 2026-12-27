@@ -211,7 +211,7 @@ describe('projects and conversations with a setting of their own', () => {
       expect(listed()).toHaveLength(11);
     });
     expect(control('Show all 11 conversations')).toBeUndefined();
-    expect(document.activeElement).toBe(control('Clear the setting of s10'));
+    expect(document.activeElement).toBe(listed()?.[10]);
   });
 
   it("mark the person's setting as the answer to a change gives it", async () => {
@@ -222,6 +222,17 @@ describe('projects and conversations with a setting of their own', () => {
       expect(current()).toBe('ask');
     });
     expect(chosen()).toBe('ask');
+  });
+
+  it('leave a choice that is marked but not saved', async () => {
+    await mountWith(SET);
+    server.transcriptSetting.mockResolvedValue({ ...SET, projects: [] });
+    await userEvent.click(radio('off')!);
+    await click('Clear the setting of proj');
+    await waitFor(() => {
+      expect(listed()).toHaveLength(2);
+    });
+    expect([chosen(), current()]).toEqual(['off', 'on']);
   });
 
   it('leave the focus where the person took it meanwhile', async () => {

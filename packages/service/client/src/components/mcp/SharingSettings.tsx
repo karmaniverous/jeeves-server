@@ -25,6 +25,9 @@ const SESSIONS_SHOWN = 10;
 /** A button whose click does nothing now, but which keeps the focus. */
 const DIMMED = 'aria-disabled:opacity-50';
 
+/** A ref that focuses what appears; one function, so it runs only then. */
+const takeFocus = (element: HTMLElement | null) => element?.focus();
+
 type Change = TranscriptSettingBody['set'];
 
 interface SharingSettingsProps {
@@ -52,14 +55,13 @@ function Exception({
   children: ReactNode;
 }) {
   return (
-    <li>
+    <li tabIndex={-1} ref={focused ? takeFocus : undefined}>
       {children}: {sharing === 'on' ? 'saved' : 'not saved'}{' '}
       <Button
         variant="outline"
         size="sm"
         className={DIMMED}
         aria-disabled={busy}
-        autoFocus={focused}
         onClick={onClear}
         aria-label={`Clear the setting of ${id}`}
       >
@@ -74,7 +76,8 @@ export function SharingSettings({ loaded, folder }: SharingSettingsProps) {
   const { sharing, projects, sessions } = settings;
   const [choice, setChoice] = useState(sharing);
   const [message, setMessage] = useState('');
-  const [all, setAll] = useState(false);
+  /** The first conversation that "Show all" added, once pressed. */
+  const [firstAdded, setFirstAdded] = useState<string>();
   const status = useRef<HTMLParagraphElement>(null);
 
   if (sharing === 'denied')
@@ -89,7 +92,8 @@ export function SharingSettings({ loaded, folder }: SharingSettingsProps) {
     setMessage('');
     const now = await change(body);
     if (!now) return false;
-    setChoice(now.sharing);
+    // A choice marked but not saved stays marked.
+    setChoice((marked) => (marked === sharing ? now.sharing : marked));
     setMessage(done);
     return true;
   };
@@ -102,7 +106,8 @@ export function SharingSettings({ loaded, folder }: SharingSettingsProps) {
     if (cleared && (activeElement === from || activeElement === body))
       status.current?.focus();
   };
-  const shown = all ? sessions : sessions.slice(0, SESSIONS_SHOWN);
+  const shown =
+    firstAdded === undefined ? sessions.slice(0, SESSIONS_SHOWN) : sessions;
 
   return (
     <div data-testid="transcript-sharing">
@@ -151,8 +156,8 @@ export function SharingSettings({ loaded, folder }: SharingSettingsProps) {
         Whatever sends with an MCP key, such as a plugin you installed before
         this page had this setting, doesn&apos;t ask. It saves your
         conversations unless you choose never or turn one off, and a
-        project&apos;s setting doesn&apos;t stop it: install the plugin again
-        from this page.
+        project&apos;s setting doesn&apos;t stop it. To be asked, install the
+        plugin again from this page, without a key.
       </p>
       {projects.length + sessions.length > 0 && (
         <>
@@ -173,13 +178,13 @@ export function SharingSettings({ loaded, folder }: SharingSettingsProps) {
                 Project <code>{id}</code>
               </Exception>
             ))}
-            {shown.map(({ id, sharing: own, lastActive }, index) => (
+            {shown.map(({ id, sharing: own, lastActive }) => (
               <Exception
                 key={`session ${id}`}
                 id={id}
                 sharing={own}
                 busy={busy}
-                focused={all && index === SESSIONS_SHOWN}
+                focused={id === firstAdded}
                 onClear={() => void clear('session', id)}
               >
                 Conversation{' '}
@@ -199,7 +204,7 @@ export function SharingSettings({ loaded, folder }: SharingSettingsProps) {
               variant="outline"
               size="sm"
               onClick={() => {
-                setAll(true);
+                setFirstAdded(sessions[SESSIONS_SHOWN].id);
               }}
             >
               Show all {sessions.length} conversations
