@@ -80,12 +80,12 @@ export function ClaudeCloud({ plugin, host }: ClaudeCloudProps) {
           variables <code>JEEVES_SHARE_TRANSCRIPTS</code> and{' '}
           <code>JEEVES_TRANSCRIPT_PROJECTS</code> are no longer needed once
           everyone who uses the environment has this page&apos;s version of{' '}
-          <code>{plugin}</code>, and any other instance used there is at 3.23
-          too. Remove all three together, in the same settings under{' '}
-          <strong>Network secrets</strong> and{' '}
-          <strong>Environment variables</strong>. Only a variable that is there
-          to save less stays: <em>jeeves-cloud-setup</em> helps you check. In a
-          shared environment, the secret lets every member&apos;s sessions
+          <code>{plugin}</code> and is signed in to its connector on claude.ai,
+          and any other instance used there is at 3.23 too. Remove all three
+          together, in the same settings under <strong>Network secrets</strong>{' '}
+          and <strong>Environment variables</strong>. Only a variable that is
+          there to save less stays: <em>jeeves-cloud-setup</em> helps you check.
+          In a shared environment, the secret lets every member&apos;s sessions
           download whatever its insider may read, and the variables save without
           asking.
         </li>

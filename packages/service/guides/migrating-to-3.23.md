@@ -36,8 +36,8 @@ Once this version is installed and people have the new plugins, a cloud environm
 2. Check that the environment's network access allows the instance's host.
 3. Choose a time when no session runs there whose transcript must be complete: a running one may keep the variables, and what it sends is then refused.
 4. Remove all three together: the network secret for that host (header `X-Jeeves-Event-Key`), `JEEVES_SHARE_TRANSCRIPTS` and `JEEVES_TRANSCRIPT_PROJECTS`. With the variables left alone, a session goes on sending the old way and is refused. Where a variable is there to save less, keep it, without the rest: `JEEVES_SHARE_TRANSCRIPTS=false` saves nothing there and asks nobody, and `JEEVES_TRANSCRIPT_PROJECTS` alone limits which folders Claude asks in.
-5. Start a new session there, and one in a claude.ai project that uses the environment. Check that:
-   - Claude asks, unless you chose always or never, when it may say nothing (where you kept a variable to save less, expect that instead, here and in the next two);
+5. Start a new session there, and one in a claude.ai project that uses the environment, as someone who didn't choose never. Where you kept a variable to save less, check that it does that; elsewhere, check that:
+   - Claude asks, unless you chose always, when it may say nothing;
    - nothing says that sending failed, and the **Connect** page shows when your last transcript arrived;
    - your folder has the whole conversation, its first message included, each message once;
    - a signed link downloads with `curl`, and the same address without one is refused, which shows that the key is gone;
