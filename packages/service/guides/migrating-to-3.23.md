@@ -22,11 +22,22 @@ The settings are in [Setup & Configuration → Logging](./setup.md#logging).
 A person's Claude transcripts can now be sent under their own sign-in, with no MCP key in the plugin or the cloud environment. People are asked: in a new conversation or claude.ai project Claude asks whether to save it, unless the person has set it to always or never. The server's side is here: the MCP tool `server_sharing`, with which Claude asks whether a session is kept and passes on what the person chose, `POST /api/transcript-sharing` behind it, and `POST /api/transcript-pass`, where the plugin's hooks get a short-lived pass for one session. See [Event Gateway → Insider routes](./event-gateway.md#insider-routes).
 
 - **Update jeeves-scripts-core on the host first,** to the release that knows transcripts sent with a pass. An older one refuses them after the server has taken them, and they are lost.
-- **Existing setups keep working.** Transcripts sent with an MCP key are taken as before, unless the person turns sharing off.
+- **Existing setups keep working.** Transcripts sent with an MCP key are taken as before, unless the person turns sharing off. Nobody is asked for these: whoever still has an older plugin with a key keeps sending until they choose never, although their setting reads ask.
 - **People have a setting,** on the **Connect** page under **Your transcripts**: ask, always or never. Until they change it, it is ask, for everyone. `GET /api/claude` has it as `transcriptSharing`, and `PUT /api/transcript-setting` changes it, both for a browser session only.
 - **Check who can read transcripts,** before you hand out the new plugin: many more people will save their conversations. See [Transcripts and records](./claude-plugin.md#transcripts-and-records).
 - **It needs an HTTPS `publicUrl`** and the `claude-transcript` route the plugin already uses.
 - **There is a new file beside the queue,** `<eventQueue>.sharing.json`, with people's settings and no transcript text. Back it up with the queue. Nobody can delete or move it through the server, but whoever's scopes reach the queue's folder can edit it, so keep that folder out of people's scopes.
+
+### Cloud environments: remove the key and the two variables
+
+Once this version is installed and people have the new plugins, a cloud environment needs nothing for transcripts but access to the instance's host. Not before: older plugins need the key.
+
+1. Tell the people who use the environment. Claude will ask them from now on, and whoever wants no question sets **Your transcripts** to always first. `curl` on an `/api/raw/…` or `/api/export/…` address then needs a signed link, which Claude gets with `server_download_link`.
+2. Check that the environment's network access allows the instance's host.
+3. Remove all three together: the network secret for that host (header `X-Jeeves-Event-Key`), `JEEVES_SHARE_TRANSCRIPTS` and `JEEVES_TRANSCRIPT_PROJECTS`. With the variables left alone, a session goes on sending the old way and is refused.
+4. Start a new session there, let Claude ask, and answer yes. The conversation, its first message included, arrives in your folder, and the **Connect** page shows when. Do the same in a claude.ai project that uses the environment.
+
+If something fails, put all three back together: that restores the old way. When every environment is done and nothing else uses that MCP key, rotate it.
 
 ## A `deny` on `/event` now stops insiders
 

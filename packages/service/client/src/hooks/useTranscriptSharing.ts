@@ -5,7 +5,7 @@ import type {
   SharingSettings,
   TranscriptSettingBody,
 } from '@karmaniverous/jeeves-server-core';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { client } from '@/lib/server';
 import { errorMessage } from '@/lib/serverErrors';
@@ -18,8 +18,8 @@ export interface TranscriptSharing {
   error: string | null;
   /** A change is running. */
   busy: boolean;
-  /** Change one. */
-  change: (set: TranscriptSettingBody['set']) => Promise<void>;
+  /** Change one; false when it failed, or another change was running. */
+  change: (set: TranscriptSettingBody['set']) => Promise<boolean>;
 }
 
 /**
@@ -34,15 +34,21 @@ export function useTranscriptSharing(
   const [settings, setSettings] = useState(loaded);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const running = useRef(false);
 
   const change = async (set: TranscriptSettingBody['set']) => {
+    if (running.current) return false;
+    running.current = true;
     setBusy(true);
     setError(null);
     try {
       setSettings(await client.transcriptSetting({ set }));
+      return true;
     } catch (e) {
       setError(errorMessage(e, 'Could not change the setting.'));
+      return false;
     } finally {
+      running.current = false;
       setBusy(false);
     }
   };

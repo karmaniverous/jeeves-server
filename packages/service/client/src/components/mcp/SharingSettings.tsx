@@ -1,8 +1,11 @@
 /**
- * Whether the caller's Claude conversations are saved here (server spec 3.23, Designs 5 and 14), in the Connect page's **Your transcripts** section: their own setting (always, ask, never), and the projects and sessions set otherwise, each with a way to clear it. Where they may not send transcripts, it says so instead of offering the choice.
+ * Whether the caller's Claude conversations are saved here (server spec 3.23, Designs 5 and 14), in the Connect page's **Your transcripts** section: their own setting (always, ask, never), changed only by its button, since arrow keys pass through every choice; and the projects and sessions set otherwise, each with a way to clear it. A button stays enabled while a change runs, so that it keeps the focus. Where they may not send transcripts, it says so instead.
  */
-import type { SharingSettings as Settings } from '@karmaniverous/jeeves-server-core';
-import type { ReactNode } from 'react';
+import type {
+  SharingSettings as Settings,
+  TranscriptSettingBody,
+} from '@karmaniverous/jeeves-server-core';
+import { type ReactNode, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { Button } from '@/components/ui/button';
@@ -15,6 +18,11 @@ const CHOICES = [
   { value: 'on', text: 'Always save them' },
   { value: 'off', text: 'Never save them' },
 ] as const;
+
+/** How many conversations the list shows until asked for all. */
+const SESSIONS_SHOWN = 10;
+
+type Change = TranscriptSettingBody['set'];
 
 interface SharingSettingsProps {
   /** The settings as the dashboard said. */
@@ -43,7 +51,7 @@ function Exception({
       <Button
         variant="outline"
         size="sm"
-        disabled={busy}
+        aria-disabled={busy}
         onClick={onClear}
         aria-label={`Clear the setting of ${id}`}
       >
@@ -56,46 +64,82 @@ function Exception({
 export function SharingSettings({ loaded, folder }: SharingSettingsProps) {
   const { settings, error, busy, change } = useTranscriptSharing(loaded);
   const { sharing, projects, sessions } = settings;
+  const [choice, setChoice] = useState(sharing);
+  const [message, setMessage] = useState('');
+  const [all, setAll] = useState(false);
+  const status = useRef<HTMLParagraphElement>(null);
+
+  if (sharing === 'denied')
+    return (
+      <p data-testid="transcript-sharing">
+        Your conversations aren&apos;t saved here: this instance files no
+        transcripts, or its operator doesn&apos;t let you send them.
+      </p>
+    );
+
+  const set = async (body: Change, done: string) => {
+    setMessage('');
+    const changed = await change(body);
+    if (changed) setMessage(done);
+    return changed;
+  };
+  /** Its button goes with it, so the focus moves to what says it is done. */
+  const clear = async (level: 'project' | 'session', id: string) => {
+    const done = `Cleared the setting of ${id}.`;
+    if (await set({ level, id, sharing: null }, done)) status.current?.focus();
+  };
+  const shown = all ? sessions : sessions.slice(0, SESSIONS_SHOWN);
 
   return (
     <div data-testid="transcript-sharing">
-      {sharing === 'denied' ? (
-        <p>
-          Your conversations aren&apos;t saved here: this instance files no
-          transcripts, or its operator doesn&apos;t let you send them.
-        </p>
-      ) : (
-        <>
-          <p>Save your Claude conversations to this instance?</p>
-          <div role="radiogroup" aria-label="Save your Claude conversations">
-            {CHOICES.map(({ value, text }) => (
-              <label key={value} className="flex items-center gap-1.5">
-                <input
-                  type="radio"
-                  name="transcript-sharing"
-                  value={value}
-                  checked={sharing === value}
-                  disabled={busy}
-                  onChange={() =>
-                    void change({ level: 'person', sharing: value })
-                  }
-                />
-                {text}
-              </label>
-            ))}
-          </div>
-        </>
-      )}
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (choice !== 'denied')
+            void set({ level: 'person', sharing: choice }, 'Saved.');
+        }}
+      >
+        <fieldset>
+          <legend>Save your Claude conversations to this instance?</legend>
+          {CHOICES.map(({ value, text }) => (
+            <label key={value} className="flex items-center gap-1.5">
+              <input
+                type="radio"
+                name="transcript-sharing"
+                value={value}
+                checked={choice === value}
+                onChange={() => {
+                  setChoice(value);
+                }}
+              />
+              {text}
+              {sharing === value && ' (your setting now)'}
+            </label>
+          ))}
+        </fieldset>
+        <Button type="submit" size="sm" aria-disabled={busy}>
+          Save my choice
+        </Button>
+      </form>
+      <p role="status" ref={status} tabIndex={-1}>
+        {message}
+      </p>
       {error && (
         <p role="alert" className="text-red-500">
           {error}
         </p>
       )}
+      <p>
+        When Claude asks, nothing of the conversation is saved until you answer.
+        Whatever sends with your MCP key, such as a plugin older than 3.23,
+        doesn&apos;t ask: it saves unless you choose never.
+      </p>
       {projects.length + sessions.length > 0 && (
         <>
           <p>
-            These have a setting of their own. Clear one, and it follows your
-            choice above.
+            These have a setting of their own. Clear one, and the next setting
+            that applies counts: for a conversation, that of the one that
+            started it, then its project&apos;s, then yours above.
           </p>
           <ul data-testid="transcript-exceptions">
             {projects.map(({ id, sharing: own }) => (
@@ -104,22 +148,18 @@ export function SharingSettings({ loaded, folder }: SharingSettingsProps) {
                 id={id}
                 sharing={own}
                 busy={busy}
-                onClear={() =>
-                  void change({ level: 'project', id, sharing: null })
-                }
+                onClear={() => void clear('project', id)}
               >
                 Project <code>{id}</code>
               </Exception>
             ))}
-            {sessions.map(({ id, sharing: own, lastActive }) => (
+            {shown.map(({ id, sharing: own, lastActive }) => (
               <Exception
                 key={`session ${id}`}
                 id={id}
                 sharing={own}
                 busy={busy}
-                onClear={() =>
-                  void change({ level: 'session', id, sharing: null })
-                }
+                onClear={() => void clear('session', id)}
               >
                 Conversation{' '}
                 {folder && own === 'on' ? (
@@ -133,6 +173,18 @@ export function SharingSettings({ loaded, folder }: SharingSettingsProps) {
               </Exception>
             ))}
           </ul>
+          {shown.length < sessions.length && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setAll(true);
+                status.current?.focus();
+              }}
+            >
+              Show all {sessions.length} conversations
+            </Button>
+          )}
         </>
       )}
     </div>

@@ -34,13 +34,24 @@ setUpMcpPageTests(server);
 
 const NOTHING_SET = { sharing: 'ask', projects: [], sessions: [] };
 const FOLDER = '/j/claude/ann@example.com/';
+const SET = {
+  sharing: 'on',
+  projects: [{ id: 'proj', sharing: 'off' }],
+  sessions: [
+    { id: 'yes', sharing: 'on', lastActive: '2026-12-27' },
+    { id: 'no', sharing: 'off', lastActive: '2026-12-01' },
+  ],
+};
 
 /** Mount with these settings, and wait for the section. */
-async function mountWith(transcriptSharing: unknown): Promise<void> {
+async function mountWith(
+  transcriptSharing: unknown,
+  folder: string | null = FOLDER,
+): Promise<void> {
   server.mcpKey.mockResolvedValue(reply(KEY));
   server.claudeDashboard.mockResolvedValue({
     ...NO_PLUGIN_DASHBOARD,
-    transcripts: { folder: FOLDER, lastAt: null, lastFailed: false },
+    transcripts: { folder, lastAt: null, lastFailed: false },
     transcriptSharing,
   });
   await mountPage();
@@ -54,53 +65,97 @@ const radio = (value: string) =>
     `input[name="transcript-sharing"][value="${value}"]`,
   );
 
-/** The choice shown as set. */
+/** The choice marked now; saved only by the button. */
 const chosen = () =>
   document.body.querySelector<HTMLInputElement>(
     'input[name="transcript-sharing"]:checked',
   )?.value;
 
+/** The choice shown as the setting. */
+const current = () =>
+  [...document.body.querySelectorAll('label')]
+    .find((label) => label.textContent.includes('your setting now'))
+    ?.querySelector('input')?.value;
+
+const status = () =>
+  document.body.querySelector<HTMLElement>('[role="status"]');
+
+/** Mark a choice and save it. */
+async function save(value: string): Promise<void> {
+  await userEvent.click(radio(value)!);
+  await click('Save my choice');
+}
+
 describe("the person's own setting", () => {
-  it('is shown, and changed by a click', async () => {
+  it('is shown, and changed by the button alone', async () => {
     await mountWith(NOTHING_SET);
-    expect(chosen()).toBe('ask');
+    expect([chosen(), current()]).toEqual(['ask', 'ask']);
     server.transcriptSetting.mockResolvedValue({
       ...NOTHING_SET,
       sharing: 'on',
     });
     await userEvent.click(radio('on')!);
+    expect([chosen(), current()]).toEqual(['on', 'ask']);
+    expect(server.transcriptSetting).not.toHaveBeenCalled();
+    await click('Save my choice');
     await waitFor(() => {
-      expect(chosen()).toBe('on');
+      expect(current()).toBe('on');
     });
+    expect(status()?.textContent).not.toBe('');
     expect(server.transcriptSetting).toHaveBeenCalledExactlyOnceWith({
       set: { level: 'person', sharing: 'on' },
     });
   });
 
-  it('stays, with the reason, when the change fails', async () => {
+  it('is never saved as "always" on the way to "never" with the keyboard', async () => {
     await mountWith(NOTHING_SET);
-    server.transcriptSetting.mockRejectedValue(new Error('disk full'));
-    await userEvent.click(radio('off')!);
-    await waitFor(() => {
-      expect(pageAlert()).toContain('disk full');
-    });
-    expect(chosen()).toBe('ask');
-    expect(radio('off')?.disabled).toBe(false);
     server.transcriptSetting.mockResolvedValue({
       ...NOTHING_SET,
       sharing: 'off',
     });
-    await userEvent.click(radio('off')!);
+    radio('ask')!.focus();
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{Tab}{Enter}');
     await waitFor(() => {
-      expect(chosen()).toBe('off');
+      expect(current()).toBe('off');
     });
-    expect(pageAlert()).toBeNull();
+    expect(server.transcriptSetting).toHaveBeenCalledExactlyOnceWith({
+      set: { level: 'person', sharing: 'off' },
+    });
+    expect(document.activeElement).toBe(control('Save my choice'));
   });
 
-  it("isn't offered to someone who may not send", async () => {
-    await mountWith({ ...NOTHING_SET, sharing: 'denied' });
-    expect(byTestId('transcript-sharing')).not.toBeNull();
+  it('stays, with the reason, when the change fails, and can be tried again', async () => {
+    await mountWith(NOTHING_SET);
+    server.transcriptSetting.mockRejectedValue(new Error('disk full'));
+    await save('off');
+    await waitFor(() => {
+      expect(pageAlert()).toContain('disk full');
+    });
+    expect(current()).toBe('ask');
+    expect(status()?.textContent).toBe('');
+    server.transcriptSetting.mockResolvedValue({
+      ...NOTHING_SET,
+      sharing: 'off',
+    });
+    await click('Save my choice');
+    await waitFor(() => {
+      expect(current()).toBe('off');
+    });
+    expect(pageAlert()).toBeNull();
+    // Another failure takes back that it was saved.
+    server.transcriptSetting.mockRejectedValue(new Error('disk full'));
+    await save('ask');
+    await waitFor(() => {
+      expect(pageAlert()).toContain('disk full');
+    });
+    expect(status()?.textContent).toBe('');
+  });
+
+  it("isn't offered to someone who may not send, nor what they had set", async () => {
+    await mountWith({ ...SET, sharing: 'denied' });
+    expect(byTestId('transcript-sharing')?.textContent).not.toBe('');
     expect(radio('on')).toBeNull();
+    expect(byTestId('transcript-exceptions')).toBeNull();
   });
 
   it("isn't offered when it can't be read", async () => {
@@ -111,57 +166,67 @@ describe("the person's own setting", () => {
 });
 
 describe('projects and conversations with a setting of their own', () => {
-  const SET = {
-    sharing: 'on',
-    projects: [{ id: 'proj', sharing: 'off' }],
-    sessions: [
-      { id: 'yes', sharing: 'on', lastActive: '2026-12-27' },
-      { id: 'no', sharing: 'off', lastActive: '2026-12-01' },
-    ],
-  };
+  const listed = () => byTestId('transcript-exceptions')?.children;
+  const links = () =>
+    [
+      ...document.body.querySelectorAll(
+        '[data-testid="transcript-exceptions"] a',
+      ),
+    ].map((a) => a.getAttribute('href'));
 
   it.each([
     ['projects', 1, { ...SET, sessions: [] }],
     ['conversations', 2, { ...SET, projects: [] }],
   ])('are listed where there are only %s', async (_, count, settings) => {
     await mountWith(settings);
-    expect(byTestId('transcript-exceptions')?.children).toHaveLength(count);
+    expect(listed()).toHaveLength(count);
   });
 
-  it("can't be changed, nor the person's own, while a change runs", async () => {
+  it('are listed, a saved conversation with its folder where that is known', async () => {
+    await mountWith(SET);
+    expect(
+      [...(listed() ?? [])].map((li) => li.textContent.includes('not saved')),
+    ).toEqual([true, false, true]);
+    expect(links()).toEqual(['/browse/j/claude/ann%40example.com/yes/']);
+  });
+
+  it('have no link where the folder is unknown', async () => {
+    await mountWith(SET, null);
+    expect(listed()).toHaveLength(3);
+    expect(links()).toEqual([]);
+  });
+
+  it('show ten conversations until asked for all', async () => {
+    const sessions = Array.from({ length: 11 }, (_, n) => ({
+      ...SET.sessions[0],
+      id: `s${String(n)}`,
+    }));
+    await mountWith({ ...NOTHING_SET, sessions });
+    expect(listed()).toHaveLength(10);
+    await click('Show all 11 conversations');
+    await waitFor(() => {
+      expect(listed()).toHaveLength(11);
+    });
+    expect(control('Show all 11 conversations')).toBeUndefined();
+  });
+
+  it('take one change at a time', async () => {
     await mountWith(SET);
     server.transcriptSetting.mockReturnValue(new Promise(() => undefined));
     await click('Clear the setting of proj');
-    await waitFor(() => {
-      expect(radio('off')?.disabled).toBe(true);
-    });
-    const clear = byTestId('transcript-exceptions')?.querySelectorAll('button');
-    expect([...(clear ?? [])].map((b) => b.disabled)).toEqual([
-      true,
-      true,
-      true,
-    ]);
-  });
-
-  it('are listed, a saved conversation with its folder', async () => {
-    await mountWith(SET);
-    const list = byTestId('transcript-exceptions');
+    // Playwright waits for a button that says it is disabled.
+    control('Clear the setting of no')?.click();
+    control('Save my choice')?.click();
+    expect(server.transcriptSetting).toHaveBeenCalledOnce();
     expect(
-      [...(list?.children ?? [])].map((li) =>
-        li.textContent.includes('not saved'),
-      ),
-    ).toEqual([true, false, true]);
-    expect(
-      [...(list?.querySelectorAll('a') ?? [])].map((a) =>
-        a.getAttribute('href'),
-      ),
-    ).toEqual(['/browse/j/claude/ann%40example.com/yes/']);
+      control('Clear the setting of no')?.getAttribute('aria-disabled'),
+    ).toBe('true');
   });
 
   it.each([
     ['proj', { level: 'project', id: 'proj', sharing: null }],
     ['no', { level: 'session', id: 'no', sharing: null }],
-  ])('are cleared one by one (%s)', async (id, set) => {
+  ])('are cleared one by one, which is said (%s)', async (id, set) => {
     await mountWith(SET);
     server.transcriptSetting.mockResolvedValue({ ...NOTHING_SET });
     await click(`Clear the setting of ${id}`);
@@ -169,6 +234,9 @@ describe('projects and conversations with a setting of their own', () => {
       expect(byTestId('transcript-exceptions')).toBeNull();
     });
     expect(server.transcriptSetting).toHaveBeenCalledExactlyOnceWith({ set });
-    expect(control(`Clear the setting of ${id}`)).toBeUndefined();
+    await waitFor(() => {
+      expect(status()?.textContent).toContain(id);
+    });
+    expect(document.activeElement).toBe(status());
   });
 });

@@ -206,7 +206,7 @@ By default the event queue is stored inside the npm install directory, which is 
 | `claude.jeevesDir` | string | — | Absolute path of the `@karmaniverous/jeeves` package whose skills the plugin carries, instead of the one installed beside the service |
 | `claude.pluginDir` | string | — | Absolute path of the `@karmaniverous/jeeves-server-claude` package to load, instead of the one installed beside the service |
 | `claude.toolsDir` | string | — | Absolute path of the `@karmaniverous/jeeves-tools` package to offer with the `jeeves-admin` plugin, instead of the one installed beside the service. With neither, nothing is offered ([Offering jeeves-tools](./claude-plugin.md#offering-jeeves-tools)) |
-| `claude.transcriptRoot` | string | — | Browse path of the transcript drain's root (for example `/j/domains/claude`), for the dashboard's link to each insider's transcripts |
+| `claude.transcriptRoot` | string | — | Browse path of the transcript drain's root (for example `/j/domains/claude`), for the dashboard's link to each insider's transcripts. Check who can read that folder: [Transcripts and records](./claude-plugin.md#transcripts-and-records) |
 | `eventQueue` | string | `{installDir}/logs/event-queue.jsonl` | Absolute path to the durable event queue file. The cursor file is created alongside as `eventQueue + '.cursor'`. |
 | `eventQueueConcurrency` | number | `3` | Maximum concurrent event queue entries per batch. |
 
@@ -441,6 +441,8 @@ Scopes can also be specified inline (without named references) using the same fo
 { "scopes": ["/d/projects/**"] }
 { "scopes": { "allow": ["/d/**"], "deny": ["/d/secrets/**"] } }
 ```
+
+Every insider may send Claude transcripts and records to `/event`, whatever their scopes. To stop one, put `"deny": ["/event"]` directly in their entry, beside `scopes`; inside `scopes` or a named scope it doesn't count. The rest is in [Transcripts and records](./claude-plugin.md#transcripts-and-records).
 
 ---
 
