@@ -25,13 +25,14 @@ describe('conversationOf, on what it filed itself', () => {
   });
 });
 
-it("drops a tool's own data beside a refusal with a reason", () => {
+it.each<[string, object[]]>([
+  ['the whole row is kept', []],
+  ['a part is left out', [{ type: 'thinking' }]],
+])("drops a tool's own data beside a refusal when %s", (_name, more) => {
   const refusal = result(
     "The user doesn't want to proceed with this tool use. To tell you how to proceed, the user said:\nNo",
   );
-  const row = user([refusal, { type: 'thinking' }], {
-    toolUseResult: { stdout: 'secret' },
-  });
+  const row = user([refusal, ...more], { toolUseResult: { stdout: 'secret' } });
   expect(conversationOf(row)).toEqual({
     keep: true,
     recognised: true,
@@ -39,20 +40,56 @@ it("drops a tool's own data beside a refusal with a reason", () => {
   });
 });
 
+it('judges a row by what is kept of it', () => {
+  const row = user(
+    [result('<relay from="x">'), text('Base directory for this skill')],
+    { isMeta: true },
+  );
+  expect(conversationOf(row)).toEqual({ keep: false, why: 'notice' });
+});
+
 describe('conversationOf, on optional fields that are null', () => {
   const none = { origin: null, isMeta: null, toolUseResult: null };
 
-  it('still leaves out what is not conversation', () => {
-    expect(
-      conversationOf(user([result('ok')], { ...none, isSidechain: true })),
-    ).toEqual({ keep: false, why: 'subagent' });
-    expect(conversationOf(user([result('ok')], none))).toEqual({
-      keep: false,
-      why: 'tool result',
-    });
-    expect(
-      conversationOf(claude([{ type: 'thinking', text: null }], none)),
-    ).toEqual({ keep: false, why: 'reasoning' });
+  it.each<[string, Record<string, unknown>, string]>([
+    [
+      'a tool result',
+      user([{ ...result('ok'), text: null, name: null }], none),
+      'tool result',
+    ],
+    [
+      'a nameless call',
+      claude([{ type: 'tool_use', name: null }]),
+      'tool call',
+    ],
+    ['a skill', user('Base directory', { ...none, isMeta: true }), 'notice'],
+    [
+      'reasoning',
+      {
+        type: 'assistant',
+        message: { model: null, content: [{ type: 'thinking' }] },
+        isSidechain: null,
+        isCompactSummary: null,
+        isApiErrorMessage: null,
+      },
+      'reasoning',
+    ],
+    [
+      'a notice that waited',
+      {
+        type: 'attachment',
+        attachment: {
+          type: 'queued_command',
+          prompt: '<task-notification>x',
+          commandMode: null,
+          origin: null,
+          isMeta: null,
+        },
+      },
+      'notice',
+    ],
+  ])('still leaves out %s', (_name, row, why) => {
+    expect(conversationOf(row)).toEqual({ keep: false, why });
   });
 
   it('still keeps what a person writes', () => {
@@ -83,11 +120,19 @@ describe('conversationOf, on what an editor adds to a message', () => {
   const selection = text(
     '<ide_selection>The user selected lines 1 to 2:\nconst a = 1;</ide_selection>',
   );
-  const opened = text('<ide_opened_file>src/a.ts</ide_opened_file>');
+  const added = [
+    selection,
+    text(
+      '<ide_opened_file>The user opened src/a.ts in the IDE.</ide_opened_file>',
+    ),
+    text('<terminal name="zsh">npm test</terminal>'),
+    text('<browser tabGroupId="1">A page</browser>'),
+    text('<browser_instruction>Use it</browser_instruction>'),
+  ];
 
   it.each([{}, from('human')])('leaves it out (%j)', (over) => {
     expect(
-      conversationOf(user([selection, opened, text('Explain this')], over)),
+      conversationOf(user([...added, text('Explain this')], over)),
     ).toMatchObject({ keep: true, row: user([text('Explain this')], over) });
   });
 
@@ -96,8 +141,11 @@ describe('conversationOf, on what an editor adds to a message', () => {
     expect(conversationOf(row)).toMatchObject({ keep: true, row });
   });
 
-  it("keeps a person's own words about such a block", () => {
-    const row = user([text('<ide_selection> what is this?')]);
+  it.each([
+    '<ide_selection> what is this?',
+    '<terminal name="a">x</terminal> Why? <terminal name="b">y</terminal>',
+  ])("keeps a person's own words about such a block (%s)", (words) => {
+    const row = user([text(words)]);
     expect(conversationOf(row)).toMatchObject({ keep: true, row });
   });
 });

@@ -58,8 +58,12 @@ const WITH_WORDS =
 const ADDED =
   /^\s*(?:<task-notification\b|<local-command-(?:stdout|stderr|caveat)>|<bash-(?:stdout|stderr)>|\[Request interrupted by user)/;
 
-/** A block an editor adds beside a person's words: the code they selected, or the file they have open. */
-const FROM_EDITOR = /^\s*<(ide_selection|ide_opened_file)>[\s\S]*<\/\1>\s*$/;
+/**
+ * A block Claude Code adds beside a person's words, and nothing else: the code
+ * they selected, the file they have open, a terminal or a browser page.
+ */
+const BESIDE =
+  /^\s*(?=<ide_\w+>The user |<(?:terminal name|browser tabGroupId)="|<browser_instruction>)<(ide_selection|ide_opened_file|terminal|browser|browser_instruction)\b(?:(?!<\/\1>)[\s\S])*<\/\1>\s*$/;
 
 /** A message passed on from a person or another session, in its envelope. */
 const PASSED_ON = /<relay from=|<wake\b[^>]*>[\s\S]*<message\b/;
@@ -94,18 +98,16 @@ const leftOutBlock = (block: Block, row: MessageRow): LeftOut | undefined => {
       WITH_WORDS.test(textOf(block.content))
       ? undefined
       : 'tool result';
-  if (row.type === 'user' && FROM_EDITOR.test(block.text ?? ''))
-    return 'notice';
+  if (row.type === 'user' && BESIDE.test(block.text ?? '')) return 'notice';
   if (row.type === 'user' && !isHuman(row) && ADDED.test(block.text ?? ''))
     return 'notice';
   return undefined;
 };
 
-/** Whether a user row's words were added by Claude Code or a subagent. */
-const isNotice = (row: MessageRow): boolean => {
+/** Whether a user row's words, as far as they are kept, were added by Claude Code or a subagent. */
+const isNotice = (row: MessageRow, content: Content): boolean => {
   if (row.isCompactSummary) return true;
   if (isHuman(row)) return false;
-  const { content } = row.message;
   if (typeof content === 'string' && ADDED.test(content)) return true;
   const text = textOf(content);
   if (row.origin?.kind === 'peer') return HANDED_BACK.test(text);
@@ -133,14 +135,14 @@ const fromMessage = (
   const added =
     row.type === 'assistant'
       ? row.isApiErrorMessage === true || row.message.model === '<synthetic>'
-      : isNotice(row);
+      : isNotice(row, kept);
   if (added) return { keep: false, why: 'notice' };
-  if (kept.length === content.length)
-    return { keep: true, row: given, recognised: known(row) };
   const { toolUseResult, ...rest } = row;
   // What marks a tool result as a person's words stays with it, so that a
-  // second pass over the row finds the same.
+  // second pass over the row finds the same. A tool's own data goes.
   const answered = answeredSchema.safeParse(toolUseResult).success;
+  if (kept.length === content.length && (answered || toolUseResult == null))
+    return { keep: true, row: given, recognised: known(row) };
   return {
     keep: true,
     row: {

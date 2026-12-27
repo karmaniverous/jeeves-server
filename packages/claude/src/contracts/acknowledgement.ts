@@ -27,8 +27,8 @@ export const DRAIN_ROUTES = {
 export const eventAnswerSchema = z
   .object({
     /**
-     * The route that queued the event; null when none did, so nothing will
-     * file it.
+     * The route that took the event; null when none did, so nothing will file
+     * it. One exception is a chunk sent with a key, under `sharing`.
      */
     matched: z.string().min(1).nullable(),
     /**
