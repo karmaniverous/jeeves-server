@@ -3,6 +3,8 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { filled } from '../test/filled.js';
+import { grounded } from '../test/grounding.js';
 import { hookInputs, SESSION_ID, stdinOf } from '../test/hookInputs.js';
 import {
   hookRun,
@@ -10,11 +12,14 @@ import {
   stateOf,
   type TempPlugin,
   tempPlugin,
+  VERSION,
   writeNewStateOf,
 } from '../test/hookPlugin.js';
 import type { HookFetch } from './context.js';
 import type { HookOutput } from './output.js';
 import { runHook } from './run.js';
+import { TEMPLATES } from './text.js';
+import { toolPrefixes } from './toolNames.js';
 
 let plugin: TempPlugin | undefined;
 afterEach(async () => {
@@ -31,6 +36,16 @@ const outdated: HookFetch = vi.fn(() =>
     }),
   ),
 );
+
+const { connector: CONNECTOR } = toolPrefixes(INSTANCE.plugin);
+const name = INSTANCE.displayName;
+
+/** The note on {@link outdated}'s server version. */
+const RANGE = filled(TEMPLATES.serverRange, {
+  name,
+  server: '3.19.0',
+  range: INSTANCE.serverRange,
+});
 
 /** The context a hook added. */
 const contextOf = (output: HookOutput | null): string =>
@@ -55,10 +70,13 @@ describe('the SessionStart hook', () => {
   it('grounds Claude, gives the thread id and the status notes, once', async () => {
     const fetch = vi.fn(outdated);
     const text = contextOf(await start(hookInputs.sessionStart, { fetch }));
-    expect(text).toContain('search it first');
-    expect(text).toContain(`\`${SESSION_ID}\``);
-    expect(text).toContain('runs jeeves-server 3.19.0, outside the range');
-    expect(text).toContain('an update to the `jeeves-example-com` plugin');
+    const update = filled(TEMPLATES.updateLocal, {
+      plugin: INSTANCE.plugin,
+      installed: VERSION,
+      served: '0.2.0+99999999',
+      name,
+    });
+    expect(text).toBe(grounded([RANGE, update]));
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
@@ -75,17 +93,13 @@ describe('the SessionStart hook', () => {
       await start();
       const fetch = vi.fn(outdated);
       const text = contextOf(await start(input, { fetch }));
-      expect(text).toContain('search it first');
-      expect(text).toContain(`\`${SESSION_ID}\``);
-      expect(text).not.toContain('update');
+      expect(text).toBe(grounded());
       expect(fetch).not.toHaveBeenCalled();
     },
   );
 
   it('grounds without status notes when the instance is unreachable', async () => {
-    const text = contextOf(await start());
-    expect(text).toContain('search it first');
-    expect(text).not.toContain('jeeves-server 3');
+    expect(contextOf(await start())).toBe(grounded());
   });
 
   it('gives no update notice when its manifest has no version', async () => {
@@ -93,8 +107,7 @@ describe('the SessionStart hook', () => {
     const text = contextOf(
       await start(hookInputs.sessionStart, { fetch: outdated }),
     );
-    expect(text).toContain('outside the range');
-    expect(text).not.toContain('an update');
+    expect(text).toBe(grounded([RANGE]));
   });
 
   it("names the connector's search tool in a cloud session that has seen it", async () => {
@@ -105,7 +118,9 @@ describe('the SessionStart hook', () => {
         env: { CLAUDE_CODE_REMOTE: 'true' },
       }),
     );
-    expect(text).toContain(`\`mcp__${INSTANCE.plugin}__server_search\``);
+    expect(text).toBe(
+      grounded([], { search: `\`${CONNECTOR}server_search\`` }),
+    );
     expect((await stateOf(plugin)).claims.sessionStart).toBeDefined();
   });
 

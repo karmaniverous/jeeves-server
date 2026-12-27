@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { StateFile } from '../contracts/stateFile.js';
+import { filled } from '../test/filled.js';
 import { hookInputs, SESSION_ID, stdinOf } from '../test/hookInputs.js';
 import {
   hookRun,
@@ -17,6 +18,7 @@ import {
 import type { HookRun } from './context.js';
 import { runHook } from './run.js';
 import { MAX_REMINDERS } from './searchFirst.js';
+import { quote, TEMPLATES } from './text.js';
 import { toolPrefixes } from './toolNames.js';
 
 const { local: LOCAL, connector: CONNECTOR } = toolPrefixes(INSTANCE.plugin);
@@ -59,8 +61,10 @@ describe('the PreToolUse hook', () => {
     expect(output?.hookSpecificOutput).toEqual({
       hookEventName: 'PreToolUse',
       permissionDecision: 'ask',
-      permissionDecisionReason:
-        'Delete `j/old` on Jeeves (jeeves.example.com), and everything in it if it is a folder.',
+      permissionDecisionReason: filled(TEMPLATES.pathDelete, {
+        path: 'j/old',
+        name: INSTANCE.displayName,
+      }),
     });
   });
 
@@ -107,27 +111,36 @@ describe('the PreToolUse hook', () => {
     expect(own?.hookSpecificOutput?.permissionDecision).toBe('allow');
   });
 
+  /** The reminder after a call of this tool, naming this search tool. */
+  const reminder = (tool: string, search: string): string =>
+    filled(TEMPLATES.reminder, {
+      search,
+      description: quote(INSTANCE.description),
+      tool,
+    });
+
   it('reminds Claude to search first, at most three times a group', async () => {
-    const texts: string[] = [];
-    for (let i = 0; i <= MAX_REMINDERS; i++) {
-      const output = await pre({});
-      texts.push(output?.hookSpecificOutput?.additionalContext ?? '');
-    }
-    expect(texts[0]).toContain(`search with \`${LOCAL}server_search\` next`);
-    expect(texts[0]).toContain('`Grep`');
-    expect(texts.slice(0, MAX_REMINDERS).every((t) => t !== '')).toBe(true);
-    expect(texts[MAX_REMINDERS]).toBe('');
+    const texts: (string | undefined)[] = [];
+    for (let i = 0; i <= MAX_REMINDERS; i++)
+      texts.push((await pre({}))?.hookSpecificOutput?.additionalContext);
+    const search = `\`${LOCAL}server_search\``;
+    expect(texts).toEqual([
+      ...Array<string>(MAX_REMINDERS).fill(reminder('Grep', search)),
+      undefined,
+    ]);
     expect((await stateOf(plugin!)).reminders.filesystem.count).toBe(
       MAX_REMINDERS,
     );
     const web = await pre({ tool_name: 'WebSearch', tool_input: {} });
-    expect(web?.hookSpecificOutput?.additionalContext).toContain('`WebSearch`');
+    expect(web?.hookSpecificOutput?.additionalContext).toBe(
+      reminder('WebSearch', search),
+    );
   });
 
   it('names the search tool on the instance in a cloud session that has not seen it', async () => {
     const output = await pre({}, CLOUD);
-    expect(output?.hookSpecificOutput?.additionalContext).toContain(
-      '`server_search` on Jeeves (jeeves.example.com)',
+    expect(output?.hookSpecificOutput?.additionalContext).toBe(
+      reminder('Grep', `\`server_search\` on ${INSTANCE.displayName}`),
     );
   });
 

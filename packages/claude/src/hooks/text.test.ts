@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
+import nodeCloud from '../../content/hooks/node-cloud.md';
+import nodeLocal from '../../content/hooks/node-local.md';
+import { templateFiles } from '../test/templateFiles.js';
 import { fill, quote, type TemplateName, TEMPLATES } from './text.js';
 
 describe('fill', () => {
   it('fills every name and trims the text', () => {
     expect(fill('thread', { thread: 'abc' })).toBe(
-      "This session's thread id, for `jeeves-record`: `abc`.",
+      TEMPLATES.thread.trim().replace('{{thread}}', 'abc'),
     );
   });
 
@@ -24,6 +27,15 @@ describe('fill', () => {
       expect(filled).not.toMatch(/[{}]/);
     },
   );
+});
+
+describe('the templates', () => {
+  it('are the files of content/hooks/ by name', async () => {
+    // The Node check imports the last two itself.
+    expect({ ...TEMPLATES, nodeCloud, nodeLocal }).toEqual(
+      await templateFiles('hooks'),
+    );
+  });
 });
 
 describe('quote', () => {

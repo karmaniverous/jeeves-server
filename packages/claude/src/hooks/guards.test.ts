@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { READ_TOOLS } from '../contracts/readTools.js';
+import { filled } from '../test/filled.js';
 import { hookInputs } from '../test/hookInputs.js';
 import { INSTANCE } from '../test/hookPlugin.js';
 import { fetchGuard, pathGuard, researcherGuard } from './guards.js';
 import type { HookInput } from './input.js';
+import { TEMPLATES } from './text.js';
 import { type ToolNameContext, toolPrefixes } from './toolNames.js';
 
 const { local: LOCAL, connector: CONNECTOR } = toolPrefixes(INSTANCE.plugin);
@@ -16,6 +18,7 @@ const local: ToolNameContext = {
   ownNameSeen: false,
 };
 const cloud: ToolNameContext = { ...local, remote: true };
+const name = INSTANCE.displayName;
 
 const call = (
   tool_name: string,
@@ -50,8 +53,7 @@ describe('researcherGuard', () => {
   ])('denies %s', (tool) => {
     expect(researcherGuard(inResearcher(tool), INSTANCE, local)).toEqual({
       decision: 'deny',
-      reason:
-        "The researcher is read-only: it may use only Jeeves (jeeves.example.com)'s read tools.",
+      reason: filled(TEMPLATES.researcherDenied, { name }),
     });
   });
 
@@ -78,10 +80,11 @@ describe('researcherGuard', () => {
 });
 
 describe('fetchGuard', () => {
-  const denial = {
+  /** The denial, naming the tool to use instead. */
+  const denial = (tool: string) => ({
     decision: 'deny',
-    reason: `Jeeves (jeeves.example.com) is read through its MCP tools, not fetched: use \`${LOCAL}server_file_content\`. To download a file, or a document as PDF or Word (\`format\`), call \`server_download_link\` and fetch the link with \`curl -f\` in a shell.`,
-  };
+    reason: filled(TEMPLATES.fetchDenied, { name, tool }),
+  });
   const page = 'https://jeeves.example.com/browse/j/a.md';
   const signed = 'https://jeeves.example.com/api/raw/j/a.pdf?k=abc&download=1';
   const upload = 'https://jeeves.example.com/api/upload/j/a.pdf?k=abc';
@@ -108,7 +111,9 @@ describe('fetchGuard', () => {
     call('PowerShell', { command: `curl.exe ${page}` }),
     call('PowerShell', { command: `C:\\Tools\\wget.exe ${page}` }),
   ])('denies %j', (input) => {
-    expect(fetchGuard(input, INSTANCE, local)).toEqual(denial);
+    expect(fetchGuard(input, INSTANCE, local)).toEqual(
+      denial(`\`${LOCAL}server_file_content\``),
+    );
   });
 
   it.each([
@@ -134,8 +139,8 @@ describe('fetchGuard', () => {
 
   it('names the tool on the instance where its full name is unknown', () => {
     expect(
-      fetchGuard(call('WebFetch', { url: page }), INSTANCE, cloud)?.reason,
-    ).toContain('use `server_file_content` on Jeeves (jeeves.example.com)');
+      fetchGuard(call('WebFetch', { url: page }), INSTANCE, cloud),
+    ).toEqual(denial(`\`server_file_content\` on ${name}`));
   });
 });
 
@@ -144,22 +149,32 @@ describe('pathGuard', () => {
     [
       'server_path_delete',
       { path: 'j/old', userConfirmed: true },
-      'Delete `j/old` on Jeeves (jeeves.example.com), and everything in it if it is a folder.',
+      filled(TEMPLATES.pathDelete, { path: 'j/old', name }),
     ],
     [
       'server_path_move',
       { path: 'j/a.md', destination: 'j/archive' },
-      'Move `j/a.md` on Jeeves (jeeves.example.com) into `j/archive`.',
+      filled(TEMPLATES.pathMove, {
+        path: 'j/a.md',
+        name,
+        destination: 'j/archive',
+        rename: '',
+      }),
     ],
     [
       'server_path_move',
       { path: 'j/a.md', destination: 'j/archive', name: 'b.md' },
-      'Move `j/a.md` on Jeeves (jeeves.example.com) into `j/archive` as `b.md`.',
+      filled(TEMPLATES.pathMove, {
+        path: 'j/a.md',
+        name,
+        destination: 'j/archive',
+        rename: ' as `b.md`',
+      }),
     ],
     [
       'server_path_rename',
       { path: 'j/a.md', name: 'b.md' },
-      'Rename `j/a.md` on Jeeves (jeeves.example.com) to `b.md`.',
+      filled(TEMPLATES.pathRename, { path: 'j/a.md', name, newName: 'b.md' }),
     ],
   ])('asks before %s %j', (tool, input, reason) => {
     expect(pathGuard(call(`${LOCAL}${tool}`, input), INSTANCE, local)).toEqual({
@@ -187,8 +202,10 @@ describe('pathGuard', () => {
       ),
     ).toEqual({
       decision: 'ask',
-      reason:
-        'Delete `j/old` on `plugin_jeeves-other-org_jeeves-other-org`, and everything in it if it is a folder.',
+      reason: filled(TEMPLATES.pathDelete, {
+        path: 'j/old',
+        name: '`plugin_jeeves-other-org_jeeves-other-org`',
+      }),
     });
   });
 
