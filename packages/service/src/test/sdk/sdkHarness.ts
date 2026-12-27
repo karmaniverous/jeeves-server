@@ -74,6 +74,8 @@ export const INSIDER_ENTRIES: ServerEntryName[] = [
   'grantRevoke',
   'claudeDashboard',
   'record',
+  'sharing',
+  'transcriptPass',
 ];
 
 /** Base URL the clients address (never contacted: requests are injected). */

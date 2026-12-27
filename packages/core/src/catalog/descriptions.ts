@@ -93,7 +93,11 @@ export const ENTRY_DESCRIPTIONS = {
     'Semantic search through jeeves-watcher, grouped by file and filtered to the scopes of the caller.',
   searchFacets: 'Search facets from jeeves-watcher, passed through unchanged.',
   receiveEvent:
-    'Event gateway webhook receiver: matches a JSON object against the configured event schemas and queues the matching command. A webhook signs with k; an insider sends their MCP key in X-Jeeves-Event-Key instead, which reaches only insider routes and stamps the insider on the event.',
+    'Event gateway webhook receiver: matches a JSON object against the configured event schemas and queues the matching command. A webhook signs with k; an insider sends their MCP key in X-Jeeves-Event-Key instead, which reaches only insider routes and stamps the insider on the event; the Claude plugin sends a transcript with a pass in X-Jeeves-Transcript-Pass, which files that one session. With a pass the answer also says where sharing stands (sharing), and at times brings a new pass.',
+  sharing:
+    "Ask or set whether Claude session transcripts are kept on this instance, for the person signed in. Without set it only answers where the session stands: on, off, ask (the user has to choose: ask them), wait (the session that started it has no answer yet) or denied (not offered here). With set it changes the session's, the project's or the person's own setting; turning it on needs the user's yes and userConfirmed: true, else 428. When tell is true, tell the user where sharing stands. The ticket is for the Claude plugin's hooks alone. Any permission level may call it.",
+  transcriptPass:
+    "Trade the ticket from sharing's answer, once and within ten minutes, for a pass: seven days of sending that one session's transcript to /event, in X-Jeeves-Transcript-Pass. It ends earlier when the connection it came from does. For the Claude plugin's hooks.",
   record:
     "File a record of what a working session settled: what was decided, rejected and checked, with an optional Markdown body (at most 64 KiB). It goes to this instance's insider event routes as you, stamped with when the server first saw its recordId; send the same recordId on a retry and the record keeps that time. Needs the write permission, through an MCP key or a connected app. Answers the route that took it (null: none did), the recordId and receivedAt.",
   listEvents:

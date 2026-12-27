@@ -11,6 +11,7 @@ import {
   type InstanceFile,
   instanceFileSchema,
 } from '../contracts/instanceFile.js';
+import type { ServerFeatures } from './inputs.js';
 
 /**
  * The oldest Claude Code the plugins declare: the desktop app's bundled
@@ -172,9 +173,13 @@ export const mcpConfig = (facts: InstanceFacts): Record<string, unknown> => ({
  * The hooks' instance file, checked against its contract.
  *
  * @param facts - The instance, already checked by the inputs' rules.
+ * @param server - What the server can do.
  * @returns The instance file.
  */
-export const instanceFile = (facts: InstanceFacts): InstanceFile =>
+export const instanceFile = (
+  facts: InstanceFacts,
+  { sharing }: ServerFeatures,
+): InstanceFile =>
   instanceFileSchema.parse({
     v: 1,
     plugin: facts.plugin,
@@ -183,6 +188,7 @@ export const instanceFile = (facts: InstanceFacts): InstanceFile =>
     displayName: displayName(facts),
     serverRange: facts.serverRange,
     description: facts.description,
+    ...(sharing ? { sharing } : {}),
   });
 
 /**

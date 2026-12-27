@@ -289,7 +289,7 @@ Before 3.22 a built-in block and the `mcp.scopes` setting limited every MCP key 
 
 ### The server's own files
 
-Some paths nobody can create, copy, move, rename or delete through the server, in the browser or over MCP, whatever their scopes (`403 SERVER_FORBIDDEN`): the config file, its lock folder `<config>.lock` and the lock's `<config>.lock.takeover` guard (whoever made either would block key rotation and revocation), the export and diagram caches, the folder jeeves-tools is offered from (`<queue>.claude-admin`), the authorization server's grant folder, a root itself and any `.git` folder. This is a safeguard, not an access rule: reading these files, and editing the content of an existing one, follows scopes like any other file.
+Some paths nobody can create, copy, move, rename or delete through the server, in the browser or over MCP, whatever their scopes (`403 SERVER_FORBIDDEN`): the config file, its lock folder `<config>.lock` and the lock's `<config>.lock.takeover` guard (whoever made either would block key rotation and revocation), the export and diagram caches, the folder jeeves-tools is offered from (`<queue>.claude-admin`), people's transcript settings (`<queue>.sharing.json`), the authorization server's grant folder, a root itself and any `.git` folder. This is a safeguard, not an access rule: reading these files, and editing the content of an existing one, follows scopes like any other file.
 
 ---
 

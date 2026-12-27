@@ -4,17 +4,10 @@
  * @packageDocumentation
  */
 
-import type { DRAIN_ROUTES } from '@karmaniverous/jeeves-server-claude/contracts';
 import type { ServerResponse } from '@karmaniverous/jeeves-server-core';
 
 import { newestInsiderRun } from '../eventLog.js';
-
-/**
- * The drain's transcript route (Claude plugin spec §4.8), tied by type to the
- * plugin's contracts without importing the optional package at run time.
- */
-const TRANSCRIPT_ROUTE: (typeof DRAIN_ROUTES)['transcript'] =
-  'claude-transcript';
+import { TRANSCRIPT_ROUTE } from '../transcripts/allowed.js';
 
 /**
  * An insider's transcript facts: `folder` is `<transcriptRoot>/<insider>/`

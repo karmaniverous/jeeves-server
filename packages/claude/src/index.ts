@@ -24,5 +24,6 @@ export {
   generateAdminInputsSchema,
   type GenerateInputs,
   generateInputsSchema,
+  type ServerFeatures,
 } from './generate/inputs.js';
 export type { FileTree } from './generate/tree.js';

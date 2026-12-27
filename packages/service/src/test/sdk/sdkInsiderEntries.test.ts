@@ -1,5 +1,5 @@
 /**
- * The SDK's insider entries against the real app (split from `sdkRoundTrip.test.ts`): share-for, content links, resolve path and key rotation; events, search and OAuth; the runner proxy; session revocation, the MCP key routes, the grant routes and the Claude dashboard, from a browser session only; record, with an MCP key. Every entry of `INSIDER_ENTRIES` is called.
+ * The SDK's insider entries against the real app (split from `sdkRoundTrip.test.ts`): share-for, content links, resolve path and key rotation; events, search and OAuth; the runner proxy; session revocation, the MCP key routes, the grant routes and the Claude dashboard, from a browser session only; record and sharing, with an MCP key; and the trade of a ticket. Every entry of `INSIDER_ENTRIES` is called.
  */
 
 import path from 'node:path';
@@ -192,6 +192,18 @@ describe('SDK round trip: insider entries', () => {
       status: 401,
       code: 'SERVER_UNAUTHORIZED',
     });
+  });
+
+  it('sharing and transcriptPass: a ticket for an MCP key, a pass for the ticket', async () => {
+    calls('sharing', 'transcriptPass');
+    const { key } = await sdkClient(wire.app, { session: true }).mcpKeyCreate();
+    // The wire config files no transcripts, so nobody can turn it on.
+    await expect(
+      sdkClient(wire.app, { bearer: key }).sharing({ session: 's' }),
+    ).resolves.toMatchObject({ sharing: 'denied', level: null, tell: true });
+    await expect(
+      failure(sdkClient(wire.app).transcriptPass({ ticket: 'x.y' })),
+    ).resolves.toMatchObject({ status: 401, code: 'SERVER_UNAUTHORIZED' });
   });
 
   it('called every insider entry', () => {

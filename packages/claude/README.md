@@ -6,7 +6,7 @@ This release carries the **contracts**, the **generator**, the skills, the resea
 
 ## Generator
 
-`generate(inputs)` (the package's main export) builds both plugins as byte-reproducible zips, with no I/O of its own (Claude plugin spec §4.2, §4.13):
+`generate(inputs, server?)` (the package's main export) builds both plugins as byte-reproducible zips, with no I/O of its own (Claude plugin spec §4.2, §4.13):
 
 ```ts
 import {
@@ -15,15 +15,18 @@ import {
   readTree,
 } from '@karmaniverous/jeeves-server-claude';
 
-const { plugin, skills, instance } = generate({
-  packageVersion, // this package's version
-  packageFiles: await readPackageFiles(), // package.json, assets/, plugin/, skills/, built hooks
-  generalSkills: await readTree(`${jeevesRoot}/skills/general`), // the host's @karmaniverous/jeeves
-  publicUrl: 'https://jeeves.example.com',
-  brandingName: 'Jeeves',
-  description, // claude.description, or the server's generic line
-  privacyPolicyUrl, // optional
-});
+const { plugin, skills, instance } = generate(
+  {
+    packageVersion, // this package's version
+    packageFiles: await readPackageFiles(), // package.json, assets/, plugin/, skills/, built hooks
+    generalSkills: await readTree(`${jeevesRoot}/skills/general`), // the host's @karmaniverous/jeeves
+    publicUrl: 'https://jeeves.example.com',
+    brandingName: 'Jeeves',
+    description, // claude.description, or the server's generic line
+    privacyPolicyUrl, // optional
+  },
+  { sharing: true }, // optional: what the server can do, here `server_sharing`
+);
 // plugin, skills: { name, version, zip, sha256 }; instance: the hooks' instance file
 ```
 

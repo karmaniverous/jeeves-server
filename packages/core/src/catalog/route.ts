@@ -117,6 +117,17 @@ const EVENT_KEY_HEADER = {
   name: 'X-Jeeves-Event-Key',
 } as const;
 
+/**
+ * A transcript pass in a header of its own (server spec 3.23, Design 16): it
+ * files one session's transcript and opens nothing else.
+ */
+const TRANSCRIPT_PASS_HEADER = {
+  /** Sent in a header, so the pass stays out of URLs and their logs. */
+  in: 'header',
+  /** Goes before an `X-Jeeves-Event-Key` on the same request. */
+  name: 'X-Jeeves-Transcript-Pass',
+} as const;
+
 /** What every identity-only auth spec carries. */
 const IDENTITY_ONLY = {
   /** A share credential is refused, even for a path it opens. */
@@ -209,14 +220,15 @@ export const MACHINE_SEED = {
  * `eventKey` entries: a key valid for `/event`, as `k` (with `exp` when it
  * expires), signed by a machine key or an unscoped insider (Decision 74);
  * or an insider's MCP key in `X-Jeeves-Event-Key`, which names the insider and
- * reaches only insider routes (Decisions 171, 174).
+ * reaches only insider routes (Decisions 171, 174); or a transcript pass in
+ * `X-Jeeves-Transcript-Pass`.
  */
 export const EVENT_KEY = {
   /**
-   * An event key in the URL for webhooks, or an insider's MCP key in its own
-   * header.
+   * An event key in the URL for webhooks, an insider's MCP key in its own
+   * header, or a transcript pass in another.
    */
-  schemes: [URL_KEY, EVENT_KEY_HEADER],
+  schemes: [URL_KEY, EVENT_KEY_HEADER, TRANSCRIPT_PASS_HEADER],
 } as const satisfies AuthSpec;
 
 /** `public` entries. */

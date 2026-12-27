@@ -66,6 +66,8 @@ Navigation and content entries also accept a share link's query parameters: `k` 
 | [`listEvents`](#listevents) | `GET` | `/api/events` | admin |
 | [`eventLink`](#eventlink) | `POST` | `/api/event-link` | admin |
 | [`record`](#record) | `POST` | `/api/record` | insider |
+| [`sharing`](#sharing) | `POST` | `/api/transcript-sharing` | insider |
+| [`transcriptPass`](#transcriptpass) | `POST` | `/api/transcript-pass` | public |
 | [`oauthStart`](#oauthstart) | `POST` | `/api/oauth/start` | insider |
 | [`oauthStatus`](#oauthstatus) | `GET` | `/api/oauth/status` | insider |
 | [`oauthToken`](#oauthtoken) | `GET` | `/api/oauth/token` | insider |
@@ -1089,7 +1091,7 @@ Rotate the key of the calling insider. The old insider key and every outsider li
 
 `POST /event`
 
-Event gateway webhook receiver: matches a JSON object against the configured event schemas and queues the matching command. A webhook signs with k; an insider sends their MCP key in X-Jeeves-Event-Key instead, which reaches only insider routes and stamps the insider on the event.
+Event gateway webhook receiver: matches a JSON object against the configured event schemas and queues the matching command. A webhook signs with k; an insider sends their MCP key in X-Jeeves-Event-Key instead, which reaches only insider routes and stamps the insider on the event; the Claude plugin sends a transcript with a pass in X-Jeeves-Transcript-Pass, which files that one session. With a pass the answer also says where sharing stands (sharing), and at times brings a new pass.
 
 **Access:** `eventKey`: a machine key valid for `/event`, as `k`.
 
@@ -1098,6 +1100,8 @@ Event gateway webhook receiver: matches a JSON object against the configured eve
 | Field | Type | Description |
 | --- | --- | --- |
 | `matched` | `string \| null` |  |
+| `sharing` | `"on" \| "off" \| "ask" \| "wait" \| "denied"` (optional) |  |
+| `pass` | `object` (optional) |  |
 
 ### listEvents
 
@@ -1166,6 +1170,57 @@ File a record of what a working session settled: what was decided, rejected and 
 | `matched` | `string \| null` |  |
 | `recordId` | `string` |  |
 | `receivedAt` | `string` |  |
+
+### sharing
+
+`POST /api/transcript-sharing`
+
+Ask or set whether Claude session transcripts are kept on this instance, for the person signed in. Without set it only answers where the session stands: on, off, ask (the user has to choose: ask them), wait (the session that started it has no answer yet) or denied (not offered here). With set it changes the session's, the project's or the person's own setting; turning it on needs the user's yes and userConfirmed: true, else 428. When tell is true, tell the user where sharing stands. The ticket is for the Claude plugin's hooks alone. Any permission level may call it.
+
+**Access:** `insider`: an identity (session or insider/machine key); every path the request addresses must be in its scopes; also an insider's MCP key (`Authorization: Bearer`).
+
+**Request:**
+
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `session` | body | `string` (optional) | The session's id, as the plugin's start note gives it. Leave it out only to set a project or the person. |
+| `project` | body | `string` (optional) | In a claude.ai project its id (from the envelope of the session's first message); elsewhere the name the start note gives. |
+| `parent` | body | `string` (optional) | The parent session's id, when this session's first message has a parent line. |
+| `set` | body | `object` (optional) | What to change; leave it out to only ask. level session or project takes on or off; level person also takes ask. |
+| `userConfirmed` | body | `boolean` (optional) | True once the user said yes. Needed to turn sharing on; never set it without asking them. |
+| `blocked` | body | `boolean` (optional) | True when the session's network refuses this instance's host. |
+
+**Response** (JSON):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `instance` | `string` |  |
+| `publicUrl` | `string` |  |
+| `sharing` | `"on" \| "off" \| "ask" \| "wait" \| "denied"` |  |
+| `level` | `"session" \| "parent" \| "project" \| "person" \| null` |  |
+| `tell` | `boolean` |  |
+| `ticket` | `string` (optional) |  |
+
+### transcriptPass
+
+`POST /api/transcript-pass`
+
+Trade the ticket from sharing's answer, once and within ten minutes, for a pass: seven days of sending that one session's transcript to /event, in X-Jeeves-Transcript-Pass. It ends earlier when the connection it came from does. For the Claude plugin's hooks.
+
+**Access:** `public`: anyone (a credential, when sent, is resolved but never refused).
+
+**Request:**
+
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `ticket` | body | `string` | The ticket from sharing's answer. |
+
+**Response** (JSON):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `pass` | `string` |  |
+| `expiresAt` | `string` |  |
 
 ### oauthStart
 

@@ -41,6 +41,17 @@ describe('generate', () => {
     }).toMatchSnapshot();
   });
 
+  it('tells the hooks of server_sharing only when the server has it', () => {
+    const sharing = generate(sampleInputs, { sharing: true });
+    const instance = json(result.plugin, 'hooks/instance.json') as object;
+    expect(instance).not.toHaveProperty('sharing');
+    expect(json(sharing.plugin, 'hooks/instance.json')).toEqual({
+      ...instance,
+      sharing: true,
+    });
+    expect(sharing.skills.zip).toEqual(result.skills.zip);
+  });
+
   it('writes jeeves-skills (golden)', () => {
     expect({
       name: result.skills.name,

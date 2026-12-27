@@ -76,8 +76,8 @@ export function requireSession(
  *
  * @param access - The entry's access.
  * @param identity - Who is calling.
- * @param kind - The entry's catalog `kind`: the level a bearer credential
- *   needs (default `read`, which every level includes).
+ * @param kind - The level a bearer credential needs (core's
+ *   `permissionOf`; default `read`, which every level includes).
  * @throws `SERVER_FORBIDDEN` (403), with the rule's message.
  */
 export function refuseIdentity(

@@ -1,7 +1,8 @@
 /**
  * `/event` with an insider's MCP key in `X-Jeeves-Event-Key` (Decisions 171, 174):
  * the header alone decides who is sending (`k` ignored, no fallback to it),
- * any insider's MCP key counts whatever their scopes, their event reaches
+ * any insider's MCP key counts unless their own deny covers `/event` (server
+ * spec 3.23, Design 4), their event reaches
  * only insider routes and carries their identity, and a webhook never
  * reaches an insider route. Real access hook and keys.
  */
@@ -33,6 +34,7 @@ import { computeInsiderKey } from '../util/crypto.js';
 
 const ANN_MCP_SEED = 'ann-mcp-seed-0123456789';
 const BOB_MCP_SEED = 'bob-mcp-seed-0123456789';
+const EVE_MCP_SEED = 'eve-mcp-seed-0123456789';
 const config = makeRuntimeConfig({
   extraInsiders: [
     {
@@ -42,13 +44,21 @@ const config = makeRuntimeConfig({
       keyCreatedAt: null,
       mcpSeed: ANN_MCP_SEED,
     },
-    // Scoped to nothing a transcript touches: an MCP key counts whatever the scopes.
+    // Scoped to nothing a transcript touches: only their own deny would stop them.
     {
       email: values.PARTICIPANT,
       seed: 'bob-seed-0123456789',
       scopes: scopes(['/x/**']),
       keyCreatedAt: null,
       mcpSeed: BOB_MCP_SEED,
+    },
+    // The operator wrote `deny: ['/event']` in this one's own entry.
+    {
+      email: 'eve@example.com',
+      seed: 'eve-seed-0123456789',
+      scopes: { ...scopes(['/**'], ['/event']), explicitDeny: ['/event'] },
+      keyCreatedAt: null,
+      mcpSeed: EVE_MCP_SEED,
     },
   ],
   overrides: {
@@ -122,14 +132,30 @@ describe('X-Jeeves-Event-Key at /event', () => {
       string,
       { identity: unknown },
       number,
-      string,
+      unknown,
     ];
-    expect([name, queuedFor]).toEqual(['claude-transcript', insider]);
+    expect([name, queuedFor]).toEqual([
+      'claude-transcript',
+      {
+        insider,
+        transcript: { insider, session: values.SESSION_ID },
+      },
+    ]);
     expect(body.identity).toEqual({
       insider,
       via: 'mcpKey',
       client: values.PLUGIN_CLIENT,
     });
+  });
+
+  it.each([
+    ['a transcript', main],
+    ['any other event', { kind: 'ping' }],
+  ])('refuses %s of an insider with a deny on /event', async (_case, body) => {
+    const res = await send(body, { eventKey: computeMcpKey(EVE_MCP_SEED) });
+    expect(res.statusCode).toBe(403);
+    expect(res.json()).toMatchObject({ code: 'SERVER_OUT_OF_SCOPE' });
+    expect(enqueue).not.toHaveBeenCalled();
   });
 
   it("never sends an insider's event to a webhook route", async () => {
