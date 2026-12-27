@@ -69,6 +69,13 @@ export const sharingBodySchema = z
       .describe(
         "True when the session's network refuses this instance's host.",
       ),
+    /** Nobody is there to be told, so nobody counts as told. */
+    unattended: z
+      .boolean()
+      .optional()
+      .describe(
+        'True when nobody watches this session (the start note says so): then nothing has to be told, and the user is told in a later session.',
+      ),
   })
   .refine(
     ({ session, set }) =>

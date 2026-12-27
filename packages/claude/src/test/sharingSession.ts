@@ -12,6 +12,7 @@ import {
   sessionSharingSchema,
 } from '../contracts/sessionSharing.js';
 import type { SharingAnswer } from '../contracts/sharing.js';
+import type { HookRun } from '../hooks/context.js';
 import type { HookOutput } from '../hooks/output.js';
 import { runHook } from '../hooks/run.js';
 import type { HookEnv } from '../hooks/settings.js';
@@ -45,7 +46,7 @@ export const sharingTool = ({ plugin }: Instance): string =>
 
 /** What an instance says of the session, without what is the same every time. */
 export type Says = Pick<SharingAnswer, 'sharing'> &
-  Partial<Pick<SharingAnswer, 'level' | 'tell'>>;
+  Partial<Pick<SharingAnswer, 'level' | 'tell' | 'ticket'>>;
 
 /** A session. */
 export interface SharingSession {
@@ -76,6 +77,8 @@ export interface SharingSession {
   jeevesDir: string;
   /** Changes the environment of the hooks to come. */
   env: (env: HookEnv) => void;
+  /** Changes what every hook's input to come holds. */
+  input: (changes: Record<string, unknown>) => void;
   /** Removes everything. */
   remove: () => Promise<void>;
 }
@@ -86,12 +89,14 @@ export interface SharingSession {
  * @param instances - The instances whose plugins are installed.
  * @param env - The hooks' environment; somebody is there unless it says so.
  * @param cwd - The session's folder.
+ * @param more - What else the hooks run with, read at each run.
  * @returns The session.
  */
 export const sharingSession = async (
   instances: readonly Instance[] = [A],
   env: HookEnv = {},
   cwd = '/home/ann/work',
+  more: Partial<HookRun> = {},
 ): Promise<SharingSession> => {
   const first = await tempPlugin({ instance: instances[0] });
   const plugins = new Map<string, TempPlugin>();
@@ -103,13 +108,14 @@ export const sharingSession = async (
   }
   const jeevesDir = join(first.home, '.claude', 'jeeves');
   let environment: HookEnv = { CLAUDE_CODE_SESSION_ATTENDED: '1', ...env };
+  let always: Record<string, unknown> = { cwd };
   const hook: SharingSession['hook'] = (at, event, input, changes = {}) =>
     runHook(
       event,
       hookRun(
         plugins.get(at.plugin) ?? first,
-        stdinOf(input, { cwd, ...changes }),
-        { env: environment },
+        stdinOf(input, { ...always, ...changes }),
+        { env: environment, ...more },
       ),
     );
   const each = async (
@@ -123,14 +129,19 @@ export const sharingSession = async (
     output?.hookSpecificOutput?.additionalContext;
   const answer: SharingSession['answer'] = async (
     at,
-    { sharing, level = null, tell = false },
+    {
+      sharing,
+      level = null,
+      tell = false,
+      ticket = sharing === 'on' ? 'ticket-1' : undefined,
+    },
     changes = {},
   ) =>
     told(
       await hook(at, 'post-tool-use', hookInputs.postToolUseMcp, {
         tool_name: sharingTool(at),
         tool_input: { session: SESSION_ID },
-        tool_response: sharingResponse(at, { sharing, level, tell }),
+        tool_response: sharingResponse(at, { sharing, level, tell, ticket }),
         ...changes,
       }),
     ) ?? null;
@@ -148,6 +159,9 @@ export const sharingSession = async (
     remove: first.remove,
     env: (next) => {
       environment = { ...environment, ...next };
+    },
+    input: (changes) => {
+      always = { ...always, ...changes };
     },
     start: async (source = 'startup') =>
       (

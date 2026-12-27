@@ -1,5 +1,5 @@
 /**
- * Catch-up and cleanup, a separate `async` `SessionStart` hook (Claude plugin spec §4.7, §4.13): sends what earlier sessions on this machine left unsent (until its budget runs out, or a send fails other than by that session's chunk being too large; one failure counted a run), deletes a session's state once Claude Code has deleted its logs, and sweeps files left by hooks that died, with the old ones the plugins share. Reads, writes and removes files in the state folder; sends requests.
+ * Catch-up and cleanup, a separate `async` `SessionStart` hook (Claude plugin spec §4.7, §4.13): sends what earlier sessions on this machine left unsent (until its budget runs out, or a send fails other than by that session's chunk being too large; one failure counted a run), deletes a session's state once Claude Code has deleted its logs, and sweeps files left by hooks that died, with the plugin's own logs and the files the plugins share once they are old. Reads, writes and removes files in the state folder; sends requests.
  *
  * @packageDocumentation
  */
@@ -17,9 +17,9 @@ import {
   statePaths,
 } from '../state/paths.js';
 import { otherSession, readState } from '../state/store.js';
-import { shipJob } from './hooks.js';
+import { SEND_BUDGET_MS, ship } from './hooks.js';
+import { OWN_LOG, ownLogOf } from './ownLog.js';
 import { rejectsContent } from './send.js';
-import { shipLog } from './ship.js';
 
 /** A session whose state changed more recently than this may still be running. */
 export const IDLE_MS = 60 * 60 * 1000;
@@ -27,12 +27,10 @@ export const IDLE_MS = 60 * 60 * 1000;
 /**
  * A session's state that names no log (one an earlier version wrote, or a
  * hook input without `transcript_path`) is deleted only once its session
- * ended, or after this long: Claude Code's default `cleanupPeriodDays`.
+ * ended, or after this long: Claude Code's default `cleanupPeriodDays`. A log
+ * the plugin wrote itself is kept as long.
  */
 export const NO_LOG_MS = 30 * 24 * 60 * 60 * 1000;
-
-/** Catch-up stops starting sends after this long, within the hook's timeout. */
-export const CATCH_UP_BUDGET_MS = 20_000;
 
 /**
  * When a file last changed, or `null` when it can't be read (gone).
@@ -111,30 +109,24 @@ const catchUpSession = async (
     await deleteUnchanged(paths, state.updatedAt);
     return undefined;
   }
-  if (!context.settings.shareTranscripts || !state.share) return undefined;
-  const session = otherSession(state.sessionId, state.cwd);
-  for (const [log] of logs) {
-    const result = await shipLog({
-      ...shipJob(context, log),
-      paths,
-      session,
-      deadline,
-      final: false,
-      countFailure,
-    });
-    if (result?.failure !== undefined) return result.failure;
-  }
-  return undefined;
+  const result = await ship(
+    context,
+    { deadline, countFailure },
+    { paths, session: otherSession(state.sessionId, state.cwd) },
+  );
+  return result?.failure;
 };
 
 /**
- * Removes a leftover file once it is old enough that no live hook holds it.
+ * Removes a file once it is old enough: a leftover, when no live hook holds
+ * it, and a log the plugin wrote itself, when its session is long over.
  *
  * @param path - The file.
+ * @param ageMs - How long ago it last changed, at least.
  */
-const sweep = async (path: string): Promise<void> => {
+const sweep = async (path: string, ageMs: number): Promise<void> => {
   const changed = await changedAt(path);
-  if (changed !== null && Date.now() - changed >= IDLE_MS)
+  if (changed !== null && Date.now() - changed >= ageMs)
     await rm(path, { force: true });
 };
 
@@ -145,7 +137,7 @@ const sweep = async (path: string): Promise<void> => {
  * @returns No output.
  */
 export const catchUpHook: HookHandler = async (context) => {
-  let deadline = Date.now() + CATCH_UP_BUDGET_MS;
+  let deadline = Date.now() + SEND_BUDGET_MS;
   let failed = false;
   const { folder } = context.paths;
   // No folder (or one that can't be read): nothing to catch up.
@@ -169,7 +161,9 @@ export const catchUpHook: HookHandler = async (context) => {
           // the others from being caught up.
           if (!rejectsContent(failure)) deadline = 0;
         }
-      } else if (LEFTOVER.test(name)) await sweep(path);
+      } else if (LEFTOVER.test(name)) await sweep(path, IDLE_MS);
+      else if (OWN_LOG.test(name) && path !== ownLogOf(context.paths))
+        await sweep(path, NO_LOG_MS);
     } catch {
       // One session's trouble leaves the others to be caught up.
     }

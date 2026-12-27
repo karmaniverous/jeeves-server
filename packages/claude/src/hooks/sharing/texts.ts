@@ -9,7 +9,7 @@ import { type HookContext, startedIn, stateNameContext } from '../context.js';
 import { fill } from '../text.js';
 import { toolMention } from '../toolNames.js';
 import type { Named, Outcome } from './decide.js';
-import { inClaudeProject, projectName } from './place.js';
+import { attended, inClaudeProject, projectName } from './place.js';
 
 /** What the texts of one session name. */
 export interface SharingWords {
@@ -36,13 +36,17 @@ export const sharingWords = async (
   const project = inProject
     ? null
     : await projectName(await startedIn(context), context.settings.remote);
+  const args = inProject
+    ? fill('sharingArgsClaude', { session })
+    : project === null
+      ? fill('sharingArgs', { session })
+      : fill('sharingArgsNamed', { session, project });
   return {
     level: inProject ? 'project' : 'session',
-    args: inProject
-      ? fill('sharingArgsClaude', { session })
-      : project === null
-        ? fill('sharingArgs', { session })
-        : fill('sharingArgsNamed', { session, project }),
+    args:
+      attended(context.env) === 'no'
+        ? fill('sharingArgsUnattended', { args })
+        : args,
     tool: ({ plugin, name }) =>
       toolMention(
         SHARING_TOOL,

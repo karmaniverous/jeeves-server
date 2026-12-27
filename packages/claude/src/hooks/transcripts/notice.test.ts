@@ -28,6 +28,9 @@ afterEach(async () => {
 /** When the earlier sessions last changed their state. */
 const EARLIER = '2026-12-14T00:00:00.000Z';
 
+/** Sending is set up here, with a key. */
+const ON: HookEnv = { CLAUDE_PLUGIN_OPTION_SHARE_TRANSCRIPTS: 'true' };
+
 /** An earlier session's state with failures since the last notice. */
 const failing = async (
   p: TempPlugin,
@@ -86,7 +89,7 @@ describe('the failure notice', () => {
       lastAt: null,
       lastStatus: 500,
     });
-    expect(await start(plugin)).toBe(
+    expect(await start(plugin, ON)).toBe(
       grounded([
         filled(TEMPLATES.failureLocal, {
           name: INSTANCE.displayName,
@@ -100,7 +103,7 @@ describe('the failure notice', () => {
       updatedAt: EARLIER,
     });
     expect((await readState(b))?.failures.sinceNotice).toBe(0);
-    expect(await start(plugin, {}, 'next-session')).toBe(
+    expect(await start(plugin, ON, 'next-session')).toBe(
       grounded([], { thread: 'next-session' }),
     );
   });
@@ -111,7 +114,10 @@ describe('the failure notice', () => {
     await writeFile(join(plugin.stateDir, 'bad.json'), '{"v":9}');
     await writeFile(join(plugin.stateDir, 'a.lock'), '');
     await failing(plugin, 'a', { sinceNotice: 4, lastStatus: 'unmatched' });
-    const text = await start(plugin, { CLAUDE_CODE_REMOTE: 'true' });
+    const text = await start(plugin, {
+      CLAUDE_CODE_REMOTE: 'true',
+      JEEVES_SHARE_TRANSCRIPTS: 'true',
+    });
     expect(text).toBe(
       grounded(
         [
@@ -123,6 +129,19 @@ describe('the failure notice', () => {
         ],
         { search: `\`server_search\` on ${INSTANCE.displayName}` },
       ),
+    );
+  });
+
+  it('names no setting where the session sends with a pass', async () => {
+    plugin = await tempPlugin();
+    await failing(plugin, 'a', { sinceNotice: 3, lastStatus: 500 });
+    expect(await start(plugin)).toBe(
+      grounded([
+        filled(TEMPLATES.failurePass, {
+          name: INSTANCE.displayName,
+          status: describeStatus(500),
+        }),
+      ]),
     );
   });
 

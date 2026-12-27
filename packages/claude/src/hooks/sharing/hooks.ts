@@ -7,7 +7,9 @@
 import type { SessionSharing } from '../../contracts/sessionSharing.js';
 import type { HookContext, HookHandler } from '../context.js';
 import { contextOutput } from '../output.js';
-import { toolField } from '../toolInput.js';
+import { toolField, toolFlag } from '../toolInput.js';
+import { settle } from '../transcripts/follow.js';
+import { blockedHelp, takeAnswer } from '../transcripts/ticket.js';
 import { answerOf } from './answer.js';
 import { knownDisconnected, noteConnected } from './connected.js';
 import { decide, type Outcome } from './decide.js';
@@ -127,7 +129,7 @@ const chosen = (file: SessionSharing): SessionSharing => ({
  * answer that completes a round of checks gives Claude the question or the
  * notice, but not to a call that passes on what the person chose, of which
  * there are more to come, nor to a subagent: what is still open then waits for
- * the turn's end.
+ * the turn's end. A ticket in the answer is traded for the session's pass.
  *
  * @param context - The hook's context.
  * @returns What to tell Claude, if anything.
@@ -138,9 +140,17 @@ export const noteAnswer: HookHandler = async (context) => {
   if (answer === null || !(await mayShare(context))) return null;
   const entry = await entryOf(context);
   await noteConnected(context.paths, plugin, true);
-  const { sharing, level, tell } = answer;
+  const { sharing, level, tell, ticket } = answer;
   const { input } = context;
+  // Its `tell` is about the network that refuses the instance.
+  if (toolFlag(input, 'blocked'))
+    return tell && input.agent_id === undefined
+      ? contextOutput('PostToolUse', blockedHelp(context))
+      : null;
   const chose = toolField(input, 'set') !== undefined;
+  // An earlier no may not have got to the session's state. Where it still
+  // can't, the shared file says so.
+  const settled = await settle(context, context).catch(() => false);
   let next: { outcome: Outcome; turned: boolean } | undefined;
   await changeSharing(context, (before) => {
     const file: SessionSharing = {
@@ -151,6 +161,7 @@ export const noteAnswer: HookHandler = async (context) => {
           ...entry,
           ...before.instances[plugin],
           checking: false,
+          ...(settled ? {} : { mustPause: true }),
           answer: { sharing, level, tell },
         },
       },
@@ -165,9 +176,13 @@ export const noteAnswer: HookHandler = async (context) => {
     next = { outcome, turned: file.turned };
     return { ...file, told };
   });
-  const text =
+  const texts = [
     next === undefined
       ? null
-      : await nextText(context, next.outcome, next.turned);
-  return text === null ? null : contextOutput('PostToolUse', text);
+      : await nextText(context, next.outcome, next.turned),
+    await takeAnswer(context, sharing, ticket).catch(() => null),
+  ].filter((text) => text !== null);
+  return texts.length === 0
+    ? null
+    : contextOutput('PostToolUse', texts.join('\n\n'));
 };

@@ -16,6 +16,10 @@ export const ARGS = filled(TEMPLATES.sharingArgsNamed, {
   session: SESSION_ID,
   project: '/home/ann/work',
 });
+/** The same in a run nobody watches. */
+export const UNATTENDED = filled(TEMPLATES.sharingArgsUnattended, {
+  args: ARGS,
+});
 /** What to do when the instance isn't connected: tell the person how. */
 export const CONNECT = (at: Instance): string =>
   filled(TEMPLATES.sharingNotConnected, { name: at.displayName });

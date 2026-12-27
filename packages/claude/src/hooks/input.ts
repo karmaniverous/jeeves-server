@@ -31,12 +31,12 @@ export const hookInputSchema = z.looseObject({
   agent_id: z.string().optional(),
   /** Inside a subagent; empty for Claude Code's internal agents. */
   agent_type: z.string().optional(),
-  /** `SubagentStop`: the subagent's own log. */
-  agent_transcript_path: z.string().optional(),
   /** `UserPromptSubmit`: what was submitted (a person, or a subagent's hand-back). */
   prompt: z.string().optional(),
   tool_name: z.string().optional(),
   tool_input: z.unknown().optional(),
+  /** The tool call's id. */
+  tool_use_id: z.string().optional(),
   /** `PostToolUse`: what the tool answered. */
   tool_response: z.unknown().optional(),
   /** The turn's prompt; the same at every `Stop` of one turn. */

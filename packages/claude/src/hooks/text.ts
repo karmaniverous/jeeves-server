@@ -8,6 +8,7 @@ import browsePath from '../../content/hooks/browse-path.md';
 import corpus from '../../content/hooks/corpus.md';
 import failureCloud from '../../content/hooks/failure-cloud.md';
 import failureLocal from '../../content/hooks/failure-local.md';
+import failurePass from '../../content/hooks/failure-pass.md';
 import fetchDenied from '../../content/hooks/fetch-denied.md';
 import pathDelete from '../../content/hooks/path-delete.md';
 import pathMove from '../../content/hooks/path-move.md';
@@ -20,9 +21,12 @@ import sharingAnswered from '../../content/hooks/sharing-answered.md';
 import sharingArgs from '../../content/hooks/sharing-args.md';
 import sharingArgsClaude from '../../content/hooks/sharing-args-claude.md';
 import sharingArgsNamed from '../../content/hooks/sharing-args-named.md';
+import sharingArgsUnattended from '../../content/hooks/sharing-args-unattended.md';
 import sharingAsk from '../../content/hooks/sharing-ask.md';
 import sharingAskAgain from '../../content/hooks/sharing-ask-again.md';
 import sharingAskMany from '../../content/hooks/sharing-ask-many.md';
+import sharingBlocked from '../../content/hooks/sharing-blocked.md';
+import sharingBlockedHelp from '../../content/hooks/sharing-blocked-help.md';
 import sharingCheck from '../../content/hooks/sharing-check.md';
 import sharingChoice from '../../content/hooks/sharing-choice.md';
 import sharingChoiceDefault from '../../content/hooks/sharing-choice-default.md';
@@ -44,6 +48,7 @@ export const TEMPLATES = {
   corpus,
   failureCloud,
   failureLocal,
+  failurePass,
   fetchDenied,
   pathDelete,
   pathMove,
@@ -56,9 +61,12 @@ export const TEMPLATES = {
   sharingArgs,
   sharingArgsClaude,
   sharingArgsNamed,
+  sharingArgsUnattended,
   sharingAsk,
   sharingAskAgain,
   sharingAskMany,
+  sharingBlocked,
+  sharingBlockedHelp,
   sharingCheck,
   sharingChoice,
   sharingChoiceDefault,

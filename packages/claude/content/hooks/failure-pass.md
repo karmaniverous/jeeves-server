@@ -1,0 +1,1 @@
+Tell the user, once: sending session transcripts to {{name}} has been failing ({{status}}), so recent sessions may not have reached its corpus. What wasn't sent goes with a later message or at a later session's start, once sending works.

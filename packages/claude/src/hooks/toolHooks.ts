@@ -18,6 +18,7 @@ import {
   matchesTool,
   toolPrefixes,
 } from './toolNames.js';
+import { noteSaid } from './transcripts/ownLog.js';
 
 /**
  * Guards a tool call, or reminds Claude of the corpus after it.
@@ -61,10 +62,12 @@ export const preToolUseHook: HookHandler = async (context) => {
 const SEARCH = endAnchored('server_search');
 
 /**
- * Records a call of one of the instance's tools: a search marks the session
+ * Records a call of one of the instance's tools, or of a tool Claude speaks
+ * through: a search marks the session
  * searched and answers the reminders given; a cloud session's tool under the
  * connector's own name sets `ownNameSeen`; an answer about saving the
- * conversation is noted.
+ * conversation is noted; and what Claude says in a claude.ai project goes into
+ * the plugin's own log.
  *
  * @param context - The hook's context.
  * @returns What follows from an answer about saving the conversation, if
@@ -93,5 +96,6 @@ export const postToolUseHook: HookHandler = async (context) => {
     },
     now,
   );
+  await noteSaid(context).catch(() => undefined);
   return noteAnswer(context);
 };

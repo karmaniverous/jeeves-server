@@ -71,7 +71,10 @@ export const writeState = async (
 ): Promise<void> => {
   const temp = `${file}.${randomUUID()}.tmp`;
   try {
-    await writeFile(temp, `${JSON.stringify(state, null, 2)}\n`);
+    // It can hold a pass: for this user alone.
+    await writeFile(temp, `${JSON.stringify(state, null, 2)}\n`, {
+      mode: 0o600,
+    });
     await whileBusy(() => rename(temp, file));
   } catch (error) {
     await rm(temp, { force: true });
@@ -92,6 +95,8 @@ export interface NewSession {
    * log is kept.
    */
   logPath?: string;
+  /** It starts as a copy of another session, whose messages are that one's. */
+  isFork?: boolean;
 }
 
 /**
@@ -135,6 +140,7 @@ export const newState = (session: NewSession, now: string): StateFile => ({
       ? {}
       : { main: { path: session.logPath, acked: 0 } },
   failures: { count: 0, sinceNotice: 0, lastAt: null, lastStatus: null },
+  ...(session.isFork === true ? { sending: { since: now } } : {}),
 });
 
 /**

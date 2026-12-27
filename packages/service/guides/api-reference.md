@@ -1190,6 +1190,7 @@ Ask or set whether Claude session transcripts are kept on this instance, for the
 | `set` | body | `object` (optional) | What to change; leave it out to only ask. level session or project takes on or off; level person also takes ask. |
 | `userConfirmed` | body | `boolean` (optional) | True once the user said yes. Needed to turn sharing on; never set it without asking them. |
 | `blocked` | body | `boolean` (optional) | True when the session's network refuses this instance's host. |
+| `unattended` | body | `boolean` (optional) | True when nobody watches this session (the start note says so): then nothing has to be told, and the user is told in a later session. |
 
 **Response** (JSON):
 
