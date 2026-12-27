@@ -10,8 +10,9 @@ import { dirname } from 'node:path';
 import type { HookEnv } from '../hooks/settings.js';
 
 /**
- * How long the install may take: under the hook's own limit (180 seconds in
- * `hooks.json`), so that a slow one is still reported.
+ * How long the install may take: under the hook's own limit (240 seconds in
+ * `hooks.json`) less what setting up the hooks' own Node may take, so that a
+ * slow one is still reported.
  */
 export const INSTALL_TIMEOUT_MS = 165_000;
 
@@ -83,3 +84,18 @@ export const npmInstall = (
       },
     );
   });
+
+/**
+ * An `npm` command on the global installs, for a message.
+ *
+ * @param verb - `install` or `uninstall`.
+ * @param what - The package file's path, or the package.
+ * @param prefix - The global prefix to act on, when it isn't npm's own.
+ * @returns The command.
+ */
+export const npmGlobal = (
+  verb: 'install' | 'uninstall',
+  what: string,
+  prefix: string | null = null,
+): string =>
+  `npm ${verb} -g${prefix === null ? '' : ` --prefix "${prefix}"`} "${what}"`;

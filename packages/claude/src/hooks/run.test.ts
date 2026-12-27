@@ -171,7 +171,7 @@ describe('runHook: failing open', () => {
 describe('HOOKS', () => {
   it('names each hook hooks.json runs', async () => {
     const events = (await hookEntries('instance'))
-      .map((entry) => eventArgument(entry, 'jeeves.mjs'))
+      .map((entry) => eventArgument(entry, 'jeeves'))
       .filter((event) => event !== undefined);
     expect(events.sort()).toEqual(Object.keys(HOOKS).sort());
   });

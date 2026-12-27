@@ -57,6 +57,15 @@ describe("the Node check's script", () => {
     ]);
   });
 
+  it('holds for the launcher too, which starts it', () => {
+    const modules = reach(join(here, 'launchMain.ts'));
+    const external = [...modules.values()]
+      .flat()
+      .filter((spec) => !spec.startsWith('.') && !spec.startsWith('node:'));
+    expect(external).toEqual([]);
+    expect([...modules.keys()]).toContain(join(here, 'ownNode.ts'));
+  });
+
   it('sees a run-time import, and passes over a type-only one', () => {
     const modules = reach(join(here, 'run.ts'));
     expect([...modules.values()].flat()).toContain('zod');

@@ -17,7 +17,7 @@ const matcher = (event: string): RegExp =>
 describe("jeeves-skills' hooks.json", () => {
   it('runs only events review.mjs knows', () => {
     for (const entry of entries) {
-      const event = eventArgument(entry, 'review.mjs') ?? '';
+      const event = eventArgument(entry, 'review') ?? '';
       expect(Object.hasOwn(REVIEW_HOOKS, event)).toBe(true);
     }
   });

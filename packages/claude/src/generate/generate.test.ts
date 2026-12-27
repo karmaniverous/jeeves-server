@@ -111,7 +111,7 @@ describe('generate', () => {
     expect(plugin.filter((path) => path.startsWith('skills/'))).toEqual([]);
     expect(
       skills.filter((path) => /^(\.mcp\.json|hooks\/|agents\/)/.test(path)),
-    ).toEqual(['hooks/hooks.json', 'hooks/review.mjs']);
+    ).toEqual(['hooks/hooks.json', 'hooks/launch.mjs', 'hooks/review.mjs']);
   });
 
   it('writes a privacy policy only when configured', () => {

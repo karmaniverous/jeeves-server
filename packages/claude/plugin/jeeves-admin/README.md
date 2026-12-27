@@ -7,7 +7,7 @@ It brings:
 - **The operator skills**, such as `jeeves-admin`: creating, checking, restoring and destroying instances with jeeves-tools.
 - **jeeves-tools itself**, as an npm package file in `tools/`. Nobody needs an npm account for it.
 - **Hooks**, which need `node` on `PATH`:
-  - In a cloud session, the start hook installs the jeeves-tools in `tools/` when that version isn't there. It takes a few seconds, uses no token, and needs Node 24.22.2 or later and npm's registry.
+  - In a cloud session, the start hook installs the jeeves-tools in `tools/` when that version isn't there. It takes a few seconds, uses no token, and needs npm's registry. jeeves-tools needs Node 24.22.2 or later: when the session's `node` is older, the hook makes the command run on a Node of the plugins' own, and leaves the session's as it is.
   - On your own computer, it installs nothing. It says when jeeves-tools is missing, another version or there more than once, with the command that fixes it.
   - Either way, it tells Claude which version is ready, or why none is. Ask "Which jeeves-tools version is ready?" In a cloud session it also tells Claude how to sign you in to AWS there: Claude gives you a link to open.
   - It says when the instance serves another version of this plugin.

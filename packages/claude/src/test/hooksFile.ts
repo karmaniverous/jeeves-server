@@ -63,16 +63,14 @@ export const hookEntries = async (plugin: string): Promise<HookEntry[]> => {
 
 /**
  * The event argument a hook passes its script: the argument after the
- * script's path.
+ * script's name, which the launcher takes.
  *
  * @param entry - The hook.
- * @param script - The script's file name (`jeeves.mjs`, `review.mjs`).
+ * @param script - The script's name (`jeeves`, `review`).
  * @returns The argument, or `undefined` when the hook runs another script.
  */
 export const eventArgument = (
   entry: HookEntry,
   script: string,
 ): string | undefined =>
-  entry.args?.[0] === `\${CLAUDE_PLUGIN_ROOT}/hooks/${script}`
-    ? entry.args[1]
-    : undefined;
+  entry.args?.[1] === script ? entry.args[2] : undefined;

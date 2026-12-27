@@ -1,4 +1,11 @@
-import { chmod, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
+import {
+  chmod,
+  mkdir,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -147,6 +154,37 @@ describe.skipIf(process.platform === 'win32')('in a cloud session', () => {
     expect(await start(run, hookInputs.sessionCompact)).toBeNull();
   });
 
+  it("makes the command run on the hooks' own Node, there already or just installed", async () => {
+    const node = '/home/ann/.cache/jeeves/node/bin/node';
+    const own = (path: string): Partial<AdminRun> => ({
+      env: { ...cloud(path).env, JEEVES_HOOKS_NODE: node },
+    });
+    const first = async (bin: string): Promise<string | undefined> =>
+      (await readFile(join(bin, 'jeeves-tools'), 'utf8')).split('\n')[0];
+    const there = await installCopy(prefix('a'), VERSION);
+    expect(await start(own(there))).toMatch(READY);
+    expect(await first(there)).toBe(`#!/usr/bin/env -S ${node}`);
+
+    const bin = join(prefix('new'), 'bin');
+    const install = async () => {
+      await installCopy(prefix('new'), VERSION);
+      return null;
+    };
+    expect(await start({ ...own(bin), install })).toMatch(READY);
+    expect(await first(bin)).toBe(`#!/usr/bin/env -S ${node}`);
+  });
+
+  it("says so when the command can't be made to run on it", async () => {
+    const bin = await installCopy(prefix('a'), VERSION);
+    await writeFile(join(bin, 'jeeves-tools'), '#!/bin/sh\n');
+    const said = await start({
+      env: { ...cloud(bin).env, JEEVES_HOOKS_NODE: '/own/node' },
+    });
+    expect(said).toMatch(/^jeeves-tools 0\.13\.0 isn't ready/);
+    expect(said).toContain("doesn't start node");
+    expect(said).toContain('env -S /own/node |');
+  });
+
   it('installs nothing on too old a Node, and tells Claude alone', async () => {
     const install = vi.fn(() => Promise.resolve(null));
     const said = await start({
@@ -156,13 +194,13 @@ describe.skipIf(process.platform === 'win32')('in a cloud session', () => {
     });
     expect(install).not.toHaveBeenCalled();
     expect(said).toMatch(
-      /^jeeves-tools 0\.13\.0, .* isn't ready in this cloud/,
+      /^Tell the user, once: jeeves-tools 0\.13\.0, .* isn't ready in this cloud/,
     );
     expect(said).not.toContain('command here is');
     expect(said).toContain('needs Node 24.22.2 or later');
     expect(said).toContain('`node` here is v24.22.1');
     expect(said).toContain(ASKED);
-    expect(said).toContain('main thread of a claude.ai project');
+    expect(said).toContain('a Node of its own (no reason was given)');
   });
 });
 

@@ -5,7 +5,7 @@ This plugin connects Claude to one Jeeves instance: the organisation's shared co
 It brings:
 
 - **The instance's MCP server**, which signs in by OAuth (`/mcp` in Claude Code, or the claude.ai connector). Every file tool works within the scopes of the insider who signs in.
-- **Hooks**, which need Node 24.14.0 or later and keep each session's state under `~/.claude/jeeves/<plugin name>/`. They tell Claude about the instance at each session's start, remind it to search the corpus first, ask you before a delete, move or rename, and keep the instance's pages read through its tools. With `share_transcripts` on, they send the session logs of the projects you list to the instance.
+- **Hooks**, which need Node 24.14.0 or later (in a cloud session they see to that themselves) and keep each session's state under `~/.claude/jeeves/<plugin name>/`. They tell Claude about the instance at each session's start, remind it to search the corpus first, ask you before a delete, move or rename, and keep the instance's pages read through its tools. With `share_transcripts` on, they send the session logs of the projects you list to the instance.
 - **The `researcher` subagent**, which answers a question from the corpus with page links and keeps long searches out of the conversation. It is read-only.
 
 Install `jeeves-skills` beside it, once for all your instances: it holds the skills (`jeeves-corpus-gateway`, `jeeves-status`, `jeeves-record`, `jeeves-cloud-setup` and the engineering skills).
@@ -20,7 +20,7 @@ In Claude Code, add the instance's marketplace (its dashboard gives the URL), th
 /plugin install jeeves-skills@jeeves-<instance>
 ```
 
-For claude.ai (chat, Cowork and cloud sessions), upload both zips from the instance's dashboard. For cloud sessions, also ask Claude to run `jeeves-cloud-setup` for your Default environment (sessions started without choosing an environment run there) and for each project's environment, so the hooks load with the Node they need.
+For claude.ai (chat, Cowork and cloud sessions), upload both zips from the instance's dashboard. For cloud sessions, also ask Claude to run `jeeves-cloud-setup` for your Default environment (sessions started without choosing an environment run there) and for each project's environment, so that every session gets the plugins and can send its transcripts.
 
 ## Updates and removal
 

@@ -1,5 +1,5 @@
 /**
- * Runs one `jeeves-admin` hook by its event name, failing open: unreadable input or an error writes nothing. No Node minimum of its own: on a Node too old for jeeves-tools, the start hook is what says so.
+ * Runs one `jeeves-admin` hook by its event name, failing open: unreadable input or an error writes nothing. No Node minimum of its own: on a Node too old for jeeves-tools, where the launcher found no other, the start hook is what says so.
  *
  * @packageDocumentation
  */

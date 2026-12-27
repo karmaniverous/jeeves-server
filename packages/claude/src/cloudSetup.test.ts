@@ -9,37 +9,19 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { runInNewContext } from 'node:vm';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { MIN_TOOLS_NODE } from './admin/start.js';
 import { readSourceFiles } from './files.js';
 import { text } from './generate/tree.js';
-import { MIN_NODE } from './hooks/nodeVersion.js';
 
 const files = await readSourceFiles();
 const read = (path: string): string =>
   text(files[`skills/jeeves-cloud-setup/${path}`]);
 
-const skill = read('SKILL.md');
 const setup = read('references/setup.sh');
 const admin = read('references/admin.sh');
 const signIns = read('references/aws-sign-ins.md');
-
-/** Whether the Node check (`OK='…'`) in a text lets a version through. */
-const accepts = (source: string, version: string): boolean => {
-  const check = /^ *OK='(.+)'$/m.exec(source)?.[1] ?? '';
-  const codes: number[] = [];
-  runInNewContext(check, {
-    process: {
-      versions: { node: version },
-      exit: (code: number) => codes.push(code),
-    },
-  });
-  expect(codes).toHaveLength(1);
-  return codes[0] === 0;
-};
 
 describe("jeeves-cloud-setup's scripts", () => {
   it('fit one setup script, with room for more AWS profiles', () => {
@@ -49,15 +31,9 @@ describe("jeeves-cloud-setup's scripts", () => {
     expect(long).toEqual([]);
   });
 
-  it.each([
-    ['the hooks', setup, MIN_NODE, '24.13.9'],
-    ['jeeves-tools', skill, MIN_TOOLS_NODE, '24.22.1'],
-  ])('check for the Node %s need', (_, source, oldest, older) => {
-    expect(accepts(source, oldest)).toBe(true);
-    expect(accepts(source, '24.99.0')).toBe(true);
-    expect(accepts(source, '26.0.0')).toBe(true);
-    expect(accepts(source, older)).toBe(false);
-    expect(accepts(source, '22.99.9')).toBe(false);
+  it('leave the Node of the session alone', () => {
+    // The hooks bring their own (server Decision 234).
+    expect(`${setup}${admin}`).not.toMatch(/\/opt\/node|nodejs\.org/);
   });
 });
 

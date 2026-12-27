@@ -26,6 +26,9 @@ export const generalSkills: FileTree = {
  */
 export const packageFiles: FileTree = {
   ...(await readSourceFiles()),
+  'plugin/instance/hooks/launch.mjs': utf8('// The launcher.\n'),
+  'plugin/jeeves-skills/hooks/launch.mjs': utf8('// The launcher.\n'),
+  'plugin/jeeves-admin/hooks/launch.mjs': utf8('// The launcher.\n'),
   'plugin/instance/hooks/jeeves.mjs': utf8('// The hooks.\n'),
   'plugin/instance/hooks/node-check.mjs': utf8('// The Node check.\n'),
   'plugin/jeeves-skills/hooks/review.mjs': utf8('// The PR review hooks.\n'),

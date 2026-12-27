@@ -28,10 +28,11 @@ exports[`generateAdmin > writes jeeves-admin (golden) 1`] = `
     "network": {
       "hosts": [
         "jeeves.johngalt.id",
+        "nodejs.org",
         "registry.npmjs.org",
       ],
     },
-    "version": "0.13.0+41cadb9e",
+    "version": "0.13.0+8468112d",
   },
   "name": "jeeves-admin",
   "paths": [
@@ -40,6 +41,7 @@ exports[`generateAdmin > writes jeeves-admin (golden) 1`] = `
     "hooks/admin.mjs",
     "hooks/hooks.json",
     "hooks/instance.json",
+    "hooks/launch.mjs",
     "icon.svg",
     "skills/jeeves-admin/SKILL.md",
     "skills/jeeves-admin/hand-upgrade.md",
@@ -52,6 +54,6 @@ exports[`generateAdmin > writes jeeves-admin (golden) 1`] = `
     "tgz": "742490251b94f4279a0e5743471dd12bd2d4bbc2c697dc54e4ad9b4ff3274cc8",
     "version": "0.13.0",
   },
-  "version": "0.13.0+41cadb9e",
+  "version": "0.13.0+8468112d",
 }
 `;

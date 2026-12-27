@@ -1,5 +1,5 @@
 /**
- * The Connect page's cloud environments (Claude plugin spec Decisions 54, 63, 74): what a cloud environment is, why the Default always needs setting up (a session started without choosing an environment runs there; a project's main thread runs on a generic one nobody can set up, Decision 77), what each environment needs, as a checklist of four (network access, the key as a network secret, the setup script's Node 24 and plugin installs, the transcript variables), how to get the script (`jeeves-cloud-setup`), and where each setting is entered.
+ * The Connect page's cloud environments (Claude plugin spec Decisions 54, 63, 74): what a cloud environment is, why the Default always needs setting up (a session started without choosing an environment runs there; a project's main thread runs on a generic one nobody can set up, Decision 77, where the plugins work all the same, server Decision 234), what each environment needs, as a checklist of four (network access, the key as a network secret, the setup script's plugin installs, the transcript variables), how to get the script (`jeeves-cloud-setup`), and where each setting is entered.
  */
 import { CLAUDE_CLOUD_ENV_DOCS } from '@/lib/claudeDashboard';
 import { CLAUDE_SUBSECTIONS, MCP_SECTIONS } from '@/lib/mcpSections';
@@ -22,8 +22,9 @@ export function ClaudeCloud({ plugin, host }: ClaudeCloudProps) {
         mobile apps, and every thread of a claude.ai project) run in a container
         built from a cloud environment, on Pro, Max, Ultra and Team plans, and
         Enterprise seats that include Claude Code. Sessions get your claude.ai
-        plugins without any setup, but there the hooks stay off: the container
-        starts on Node 22, and they need Node 24.14.0 or later.
+        plugins without any setup, hooks included. The setup below lets them
+        send transcripts and download files, and brings the plugins to sessions
+        that another session starts.
       </p>
       <ul data-testid="claude-cloud">
         <li>
@@ -34,7 +35,7 @@ export function ClaudeCloud({ plugin, host }: ClaudeCloudProps) {
           threads the project starts. So set up the Default, then each
           environment your projects or repositories use. A project&apos;s main
           thread is the exception: it runs on a generic environment nobody can
-          set up, so its hooks stay off there.
+          set up. The plugins of your claude.ai account work there too.
         </li>
         <li>
           <strong>Each environment needs all four:</strong>
@@ -42,8 +43,9 @@ export function ClaudeCloud({ plugin, host }: ClaudeCloudProps) {
             <li>
               <strong>Network access:</strong> <strong>Full</strong>{' '}
               (recommended), or at least <strong>Limited</strong> with{' '}
-              <code>{host}</code> (and <code>nodejs.org</code> when the script
-              downloads Node) in <strong>Allowed domains</strong>.
+              <code>{host}</code> and <code>nodejs.org</code> (where the hooks
+              get a newer Node when the container has none) in{' '}
+              <strong>Allowed domains</strong>.
             </li>
             <li>
               A <strong>network secret</strong> for host <code>{host}</code>, in
@@ -61,11 +63,10 @@ export function ClaudeCloud({ plugin, host }: ClaudeCloudProps) {
               the key in a variable: every session can read those.
             </li>
             <li>
-              A <strong>setup script</strong> that gives sessions Node 24.14.0
-              or later and installs the plugins from this instance&apos;s
-              marketplace, so that sessions another session starts get them too.
-              It runs when a container is first built, and can&apos;t be allowed
-              to fail.
+              A <strong>setup script</strong> that installs the plugins from
+              this instance&apos;s marketplace, so that sessions another session
+              starts get them too. It runs when a container is first built, and
+              can&apos;t be allowed to fail.
             </li>
             <li>
               The <strong>environment variables</strong>{' '}
