@@ -94,7 +94,7 @@ export const permitFor = async (
     return file.chosen === null && pass !== null && paused
       ? { kind: 'look', credential: pass }
       : null;
-  if (paused) return null;
+  if (paused || file.instances[file.chosen].mustPause === true) return null;
   const credential = key === null || key === 'noKey' ? pass : key;
   return credential === null ? null : { kind: 'send', credential };
 };

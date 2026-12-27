@@ -1,3 +1,6 @@
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { PASS_PATH } from '../../contracts/pass.js';
@@ -120,6 +123,15 @@ describe('a ticket', () => {
     it.server.trade = { status: 500 };
     await it.answer(A, ON);
     expect((await it.state()).failures.count).toBe(1);
+  });
+
+  it('that is traded drops how far a line got, which was with another pass', async () => {
+    const it = await started();
+    const path = join(it.jeevesDir, A.plugin, `${SESSION_ID}.json`);
+    const sending = { part: { key: 'line', sent: 1 } };
+    await writeFile(path, JSON.stringify({ ...(await it.state()), sending }));
+    await it.answer(A, ON);
+    expect((await it.state()).sending).toEqual({ pass: PASS });
   });
 
   it('that is refused is let go', async () => {

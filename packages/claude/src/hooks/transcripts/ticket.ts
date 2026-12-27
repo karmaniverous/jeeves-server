@@ -104,7 +104,8 @@ const traded = (
     return { ...state, sending: { ...rest, ticket: other, blocked } };
   return {
     ...state,
-    sending: { ...rest, ticket: other, pass: outcome.pass },
+    // Parts of a line only go together from one person.
+    sending: { ...rest, ticket: other, pass: outcome.pass, part: undefined },
   };
 };
 

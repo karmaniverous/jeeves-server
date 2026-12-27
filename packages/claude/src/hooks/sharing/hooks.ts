@@ -149,9 +149,8 @@ export const noteAnswer: HookHandler = async (context) => {
       : null;
   const chose = toolField(input, 'set') !== undefined;
   // An earlier no may not have got to the session's state. Where it still
-  // can't, the shared file keeps it, and a later send asks the instance again.
+  // can't, the shared file says so.
   const settled = await settle(context, context).catch(() => false);
-  if (!settled && sharing !== 'off' && sharing !== 'denied') return null;
   let next: { outcome: Outcome; turned: boolean } | undefined;
   await changeSharing(context, (before) => {
     const file: SessionSharing = {
@@ -162,6 +161,7 @@ export const noteAnswer: HookHandler = async (context) => {
           ...entry,
           ...before.instances[plugin],
           checking: false,
+          ...(settled ? {} : { mustPause: true }),
           answer: { sharing, level, tell },
         },
       },

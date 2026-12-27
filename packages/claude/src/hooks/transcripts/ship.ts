@@ -170,7 +170,17 @@ const look = async (
 
 /** Tells a line cut into parts from any other, and from other cuts of it. */
 const partsKey = (chunks: readonly TranscriptChunk[]): string =>
-  createHash('sha256').update(JSON.stringify(chunks)).digest('hex');
+  createHash('sha256')
+    .update(
+      JSON.stringify(
+        chunks.map(({ offset, participant, lines }) => [
+          offset,
+          participant,
+          lines,
+        ]),
+      ),
+    )
+    .digest('hex');
 
 /**
  * Sends the conversation in a log's new lines, unit by unit, stopping at the

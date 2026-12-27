@@ -1,5 +1,6 @@
 import { appendFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -68,15 +69,45 @@ describe('changing over', () => {
     await it.choose(A, OFF);
     await it.say('private');
     await it.choose(A, ON);
-    await rm(lock);
-    // The next send only asks, and hears the yes.
-    it.server.answers = [
-      { status: 200, matched: 'claude-transcript', sharing: 'on' },
-    ];
+    // Still busy: nothing goes.
     await it.send(A);
+    await rm(lock);
+    await it.send(A);
+    expect(it.sent()).toEqual([]);
     await it.say('two');
     await it.send(A);
-    expect(it.sent().filter((lines) => lines.length > 0)).toEqual([['two']]);
+    expect(it.sent()).toEqual([['two']]);
+  });
+
+  it('sends nothing where the state gets free between the two', async () => {
+    const it = await atA();
+    const lock = join(it.jeevesDir, A.plugin, `${SESSION_ID}.lock`);
+    await writeFile(lock, 'someone');
+    await it.choose(A, OFF);
+    await it.say('private');
+    await it.choose(A, ON);
+    // Freed after the pause gave up, before the log is read.
+    const freed = delay(1300).then(() => rm(lock));
+    await it.send(A);
+    await freed;
+    await it.send(A);
+    expect(it.sent()).toEqual([]);
+  });
+
+  it('gets a pass after such a yes where it had none', async () => {
+    const it = (open = await sendingSession());
+    await it.start();
+    const lock = join(it.jeevesDir, A.plugin, `${SESSION_ID}.lock`);
+    await writeFile(lock, 'someone');
+    await it.answer(A, OFF);
+    await it.say('private');
+    await it.answer(A, ON);
+    await rm(lock);
+    await it.prompt();
+    await it.answer(A, ON);
+    await it.say('two');
+    await it.send();
+    expect(it.sent()).toEqual([['two']]);
   });
 
   it('takes a no even where an earlier one still finds the state busy', async () => {

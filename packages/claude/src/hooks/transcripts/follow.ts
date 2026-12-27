@@ -116,11 +116,27 @@ export const settle = async (
     () => null,
   );
   if (file === null) return true;
+  const own = Object.hasOwn(file.instances, plugin)
+    ? file.instances[plugin]
+    : undefined;
+  if (own?.mustPause === true) {
+    if (!(await follow(context, whose, 'off'))) return false;
+    await changeSharing(
+      context,
+      ({ instances, ...rest }) => ({
+        ...rest,
+        instances: {
+          ...instances,
+          [plugin]: { ...instances[plugin], mustPause: undefined },
+        },
+      }),
+      whose.session.sessionId,
+      { waitMs: whose.waitMs },
+    );
+  }
   if (file.chosen !== null)
     return follow(context, whose, file.chosen === plugin ? 'on' : 'off');
-  const said = Object.hasOwn(file.instances, plugin)
-    ? file.instances[plugin].answer?.sharing
-    : undefined;
+  const said = own?.answer?.sharing;
   return said === 'off' || said === 'denied'
     ? follow(context, whose, said)
     : true;

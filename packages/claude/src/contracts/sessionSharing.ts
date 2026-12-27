@@ -19,6 +19,11 @@ export const sharingInstanceSchema = z.looseObject({
   always: z.boolean(),
   /** Claude was told to ask it, and it hasn't answered since. */
   checking: z.boolean().optional(),
+  /**
+   * An earlier no hasn't got to the session's state, which stayed locked:
+   * nothing is sent before the session has paused.
+   */
+  mustPause: z.boolean().optional(),
   /** What `server_sharing` last said of the session; absent until it did. */
   answer: z
     .looseObject({

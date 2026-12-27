@@ -221,22 +221,29 @@ describe('shipLog', () => {
   it('goes on with a line after a failure, but starts one that took its place', async () => {
     const parts = (): (number | undefined)[] =>
       server.posts.map(({ chunk }) => chunk.part?.index);
-    const cut = async (letter: string): Promise<void> => {
+    const cut = async (
+      letter: string,
+      changes: Partial<ShipJob> = {},
+      before = '',
+    ): Promise<void> => {
       await writeFile(
         join(dir, 'log.jsonl'),
-        `${said(letter.repeat(2_000_000))}\n`,
+        `${before}${said(letter.repeat(2_000_000))}\n`,
       );
       server.answers = [...server.posts, {}].map(() => ({
         status: 200,
         matched: 'claude-transcript',
       }));
       server.answers.push({ status: 500 });
-      await shipLog(job);
+      await shipLog({ ...job, ...changes });
     };
     await cut('x');
-    await cut('x');
+    // `SessionEnd` goes on with it too.
+    await cut('x', { final: true });
     await cut('y');
-    expect(parts()).toEqual([0, 1, 1, 2, 0, 1]);
+    // The same text, but elsewhere in the log.
+    await cut('y', {}, '{}\n');
+    expect(parts()).toEqual([0, 1, 1, 2, 0, 1, 0, 1]);
   });
 
   it('counts a failure the instance gave, even at the deadline', async () => {
