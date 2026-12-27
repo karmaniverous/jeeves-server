@@ -157,7 +157,7 @@ curl -fo design.pdf "<url>"
 curl -fo design.pdf -H "Authorization: Bearer <mcp-key>" "https://jeeves.example.com/api/export/d/docs/design.md?format=pdf"
 ```
 
-In a Claude session there is no key to send: Claude gets a signed address with `server_download_link`, which needs no header.
+In a Claude session you need no key: Claude gets a signed address with `server_download_link`, which needs no header.
 
 | You want | `format` for the signed address | Address for the bearer token |
 | --- | --- | --- |

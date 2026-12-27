@@ -59,7 +59,8 @@ const SAVING = (
   <li>
     <strong>Transcripts:</strong> nothing to set up. In a new conversation or
     claude.ai project Claude asks whether to save it to this instance, and saves
-    nothing until you answer. To have it always or never save, choose so under{' '}
+    nothing until you answer (unless a cloud environment is still set up the
+    earlier way: {CLOUD}). To have it always or never save, choose so under{' '}
     {TRANSCRIPTS}.
   </li>
 );

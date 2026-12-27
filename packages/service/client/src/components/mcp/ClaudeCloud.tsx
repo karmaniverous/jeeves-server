@@ -78,11 +78,15 @@ export function ClaudeCloud({ plugin, host }: ClaudeCloudProps) {
           <strong>Set up before?</strong> A network secret for{' '}
           <code>{host}</code> (header <code>X-Jeeves-Event-Key</code>) and the
           variables <code>JEEVES_SHARE_TRANSCRIPTS</code> and{' '}
-          <code>JEEVES_TRANSCRIPT_PROJECTS</code> are no longer needed. Remove
-          all three together, once you have this page&apos;s version of{' '}
-          <code>{plugin}</code>: <em>jeeves-cloud-setup</em> helps. In a shared
+          <code>JEEVES_TRANSCRIPT_PROJECTS</code> are no longer needed once
+          everyone who uses the environment has this page&apos;s version of{' '}
+          <code>{plugin}</code>, and any other instance used there is at 3.23
+          too. Remove all three together, in the same settings under{' '}
+          <strong>Network secrets</strong> and{' '}
+          <strong>Environment variables</strong>, unless a variable is there to
+          save less: <em>jeeves-cloud-setup</em> helps you check. In a shared
           environment, the secret lets every member&apos;s sessions download
-          whatever its insider may read.
+          whatever its insider may read, and the variables save without asking.
         </li>
         <li>
           <strong>More:</strong>{' '}
