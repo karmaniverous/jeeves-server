@@ -121,6 +121,15 @@ describe("a claude.ai project's session", () => {
     expect(it.sent()).toEqual([['one']]);
   });
 
+  it('is sent as it ends too', async () => {
+    const it = await project();
+    it.input({ transcript_path: it.log });
+    await it.prompt('one');
+    await it.answer(A, ON);
+    await it.hook(A, 'session-end', hookInputs.sessionEnd);
+    expect(it.sent()).toEqual([['one']]);
+  });
+
   it('is written down too where nobody watches it', async () => {
     const it = await project({
       ...PROJECT,
@@ -205,6 +214,15 @@ describe('no log is written', () => {
     await it.say('two');
     await it.send();
     expect(it.sent()).toEqual([['two']]);
+  });
+
+  it('outside a project, whose own is sent as it ends even if nothing was before', async () => {
+    open = await sendingSession();
+    await open.start();
+    await open.answer(A, ON);
+    await open.say('one');
+    await open.send(A, 'session-end');
+    expect(open.sent()).toEqual([['one']]);
   });
 
   it('where sharing is switched off', async () => {

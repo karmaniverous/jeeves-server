@@ -1,7 +1,9 @@
-import { appendFile } from 'node:fs/promises';
+import { appendFile, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { SESSION_ID } from '../../test/hookInputs.js';
 import { user } from '../../test/logRows.js';
 import {
   type SendingSession,
@@ -57,6 +59,35 @@ describe('changing over', () => {
     await it.say('three');
     await it.send(B);
     expect(it.sent()).toEqual([['three']]);
+  });
+
+  it('keeps private what was said between a no and a yes that found the state busy', async () => {
+    const it = await atA();
+    const lock = join(it.jeevesDir, A.plugin, `${SESSION_ID}.lock`);
+    await writeFile(lock, 'someone');
+    await it.choose(A, OFF);
+    await it.say('private');
+    await it.choose(A, ON);
+    await rm(lock);
+    // The next send only asks, and hears the yes.
+    it.server.answers = [
+      { status: 200, matched: 'claude-transcript', sharing: 'on' },
+    ];
+    await it.send(A);
+    await it.say('two');
+    await it.send(A);
+    expect(it.sent().filter((lines) => lines.length > 0)).toEqual([['two']]);
+  });
+
+  it('takes a no even where an earlier one still finds the state busy', async () => {
+    const it = await atA();
+    const lock = join(it.jeevesDir, A.plugin, `${SESSION_ID}.lock`);
+    await writeFile(lock, 'someone');
+    await it.choose(A, OFF);
+    await it.answer(A, { sharing: 'denied', level: null });
+    await rm(lock);
+    const file = await it.file();
+    expect(file?.instances[A.plugin].answer?.sharing).toBe('denied');
   });
 
   it('leaves the state of the one that waits alone', async () => {

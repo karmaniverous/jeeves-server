@@ -4,7 +4,10 @@
  * @packageDocumentation
  */
 
+import { createHash } from 'node:crypto';
+
 import type { StateFile } from '../../contracts/stateFile.js';
+import type { TranscriptChunk } from '../../contracts/transcriptChunk.js';
 import { LOCK_WAIT_MS } from '../state/lock.js';
 import type { StatePaths } from '../state/paths.js';
 import { type NewSession, updateState } from '../state/store.js';
@@ -165,12 +168,17 @@ const look = async (
   return { acked, sharing, refused, pass };
 };
 
+/** Tells a line cut into parts from any other, and from other cuts of it. */
+const partsKey = (chunks: readonly TranscriptChunk[]): string =>
+  createHash('sha256').update(JSON.stringify(chunks)).digest('hex');
+
 /**
  * Sends the conversation in a log's new lines, unit by unit, stopping at the
  * first failure, at the deadline, or once it may no longer be sent: no chunk
  * starts past the deadline, each waits no longer than the time left, and one
  * cut off by it isn't counted as a failure. What isn't conversation is passed
- * over, and counts as acknowledged with what follows it.
+ * over, and counts as acknowledged with what follows it. A line cut into
+ * parts goes on where the last send of it stopped.
  *
  * @param job - The log and how to send it.
  * @param state - The session's state, the log's path recorded.
@@ -198,11 +206,18 @@ const sendTail = async (
   let credential = first;
   let acked = entry.acked;
   let renewed: Pick<ShipResult, 'pass'> = {};
+  let part: ShipResult['part'];
   const sent = (): ShipResult | null =>
-    acked === entry.acked ? null : { acked, ...renewed };
+    acked === entry.acked && part === undefined
+      ? null
+      : { acked, ...renewed, part };
   for (const [i, unit] of units.entries()) {
     if (i > 0 && (await job.permit(state))?.kind !== 'send') return sent();
-    for (const chunk of unit.chunks) {
+    const key = partsKey(unit.chunks);
+    const earlier = state.sending?.part;
+    const from = earlier?.key === key ? earlier.sent : 0;
+    for (const [k, chunk] of unit.chunks.entries()) {
+      if (k < from) continue;
       const outcome = await sendOne(job, credential, chunk);
       if (outcome === null) return sent();
       if (outcome.pass !== undefined) {
@@ -210,8 +225,10 @@ const sendTail = async (
         credential = { via: 'pass', pass: outcome.pass.pass };
       }
       if (!outcome.acked)
-        return { acked, ...renewed, ...turnedDown(outcome, credential) };
+        return { acked, ...renewed, part, ...turnedDown(outcome, credential) };
+      part = { key, sent: k + 1 };
     }
+    part = undefined;
     acked = unit.endOffset;
   }
   acked = lines[lines.length - 1].end;

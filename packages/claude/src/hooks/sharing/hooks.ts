@@ -148,8 +148,10 @@ export const noteAnswer: HookHandler = async (context) => {
       ? contextOutput('PostToolUse', blockedHelp(context))
       : null;
   const chose = toolField(input, 'set') !== undefined;
-  // An earlier no may not have got to the session's state.
-  await settle(context, context).catch(() => undefined);
+  // An earlier no may not have got to the session's state. Where it still
+  // can't, the shared file keeps it, and a later send asks the instance again.
+  const settled = await settle(context, context).catch(() => false);
+  if (!settled && sharing !== 'off' && sharing !== 'denied') return null;
   let next: { outcome: Outcome; turned: boolean } | undefined;
   await changeSharing(context, (before) => {
     const file: SessionSharing = {

@@ -105,6 +105,51 @@ describe('a deadline', () => {
     await p.remove();
   });
 
+  it('bounds the wait to note what an answer says', async () => {
+    const it = await sendingSession([A], {
+      CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS: '500',
+    });
+    await it.start();
+    await it.answer(A, { sharing: 'on', level: 'session' });
+    await it.say('one');
+    it.server.answers = [{ status: 200, sharing: 'off' }];
+    await writeFile(
+      join(it.jeevesDir, 'sessions', `${SESSION_ID}.lock`),
+      'someone',
+    );
+    const start = Date.now();
+    await it.send(A, 'session-end');
+    expect(Date.now() - start).toBeLessThan(900);
+    expect(it.server.posts).toHaveLength(1);
+    await it.remove();
+  });
+
+  it('gets a line that takes longer than one turn there in parts', async () => {
+    const it = await sendingSession();
+    await it.start();
+    await it.answer(A, { sharing: 'on', level: 'session' });
+    await it.say('x'.repeat(2_500_000));
+    const start = Date.now();
+    const clock = vi.spyOn(Date, 'now');
+    const take = it.server.fetch.getMockImplementation()!;
+    it.server.fetch.mockImplementation((...args) => {
+      clock.mockReturnValue(start + SEND_BUDGET_MS);
+      return take(...args);
+    });
+    for (let turn = 0; turn < 4; turn++) {
+      clock.mockReturnValue(start);
+      await it.send();
+    }
+    clock.mockRestore();
+    expect(it.server.posts.map(({ chunk }) => chunk.part)).toEqual([
+      { index: 0, of: 3 },
+      { index: 1, of: 3 },
+      { index: 2, of: 3 },
+    ]);
+    expect((await it.state()).sending?.part).toBeUndefined();
+    await it.remove();
+  });
+
   it('ends a turn before its timeout, and keeps what arrived', async () => {
     const it = await sendingSession();
     await it.start();

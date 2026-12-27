@@ -6,7 +6,7 @@
 
 import type { Pass } from '../../contracts/pass.js';
 import type { SharingState } from '../../contracts/sharing.js';
-import type { StateFile } from '../../contracts/stateFile.js';
+import type { Sending, StateFile } from '../../contracts/stateFile.js';
 import { countFailure } from '../state/store.js';
 
 /** The key of the session's own log in the state's `logs`. */
@@ -20,6 +20,8 @@ export interface ShipResult {
   pass?: Pass;
   /** The pass that was refused. */
   refused?: string;
+  /** How far a line got that takes several chunks. */
+  part?: Sending['part'];
   /** What the instance said of sharing, when it took nothing, or was asked. */
   sharing?: SharingState;
 }
@@ -78,6 +80,7 @@ export const withShipResult = (
             ...state.logs,
             [MAIN_LOG]: { ...entry, acked: result.acked },
           },
+          sending: state.sending && { ...state.sending, part: undefined },
         };
   const old = state.sending?.pass;
   const pass =
@@ -86,10 +89,18 @@ export const withShipResult = (
     (old !== undefined && old.pass === result.refused
       ? { ...old, expiresAt: now }
       : undefined);
+  const { part } = result;
   const passed =
-    pass === undefined
+    pass === undefined && part === undefined
       ? moved
-      : { ...moved, sending: { ...moved.sending, pass } };
+      : {
+          ...moved,
+          sending: {
+            ...moved.sending,
+            ...(pass && { pass }),
+            ...(part && { part }),
+          },
+        };
   return result.failure === undefined
     ? passed
     : countFailure(passed, result.failure, now);

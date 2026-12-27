@@ -210,12 +210,33 @@ describe('shipLog', () => {
           target: { ...job.target, fetch: slow },
           deadline,
         }),
-      ).toBeNull();
+      ).toMatchObject({ acked: 0, part: { sent: 1 } });
     } finally {
       vi.restoreAllMocks();
     }
     expect(server.posts).toHaveLength(1);
     expect(server.posts[0].chunk.part?.of).toBeGreaterThan(1);
+  });
+
+  it('goes on with a line after a failure, but starts one that took its place', async () => {
+    const parts = (): (number | undefined)[] =>
+      server.posts.map(({ chunk }) => chunk.part?.index);
+    const cut = async (letter: string): Promise<void> => {
+      await writeFile(
+        join(dir, 'log.jsonl'),
+        `${said(letter.repeat(2_000_000))}\n`,
+      );
+      server.answers = [...server.posts, {}].map(() => ({
+        status: 200,
+        matched: 'claude-transcript',
+      }));
+      server.answers.push({ status: 500 });
+      await shipLog(job);
+    };
+    await cut('x');
+    await cut('x');
+    await cut('y');
+    expect(parts()).toEqual([0, 1, 1, 2, 0, 1]);
   });
 
   it('counts a failure the instance gave, even at the deadline', async () => {

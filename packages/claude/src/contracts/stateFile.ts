@@ -61,6 +61,18 @@ const sendingSchema = z.looseObject({
    * was.
    */
   blocked: z.enum(['due', 'told']).optional(),
+  /**
+   * How far a line too long for one chunk has got: the next send goes on with
+   * the part after, as long as the line is cut the same way.
+   */
+  part: z
+    .looseObject({
+      /** The line and how it is cut. */
+      key: z.string().min(1),
+      /** How many of its parts arrived. */
+      sent: count,
+    })
+    .optional(),
   /** When Claude was last asked for a new ticket (ISO). */
   askedAt: isoSchema.optional(),
 });

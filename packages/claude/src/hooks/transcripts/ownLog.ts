@@ -33,7 +33,8 @@ export const ownLogOf = ({ file }: StatePaths): string =>
 /**
  * Whether the plugin keeps the session's log: in a claude.ai project, where
  * Claude Code may name a log but writes no messages to it. A `claude -p` run
- * started from such a session has a log of its own.
+ * started from such a session has a log of its own; Claude Code marks it as
+ * unwatched, by the `CLAUDE_CODE_CHILD_SESSION` a session's commands carry.
  */
 const keepsLog = ({ env, input }: HookContext): boolean =>
   inClaudeProject(env) &&

@@ -112,6 +112,16 @@ describe('a ticket', () => {
     },
   );
 
+  it('that fails is a failure where a key was meant to be set, but is not', async () => {
+    const it = await started({
+      CLAUDE_PLUGIN_OPTION_SHARE_TRANSCRIPTS: 'true',
+      CLAUDE_PLUGIN_OPTION_TRANSCRIPT_PROJECTS: '["/home/ann/work"]',
+    });
+    it.server.trade = { status: 500 };
+    await it.answer(A, ON);
+    expect((await it.state()).failures.count).toBe(1);
+  });
+
   it('that is refused is let go', async () => {
     const it = await started();
     it.server.trade = { status: 401 };
@@ -206,6 +216,7 @@ describe('a session with nothing to send with', () => {
       CLAUDE_PLUGIN_OPTION_MCP_KEY: 'key-1',
     });
     await it.answer(A, ON);
+    it.later(TICKET_MS);
     expect(await it.prompt()).toEqual([null]);
   });
 });

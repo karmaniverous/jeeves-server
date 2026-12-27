@@ -125,6 +125,13 @@ export const stateFile = {
           /** When it came. */
           at: '2026-12-14T05:29:00.000Z',
         },
+        /** Two parts of a long line arrived. */
+        part: {
+          /** Which line. */
+          key: 'line',
+          /** The third is next. */
+          sent: 2,
+        },
         /** The network refused the instance, and Claude knows. */
         blocked: 'told',
       },

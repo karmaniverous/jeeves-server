@@ -55,19 +55,20 @@ const goingOn = (state: StateFile, end: number): StateFile => {
  * @param whose - The session.
  * @param sharing - What the instance says of it.
  * @param more - What else to keep of what it said.
+ * @returns `false` where it should have paused, but the state stayed locked.
  */
 export const follow = async (
   context: HookContext,
   { paths, session, waitMs }: Whose,
   sharing: SharingState,
   more: Pick<Sending, 'ticket'> = {},
-): Promise<void> => {
+): Promise<boolean> => {
   const now = context.now();
   const before = await readState(paths.file);
   if (sharing === 'off' || sharing === 'denied') {
-    if (before?.sending?.paused === true) return;
+    if (before?.sending?.paused === true) return true;
     const log = ownLogOf(paths);
-    await updateState(
+    const update = await updateState(
       paths,
       session,
       (state) => paused(state, mainLog(state)?.path === log),
@@ -75,11 +76,11 @@ export const follow = async (
       { waitMs },
     );
     await rm(log, { force: true });
-    return;
+    return update !== null;
   }
-  if (sharing !== 'on') return;
+  if (sharing !== 'on') return true;
   const resumes = before?.sending?.paused === true;
-  if (!resumes && more.ticket === undefined) return;
+  if (!resumes && more.ticket === undefined) return true;
   const path = before === null ? undefined : mainLog(before)?.path;
   const end = resumes && path !== undefined ? await endOfLog(path) : 0;
   await updateState(
@@ -92,6 +93,7 @@ export const follow = async (
     now,
     { waitMs },
   );
+  return true;
 };
 
 /**
@@ -103,24 +105,25 @@ export const follow = async (
  *
  * @param context - The hook's context.
  * @param whose - The session.
+ * @returns `false` where it should have paused, but couldn't.
  */
 export const settle = async (
   context: HookContext,
   whose: Whose,
-): Promise<void> => {
+): Promise<boolean> => {
   const { plugin } = context.instance;
   const file = await readSharing(context, whose.session.sessionId).catch(
     () => null,
   );
-  if (file === null) return;
-  if (file.chosen !== null) {
-    await follow(context, whose, file.chosen === plugin ? 'on' : 'off');
-    return;
-  }
+  if (file === null) return true;
+  if (file.chosen !== null)
+    return follow(context, whose, file.chosen === plugin ? 'on' : 'off');
   const said = Object.hasOwn(file.instances, plugin)
     ? file.instances[plugin].answer?.sharing
     : undefined;
-  if (said === 'off' || said === 'denied') await follow(context, whose, said);
+  return said === 'off' || said === 'denied'
+    ? follow(context, whose, said)
+    : true;
 };
 
 /**

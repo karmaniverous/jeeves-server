@@ -242,6 +242,8 @@ describe('the MCP key', () => {
       chunk: { keyVia: 'networkSecret', participant: 'ann@example.com' },
     });
     expect(it.server.posts[0].pass).toBeUndefined();
+    // The log went, so nothing failed.
+    expect((await it.state()).failures.count).toBe(0);
     it.server.trade = {
       status: 200,
       pass: { pass: 'p', expiresAt: '2026-12-15T02:00:00.000Z' },

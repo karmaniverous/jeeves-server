@@ -118,15 +118,20 @@ const isChosen = async (context: HookContext): Promise<boolean> =>
   (await readSharing(context))?.chosen === context.instance.plugin;
 
 /**
- * Whether a state has a good key of the person's own: it needs no pass.
+ * How a session is sent without a pass.
  *
  * @param context - The hook's context.
  * @param state - The session's state.
- * @returns Whether it has.
+ * @returns `local` with a key of the person's own, `networkSecret` with a
+ *   cloud environment's, `undefined` with none.
  */
-const hasOwnKey = (context: HookContext, state: StateFile): boolean => {
+const keyVia = (
+  context: HookContext,
+  state: StateFile,
+): 'local' | 'networkSecret' | undefined => {
   const key = keyOf(context, state);
-  return key !== null && key !== 'noKey' && key.via === 'local';
+  if (key === null || key === 'noKey' || key.via === 'pass') return undefined;
+  return key.via;
 };
 
 /**
@@ -141,12 +146,20 @@ export const tradeTicket = async (context: HookContext): Promise<void> => {
   if (
     before === null ||
     ticket === undefined ||
-    hasOwnKey(context, before) ||
+    // A key of the person's own needs no pass.
+    keyVia(context, before) === 'local' ||
     !isFresh(ticket, context.now()) ||
     !(await isChosen(context))
   )
     return;
   const outcome = await trade(context, ticket.ticket);
+  // Where a key sends the log, the pass can wait.
+  if (
+    typeof outcome === 'object' &&
+    'failed' in outcome &&
+    keyVia(context, before) !== undefined
+  )
+    return;
   const now = context.now();
   await updateState(
     context.paths,
@@ -250,7 +263,7 @@ export const promptTicket = async (
     // It couldn't be traded just now, and a new one would fare no better.
     (state.sending?.ticket !== undefined &&
       isFresh(state.sending.ticket, now)) ||
-    typeof (keyOf(context, state) ?? '') !== 'string'
+    keyVia(context, state) !== undefined
   )
     return null;
   const { plugin, displayName: name } = context.instance;
