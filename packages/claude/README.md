@@ -25,8 +25,8 @@ const { plugin, skills, instance } = generate(
     description, // claude.description, or the server's generic line
     privacyPolicyUrl, // optional
   },
-  { sharing: true },
-); // optional: what the server can do, here `server_sharing`
+  { sharing: true }, // optional: what the server can do, here `server_sharing`
+);
 // plugin, skills: { name, version, zip, sha256 }; instance: the hooks' instance file
 ```
 

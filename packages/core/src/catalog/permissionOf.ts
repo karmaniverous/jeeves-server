@@ -7,9 +7,6 @@
 import type { Permission } from './grantSchemas.js';
 import type { SERVER_CATALOG, ServerEntryName } from './serverCatalog.js';
 
-/** What the level depends on. */
-type Entry = Pick<(typeof SERVER_CATALOG)['entries'][number], 'kind' | 'name'>;
-
 /** Entries every level may call, whatever their `kind`. */
 const ANY_LEVEL: ReadonlySet<ServerEntryName> = new Set(['sharing']);
 
@@ -19,5 +16,10 @@ const ANY_LEVEL: ReadonlySet<ServerEntryName> = new Set(['sharing']);
  * @param entry - The entry.
  * @returns The lowest level that may call it.
  */
-export const permissionOf = ({ kind, name }: Entry): Permission =>
-  ANY_LEVEL.has(name) ? 'read' : kind;
+export const permissionOf = ({
+  kind,
+  name,
+}: Pick<
+  (typeof SERVER_CATALOG)['entries'][number],
+  'kind' | 'name'
+>): Permission => (ANY_LEVEL.has(name) ? 'read' : kind);

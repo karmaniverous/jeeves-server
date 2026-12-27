@@ -33,4 +33,4 @@ Look for insiders with a `deny` that covers `/event`, such as `/event` itself or
 
 ## Changed replies
 
-None, except the `403` above.
+None.

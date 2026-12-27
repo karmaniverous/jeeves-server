@@ -166,7 +166,7 @@ describe('what the page says', () => {
     const tools = [
       ...(byTestId('mcp-tools')?.querySelectorAll('code') ?? []),
     ].map((c) => c.textContent);
-    expect(tools).toHaveLength(23);
+    expect(tools).toHaveLength(24);
     expect(tools).toContain('server_guide');
     expect(tools).toContain('server_path_delete');
   });
