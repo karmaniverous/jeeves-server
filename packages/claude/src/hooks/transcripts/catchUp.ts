@@ -1,5 +1,5 @@
 /**
- * Catch-up and cleanup, a separate `async` `SessionStart` hook (Claude plugin spec §4.7, §4.13): sends what earlier sessions on this machine left unsent (until its budget runs out, or a send fails other than by that session's chunk being too large; one failure counted a run), deletes a session's state once Claude Code has deleted its logs, and sweeps files left by hooks that died. Reads, writes and removes files in the state folder; sends requests.
+ * Catch-up and cleanup, a separate `async` `SessionStart` hook (Claude plugin spec §4.7, §4.13): sends what earlier sessions on this machine left unsent (until its budget runs out, or a send fails other than by that session's chunk being too large; one failure counted a run), deletes a session's state once Claude Code has deleted its logs, and sweeps files left by hooks that died, with the old ones the plugins share. Reads, writes and removes files in the state folder; sends requests.
  *
  * @packageDocumentation
  */
@@ -8,8 +8,14 @@ import { access, readdir, rm, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 import type { HookContext, HookHandler } from '../context.js';
+import { sweepSharing } from '../sharing/file.js';
 import { withLock } from '../state/lock.js';
-import { sessionIdOf, type StatePaths, statePaths } from '../state/paths.js';
+import {
+  LEFTOVER,
+  sessionIdOf,
+  type StatePaths,
+  statePaths,
+} from '../state/paths.js';
 import { otherSession, readState } from '../state/store.js';
 import { shipJob } from './hooks.js';
 import { rejectsContent } from './send.js';
@@ -27,9 +33,6 @@ export const NO_LOG_MS = 30 * 24 * 60 * 60 * 1000;
 
 /** Catch-up stops starting sends after this long, within the hook's timeout. */
 export const CATCH_UP_BUDGET_MS = 20_000;
-
-/** Files a hook that died can leave: temporary writes, moved-aside locks, locks. */
-const LEFTOVER = /\.(?:tmp|stale|lock|lock\.break)$/;
 
 /**
  * When a file last changed, or `null` when it can't be read (gone).
@@ -171,5 +174,6 @@ export const catchUpHook: HookHandler = async (context) => {
       // One session's trouble leaves the others to be caught up.
     }
   }
+  await sweepSharing(context.paths, IDLE_MS).catch(() => undefined);
   return null;
 };

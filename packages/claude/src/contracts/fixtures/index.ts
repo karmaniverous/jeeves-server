@@ -14,6 +14,7 @@ export {
   recordInput,
 } from './record.js';
 export { eventAnswer, transcriptChunk } from './session.js';
+export { sessionSharing } from './sessionSharing.js';
 export { sharingAnswer, sharingInput } from './sharing.js';
 export { stateFile } from './stateFile.js';
 export { stdinEvent } from './stdinEvent.js';

@@ -14,7 +14,7 @@ import type { HookInput } from './input.js';
  * @returns Its text, or `''` when the input has no such text field.
  */
 export const toolText = (input: HookInput, field: string): string => {
-  const value = fieldOf(input, field);
+  const value = toolField(input, field);
   return typeof value === 'string' ? value : '';
 };
 
@@ -26,7 +26,7 @@ export const toolText = (input: HookInput, field: string): string => {
  * @returns `true` only for the boolean `true`.
  */
 export const toolFlag = (input: HookInput, field: string): boolean =>
-  fieldOf(input, field) === true;
+  toolField(input, field) === true;
 
 /**
  * A field of the tool call's input.
@@ -35,7 +35,7 @@ export const toolFlag = (input: HookInput, field: string): boolean =>
  * @param field - The field.
  * @returns Its value, or `undefined` when the input isn't an object.
  */
-const fieldOf = (input: HookInput, field: string): unknown => {
+export const toolField = (input: HookInput, field: string): unknown => {
   const toolInput = input.tool_input;
   if (typeof toolInput !== 'object' || toolInput === null) return undefined;
   return (toolInput as Record<string, unknown>)[field];

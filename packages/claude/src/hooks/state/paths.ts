@@ -53,6 +53,9 @@ export const statePaths = (folder: string, sessionId: string): StatePaths => ({
   lock: join(folder, `${sessionId}.lock`),
 });
 
+/** Files a hook that died can leave: temporary writes, moved-aside locks, locks. */
+export const LEFTOVER = /\.(?:tmp|stale|lock|lock\.break)$/;
+
 /** A state file's name: the session id and `.json`. */
 const STATE_FILE = /^([\w-]{1,128})\.json$/;
 

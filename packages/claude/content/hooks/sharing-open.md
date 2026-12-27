@@ -1,0 +1,1 @@
+Before you end your turn: it isn't settled yet whether this conversation is saved to Jeeves. If you have put the question already, or this turn's message isn't from the user, just end your turn. Otherwise put it now.

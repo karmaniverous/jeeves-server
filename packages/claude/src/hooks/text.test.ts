@@ -17,14 +17,13 @@ describe('fill', () => {
   });
 
   it.each(Object.keys(TEMPLATES) as TemplateName[])(
-    'has a template %s with no stray braces once its names are filled',
+    'has a template %s with nothing left to fill once its names are',
     (name) => {
       const names = [...TEMPLATES[name].matchAll(/\{\{(\w+)\}\}/g)].map(
         (m) => m[1],
       );
       const filled = fill(name, Object.fromEntries(names.map((n) => [n, 'x'])));
-      expect(names.length).toBeGreaterThan(0);
-      expect(filled).not.toMatch(/[{}]/);
+      expect(filled).not.toContain('{{');
     },
   );
 });

@@ -15,6 +15,7 @@ import {
   recordAnswerSchema,
   recordEventSchema,
   recordInputSchema,
+  sessionSharingSchema,
   sharingAnswerSchema,
   sharingInputSchema,
   stateFileSchema,
@@ -69,6 +70,7 @@ const reasons: Record<string, Record<string, string>> = {
     negativeOffset: 'logs.main.acked',
     unknownField: '',
   },
+  'session sharing': { unknownVersion: 'v', twoChosen: 'chosen' },
   'transcript chunk': {
     unknownVersion: 'v',
     unknownType: 'type',
@@ -144,6 +146,7 @@ const contracts: [string, z.ZodType, FixtureSet][] = [
   ['claude status', claudeStatusSchema, fixtures.claudeStatus],
   ['marketplace', marketplaceSchema, fixtures.marketplace],
   ['state file', stateFileSchema, fixtures.stateFile],
+  ['session sharing', sessionSharingSchema, fixtures.sessionSharing],
   ['transcript chunk', transcriptChunkSchema, fixtures.transcriptChunk],
   ['event answer', eventAnswerSchema, fixtures.eventAnswer],
   ['sharing input', sharingInputSchema, fixtures.sharingInput],

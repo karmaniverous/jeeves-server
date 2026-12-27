@@ -96,6 +96,15 @@ export const hookContext = async (
 };
 
 /**
+ * The folder the session started in, which its commands may have left since.
+ *
+ * @param context - The hook's context.
+ * @returns The folder in the state file; the input's without one.
+ */
+export const startedIn = async (context: HookContext): Promise<string> =>
+  (await readState(context.paths.file))?.cwd ?? context.input.cwd;
+
+/**
  * What the own-name rule needs, given what the session has seen.
  *
  * @param context - The hook's context.

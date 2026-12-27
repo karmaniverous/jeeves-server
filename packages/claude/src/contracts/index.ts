@@ -64,6 +64,12 @@ export {
   recordInputSchema,
 } from './record.js';
 export {
+  type SessionSharing,
+  sessionSharingSchema,
+  type SharingInstance,
+  sharingInstanceSchema,
+} from './sessionSharing.js';
+export {
   SHARING_TOOL,
   type SharingAnswer,
   sharingAnswerSchema,

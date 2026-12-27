@@ -1,0 +1,1 @@
+If this message is from the user and says whether to save this conversation to Jeeves, pass their answer on to every instance with `set`, as the question said, instead of the calls you were told to make at the session's start.

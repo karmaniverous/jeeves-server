@@ -1,5 +1,5 @@
 /**
- * The tool hooks (Claude plugin spec §4.6): `PreToolUse` runs the guards, then the search-first reminder in the main conversation; `PostToolUse` on the instance's tools marks a search and a tool seen under the plugin's own name. Reads the state file; writes it to count a reminder or mark a search.
+ * The tool hooks (Claude plugin spec §4.6): `PreToolUse` runs the guards, then, in the main conversation, what concerns saving the conversation and the search-first reminder; `PostToolUse` on the instance's tools marks a search and a tool seen under the plugin's own name, and notes what `server_sharing` answered. Reads the state file; writes it to count a reminder or mark a search.
  *
  * @packageDocumentation
  */
@@ -9,6 +9,8 @@ import { reminderText } from './grounding.js';
 import { fetchGuard, pathGuard, researcherGuard } from './guards.js';
 import { contextOutput, decisionOutput } from './output.js';
 import { markSearched, reminderGroup, takeReminder } from './searchFirst.js';
+import { sharingGuard } from './sharing/guards.js';
+import { noteAnswer } from './sharing/hooks.js';
 import { updateState } from './state/store.js';
 import {
   endAnchored,
@@ -33,6 +35,8 @@ export const preToolUseHook: HookHandler = async (context) => {
   if (guarded !== null) return decisionOutput(guarded.decision, guarded.reason);
   if (input.agent_id !== undefined || input.tool_name === undefined)
     return null;
+  const sharing = await sharingGuard(context).catch(() => null);
+  if (sharing !== null) return sharing;
   const group = reminderGroup(input, instance);
   if (group === null) return null;
   const now = context.now();
@@ -59,10 +63,12 @@ const SEARCH = endAnchored('server_search');
 /**
  * Records a call of one of the instance's tools: a search marks the session
  * searched and answers the reminders given; a cloud session's tool under the
- * connector's own name sets `ownNameSeen`.
+ * connector's own name sets `ownNameSeen`; an answer about saving the
+ * conversation is noted.
  *
  * @param context - The hook's context.
- * @returns Nothing.
+ * @returns What follows from an answer about saving the conversation, if
+ *   anything.
  */
 export const postToolUseHook: HookHandler = async (context) => {
   const tool = context.input.tool_name ?? '';
@@ -87,5 +93,5 @@ export const postToolUseHook: HookHandler = async (context) => {
     },
     now,
   );
-  return null;
+  return noteAnswer(context);
 };
