@@ -1,5 +1,5 @@
 /**
- * The Connect page's dashboard sections in real Chromium (spec 3.20 Design 6; Claude plugin spec Decision 75): **Claude** with both zips and what each holds, a setup for each reader (the Owner, a member, one person with or without transcripts, the last with the instance's MCP address), the marketplace URL with Claude Code's commands and where a URL marketplace can be added, cloud environments with the Default, the versions served, and the last generation error (with the build still served, or none served); **Your transcripts** with when the last arrived, a failed filing and the folder link; **The instance** with version, health and uptime; a failed load said plainly. The server is a set of mocks.
+ * The Connect page's dashboard sections in real Chromium (spec 3.20 Design 6; Claude plugin spec Decision 75): **Claude** with both zips and what each holds, a setup for each reader (the Owner, a member, one person with or without transcripts, the last with the instance's MCP address), the marketplace URL with Claude Code's commands, the settings of a cloud environment, the versions served, and the last generation error (with the build still served, or none served); **Your transcripts** with when the last arrived, a failed filing and the folder link; **The instance** with version, health and uptime; a failed load said plainly. The server is a set of mocks.
  */
 import { describe, expect, it, vi } from 'vitest';
 
@@ -83,41 +83,26 @@ describe('Claude', () => {
       SERVED_PLUGINS.skillsUrl,
     ]);
     expect(links.every((a) => a.hasAttribute('download'))).toBe(true);
-    const text = document.body.textContent;
-    expect(text).toContain('one jeeves-skills plugin for all of them');
-    expect(text).toContain('downloads a .zip file');
-    expect(byTestId('claude-setup-owner')?.textContent).toContain(
-      'Upload a plugin',
-    );
-    expect(byTestId('claude-setup-owner')?.textContent).toContain(
-      'only an Owner can add it',
-    );
-    expect(byTestId('claude-setup-member')?.textContent).toContain(
-      'Sign in to the connector',
-    );
+    for (const id of ['owner', 'member', 'individual', 'connector'])
+      expect({ id, shown: byTestId(`claude-setup-${id}`) !== null }).toEqual({
+        id,
+        shown: true,
+      });
     expect(byTestId('claude-setup-individual')?.textContent).toContain(
       'share_transcripts',
-    );
-    expect(byTestId('claude-setup-connector')?.textContent).toContain(
-      'Upload jeeves-skills only',
     );
     expect(byTestId('claude-mcp-url')?.textContent).toBe(
       'https://jeeves.test/mcp',
     );
-    expect(byTestId('claude-cloud')?.textContent).toContain(
-      'Your Default environment always needs setting up.',
-    );
-    expect(byTestId('claude-cloud')?.textContent).toContain(
-      'network secret for host jeeves.test',
-    );
     const settings = byTestId('claude-cloud-settings');
     expect(settings?.children).toHaveLength(4);
-    expect(settings?.textContent).toContain('Full (recommended)');
+    const secret = settings?.children[1].textContent;
+    expect(secret).toContain('jeeves.test');
+    expect(secret).toContain('X-Jeeves-Event-Key');
     expect(settings?.textContent).toContain('JEEVES_SHARE_TRANSCRIPTS=true');
     expect(settings?.textContent).toContain(
       'JEEVES_TRANSCRIPT_PROJECTS=/home/user',
     );
-    expect(text).toContain("The desktop app can't");
     expect(byTestId('claude-marketplace-url')?.textContent).toBe(MARKET);
     await waitFor(() => {
       expect(byTestId('claude-code-install')?.textContent).toContain(

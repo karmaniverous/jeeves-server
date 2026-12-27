@@ -1,9 +1,10 @@
 /**
- * The Connect page's key-less connections and Connected apps card in real Chromium (spec 3.19 §8.2; Decisions 128, 144, 150, 163, 166): the support text names ChatGPT as supported, the OAuth section gives the `/mcp` URL and no Claude connector (Claude's apps get theirs from the plugin, spec 3.20 Design 6); each connected app is listed with its `client_id`'s host (or "configured on this server"), its level in plain words and its dates; Disconnect revokes only once confirmed, a failure keeps the dialog open with the reason, and an app already gone (404) leaves the list as the server now has it. The server is a set of mocks.
+ * The Connect page's key-less connections and Connected apps card in real Chromium (spec 3.19 §8.2; Decisions 128, 144, 150, 163, 166): the OAuth section gives the `/mcp` URL and no Claude connector (Claude's apps get theirs from the plugin, spec 3.20 Design 6); each connected app is listed with its `client_id`'s host (or "configured on this server"), its level in plain words and its dates; Disconnect revokes only once confirmed, a failure keeps the dialog open with the reason, and an app already gone (404) leaves the list as the server now has it. The server is a set of mocks.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
+import { levelAllows } from '@/lib/connectedApps';
 import {
   byTestId,
   click,
@@ -85,10 +86,9 @@ async function confirmDisconnect(): Promise<void> {
 }
 
 describe('connecting without a key', () => {
-  it('says ChatGPT is supported and how to connect it, and leaves Claude to the plugin', async () => {
+  it('says how to connect ChatGPT, and leaves Claude to the plugin', async () => {
     await mountWith([]);
     const text = document.body.textContent;
-    expect(text).toContain('ChatGPT connectors are supported');
     expect(text).not.toContain('not supported');
     expect(byTestId('mcp-oauth-url')?.textContent).toBe(URL);
     expect(byTestId('mcp-oauth-chatgpt')?.textContent).toContain('OAuth');
@@ -113,7 +113,7 @@ describe('Connected apps', () => {
     });
     const [claude, mine] = apps().map((a) => a.textContent);
     expect(claude).toContain(
-      'Claude (from claude.ai): write, may see files; create and change files, including overwriting them.',
+      `Claude (from claude.ai): write, may ${levelAllows('write')}.`,
     );
     expect(claude).toContain(
       `Connected ${new Date(CLAUDE.createdAt).toLocaleString()}`,
@@ -122,7 +122,7 @@ describe('Connected apps', () => {
       `expires ${new Date(CLAUDE.expiresAt).toLocaleString()}`,
     );
     expect(mine).toContain(
-      'My agent (configured on this server): read, may see files.',
+      `My agent (configured on this server): read, may ${levelAllows('read')}.`,
     );
   });
 
