@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it, vi } from 'vitest';
 
+import { BROWSE_PATH_DESCRIPTION } from './constants.js';
 import { pluginTools } from './test/fakeServer.js';
 
 /** A JSON Schema property, as far as the snapshot compares it. */
@@ -130,10 +131,7 @@ describe('tool registration against 0.15.0', () => {
           'server_file_write',
           'server_link_info',
           'server_share',
-        ].map((name) => [
-          name,
-          'Browse path (use server_resolve_path to convert a filesystem path)',
-        ]),
+        ].map((name) => [name, BROWSE_PATH_DESCRIPTION]),
       ),
     });
   });
