@@ -21,9 +21,10 @@ The settings are in [Setup & Configuration → Logging](./setup.md#logging).
 
 A person's Claude transcripts can now be sent under their own sign-in, with no MCP key in the plugin or the cloud environment. The server's side is here: the MCP tool `server_sharing`, with which Claude asks whether a session is kept and passes on what the person chose, `POST /api/transcript-sharing` behind it, and `POST /api/transcript-pass`, where the plugin's hooks get a short-lived pass for one session. See [Event Gateway → Insider routes](./event-gateway.md#insider-routes).
 
+- **Update jeeves-scripts-core on the host first,** to the release that knows transcripts sent with a pass. An older one refuses them after the server has taken them, and they are lost.
 - **Existing setups keep working.** Transcripts sent with an MCP key are taken as before, unless the person turns sharing off.
 - **It needs an HTTPS `publicUrl`** and the `claude-transcript` route the plugin already uses.
-- **There is a new file beside the queue,** `<eventQueue>.sharing.json`, with people's settings and no transcript text. Back it up with the queue; the server keeps it from being changed through its own API.
+- **There is a new file beside the queue,** `<eventQueue>.sharing.json`, with people's settings and no transcript text. Back it up with the queue. Nobody can delete or move it through the server, but whoever's scopes reach the queue's folder can edit it, so keep that folder out of people's scopes.
 
 ## A `deny` on `/event` now stops insiders
 
