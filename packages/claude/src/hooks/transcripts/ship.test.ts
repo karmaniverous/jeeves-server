@@ -9,7 +9,7 @@ import { eventServer, hangingFetch } from '../../test/eventServer.js';
 import { said } from '../../test/transcriptHooks.js';
 import type { HookFetch } from '../context.js';
 import { statePaths } from '../state/paths.js';
-import { newState, readState } from '../state/store.js';
+import { newState, readState, updateState } from '../state/store.js';
 import { type ShipJob, shipLog } from './ship.js';
 import { withLogPath, withShipResult } from './shipState.js';
 
@@ -194,6 +194,37 @@ describe('shipLog', () => {
     ).toEqual({ acked: 0, failure: 'network' });
     expect((await readState(job.paths.file))?.failures.count).toBe(1);
   });
+
+  it.each([
+    ['paused', { paused: true }, []],
+    ['had it go on', {}, [[said('two')]]],
+  ])(
+    'leaves out what another hook passed over that %s meanwhile',
+    async (_, sending, sent) => {
+      const log = join(dir, 'log.jsonl');
+      const one = `${said('one')}\n`;
+      await writeFile(log, `${one}${said('two')}\n`);
+      const { permit } = job;
+      await shipLog({
+        ...job,
+        permit: async (state) => {
+          const permitted = await permit(state);
+          await updateState(
+            job.paths,
+            job.session,
+            (now) => ({
+              ...now,
+              logs: { main: { path: log, acked: one.length } },
+              sending,
+            }),
+            job.now(),
+          );
+          return permitted;
+        },
+      });
+      expect(server.posts.map(({ chunk }) => chunk.lines)).toEqual(sent);
+    },
+  );
 
   it('starts no part of a long line past its deadline', async () => {
     await writeFile(join(dir, 'log.jsonl'), `${said('x'.repeat(2_000_000))}\n`);

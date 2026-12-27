@@ -10,7 +10,7 @@ import type { StateFile } from '../../contracts/stateFile.js';
 import type { TranscriptChunk } from '../../contracts/transcriptChunk.js';
 import { LOCK_WAIT_MS } from '../state/lock.js';
 import type { StatePaths } from '../state/paths.js';
-import { type NewSession, updateState } from '../state/store.js';
+import { type NewSession, readState, updateState } from '../state/store.js';
 import { type ChunkBase, planChunks } from './chunks.js';
 import { readLogTail } from './logTail.js';
 import type { Credential, Permit } from './permit.js';
@@ -265,8 +265,10 @@ export const shipLog = async (job: ShipJob): Promise<ShipResult | null> => {
     { waitMs: Math.min(LOCK_WAIT_MS, left) },
   );
   if (before === null) return null;
-  const { state } = before;
-  const permit = await job.permit(state);
+  const permit = await job.permit(before.state);
+  // Another hook may have paused the session meanwhile, and had it go on.
+  const state = (await readState(job.paths.file)) ?? before.state;
+  if (permit?.kind === 'send' && state.sending?.paused === true) return null;
   if (permit === null || (permit.kind === 'look' && job.looks !== true))
     return null;
   const result =
