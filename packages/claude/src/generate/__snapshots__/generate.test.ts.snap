@@ -84,7 +84,6 @@ exports[`generate > writes the instance plugin (golden) 1`] = `
         "type": "string",
       },
       "share_transcripts": {
-        "default": false,
         "description": "Ship the logs of sessions in transcript_projects to the instance.",
         "title": "Share transcripts",
         "type": "boolean",
@@ -96,7 +95,7 @@ exports[`generate > writes the instance plugin (golden) 1`] = `
         "type": "string",
       },
     },
-    "version": "0.1.0+ffcdbe42",
+    "version": "0.1.0+e77e57e8",
   },
   "mcp": {
     "mcpServers": {
@@ -119,6 +118,6 @@ exports[`generate > writes the instance plugin (golden) 1`] = `
     "hooks/node-check.mjs",
     "icon.svg",
   ],
-  "version": "0.1.0+ffcdbe42",
+  "version": "0.1.0+e77e57e8",
 }
 `;

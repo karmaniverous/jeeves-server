@@ -1,5 +1,5 @@
 {
-  "description": "Jeeves hooks: the Node check, grounding in the corpus, guards for the instance's tools, and sending transcripts.",
+  "description": "Jeeves hooks: the Node check, grounding in the corpus, guards for the instance's tools, asking whether a conversation is saved, and sending transcripts.",
   "hooks": {
     "SessionStart": [
       {
@@ -73,7 +73,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "^(Grep|Glob|Bash|PowerShell|WebSearch|WebFetch|Agent|mcp__.*)$",
+        "matcher": "^(Grep|Glob|Bash|PowerShell|WebSearch|WebFetch|Agent|AskUserQuestion|mcp__.*)$",
         "hooks": [
           {
             "type": "command",
@@ -110,6 +110,17 @@
     "Stop": [
       {
         "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/launch.mjs",
+              "jeeves",
+              "stop-sharing"
+            ],
+            "timeout": 10,
+            "onFailure": "continue"
+          },
           {
             "type": "command",
             "command": "node",

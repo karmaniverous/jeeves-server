@@ -4,6 +4,7 @@ import { type HookEnv, readSettings } from './settings.js';
 
 const DEFAULTS = {
   shareTranscripts: false,
+  sharingOff: false,
   transcriptProjects: [],
   mcpKey: null,
 };
@@ -24,6 +25,7 @@ describe('readSettings', () => {
       {
         remote: false,
         shareTranscripts: true,
+        sharingOff: false,
         transcriptProjects: ['/home/ann/work', '/srv/**'],
         mcpKey: 'key-1',
       },
@@ -38,6 +40,7 @@ describe('readSettings', () => {
       {
         remote: false,
         shareTranscripts: true,
+        sharingOff: false,
         transcriptProjects: ['/a', '/b'],
         mcpKey: null,
       },
@@ -83,6 +86,7 @@ describe('readSettings', () => {
       {
         remote: true,
         shareTranscripts: false,
+        sharingOff: false,
         transcriptProjects: ['/home/user/repo', '/srv/*'],
         mcpKey: null,
       },
@@ -96,6 +100,19 @@ describe('readSettings', () => {
       'an empty CLAUDE_CODE_REMOTE as local',
       { CLAUDE_CODE_REMOTE: ' ', JEEVES_SHARE_TRANSCRIPTS: 'nope' },
       { remote: false, ...DEFAULTS },
+    ],
+    [
+      'sharing off by its option, whatever the variable says, locally',
+      {
+        CLAUDE_PLUGIN_OPTION_SHARE_TRANSCRIPTS: 'false',
+        JEEVES_SHARE_TRANSCRIPTS: 'true',
+      },
+      { remote: false, ...DEFAULTS, sharingOff: true },
+    ],
+    [
+      'sharing off by its variable in a cloud session',
+      { CLAUDE_CODE_REMOTE: '1', JEEVES_SHARE_TRANSCRIPTS: ' Off ' },
+      { remote: true, ...DEFAULTS, sharingOff: true },
     ],
   ])('%s', (_, env, expected) => {
     expect(readSettings(env)).toEqual(expected);

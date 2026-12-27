@@ -9,6 +9,7 @@ import { meetsMinimum } from './nodeVersion.js';
 import type { HookOutput } from './output.js';
 import { subagentStartHook, userPromptSubmitHook } from './promptHooks.js';
 import { sessionStartHook } from './sessionStartHook.js';
+import { stopSharingHook } from './sharing/stop.js';
 import { postToolUseHook, preToolUseHook } from './toolHooks.js';
 import { catchUpHook } from './transcripts/catchUp.js';
 import {
@@ -25,6 +26,7 @@ export const HOOKS: Readonly<Record<string, HookHandler>> = {
   'pre-tool-use': preToolUseHook,
   'post-tool-use': postToolUseHook,
   stop: stopHook,
+  'stop-sharing': stopSharingHook,
   'pre-compact': stopHook,
   'subagent-stop': subagentStopHook,
   'session-end': sessionEndHook,

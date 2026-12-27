@@ -20,6 +20,10 @@ export const clipText = (text: string): string =>
 export interface HookOutput {
   /** Shown to the user. */
   systemMessage?: string;
+  /** `Stop`: keeps Claude from ending its turn. */
+  decision?: 'block';
+  /** `Stop`: what Claude has to do first. */
+  reason?: string;
   hookSpecificOutput?: {
     hookEventName: string;
     /** Added to Claude's context. */
@@ -75,4 +79,15 @@ export const decisionOutput = (
       ? {}
       : { permissionDecisionReason: clipText(reason) }),
   },
+});
+
+/**
+ * A `Stop` output that keeps Claude from ending its turn.
+ *
+ * @param reason - What it has to do first.
+ * @returns The output, its reason clipped.
+ */
+export const holdOutput = (reason: string): HookOutput => ({
+  decision: 'block',
+  reason: clipText(reason),
 });

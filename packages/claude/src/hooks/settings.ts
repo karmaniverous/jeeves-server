@@ -35,6 +35,11 @@ export const hookSettingsSchema = z.strictObject({
   remote: z.boolean(),
   /** `share_transcripts`; default `false`. */
   shareTranscripts: z.boolean(),
+  /**
+   * `share_transcripts` is set, and off: nothing is sent from here, and nobody
+   * is asked.
+   */
+  sharingOff: z.boolean(),
   /** `transcript_projects`: folders or globs; default none. */
   transcriptProjects: z.array(z.string().min(1)),
   /** `mcp_key`, locally only; never from a variable. */
@@ -52,6 +57,15 @@ export type HookSettings = z.infer<typeof hookSettingsSchema>;
  */
 const parseBoolean = (value: string | undefined): boolean =>
   value !== undefined && /^(true|1|yes|on)$/i.test(value.trim());
+
+/**
+ * Whether a boolean setting is off, not just unset.
+ *
+ * @param value - `false`, `0`, `no` or `off` (any case) is off.
+ * @returns Whether it is off.
+ */
+const isOff = (value: string | undefined): boolean =>
+  value !== undefined && /^(false|0|no|off)$/i.test(value.trim());
 
 /**
  * A comma-separated list.
@@ -93,20 +107,24 @@ export const readSettings = (env: HookEnv): HookSettings => {
   const e = settingsEnvSchema.parse(env);
   const remote = e.CLAUDE_CODE_REMOTE !== undefined;
   const projects = e.CLAUDE_PLUGIN_OPTION_TRANSCRIPT_PROJECTS;
+  const share = remote
+    ? e.JEEVES_SHARE_TRANSCRIPTS
+    : (e.CLAUDE_PLUGIN_OPTION_SHARE_TRANSCRIPTS ?? e.JEEVES_SHARE_TRANSCRIPTS);
+  const sharing = {
+    shareTranscripts: parseBoolean(share),
+    sharingOff: isOff(share),
+  };
   return hookSettingsSchema.parse(
     remote
       ? {
           remote,
-          shareTranscripts: parseBoolean(e.JEEVES_SHARE_TRANSCRIPTS),
+          ...sharing,
           transcriptProjects: parseCommaList(e.JEEVES_TRANSCRIPT_PROJECTS),
           mcpKey: null,
         }
       : {
           remote,
-          shareTranscripts: parseBoolean(
-            e.CLAUDE_PLUGIN_OPTION_SHARE_TRANSCRIPTS ??
-              e.JEEVES_SHARE_TRANSCRIPTS,
-          ),
+          ...sharing,
           transcriptProjects:
             (projects === undefined ? undefined : parseOptionList(projects)) ??
             parseCommaList(e.JEEVES_TRANSCRIPT_PROJECTS),

@@ -37,6 +37,12 @@ export const hookInputSchema = z.looseObject({
   prompt: z.string().optional(),
   tool_name: z.string().optional(),
   tool_input: z.unknown().optional(),
+  /** `PostToolUse`: what the tool answered. */
+  tool_response: z.unknown().optional(),
+  /** The turn's prompt; the same at every `Stop` of one turn. */
+  prompt_id: z.string().optional(),
+  /** `Stop`: a hook already kept Claude from ending this turn. */
+  stop_hook_active: z.boolean().optional(),
   /** `PreToolUse` and `PostToolUse` for an MCP tool. */
   mcp_server: z
     .looseObject({

@@ -1,0 +1,100 @@
+/**
+ * The `Stop` hook that makes sure the person is asked before a transcript is saved (server spec 3.23, Designs 14 and 16). It runs beside the hook that sends, and before Claude's turn ends. Reads and writes the shared file.
+ *
+ * @packageDocumentation
+ */
+
+import type { SessionSharing } from '../../contracts/sessionSharing.js';
+import type { HookContext, HookHandler } from '../context.js';
+import { holdOutput, type HookOutput } from '../output.js';
+import { fill } from '../text.js';
+import { knownDisconnected, noteConnected } from './connected.js';
+import { decide, type Named, type Outcome } from './decide.js';
+import { changeSharing, readSharing } from './file.js';
+import { attended } from './place.js';
+import { mayShare, saysHow } from './session.js';
+import { askText, checkText, sharingWords } from './texts.js';
+
+/** What Claude still has to do before its turn ends. */
+type Hold = Extract<Outcome, { kind: 'incomplete' | 'ask' }>;
+
+/**
+ * The instances in the shared file that are known not to answer here.
+ *
+ * @param context - The hook's context.
+ * @param file - The shared file.
+ * @returns Their plugins.
+ */
+const silentInstances = async (
+  context: HookContext,
+  { instances }: SessionSharing,
+): Promise<ReadonlySet<string>> => {
+  const silent = new Set<string>();
+  for (const plugin of Object.keys(instances))
+    if (await knownDisconnected(context.paths, plugin)) silent.add(plugin);
+  return silent;
+};
+
+/**
+ * What keeps Claude from ending its turn, as an output.
+ *
+ * @param context - The hook's context.
+ * @param hold - The checks or the question still to come, if any.
+ * @returns The output, if any.
+ */
+const holdFor = async (
+  context: HookContext,
+  hold: Hold | undefined,
+): Promise<HookOutput | null> => {
+  if (hold === undefined) return null;
+  const words = await sharingWords(context);
+  const texts =
+    hold.kind === 'ask'
+      ? [fill('sharingOpen', {}), askText(hold, words)]
+      : hold.missing.map((at) => checkText(at, words, saysHow(context, false)));
+  return holdOutput(texts.join('\n\n'));
+};
+
+/**
+ * At the end of a turn: keeps Claude from ending it before it has asked every
+ * instance, and then before it has put a question that is due. Once each, so
+ * that it can't go round in circles, and never where nobody is there. After
+ * that an instance that hasn't answered is left out.
+ *
+ * @param context - The hook's context.
+ * @returns What Claude has to do first, or nothing.
+ */
+export const stopSharingHook: HookHandler = async (context) => {
+  const started = await readSharing(context);
+  if (started === null || !(await mayShare(context))) return null;
+  const quiet = await silentInstances(context, started);
+  const somebody = attended(context.env) !== 'no';
+  const stop = `${context.input.prompt_id ?? ''} ${String(context.input.stop_hook_active ?? false)}`;
+  let hold: Hold | undefined;
+  let left: Named[] = [];
+  await changeSharing(context, (before) => {
+    // Another plugin's hook, or another copy's, already saw to this end.
+    if (before.held.some((held) => held.stop === stop)) return null;
+    const holds = (step: 'check' | 'question') =>
+      somebody && !before.held.some((held) => held.step === step);
+    const now = decide(before);
+    const missing = now.kind === 'incomplete' ? now.missing : [];
+    const speaking = missing.filter(({ plugin }) => !quiet.has(plugin));
+    if (speaking.length > 0 && holds('check')) {
+      hold = { kind: 'incomplete', missing: speaking };
+      return { ...before, held: [...before.held, { step: 'check', stop }] };
+    }
+    left = missing;
+    const file = { ...before, turned: true };
+    const outcome = decide(file);
+    if (outcome.kind !== 'ask' || file.asked || !holds('question'))
+      return before.turned ? null : file;
+    hold = outcome;
+    return { ...file, held: [...file.held, { step: 'question', stop }] };
+  });
+  // Nobody there: Claude may have had no reason to ask.
+  if (somebody)
+    for (const { plugin } of left)
+      await noteConnected(context.paths, plugin, false);
+  return holdFor(context, hold);
+};

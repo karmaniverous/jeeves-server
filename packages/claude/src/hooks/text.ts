@@ -15,6 +15,23 @@ import pathRename from '../../content/hooks/path-rename.md';
 import reminder from '../../content/hooks/reminder.md';
 import researcherDenied from '../../content/hooks/researcher-denied.md';
 import serverRange from '../../content/hooks/server-range.md';
+import sharing from '../../content/hooks/sharing.md';
+import sharingArgs from '../../content/hooks/sharing-args.md';
+import sharingArgsClaude from '../../content/hooks/sharing-args-claude.md';
+import sharingArgsNamed from '../../content/hooks/sharing-args-named.md';
+import sharingAsk from '../../content/hooks/sharing-ask.md';
+import sharingAskAgain from '../../content/hooks/sharing-ask-again.md';
+import sharingAskMany from '../../content/hooks/sharing-ask-many.md';
+import sharingCheck from '../../content/hooks/sharing-check.md';
+import sharingChoice from '../../content/hooks/sharing-choice.md';
+import sharingChoiceDefault from '../../content/hooks/sharing-choice-default.md';
+import sharingDenied from '../../content/hooks/sharing-denied.md';
+import sharingNoTool from '../../content/hooks/sharing-no-tool.md';
+import sharingNotConnected from '../../content/hooks/sharing-not-connected.md';
+import sharingOff from '../../content/hooks/sharing-off.md';
+import sharingOn from '../../content/hooks/sharing-on.md';
+import sharingOpen from '../../content/hooks/sharing-open.md';
+import sharingParentLine from '../../content/hooks/sharing-parent-line.md';
 import thread from '../../content/hooks/thread.md';
 import updateCloud from '../../content/hooks/update-cloud.md';
 import updateLocal from '../../content/hooks/update-local.md';
@@ -33,6 +50,23 @@ export const TEMPLATES = {
   reminder,
   researcherDenied,
   serverRange,
+  sharing,
+  sharingArgs,
+  sharingArgsClaude,
+  sharingArgsNamed,
+  sharingAsk,
+  sharingAskAgain,
+  sharingAskMany,
+  sharingCheck,
+  sharingChoice,
+  sharingChoiceDefault,
+  sharingDenied,
+  sharingNoTool,
+  sharingNotConnected,
+  sharingOff,
+  sharingOn,
+  sharingOpen,
+  sharingParentLine,
   thread,
   updateCloud,
   updateLocal,

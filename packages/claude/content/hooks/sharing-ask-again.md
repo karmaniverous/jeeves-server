@@ -1,0 +1,1 @@
+The user hasn't said yet whether this conversation is saved to Jeeves. If this message says it, pass their answer on as below. If it is from the user and doesn't, ask them once more, beside your answer to it, and then leave it. If it isn't from them, do nothing about this.

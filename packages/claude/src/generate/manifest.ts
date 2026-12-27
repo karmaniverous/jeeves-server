@@ -47,7 +47,6 @@ export const USER_CONFIG = {
     title: 'Share transcripts',
     description:
       'Ship the logs of sessions in transcript_projects to the instance.',
-    default: false,
   },
   transcript_projects: {
     type: 'string',
