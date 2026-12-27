@@ -5600,13 +5600,16 @@
     "/event": {
       "post": {
         "operationId": "receiveEvent",
-        "description": "Event gateway webhook receiver: matches a JSON object against the configured event schemas and queues the matching command. A webhook signs with k; an insider sends their MCP key in X-Jeeves-Event-Key instead, which reaches only insider routes and stamps the insider on the event.",
+        "description": "Event gateway webhook receiver: matches a JSON object against the configured event schemas and queues the matching command. A webhook signs with k; an insider sends their MCP key in X-Jeeves-Event-Key instead, which reaches only insider routes and stamps the insider on the event; the Claude plugin sends a transcript with a pass in X-Jeeves-Transcript-Pass, which files that one session. With a pass the answer also says where sharing stands (sharing), and at times brings a new pass.",
         "security": [
           {
             "query_k": []
           },
           {
             "header_X_Jeeves_Event_Key": []
+          },
+          {
+            "header_X_Jeeves_Transcript_Pass": []
           }
         ],
         "requestBody": {
@@ -5633,6 +5636,35 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "sharing": {
+                      "type": "string",
+                      "enum": [
+                        "on",
+                        "off",
+                        "ask",
+                        "wait",
+                        "denied"
+                      ]
+                    },
+                    "pass": {
+                      "type": "object",
+                      "properties": {
+                        "pass": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "expiresAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "pass",
+                        "expiresAt"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -5986,6 +6018,251 @@
                     "matched",
                     "recordId",
                     "receivedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/transcript-sharing": {
+      "post": {
+        "operationId": "sharing",
+        "description": "Ask or set whether Claude session transcripts are kept on this instance, for the person signed in. Without set it only answers where the session stands: on, off, ask (the user has to choose: ask them), wait (the session that started it has no answer yet) or denied (not offered here). With set it changes the session's, the project's or the person's own setting; turning it on needs the user's yes and userConfirmed: true, else 428. When tell is true, tell the user where sharing stands. The ticket is for the Claude plugin's hooks alone. Any permission level may call it.",
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "read"
+            ]
+          }
+        ],
+        "x-jeeves-insider-only": true,
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "session": {
+                    "description": "The session's id, as the plugin's start note gives it. Leave it out only to set a project or the person.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  },
+                  "project": {
+                    "description": "In a claude.ai project its id (from the envelope of the session's first message); elsewhere the name the start note gives.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  },
+                  "parent": {
+                    "description": "The parent session's id, when this session's first message has a parent line.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  },
+                  "set": {
+                    "description": "What to change; leave it out to only ask. level session or project takes on or off; level person also takes ask.",
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "level": {
+                            "type": "string",
+                            "enum": [
+                              "session",
+                              "project"
+                            ]
+                          },
+                          "sharing": {
+                            "type": "string",
+                            "enum": [
+                              "on",
+                              "off"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "level",
+                          "sharing"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "level": {
+                            "type": "string",
+                            "const": "person"
+                          },
+                          "sharing": {
+                            "type": "string",
+                            "enum": [
+                              "on",
+                              "off",
+                              "ask"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "level",
+                          "sharing"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ],
+                    "type": "object"
+                  },
+                  "userConfirmed": {
+                    "description": "True once the user said yes. Needed to turn sharing on; never set it without asking them.",
+                    "type": "boolean"
+                  },
+                  "blocked": {
+                    "description": "True when the session's network refuses this instance's host.",
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "instance": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "publicUrl": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "sharing": {
+                      "type": "string",
+                      "enum": [
+                        "on",
+                        "off",
+                        "ask",
+                        "wait",
+                        "denied"
+                      ]
+                    },
+                    "level": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "session",
+                            "parent",
+                            "project",
+                            "person"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "tell": {
+                      "type": "boolean"
+                    },
+                    "ticket": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "instance",
+                    "publicUrl",
+                    "sharing",
+                    "level",
+                    "tell"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/transcript-pass": {
+      "post": {
+        "operationId": "transcriptPass",
+        "description": "Trade the ticket from sharing's answer, once and within ten minutes, for a pass: seven days of sending that one session's transcript to /event, in X-Jeeves-Transcript-Pass. It ends earlier when the connection it came from does. For the Claude plugin's hooks.",
+        "security": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ticket": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The ticket from sharing's answer."
+                  }
+                },
+                "required": [
+                  "ticket"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "pass": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$"
+                    }
+                  },
+                  "required": [
+                    "pass",
+                    "expiresAt"
                   ],
                   "additionalProperties": false
                 }
@@ -7643,6 +7920,11 @@
         "type": "apiKey",
         "in": "header",
         "name": "X-Jeeves-Event-Key"
+      },
+      "header_X_Jeeves_Transcript_Pass": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Jeeves-Transcript-Pass"
       },
       "oauth2": {
         "type": "oauth2",

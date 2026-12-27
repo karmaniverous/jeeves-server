@@ -11,8 +11,11 @@ import { publicUrlSchema } from './common.js';
 /** The tool, by its bare name. */
 export const SHARING_TOOL = 'server_sharing';
 
-/** A session's, project's or parent session's id. */
-const id = z.string().min(1);
+/**
+ * A session's, project's or parent session's id. The longest still fits, in a
+ * pass, in a header.
+ */
+const id = z.string().min(1).max(1000);
 
 /**
  * What to set. A session or a project is on or off; only the person's own

@@ -121,6 +121,7 @@ describe('openapi.json', () => {
     expect(byId('receiveEvent')?.security).toEqual([
       { query_k: [] },
       { header_X_Jeeves_Event_Key: [] },
+      { header_X_Jeeves_Transcript_Pass: [] },
     ]);
   });
 });
@@ -147,7 +148,7 @@ describe('the oauth2 scheme (spec 3.19 §8.1, Decision 148)', () => {
     });
   });
 
-  it('offers each bearer entry the level its kind needs, and no other entry', () => {
+  it('offers each bearer entry the level it needs (its kind, any level for sharing), and no other entry', () => {
     const oauth = (op: Operation) =>
       op.security?.find((s) => 'oauth2' in s)?.oauth2;
     for (const op of operations) {
@@ -155,7 +156,8 @@ describe('the oauth2 scheme (spec 3.19 §8.1, Decision 148)', () => {
         (e) => e.name === op.operationId,
       )!;
       const bearer = op.security?.some((s) => 'bearer' in s) ?? false;
-      expect(oauth(op)).toEqual(bearer ? [entry.kind] : undefined);
+      const level = entry.name === 'sharing' ? 'read' : entry.kind;
+      expect(oauth(op)).toEqual(bearer ? [level] : undefined);
     }
     expect(oauth(byId('fileWrite')!)).toEqual(['write']);
     expect(oauth(byId('pathDelete')!)).toEqual(['destructive']);

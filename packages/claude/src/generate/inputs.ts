@@ -38,6 +38,16 @@ export const generateInputsSchema = z.strictObject({
 /** `generate()`'s inputs. */
 export type GenerateInputs = z.input<typeof generateInputsSchema>;
 
+/**
+ * What the server that generates can do, for the hooks to know. A second
+ * argument of its own, so that a server newer than this package can name
+ * what the package doesn't know.
+ */
+export interface ServerFeatures {
+  /** It has `server_sharing`, and takes transcripts sent with a pass. */
+  sharing?: true;
+}
+
 /** `generateAdmin()`'s inputs. */
 export const generateAdminInputsSchema = z.strictObject({
   /**

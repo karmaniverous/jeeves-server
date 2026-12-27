@@ -17,6 +17,7 @@ import {
   generateInputsSchema,
   instanceUrl,
   parseInputs,
+  type ServerFeatures,
 } from './inputs.js';
 import {
   ICON,
@@ -45,11 +46,15 @@ export interface GenerateResult {
  *
  * @param inputs - The package's files and version, the host's general
  *   skills, and the instance's config.
+ * @param server - What the server can do.
  * @returns Both plugins and the instance file.
  * @throws GenerateError when it refuses: no `publicUrl`, a duplicate skill,
  *   a plugin over claude.ai's limits, a missing package file or bad inputs.
  */
-export const generate = (inputs: GenerateInputs): GenerateResult => {
+export const generate = (
+  inputs: GenerateInputs,
+  server: ServerFeatures = {},
+): GenerateResult => {
   const parsed = parseInputs(generateInputsSchema, inputs);
   const { publicUrl, publicHost } = instanceUrl(parsed.publicUrl);
   const files = parsed.packageFiles;
@@ -65,7 +70,7 @@ export const generate = (inputs: GenerateInputs): GenerateResult => {
       : { privacyPolicyUrl: parsed.privacyPolicyUrl }),
   };
   const icon = packageFile(files, `assets/${ICON}`);
-  const instance = instanceFile(facts);
+  const instance = instanceFile(facts, server);
 
   const plugin = buildPlugin(
     facts.plugin,

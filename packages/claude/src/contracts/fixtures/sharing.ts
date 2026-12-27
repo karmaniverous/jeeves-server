@@ -91,6 +91,12 @@ export const sharingInput = {
   invalid: {
     /** A check is about a session. */
     withoutSession: {},
+    /** Too long to go in a header with a pass. */
+    longProject: {
+      ...check,
+      /** One character over. */
+      project: 'p'.repeat(1001),
+    },
     /** Which session? */
     sessionSetWithoutSession: {
       /** Valid by itself. */
