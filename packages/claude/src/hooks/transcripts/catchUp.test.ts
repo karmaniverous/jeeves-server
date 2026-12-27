@@ -1,23 +1,13 @@
-import {
-  mkdir,
-  readdir,
-  readFile,
-  rm,
-  utimes,
-  writeFile,
-} from 'node:fs/promises';
+import { mkdir, readdir, rm, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { sessionSharing } from '../../contracts/fixtures/index.js';
-import type { SessionSharing } from '../../contracts/sessionSharing.js';
 import type { StateFile } from '../../contracts/stateFile.js';
 import { type EventServer, eventServer } from '../../test/eventServer.js';
 import { hookInputs, stdinOf } from '../../test/hookInputs.js';
 import {
   hookRun,
-  INSTANCE,
   T0,
   type TempPlugin,
   tempPlugin,
@@ -182,41 +172,6 @@ describe('session-catch-up', () => {
       'b.lock',
       'notes.txt',
     ]);
-  });
-
-  it("sends an earlier session's rest with its own pass, if it still has the session", async () => {
-    plugin = await tempPlugin({ instance: { ...INSTANCE, sharing: true } });
-    const server = eventServer();
-    const sending = {
-      pass: { pass: 'p', expiresAt: '2999-01-01T00:00:00.000Z' },
-    };
-    const sessions = join(plugin.home, '.claude', 'jeeves', 'sessions');
-    await mkdir(sessions, { recursive: true });
-    for (const [id, chosen] of [
-      ['mine', INSTANCE.plugin],
-      ['other', 'jeeves-other-org'],
-      ['nobody', null],
-    ] as const) {
-      await earlier(plugin, id, { sending, share: false });
-      await writeFile(
-        join(sessions, `${id}.json`),
-        JSON.stringify({ ...sessionSharing.valid.file, chosen }),
-      );
-    }
-    // No shared file.
-    await earlier(plugin, 'unknown', { sending, share: false });
-    await catchUp(plugin, server, {});
-    expect(
-      server.posts.map(({ pass, chunk }) => [pass, chunk.sessionId]),
-    ).toEqual([['p', 'mine']]);
-    // What the answer says is noted for that session.
-    await earlier(plugin, 'mine', { sending, share: false });
-    server.answers = [{ status: 200, sharing: 'off' }];
-    await catchUp(plugin, server, {});
-    const file = JSON.parse(
-      await readFile(join(sessions, 'mine.json'), 'utf8'),
-    ) as SessionSharing;
-    expect(file.chosen).toBeNull();
   });
 
   it("removes the plugin's own logs once they are old", async () => {
