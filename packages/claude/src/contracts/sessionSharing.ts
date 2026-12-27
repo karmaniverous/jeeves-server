@@ -51,7 +51,7 @@ export const sessionSharingSchema = z.looseObject({
   turned: z.boolean(),
   /** What Claude was last told to do or say, so that it is told once. */
   told: z.string(),
-  /** A card with the question was put to the person. */
+  /** A card with the question was put to the person, or they answered it. */
   asked: z.boolean(),
   /** The question was brought up again at a later message. */
   askedAgain: z.boolean(),
@@ -61,7 +61,7 @@ export const sessionSharingSchema = z.looseObject({
    */
   held: z.array(
     z.looseObject({
-      /** For the checks, or for the question. */
+      /** For the checks, or for the question or the notice. */
       step: z.enum(['check', 'question']),
       /** The turn's `prompt_id`, and whether a hook had held it already. */
       stop: z.string(),

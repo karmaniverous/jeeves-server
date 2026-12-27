@@ -40,6 +40,9 @@ export const attended = (env: HookEnv): Attended => {
 /** `git@github.com:owner/repo.git`. */
 const SCP_ADDRESS = /^(?:[^@/]+@)?([^:/]{2,}):(?!\/\/)(.+)$/;
 
+/** What comes before the host, also where the rest is no valid address. */
+const PROTOCOL_AND_USER = /^[a-z][\w+.-]*:\/\/(?:.*@)?/i;
+
 /**
  * A repository's address without what differs between its clones: the
  * protocol, a user name, a password, a port, `.git`.
@@ -54,7 +57,7 @@ export const repositoryName = (address: string): string => {
     scp !== null
       ? `${scp[1].toLowerCase()}/${scp[2].replace(/^\/+/, '')}`
       : url === null || url.hostname === ''
-        ? address
+        ? address.replace(PROTOCOL_AND_USER, '')
         : `${url.hostname}${url.pathname}`;
   return name.replace(/\/+$/, '').replace(/\.git$/, '');
 };

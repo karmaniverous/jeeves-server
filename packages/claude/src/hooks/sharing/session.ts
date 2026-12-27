@@ -8,6 +8,7 @@ import type { SharingInstance } from '../../contracts/sessionSharing.js';
 import { type HookContext, startedIn } from '../context.js';
 import { isListedProject } from '../transcripts/gate.js';
 import type { Named } from './decide.js';
+import { attended } from './place.js';
 
 /**
  * Whether anything of this session may leave this machine: the server has the
@@ -47,12 +48,14 @@ export const own = ({ instance }: HookContext): Named => ({
 });
 
 /**
- * Has Claude tell the person how to connect: on their own computer, and not
- * when it was said this week. On claude.ai the connector asks by itself.
+ * Has Claude tell the person how to connect: on their own computer, when
+ * they are there, and not when it was said this week. On claude.ai the connector asks by itself.
  *
  * @param context - The hook's context.
  * @param known - The instance is known not to answer.
  * @returns Whether to.
  */
-export const saysHow = ({ settings }: HookContext, known: boolean): boolean =>
-  !settings.remote && !known;
+export const saysHow = (
+  { settings, env }: HookContext,
+  known: boolean,
+): boolean => !settings.remote && !known && attended(env) !== 'no';

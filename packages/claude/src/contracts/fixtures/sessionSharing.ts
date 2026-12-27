@@ -66,11 +66,29 @@ export const sessionSharing = {
   valid: {
     /** The person chose one of two. */
     file,
-    /** Nobody has answered yet. */
+    /** The start of a session: nobody has answered yet. */
     open: {
       ...file,
+      /** One instance's plugin is installed. */
+      instances: {
+        /** It hasn't answered. */
+        'jeeves-example-com': {
+          /** Its display name. */
+          name: 'Jeeves (jeeves.example.com)',
+          /** This machine has no setting of its own for it. */
+          always: false,
+        },
+      },
       /** So nothing is sent anywhere. */
       chosen: null,
+      /** The first turn is still going on. */
+      turned: false,
+      /** Claude was told nothing yet. */
+      told: '',
+      /** Nor has it asked. */
+      asked: false,
+      /** It wasn't held back. */
+      held: [],
     },
     /** Written by a later plugin, which keeps more in it. */
     unknownField: {

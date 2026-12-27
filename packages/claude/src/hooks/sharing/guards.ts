@@ -28,7 +28,7 @@ const mentions = ({ input }: HookContext, text: string): boolean =>
 /**
  * Whether a session started from this one needs the line that names it: this
  * one has a setting that isn't its project's, which the child finds by itself,
- * or the person still has to choose.
+ * or it isn't settled yet.
  *
  * @param file - The shared file.
  * @returns Whether it does.
@@ -36,7 +36,7 @@ const mentions = ({ input }: HookContext, text: string): boolean =>
 const passesOn = (file: SessionSharing): boolean =>
   Object.values(file.instances).some(
     ({ answer }) => answer?.level === 'session' || answer?.level === 'parent',
-  ) || ['ask', 'wait'].includes(decide(file).kind);
+  ) || ['incomplete', 'ask', 'wait'].includes(decide(file).kind);
 
 /**
  * Looks at a tool call before it is made.

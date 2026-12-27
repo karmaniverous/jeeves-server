@@ -89,6 +89,10 @@ describe('a card with choices', () => {
 });
 
 describe('starting a session', () => {
+  it('is held back before the instances have answered', async () => {
+    expect(await call(await started(), START)).toEqual(HELD);
+  });
+
   it.each<[string, Says]>([
     ['a setting of its own', { sharing: 'on', level: 'session' }],
     ['one from its parent', { sharing: 'off', level: 'parent' }],

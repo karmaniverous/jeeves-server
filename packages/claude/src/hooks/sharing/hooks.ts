@@ -8,11 +8,12 @@ import type { SessionSharing } from '../../contracts/sessionSharing.js';
 import type { HookContext, HookHandler } from '../context.js';
 import { contextOutput } from '../output.js';
 import { fill } from '../text.js';
+import { toolField } from '../toolInput.js';
 import { answerOf } from './answer.js';
 import { knownDisconnected, noteConnected } from './connected.js';
 import { decide, type Outcome } from './decide.js';
 import { changeSharing, readSharing } from './file.js';
-import { attended } from './place.js';
+import { attended, inClaudeProject } from './place.js';
 import { entryOf, mayShare, own, saysHow } from './session.js';
 import {
   askText,
@@ -42,7 +43,7 @@ const dropInstance = async (
 
 /**
  * The start of a session: puts the instance into the shared file, and has
- * Claude ask it about this session, unless it answered already.
+ * Claude ask it about this session, except after a compaction.
  *
  * @param context - The hook's context.
  * @returns What to add to Claude's context, if anything.
@@ -64,12 +65,8 @@ export const startSharing = async (context: HookContext): Promise<string[]> => {
   }));
   const words = await sharingWords(context);
   const standing = standingText(own(context), context.input.session_id, words);
-  if (
-    file === null ||
-    file.instances[plugin].answer !== undefined ||
-    context.input.source === 'compact'
-  )
-    return [standing];
+  // A resumed session follows what was changed elsewhere meanwhile.
+  if (file === null || context.input.source === 'compact') return [standing];
   const known = await knownDisconnected(context.paths, plugin);
   return [standing, checkText(own(context), words, saysHow(context, known))];
 };
@@ -86,16 +83,18 @@ export const startSharing = async (context: HookContext): Promise<string[]> => {
 const nextText = async (
   context: HookContext,
   outcome: Outcome,
-): Promise<string | null> =>
-  outcome.kind === 'ask'
-    ? attended(context.env) === 'yes'
-      ? askText(outcome, await sharingWords(context))
-      : null
-    : noticeText(outcome);
+): Promise<string | null> => {
+  const there = attended(context.env);
+  if (outcome.kind !== 'ask')
+    return there === 'no' ? null : noticeText(outcome);
+  return there === 'yes' ? askText(outcome, await sharingWords(context)) : null;
+};
 
 /**
  * After a tool call: notes the instance's answer about this session. The
- * answer that completes them gives Claude the question or the notice.
+ * answer that completes them gives Claude the question or the notice, but not
+ * to a call that passes on what the person chose, of which there are more to
+ * come, nor to a subagent: what is still open then waits for the turn's end.
  *
  * @param context - The hook's context.
  * @returns What to tell Claude, if anything.
@@ -106,7 +105,11 @@ export const noteAnswer: HookHandler = async (context) => {
   if (answer === null || !(await mayShare(context))) return null;
   const entry = await entryOf(context);
   await noteConnected(context.paths, plugin, true);
-  const { sharing, level, tell } = answer;
+  const { sharing, level } = answer;
+  const chose = toolField(context.input, 'set') !== undefined;
+  // What they just chose, they know.
+  const tell = answer.tell && !chose;
+  const silent = chose || context.input.agent_id !== undefined;
   let next: Outcome | undefined;
   await changeSharing(context, (before) => {
     const file: SessionSharing = {
@@ -120,6 +123,7 @@ export const noteAnswer: HookHandler = async (context) => {
         },
       },
     };
+    if (silent) return { ...file, asked: file.asked || chose };
     const outcome = decide(file);
     const told = JSON.stringify(outcome);
     if (told === before.told || outcome.kind === 'incomplete') return file;
@@ -130,10 +134,11 @@ export const noteAnswer: HookHandler = async (context) => {
   return text === null ? null : contextOutput('PostToolUse', text);
 };
 
-/** Whether an instance said that the session that started this one is asked. */
-const waits = (file: SessionSharing, plugin: string): boolean =>
-  Object.hasOwn(file.instances, plugin) &&
-  file.instances[plugin].answer?.sharing === 'wait';
+/** What an instance said last. */
+const saidLast = ({ instances }: SessionSharing, plugin: string) =>
+  Object.hasOwn(instances, plugin)
+    ? instances[plugin].answer?.sharing
+    : undefined;
 
 /** A message that a person wrote: not an event, nor another session's. */
 const isFromPerson = (prompt: string): boolean =>
@@ -142,7 +147,8 @@ const isFromPerson = (prompt: string): boolean =>
 
 /**
  * At a later message of the person: brings an unanswered question up once
- * more, and asks again where the session that started this one had no answer.
+ * more, and asks the instance again where the answer can come from elsewhere:
+ * the session that started this one, or another one of the claude.ai project.
  *
  * @param context - The hook's context.
  * @returns What to tell Claude, if anything.
@@ -156,8 +162,11 @@ export const promptSharing = async (
   if (file === null || !file.turned || attended(context.env) === 'no')
     return null;
   const outcome = decide(file);
-  if (outcome.kind === 'wait')
-    return waits(file, context.instance.plugin)
+  const elsewhere =
+    outcome.kind === 'wait' ||
+    (outcome.kind === 'ask' && file.askedAgain && inClaudeProject(context.env));
+  if (elsewhere)
+    return saidLast(file, context.instance.plugin) === outcome.kind
       ? checkText(own(context), await sharingWords(context), false)
       : null;
   if (outcome.kind !== 'ask') return null;

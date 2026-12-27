@@ -59,7 +59,13 @@ export interface SharingSession {
   /** The texts Claude gets at the start, from every plugin. */
   start: (source?: string) => Promise<string>;
   /** An instance answers; gives what Claude is told after it. */
-  answer: (at: Instance, says: Says) => Promise<string | null>;
+  answer: (
+    at: Instance,
+    says: Says,
+    changes?: Record<string, unknown>,
+  ) => Promise<string | null>;
+  /** The person chose, and Claude passes it on; gives what Claude is told. */
+  choose: (at: Instance, says: Says) => Promise<string | null>;
   /** The turn ends; gives why Claude may not end it, by plugin. */
   stop: (turn: string, active?: boolean) => Promise<(string | null)[]>;
   /** The person writes; gives what Claude is told, by plugin. */
@@ -115,8 +121,29 @@ export const sharingSession = async (
   };
   const told = (output: HookOutput | null) =>
     output?.hookSpecificOutput?.additionalContext;
+  const answer: SharingSession['answer'] = async (
+    at,
+    { sharing, level = null, tell = false },
+    changes = {},
+  ) =>
+    told(
+      await hook(at, 'post-tool-use', hookInputs.postToolUseMcp, {
+        tool_name: sharingTool(at),
+        tool_input: { session: SESSION_ID },
+        tool_response: sharingResponse(at, { sharing, level, tell }),
+        ...changes,
+      }),
+    ) ?? null;
   return {
     hook,
+    answer,
+    choose: (at, says) =>
+      answer(at, says, {
+        tool_input: {
+          session: SESSION_ID,
+          set: { sharing: says.sharing, level: says.level },
+        },
+      }),
     jeevesDir,
     remove: first.remove,
     env: (next) => {
@@ -132,14 +159,6 @@ export const sharingSession = async (
           ),
         )
       ).join('\n\n'),
-    answer: async (at, { sharing, level = null, tell = false }) =>
-      told(
-        await hook(at, 'post-tool-use', hookInputs.postToolUseMcp, {
-          tool_name: sharingTool(at),
-          tool_input: { session: SESSION_ID },
-          tool_response: sharingResponse(at, { sharing, level, tell }),
-        }),
-      ) ?? null,
     stop: (turn, active = false) =>
       each(
         async (at) =>

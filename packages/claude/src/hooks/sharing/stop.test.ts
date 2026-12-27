@@ -2,7 +2,8 @@ import { stat, utimes } from 'node:fs/promises';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { hookInputs } from '../../test/hookInputs.js';
+import { filled } from '../../test/filled.js';
+import { AGENT_ID, hookInputs } from '../../test/hookInputs.js';
 import {
   A,
   B,
@@ -17,11 +18,14 @@ import {
   openQuestion,
   QUIETLY,
 } from '../../test/sharingTexts.js';
+import { TEMPLATES } from '../text.js';
 import { QUIET_MS } from './connected.js';
 
 const ON: Says = { sharing: 'on', level: 'person' };
 const OFF: Says = { sharing: 'off', level: 'person' };
 const ASK: Says = { sharing: 'ask' };
+
+const NOTICE = filled(TEMPLATES.sharingOn, { name: A.displayName });
 
 let session: SharingSession | undefined;
 afterEach(async () => {
@@ -75,13 +79,47 @@ describe('the end of a turn', () => {
       tool_name: 'AskUserQuestion',
       tool_input: { question: `Save to ${A.displayName}?` },
     });
+    await it.answer(A, ASK, { agent_id: AGENT_ID });
     expect(await it.stop('1')).toEqual([null]);
   });
 
-  it('is not held once it is settled', async () => {
+  it('is not held for a question that the person answered', async () => {
+    const it = await started([A, B]);
+    await it.answer(A, ASK);
+    await it.answer(B, ASK);
+    // The second call failed: Claude says so itself.
+    await it.choose(A, OFF);
+    expect(await it.stop('1')).toEqual([null, null]);
+  });
+
+  it.each<[string, boolean, (string | null)[]]>([
+    ['after it was held for that one', false, [check(B), null]],
+    ['at once where that one is known not to answer', true, [NOTICE, null]],
+  ])(
+    'is held for a notice that waited for another instance, %s',
+    async (_, known, first) => {
+      const it = await open([A, B]);
+      if (known) await jeevesFile(it, `${B.plugin}/not-connected`);
+      await it.start();
+      expect(await it.answer(A, { ...ON, tell: true })).toBeNull();
+      expect(await it.stop('1')).toEqual(first);
+      expect(await it.stop('1', true)).toEqual([known ? null : NOTICE, null]);
+      expect(await it.stop('2')).toEqual([null, null]);
+    },
+  );
+
+  it('is not held for a notice that was given', async () => {
     const it = await started();
-    await it.answer(A, OFF);
+    await it.answer(A, { ...ON, tell: true });
     expect(await it.stop('1')).toEqual([null]);
+  });
+
+  it('is not held once it is settled, but for a question that comes later', async () => {
+    const it = await started();
+    await it.answer(A, OFF, { agent_id: AGENT_ID });
+    expect(await it.stop('1')).toEqual([null]);
+    await it.answer(A, ASK, { agent_id: AGENT_ID });
+    expect(await it.stop('2')).toEqual([openQuestion(askOne(A))]);
   });
 
   it('is never held where nobody is there', async () => {
@@ -107,7 +145,10 @@ describe('an instance that is not connected', () => {
 
   it('is not one that nobody was there to sign in to', async () => {
     const it = await started([A], { CLAUDE_CODE_SESSION_ATTENDED: '0' });
+    // Nor does Claude tell nobody how to.
+    expect(await it.start('resume')).toContain(check(A, QUIETLY));
     await it.stop('1');
+    it.env({ CLAUDE_CODE_SESSION_ATTENDED: '1' });
     expect(await it.start('resume')).toContain(check(A));
   });
 
@@ -116,6 +157,16 @@ describe('an instance that is not connected', () => {
     await jeevesFile(it, stampFile);
     await it.start();
     expect(await it.stop('1')).toEqual([null]);
+  });
+
+  it('is not put off for another week by the sessions between', async () => {
+    const it = await open();
+    const stamp = await jeevesFile(it, stampFile);
+    const before = new Date(Date.now() - QUIET_MS / 2);
+    await utimes(stamp, before, before);
+    await it.start();
+    await it.stop('1');
+    expect((await stat(stamp)).mtimeMs).toBe(before.getTime());
   });
 
   it('is spoken of again a week later', async () => {

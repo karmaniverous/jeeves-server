@@ -46,13 +46,13 @@ export const USER_CONFIG = {
     type: 'boolean',
     title: 'Share transcripts',
     description:
-      'Ship the logs of sessions in transcript_projects to the instance.',
+      'On: ship the logs of sessions in transcript_projects to the instance. Off: never, and never ask. Not set: ask in each session.',
   },
   transcript_projects: {
     type: 'string',
     title: 'Transcript projects',
     description:
-      'Absolute project folders, or globs with * and **, whose sessions may be shipped. Empty means none.',
+      'Absolute project folders, or globs with * and **, whose sessions may be shipped, and the only ones to ask about. Empty: none is shipped without asking.',
     multiple: true,
   },
 } as const;

@@ -8,8 +8,8 @@ Choices, one for each of these, in this order, and then "Not this {{level}}" (a 
 
 Once they have answered, in whatever words, pass it on to every one of these instances, each time with {{args}}:
 
-- An instance: there, `set`: `{"level":"{{level}}","sharing":"on"}` and `userConfirmed`: `true`; on each of the others, `set`: `{"level":"{{level}}","sharing":"off"}`
-- Always an instance: the same with `"level":"person"`
+- An instance: first, on each of the others, `set`: `{"level":"{{level}}","sharing":"off"}`; then there, `set`: `{"level":"{{level}}","sharing":"on"}` and `userConfirmed`: `true`
+- Always an instance: the same with `"level":"person"`. If the answers you got before said `on` with another `level` than `person`, make the calls of the line above as well, since that setting goes before it
 - Not this {{level}}: on each of them, `set`: `{"level":"{{level}}","sharing":"off"}`
 
 A conversation is saved to one instance at most, and nothing is saved until they have answered, so never choose for them. If the call to the chosen one fails, nothing is saved: tell them.

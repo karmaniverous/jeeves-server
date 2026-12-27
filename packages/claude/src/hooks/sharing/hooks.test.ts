@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { filled } from '../../test/filled.js';
-import { hookInputs, SESSION_ID } from '../../test/hookInputs.js';
+import { AGENT_ID, hookInputs, SESSION_ID } from '../../test/hookInputs.js';
 import {
   A,
   B,
@@ -13,7 +13,6 @@ import {
   sharingTool,
 } from '../../test/sharingSession.js';
 import {
-  askedAgain,
   askMany,
   askOne,
   check,
@@ -27,8 +26,9 @@ import { TEMPLATES } from '../text.js';
 
 const ON: Says = { sharing: 'on', level: 'person' };
 const OFF: Says = { sharing: 'off', level: 'person' };
+const HERE: Says = { sharing: 'on', level: 'session' };
+const NOT_HERE: Says = { sharing: 'off', level: 'session' };
 const ASK: Says = { sharing: 'ask' };
-const WAIT: Says = { sharing: 'wait' };
 
 let session: SharingSession | undefined;
 afterEach(async () => {
@@ -78,22 +78,20 @@ describe('the start of a session', () => {
     expect(text).not.toContain(CONNECT(A));
   });
 
-  it.each([
-    ['after a compaction', 'compact', false],
-    ['resumed with an answer', 'resume', true],
-  ])('%s only says how to change it', async (_, source, answered) => {
+  it('after a compaction only says how to change it', async () => {
     const it = await started();
-    if (answered) await it.answer(A, ON);
-    const text = await it.start(source);
+    const text = await it.start('compact');
     expect(text).toContain(standing(A));
     expect(text).not.toContain(check(A));
   });
 
-  it('resumed keeps the answer it had', async () => {
+  it('resumed keeps the answer it had, and asks whether it changed', async () => {
     const it = await started();
     await it.answer(A, ON);
-    await it.start('resume');
+    expect(await it.start('resume')).toContain(check(A));
     expect((await it.file())?.chosen).toBe(A.plugin);
+    await it.answer(A, OFF);
+    expect((await it.file())?.chosen).toBeNull();
   });
 
   it.each<[string, Parameters<typeof sharingSession>]>([
@@ -166,13 +164,36 @@ describe('the answers', () => {
     expect(await it.answer(B, ON)).toBe(askMany(choice(B, true), choice(A)));
   });
 
-  it('settle it once the person has chosen, and say no more', async () => {
-    const it = await started([A, B]);
-    await it.answer(A, ASK);
-    await it.answer(B, ASK);
-    expect(await it.answer(A, { sharing: 'off', level: 'session' })).toBeNull();
-    expect(await it.answer(B, { sharing: 'on', level: 'session' })).toBeNull();
-    expect((await it.file())?.chosen).toBe(B.plugin);
+  it.each<[string, Instance, Says, Instance, Says]>([
+    ['for the session', A, NOT_HERE, B, HERE],
+    ['for the session, the other way round', B, HERE, A, NOT_HERE],
+    ['always', A, OFF, B, ON],
+    ['always, the other way round', B, ON, A, OFF],
+  ])(
+    'settle it once the person has chosen %s, and say no more',
+    async (_, first, says, second, saysToo) => {
+      const it = await started([A, B]);
+      await it.answer(A, ASK);
+      await it.answer(B, ASK);
+      expect(await it.choose(first, { ...says, tell: true })).toBeNull();
+      expect(await it.choose(second, { ...saysToo, tell: true })).toBeNull();
+      expect((await it.file())?.chosen).toBe(B.plugin);
+      expect(await it.stop('1')).toEqual([null, null]);
+    },
+  );
+
+  it('to a subagent are noted, and bring the question at the end', async () => {
+    const it = await started();
+    expect(await it.answer(A, ASK, { agent_id: AGENT_ID })).toBeNull();
+    expect(await it.stop('1')).toEqual([openQuestion(askOne(A))]);
+    // Put once: the same answer again brings no other.
+    expect(await it.answer(A, ASK)).toBeNull();
+  });
+
+  it('give a run that nobody watches no notice', async () => {
+    const it = await started([A], { CLAUDE_CODE_SESSION_ATTENDED: '0' });
+    expect(await it.answer(A, { ...ON, tell: true })).toBeNull();
+    expect((await it.file())?.chosen).toBe(A.plugin);
   });
 
   it('are taken once: the same answer brings no second question', async () => {
@@ -222,69 +243,5 @@ describe('the answers', () => {
     expect(await it.answer(A, ASK)).toBeNull();
     // At the end of the turn, when the work is done.
     expect(await it.stop('1')).toEqual([openQuestion(askOne(A))]);
-  });
-});
-
-describe('a later message of the person', () => {
-  /** A question put in a turn that has ended. */
-  const unanswered = async (instances: readonly Instance[] = [A]) => {
-    const it = await started(instances);
-    for (const at of instances) await it.answer(at, ASK);
-    await it.stop('1');
-    await it.stop('1', true);
-    return it;
-  };
-
-  it('brings an unanswered question up once more, by one plugin', async () => {
-    const it = await unanswered([A, B]);
-    const question = askMany(choice(A), choice(B));
-    expect(await it.prompt()).toEqual([askedAgain(question), null]);
-    expect(await it.prompt()).toEqual([null, null]);
-  });
-
-  it.each([
-    '<task-notification>done</task-notification>',
-    '<agent-message from="x">hi</agent-message>',
-    '<coordinator-relay><relay from="coordinator">hi</relay></coordinator-relay>',
-    '<wake reason="external-event"><event source="github"/></wake>',
-  ])('is not one that a machine wrote: %s', async (text) => {
-    const it = await unanswered();
-    expect(await it.prompt(text)).toEqual([null]);
-    expect(await it.prompt()).toEqual([askedAgain(askOne(A))]);
-  });
-
-  it("is one that arrives in a project's envelope", async () => {
-    const it = await unanswered();
-    const text =
-      '<wake reason="mention"><message trigger="true" from="human">go on</message></wake>';
-    expect(await it.prompt(text)).toEqual([askedAgain(askOne(A))]);
-  });
-
-  it('brings nothing up before the first turn has ended', async () => {
-    const it = await started();
-    await it.answer(A, ASK);
-    expect(await it.prompt()).toEqual([null]);
-  });
-
-  it('brings nothing up once it is settled, or where nobody is there', async () => {
-    const it = await unanswered();
-    it.env({ CLAUDE_CODE_SESSION_ATTENDED: '0' });
-    expect(await it.prompt()).toEqual([null]);
-    it.env({ CLAUDE_CODE_SESSION_ATTENDED: '1' });
-    await it.answer(A, { sharing: 'off', level: 'session' });
-    expect(await it.prompt()).toEqual([null]);
-  });
-
-  it('asks again where the session that started this one had no answer', async () => {
-    const it = await started([A, B]);
-    await it.answer(A, OFF);
-    expect(await it.answer(B, WAIT)).toBeNull();
-    expect(await it.stop('1')).toEqual([null, null]);
-    // Every time, until there is one.
-    for (let i = 0; i < 2; i += 1)
-      expect(await it.prompt()).toEqual([null, check(B, QUIETLY)]);
-    await it.answer(B, { sharing: 'on', level: 'parent' });
-    expect(await it.prompt()).toEqual([null, null]);
-    expect((await it.file())?.chosen).toBe(B.plugin);
   });
 });

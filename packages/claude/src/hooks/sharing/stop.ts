@@ -13,10 +13,10 @@ import { decide, type Named, type Outcome } from './decide.js';
 import { changeSharing, readSharing } from './file.js';
 import { attended } from './place.js';
 import { mayShare, saysHow } from './session.js';
-import { askText, checkText, sharingWords } from './texts.js';
+import { askText, checkText, noticeText, sharingWords } from './texts.js';
 
 /** What Claude still has to do before its turn ends. */
-type Hold = Extract<Outcome, { kind: 'incomplete' | 'ask' }>;
+type Hold = Exclude<Outcome, { kind: 'wait' }>;
 
 /**
  * The instances in the shared file that are known not to answer here.
@@ -39,7 +39,7 @@ const silentInstances = async (
  * What keeps Claude from ending its turn, as an output.
  *
  * @param context - The hook's context.
- * @param hold - The checks or the question still to come, if any.
+ * @param hold - The checks, the question or the notice still to come, if any.
  * @returns The output, if any.
  */
 const holdFor = async (
@@ -48,16 +48,21 @@ const holdFor = async (
 ): Promise<HookOutput | null> => {
   if (hold === undefined) return null;
   const words = await sharingWords(context);
-  const texts =
-    hold.kind === 'ask'
-      ? [fill('sharingOpen', {}), askText(hold, words)]
-      : hold.missing.map((at) => checkText(at, words, saysHow(context, false)));
-  return holdOutput(texts.join('\n\n'));
+  const text =
+    hold.kind === 'incomplete'
+      ? hold.missing
+          .map((at) => checkText(at, words, saysHow(context, false)))
+          .join('\n\n')
+      : hold.kind === 'ask'
+        ? `${fill('sharingOpen', {})}\n\n${askText(hold, words)}`
+        : noticeText(hold);
+  return text === null ? null : holdOutput(text);
 };
 
 /**
  * At the end of a turn: keeps Claude from ending it before it has asked every
- * instance, and then before it has put a question that is due. Once each, so
+ * instance, and then before it has put a question or
+ * given a notice that is due. Once each, so
  * that it can't go round in circles, and never where nobody is there. After
  * that an instance that hasn't answered is left out.
  *
@@ -84,13 +89,18 @@ export const stopSharingHook: HookHandler = async (context) => {
       hold = { kind: 'incomplete', missing: speaking };
       return { ...before, held: [...before.held, { step: 'check', stop }] };
     }
-    left = missing;
+    left = speaking;
     const file = { ...before, turned: true };
     const outcome = decide(file);
-    if (outcome.kind !== 'ask' || file.asked || !holds('question'))
+    const told = JSON.stringify(outcome);
+    const due =
+      outcome.kind === 'ask'
+        ? !file.asked
+        : 'tell' in outcome && outcome.tell && told !== file.told;
+    if (outcome.kind === 'wait' || !due || !holds('question'))
       return before.turned ? null : file;
     hold = outcome;
-    return { ...file, held: [...file.held, { step: 'question', stop }] };
+    return { ...file, told, held: [...file.held, { step: 'question', stop }] };
   });
   // Nobody there: Claude may have had no reason to ask.
   if (somebody)

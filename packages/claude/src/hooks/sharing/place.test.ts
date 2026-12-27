@@ -25,6 +25,11 @@ describe('repositoryName', () => {
     expect(repositoryName(address)).toBe('github.com/acme/app');
   });
 
+  it('leaves a password out also of an address that is not valid', () => {
+    const address = 'https://ann:p#s@s@github.com/acme/app.git';
+    expect(repositoryName(address)).toBe('github.com/acme/app');
+  });
+
   it.each(['/srv/git/app', 'C:/git/app'])('keeps a folder: %s', (address) => {
     expect(repositoryName(`${address}.git`)).toBe(address);
   });
