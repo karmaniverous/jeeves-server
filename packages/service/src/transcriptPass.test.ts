@@ -210,6 +210,7 @@ describe('an MCP key at /event', () => {
     const { sessionId: _sessionId, ...nameless } = main;
     await post('/event', nameless, key);
     expect(queued()).toHaveLength(1);
+    expect(queued()[0]).not.toHaveProperty('transcript');
     await share({ set: { level: 'person', sharing: 'off' } });
     await post('/event', nameless, key);
     expect(queued()).toHaveLength(1);
