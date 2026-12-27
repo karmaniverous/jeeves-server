@@ -16,3 +16,7 @@ Until now the server wrote everything to `logging.file` and never trimmed it. It
 - **The server must be able to create files in the log's folder.** Where it can't, it goes on writing the one file, and says so on stderr.
 
 The settings are in [Setup & Configuration → Logging](./setup.md#logging).
+
+## Changed replies
+
+None.

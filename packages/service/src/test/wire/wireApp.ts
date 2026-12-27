@@ -8,10 +8,10 @@
  * directory instead of the working directory, and the SPA is a one-file
  * stub.
  *
- * Portability: the 3.22.0 branch base (`service/3.21.0`) has `src/app.ts`,
+ * Portability: the release before 3.23.0 (`service/3.22.1`) has `src/app.ts`,
  * so `npm run wire:capture` records the baseline with this file as it is.
- * The baseline is recorded once per release (for 3.22.0, in the first
- * commits of Dev Plan row CN1) and never edited.
+ * The baseline is recorded once per release (for 3.23.0, in the first
+ * commits of Dev Plan row SV1) and never edited.
  *
  * @packageDocumentation
  */

@@ -1,5 +1,5 @@
 /**
- * The shape of an approved wire departure, which every `departures*.ts` module uses. The baseline is 3.21.0 itself, re-recorded for 3.22; a task that changes a reply adds its citation constant beside the departure it allows, and names the releases whose migration guides describe it. Pure data.
+ * The shape of an approved wire departure, which every `departures*.ts` module uses. The baseline is 3.22.1 itself, re-recorded for 3.23; a task that changes a reply adds its citation constant beside the departure it allows, and names the releases whose migration guides describe it. Pure data.
  *
  * @packageDocumentation
  */
@@ -44,4 +44,4 @@ export interface ConfigDeparture extends DepartureBase {
 export type WireDeparture = PinnedDeparture | ConfigDeparture;
 
 /** A release with a migration guide that names departures. */
-export type MigrationGuide = '3.22';
+export type MigrationGuide = '3.23';
