@@ -100,16 +100,17 @@ export function useTranscriptWire(): TranscriptWire {
 }
 
 /**
- * Change Ann's own entry in the config.
+ * Change an insider's own entry in the config.
  *
  * @param change - The fields to set.
+ * @param insider - Whose (default Ann's).
  */
-export function patchAnn(change: object): void {
+export function patchInsider(change: object, insider: string = ANN): void {
   const { insiders } = JSON.parse(
     fs.readFileSync(getConfig().configPath, 'utf8'),
   ) as { insiders: Record<string, object> };
   patchConfig({
-    insiders: { ...insiders, [ANN]: { ...insiders[ANN], ...change } },
+    insiders: { ...insiders, [insider]: { ...insiders[insider], ...change } },
   });
 }
 

@@ -28,7 +28,7 @@ import {
   check,
   later,
   main,
-  patchAnn,
+  patchInsider,
   queued,
   sessionOff,
   stored,
@@ -100,7 +100,7 @@ describe('a pass at /event', () => {
     [
       'denied',
       () => {
-        patchAnn({ deny: ['/event'] });
+        patchInsider({ deny: ['/event'] });
       },
     ],
   ] as [string, () => unknown][])(
@@ -168,7 +168,7 @@ describe('a pass at /event', () => {
     await revokeGrant(wire.as, wire.grantId, 'insider', ANN);
     expect((await send(byGrant)).statusCode).toBe(401);
     expect((await send(byKey)).statusCode).toBe(200);
-    patchAnn({ mcpSeed: 'rotated-seed' });
+    patchInsider({ mcpSeed: 'rotated-seed' });
     expect((await send(byKey)).statusCode).toBe(401);
   });
 
@@ -213,5 +213,17 @@ describe('an MCP key at /event', () => {
     expect(stored()).toEqual(before);
     await post('/event', main, key);
     expect(queued()).toHaveLength(1);
+  });
+
+  it('keeps nothing of a session whose person the operator stopped', async () => {
+    await share(sessionOff, bearer(MCP_KEYS.scoped));
+    patchInsider({ deny: ['/event'] }, WIRE_EMAILS.scoped);
+    const before = stored();
+    const theirs = { ...main, participant: WIRE_EMAILS.scoped };
+    for (const sessionId of [main.sessionId, 'never-asked'])
+      expect(
+        (await post('/event', { ...theirs, sessionId }, key)).statusCode,
+      ).toBe(200);
+    expect(stored()).toEqual(before);
   });
 });

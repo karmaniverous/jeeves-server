@@ -182,8 +182,8 @@ export const mayStillFile = (
   settingFor(sharingFile(config, now), insider, place).sharing !== 'off';
 
 /**
- * Where a session stands as one of its transcript chunks arrives. A session
- * with an entry counts as active today.
+ * What a session is set to as one of its transcript chunks arrives, whether
+ * or not its person may send. A session with an entry counts as active today.
  *
  * @param config - Runtime config.
  * @param insider - Who sends.
@@ -192,13 +192,12 @@ export const mayStillFile = (
  * @returns The state.
  * @throws When the sharing file can't be read or written.
  */
-export function sharingOf(
-  config: Config,
+export function setTo(
+  config: Parameters<typeof sharingFile>[0],
   insider: string,
   place: SharingPlace,
   now: number,
 ): SharingResponse['sharing'] {
-  if (!mayKeepTranscripts(config, insider)) return DENIED.sharing;
   const day = dayOf(now);
   const entry = sessionEntry(sharingFile(config, now), insider, place.session);
   if (entry && entry.day !== day)
@@ -207,3 +206,23 @@ export function sharingOf(
     });
   return settingFor(sharingFile(config, now), insider, place).sharing;
 }
+
+/**
+ * Where a session stands as one of its transcript chunks arrives.
+ *
+ * @param config - Runtime config.
+ * @param insider - Who sends.
+ * @param place - The session, and its project where the sender names one.
+ * @param now - The time (ms).
+ * @returns The state.
+ * @throws When the sharing file can't be read or written.
+ */
+export const sharingOf = (
+  config: Config,
+  insider: string,
+  place: SharingPlace,
+  now: number,
+): SharingResponse['sharing'] =>
+  mayKeepTranscripts(config, insider)
+    ? setTo(config, insider, place, now)
+    : DENIED.sharing;
