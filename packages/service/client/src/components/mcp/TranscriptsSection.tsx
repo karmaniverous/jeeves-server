@@ -25,8 +25,7 @@ export function TranscriptsSection({
         The Claude plugin can save your conversations with Claude here, in your
         own transcript folder. Only what you and Claude say is sent, not what
         Claude&apos;s tools read or do. Whoever may read that folder on this
-        instance can read them. You can also tell Claude: &ldquo;don&apos;t save
-        this conversation&rdquo; or &ldquo;always save my conversations&rdquo;.
+        instance can read them.
       </p>
       {sharing && (
         <SharingSettings

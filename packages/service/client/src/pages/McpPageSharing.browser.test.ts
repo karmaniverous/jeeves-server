@@ -142,7 +142,10 @@ describe("the person's own setting", () => {
       expect(current()).toBe('off');
     });
     expect(pageAlert()).toBeNull();
-    // Another failure takes back that it was saved.
+    expect(status()?.textContent).not.toBe('');
+    // Marking another choice, or a failure, takes back that it was saved.
+    await userEvent.click(radio('ask')!);
+    expect(status()?.textContent).toBe('');
     server.transcriptSetting.mockRejectedValue(new Error('disk full'));
     await save('ask');
     await waitFor(() => {
@@ -208,6 +211,34 @@ describe('projects and conversations with a setting of their own', () => {
       expect(listed()).toHaveLength(11);
     });
     expect(control('Show all 11 conversations')).toBeUndefined();
+    expect(document.activeElement).toBe(control('Clear the setting of s10'));
+  });
+
+  it("mark the person's setting as the answer to a change gives it", async () => {
+    await mountWith(SET);
+    server.transcriptSetting.mockResolvedValue(NOTHING_SET);
+    await click('Clear the setting of proj');
+    await waitFor(() => {
+      expect(current()).toBe('ask');
+    });
+    expect(chosen()).toBe('ask');
+  });
+
+  it('leave the focus where the person took it meanwhile', async () => {
+    await mountWith(SET);
+    let answer: (after: unknown) => void = () => undefined;
+    server.transcriptSetting.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    await click('Clear the setting of proj');
+    radio('ask')!.focus();
+    answer(NOTHING_SET);
+    await waitFor(() => {
+      expect(status()?.textContent).toContain('proj');
+    });
+    expect(document.activeElement).toBe(radio('ask'));
   });
 
   it('take one change at a time', async () => {

@@ -22,6 +22,9 @@ const CHOICES = [
 /** How many conversations the list shows until asked for all. */
 const SESSIONS_SHOWN = 10;
 
+/** A button whose click does nothing now, but which keeps the focus. */
+const DIMMED = 'aria-disabled:opacity-50';
+
 type Change = TranscriptSettingBody['set'];
 
 interface SharingSettingsProps {
@@ -36,12 +39,15 @@ function Exception({
   id,
   sharing,
   busy,
+  focused,
   onClear,
   children,
 }: {
   id: string;
   sharing: 'off' | 'on';
   busy: boolean;
+  /** Take the focus on appearing. */
+  focused?: boolean;
   onClear: () => void;
   children: ReactNode;
 }) {
@@ -51,7 +57,9 @@ function Exception({
       <Button
         variant="outline"
         size="sm"
+        className={DIMMED}
         aria-disabled={busy}
+        autoFocus={focused}
         onClick={onClear}
         aria-label={`Clear the setting of ${id}`}
       >
@@ -79,14 +87,20 @@ export function SharingSettings({ loaded, folder }: SharingSettingsProps) {
 
   const set = async (body: Change, done: string) => {
     setMessage('');
-    const changed = await change(body);
-    if (changed) setMessage(done);
-    return changed;
+    const now = await change(body);
+    if (!now) return false;
+    setChoice(now.sharing);
+    setMessage(done);
+    return true;
   };
   /** Its button goes with it, so the focus moves to what says it is done. */
   const clear = async (level: 'project' | 'session', id: string) => {
+    const from = document.activeElement;
     const done = `Cleared the setting of ${id}.`;
-    if (await set({ level, id, sharing: null }, done)) status.current?.focus();
+    const cleared = await set({ level, id, sharing: null }, done);
+    const { activeElement, body } = document;
+    if (cleared && (activeElement === from || activeElement === body))
+      status.current?.focus();
   };
   const shown = all ? sessions : sessions.slice(0, SESSIONS_SHOWN);
 
@@ -110,6 +124,7 @@ export function SharingSettings({ loaded, folder }: SharingSettingsProps) {
                 checked={choice === value}
                 onChange={() => {
                   setChoice(value);
+                  setMessage('');
                 }}
               />
               {text}
@@ -117,7 +132,7 @@ export function SharingSettings({ loaded, folder }: SharingSettingsProps) {
             </label>
           ))}
         </fieldset>
-        <Button type="submit" size="sm" aria-disabled={busy}>
+        <Button type="submit" size="sm" className={DIMMED} aria-disabled={busy}>
           Save my choice
         </Button>
       </form>
@@ -130,9 +145,14 @@ export function SharingSettings({ loaded, folder }: SharingSettingsProps) {
         </p>
       )}
       <p>
-        When Claude asks, nothing of the conversation is saved until you answer.
-        Whatever sends with your MCP key, such as a plugin older than 3.23,
-        doesn&apos;t ask: it saves unless you choose never.
+        You can also tell Claude: &ldquo;don&apos;t save this
+        conversation&rdquo; or &ldquo;always save my conversations&rdquo;. When
+        Claude asks, nothing of the conversation is saved until you answer.
+        Whatever sends with an MCP key, such as a plugin you installed before
+        this page had this setting, doesn&apos;t ask. It saves your
+        conversations unless you choose never or turn one off, and a
+        project&apos;s setting doesn&apos;t stop it: install the plugin again
+        from this page.
       </p>
       {projects.length + sessions.length > 0 && (
         <>
@@ -153,12 +173,13 @@ export function SharingSettings({ loaded, folder }: SharingSettingsProps) {
                 Project <code>{id}</code>
               </Exception>
             ))}
-            {shown.map(({ id, sharing: own, lastActive }) => (
+            {shown.map(({ id, sharing: own, lastActive }, index) => (
               <Exception
                 key={`session ${id}`}
                 id={id}
                 sharing={own}
                 busy={busy}
+                focused={all && index === SESSIONS_SHOWN}
                 onClear={() => void clear('session', id)}
               >
                 Conversation{' '}
@@ -179,7 +200,6 @@ export function SharingSettings({ loaded, folder }: SharingSettingsProps) {
               size="sm"
               onClick={() => {
                 setAll(true);
-                status.current?.focus();
               }}
             >
               Show all {sessions.length} conversations

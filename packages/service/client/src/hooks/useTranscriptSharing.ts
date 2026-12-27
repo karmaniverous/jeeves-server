@@ -18,8 +18,10 @@ export interface TranscriptSharing {
   error: string | null;
   /** A change is running. */
   busy: boolean;
-  /** Change one; false when it failed, or another change was running. */
-  change: (set: TranscriptSettingBody['set']) => Promise<boolean>;
+  /** Change one. The settings after it; null when it failed, or another change was running. */
+  change: (
+    set: TranscriptSettingBody['set'],
+  ) => Promise<SharingSettings | null>;
 }
 
 /**
@@ -37,16 +39,17 @@ export function useTranscriptSharing(
   const running = useRef(false);
 
   const change = async (set: TranscriptSettingBody['set']) => {
-    if (running.current) return false;
+    if (running.current) return null;
     running.current = true;
     setBusy(true);
     setError(null);
     try {
-      setSettings(await client.transcriptSetting({ set }));
-      return true;
+      const after = await client.transcriptSetting({ set });
+      setSettings(after);
+      return after;
     } catch (e) {
       setError(errorMessage(e, 'Could not change the setting.'));
-      return false;
+      return null;
     } finally {
       running.current = false;
       setBusy(false);
