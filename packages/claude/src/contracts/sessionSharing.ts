@@ -51,7 +51,10 @@ export const sessionSharingSchema = z.looseObject({
   chosen: z.string().min(1).nullable(),
   /** A turn ended: an instance that hasn't answered isn't waited for. */
   turned: z.boolean(),
-  /** What Claude was last told to do or say, so that it is told once. */
+  /**
+   * What Claude was last told to do or say, so that it is told once; empty
+   * when something is due.
+   */
   told: z.string(),
   /** A card with the question was put to the person, or they answered it. */
   asked: z.boolean(),
@@ -63,8 +66,8 @@ export const sessionSharingSchema = z.looseObject({
    */
   held: z.array(
     z.looseObject({
-      /** For the checks, the question or a notice. */
-      step: z.enum(['check', 'question', 'notice']),
+      /** For the checks, the question, the question brought up again, or a notice. */
+      step: z.enum(['check', 'question', 'again', 'notice']),
       /** The turn's `prompt_id`, and whether a hook had held it already. */
       stop: z.string(),
     }),

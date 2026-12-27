@@ -6,7 +6,7 @@
 
 import type { HookContext } from '../context.js';
 import { fill } from '../text.js';
-import { decide, type Named, type Outcome } from './decide.js';
+import { decide, type Named } from './decide.js';
 import {
   beingChecked,
   changeSharing,
@@ -15,16 +15,7 @@ import {
 } from './file.js';
 import { attended, inClaudeProject } from './place.js';
 import { mayShare } from './session.js';
-import {
-  askText,
-  checkText,
-  type SharingWords,
-  sharingWords,
-} from './texts.js';
-
-/** What is brought up: the question, or checks alone. */
-type Brought =
-  { ask: Extract<Outcome, { kind: 'ask' }> } | { ask: null; checks: Named[] };
+import { checkText, sharingWords } from './texts.js';
 
 /** A message that a person wrote: not an event, nor another session's. */
 const isFromPerson = (prompt: string): boolean =>
@@ -50,49 +41,35 @@ export const promptSharing = async (
     (await readSharing(context)) === null
   )
     return null;
-  let brought: Brought | undefined;
+  let checks: Named[] = [];
+  let lead: string[] = [];
   await changeSharing(context, (before) => {
-    // Another plugin's hook already spoke, or the session has just begun.
-    if (!before.turned || beingChecked(before).length > 0) return null;
+    // The session has just begun.
+    if (!before.turned) return null;
     const outcome = decide(before);
-    if (outcome.kind === 'ask' && !before.askedAgain) {
-      brought = { ask: outcome };
-      return markChecking(
-        // An answer that leaves it open brings the question again.
-        { ...before, askedAgain: true, told: '' },
-        outcome.choices.map(({ plugin }) => plugin),
-        true,
-      );
-    }
-    if (
-      outcome.kind !== 'wait' &&
-      !(outcome.kind === 'ask' && inClaudeProject(context.env))
-    )
-      return null;
-    const checks = Object.entries(before.instances).flatMap(
+    const first = outcome.kind === 'ask' && !before.askedAgain;
+    // An answer that leaves it open then brings the question again.
+    const file = first ? { ...before, askedAgain: true, told: '' } : before;
+    // Asked already: by another plugin's hook, or as the session was resumed.
+    if (beingChecked(before).length > 0) return first ? file : null;
+    const elsewhere =
+      outcome.kind === 'wait' ||
+      (outcome.kind === 'ask' && inClaudeProject(context.env));
+    if (!first && !elsewhere) return null;
+    lead = first ? [fill('sharingAskAgain', {})] : [];
+    checks = Object.entries(before.instances).flatMap(
       ([plugin, { name, answer }]) =>
         answer === undefined ? [] : [{ plugin, name }],
     );
-    brought = { ask: null, checks };
     return markChecking(
-      before,
+      file,
       checks.map(({ plugin }) => plugin),
       true,
     );
   });
-  return brought === undefined
-    ? null
-    : broughtText(brought, await sharingWords(context));
+  if (checks.length === 0) return null;
+  const words = await sharingWords(context);
+  return [...lead, ...checks.map((at) => checkText(at, words, false))].join(
+    '\n\n',
+  );
 };
-
-/**
- * What is brought up, as a text.
- *
- * @param brought - The question, or the checks.
- * @param words - What the texts name.
- * @returns The text.
- */
-const broughtText = (brought: Brought, words: SharingWords): string =>
-  brought.ask === null
-    ? brought.checks.map((at) => checkText(at, words, false)).join('\n\n')
-    : `${fill('sharingAskAgain', {})}\n\n${askText(brought.ask, words)}`;

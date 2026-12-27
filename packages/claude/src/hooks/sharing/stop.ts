@@ -101,11 +101,14 @@ export const stopSharingHook: HookHandler = async (context) => {
     const file = { ...markChecking(before, checked, false), turned: true };
     const outcome = decide(file);
     const told = JSON.stringify(outcome);
+    // Brought up again, but a check without an answer kept the question back.
+    const owed = file.askedAgain && file.told === '';
     const due =
       outcome.kind === 'ask'
-        ? !file.asked
+        ? owed || !file.asked
         : 'tell' in outcome && outcome.tell && told !== file.told;
-    const step = outcome.kind === 'ask' ? 'question' : 'notice';
+    const step =
+      outcome.kind !== 'ask' ? 'notice' : owed ? 'again' : 'question';
     if (outcome.kind === 'wait' || !due || !holds(step))
       return before.turned && checked.length === 0 ? null : file;
     hold = outcome;

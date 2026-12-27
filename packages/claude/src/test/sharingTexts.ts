@@ -76,6 +76,6 @@ export const askMany = (...choices: string[]): string =>
 export const openQuestion = (question: string): string =>
   `${filled(TEMPLATES.sharingOpen)}\n\n${question}`;
 
-/** A question that comes up once more. */
-export const askedAgain = (question: string): string =>
-  `${filled(TEMPLATES.sharingAskAgain)}\n\n${question}`;
+/** The checks before a question comes up once more. */
+export const askedAgain = (...checks: string[]): string =>
+  [filled(TEMPLATES.sharingAskAgain), ...checks].join('\n\n');

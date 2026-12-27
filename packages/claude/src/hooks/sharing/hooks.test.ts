@@ -90,7 +90,7 @@ describe('the start of a session', () => {
   it('resumed keeps the answer it had, and asks whether it changed', async () => {
     const it = await started();
     await it.answer(A, ON);
-    expect(await it.start('resume')).toContain(check(A));
+    expect(await it.start('resume')).toContain(check(A, QUIETLY));
     expect((await it.file())?.chosen).toBe(A.plugin);
     await it.answer(A, OFF);
     expect((await it.file())?.chosen).toBeNull();

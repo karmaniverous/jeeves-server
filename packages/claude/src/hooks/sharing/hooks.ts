@@ -71,7 +71,10 @@ export const startSharing = async (context: HookContext): Promise<string[]> => {
   const standing = standingText(own(context), context.input.session_id, words);
   // A resumed session follows what was changed elsewhere meanwhile.
   if (file === null || !asks) return [standing];
-  const known = await knownDisconnected(context.paths, plugin);
+  // One that answered before was connected: a failed call says nothing new.
+  const known =
+    file.instances[plugin].answer !== undefined ||
+    (await knownDisconnected(context.paths, plugin));
   return [standing, checkText(own(context), words, saysHow(context, known))];
 };
 
@@ -99,10 +102,32 @@ const nextText = async (
 };
 
 /**
+ * The shared file once the person chose: they know how it stands, so there is
+ * no question and no notice due, on any instance.
+ *
+ * @param file - The shared file.
+ * @returns It with that noted.
+ */
+const chosen = (file: SessionSharing): SessionSharing => ({
+  ...file,
+  asked: true,
+  told: 'chosen',
+  instances: Object.fromEntries(
+    Object.entries(file.instances).map(([plugin, instance]) => [
+      plugin,
+      instance.answer === undefined
+        ? instance
+        : { ...instance, answer: { ...instance.answer, tell: false } },
+    ]),
+  ),
+});
+
+/**
  * After a tool call: notes the instance's answer about this session. The
- * answer that completes a round of checks gives Claude the question or the notice, but not
- * to a call that passes on what the person chose, of which there are more to
- * come, nor to a subagent: what is still open then waits for the turn's end.
+ * answer that completes a round of checks gives Claude the question or the
+ * notice, but not to a call that passes on what the person chose, of which
+ * there are more to come, nor to a subagent: what is still open then waits for
+ * the turn's end.
  *
  * @param context - The hook's context.
  * @returns What to tell Claude, if anything.
@@ -113,11 +138,9 @@ export const noteAnswer: HookHandler = async (context) => {
   if (answer === null || !(await mayShare(context))) return null;
   const entry = await entryOf(context);
   await noteConnected(context.paths, plugin, true);
-  const { sharing, level } = answer;
-  const chose = toolField(context.input, 'set') !== undefined;
-  // What they just chose, they know.
-  const tell = answer.tell && !chose;
-  const silent = chose || context.input.agent_id !== undefined;
+  const { sharing, level, tell } = answer;
+  const { input } = context;
+  const chose = toolField(input, 'set') !== undefined;
   let next: { outcome: Outcome; turned: boolean } | undefined;
   await changeSharing(context, (before) => {
     const file: SessionSharing = {
@@ -132,7 +155,8 @@ export const noteAnswer: HookHandler = async (context) => {
         },
       },
     };
-    if (silent) return { ...file, asked: file.asked || chose };
+    if (chose) return chosen(file);
+    if (input.agent_id !== undefined) return file;
     // Beside another's answer from before, this one may mean nothing.
     if (beingChecked(file).length > 0) return file;
     const outcome = decide(file);

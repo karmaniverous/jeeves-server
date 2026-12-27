@@ -16,6 +16,7 @@ import {
   askOne,
   check,
   choice,
+  openQuestion,
   QUIETLY,
 } from '../../test/sharingTexts.js';
 import { TEMPLATES } from '../text.js';
@@ -55,8 +56,10 @@ describe('a later message of the person', () => {
 
   it('brings an unanswered question up once more, by one plugin', async () => {
     const it = await unanswered([A, B]);
-    const question = askMany(choice(A), choice(B));
-    expect(await it.prompt()).toEqual([askedAgain(question), null]);
+    expect(await it.prompt()).toEqual([
+      askedAgain(check(A, QUIETLY), check(B, QUIETLY)),
+      null,
+    ]);
     await it.stop('2');
     expect(await it.prompt()).toEqual([null, null]);
   });
@@ -69,14 +72,14 @@ describe('a later message of the person', () => {
   ])('is not one that a machine wrote: %s', async (text) => {
     const it = await unanswered();
     expect(await it.prompt(text)).toEqual([null]);
-    expect(await it.prompt()).toEqual([askedAgain(askOne(A))]);
+    expect(await it.prompt()).toEqual([askedAgain(check(A, QUIETLY))]);
   });
 
   it("is one that arrives in a project's envelope", async () => {
     const it = await unanswered();
     const text =
       '<wake reason="mention"><message trigger="true" from="human">go on</message></wake>';
-    expect(await it.prompt(text)).toEqual([askedAgain(askOne(A))]);
+    expect(await it.prompt(text)).toEqual([askedAgain(check(A, QUIETLY))]);
   });
 
   it('brings nothing up before the first turn has ended', async () => {
@@ -120,7 +123,7 @@ describe('a later message of the person', () => {
     await it.stop('1');
     await it.stop('1', true);
     const args = filled(TEMPLATES.sharingArgsClaude, { session: SESSION_ID });
-    expect(await it.prompt()).toEqual([askedAgain(askOne(A, args, 'project'))]);
+    expect(await it.prompt()).toEqual([askedAgain(check(A, QUIETLY, args))]);
     expect(await it.answer(A, ASK)).toBe(askOne(A, args, 'project'));
     for (let i = 0; i < 2; i += 1) {
       expect(await it.prompt()).toEqual([check(A, QUIETLY, args)]);
@@ -176,6 +179,50 @@ describe('a later message of the person', () => {
     await it.stop('1');
     await it.stop('1', true);
     expect(await it.prompt()).toEqual([check(A, QUIETLY), null]);
+  });
+
+  it('has the question at the end of the turn when a check failed', async () => {
+    const it = await unanswered([A, B]);
+    await it.prompt();
+    await it.answer(A, ASK);
+    const question = openQuestion(askMany(choice(A), choice(B)));
+    expect(await it.stop('2')).toEqual([question, null]);
+    expect(await it.stop('2', true)).toEqual([null, null]);
+    expect(await it.stop('3')).toEqual([null, null]);
+  });
+
+  it('that has the answer brings no question, though a call fails', async () => {
+    const it = await unanswered([A, B]);
+    await it.prompt('To the first one, please.');
+    await it.choose(A, { sharing: 'on', level: 'person' });
+    expect(await it.stop('2')).toEqual([null, null]);
+  });
+
+  it('that resumes the session has the question with the last answer', async () => {
+    const it = await unanswered([A, B]);
+    await it.start('resume');
+    expect(await it.prompt()).toEqual([null, null]);
+    expect(await it.answer(A, ASK)).toBeNull();
+    expect(await it.answer(B, ASK)).toBe(askMany(choice(A), choice(B)));
+  });
+
+  it('follows a choice of one that was off, made in another thread', async () => {
+    const it = await started([A, B], { CLAUDE_CODE_PROJECTS_SESSION: '1' });
+    await it.answer(A, OFF);
+    await it.answer(B, ASK);
+    await it.stop('1');
+    await it.stop('1', true);
+    const args = filled(TEMPLATES.sharingArgsClaude, { session: SESSION_ID });
+    expect((await it.prompt())[0]).toContain(check(A, QUIETLY, args));
+    expect(await it.answer(B, { sharing: 'off', level: 'project' })).toBeNull();
+    await it.answer(A, { sharing: 'on', level: 'project' });
+    expect((await it.file())?.chosen).toBe(A.plugin);
+  });
+
+  it('brings nothing up once sharing is switched off on this machine', async () => {
+    const it = await unanswered();
+    it.env({ JEEVES_SHARE_TRANSCRIPTS: 'false' });
+    expect(await it.prompt()).toEqual([null]);
   });
 
   it('has none where it was always B in another session', async () => {

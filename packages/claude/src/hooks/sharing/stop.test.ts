@@ -1,4 +1,5 @@
 import { stat, utimes } from 'node:fs/promises';
+import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -74,7 +75,7 @@ describe('the end of a turn', () => {
 
   it('is not held for a question that a card put', async () => {
     const it = await started();
-    await it.answer(A, ASK);
+    await it.answer(A, ASK, { agent_id: AGENT_ID });
     await it.hook(A, 'pre-tool-use', hookInputs.preToolUseGrep, {
       tool_name: 'AskUserQuestion',
       tool_input: { question: `Save to ${A.displayName}?` },
@@ -123,6 +124,14 @@ describe('the end of a turn', () => {
     expect(await it.stop('1')).toEqual([null]);
   });
 
+  it('is not held for a notice when the person chose elsewhere', async () => {
+    const it = await started([A, B]);
+    await it.answer(A, { ...OFF, tell: true }, { agent_id: AGENT_ID });
+    await it.answer(B, ASK);
+    await it.choose(B, OFF);
+    expect(await it.stop('1')).toEqual([null, null]);
+  });
+
   it('is not held once it is settled, but for what comes later', async () => {
     const it = await started();
     await it.answer(A, OFF, { agent_id: AGENT_ID });
@@ -166,9 +175,10 @@ describe('an instance that is not connected', () => {
   it('is not one that answered before', async () => {
     const it = await started();
     await it.answer(A, OFF);
-    await it.start('resume');
+    // It was connected: nothing about how to connect, nor a note that it isn't.
+    expect(await it.start('resume')).toContain(check(A, QUIETLY));
     await it.stop('1');
-    expect(await it.start('resume')).toContain(check(A));
+    await expect(stat(join(it.jeevesDir, stampFile))).rejects.toThrow('ENOENT');
   });
 
   it('holds no turn', async () => {
