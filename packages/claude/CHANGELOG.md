@@ -2,6 +2,59 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.0-0] - 2026-12-27
+
+### 🚀 Features
+
+- *(claude)* Make the hooks' Node 24 a cloud session's node too
+- *(claude)* Add the contracts for asking, the pass and the conversation filter
+- Transcript sharing in the catalog, the MCP tools and the plugin generator
+- *(claude)* Ask before a transcript is saved, and save to one instance at most
+- *(claude)* Send the conversation with a pass, to the chosen instance alone
+- *(claude)* Tell nobody to set a key or variables for transcripts any more
+
+### 🐛 Bug Fixes
+
+- Keep a newer Node, and switch only to one that runs
+- Keep who may read npm's settings, and test the Node each script needs
+- *(claude)* Keep answers on a second pass, and leave out what editors add
+- *(claude)* Leave out tool data beside a kept message, and every block an editor adds
+- *(claude)* Leave out several added blocks in one text
+- *(claude)* Bring no second question after an answer, and lose no notice
+- *(claude)* Weigh each round of answers about a session together
+- *(claude)* Ask every instance before a question comes up again
+- *(claude)* Tidy what Claude is told about an open question
+- *(claude)* Ask where sharing is on without a key, and test what was untested
+- *(claude)* Keep an off, a deadline and the project's log where a hook is cut short
+- *(claude)* Long messages get through in parts, and a no is never lost
+- *(claude)* Take a yes that finds an earlier no still waiting
+- *(claude)* Read the state again once a send is permitted
+- *(claude)* Leave a session alone at an instance without server_sharing
+- *(claude)* Take an earlier setup's key out only where nothing needs it
+- *(claude)* Say whose key an environment holds, and which variable may stay
+- *(claude)* Have everyone sign in before an environment's key goes
+
+### 📚 Documentation
+
+- *(claude)* Say that a cloud session's node becomes Node 24
+- *(claude)* Describe every field of the file the plugins share
+- *(claude)* Name the sign-in everywhere a key's removal is described
+
+### 🧪 Testing
+
+- Check the mode of copied npm settings, and a start without any
+- *(claude)* Pin how a row is judged by what is kept of it
+- Count the new tool on the Connect page, and tidy its guides
+- Drop tests that repeat a declaration, and compare the instance's address with the plugin's
+- *(claude)* Stop repeating the hooks' wording in tests
+- *(claude)* Compare each template with its file, and share the grounding
+- *(claude)* Refresh the generated plugin's snapshot
+- *(claude)* Split two long transcript test files
+
+### 🎨 Styling
+
+- *(claude)* Sort two tests' imports
+
 ## [0.6.0] - 2026-12-27
 
 ### 🚀 Features
