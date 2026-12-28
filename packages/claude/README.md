@@ -121,7 +121,7 @@ Claude is held at the end of a turn once if it hasn't made the check, once if it
 
 A session that Claude starts from this one finds the same answer through a line in its first message, `Jeeves parent session: <id>`. Claude is told to write it, and a call of `start_thread` or `create_trigger` without it is held back once where the child couldn't find the answer by itself.
 
-On this machine, `share_transcripts` set to off, or a `transcript_projects` that doesn't list the folder, means that nothing is asked; on, with the folder listed and something to send with (`mcp_key`; in a cloud session the environment's), counts as "always" where the person hasn't chosen. The instance itself then still answers `ask`, so a note after the check tells Claude that this machine has settled it and there is nothing to ask.
+On this machine, `share_transcripts` set to off, or a `transcript_projects` that doesn't list the folder, means that nothing is asked; on since the session began, with the folder listed and something to send with (`mcp_key`; in a cloud session the environment's, until the session has had a pass), counts as "always" where the person hasn't chosen. The instance itself then still answers `ask`, so a note after the check tells Claude that this machine has settled it and there is nothing to ask.
 
 ### Transcripts
 

@@ -25,8 +25,8 @@ export const isFromPerson = (prompt: string): boolean =>
 /**
  * At a later message of the person: brings an unanswered question up once
  * more; has Claude ask the instances, once more, where none has answered yet;
- * and has it ask them again where the answer can come from elsewhere: the session that started this one, or another one of the
- * claude.ai project. One plugin's hook speaks for all.
+ * and has it ask them again where the answer can come from elsewhere: the
+ * session that started this one, or another one of the claude.ai project. One plugin's hook speaks for all.
  *
  * @param context - The hook's context.
  * @returns What to tell Claude, if anything.

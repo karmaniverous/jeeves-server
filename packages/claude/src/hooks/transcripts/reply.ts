@@ -1,5 +1,5 @@
 /**
- * Waits for a turn's last reply to reach the log before the log is sent: Claude Code writes it asynchronously, and at a turn's end the reply can still be missing (seen in a Windows terminal), which would leave it unsent until the next turn. Reads the state, the shared file and the log.
+ * Waits for a turn's last reply to reach the log before the log is sent: Claude Code writes it asynchronously, and at a turn's end the reply can still be missing (seen in a Windows terminal), which would leave it unsent until the next turn. Reads the state and the log.
  *
  * @packageDocumentation
  */
@@ -13,7 +13,7 @@ import { parseJson } from '../json.js';
 import { readState } from '../state/store.js';
 import { type LogLine, readLogTail } from './logTail.js';
 import { logPathOf } from './ownLog.js';
-import { permitFor } from './permit.js';
+import { keyOf, passOf } from './permit.js';
 import { mainLog } from './shipState.js';
 
 /** How long the reply is waited for; without it, what is there is sent. */
@@ -52,7 +52,7 @@ const holds = (lines: readonly LogLine[], reply: string): boolean =>
 
 /**
  * Waits until the session's log holds the turn's last reply, where the session
- * is sent: afterwards the log is read, and whether it may go asked, anew.
+ * may be sent: afterwards the log is read, and whether it may go asked, anew.
  *
  * @param context - The hook's context.
  */
@@ -64,7 +64,10 @@ export const awaitReply = async (context: HookContext): Promise<void> => {
     reply === undefined ||
     path === undefined ||
     state === null ||
-    (await permitFor(context, state))?.kind !== 'send'
+    state.sending?.paused === true ||
+    // Whose session it is can still be open: the hook that settles it runs
+    // beside this one.
+    (keyOf(context, state) === null && passOf(state, context.now()) === null)
   )
     return;
   const from = mainLog(state)?.acked ?? 0;

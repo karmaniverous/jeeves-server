@@ -9,7 +9,7 @@ import {
   type SendingSession,
   sendingSession,
 } from '../../test/sendingSession.js';
-import { A } from '../../test/sharingSession.js';
+import { A, B } from '../../test/sharingSession.js';
 
 const ON = { sharing: 'on', level: 'session' } as const;
 const OFF = { sharing: 'off', level: 'session' } as const;
@@ -19,6 +19,13 @@ afterEach(async () => {
   await open?.remove();
   open = undefined;
 });
+
+/** This machine sends with a key. */
+const KEY = {
+  JEEVES_SHARE_TRANSCRIPTS: 'true',
+  CLAUDE_PLUGIN_OPTION_MCP_KEY: 'key-1',
+  JEEVES_TRANSCRIPT_PROJECTS: '/home/ann/**',
+};
 
 /** A session that is saved. */
 const saved = async (): Promise<SendingSession> => {
@@ -62,6 +69,33 @@ describe("the turn's last reply", () => {
     expect(it.server.posts.at(-1)?.chunk.lines.at(-1)).toBe(reply);
   });
 
+  it('is waited for where an earlier turn, sent already, ended the same', async () => {
+    const it = await saved();
+    const reply = `${JSON.stringify(claude([text('Done.')]))}\n`;
+    await appendFile(it.log, reply);
+    await end(it, 'Done.');
+    const sending = end(it, 'Done.');
+    await sleep(400);
+    await appendFile(it.log, reply);
+    await sending;
+    expect(it.server.posts).toHaveLength(2);
+  });
+
+  it('is waited for where the same end of the turn settles that a key sends it', async () => {
+    open = await sendingSession([A], KEY);
+    await open.start();
+    await open.say('one');
+    // The check was refused, so nothing answered; Claude was held once for it.
+    await open.stop('1');
+    const sending = end(open, 'Done.');
+    await open.stop('1', true);
+    await sleep(400);
+    const reply = JSON.stringify(claude([text('Done.')]));
+    await appendFile(open.log, `${reply}\n`);
+    await sending;
+    expect(open.server.posts.at(-1)?.chunk.lines).toContain(reply);
+  });
+
   it('is given up after a while, and what is there is sent', async () => {
     const it = await saved();
     await it.say('one');
@@ -75,6 +109,21 @@ describe("the turn's last reply", () => {
     await it.choose(A, OFF);
     const started = Date.now();
     await end(it, 'Never written.');
+    expect(Date.now() - started).toBeLessThan(2000);
+  });
+});
+
+describe('another instance that has the session', () => {
+  it('leaves this one nothing to wait for', async () => {
+    open = await sendingSession([A, B], KEY);
+    await open.start();
+    await open.answer(A, ON);
+    await open.answer(B, OFF);
+    await open.say('one');
+    const started = Date.now();
+    await open.hook(B, 'stop', hookInputs.stop, {
+      last_assistant_message: 'Never written.',
+    });
     expect(Date.now() - started).toBeLessThan(2000);
   });
 });
