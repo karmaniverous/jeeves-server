@@ -1,15 +1,15 @@
 /**
- * The Connect page's key card, opening **Other MCP clients** (Decision 35; spec 3.20 Design 6): the `/mcp` URL (or why there is none), the key masked with reveal and copy, when it was created, and **Rotate MCP key** behind a confirmation that every connected client stops working until it gets the new key.
+ * The Connect page's **Your address and key** card, for clients other than Claude (Decision 35; spec 3.20 Design 6): the `/mcp` URL (or why there is none), the key masked with reveal and copy, when it was created, and **Rotate MCP key** behind a confirmation that every connected client stops working until it gets the new key.
  */
 import { Eye, EyeOff, RefreshCw } from 'lucide-react';
 
 import { ActionDialog } from '@/components/ActionDialog';
 import { CopyButton } from '@/components/CopyButton';
+import { CardPart, DashboardCard } from '@/components/mcp/DashboardCard';
 import { AlertDialogDescription } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { useConfirmDialog } from '@/hooks/useConfirmDialog';
 import { maskKey } from '@/lib/mcpPage';
-import { MCP_SECTIONS } from '@/lib/mcpSections';
 
 interface McpKeyCardProps {
   /** The key. */
@@ -46,59 +46,60 @@ export function McpKeyCard({
   const dialog = useConfirmDialog<true>(busy);
 
   return (
-    <section id={MCP_SECTIONS.key.slug}>
-      <h2>{MCP_SECTIONS.key.text}</h2>
-      <p>
-        For AI clients other than Claude, which install the plugin above: this
-        server&apos;s MCP endpoint and your MCP key.
-      </p>
-      <div className="space-y-1 mb-4">
-        <div className="text-xs text-muted-foreground">MCP endpoint</div>
-        {url ? (
-          <div className="flex items-center gap-2">
-            <code className="break-all" data-testid="mcp-url">
-              {url}
-            </code>
-            <CopyButton text={url} label="Copy MCP URL" />
+    <DashboardCard title="Your address and key">
+      <CardPart>
+        <div className="space-y-1">
+          <div className="text-xs text-muted-foreground">MCP address</div>
+          {url ? (
+            <div className="flex items-center gap-2">
+              <code className="break-all" data-testid="mcp-url">
+                {url}
+              </code>
+              <CopyButton text={url} label="Copy MCP URL" />
+            </div>
+          ) : (
+            <p data-testid="mcp-no-url">
+              This server has no public URL configured (<code>publicUrl</code>),
+              so its MCP address isn&apos;t known here. Ask its operator for it;
+              the settings below show a placeholder.
+            </p>
+          )}
+        </div>
+        <div className="space-y-1">
+          <div className="text-xs text-muted-foreground">
+            MCP key (created {new Date(createdAt).toLocaleString()})
           </div>
-        ) : (
-          <p role="status">
-            This server has no public URL configured (<code>publicUrl</code>),
-            so its MCP address isn't known here. Ask its operator for it; the
-            settings below show a placeholder.
-          </p>
-        )}
-      </div>
-      <div className="space-y-1">
-        <div className="text-xs text-muted-foreground">
-          Key (created {new Date(createdAt).toLocaleString()})
+          <div className="flex flex-wrap items-center gap-2">
+            <code className="break-all" data-testid="mcp-key">
+              {revealed ? mcpKey : maskKey(mcpKey)}
+            </code>
+            <Button variant="outline" size="sm" onClick={onToggleReveal}>
+              {revealed ? (
+                <EyeOff className="h-4 w-4" />
+              ) : (
+                <Eye className="h-4 w-4" />
+              )}
+              <span className="ml-1">{revealed ? 'Hide' : 'Reveal'}</span>
+            </Button>
+            <CopyButton text={mcpKey} label="Copy MCP key" />
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() => {
+                dialog.open(true);
+              }}
+            >
+              <RefreshCw className="h-4 w-4" />
+              <span className="ml-1">Rotate MCP key</span>
+            </Button>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <code className="break-all" data-testid="mcp-key">
-            {revealed ? mcpKey : maskKey(mcpKey)}
-          </code>
-          <Button variant="outline" size="sm" onClick={onToggleReveal}>
-            {revealed ? (
-              <EyeOff className="h-4 w-4" />
-            ) : (
-              <Eye className="h-4 w-4" />
-            )}
-            <span className="ml-1">{revealed ? 'Hide' : 'Reveal'}</span>
-          </Button>
-          <CopyButton text={mcpKey} label="Copy MCP key" />
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={() => {
-              dialog.open(true);
-            }}
-          >
-            <RefreshCw className="h-4 w-4" />
-            <span className="ml-1">Rotate MCP key</span>
-          </Button>
-        </div>
-      </div>
+        <p className="text-muted-foreground">
+          The key is you: anyone holding it can do everything you can here.
+          Claude doesn&apos;t need it.
+        </p>
+      </CardPart>
       <ActionDialog
         open={dialog.target !== null}
         onOpenChange={dialog.onOpenChange}
@@ -115,6 +116,6 @@ export function McpKeyCard({
           {ROTATE_MCP_KEY_DESCRIPTION}
         </AlertDialogDescription>
       </ActionDialog>
-    </section>
+    </DashboardCard>
   );
 }

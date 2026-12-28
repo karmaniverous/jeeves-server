@@ -1,5 +1,5 @@
 /**
- * The Connect page's `jeeves-admin` part in real Chromium (spec 3.22 Designs 5 and 6): the zip and both versions, the upload to one's own account; an install command made only when the button is pressed, with its expiry, and a refusal said plainly; an administrator's error with a build offered or none; and no trace of it for a reader the server doesn't tell. The server is a set of mocks.
+ * The Connect page's `jeeves-admin` part in real Chromium (spec 3.22 Designs 5 and 6): the setup, open when it is the only plugin offered; an install command made only when the button is pressed, with its expiry, and a refusal said plainly; an administrator's error with a build offered or none; and no trace of it for a reader the server doesn't tell. The server is a set of mocks.
  */
 import { expect, it, vi } from 'vitest';
 
@@ -57,18 +57,6 @@ async function mountWith(admin?: object): Promise<void> {
   });
 }
 
-it('offers the zip, with both versions', async () => {
-  await mountWith({ served: SERVED_ADMIN });
-  const download = byTestId('admin-download');
-  expect(download?.textContent).toContain('jeeves-admin (0.13.0+abcd1234)');
-  expect(download?.textContent).toContain('jeeves-tools 0.13.0');
-  const link = download?.querySelector('a');
-  expect(link?.getAttribute('href')).toBe(SERVED_ADMIN.pluginUrl);
-  expect(link?.hasAttribute('download')).toBe(true);
-  expect(link?.textContent).toBe('jeeves-admin-0.13.0+abcd1234.zip');
-  expect(byTestId('admin-error')).toBeNull();
-});
-
 it('makes the install command when asked, and not before', async () => {
   server.downloadLink.mockResolvedValue({ url: LINK, exp: String(EXP) });
   await mountWith({ served: SERVED_ADMIN });
@@ -111,14 +99,14 @@ it('tells an administrator why nothing is offered, or that a build is the previo
   expect(byTestId('admin-error')?.textContent).toContain(
     'jeeves-tools is not offered. jeeves-tools 0.12.0 is not supported.',
   );
-  expect(byTestId('admin-download')).toBeNull();
+  expect(byTestId('claude-setup-admin')).toBeNull();
   expect(control(BUTTON)).toBeUndefined();
 });
 
 it('keeps the offer beside the error of a later build', async () => {
   await mountWith({ served: SERVED_ADMIN, error: ERROR });
   expect(byTestId('admin-error')?.textContent).toContain('previous build');
-  expect(byTestId('admin-download')).not.toBeNull();
+  expect(byTestId('claude-setup-admin')).not.toBeNull();
 });
 
 it('shows no trace of it to a reader the server doesn’t tell', async () => {

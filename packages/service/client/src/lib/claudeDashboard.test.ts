@@ -1,5 +1,5 @@
 /**
- * The Connect page's Claude helpers: Claude Code's commands for the instance's marketplace (in a session and from the shell), the instance's MCP address, a download's file name, browse links with encoded segments, and the headline for each generation error.
+ * The Connect page's Claude helpers: Claude Code's commands for the instance's marketplace (in a session and from the shell), a download's file name, browse links with encoded segments, and the headline for each generation error.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -8,7 +8,6 @@ import {
   claudeCodeInstallCommands,
   downloadName,
   errorHeadline,
-  instanceMcpUrl,
 } from './claudeDashboard';
 
 describe('claudeCodeInstallCommands', () => {
@@ -34,16 +33,6 @@ describe('claudeCodeInstallCommands', () => {
       );
     },
   );
-});
-
-describe('instanceMcpUrl', () => {
-  it.each([
-    ['https://x.test/claude/marketplace.json', 'https://x.test/mcp'],
-    ['https://x.test/j/claude/marketplace.json', 'https://x.test/j/mcp'],
-    ['https://x.test/other/market.json', 'https://x.test/mcp'],
-  ])('%s gives %s', (marketplaceUrl, mcpUrl) => {
-    expect(instanceMcpUrl(marketplaceUrl)).toBe(mcpUrl);
-  });
 });
 
 describe('downloadName', () => {

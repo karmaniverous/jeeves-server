@@ -14,7 +14,7 @@ export function ConfigError({ error }: ConfigErrorProps) {
     <aside
       aria-label="Config file not loaded"
       data-testid="config-error"
-      className="not-prose my-4 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm"
+      className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm"
     >
       <p>
         This server&apos;s config file can&apos;t be loaded. The server keeps

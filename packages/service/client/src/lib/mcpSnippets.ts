@@ -26,6 +26,8 @@ export interface McpSnippetValues {
 export interface McpSnippet {
   /** Stable id (tab key, test name). */
   id: string;
+  /** The client's tab. */
+  tab: string;
   /** The client, as the page names it. */
   client: string;
   /** Where the snippet goes. */
@@ -106,19 +108,8 @@ const json = (value: unknown): string => JSON.stringify(value, null, 2);
 /** Every connection scenario, in the page's order. */
 export const MCP_SNIPPETS: readonly McpSnippet[] = [
   {
-    id: 'curl',
-    client: 'curl (connection test)',
-    where: 'A terminal (bash, zsh, Git Bash).',
-    language: 'bash',
-    docs: 'https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http',
-    note: 'Lists the tools, then asks the server who the key belongs to. A JSON reply with your email means the key works.',
-    text: (v) =>
-      curlRequests(v)
-        .map((r) => curlCommand(v.url, r))
-        .join('\n\n'),
-  },
-  {
     id: 'cursor',
+    tab: 'Cursor',
     client: 'Cursor',
     where:
       'Your user-level ~/.cursor/mcp.json (not the project’s .cursor/mcp.json).',
@@ -136,6 +127,7 @@ export const MCP_SNIPPETS: readonly McpSnippet[] = [
   },
   {
     id: 'vscode',
+    tab: 'VS Code',
     client: 'VS Code (GitHub Copilot)',
     where:
       'Your user mcp.json (command “MCP: Open User Configuration”). VS Code asks for the key once and keeps it out of the file.',
@@ -163,6 +155,7 @@ export const MCP_SNIPPETS: readonly McpSnippet[] = [
   },
   {
     id: 'codex',
+    tab: 'Codex',
     client: 'OpenAI Codex CLI',
     where:
       '~/.codex/config.toml. Codex reads the key from an environment variable, so it stays out of the file.',
@@ -178,6 +171,7 @@ export const MCP_SNIPPETS: readonly McpSnippet[] = [
   },
   {
     id: 'gemini',
+    tab: 'Gemini CLI',
     client: 'Gemini CLI',
     where: 'Your user-level ~/.gemini/settings.json.',
     language: 'json',
@@ -195,6 +189,7 @@ export const MCP_SNIPPETS: readonly McpSnippet[] = [
   },
   {
     id: 'windsurf',
+    tab: 'Windsurf',
     client: 'Windsurf',
     where:
       'Your user-level ~/.codeium/windsurf/mcp_config.json (Cascade → MCP servers → View raw config).',
@@ -209,5 +204,18 @@ export const MCP_SNIPPETS: readonly McpSnippet[] = [
           },
         },
       }),
+  },
+  {
+    id: 'curl',
+    tab: 'curl test',
+    client: 'curl (connection test)',
+    where: 'A terminal (bash, zsh, Git Bash).',
+    language: 'bash',
+    docs: 'https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http',
+    note: 'Lists the tools, then asks the server who the key belongs to. A JSON reply with your email means the key works.',
+    text: (v) =>
+      curlRequests(v)
+        .map((r) => curlCommand(v.url, r))
+        .join('\n\n'),
   },
 ];
