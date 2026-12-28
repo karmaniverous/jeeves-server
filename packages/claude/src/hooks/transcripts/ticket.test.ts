@@ -259,6 +259,9 @@ describe('a network that refuses the instance', () => {
     expect(await it.answer(A, ON, { tool_input: BLOCKED })).toBe(
       filled(TEMPLATES.sharingBlockedHelp, names),
     );
+    // Whoever then chose not to has nothing to open.
+    await it.choose(A, { sharing: 'off', level: 'session' });
+    expect(await it.answer(A, ON, { tool_input: BLOCKED })).toBeNull();
   });
 
   it("is reported at the person's next message when the trade came later", async () => {

@@ -147,11 +147,13 @@ export const noteAnswer: HookHandler = async (context) => {
   const { input } = context;
   // Its `tell` is about the network that refuses the instance. Who has just
   // chosen to save this conversation has to know, though told before.
-  if (toolFlag(input, 'blocked'))
-    return input.agent_id === undefined &&
-      (tell || (await readSharing(context))?.told === CHOSEN)
+  if (toolFlag(input, 'blocked')) {
+    const file = await readSharing(context);
+    const chose = file?.told === CHOSEN && file.chosen === plugin;
+    return input.agent_id === undefined && (tell || chose)
       ? contextOutput('PostToolUse', blockedHelp(context))
       : null;
+  }
   const chose = toolField(input, 'set') !== undefined;
   // An earlier no may not have got to the session's state. Where it still
   // can't, the shared file says so.
