@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.7.0-0] - 2026-12-27
+## [0.7.0-1] - 2026-12-28
 
 ### 🚀 Features
 
@@ -33,12 +33,22 @@ All notable changes to this project will be documented in this file.
 - *(claude)* Take an earlier setup's key out only where nothing needs it
 - *(claude)* Say whose key an environment holds, and which variable may stay
 - *(claude)* Have everyone sign in before an environment's key goes
+- *(client)* Answer the review of the Connect page
+- *(client)* Answer the second review of the Connect page
+- *(claude)* Send a turn's last reply with its own turn
+- *(claude)* Tell the user when the sharing check is refused, and don't ask what this machine settled
+- *(claude)* Wait for the last reply before anything of the send is decided
+- *(claude)* Tell the repeated check from the repeated question, and claim no saving that isn't sure
+- *(claude)* Wait for the reply also where the turn's end settles who gets the session
+- *(claude)* Ask again once a cloud session's key no longer counts, and wait for a reply only where it can be sent
 
 ### 📚 Documentation
 
 - *(claude)* Say that a cloud session's node becomes Node 24
 - *(claude)* Describe every field of the file the plugins share
 - *(claude)* Name the sign-in everywhere a key's removal is described
+- Describe the dashboard Connect page, and drop the setup without the plugin
+- *(claude)* Describe the refused check, the wait for the last reply and project environments
 
 ### 🧪 Testing
 
