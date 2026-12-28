@@ -94,7 +94,9 @@ const sendingSchema = z.looseObject({
       ),
       /** Where in the log what was new then began: it goes once more. */
       from: count,
-      /** How many times in a row before Claude opened none. */
+      /** How far the log was read. */
+      read: count,
+      /** How many times in a row before it got no further. */
       unopened: count.optional(),
     })
     .optional(),

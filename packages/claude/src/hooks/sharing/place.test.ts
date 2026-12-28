@@ -87,6 +87,12 @@ describe('the environment', () => {
       'chan_1',
     ],
     [
+      'its main chat, after a thread',
+      '<wake><project id="chan_1"><thread ts="1"><message>Before</message></thread><message trigger="true">Hi</message></project></wake>',
+      { CLAUDE_CODE_ENTRYPOINT: 'remote_projects' },
+      'chan_1',
+    ],
+    [
       'a thread',
       '<wake><project id="chan_1"><thread ts="1"><message trigger="true">Hi</message></thread></project></wake>',
       { CLAUDE_CODE_ENTRYPOINT: 'remote_projects' },

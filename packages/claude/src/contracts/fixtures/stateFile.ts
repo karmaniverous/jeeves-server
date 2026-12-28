@@ -143,7 +143,9 @@ export const stateFile = {
           ],
           /** All of it was new. */
           from: 0,
-          /** The first since one was opened. */
+          /** Tool calls followed, which don't go. */
+          read: 900,
+          /** The first since the log got further. */
           unopened: 0,
         },
       },

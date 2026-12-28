@@ -9,7 +9,7 @@ import { basename, dirname, join } from 'node:path';
 
 import { z } from 'zod';
 
-import type { Sending, StateFile } from '../../contracts/stateFile.js';
+import type { StateFile } from '../../contracts/stateFile.js';
 import type { TranscriptBatch } from '../../contracts/transcriptBatch.js';
 import type { HookContext, HookHandler } from '../context.js';
 import { parseJson } from '../json.js';
@@ -30,14 +30,8 @@ export const MAX_FILE_BYTES = 32 * 1024;
 /** At most this many files at the end of one turn; the rest waits for the next. A line's parts stay together, however many. */
 export const MAX_FILES = 8;
 
-/** What a turn's end wrote goes again with the next one's when it was no more files than this. */
-export const MAX_REPEATED = 4;
-
-/** Claude is asked this often to open files, and opens none, before it is asked no more. */
+/** Claude is asked this often to open files, with the log getting no further, before it is asked no more. */
 export const MAX_UNOPENED = 3;
-
-/** What one turn's end wrote. */
-type Outbox = NonNullable<Sending['outbox']>;
 
 /** What `Read` answers with for a text file. */
 const readSchema = z.looseObject({
@@ -70,34 +64,36 @@ interface Batch {
   end: number;
 }
 
+/** What a turn's end writes. */
+interface Plan {
+  batches: Batch[];
+  /** How far the log was read. */
+  read: number;
+}
+
 /**
- * What to write at the end of a turn: what is new and, before it, what was new
- * the last time. A hook can't tell whether the connector took that, and the
- * instance files a row once, however often it comes. After many files only
- * what is new goes, so that a long conversation gets on.
+ * The conversation from a place in the log on, as many files as one turn takes.
  *
  * @param context - The hook's context.
  * @param state - The session's state.
- * @returns The files, in order; none where nothing is new.
+ * @param from - The place.
+ * @returns The files, in order.
  */
-const batches = async (
+const planFrom = async (
   context: HookContext,
   state: StateFile,
-): Promise<Batch[]> => {
-  const last = state.sending?.outbox;
-  const acked = mainLog(state)?.acked ?? 0;
-  const from =
-    last !== undefined && last.files.length <= MAX_REPEATED ? last.from : acked;
+  from: number,
+): Promise<Plan> => {
   const found = await newUnits(shipJob(context), state, 'pass', {
     limit: MAX_FILE_BYTES,
     from,
   });
-  const files: Batch[] = [];
+  const batches: Batch[] = [];
   let done = from;
   for (const { chunks, endOffset } of found?.units ?? []) {
-    if (files.length > 0 && files.length + chunks.length > MAX_FILES) break;
+    if (batches.length > 0 && batches.length + chunks.length > MAX_FILES) break;
     for (const [i, chunk] of chunks.entries())
-      files.push({
+      batches.push({
         text: JSON.stringify({
           v: 1,
           project: state.sending?.mainChat,
@@ -108,20 +104,41 @@ const batches = async (
       });
     done = endOffset;
   }
-  return done > (last?.files.at(-1)?.end ?? 0) ? files : [];
+  return { batches, read: found?.end ?? from };
 };
 
-/** How many times in a row Claude was asked, but opened nothing. */
-const unopenedSince = (last: Outbox | undefined): number =>
-  last === undefined || last.files.some(({ opened }) => opened === true)
-    ? 0
-    : (last.unopened ?? 0) + 1;
+/**
+ * What to write at the end of a turn: what is new and, before it, what was new
+ * the last time. A hook can't tell whether the connector took that, and the
+ * instance files a row once, however often it comes. Where that leaves no room
+ * for anything new, it is left out.
+ *
+ * @param context - The hook's context.
+ * @param state - The session's state.
+ * @param acked - How far the log is there.
+ * @returns The files; none where nothing was added to the log.
+ */
+const planNext = async (
+  context: HookContext,
+  state: StateFile,
+  acked: number,
+): Promise<Plan> => {
+  const last = state.sending?.outbox;
+  // A log that began anew is behind what was written of the old one.
+  const from = Math.min(last?.from ?? acked, acked);
+  const plan = await planFrom(context, state, from);
+  if (plan.read === last?.read) return { ...plan, batches: [] };
+  return plan.batches.some(({ end }) => end > acked)
+    ? plan
+    : planFrom(context, state, acked);
+};
 
 /**
  * At the end of a turn: puts what is new into files, in place of those of the
  * turn before, and keeps Claude from ending it before it has opened them.
- * Never twice in a turn, and never where nobody is there. Where Claude keeps
- * opening none, it is asked no more, and tells the person once.
+ * Never twice in a turn, and never where nobody is there. Where the log
+ * gets no further time after time, Claude is asked no more, and tells the
+ * person once.
  *
  * @param context - The hook's context.
  * @returns What Claude has to do first, or nothing.
@@ -134,14 +151,17 @@ export const outboxHold = async (
   const state = await readState(context.paths.file);
   if (state === null || (await permitFor(context, state))?.kind !== 'connector')
     return null;
-  const unopened = unopenedSince(state.sending?.outbox);
+  const last = state.sending?.outbox;
+  const from = mainLog(state)?.acked ?? 0;
+  // Nothing that was to be opened first was, since the last time.
+  const unopened =
+    last === undefined || from > last.from ? 0 : (last.unopened ?? 0) + 1;
   if (unopened > MAX_UNOPENED) return null;
-  const batch = await batches(context, state);
-  if (batch.length === 0) return null;
+  const { batches, read } = await planNext(context, state, from);
+  if (batches.length === 0) return null;
   const folder = outboxOf(context, state.sessionId);
   await rm(folder, { recursive: true, force: true });
-  const from = mainLog(state)?.acked ?? 0;
-  const files = batch.map(({ end }, i) => ({
+  const files = batches.map(({ end }, i) => ({
     file: `${String(from)}-${String(i + 1)}.json`,
     end,
   }));
@@ -150,14 +170,14 @@ export const outboxHold = async (
   if (!gaveUp) {
     await mkdir(folder, { recursive: true, mode: 0o700 });
     for (const [i, { file }] of files.entries())
-      await writeFile(join(folder, file), batch[i].text, { mode: 0o600 });
+      await writeFile(join(folder, file), batches[i].text, { mode: 0o600 });
   }
   await updateState(
     context.paths,
     context.session,
     (now) => ({
       ...now,
-      sending: { ...now.sending, outbox: { files, from, unopened } },
+      sending: { ...now.sending, outbox: { files, from, read, unopened } },
     }),
     context.now(),
   );

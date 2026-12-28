@@ -24,7 +24,7 @@ export const inClaudeProject = (env: HookEnv): boolean =>
 
 /** An envelope, up to the message that woke Claude: the project, and what comes between. */
 const TO_MESSAGE =
-  /^\s*<wake\b[^>]*>\s*<project\b[^>]*\bid="([^"]+)"[^>]*>((?:(?!<message\b[^>]*\btrigger="true")[^])*)<message\b/;
+  /^\s*<wake\b[^>]*>\s*<project\b[^>]*\bid="([^"]+)"[^>]*>((?:(?!<message\b[^<>]*\btrigger="true")[^])*)<message\b/;
 
 /**
  * The project whose main chat a message came into. claude.ai puts a message of
@@ -36,7 +36,10 @@ const TO_MESSAGE =
  */
 export const mainChatOf = (env: HookEnv, prompt: string): string | null => {
   const [, project, between] = TO_MESSAGE.exec(prompt) ?? [];
-  return inClaudeProject(env) && project && !/<thread\b/.test(between)
+  return inClaudeProject(env) &&
+    project &&
+    // No thread that is still open.
+    between.lastIndexOf('<thread') <= between.lastIndexOf('</thread>')
     ? project
     : null;
 };
