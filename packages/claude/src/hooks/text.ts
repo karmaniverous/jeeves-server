@@ -27,6 +27,7 @@ import sharingAskAgain from '../../content/hooks/sharing-ask-again.md';
 import sharingAskMany from '../../content/hooks/sharing-ask-many.md';
 import sharingBlocked from '../../content/hooks/sharing-blocked.md';
 import sharingBlockedHelp from '../../content/hooks/sharing-blocked-help.md';
+import sharingByMachine from '../../content/hooks/sharing-by-machine.md';
 import sharingCheck from '../../content/hooks/sharing-check.md';
 import sharingChoice from '../../content/hooks/sharing-choice.md';
 import sharingChoiceDefault from '../../content/hooks/sharing-choice-default.md';
@@ -67,6 +68,7 @@ export const TEMPLATES = {
   sharingAskMany,
   sharingBlocked,
   sharingBlockedHelp,
+  sharingByMachine,
   sharingCheck,
   sharingChoice,
   sharingChoiceDefault,

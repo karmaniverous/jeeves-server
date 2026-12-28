@@ -97,6 +97,37 @@ describe('a later message of the person', () => {
     expect(await it.prompt()).toEqual([null]);
   });
 
+  it('has Claude ask once more where it never asked, and then put the question', async () => {
+    const it = await started([A, B]);
+    await it.stop('1');
+    await it.stop('1', true);
+    expect(await it.prompt()).toEqual([
+      `${check(A, QUIETLY)}\n\n${check(B, QUIETLY)}`,
+      null,
+    ]);
+    await it.answer(A, ASK);
+    expect(await it.answer(B, ASK)).toBe(askMany(choice(A), choice(B)));
+  });
+
+  it('says nothing beside the checks of a resumed session', async () => {
+    const it = await started();
+    await it.stop('1');
+    await it.stop('1', true);
+    await it.start('resume');
+    expect(await it.prompt()).toEqual([null]);
+  });
+
+  it('leaves it at that where Claude still asks nobody', async () => {
+    const it = await started();
+    for (const turn of ['1', '2']) {
+      await it.stop(turn);
+      await it.stop(turn, true);
+      expect(await it.prompt()).toEqual([
+        turn === '1' ? check(A, QUIETLY) : null,
+      ]);
+    }
+  });
+
   it('asks again where the session that started this one had no answer', async () => {
     const it = await started([A, B]);
     await it.answer(A, OFF);

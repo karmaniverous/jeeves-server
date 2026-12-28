@@ -24,8 +24,8 @@ export const isFromPerson = (prompt: string): boolean =>
 
 /**
  * At a later message of the person: brings an unanswered question up once
- * more, and has Claude ask the instances again where the answer can come from
- * elsewhere: the session that started this one, or another one of the
+ * more; has Claude ask the instances, once more, where none has answered yet;
+ * and has it ask them again where the answer can come from elsewhere: the session that started this one, or another one of the
  * claude.ai project. One plugin's hook speaks for all.
  *
  * @param context - The hook's context.
@@ -47,22 +47,27 @@ export const promptSharing = async (
     // The session has just begun.
     if (!before.turned) return null;
     const outcome = decide(before);
-    const first = outcome.kind === 'ask' && !before.askedAgain;
+    // Claude didn't make the check in the turns before.
+    const unasked = Object.values(before.instances).every(
+      ({ answer }) => answer === undefined,
+    );
+    const first = (outcome.kind === 'ask' || unasked) && !before.askedAgain;
     // An answer that leaves it open then brings the question again.
     const file = first ? { ...before, askedAgain: true, told: '' } : before;
     // Asked already: by another plugin's hook, or as the session was resumed.
     if (beingChecked(before).length > 0) {
-      if (first) lead = [fill('sharingAnswered', {})];
-      return first ? file : null;
+      if (!first || unasked) return null;
+      lead = [fill('sharingAnswered', {})];
+      return file;
     }
     const elsewhere =
       outcome.kind === 'wait' ||
       (outcome.kind === 'ask' && inClaudeProject(context.env));
     if (!first && !elsewhere) return null;
-    lead = first ? [fill('sharingAskAgain', {})] : [];
+    lead = first && !unasked ? [fill('sharingAskAgain', {})] : [];
     checks = Object.entries(before.instances).flatMap(
       ([plugin, { name, answer }]) =>
-        answer === undefined ? [] : [{ plugin, name }],
+        answer === undefined && !unasked ? [] : [{ plugin, name }],
     );
     return markChecking(
       file,

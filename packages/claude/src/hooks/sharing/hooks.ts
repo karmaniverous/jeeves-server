@@ -172,7 +172,9 @@ export const noteAnswer: HookHandler = async (context) => {
     if (beingChecked(file).length > 0) return file;
     const outcome = decide(file);
     const told = JSON.stringify(outcome);
-    if (told === before.told || outcome.kind === 'incomplete') return file;
+    if (outcome.kind === 'incomplete') return file;
+    // Each `ask` needs its word that there is nothing to ask.
+    if (told === before.told && !('byMachine' in outcome)) return file;
     next = { outcome, turned: file.turned };
     return { ...file, told };
   });

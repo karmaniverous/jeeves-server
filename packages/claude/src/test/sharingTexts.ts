@@ -36,7 +36,7 @@ export const check = (
     name: at.displayName,
     tool: mention(at),
     args,
-  })} ${otherwise}`;
+  })}\n\n${otherwise}`;
 
 /** How the setting is changed. */
 export const standing = (
