@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.7.0-2] - 2026-12-28
+## [0.7.0-3] - 2026-12-28
 
 ### 🚀 Features
 
@@ -47,6 +47,10 @@ All notable changes to this project will be documented in this file.
 - Keep a main chat's turn whose send failed, and stop asking in vain
 - Get past long messages in a project's main chat
 - Keep a main chat's files below what Read cuts
+- Have Claude send a project's main chat itself, and what the hooks can't
+- Keep the fallback going, and what other sessions said
+- Let the network a main chat is in decide who sends it
+- Settle what happens while the network is tried or files are written
 
 ### 📚 Documentation
 
