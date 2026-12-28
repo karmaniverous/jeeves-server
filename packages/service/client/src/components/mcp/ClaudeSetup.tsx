@@ -1,5 +1,5 @@
 /**
- * The Connect page's setups for people (Claude plugin spec Decisions 74, 75), each complete on its own: one person on their own plan; a member of a Team or Enterprise organisation; and its Owner (the organisation upload, its default access, the organisation's connector, shared environments, updates). Whoever wants none of their conversations saved here installs the plugin all the same, and chooses Never save.
+ * The Connect page's setups for people (Claude plugin spec Decisions 74, 75), each complete on its own: one person on their own plan; a member of a Team or Enterprise organisation; and its Owner (the organisation upload, its default access, the organisation's connector, shared environments, updates). Whoever wants none of their conversations saved here installs the plugin all the same, and chooses Never save them.
  */
 import type { ReactNode } from 'react';
 

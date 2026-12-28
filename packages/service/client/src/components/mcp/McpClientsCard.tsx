@@ -1,5 +1,5 @@
 /**
- * The Connect page's **Set up your client** card (next-mcp.md, MCP page; spec 3.19 §8.2; Decisions 150, 166): one tab per client. First those that use the key, from the versioned snippets file (`lib/mcpSnippets.ts`), filled with the `/mcp` URL and the key in the site's code viewer: shown masked until the key is revealed, always copied in full. Warns against project-level config files that get committed.
+ * The Connect page's **Set up your client** card (next-mcp.md, MCP page; spec 3.19 §8.2; Decisions 150, 166): one tab per client. First those that use the key, from the versioned snippets file (`lib/mcpSnippets.ts`), filled with the `/mcp` URL and the key in the site's code viewer: shown masked until the key is revealed, always copied in full; then the apps that need no key, where each person signs in (`lib/mcpOAuthConnect.ts`; they work where the operator turned the authorization server on). Warns against project-level config files that get committed.
  */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';

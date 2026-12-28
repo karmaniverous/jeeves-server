@@ -14,11 +14,17 @@ import { StatusPill } from '@/components/runner/StatusPill';
 import { useLoaded } from '@/hooks/useLoaded';
 import { useAuthStatus } from '@/lib/AuthStatusContext';
 import { client } from '@/lib/server';
-import { STATE_LABELS } from '@/lib/systemStatus';
+import { type ComponentState, STATE_LABELS } from '@/lib/systemStatus';
 import { uptimeText } from '@/lib/uptime';
 
 /** The status call (stable, for the hook). */
 const loadStatus = () => client.status();
+
+/** The server's own word for its health, as System status puts it; any other means it is down. */
+const STATES: Partial<Record<string, ComponentState>> = {
+  healthy: 'up',
+  degraded: 'degraded',
+};
 
 export function InstanceCard() {
   const { isAdmin } = useAuthStatus();
@@ -26,7 +32,7 @@ export function InstanceCard() {
     loadStatus,
     "Could not load this instance's status.",
   );
-  const state = status?.status === 'healthy' ? 'up' : 'degraded';
+  const state = STATES[status?.status ?? ''] ?? 'down';
   return (
     <DashboardCard
       title="This instance"

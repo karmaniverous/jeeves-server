@@ -159,6 +159,8 @@ describe("the person's own setting", () => {
   it("isn't offered when it can't be read", async () => {
     await mountWith(server, null);
     expect(byTestId('transcript-sharing')).toBeNull();
-    expect(pageAlert()).not.toBeNull();
+    expect(byTestId('saving-unreadable')).not.toBeNull();
+    // It isn't announced: nothing went wrong just now.
+    expect(pageAlert()).toBeNull();
   });
 });

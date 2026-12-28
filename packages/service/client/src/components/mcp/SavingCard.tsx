@@ -69,7 +69,7 @@ export function SavingCard({
         </CardPart>
       )}
       {sharing === null && (
-        <CardError>
+        <CardError stored testId="saving-unreadable">
           Your settings can&apos;t be read, and no transcript is taken until the
           operator repairs the file that holds them.
         </CardError>

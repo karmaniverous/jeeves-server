@@ -51,6 +51,7 @@ beforeEach(() => {
 it.each([
   ['healthy', 'Up', 'text-green-800'],
   ['degraded', 'Degraded', 'text-amber-800'],
+  ['unhealthy', 'Down', 'text-red-800'],
 ])('says %s as System status does', async (status, label, colour) => {
   client.status.mockResolvedValue(reply(status));
   const card = await mountComponent(Card, { isAdmin: false });
