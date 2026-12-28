@@ -80,7 +80,7 @@ export const T0 = new Date('2026-12-15T01:00:00.000Z');
 
 /**
  * A run of the temporary plugin's hook: an empty environment, the clock at
- * {@link T0}, a new enough Node, no network and an outbox of its own.
+ * {@link T0}, a new enough Node and no network.
  *
  * @param plugin - The plugin.
  * @param stdin - The hook's input.
@@ -99,7 +99,6 @@ export const hookRun = (
   now: () => T0,
   nodeVersion: 'v24.22.2',
   fetch: () => Promise.reject(new Error('offline')),
-  outbox: join(plugin.home, 'outbox'),
   ...overrides,
 });
 

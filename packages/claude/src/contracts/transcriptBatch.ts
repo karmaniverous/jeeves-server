@@ -1,5 +1,5 @@
 /**
- * What Claude sends of a claude.ai project's main chat (server spec 3.23, Design 19): the plugin writes it into a file, and Claude calls `server_transcript` with it, copying it by hand. So it is short and plain, and the server takes it with small slips.
+ * What Claude sends of a conversation itself, in a claude.ai project's main chat and where the hooks failed (server spec 3.23, Design 19): the plugin writes it into a file, and Claude calls `server_transcript` with it, copying it by hand. So it is short and plain, and the server takes it with small slips.
  *
  * @packageDocumentation
  */
@@ -8,7 +8,7 @@ import { z } from 'zod';
 
 import { isoMillisSchema } from './common.js';
 
-/** The tool a main chat is sent with. */
+/** The tool Claude sends with. */
 export const TRANSCRIPT_TOOL = 'server_transcript';
 
 /** One message, as the plugin writes it. */

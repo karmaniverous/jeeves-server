@@ -120,6 +120,7 @@ describe('shipLog', () => {
     const long = `${said('x'.repeat(600 * 1024))}\n`;
     await writeFile(join(dir, 'log.jsonl'), long + long);
     expect(await shipLog({ ...job, countFailure: false })).toEqual({
+      arrived: true,
       acked: long.length,
       failure: 413,
     });

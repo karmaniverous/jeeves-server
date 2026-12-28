@@ -33,7 +33,8 @@ const uuidOf = (...parts: readonly string[]): string => {
 /** A user row's origin, by who said it; none where that can't be told. */
 const ORIGINS: Partial<Record<string, { kind: string }>> = {
   user: { kind: 'human' },
-  other: { kind: 'task-notification' },
+  // What a notice's origin says is left out when it is filed.
+  other: { kind: 'peer' },
 };
 
 /** A message as a row of the shape Claude Code logs. */
@@ -43,7 +44,7 @@ const rowOf = (
   now: string,
 ): Record<string, unknown> => {
   const who = from.trim().toLowerCase();
-  const origin = ORIGINS[who];
+  const origin = Object.hasOwn(ORIGINS, who) ? ORIGINS[who] : undefined;
   const time = Date.parse(at);
   return {
     parentUuid: null,

@@ -29,7 +29,7 @@ const logStateSchema = z.strictObject({
 
 /**
  * How the session's transcript goes to the instance (server spec 3.23, Designs
- * 16 and 18). Loose: another copy of the plugin may keep more.
+ * 16 and 19). Loose: another copy of the plugin may keep more.
  */
 const sendingSchema = z.looseObject({
   /**

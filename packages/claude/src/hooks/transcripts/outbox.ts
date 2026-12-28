@@ -29,7 +29,7 @@ import { claudeSends } from './permit.js';
 import { awaitReply } from './reply.js';
 import { MAIN_LOG, mainLog, withLogPath } from './shipState.js';
 
-/** Claude is asked this many turns in a row, with nothing arriving, before it is asked no more. */
+/** Claude is asked this many turns in a row without getting further in the log before it is asked no more. */
 export const MAX_FAILED = 2;
 
 /** `server_transcript`, on whichever connector. */
@@ -109,8 +109,8 @@ const textOf = (
 /**
  * At the end of a turn: puts what is new into files, in place of those of the
  * turn before, and keeps Claude from ending it before it has sent them. Never
- * twice in a turn, and never where nobody is there. Where nothing arrives turn
- * after turn, Claude is asked no more, and tells the person once.
+ * twice in a turn, and never where nobody is there. Where it gets no further
+ * turn after turn, Claude is asked no more, and tells the person once.
  *
  * @param context - The hook's context.
  * @returns What Claude has to do first, or nothing.
@@ -138,8 +138,7 @@ export const outboxHold = async (
   if (said === null || (failed > 0 && said.end === last?.read)) return null;
   const batches = batchesOf(said.lines);
   if (batches.length === 0) return null;
-  const folder = outboxOf(context, state.sessionId);
-  await rm(folder, { recursive: true, force: true });
+  const folder = outboxOf(context.paths);
   const files = batches.map(({ end }, i) => ({
     file: `${String(from)}-${String(i + 1)}.json`,
     end,
@@ -147,22 +146,28 @@ export const outboxHold = async (
   const texts = files.map(({ file }, i) => textOf(state, file, batches[i]));
   const paths =
     failed === MAX_FAILED ? [] : files.map(({ file }) => join(folder, file));
+  const update = await updateState(
+    context.paths,
+    context.session,
+    (now) =>
+      // The hook beside this one may have heard a no.
+      now.sending?.paused === true
+        ? null
+        : {
+            ...noted(now),
+            sending: {
+              ...now.sending,
+              outbox: { files, from, read: said.end, failed },
+              ...(now.sending?.mainChat === undefined && { networkTold: true }),
+            },
+          },
+    context.now(),
+  );
+  if (update?.changed !== true) return null;
+  await rm(folder, { recursive: true, force: true });
   if (paths.length > 0) await mkdir(folder, { recursive: true, mode: 0o700 });
   for (const [i, at] of paths.entries())
     await writeFile(at, texts[i], { mode: 0o600 });
-  await updateState(
-    context.paths,
-    context.session,
-    (now) => ({
-      ...noted(now),
-      sending: {
-        ...now.sending,
-        outbox: { files, from, read: said.end, failed },
-        ...(now.sending?.mainChat === undefined && { networkTold: true }),
-      },
-    }),
-    context.now(),
-  );
   return holdOutput(await holdText(context, state, paths));
 };
 

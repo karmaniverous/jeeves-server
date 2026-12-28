@@ -81,7 +81,7 @@ export const follow = async (
       { waitMs },
     );
     await rm(log, { force: true });
-    await rm(outboxOf(context, session.sessionId), {
+    await rm(outboxOf(paths), {
       recursive: true,
       force: true,
     });

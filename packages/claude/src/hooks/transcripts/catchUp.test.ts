@@ -184,11 +184,17 @@ describe('session-catch-up', () => {
     ] as const) {
       const path = join(plugin.stateDir, `${name}.project.jsonl`);
       await writeFile(path, '');
+      const folder = join(plugin.stateDir, `${name}.outbox`);
+      await mkdir(folder);
       const at = new Date(Date.now() - age);
       await utimes(path, at, at);
+      await utimes(folder, at, at);
     }
     await catchUp(plugin, eventServer());
-    expect(await readdir(plugin.stateDir)).toEqual(['recent.project.jsonl']);
+    expect((await readdir(plugin.stateDir)).sort()).toEqual([
+      'recent.outbox',
+      'recent.project.jsonl',
+    ]);
   });
 
   it('carries on past a state file it cannot read', async () => {

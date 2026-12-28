@@ -194,12 +194,12 @@ const sendTail = async (
   }
   let credential = first;
   let acked = entry.acked;
-  let renewed: Pick<ShipResult, 'pass'> = {};
+  let noted: Pick<ShipResult, 'pass' | 'arrived'> = {};
   let part: ShipResult['part'];
   const sent = (): ShipResult | null =>
     acked === entry.acked && part === undefined
       ? null
-      : { acked, ...renewed, part };
+      : { acked, ...noted, part };
   for (const [i, unit] of units.entries()) {
     if (i > 0 && (await job.permit(state))?.kind !== 'send') return sent();
     const key = partsKey(unit.chunks);
@@ -210,11 +210,12 @@ const sendTail = async (
       const outcome = await sendOne(job, credential, chunk);
       if (outcome === null) return sent();
       if (outcome.pass !== undefined) {
-        renewed = { pass: outcome.pass };
+        noted = { ...noted, pass: outcome.pass };
         credential = { via: 'pass', pass: outcome.pass.pass };
       }
       if (!outcome.acked)
-        return { acked, ...renewed, part, ...turnedDown(outcome, credential) };
+        return { acked, ...noted, part, ...turnedDown(outcome, credential) };
+      noted = { ...noted, arrived: true };
       part = { key, sent: k + 1 };
     }
     part = undefined;

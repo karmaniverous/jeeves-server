@@ -1,7 +1,7 @@
 import { readdir, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { PASS } from '../../test/eventServer.js';
 import { filled } from '../../test/filled.js';
@@ -21,6 +21,7 @@ import {
 } from '../../test/outboxSession.js';
 import { A, B } from '../../test/sharingSession.js';
 import type { HookEnv } from '../settings.js';
+import * as store from '../state/store.js';
 import { TEMPLATES } from '../text.js';
 import { MAX_FILES } from './batches.js';
 import { MAX_FAILED } from './outbox.js';
@@ -86,6 +87,29 @@ describe("a project's main chat", () => {
     expect(await end(it)).toEqual([]);
   });
 
+  it('writes and asks nothing once the hook beside it heard a no', async () => {
+    const it = await mainChat();
+    const update = store.updateState;
+    vi.spyOn(store, 'updateState').mockImplementationOnce(
+      (paths, session, change, now, options) =>
+        update(
+          paths,
+          session,
+          (state, created) =>
+            change(
+              { ...state, sending: { ...state.sending, paused: true } },
+              created,
+            ),
+          now,
+          options,
+        ),
+    );
+    expect(await end(it)).toEqual([]);
+    vi.restoreAllMocks();
+    const names = await readdir(join(it.jeevesDir, A.plugin));
+    expect(names.filter((name) => name.endsWith('.outbox'))).toEqual([]);
+  });
+
   it('names the session, its project and who said what', async () => {
     const it = await mainChat();
     const [path] = await end(it);
@@ -96,9 +120,7 @@ describe("a project's main chat", () => {
       messages: [{ from: 'user', text: inMain('one') }],
     });
     expect(
-      await it.isPrivate(
-        `../../outbox/${A.plugin}/${SESSION_ID}/${basename(path)}`,
-      ),
+      await it.isPrivate(`${A.plugin}/${SESSION_ID}.outbox/${basename(path)}`),
     ).toBe(true);
   });
 

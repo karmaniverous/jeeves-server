@@ -18,7 +18,7 @@ import {
 } from '../state/paths.js';
 import { otherSession, readState } from '../state/store.js';
 import { SEND_BUDGET_MS, ship } from './hooks.js';
-import { OWN_LOG, ownLogOf } from './ownLog.js';
+import { OUTBOX, outboxOf, OWN_LOG, ownLogOf } from './ownLog.js';
 import { rejectsContent } from './send.js';
 
 /** A session whose state changed more recently than this may still be running. */
@@ -119,7 +119,8 @@ const catchUpSession = async (
 
 /**
  * Removes a file once it is old enough: a leftover, when no live hook holds
- * it, and a log the plugin wrote itself, when its session is long over.
+ * it, and a log the plugin wrote itself or a folder for Claude, when its
+ * session is long over.
  *
  * @param path - The file.
  * @param ageMs - How long ago it last changed, at least.
@@ -127,7 +128,7 @@ const catchUpSession = async (
 const sweep = async (path: string, ageMs: number): Promise<void> => {
   const changed = await changedAt(path);
   if (changed !== null && Date.now() - changed >= ageMs)
-    await rm(path, { force: true });
+    await rm(path, { recursive: true, force: true });
 };
 
 /**
@@ -162,7 +163,10 @@ export const catchUpHook: HookHandler = async (context) => {
           if (!rejectsContent(failure)) deadline = 0;
         }
       } else if (LEFTOVER.test(name)) await sweep(path, IDLE_MS);
-      else if (OWN_LOG.test(name) && path !== ownLogOf(context.paths))
+      else if (
+        (OWN_LOG.test(name) && path !== ownLogOf(context.paths)) ||
+        (OUTBOX.test(name) && path !== outboxOf(context.paths))
+      )
         await sweep(path, NO_LOG_MS);
     } catch {
       // One session's trouble leaves the others to be caught up.

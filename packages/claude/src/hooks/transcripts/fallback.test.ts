@@ -27,7 +27,7 @@ const CLOUD: HookEnv = { CLAUDE_CODE_REMOTE: 'true' };
 /** What Claude is told: the files and, the first time, of the network. */
 const told = (
   { text, files }: Awaited<ReturnType<typeof endText>>,
-  status?: string,
+  status?: string | number,
 ): string =>
   [
     filled(TEMPLATES.sharingOutbox, {
@@ -105,6 +105,46 @@ describe('where the hooks failed', () => {
     await it.send();
     const again = await endText(it);
     expect(again.text).toBe(told(again));
+  });
+
+  it('goes on where a turn after has nothing for the hooks to send', async () => {
+    const it = await session();
+    await it.choose(A, ON);
+    it.server.answers = [{ status: 502 }];
+    await it.send();
+    await it.send();
+    await sendAll(it, (await endText(it)).files);
+    const row = claude([{ type: 'tool_use', name: 'Bash', input: {} }]);
+    appendFileSync(it.log, `${JSON.stringify(row)}\n`);
+    await it.send();
+    await it.say('two');
+    expect(await sendAll(it, (await endText(it)).files)).toEqual(['two']);
+  });
+
+  it('starts counting anew once a part arrived', async () => {
+    const it = await session();
+    await it.choose(A, ON);
+    it.server.answers = [{ status: 502 }];
+    await it.send();
+    await it.say('x'.repeat(1_000_000));
+    // The first failed above; of these two, one arrives.
+    it.server.answers = [
+      { status: 502 },
+      { status: 200, matched: 'claude-transcript' },
+      { status: 502 },
+    ];
+    await it.send();
+    expect((await it.state()).sending?.failing).toBe(1);
+  });
+
+  it('counts a ticket that the instance refuses', async () => {
+    const it = await session(CLOUD);
+    it.server.trade = { status: 401 };
+    await it.choose(A, ON);
+    expect((await endText(it)).text).toBeNull();
+    await it.answer(A, ON);
+    const { text, files } = await endText(it);
+    expect(text).toBe(told({ text, files }, 401));
   });
 
   it('leaves it to the hooks again once the network lets them', async () => {

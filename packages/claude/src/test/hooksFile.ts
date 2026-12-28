@@ -19,17 +19,6 @@ const hookSchema = z.object({
   onFailure: z.enum(['continue', 'block']).optional(),
 });
 
-/** A hook that calls a tool of a connector: it launches nothing. */
-const toolHookSchema = z.object({
-  type: z.literal('mcp_tool'),
-  if: z.string(),
-  server: z.string(),
-  tool: z.string(),
-  input: z.record(z.string(), z.string()),
-  timeout: z.number(),
-  onFailure: z.enum(['continue', 'block']),
-});
-
 /** A `hooks.json`. */
 export const hooksFileSchema = z.object({
   description: z.string(),
@@ -38,7 +27,7 @@ export const hooksFileSchema = z.object({
     z.array(
       z.object({
         matcher: z.string().optional(),
-        hooks: z.array(z.union([hookSchema, toolHookSchema])),
+        hooks: z.array(hookSchema),
       }),
     ),
   ),
@@ -69,11 +58,7 @@ export const hookEntries = async (plugin: string): Promise<HookEntry[]> => {
   );
   return Object.entries(file.hooks).flatMap(([event, groups]) =>
     groups.flatMap((group) =>
-      group.hooks.flatMap((hook) =>
-        hook.type === 'command'
-          ? [{ event, matcher: group.matcher, ...hook }]
-          : [],
-      ),
+      group.hooks.map((hook) => ({ event, matcher: group.matcher, ...hook })),
     ),
   );
 };

@@ -29,14 +29,20 @@ describe('chunkOf', () => {
   it.each([
     ['user', { type: 'user', origin: { kind: 'human' } }],
     [' User ', { type: 'user', origin: { kind: 'human' } }],
-    ['other', { type: 'user', origin: { kind: 'task-notification' } }],
+    ['other', { type: 'user', origin: { kind: 'peer' } }],
     ['claude', { type: 'assistant' }],
     ['assistant', { type: 'assistant' }],
   ])('takes %j for who said it', (from, row) => {
-    expect(rows({ ...said, from })).toMatchObject([row]);
+    const made = rows({ ...said, from });
+    expect(made).toMatchObject([row]);
+    // It is filtered once more when it is filed.
+    expect(conversationOf(made[0])).toMatchObject({
+      keep: true,
+      recognised: true,
+    });
   });
 
-  it.each([undefined, 'unknown', 'constructor'])(
+  it.each([undefined, 'unknown', 'constructor', '__proto__'])(
     'names nobody where it was %j',
     (from) => {
       const [row] = rows({ ...said, from });

@@ -15,6 +15,8 @@ export const MAIN_LOG = 'main';
 /** What a ship did: how far the log is acknowledged, and any failure. */
 export interface ShipResult {
   acked: number;
+  /** The instance took a chunk. */
+  arrived?: true;
   failure?: number | string;
   /** The pass to send with from now on. */
   pass?: Pass;
@@ -101,9 +103,11 @@ export const withShipResult = (
             ...(part && { part }),
           },
         };
-  return result.failure === undefined
-    ? passed.sending?.failing === undefined
+  const counted =
+    result.arrived === undefined
       ? passed
-      : { ...passed, sending: { ...passed.sending, failing: undefined } }
-    : countFailure(passed, result.failure, now);
+      : { ...passed, sending: { ...passed.sending, failing: undefined } };
+  return result.failure === undefined
+    ? counted
+    : countFailure(counted, result.failure, now);
 };

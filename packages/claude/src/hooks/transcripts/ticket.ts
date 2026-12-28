@@ -88,6 +88,7 @@ const traded = (
   ticket: string,
   outcome: Trade,
   now: string,
+  hasKey: boolean,
 ): StateFile => {
   const { ticket: kept, ...rest } = state.sending ?? {};
   // Another answer may have brought a new one meanwhile.
@@ -102,8 +103,13 @@ const traded = (
       sending: { ...counted.sending, failing: FALLBACK_AFTER },
     };
   }
-  if (outcome === 'refused')
-    return { ...state, sending: { ...rest, ticket: other } };
+  if (outcome === 'refused') {
+    const without = { ...state, sending: { ...rest, ticket: other } };
+    // One that is gone was traded by another hook meanwhile: nothing failed.
+    return kept?.ticket === ticket && !hasKey
+      ? countFailure(without, 401, now)
+      : without;
+  }
   return {
     ...state,
     // Parts of a line only go together from one person.
@@ -165,17 +171,13 @@ export const tradeTicket = async (context: HookContext): Promise<void> => {
     return;
   const outcome = await trade(context, ticket.ticket);
   // Where a key sends the log, the pass can wait.
-  if (
-    typeof outcome === 'object' &&
-    'failed' in outcome &&
-    keyVia(context, before) !== undefined
-  )
-    return;
+  const hasKey = keyVia(context, before) !== undefined;
+  if (typeof outcome === 'object' && 'failed' in outcome && hasKey) return;
   const now = context.now();
   await updateState(
     context.paths,
     context.session,
-    (state) => traded(state, ticket.ticket, outcome, now),
+    (state) => traded(state, ticket.ticket, outcome, now, hasKey),
     now,
   );
 };
