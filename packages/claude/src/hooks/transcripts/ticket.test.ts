@@ -252,6 +252,15 @@ describe('a network that refuses the instance', () => {
     expect((await it.state()).sending?.blocked).toBeUndefined();
   });
 
+  it('brings the help to whoever chose to save it here, though told before', async () => {
+    const it = await started(CLOUD);
+    it.server.trade = refusal(403);
+    await it.choose(A, ON);
+    expect(await it.answer(A, ON, { tool_input: BLOCKED })).toBe(
+      filled(TEMPLATES.sharingBlockedHelp, names),
+    );
+  });
+
   it("is reported at the person's next message when the trade came later", async () => {
     const it = await started(CLOUD);
     it.server.trade = new TypeError('fetch failed');

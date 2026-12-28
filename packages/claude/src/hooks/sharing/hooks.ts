@@ -103,6 +103,9 @@ const nextText = async (
     : null;
 };
 
+/** `told` once the person chose, until something else is due. */
+const CHOSEN = 'chosen';
+
 /**
  * The shared file once the person chose: they know how it stands, so there is
  * no question and no notice due, on any instance.
@@ -113,7 +116,7 @@ const nextText = async (
 const chosen = (file: SessionSharing): SessionSharing => ({
   ...file,
   asked: true,
-  told: 'chosen',
+  told: CHOSEN,
   instances: Object.fromEntries(
     Object.entries(file.instances).map(([plugin, instance]) => [
       plugin,
@@ -142,9 +145,11 @@ export const noteAnswer: HookHandler = async (context) => {
   await noteConnected(context.paths, plugin, true);
   const { sharing, level, tell, ticket } = answer;
   const { input } = context;
-  // Its `tell` is about the network that refuses the instance.
+  // Its `tell` is about the network that refuses the instance. Who has just
+  // chosen to save this conversation has to know, though told before.
   if (toolFlag(input, 'blocked'))
-    return tell && input.agent_id === undefined
+    return input.agent_id === undefined &&
+      (tell || (await readSharing(context))?.told === CHOSEN)
       ? contextOutput('PostToolUse', blockedHelp(context))
       : null;
   const chose = toolField(input, 'set') !== undefined;
