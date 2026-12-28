@@ -4,4 +4,4 @@ Also tell the user now, this once: the plugin's own way of saving this conversat
 - **In a cloud environment of their own,** if you have tools that read and change it (such as `get_environment` and `update_environment`), offer to add `{{host}}` to its allowed domains. They approve the change on a card. Without those tools, tell them where it is: the environment's settings, under network access, with `{{host}}` added to the allowed domains and the default list of package managers left on. One that belongs to their organization is changed by an Owner. A new session uses the changed setting from its start.
 - **On their own computer,** a firewall, a proxy or a VPN may be in the way.
 
-If the network allows it already, the instance itself may have been out of reach for a while; then there is nothing to do.
+If the network allows it already, or the instance did answer, the trouble is the instance's own and may pass; then there is nothing to change here.

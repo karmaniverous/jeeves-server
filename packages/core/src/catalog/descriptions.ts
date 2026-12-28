@@ -101,7 +101,7 @@ export const ENTRY_DESCRIPTIONS = {
   transcriptPass:
     "Trade the ticket from sharing's answer, once and within ten minutes, for a pass: seven days of sending that one session's transcript to /event, in X-Jeeves-Transcript-Pass. It ends earlier when the connection it came from does. For the Claude plugin's hooks.",
   transcript:
-    "Send what was said in a conversation the user chose to save here, where the Claude plugin's hooks can't: in a claude.ai project's main chat, and elsewhere once they failed. Call it only when a note of the Claude plugin asks you to at the end of a turn, with what the file it names holds. It files the messages under the person signed in, or says why nothing was stored. To file your own summary use record. Any permission level may call it.",
+    "Send what was said in a conversation the user chose to save here, where the Claude plugin's hooks can't: in a claude.ai project's main chat whose network shuts them off, and anywhere once they failed. Call it only when a note of the Claude plugin asks you to at the end of a turn, with what the file it names holds. It files the messages under the person signed in, or says why nothing was stored. To file your own summary use record. Any permission level may call it.",
   record:
     "File a record of what a working session settled: what was decided, rejected and checked, with an optional Markdown body (at most 64 KiB). It goes to this instance's insider event routes as you, stamped with when the server first saw its recordId; send the same recordId on a retry and the record keeps that time. Needs the write permission, through an MCP key or a connected app. Answers the route that took it (null: none did), the recordId and receivedAt.",
   listEvents:

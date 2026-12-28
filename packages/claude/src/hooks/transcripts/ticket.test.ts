@@ -113,6 +113,18 @@ describe('a ticket', () => {
     expect((await it.state()).failures.count).toBe(0);
   });
 
+  it.each([401, 500])(
+    'that fails with %i is no failure while an earlier pass is good',
+    async (status) => {
+      const it = await started();
+      await it.answer(A, ON);
+      it.server.trade = { status };
+      await it.answer(A, { ...ON, ticket: 'ticket-2' });
+      expect(it.server.tickets).toHaveLength(2);
+      expect((await it.state()).failures.count).toBe(0);
+    },
+  );
+
   it('that another hook traded first leaves its pass, and the next ticket', async () => {
     const it = await started();
     const take = it.server.fetch.getMockImplementation();

@@ -1,11 +1,10 @@
 import { readdir, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { PASS } from '../../test/eventServer.js';
 import { filled } from '../../test/filled.js';
-import { hookInputs, SESSION_ID } from '../../test/hookInputs.js';
+import { SESSION_ID } from '../../test/hookInputs.js';
 import {
   call,
   end,
@@ -19,21 +18,24 @@ import {
   read,
   sendAll,
 } from '../../test/outboxSession.js';
+import type { SendingSession } from '../../test/sendingSession.js';
 import { A, B } from '../../test/sharingSession.js';
-import type { HookEnv } from '../settings.js';
 import * as store from '../state/store.js';
 import { TEMPLATES } from '../text.js';
 import { MAX_FILES } from './batches.js';
 import { MAX_FAILED } from './outbox.js';
-import { ASK_AGAIN_MS } from './ticket.js';
 
-/** A key is set up in the environment, as before 3.23. */
-const KEYED: HookEnv = {
-  JEEVES_SHARE_TRANSCRIPTS: 'true',
-  JEEVES_TRANSCRIPT_PROJECTS: '/home/ann',
-};
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
-describe("a project's main chat", () => {
+/** The folders in which something waits for Claude. */
+const outboxes = async (it: SendingSession): Promise<string[]> =>
+  (await readdir(join(it.jeevesDir, A.plugin))).filter((name) =>
+    name.endsWith('.outbox'),
+  );
+
+describe("a project's main chat that the hooks are shut off in", () => {
   it('has Claude send what is new at the end of each turn', async () => {
     const it = await mainChat();
     const first = await end(it);
@@ -47,37 +49,6 @@ describe("a project's main chat", () => {
     expect(await end(it)).toEqual([]);
   });
 
-  it('never has the hooks try, whether the network would let them or not', async () => {
-    const it = await mainChat();
-    it.server.trade = { status: 200, pass: PASS };
-    const before = it.server.tickets.length;
-    await it.answer(A, ON);
-    await it.prompt(inMain('two'));
-    it.later(ASK_AGAIN_MS);
-    // Nor is Claude asked for a new ticket.
-    expect(await it.prompt(inMain('three'))).toEqual([null]);
-    await it.hook(A, 'stop', hookInputs.stop, { transcript_path: '' });
-    expect(it.server.tickets).toHaveLength(before);
-    expect(it.sent()).toEqual([]);
-    expect((await it.state()).failures.count).toBe(0);
-  });
-
-  it('has the hooks send nothing with a key either, once the instance keeps it', async () => {
-    const it = await mainChat(undefined, KEYED);
-    await it.hook(A, 'stop', hookInputs.stop, { transcript_path: '' });
-    expect(it.sent()).toEqual([]);
-    expect(await end(it)).toHaveLength(1);
-  });
-
-  it('leaves one that only a key saves to the hooks', async () => {
-    const it = await project([A], KEYED);
-    await it.prompt(inMain('one'));
-    await it.answer(A, { sharing: 'ask' });
-    expect(await end(it)).toEqual([]);
-    await it.hook(A, 'stop', hookInputs.stop, { transcript_path: '' });
-    expect(it.sent()).toEqual([[inMain('one')]]);
-  });
-
   it('sends nothing that was said before saving goes on again', async () => {
     const it = await mainChat();
     const file = join(it.jeevesDir, A.plugin, `${SESSION_ID}.json`);
@@ -87,27 +58,23 @@ describe("a project's main chat", () => {
     expect(await end(it)).toEqual([]);
   });
 
-  it('writes and asks nothing once the hook beside it heard a no', async () => {
+  it('leaves and asks nothing once the hook beside it heard a no', async () => {
     const it = await mainChat();
     const update = store.updateState;
-    vi.spyOn(store, 'updateState').mockImplementationOnce(
-      (paths, session, change, now, options) =>
-        update(
-          paths,
-          session,
-          (state, created) =>
-            change(
-              { ...state, sending: { ...state.sending, paused: true } },
-              created,
-            ),
-          now,
-          options,
-        ),
-    );
+    vi.spyOn(store, 'updateState').mockImplementationOnce(async (...args) => {
+      const updated = await update(...args);
+      await it.answer(A, OFF);
+      return updated;
+    });
     expect(await end(it)).toEqual([]);
-    vi.restoreAllMocks();
-    const names = await readdir(join(it.jeevesDir, A.plugin));
-    expect(names.filter((name) => name.endsWith('.outbox'))).toEqual([]);
+    expect(await outboxes(it)).toEqual([]);
+  });
+
+  it('writes and asks nothing where the state stays locked', async () => {
+    const it = await mainChat();
+    vi.spyOn(store, 'updateState').mockResolvedValueOnce(null);
+    expect(await end(it)).toEqual([]);
+    expect(await outboxes(it)).toEqual([]);
   });
 
   it('names the session, its project and who said what', async () => {

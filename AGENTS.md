@@ -2,7 +2,7 @@
 
 These are the standing rules for every agent, human or AI, working in this repository. They cover every task of the **jeeves-server 3.23.0** release and stay until replaced.
 
-3.23.0 keeps transcripts under each person's own sign-in. Claude asks people first, through the new tool `server_sharing`; only the conversation is sent, to one instance at most; and the plugin's hooks send it with a short-lived pass instead of a key, or, in the main chat of a claude.ai project, through the person's connector. It also has the log rotation of PR 434 and the Node 24 of PR 433, both merged. Its packages, with the versions the last release left them at:
+3.23.0 keeps transcripts under each person's own sign-in. Claude asks people first, through the new tool `server_sharing`; only the conversation is sent, to one instance at most; and the plugin's hooks send it with a short-lived pass instead of a key, or, where a network shuts the hooks off or they fail, through the person's connector. It also has the log rotation of PR 434 and the Node 24 of PR 433, both merged. Its packages, with the versions the last release left them at:
 
 - service 3.22.1
 - core 0.11.0
@@ -23,7 +23,7 @@ The work ships as nine PRs into `main`, in waves. A wave starts when the PRs it 
 - **GD1**, after PL2 and CP1: nobody is told to set the key or the variables any more.
 - **DB1** (`packages/service/client/`, `packages/service/guides/`, the passages on the page and on setups in the plugin's user guide, the README of `jeeves-skills` and `jeeves-cloud-setup`), after GD1: the Connect page as a dashboard, built from the controls the site already has.
 - **MC1** (`packages/core/src/`, `packages/service/`, `packages/mcp/`, `packages/claude/`, and the texts that name a project's main chat), after DB1: the main chat of a claude.ai project, whose network can't reach an instance, is sent through the connector.
-- **MC2** (the same places), after MC1: Claude sends that main chat itself, with `server_transcript`, and the hooks don't try there. Anywhere else the hooks send, and Claude does only where they fail.
+- **MC2** (the same places), after MC1: the environment decides. While a main chat's network refuses the instance, Claude sends it itself, with `server_transcript`, and the hooks don't try. Anywhere else, a main chat included, the hooks send, and Claude does only where they fail.
 
 The owner then pre-releases every package, acceptance runs on the pre-release, and the release follows. jeeves-scripts-core takes the contracts in a PR of its own (row SC1), and is installed on a host before the service.
 

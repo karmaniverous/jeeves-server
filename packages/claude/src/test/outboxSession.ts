@@ -34,7 +34,7 @@ const PROJECT: HookEnv = {
 };
 
 /** What `fetch` throws where the environment's network refuses the instance. */
-const REFUSED = new TypeError('fetch failed', {
+export const REFUSED = new TypeError('fetch failed', {
   cause: new Error('Proxy response (403) !== 200 when HTTP Tunneling'),
 });
 
@@ -53,7 +53,7 @@ export const project = async (
 ): Promise<SendingSession> => {
   open = await sendingSession(instances, { ...PROJECT, ...env });
   open.input({ transcript_path: '' });
-  open.server.trade = REFUSED;
+  open.server.shut = REFUSED;
   await open.start();
   return open;
 };

@@ -15,6 +15,7 @@ import { countFailure, readState, updateState } from '../state/store.js';
 import { toolField, toolText } from '../toolInput.js';
 import { follow, settle } from './follow.js';
 import { FALLBACK_AFTER, keyOf, passOf } from './permit.js';
+import { isShutOff, proxyRefused } from './reach.js';
 
 /** How long a trade may take: a person may be waiting for the hook. */
 export const TRADE_TIMEOUT_MS = 5000;
@@ -35,19 +36,6 @@ type Trade =
   | 'blocked'
   /** Anything else: it can be tried again. */
   | { failed: number | string };
-
-/**
- * Whether a proxy refused to open a connection to the instance. Node gives
- * the proxy's answer only in the text of an error's cause.
- *
- * @param error - What `fetch` threw.
- * @returns Whether it did.
- */
-const proxyRefused = (error: unknown): boolean => {
-  for (let at = error; at instanceof Error; at = at.cause)
-    if (at.message.includes('Proxy response (403)')) return true;
-  return false;
-};
 
 /** Whether a ticket can still be traded. */
 const isFresh = (ticket: NonNullable<Sending['ticket']>, now: string) =>
@@ -88,7 +76,7 @@ const traded = (
   ticket: string,
   outcome: Trade,
   now: string,
-  hasKey: boolean,
+  canSend: boolean,
 ): StateFile => {
   const { ticket: kept, ...rest } = state.sending ?? {};
   // Another answer may have brought a new one meanwhile.
@@ -106,7 +94,7 @@ const traded = (
   if (outcome === 'refused') {
     const without = { ...state, sending: { ...rest, ticket: other } };
     // One that is gone was traded by another hook meanwhile: nothing failed.
-    return kept?.ticket === ticket && !hasKey
+    return kept?.ticket === ticket && !canSend
       ? countFailure(without, 401, now)
       : without;
   }
@@ -161,23 +149,25 @@ export const tradeTicket = async (context: HookContext): Promise<void> => {
   if (
     before === null ||
     ticket === undefined ||
-    // Claude sends a project's main chat itself, which needs no pass.
-    before.sending?.mainChat !== undefined ||
     // A key of the person's own needs no pass.
     keyVia(context, before) === 'local' ||
     !isFresh(ticket, context.now()) ||
-    !(await isChosen(context))
+    !(await isChosen(context)) ||
+    // Claude sends then, which needs no pass.
+    (await isShutOff(context, before))
   )
     return;
   const outcome = await trade(context, ticket.ticket);
-  // Where a key sends the log, the pass can wait.
-  const hasKey = keyVia(context, before) !== undefined;
-  if (typeof outcome === 'object' && 'failed' in outcome && hasKey) return;
+  // Where a key or an earlier pass sends the log, the new one can wait.
+  const canSend =
+    keyVia(context, before) !== undefined ||
+    passOf(before, context.now()) !== null;
+  if (typeof outcome === 'object' && 'failed' in outcome && canSend) return;
   const now = context.now();
   await updateState(
     context.paths,
     context.session,
-    (state) => traded(state, ticket.ticket, outcome, now, hasKey),
+    (state) => traded(state, ticket.ticket, outcome, now, canSend),
     now,
   );
 };
@@ -226,8 +216,6 @@ export const promptTicket = async (
   if (
     state === null ||
     passOf(state, now) !== null ||
-    // It needs none.
-    state.sending?.mainChat !== undefined ||
     // It couldn't be traded just now, and a new one would fare no better.
     (state.sending?.ticket !== undefined &&
       isFresh(state.sending.ticket, now)) ||
@@ -236,7 +224,12 @@ export const promptTicket = async (
     return null;
   const { plugin, displayName: name } = context.instance;
   const file = await readSharing(context);
-  if (file?.chosen !== plugin || file.instances[plugin].checking === true)
+  if (
+    file?.chosen !== plugin ||
+    file.instances[plugin].checking === true ||
+    // Claude sends then, which needs no pass.
+    (await isShutOff(context, state))
+  )
     return null;
   const update = await updateState(
     context.paths,

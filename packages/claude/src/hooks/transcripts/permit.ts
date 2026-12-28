@@ -4,11 +4,11 @@
  * @packageDocumentation
  */
 
-import type { SharingInstance } from '../../contracts/sessionSharing.js';
 import type { StateFile } from '../../contracts/stateFile.js';
 import type { HookContext } from '../context.js';
 import { readSharing } from '../sharing/file.js';
 import { allowedIn } from '../sharing/session.js';
+import { isShutOff } from './reach.js';
 
 /** What a chunk is sent with. */
 export type Credential =
@@ -70,22 +70,9 @@ export const keyOf = (
 export const FALLBACK_AFTER = 2;
 
 /**
- * Whether the hooks leave a session to Claude without trying: a claude.ai
- * project's main chat, once the instance keeps it.
- *
- * @param state - The session's state.
- * @param answer - What the instance said last.
- * @returns Whether they do. A main chat that only this machine's own key saves
- *   stays with them, since the instance would take nothing else of it.
- */
-const isClaudes = (
-  { sending }: StateFile,
-  answer: SharingInstance['answer'],
-): boolean => sending?.mainChat !== undefined && answer?.sharing === 'on';
-
-/**
- * Whether Claude sends the session itself: a project's main chat always, and
- * any other session once the hooks failed to, for whatever reason. Only while
+ * Whether Claude sends the session itself: where the network of a
+ * project's main chat shuts the hooks off, and in any session once they failed
+ * to, for whatever reason. Only while
  * the instance keeps it, by the person's yes.
  *
  * @param context - The hook's context.
@@ -105,7 +92,8 @@ export const claudeSends = async (
   return (
     mustPause !== true &&
     answer?.sharing === 'on' &&
-    (isClaudes(state, answer) || (sending.failing ?? 0) >= FALLBACK_AFTER)
+    ((sending.failing ?? 0) >= FALLBACK_AFTER ||
+      (await isShutOff(context, state)))
   );
 };
 
@@ -115,8 +103,8 @@ export const claudeSends = async (
  * @param context - The hook's context.
  * @param state - The session's state, which can be another session's.
  * @returns The permit; `null` to send nothing. Without a readable shared
- *   file, while it names another plugin or none, or where Claude sends,
- *   nothing is sent.
+ *   file, while it names another plugin or none, or where the network shuts the
+ *   hooks off, nothing is sent.
  */
 export const permitFor = async (
   context: HookContext,
@@ -140,8 +128,9 @@ export const permitFor = async (
       ? { kind: 'look', credential: pass }
       : null;
   const own = file.instances[file.chosen];
-  if (paused || own.mustPause === true || isClaudes(state, own.answer))
-    return null;
+  if (paused || own.mustPause === true) return null;
   const credential = key === null || key === 'noKey' ? pass : key;
-  return credential === null ? null : { kind: 'send', credential };
+  return credential === null || (await isShutOff(context, state))
+    ? null
+    : { kind: 'send', credential };
 };

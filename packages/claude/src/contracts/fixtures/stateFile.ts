@@ -113,7 +113,7 @@ export const stateFile = {
         askedAt: '2026-12-14T05:28:00.000Z',
       },
     },
-    /** A project's main chat, which Claude sends itself. */
+    /** A project's main chat, which Claude sends itself where its network shuts the hooks off. */
     mainChat: {
       ...state,
       /** What `server_sharing` led to. */

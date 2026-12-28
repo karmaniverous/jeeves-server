@@ -75,8 +75,8 @@ const sendingSchema = z.looseObject({
   /** The project the session is of, as `server_sharing` got it. */
   project: z.string().min(1).optional(),
   /**
-   * The id of the claude.ai project whose main chat this is: the hooks leave it
-   * to Claude to send.
+   * The id of the claude.ai project whose main chat this is: its environment can
+   * be one whose network nobody can open, which leaves it to Claude to send.
    */
   mainChat: z.string().min(1).optional(),
   /** What the last turn's end wrote for Claude to send. */

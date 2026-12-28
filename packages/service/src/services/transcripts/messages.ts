@@ -1,5 +1,5 @@
 /**
- * The transcript chunk made from what Claude sent of a conversation itself, in a claude.ai project's main chat and where the plugin's hooks failed (server spec 3.23, Design 19). Claude copies the messages by hand, so what is missing or slipped is made up for: the text is what counts. Pure.
+ * The transcript chunk made from what Claude sent of a conversation itself, where the network of a claude.ai project's main chat shuts the plugin's hooks off and where they failed (server spec 3.23, Design 19). Claude copies the messages by hand, so what is missing or slipped is made up for: the text is what counts. Pure.
  *
  * @packageDocumentation
  */

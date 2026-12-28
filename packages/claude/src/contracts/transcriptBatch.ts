@@ -1,5 +1,5 @@
 /**
- * What Claude sends of a conversation itself, in a claude.ai project's main chat and where the hooks failed (server spec 3.23, Design 19): the plugin writes it into a file, and Claude calls `server_transcript` with it, copying it by hand. So it is short and plain, and the server takes it with small slips.
+ * What Claude sends of a conversation itself, where a claude.ai project's main chat shuts the hooks off and where they failed (server spec 3.23, Design 19): the plugin writes it into a file, and Claude calls `server_transcript` with it, copying it by hand. So it is short and plain, and the server takes it with small slips.
  *
  * @packageDocumentation
  */

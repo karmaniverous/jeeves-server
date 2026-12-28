@@ -1,5 +1,5 @@
 /**
- * Has Claude send the conversation itself (server spec 3.23, Design 19): in a claude.ai project's main chat, where the hooks never try, and anywhere else once they failed to. At a turn's end what is new goes into files, which Claude is asked to open and pass to `server_transcript`; the hook after that call notes what arrived. Reads the log and the shared file; reads and writes the state file; writes and deletes the files.
+ * Has Claude send the conversation itself (server spec 3.23, Design 19): where the network of a claude.ai project's main chat shuts the hooks off, and anywhere once they failed to. At a turn's end what is new goes into files, which Claude is asked to open and pass to `server_transcript`; the hook after that call notes what arrived. Reads the log and the shared file; reads and writes the state file; writes and deletes the files.
  *
  * @packageDocumentation
  */
@@ -57,8 +57,8 @@ export const noteMainChat = async (context: HookContext): Promise<void> => {
 
 /**
  * What Claude is told: the files to send, or that it is over; and, once a
- * session, to have the person check the network the hooks failed on. In a
- * project's main chat they never tried, and nobody can change its network.
+ * session, to have the person check the network the hooks failed on. Not in a
+ * project's main chat, whose network is most often nobody's to change.
  */
 const holdText = async (
   context: HookContext,
@@ -149,25 +149,27 @@ export const outboxHold = async (
   const update = await updateState(
     context.paths,
     context.session,
-    (now) =>
-      // The hook beside this one may have heard a no.
-      now.sending?.paused === true
-        ? null
-        : {
-            ...noted(now),
-            sending: {
-              ...now.sending,
-              outbox: { files, from, read: said.end, failed },
-              ...(now.sending?.mainChat === undefined && { networkTold: true }),
-            },
-          },
+    (now) => ({
+      ...noted(now),
+      sending: {
+        ...now.sending,
+        outbox: { files, from, read: said.end, failed },
+        ...(now.sending?.mainChat === undefined && { networkTold: true }),
+      },
+    }),
     context.now(),
   );
-  if (update?.changed !== true) return null;
+  if (update === null) return null;
   await rm(folder, { recursive: true, force: true });
   if (paths.length > 0) await mkdir(folder, { recursive: true, mode: 0o700 });
   for (const [i, at] of paths.entries())
     await writeFile(at, texts[i], { mode: 0o600 });
+  // The hook beside this one may have heard a no meanwhile. After one that
+  // comes later still, it deletes the files itself (`follow`).
+  if ((await readState(context.paths.file))?.sending?.paused === true) {
+    await rm(folder, { recursive: true, force: true });
+    return null;
+  }
   return holdOutput(await holdText(context, state, paths));
 };
 
