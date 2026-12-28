@@ -107,6 +107,13 @@ describe('a later message of the person', () => {
     ]);
     await it.answer(A, ASK);
     expect(await it.answer(B, ASK)).toBe(askMany(choice(A), choice(B)));
+    // The question, left unanswered, comes up once more as any other does.
+    await it.stop('2');
+    await it.stop('2', true);
+    expect(await it.prompt()).toEqual([
+      askedAgain(check(A, QUIETLY), check(B, QUIETLY)),
+      null,
+    ]);
   });
 
   it('says nothing beside the checks of a resumed session', async () => {

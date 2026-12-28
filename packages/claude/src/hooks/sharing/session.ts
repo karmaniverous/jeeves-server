@@ -6,6 +6,7 @@
 
 import type { SharingInstance } from '../../contracts/sessionSharing.js';
 import { type HookContext, startedIn } from '../context.js';
+import { readState } from '../state/store.js';
 import { isListedProject } from '../transcripts/gate.js';
 import type { Named } from './decide.js';
 import { attended } from './place.js';
@@ -47,8 +48,10 @@ export const entryOf = async (
   context: HookContext,
 ): Promise<SharingInstance> => ({
   name: context.instance.displayName,
-  // Without a key the setting alone sends nothing: the person is asked.
+  // Without a key the setting alone sends nothing, nor does one that came
+  // after the session began: the person is asked.
   always:
+    (await readState(context.paths.file))?.share !== false &&
     (context.settings.remote || context.settings.mcpKey !== null) &&
     context.session.decideShare(await startedIn(context)),
 });

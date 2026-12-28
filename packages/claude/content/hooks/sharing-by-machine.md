@@ -1,1 +1,1 @@
-This conversation is already being saved to {{name}}: this machine is set up to save there, which settles it where the instance says `ask`. So there is nothing to ask the user. If they say themselves that they don't want it saved, set it `off`: that stops it here too.
+This machine is set up to save this conversation to {{name}} with a key, which settles it where the instance says `ask`. So there is nothing to ask the user. If they say themselves that they don't want it saved, set it `off`: that stops it here too.

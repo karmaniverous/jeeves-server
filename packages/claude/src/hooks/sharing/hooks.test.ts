@@ -262,6 +262,17 @@ describe('the answers', () => {
     expect((await it.file())?.chosen).toBeNull();
   });
 
+  it('put the question where that setting came after the session began', async () => {
+    const it = await started();
+    it.env({
+      JEEVES_SHARE_TRANSCRIPTS: 'true',
+      CLAUDE_PLUGIN_OPTION_MCP_KEY: 'key-1',
+      JEEVES_TRANSCRIPT_PROJECTS: '/home/ann/**',
+    });
+    await it.start('resume');
+    expect(await it.answer(A, ASK)).toBe(askOne(A));
+  });
+
   it('put no question where nobody is known to be there', async () => {
     const it = await started([A], { CLAUDE_CODE_SESSION_ATTENDED: '' });
     expect(await it.answer(A, ASK)).toBeNull();

@@ -47,24 +47,30 @@ export const promptSharing = async (
     // The session has just begun.
     if (!before.turned) return null;
     const outcome = decide(before);
+    const again = outcome.kind === 'ask' && !before.askedAgain;
     // Claude didn't make the check in the turns before.
-    const unasked = Object.values(before.instances).every(
-      ({ answer }) => answer === undefined,
-    );
-    const first = (outcome.kind === 'ask' || unasked) && !before.askedAgain;
+    const unasked =
+      before.checkedAgain !== true &&
+      Object.values(before.instances).every(
+        ({ answer }) => answer === undefined,
+      );
     // An answer that leaves it open then brings the question again.
-    const file = first ? { ...before, askedAgain: true, told: '' } : before;
+    const file = again
+      ? { ...before, askedAgain: true, told: '' }
+      : unasked
+        ? { ...before, checkedAgain: true }
+        : before;
     // Asked already: by another plugin's hook, or as the session was resumed.
     if (beingChecked(before).length > 0) {
-      if (!first || unasked) return null;
+      if (!again) return null;
       lead = [fill('sharingAnswered', {})];
       return file;
     }
     const elsewhere =
       outcome.kind === 'wait' ||
       (outcome.kind === 'ask' && inClaudeProject(context.env));
-    if (!first && !elsewhere) return null;
-    lead = first && !unasked ? [fill('sharingAskAgain', {})] : [];
+    if (!again && !unasked && !elsewhere) return null;
+    lead = again ? [fill('sharingAskAgain', {})] : [];
     checks = Object.entries(before.instances).flatMap(
       ([plugin, { name, answer }]) =>
         answer === undefined && !unasked ? [] : [{ plugin, name }],
