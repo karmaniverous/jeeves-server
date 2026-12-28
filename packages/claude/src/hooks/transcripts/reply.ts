@@ -60,14 +60,17 @@ export const awaitReply = async (context: HookContext): Promise<void> => {
   const reply = context.input.last_assistant_message;
   const path = logPathOf(context);
   const state = await readState(context.paths.file);
+  const key = state === null ? null : keyOf(context, state);
   if (
     reply === undefined ||
     path === undefined ||
+    // The log the plugin writes itself has only what its own hooks saw.
+    path !== context.input.transcript_path ||
     state === null ||
     state.sending?.paused === true ||
     // Whose session it is can still be open: the hook that settles it runs
     // beside this one.
-    (keyOf(context, state) === null && passOf(state, context.now()) === null)
+    ((key === null || key === 'noKey') && passOf(state, context.now()) === null)
   )
     return;
   const from = mainLog(state)?.acked ?? 0;

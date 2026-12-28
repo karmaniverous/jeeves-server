@@ -158,8 +158,9 @@ export const noteAnswer: HookHandler = async (context) => {
       instances: {
         ...before.instances,
         [plugin]: {
-          ...entry,
           ...before.instances[plugin],
+          // Afresh: since the session began it may have got a pass.
+          ...entry,
           checking: false,
           ...(settled ? {} : { mustPause: true }),
           answer: { sharing, level, tell },

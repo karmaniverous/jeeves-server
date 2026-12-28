@@ -51,13 +51,22 @@ describe("this machine's own setting", () => {
     expect(await always(it)).toBe(false);
   });
 
-  it("doesn't in a cloud session that had a pass, which goes back to no key", async () => {
-    const it = await started(CLOUD);
-    const file = join(it.jeevesDir, A.plugin, `${SESSION_ID}.json`);
-    const state = JSON.parse(await readFile(file, 'utf8')) as object;
-    const pass = { pass: 'pass-1', expiresAt: '2026-01-01T00:00:00.000Z' };
-    await writeFile(file, JSON.stringify({ ...state, sending: { pass } }));
-    await it.start('resume');
-    expect(await always(it)).toBe(false);
-  });
+  it.each<[string, (it: SharingSession) => Promise<unknown>]>([
+    ['at its next start', (it) => it.start('resume')],
+    [
+      'at the next answer',
+      (it) => it.answer(A, { sharing: 'ask', level: null }),
+    ],
+  ])(
+    "doesn't in a cloud session that had a pass, which goes back to no key: %s",
+    async (_, next) => {
+      const it = await started(CLOUD);
+      const file = join(it.jeevesDir, A.plugin, `${SESSION_ID}.json`);
+      const state = JSON.parse(await readFile(file, 'utf8')) as object;
+      const pass = { pass: 'pass-1', expiresAt: '2026-01-01T00:00:00.000Z' };
+      await writeFile(file, JSON.stringify({ ...state, sending: { pass } }));
+      await next(it);
+      expect(await always(it)).toBe(false);
+    },
+  );
 });

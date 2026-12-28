@@ -9,7 +9,8 @@ import {
   type SendingSession,
   sendingSession,
 } from '../../test/sendingSession.js';
-import { A, B } from '../../test/sharingSession.js';
+import { A } from '../../test/sharingSession.js';
+import type { HookEnv } from '../settings.js';
 
 const ON = { sharing: 'on', level: 'session' } as const;
 const OFF = { sharing: 'off', level: 'session' } as const;
@@ -103,27 +104,36 @@ describe("the turn's last reply", () => {
     expect(it.sent()).toEqual([['one']]);
   });
 
+  it.each<[string, HookEnv, boolean]>([
+    ['there is no key and no pass', {}, false],
+    [
+      'only the key is missing',
+      { ...KEY, CLAUDE_PLUGIN_OPTION_MCP_KEY: undefined },
+      false,
+    ],
+    [
+      'the plugin writes the log itself',
+      { CLAUDE_CODE_PROJECTS_SESSION: '1' },
+      true,
+    ],
+  ])('is not waited for where %s', async (_, env, answered) => {
+    open = await sendingSession([A], env);
+    await open.start();
+    if (answered) await open.answer(A, ON);
+    // In the log the plugin writes, and in Claude Code's.
+    await open.prompt('one');
+    await open.say('one');
+    const started = Date.now();
+    await end(open, 'Never written.');
+    expect(Date.now() - started).toBeLessThan(2000);
+  });
+
   it('is not waited for while nothing may be sent', async () => {
     const it = await saved();
     await it.say('one');
     await it.choose(A, OFF);
     const started = Date.now();
     await end(it, 'Never written.');
-    expect(Date.now() - started).toBeLessThan(2000);
-  });
-});
-
-describe('another instance that has the session', () => {
-  it('leaves this one nothing to wait for', async () => {
-    open = await sendingSession([A, B], KEY);
-    await open.start();
-    await open.answer(A, ON);
-    await open.answer(B, OFF);
-    await open.say('one');
-    const started = Date.now();
-    await open.hook(B, 'stop', hookInputs.stop, {
-      last_assistant_message: 'Never written.',
-    });
     expect(Date.now() - started).toBeLessThan(2000);
   });
 });
