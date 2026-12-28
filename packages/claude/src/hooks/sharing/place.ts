@@ -36,12 +36,16 @@ const TO_MESSAGE =
  */
 export const mainChatOf = (env: HookEnv, prompt: string): string | null => {
   const [, project, between] = TO_MESSAGE.exec(prompt) ?? [];
-  return inClaudeProject(env) &&
-    project &&
-    // No thread that is still open.
-    between.lastIndexOf('<thread') <= between.lastIndexOf('</thread>')
-    ? project
-    : null;
+  if (!inClaudeProject(env) || !project) return null;
+  // The tags around the messages, without what the messages say.
+  const tags = between
+    .split('</message>')
+    .map((part) => part.replace(/<message\b[^]*/, ''))
+    .join('');
+  // In a thread that is still open, or in none.
+  return tags.lastIndexOf('<thread') > tags.lastIndexOf('</thread>')
+    ? null
+    : project;
 };
 
 /** Whether somebody is there to answer, as far as Claude Code says. */

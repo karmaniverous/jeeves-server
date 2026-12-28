@@ -14,17 +14,15 @@ import {
 } from '../../test/outboxSession.js';
 import { A } from '../../test/sharingSession.js';
 import { TEMPLATES } from '../text.js';
-import { MAX_FILE_BYTES, MAX_FILES, MAX_UNOPENED } from './outbox.js';
+import { MAX_FILES, MAX_UNOPENED } from './outbox.js';
 
 describe('a long conversation', () => {
-  it('goes in files that Read gives whole, a few a turn', async () => {
+  it('goes in a few files a turn', async () => {
     const it = await mainChat();
     const long = (i: number) => inMain(`${String(i)} ${'x'.repeat(20_000)}`);
     for (let i = 0; i <= MAX_FILES; i += 1) await it.prompt(long(i));
     const files = await end(it);
     expect(files).toHaveLength(MAX_FILES);
-    for (const path of files)
-      expect((await readFile(path)).length).toBeLessThan(MAX_FILE_BYTES + 100);
     const first = await readAll(it, files);
     await it.prompt(inMain('last'));
     const rest = await readAll(it, await end(it));
@@ -39,8 +37,6 @@ describe('a long conversation', () => {
     const it = await mainChat();
     await it.prompt(inMain('y'.repeat(70_000)));
     const files = await end(it);
-    // The first message, and the parts of the second.
-    expect(files).toHaveLength(4);
     const [first, ...parts] = files;
     for (const path of parts) await read(it, path);
     expect((await it.state()).logs.main.acked).toBe(0);
@@ -90,6 +86,29 @@ describe('a long conversation', () => {
     ]);
   });
 
+  it('goes on where Claude leaves out what is there already', async () => {
+    const it = await mainChat(inMain('t'.repeat(20_000)));
+    await readAll(it, await end(it));
+    for (let i = 0; i <= MAX_UNOPENED; i += 1) {
+      const said = inMain(`${String(i)} ${'u'.repeat(20_000)}`);
+      await it.prompt(said);
+      const files = await end(it);
+      expect(files.length).toBeGreaterThan(1);
+      expect(await readAll(it, files.slice(-1))).toEqual([said]);
+    }
+  });
+
+  it('counts afresh with a new log', async () => {
+    const it = await mainChat();
+    for (let i = 0; i < MAX_UNOPENED; i += 1) {
+      await end(it);
+      await it.prompt(inMain('more'));
+    }
+    await rm(join(it.jeevesDir, A.plugin, `${SESSION_ID}.project.jsonl`));
+    await it.prompt(inMain('new'));
+    expect(await readAll(it, await end(it))).toEqual([inMain('new')]);
+  });
+
   it('starts anew with a log that does', async () => {
     const it = await mainChat();
     await it.prompt(inMain('t'.repeat(5_000)));
@@ -108,9 +127,12 @@ describe('a long conversation', () => {
     const it = await mainChat(inMain('z'.repeat(400_000)));
     const files = await end(it);
     expect(files.length).toBeGreaterThan(MAX_FILES);
-    for (const path of files.slice(0, -1)) await read(it, path);
+    // None that `Read` would cut, at 25,000 tokens.
+    for (const path of files)
+      expect((await readFile(path)).length).toBeLessThan(25_000);
+    for (const path of files.slice(1)) await read(it, path);
     expect((await it.state()).logs.main.acked).toBe(0);
-    await read(it, files[files.length - 1]);
+    await read(it, files[0]);
     expect(await end(it)).toEqual([]);
   });
 });

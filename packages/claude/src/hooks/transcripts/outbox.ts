@@ -24,8 +24,8 @@ import { outboxOf } from './ownLog.js';
 import { permitFor } from './permit.js';
 import { MAIN_LOG, mainLog } from './shipState.js';
 
-/** The chunk in a file stays below this, so that `Read` gives the file whole. */
-export const MAX_FILE_BYTES = 32 * 1024;
+/** The chunk in a file stays below this. `Read` cuts a file at 25,000 tokens, and a token is a byte at least, so it gives the file whole whatever it says. */
+export const MAX_FILE_BYTES = 24_000;
 
 /** At most this many files at the end of one turn; the rest waits for the next. A line's parts stay together, however many. */
 export const MAX_FILES = 8;
@@ -58,10 +58,13 @@ export const noteMainChat = async (context: HookContext): Promise<void> => {
   );
 };
 
-/** A file to write: its text, and how far the log is there with it. */
+/** A file to write. */
 interface Batch {
   text: string;
+  /** How far the log is there with it. */
   end: number;
+  /** Where what it holds ends in the log. */
+  upTo: number;
 }
 
 /** What a turn's end writes. */
@@ -101,6 +104,7 @@ const planFrom = async (
         } satisfies TranscriptBatch),
         // A line in parts is there once all of them are.
         end: i === chunks.length - 1 ? endOffset : done,
+        upTo: endOffset,
       });
     done = endOffset;
   }
@@ -161,9 +165,11 @@ export const outboxHold = async (
   if (batches.length === 0) return null;
   const folder = outboxOf(context, state.sessionId);
   await rm(folder, { recursive: true, force: true });
-  const files = batches.map(({ end }, i) => ({
+  const files = batches.map(({ end, upTo }, i) => ({
     file: `${String(from)}-${String(i + 1)}.json`,
     end,
+    // Opened the last time, so it needn't be again.
+    ...(upTo <= from && { opened: true }),
   }));
   const name = context.instance.displayName;
   const gaveUp = unopened === MAX_UNOPENED;

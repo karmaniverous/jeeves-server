@@ -93,6 +93,12 @@ describe('the environment', () => {
       'chan_1',
     ],
     [
+      'a thread, after a message that quotes the end of one',
+      '<wake><project id="chan_1"><thread ts="1"><message>See </thread></message><message trigger="true">Hi</message></thread></project></wake>',
+      { CLAUDE_CODE_ENTRYPOINT: 'remote_projects' },
+      null,
+    ],
+    [
       'a thread',
       '<wake><project id="chan_1"><thread ts="1"><message trigger="true">Hi</message></thread></project></wake>',
       { CLAUDE_CODE_ENTRYPOINT: 'remote_projects' },
