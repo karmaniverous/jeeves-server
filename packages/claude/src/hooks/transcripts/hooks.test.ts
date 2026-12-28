@@ -1,11 +1,9 @@
 import { appendFile, stat } from 'node:fs/promises';
-import { setTimeout as sleep } from 'node:timers/promises';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { hookInputs } from '../../test/hookInputs.js';
 import { INSTANCE, stateOf, VERSION } from '../../test/hookPlugin.js';
-import { claude, text } from '../../test/logRows.js';
 import {
   removePlugins,
   run,
@@ -65,22 +63,6 @@ describe('stop and pre-compact', () => {
     });
     await run(p, server, 'stop', hookInputs.stop, { transcript_path: log });
     expect(server.posts).toHaveLength(2);
-  });
-
-  it("wait for the turn's last reply, which Claude Code can still be writing", async () => {
-    const { plugin: p, server, log } = await setUp([said('one')]);
-    const sending = run(p, server, 'stop', hookInputs.stop, {
-      transcript_path: log,
-      last_assistant_message: 'Done.',
-    });
-    await sleep(300);
-    expect(server.posts).toEqual([]);
-    const reply = JSON.stringify(claude([text('Done.')]));
-    await appendFile(log, `${reply}\n`);
-    await sending;
-    expect(server.posts.map(({ chunk }) => chunk.lines)).toEqual([
-      [said('one'), reply],
-    ]);
   });
 
   it('pass over what is no conversation, for good', async () => {

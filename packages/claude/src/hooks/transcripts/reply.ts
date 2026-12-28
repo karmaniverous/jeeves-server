@@ -1,5 +1,5 @@
 /**
- * Waits for a turn's last reply to reach the log before the log is sent: Claude Code writes it asynchronously, and at a turn's end the reply can still be missing (seen in a Windows terminal), which would leave it unsent until the next turn. Reads one file.
+ * Waits for a turn's last reply to reach the log before the log is sent: Claude Code writes it asynchronously, and at a turn's end the reply can still be missing (seen in a Windows terminal), which would leave it unsent until the next turn. Reads the state, the shared file and the log.
  *
  * @packageDocumentation
  */
@@ -8,11 +8,16 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import { z } from 'zod';
 
+import type { HookContext } from '../context.js';
 import { parseJson } from '../json.js';
+import { readState } from '../state/store.js';
 import { type LogLine, readLogTail } from './logTail.js';
+import { logPathOf } from './ownLog.js';
+import { permitFor } from './permit.js';
+import { mainLog } from './shipState.js';
 
 /** How long the reply is waited for; without it, what is there is sent. */
-export const REPLY_WAIT_MS = 3000;
+const REPLY_WAIT_MS = 3000;
 
 /** How often the log is read again meanwhile. */
 const POLL_MS = 100;
@@ -46,29 +51,27 @@ const holds = (lines: readonly LogLine[], reply: string): boolean =>
   });
 
 /**
- * A log's new lines, once they hold the turn's last reply.
+ * Waits until the session's log holds the turn's last reply, where the session
+ * is sent: afterwards the log is read, and whether it may go asked, anew.
  *
- * @param path - The log.
- * @param from - The byte offset to read from.
- * @param reply - The reply to wait for, if any.
- * @param until - When to stop waiting (milliseconds since the epoch).
- * @returns As {@link readLogTail}; after `until`, whatever is there.
+ * @param context - The hook's context.
  */
-export const readTailWith = async (
-  path: string,
-  from: number,
-  reply: string | undefined,
-  until: number,
-): Promise<LogLine[] | null> => {
-  for (;;) {
+export const awaitReply = async (context: HookContext): Promise<void> => {
+  const reply = context.input.last_assistant_message;
+  const path = logPathOf(context);
+  const state = await readState(context.paths.file);
+  if (
+    reply === undefined ||
+    path === undefined ||
+    state === null ||
+    (await permitFor(context, state))?.kind !== 'send'
+  )
+    return;
+  const from = mainLog(state)?.acked ?? 0;
+  const until = Date.now() + REPLY_WAIT_MS;
+  while (Date.now() < until) {
     const lines = await readLogTail(path, from);
-    if (
-      reply === undefined ||
-      lines === null ||
-      holds(lines, reply) ||
-      Date.now() + POLL_MS > until
-    )
-      return lines;
+    if (lines === null || holds(lines, reply)) return;
     await sleep(POLL_MS);
   }
 };

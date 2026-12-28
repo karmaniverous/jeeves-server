@@ -12,6 +12,7 @@ import { updateState } from '../state/store.js';
 import { hear, settle, type Whose } from './follow.js';
 import { logPathOf } from './ownLog.js';
 import { permitFor } from './permit.js';
+import { awaitReply } from './reply.js';
 import { type ShipJob, shipLog, timeLeft } from './ship.js';
 import type { ShipResult } from './shipState.js';
 import { tradeTicket } from './ticket.js';
@@ -81,9 +82,8 @@ export const ship = async (
 
 /**
  * `Stop` and `PreCompact`: ships the session's log, the turn's last reply
- * included, with the pass its ticket
- * is traded for where it has none yet. While sharing is off, only asks
- * whether it still is.
+ * included, with the pass its ticket is traded for where it has none yet.
+ * While sharing is off, only asks whether it still is.
  *
  * @param context - The hook's context.
  * @returns No output.
@@ -91,12 +91,8 @@ export const ship = async (
 export const stopHook: HookHandler = async (context) => {
   const deadline = Date.now() + SEND_BUDGET_MS;
   await tradeTicket(context).catch(() => undefined);
-  await ship(context, {
-    path: logPathOf(context),
-    reply: context.input.last_assistant_message,
-    deadline,
-    looks: true,
-  });
+  await awaitReply(context).catch(() => undefined);
+  await ship(context, { path: logPathOf(context), deadline, looks: true });
   return null;
 };
 
