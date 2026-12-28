@@ -1,5 +1,5 @@
 /**
- * The site's tabs: a row of underlined tab buttons, the selected one in blue. Used by the file view (Rendered/Raw) and the Connect page (one tab per AI client).
+ * The site's tabs: a row of underlined tab buttons, the selected one in blue. Used by the file view (Rendered/Raw) and the Connect page (what you connect, the setups, the clients).
  */
 
 /** One tab. */
@@ -22,8 +22,8 @@ interface TabsProps<T extends string> {
   label: string;
   /** Prefix of each tab's element id (`<prefix>-<id>`), for `aria-labelledby`. */
   idPrefix?: string;
-  /** The id of the panel the tabs control. */
-  panelId?: string;
+  /** The id of the panel the tabs control, or of each tab's own. */
+  panelId?: string | ((id: T) => string);
   /** Keep the tabs on one line (the file view's bar); they wrap by default. */
   nowrap?: boolean;
   /** Extra classes of the row. */
@@ -53,7 +53,9 @@ export function Tabs<T extends string>({
           id={idPrefix && `${idPrefix}-${tab.id}`}
           type="button"
           role="tab"
-          aria-controls={panelId}
+          aria-controls={
+            typeof panelId === 'function' ? panelId(tab.id) : panelId
+          }
           aria-selected={tab.id === selected}
           className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
             tab.id === selected

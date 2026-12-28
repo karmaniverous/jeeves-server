@@ -1,132 +1,183 @@
 /**
- * The Connect page, the insider's dashboard (Decision 35; next-mcp.md, MCP page; spec 3.19 §8.2; spec 3.20 Design 6): **Claude** (installing the instance's plugin and `jeeves-skills`); **other MCP clients** (the MCP key, created on first use from this page, with reveal, copy and rotate; connection settings for each client; the apps that connect without a key); **connected apps**; **your transcripts**, with whether they are saved here; **the instance** (version and health); above them, for an insider with no scopes, why the config file can't be loaded and the config settings that no longer do anything; then a link to the user guide (its own document page, `McpGuidePage`) and the tool list. Laid out as the document pages are (#356): a contents sidebar beside one reading card that holds the title and the sections as document text, scrolling at the window's edge. Browser sessions only: the server refuses every other credential, and the page says so.
+ * The Connect page, the insider's dashboard (Decision 35; next-mcp.md, MCP page; spec 3.20 Design 6; spec 3.23): a tab for each thing that connects, and beside them what applies to every client. **Claude**: the plugins to download, whether conversations are saved here, and the setup for each plan and place. **Other AI clients (MCP)**: the address and the MCP key (created on first use from this page, with reveal, copy and rotate), and each client's settings. **For every client**: connected apps, this instance, the tools. Above them, for an insider with no scopes, why the config file can't be loaded and the config settings that no longer do anything. Browser sessions only: the server refuses every other credential, and the page says so.
  */
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { StandalonePage } from '@/components/layout/StandalonePage';
 import { Loading } from '@/components/Loading';
-import { ClaudeSection } from '@/components/mcp/ClaudeSection';
+import { ClaudeSetupCard } from '@/components/mcp/ClaudeSetupCard';
 import { ConfigError } from '@/components/mcp/ConfigError';
 import { ConnectedApps } from '@/components/mcp/ConnectedApps';
 import { DeprecatedSettings } from '@/components/mcp/DeprecatedSettings';
-import { InstanceSection } from '@/components/mcp/InstanceSection';
-import { McpConnections } from '@/components/mcp/McpConnections';
+import { InstanceCard } from '@/components/mcp/InstanceCard';
+import { McpClientsCard } from '@/components/mcp/McpClientsCard';
 import { McpKeyCard } from '@/components/mcp/McpKeyCard';
-import { McpOAuthConnect } from '@/components/mcp/McpOAuthConnect';
-import { McpTools } from '@/components/mcp/McpTools';
-import { TranscriptsSection } from '@/components/mcp/TranscriptsSection';
-import { scrollToIdInContainer } from '@/components/scrollUtils';
-import { TocSidebar } from '@/components/TocSidebar';
-import { buildTocTree } from '@/components/tocUtils';
-import { useCollapsed } from '@/hooks/useCollapsed';
+import { PluginsCard } from '@/components/mcp/PluginsCard';
+import { SavingCard } from '@/components/mcp/SavingCard';
+import { ToolsCard } from '@/components/mcp/ToolsCard';
+import { Tabs } from '@/components/Tabs';
 import { useLoaded } from '@/hooks/useLoaded';
-import { useMcpKey } from '@/hooks/useMcpKey';
+import { type McpKeyState, useMcpKey } from '@/hooks/useMcpKey';
+import type { ClaudeDashboard } from '@/lib/claudeDashboard';
 import { useDocumentTitle } from '@/lib/documentTitle';
 import { mcpUrlOrPlaceholder } from '@/lib/mcpPage';
 import { MCP_PAGE_PATH } from '@/lib/mcpPagePath';
-import { MCP_PAGE_TITLE, pageContents } from '@/lib/mcpSections';
-import { PROSE_THEME_STYLE, proseCardClass } from '@/lib/proseStyle';
 import { client } from '@/lib/server';
 
 const breadcrumbs = [{ label: 'Connect', path: MCP_PAGE_PATH }];
 
+/** What a reader connects. */
+const TABS = [
+  { id: 'claude', label: 'Claude' },
+  { id: 'mcp', label: 'Other AI clients (MCP)' },
+] as const;
+
+type TabId = (typeof TABS)[number]['id'];
+
+/** The id of a tab's panel. */
+const panelId = (id: TabId) => `connect-panel-${id}`;
+
 /** The dashboard call (stable, for the hook). */
 const loadDashboard = () => client.claudeDashboard();
 
-/** Height of the header above the page's scrolling area (px). */
-const TOP_BAR_HEIGHT = 52;
+/** A tab's panel. It stays on the page while hidden, so that what was changed or typed in it is kept. */
+function Panel({
+  id,
+  selected,
+  children,
+}: {
+  id: TabId;
+  selected: TabId;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      role="tabpanel"
+      id={panelId(id)}
+      aria-labelledby={`connect-tab-${id}`}
+      hidden={id !== selected}
+      className="space-y-4"
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Everything about Claude. */
+function ClaudePanel({
+  dashboard,
+  loadError,
+}: {
+  dashboard: ClaudeDashboard | null;
+  loadError: string | null;
+}) {
+  return (
+    <>
+      <div className="grid gap-4 items-start md:grid-cols-2">
+        <PluginsCard dashboard={dashboard} loadError={loadError} />
+        <SavingCard dashboard={dashboard} loadError={loadError} />
+      </div>
+      {dashboard && <ClaudeSetupCard dashboard={dashboard} />}
+    </>
+  );
+}
+
+/** Everything about clients that connect with the MCP key, or sign in. */
+function McpPanel({
+  reply,
+  loadError,
+  rotateError,
+  busy,
+  rotate,
+}: McpKeyState) {
+  const [revealed, setRevealed] = useState(false);
+  if (loadError) return <ErrorBanner>{loadError}</ErrorBanner>;
+  if (!reply?.key || !reply.createdAt) return <Loading />;
+  const { key, createdAt, url } = reply;
+  return (
+    <>
+      <McpKeyCard
+        mcpKey={key}
+        createdAt={createdAt}
+        url={url}
+        revealed={revealed}
+        onToggleReveal={() => {
+          setRevealed((r) => !r);
+        }}
+        onRotate={rotate}
+        rotateError={rotateError}
+        busy={busy}
+      />
+      <McpClientsCard
+        url={mcpUrlOrPlaceholder(url)}
+        mcpKey={key}
+        revealed={revealed}
+      />
+    </>
+  );
+}
 
 export function McpPage() {
   useDocumentTitle(null);
-  const { reply, loadError, noSession, rotateError, busy, rotate } =
-    useMcpKey();
+  const mcpKey = useMcpKey();
   const claude = useLoaded(loadDashboard, 'Could not load the Claude plugin.');
-  const [revealed, setRevealed] = useState(false);
-  const mainRef = useRef<HTMLElement>(null);
-  const scrollTo = useCallback((slug: string) => {
-    scrollToIdInContainer(mainRef.current, slug);
-  }, []);
+  const [tab, setTab] = useState<TabId>('claude');
 
-  const { collapsed, toggleCollapse } = useCollapsed();
-
-  const key = reply?.key ?? null;
-  // One condition for each group of sections and the contents that lead to
-  // them: the key's sections wait for the key; Claude, the transcripts and
-  // the instance load on their own, and stay hidden only when the server
-  // refused the caller for want of a browser session, so the page says so
-  // once. A dashboard error waits for the key's load, for the same reason.
-  const createdAt = key ? reply?.createdAt : null;
-  const dashboardShown = !noSession;
-  const keyShown = Boolean(createdAt);
-  const toc = useMemo(
-    () => buildTocTree(pageContents(keyShown, dashboardShown, claude.value)),
-    [keyShown, dashboardShown, claude.value],
-  );
-  const keyLoading = busy && !reply && !loadError;
-  const url = mcpUrlOrPlaceholder(reply?.url ?? null);
+  // The server refuses a caller without a browser session everywhere, and the
+  // key's reply says so first: until it is in, nothing else reports an error.
+  const { reply, loadError, noSession } = mcpKey;
+  const sessionKnown = Boolean(reply ?? loadError);
 
   return (
     <StandalonePage breadcrumbs={breadcrumbs}>
-      <main ref={mainRef} className="flex-1 overflow-y-auto">
-        <div className="flex gap-6 px-4 md:px-6 pt-4 pb-32">
-          <TocSidebar
-            tree={toc}
-            collapsed={collapsed}
-            toggleCollapse={toggleCollapse}
-            scrollTo={scrollTo}
-            topBarHeight={TOP_BAR_HEIGHT}
-          />
-          <div className="min-w-0 flex-1">
-            <article
-              className={proseCardClass('medium')}
-              style={PROSE_THEME_STYLE}
-            >
-              <h1 id={MCP_PAGE_TITLE.slug}>{MCP_PAGE_TITLE.text}</h1>
-              {loadError && (
-                <p role="alert" className="text-red-500">
-                  {loadError}
-                </p>
-              )}
+      <main className="flex-1 overflow-auto">
+        <div className="max-w-6xl mx-auto p-4 md:p-6 space-y-4">
+          <h1 className="text-lg font-semibold">Connect</h1>
+          {noSession ? (
+            <ErrorBanner>{loadError}</ErrorBanner>
+          ) : (
+            <>
               <ConfigError error={claude.value?.configError} />
               <DeprecatedSettings settings={claude.value?.deprecatedSettings} />
-              {dashboardShown && (
-                <ClaudeSection
-                  dashboard={claude.value}
-                  loadError={keyLoading ? null : claude.loadError}
-                />
-              )}
-              {busy && !reply && <Loading className="not-prose" />}
-              {reply && key && createdAt && (
-                <>
-                  <McpKeyCard
-                    mcpKey={key}
-                    createdAt={createdAt}
-                    url={reply.url}
-                    revealed={revealed}
-                    onToggleReveal={() => {
-                      setRevealed((r) => !r);
-                    }}
-                    onRotate={rotate}
-                    rotateError={rotateError}
-                    busy={busy}
+              <div className="grid gap-4 items-start lg:grid-cols-[minmax(0,1fr)_17rem]">
+                <div className="min-w-0 space-y-4">
+                  <Tabs
+                    tabs={TABS}
+                    selected={tab}
+                    onSelect={setTab}
+                    label="What you are connecting"
+                    idPrefix="connect-tab"
+                    panelId={panelId}
+                    className="border-b border-border"
                   />
-                  <McpConnections url={url} mcpKey={key} revealed={revealed} />
-                  <McpOAuthConnect url={url} />
-                  <ConnectedApps />
-                </>
-              )}
-              {dashboardShown && (
-                <>
-                  <TranscriptsSection
-                    transcripts={claude.value?.transcripts ?? null}
-                    sharing={claude.value?.transcriptSharing}
-                  />
-                  <InstanceSection />
-                </>
-              )}
-              {reply && key && createdAt && <McpTools />}
-            </article>
-          </div>
+                  <Panel id="claude" selected={tab}>
+                    <ClaudePanel
+                      dashboard={claude.value}
+                      loadError={sessionKnown ? claude.loadError : null}
+                    />
+                  </Panel>
+                  <Panel id="mcp" selected={tab}>
+                    <McpPanel {...mcpKey} />
+                  </Panel>
+                </div>
+                <aside
+                  aria-labelledby="for-every-client"
+                  className="min-w-0 space-y-4"
+                >
+                  <h2
+                    id="for-every-client"
+                    className="py-2.5 text-sm font-medium text-muted-foreground"
+                  >
+                    For every client
+                  </h2>
+                  {sessionKnown && <ConnectedApps />}
+                  <InstanceCard />
+                  <ToolsCard />
+                </aside>
+              </div>
+            </>
+          )}
         </div>
       </main>
     </StandalonePage>

@@ -10,8 +10,8 @@ export interface McpOAuthApp {
   id: string;
   /** The app, as the page names it. */
   app: string;
-  /** What to do there. */
-  steps: string;
+  /** What to do there, in order. */
+  steps: readonly string[];
   /** The vendor documentation the steps were checked against. */
   docs: string;
 }
@@ -21,8 +21,11 @@ export const MCP_OAUTH_APPS: readonly McpOAuthApp[] = [
   {
     id: 'chatgpt',
     app: 'ChatGPT',
-    steps:
-      'On the web, in Plugins, choose + and Add custom MCP server, enter this URL as the server URL with OAuth as its authentication, then create and install the plugin; each person signs in to this server as themselves.',
+    steps: [
+      'In ChatGPT on the web, open Plugins, choose + and Add custom MCP server.',
+      'Enter the MCP address above as the server URL, with OAuth as its authentication.',
+      'Create and install the plugin. Each person signs in to this server as themselves and chooses what the app may do.',
+    ],
     docs: 'https://developers.openai.com/api/docs/guides/developer-mode',
   },
 ];

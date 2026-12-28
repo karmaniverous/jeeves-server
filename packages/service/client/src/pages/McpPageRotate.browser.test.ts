@@ -12,9 +12,8 @@ import {
   dialog,
   dialogAlert,
   KEY,
-  keyShown,
   keyText,
-  mountPage,
+  mountMcpTab,
   NEW_KEY,
   reply,
   serverError,
@@ -44,8 +43,7 @@ describe('Rotate MCP key', () => {
   it('rotates only once confirmed, then shows the new key', async () => {
     server.mcpKey.mockResolvedValue(reply(KEY));
     server.mcpKeyRotate.mockResolvedValue(reply(NEW_KEY));
-    await mountPage();
-    await keyShown();
+    await mountMcpTab();
     await click('Rotate MCP key');
     expect(dialog()?.textContent).toContain(
       'Every MCP client you connected stops working until you give it the new key.',
@@ -67,8 +65,7 @@ describe('Rotate MCP key', () => {
     const writeText = vi
       .spyOn(navigator.clipboard, 'writeText')
       .mockResolvedValue(undefined);
-    await mountPage();
-    await keyShown();
+    await mountMcpTab();
     await click('Cursor');
     await copySnippet('mcpServers');
     await click('Rotate MCP key');
@@ -99,8 +96,7 @@ describe('Rotate MCP key', () => {
   it('keeps the dialog open with the reason when rotation fails', async () => {
     server.mcpKey.mockResolvedValue(reply(KEY));
     server.mcpKeyRotate.mockRejectedValue(busy());
-    await mountPage();
-    await keyShown();
+    await mountMcpTab();
     await click('Rotate MCP key');
     await confirmRotate();
     // The reason shows in the dialog itself, which covers the page.
@@ -122,8 +118,7 @@ describe('Rotate MCP key', () => {
         fail = reject;
       }),
     );
-    await mountPage();
-    await keyShown();
+    await mountMcpTab();
     await click('Rotate MCP key');
     await confirmRotate();
     await waitFor(() => {

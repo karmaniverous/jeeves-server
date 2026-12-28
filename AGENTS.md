@@ -13,7 +13,7 @@ These are the standing rules for every agent, human or AI, working in this repos
 
 The branch base is `main` at `2f0267dd`, or `main` as each PR merges.
 
-The work ships as six PRs into `main`, in waves. A wave starts when the PRs it depends on have merged, each PR on its own branch from an up-to-date `main`. The owner merges each one. The row ids are the Dev Plan's.
+The work ships as seven PRs into `main`, in waves. A wave starts when the PRs it depends on have merged, each PR on its own branch from an up-to-date `main`. The owner merges each one. The row ids are the Dev Plan's.
 
 - **CT1** (`packages/claude/src/contracts/`): the shared shapes for asking, the ticket, the pass and the answer to a send, and the function that picks the conversation. It also updates this file.
 - **SV1** (`packages/core/src/`, `packages/service/src/` without the client, the changed replies in `migrating-to-3.23.md`), after CT1: the catalog entries with their routes, since an entry without a route doesn't build; tickets and passes; the sharing settings; the `/event` rule. Its first commits re-record the wire baseline.
@@ -21,6 +21,7 @@ The work ships as six PRs into `main`, in waves. A wave starts when the PRs it d
 - **PL2** (`packages/claude/src/`), after PL1 and SV1: the plugin sends with a pass, and only the conversation.
 - **CP1** (`packages/service/client/` without _Cloud environments_, `packages/service/guides/`), after SV1 and beside PL2: the Connect page and the operator's guides.
 - **GD1**, after PL2 and CP1: nobody is told to set the key or the variables any more.
+- **DB1** (`packages/service/client/`, `packages/service/guides/`, the passages on the page and on setups in the plugin's user guide, the README of `jeeves-skills` and `jeeves-cloud-setup`), after GD1: the Connect page as a dashboard, built from the controls the site already has.
 
 The owner then pre-releases every package, acceptance runs on the pre-release, and the release follows. jeeves-scripts-core takes the contracts in a PR of its own (row SC1), and is installed on a host before the service.
 

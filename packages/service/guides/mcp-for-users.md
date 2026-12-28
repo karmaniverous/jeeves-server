@@ -2,11 +2,11 @@
 
 Your AI client connects to this server's MCP endpoint, `YOUR_MCP_URL`, and then works on the files you can see here, as you.
 
-**Claude** (claude.ai, Claude Desktop and mobile, Claude Code) connects through this instance's Claude plugins: the **Connect** page in the main menu, under **Claude**, has both as `.zip` downloads, with the steps for a Team or Enterprise Owner, a team member, and one person with or without transcripts, the Claude Code marketplace, and cloud environments. Install one `jeeves-<instance>` plugin for each Jeeves instance you use, and one `jeeves-skills` plugin for all of them. The plugin brings its own connector, so don't add one by hand beside it (remove one you added before). The one exception is a setup without transcripts: a connector added by hand with `jeeves-skills` alone, and no `jeeves-<instance>`. With the current plugin, Claude asks before it saves a conversation to this instance; to have it always or never do so, use **Your transcripts** on the **Connect** page. The plugin's user guide covers each setup in detail, and updating and removing the plugins.
+**Claude** (claude.ai, Claude Desktop and mobile, Claude Code) connects through this instance's Claude plugins: the **Claude** tab of the **Connect** page, in the main menu, has both as `.zip` downloads, with the steps for your own plan, a team member, a Team or Enterprise Owner, Claude Code and cloud environments. Install one `jeeves-<instance>` plugin for each Jeeves instance you use, and one `jeeves-skills` plugin for all of them. The plugin brings its own connector, so don't add one by hand beside it (remove one you added before). With the current plugin, Claude asks before it saves a conversation to this instance; to have it always or never do so, use **Saving your conversations** on the same tab. The plugin's user guide covers each setup in detail, and updating and removing the plugins.
 
 Other clients connect in one of two ways:
 
-- **With your MCP key**: your own client (Cursor, Codex, VS Code, Gemini CLI, Windsurf, …) sends the key. The **Connect** page shows your key and ready-made settings for each client, with your URL and key filled in.
+- **With your MCP key**: your own client (Cursor, Codex, VS Code, Gemini CLI, Windsurf, …) sends the key. The **Connect** page, under **Other AI clients (MCP)**, shows your key and ready-made settings for each client, with your URL and key filled in.
 - **Without a key, by signing in** (OAuth): ChatGPT connectors. You sign in to this server and choose what the app may do ([Connecting an app without a key](#connecting-an-app-without-a-key)). This works where the server's operator has turned the authorization server on. The Claude plugin signs in the same way.
 
 ## What your key can do
@@ -51,7 +51,7 @@ curl -T report.pdf -H "Authorization: Bearer YOUR_MCP_KEY" YOUR_SERVER_URL/api/u
 
 ## Connecting an app without a key
 
-ChatGPT connectors are supported: add a custom MCP server with the address, `YOUR_MCP_URL`, and OAuth as its authentication; each person connects it and signs in as themselves, so everyone works within their own scopes. The Claude plugin's connection works the same way once installed, and so does a Claude connector added by hand (the Connect page's setup without transcripts).
+ChatGPT connectors are supported: add a custom MCP server with the address, `YOUR_MCP_URL`, and OAuth as its authentication; each person connects it and signs in as themselves, so everyone works within their own scopes. The Claude plugin's connection works the same way once installed.
 
 The app sends you to this server's sign-in (Google or an emailed link, as you normally sign in), then to a consent page that names the app, the address its answer goes to and the permission it asks for. **You choose the level**, no higher than the app asked for (`write` unless you pick another):
 

@@ -1,5 +1,5 @@
 /**
- * The Connect page's key-less connections and Connected apps card in real Chromium (spec 3.19 §8.2; Decisions 128, 144, 150, 163, 166): the OAuth section gives the `/mcp` URL and no Claude connector (Claude's apps get theirs from the plugin, spec 3.20 Design 6); each connected app is listed with its `client_id`'s host (or "configured on this server"), its level in plain words and its dates; Disconnect revokes only once confirmed, a failure keeps the dialog open with the reason, and an app already gone (404) leaves the list as the server now has it. The server is a set of mocks.
+ * The Connect page's key-less connections and Connected apps card in real Chromium (spec 3.19 §8.2; Decisions 128, 144, 150, 163, 166): ChatGPT has its own steps, without the key, and Claude has none (its apps get their connection from the plugin, spec 3.20 Design 6); each connected app is listed with its `client_id`'s host (or "configured on this server"), its level in plain words and its dates; Disconnect revokes only once confirmed, a failure keeps the dialog open with the reason, and an app already gone (404) leaves the list as the server now has it. The server is a set of mocks.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -14,10 +14,10 @@ import {
   KEY,
   keyShown,
   mountPage,
+  pageAlert,
   reply,
   serverError,
   setUpMcpPageTests,
-  URL,
 } from '@/test/mcpPageHarness';
 import { waitFor } from '@/test/waitFor';
 
@@ -86,15 +86,18 @@ async function confirmDisconnect(): Promise<void> {
 }
 
 describe('connecting without a key', () => {
-  it('says how to connect ChatGPT, and leaves Claude to the plugin', async () => {
+  it('says how to connect ChatGPT, without the key, and leaves Claude to the plugin', async () => {
     await mountWith([]);
-    const text = document.body.textContent;
-    expect(text).not.toContain('not supported');
-    expect(byTestId('mcp-oauth-url')?.textContent).toBe(URL);
-    expect(byTestId('mcp-oauth-chatgpt')?.textContent).toContain('OAuth');
-    expect(byTestId('mcp-oauth-claude-ai')).toBeNull();
-    expect(byTestId('mcp-oauth-claude-code')).toBeNull();
-    expect(text).not.toContain('custom connector');
+    await click('Other AI clients (MCP)');
+    expect(byTestId('mcp-oauth-steps')).toBeNull();
+    await click('ChatGPT');
+    expect(byTestId('mcp-oauth-steps')?.children.length).toBeGreaterThan(1);
+    expect(byTestId('mcp-snippet')).toBeNull();
+    expect(
+      [...document.body.querySelectorAll('#connect-panel-mcp [role="tab"]')]
+        .map((tab) => tab.textContent)
+        .filter((text) => text.includes('Claude')),
+    ).toEqual([]);
   });
 });
 
@@ -112,18 +115,13 @@ describe('Connected apps', () => {
       expect(apps()).toHaveLength(2);
     });
     const [claude, mine] = apps().map((a) => a.textContent);
-    expect(claude).toContain(
-      `Claude (from claude.ai): write, may ${levelAllows('write')}.`,
-    );
-    expect(claude).toContain(
-      `Connected ${new Date(CLAUDE.createdAt).toLocaleString()}`,
-    );
-    expect(claude).toContain(
-      `expires ${new Date(CLAUDE.expiresAt).toLocaleString()}`,
-    );
-    expect(mine).toContain(
-      `My agent (configured on this server): read, may ${levelAllows('read')}.`,
-    );
+    const day = (iso: string) => new Date(iso).toLocaleDateString();
+    expect(claude).toContain('Claude claude.ai');
+    expect(claude).toContain(`May ${levelAllows('write')} (write)`);
+    expect(claude).toContain(`Connected ${day(CLAUDE.createdAt)}`);
+    expect(claude).toContain(`expires ${day(CLAUDE.expiresAt)}`);
+    expect(mine).toContain('My agent configured on this server');
+    expect(mine).toContain(`May ${levelAllows('read')}`);
   });
 
   it('disconnects an app only once confirmed', async () => {
@@ -186,6 +184,8 @@ describe('Connected apps', () => {
     await waitFor(() => {
       expect(document.body.textContent).toContain('Boom');
     });
+    expect(pageAlert()).toBe('Boom');
+    expect(document.body.textContent).not.toContain('Loading...');
   });
 
   it('cannot be closed mid-disconnect, and shows the outcome', async () => {
@@ -236,17 +236,5 @@ describe('Connected apps', () => {
       expect(dialogAlert()).toBe('Failed to fetch');
     });
     expect(apps()).toHaveLength(1);
-  });
-});
-
-describe('copy buttons', () => {
-  it('give the two copies of the MCP URL different names', async () => {
-    await mountWith([]);
-    const labels = [
-      ...document.body.querySelectorAll<HTMLElement>('button[aria-label]'),
-    ]
-      .map((b) => b.getAttribute('aria-label'))
-      .filter((l) => l?.startsWith('Copy MCP URL'));
-    expect(labels).toEqual(['Copy MCP URL', 'Copy MCP URL for an app']);
   });
 });

@@ -14,7 +14,7 @@ export function DeprecatedSettings({ settings }: DeprecatedSettingsProps) {
     <aside
       aria-label="Settings no longer used"
       data-testid="deprecated-settings"
-      className="not-prose my-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm"
+      className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm"
     >
       <p>
         This server&apos;s config file still holds settings that no longer do

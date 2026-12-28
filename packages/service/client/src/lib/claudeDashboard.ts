@@ -1,11 +1,14 @@
 /**
- * The Connect page's Claude and transcript facts (spec 3.20 Design 6; Claude plugin spec Decisions 25, 58, 60, 74, 75): the vendor's pages the setup steps follow, Claude Code's commands for the instance's marketplace, the instance's `/mcp` address for a connector added by hand, a download's file name, the user guide's address, a transcript folder's browse link, and a generation error's reason in plain words, `jeeves-admin`'s too. Checked against the vendor's documentation on {@link CLAUDE_INSTALL_CHECKED}. Pure.
+ * The Connect page's Claude and transcript facts (spec 3.20 Design 6; Claude plugin spec Decisions 25, 58, 60, 74, 75): the vendor's pages the setup steps follow, Claude Code's commands for the instance's marketplace, a download's file name, the user guide's address, a transcript folder's browse link, and a generation error's reason in plain words, `jeeves-admin`'s too. Checked against the vendor's documentation on {@link CLAUDE_INSTALL_CHECKED}. Pure.
  */
 
 import type { ServerResponse } from '@karmaniverous/jeeves-server-core';
 
 /** The `claudeDashboard` reply. */
 export type ClaudeDashboard = ServerResponse<'claudeDashboard'>;
+
+/** The instance's own two plugins, where it serves them. */
+export type ServedPlugins = NonNullable<ClaudeDashboard['served']>;
 
 /** When the claude.ai steps were last checked against the vendor's docs. */
 export const CLAUDE_INSTALL_CHECKED = '2026-12-16';
@@ -17,10 +20,6 @@ export const CLAUDE_ORG_PLUGINS_DOCS =
 /** claude.ai's documentation on a plugin's connectors. */
 export const CLAUDE_BUNDLED_CONNECTORS_DOCS =
   'https://claude.com/docs/plugins/overview#bundled-connectors';
-
-/** claude.ai's documentation on adding a connector by its URL. */
-export const CLAUDE_CONNECTOR_DOCS =
-  'https://claude.com/docs/connectors/custom/add-unlisted';
 
 /** Claude Code's documentation on cloud environments. */
 export const CLAUDE_CLOUD_ENV_DOCS =
@@ -59,22 +58,6 @@ export const claudeCodeInstallCommands = (
     `${PLUGIN_COMMAND[where]} install ${plugin}@${plugin}`,
     `${PLUGIN_COMMAND[where]} install ${skills}@${plugin}`,
   ].join('\n');
-
-/** The path the instance serves its marketplace at, below its public URL. */
-const MARKETPLACE_PATH = '/claude/marketplace.json';
-
-/**
- * The instance's MCP address, for a connector added by hand: its public URL (the marketplace's URL without the marketplace's path) with `/mcp`.
- *
- * @param marketplaceUrl - The marketplace's URL.
- * @returns `<publicUrl>/mcp`.
- */
-export const instanceMcpUrl = (marketplaceUrl: string): string =>
-  `${
-    marketplaceUrl.endsWith(MARKETPLACE_PATH)
-      ? marketplaceUrl.slice(0, -MARKETPLACE_PATH.length)
-      : new URL(marketplaceUrl).origin
-  }/mcp`;
 
 /**
  * A download's file name: the last segment of its URL, decoded.

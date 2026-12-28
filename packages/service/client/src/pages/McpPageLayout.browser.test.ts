@@ -1,17 +1,21 @@
 /**
- * The Connect page's layout in real Chromium (#356, #357): the document pages' layout (one reading card, scrolling at the window's edge); a contents sidebar listing the sections shown (those that need the key only with it; a refusal for want of a session said once) whose height limit matches the header as measured (#357 review: the page sets it from a constant, so this fails if the header's height ever moves away from it). The server is a set of mocks.
+ * The Connect page's layout in real Chromium: a tab for Claude and one for other clients, and beside them what applies to every client; the downloads, the saving choice and the connected apps in sight without scrolling; nothing wider than a phone's screen; what stays when a load fails; and a refusal for want of a session said once, alone. The server is a set of mocks.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { page } from 'vitest/browser';
 
-import { MCP_PAGE_TITLE, MCP_SECTIONS } from '@/lib/mcpSections';
 import {
   byTestId,
+  click,
   KEY,
   keyShown,
+  mountMcpTab,
   mountPage,
+  NO_PLUGIN_DASHBOARD,
   pageAlert,
   reply,
+  SERVED_ADMIN,
+  SERVED_PLUGINS,
   serverError,
   setUpMcpPageTests,
 } from '@/test/mcpPageHarness';
@@ -31,139 +35,141 @@ vi.mock('@/lib/server', () => ({ server, client: server }));
 
 setUpMcpPageTests(server);
 
-const TITLE = MCP_PAGE_TITLE.text;
-const SECTIONS = Object.values(MCP_SECTIONS).map(({ text }) => text);
-/** The page's title and the sections that load without the key. */
-const WITHOUT_KEY = [
-  TITLE,
-  MCP_SECTIONS.claude.text,
-  MCP_SECTIONS.transcripts.text,
-  MCP_SECTIONS.instance.text,
-];
+const DASHBOARD = {
+  ...NO_PLUGIN_DASHBOARD,
+  served: SERVED_PLUGINS,
+  admin: { served: SERVED_ADMIN },
+};
 
-it('limits the contents sidebar by the header’s measured height', async () => {
-  await page.viewport(1280, 600);
+/** The page's scrolling area. */
+const main = () => document.body.querySelector('main')!;
+
+/** Whether the card with this heading is on the screen, seen by the reader. */
+const heading = (text: string) =>
+  [...document.body.querySelectorAll('h2, h3')].find(
+    (h) => h.textContent === text,
+  );
+const seen = (text: string) => heading(text)?.checkVisibility() ?? false;
+
+/** Mount the page with everything on offer, at this size. */
+async function mountAt(width: number, height: number): Promise<void> {
+  await page.viewport(width, height);
   server.mcpKey.mockResolvedValue(reply(KEY));
+  server.claudeDashboard.mockResolvedValue(DASHBOARD);
   await mountPage();
   await keyShown();
-  const header = document.body.querySelector('header');
-  const sidebar = document.body.querySelector<HTMLElement>('.toc-sidebar');
-  if (!header || !sidebar) throw new Error('no header or sidebar');
-  const height = header.getBoundingClientRect().height;
-  expect(height).toBeGreaterThan(0);
-  expect(Number.parseFloat(getComputedStyle(sidebar).maxHeight)).toBeCloseTo(
-    window.innerHeight - height - 32,
-    0,
-  );
-});
+  await waitFor(() => {
+    expect(byTestId('claude-downloads')).not.toBeNull();
+    expect(byTestId('no-connected-apps')).not.toBeNull();
+  });
+}
 
-describe('laid out as the document pages are (#356)', () => {
-  /** The page's scrolling area. */
-  const main = () => document.body.querySelector('main')!;
+describe('grouped by what is connected', () => {
+  const CLAUDE = ['Plugins', 'Saving your conversations', 'Set up Claude'];
+  const MCP = ['Your address and key', 'Set up your client'];
+  const EVERY = ['Connected apps', 'This instance', 'Tools'];
 
-  it('lists its title and sections in a contents sidebar that scrolls to them', async () => {
-    await page.viewport(1280, 600);
-    server.mcpKey.mockResolvedValue(reply(KEY));
-    await mountPage();
-    await keyShown();
-    const entries = [
-      ...document.body.querySelectorAll<HTMLElement>('.toc-sidebar nav button'),
-    ].filter((b) => b.textContent.trim() !== '');
-    expect(entries.map((b) => b.textContent.trim())).toEqual([
-      TITLE,
-      ...SECTIONS,
-    ]);
-    expect(
-      getComputedStyle(entries[0].closest('aside') as Element).display,
-    ).toBe('block');
-    const tools = document.getElementById(MCP_SECTIONS.tools.slug);
-    const offset = () =>
-      tools!.getBoundingClientRect().top - main().getBoundingClientRect().top;
-    expect(offset()).toBeGreaterThan(100);
-    await userEvent.click(entries.at(-1)!);
-    await waitFor(() => {
-      expect(Math.abs(offset() - 16)).toBeLessThan(2);
-    });
+  it('has Claude and other clients under a tab each, and the rest beside both', async () => {
+    await mountAt(1280, 800);
+    const shown = () => [...CLAUDE, ...MCP, ...EVERY].filter(seen);
+    expect(shown()).toEqual([...CLAUDE, ...EVERY]);
+    await click('Other AI clients (MCP)');
+    expect(shown()).toEqual([...MCP, ...EVERY]);
+    await click('Claude');
+    expect(shown()).toEqual([...CLAUDE, ...EVERY]);
   });
 
-  /** The contents sidebar's entries. */
-  const contents = () =>
-    [...document.body.querySelectorAll('.toc-sidebar nav button')]
-      .map((b) => b.textContent.trim())
-      .filter(Boolean);
+  it('shows the downloads, the saving choice and the connected apps without scrolling', async () => {
+    await mountAt(1280, 800);
+    const last = [
+      ...byTestId('claude-downloads')!.querySelectorAll('a'),
+      ...document.body.querySelectorAll('input[name="transcript-sharing"]'),
+      byTestId('no-connected-apps')!,
+    ].map((element) => element.getBoundingClientRect().bottom);
+    expect(Math.max(...last)).toBeLessThan(window.innerHeight);
+  });
 
-  it('says a refusal for want of a session once, with only the title listed', async () => {
-    const refused = serverError(
-      403,
-      'SERVER_FORBIDDEN',
-      'Browser session required',
-    );
+  it.each([
+    ['Claude', () => mountAt(390, 800)],
+    [
+      'the other clients',
+      async () => {
+        await mountAt(390, 800);
+        await click('Other AI clients (MCP)');
+      },
+    ],
+  ])('is no wider than a phone: %s', async (_, mount) => {
+    await mount();
+    expect(main().scrollWidth).toBeLessThanOrEqual(main().clientWidth);
+  });
+
+  it('scrolls at the window’s edge', async () => {
+    await mountAt(1280, 600);
+    expect(main().scrollHeight).toBeGreaterThan(main().clientHeight);
+    expect(main().getBoundingClientRect().right).toBe(window.innerWidth);
+  });
+});
+
+describe('while its parts load, and when a load fails', () => {
+  it('says in each card that it is loading', async () => {
+    const never = <T>() => new Promise<T>(() => undefined);
+    server.mcpKey.mockResolvedValue(reply(KEY));
+    server.claudeDashboard.mockImplementation(never);
+    server.grants.mockImplementationOnce(never);
+    server.status.mockImplementation(never);
+    await mountPage();
+    await keyShown();
+    const loading = [...document.body.querySelectorAll('section')]
+      .filter((card) => card.textContent.includes('Loading...'))
+      .map((card) => card.querySelector('h2, h3')?.textContent);
+    expect(loading).toEqual([
+      'Plugins',
+      'Saving your conversations',
+      'Connected apps',
+      'This instance',
+    ]);
+  });
+
+  it('says a refusal for want of a session once, and shows nothing else', async () => {
     // The key's refusal alone decides it: the dashboard keeps its default reply.
-    server.mcpKey.mockRejectedValue(refused);
+    server.mcpKey.mockRejectedValue(
+      serverError(403, 'SERVER_FORBIDDEN', 'Browser session required'),
+    );
     await mountPage();
     await waitFor(() => {
       expect(pageAlert()).not.toBeNull();
-      expect(contents()).toEqual([TITLE]);
     });
     expect(
       document.body.textContent.match(/Browser session required/g),
     ).toHaveLength(1);
-    expect(document.getElementById(MCP_SECTIONS.claude.slug)).toBeNull();
+    expect(document.body.querySelector('[role="tab"]')).toBeNull();
+    expect(heading('Connected apps')).toBeUndefined();
+    expect(server.grants).not.toHaveBeenCalled();
   });
 
-  it('keeps the sections that load on their own when both loads fail for another reason', async () => {
+  it('keeps everything but the key when that cannot load', async () => {
     server.mcpKey.mockRejectedValue(new Error('key store offline'));
+    server.claudeDashboard.mockResolvedValue(DASHBOARD);
+    await mountPage();
+    await waitFor(() => {
+      expect(byTestId('claude-downloads')).not.toBeNull();
+      expect(byTestId('no-connected-apps')).not.toBeNull();
+      expect(byTestId('instance-status')).not.toBeNull();
+    });
+    await click('Other AI clients (MCP)');
+    expect(pageAlert()).toBe('key store offline');
+    expect(byTestId('mcp-key')).toBeNull();
+  });
+
+  it('keeps the other clients when Claude’s part cannot load', async () => {
+    server.mcpKey.mockResolvedValue(reply(KEY));
     server.claudeDashboard.mockRejectedValue(new Error('dashboard offline'));
-    await mountPage();
-    await waitFor(() => {
-      expect(byTestId('claude-load-error')?.textContent).toBe(
-        'dashboard offline',
-      );
-      expect(contents()).toEqual(WITHOUT_KEY);
-    });
-    expect(byTestId('instance-status')).not.toBeNull();
-  });
-
-  it('lists the sections that load on their own when the key cannot load', async () => {
-    server.mcpKey.mockRejectedValue(new Error('key store offline'));
-    await mountPage();
-    await waitFor(() => {
-      expect(pageAlert()).not.toBeNull();
-      expect(contents()).toEqual(WITHOUT_KEY);
-    });
-  });
-
-  it('is one reading card of document text: title and sections, no boxes', async () => {
-    server.mcpKey.mockResolvedValue(reply(KEY));
-    await mountPage();
-    await keyShown();
-    const card = document.body.querySelector('article.prose')!;
-    expect(card.querySelector('h1')?.textContent).toBe(TITLE);
-    expect(document.body.querySelector('header nav')?.textContent).toContain(
-      TITLE,
+    await mountMcpTab();
+    expect(byTestId('claude-load-error')?.textContent).toBe(
+      'dashboard offline',
     );
-    const sections = [...card.querySelectorAll('section')];
-    expect(sections.map((x) => x.querySelector('h2')?.textContent)).toEqual(
-      SECTIONS,
-    );
-    for (const section of sections)
-      expect(getComputedStyle(section).borderTopWidth).toBe('0px');
-    const size = (selector: string) =>
-      parseFloat(getComputedStyle(card.querySelector(selector)!).fontSize);
-    expect(size('h1')).toBeGreaterThan(size('h2'));
-    expect(size('h2')).toBeGreaterThan(size('section p'));
-    expect(getComputedStyle(card.querySelector('section p')!).color).toBe(
-      getComputedStyle(document.body.querySelector('.text-foreground')!).color,
-    );
-  });
-
-  it('scrolls at the window’s edge, not beside a centred column', async () => {
-    await page.viewport(1280, 600);
-    server.mcpKey.mockResolvedValue(reply(KEY));
-    await mountPage();
-    await keyShown();
-    expect(main().scrollHeight).toBeGreaterThan(main().clientHeight);
-    expect(main().getBoundingClientRect().right).toBe(window.innerWidth);
-    expect(main().getBoundingClientRect().left).toBe(0);
+    expect(byTestId('saving-load-error')).not.toBeNull();
+    expect(document.body.textContent).not.toContain('Loading...');
+    expect(byTestId('mcp-key')?.checkVisibility()).toBe(true);
   });
 });

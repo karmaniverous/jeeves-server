@@ -44,6 +44,23 @@ async function save(value: string): Promise<void> {
 }
 
 describe("the person's own setting", () => {
+  it('is kept, with a choice marked meanwhile, while another tab is open', async () => {
+    await mountWith(server, NOTHING_SET);
+    server.transcriptSetting.mockResolvedValue({
+      ...NOTHING_SET,
+      sharing: 'on',
+    });
+    await save('on');
+    await waitFor(() => {
+      expect(current()).toBe('on');
+    });
+    await userEvent.click(radio('off')!);
+    await click('Other AI clients (MCP)');
+    expect(byTestId('transcript-sharing')?.checkVisibility()).toBe(false);
+    await click('Claude');
+    expect([chosen(), current()]).toEqual(['off', 'on']);
+  });
+
   it('is shown, and changed by the button alone', async () => {
     await mountWith(server, NOTHING_SET);
     expect([chosen(), current()]).toEqual(['ask', 'ask']);
@@ -142,6 +159,8 @@ describe("the person's own setting", () => {
   it("isn't offered when it can't be read", async () => {
     await mountWith(server, null);
     expect(byTestId('transcript-sharing')).toBeNull();
-    expect(pageAlert()).not.toBeNull();
+    expect(byTestId('saving-unreadable')).not.toBeNull();
+    // It isn't announced: nothing went wrong just now.
+    expect(pageAlert()).toBeNull();
   });
 });

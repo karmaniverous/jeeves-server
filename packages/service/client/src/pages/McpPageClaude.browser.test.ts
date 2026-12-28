@@ -1,14 +1,14 @@
 /**
- * The Connect page's dashboard sections in real Chromium (spec 3.20 Design 6; Claude plugin spec Decision 75): **Claude** with both zips and what each holds, a setup for each reader (the Owner, a member, one person with or without transcripts, the last with the instance's MCP address), the marketplace URL with Claude Code's commands, the settings of a cloud environment, the versions served, and the last generation error (with the build still served, or none served); **Your transcripts** with when the last arrived, a failed filing and the folder link; **The instance** with version, health and uptime; a failed load said plainly. The server is a set of mocks.
+ * What the Connect page says of the served plugins, the transcripts and the instance, in real Chromium (spec 3.20 Design 6): the last generation error, with the build still served or none; when the caller's last transcript arrived, a failed filing and the folder link; the instance's version, health and uptime; and a failed load said plainly. The plugins themselves and their setup are in `McpPagePlugins.browser.test.ts`. The server is a set of mocks.
  */
 import { describe, expect, it, vi } from 'vitest';
 
-import { MCP_SECTIONS } from '@/lib/mcpSections';
 import {
   byTestId,
   KEY,
   keyShown,
   mountPage,
+  pageAlert,
   reply,
   SERVED_PLUGINS,
   serverError,
@@ -30,7 +30,6 @@ vi.mock('@/lib/server', () => ({ server, client: server }));
 
 setUpMcpPageTests(server);
 
-const MARKET = SERVED_PLUGINS.marketplaceUrl;
 const NO_TRANSCRIPTS = { folder: null, lastAt: null, lastFailed: false };
 const ERROR = {
   code: 'SKILL_NAME_CLASH',
@@ -62,67 +61,6 @@ async function textOf(id: string): Promise<string> {
 }
 
 describe('Claude', () => {
-  it('offers both zips, the Owner route, the marketplace and the versions', async () => {
-    await mountWith({
-      served: SERVED_PLUGINS,
-      error: null,
-      transcripts: NO_TRANSCRIPTS,
-    });
-    const downloads = await textOf('claude-downloads');
-    expect(downloads).toContain('jeeves-jeeves-test (0.1.0+abcd1234)');
-    expect(downloads).toContain('jeeves-skills (0.1.0+ef567890)');
-    expect(downloads).toContain(
-      'Download jeeves-jeeves-test-0.1.0+abcd1234.zip',
-    );
-    expect(downloads).toContain('Download jeeves-skills-0.1.0+ef567890.zip');
-    const links = [
-      ...(byTestId('claude-downloads')?.querySelectorAll('a') ?? []),
-    ];
-    expect(links.map((a) => a.getAttribute('href'))).toEqual([
-      SERVED_PLUGINS.pluginUrl,
-      SERVED_PLUGINS.skillsUrl,
-    ]);
-    expect(links.every((a) => a.hasAttribute('download'))).toBe(true);
-    for (const id of ['owner', 'member', 'individual', 'connector'])
-      expect({ id, shown: byTestId(`claude-setup-${id}`) !== null }).toEqual({
-        id,
-        shown: true,
-      });
-    expect(byTestId('claude-mcp-url')?.textContent).toBe(
-      'https://jeeves.test/mcp',
-    );
-    const settings = byTestId('claude-cloud-settings');
-    expect(settings?.children).toHaveLength(2);
-    expect(settings?.children[0].textContent).toContain('jeeves.test');
-    expect(byTestId('claude-marketplace-url')?.textContent).toBe(MARKET);
-    await waitFor(() => {
-      expect(byTestId('claude-code-install')?.textContent).toContain(
-        `/plugin marketplace add ${MARKET}`,
-      );
-    });
-    expect(byTestId('claude-code-install')?.textContent).not.toContain(
-      'claude plugin',
-    );
-    await waitFor(() => {
-      expect(byTestId('claude-code-install-shell')?.textContent).toContain(
-        `claude plugin marketplace add ${MARKET}`,
-      );
-    });
-    // Every in-page link of the section leads to an element on the page.
-    const anchors = [
-      ...(document
-        .getElementById(MCP_SECTIONS.claude.slug)
-        ?.querySelectorAll('a[href^="#"]') ?? []),
-    ].map((a) => a.getAttribute('href')?.slice(1) ?? '');
-    expect(anchors.length).toBeGreaterThan(0);
-    expect(anchors.filter((id) => !document.getElementById(id))).toEqual([]);
-    expect(byTestId('claude-code-install')?.textContent).toContain(
-      '/plugin install jeeves-skills@jeeves-jeeves-test',
-    );
-    expect(byTestId('claude-error')).toBeNull();
-    expect(byTestId('claude-none')).toBeNull();
-  });
-
   it('says the previous build is served after a failed generation', async () => {
     await mountWith({
       served: SERVED_PLUGINS,
@@ -132,6 +70,8 @@ describe('Claude', () => {
     const error = await textOf('claude-error');
     expect(error).toContain('the plugin served is the previous build');
     expect(error).toContain('Two skills are named jeeves-x.');
+    // It isn't announced: nothing went wrong just now.
+    expect(pageAlert()).toBeNull();
   });
 
   it("gives a non-admin the headline without the operator's message", async () => {
@@ -155,7 +95,7 @@ describe('Claude', () => {
     });
     await mountPage();
     expect(await textOf('claude-downloads')).toContain('jeeves-skills');
-    expect(await textOf('instance-status')).toContain('healthy');
+    expect(await textOf('instance-status')).toContain('Up');
   });
 
   it('says why no plugin is served', async () => {
@@ -210,15 +150,16 @@ describe('Claude', () => {
       'The server could not complete the request.',
     );
     expect(await textOf('instance-load-error')).toBe('offline');
+    expect(document.body.textContent).not.toContain('Loading...');
     expect(byTestId('transcripts-last')).toBeNull();
   });
 });
 
-describe('Your transcripts', () => {
+describe('Saving your conversations', () => {
   it('says none has arrived, without a folder link when no root is set', async () => {
     await mountWith({ served: null, error: null, transcripts: NO_TRANSCRIPTS });
     expect(await textOf('transcripts-last')).toContain(
-      'No transcript of yours has arrived yet.',
+      'None of yours has arrived yet.',
     );
     expect(byTestId('transcripts-folder')).toBeNull();
   });
@@ -234,7 +175,7 @@ describe('Your transcripts', () => {
       },
     });
     expect(await textOf('transcripts-last')).toContain(
-      `Your last transcript arrived ${new Date('2026-12-14T09:00:00.000Z').toLocaleString()}.`,
+      `Last one arrived ${new Date('2026-12-14T09:00:00.000Z').toLocaleString()}.`,
     );
     expect(byTestId('transcripts-folder')?.getAttribute('href')).toBe(
       '/browse/j/domains/claude/ann%40example.com/',
@@ -251,11 +192,11 @@ describe('Your transcripts', () => {
   });
 });
 
-describe('The instance', () => {
+describe('This instance', () => {
   it('shows its version, health and uptime', async () => {
     await mountWith({ served: null, error: null, transcripts: NO_TRANSCRIPTS });
-    expect(await textOf('instance-status')).toBe(
-      'jeeves-server 3.20.0: healthy, up 3 h.',
-    );
+    const status = await textOf('instance-status');
+    for (const said of ['jeeves-server', '3.20.0', 'Up', 'Running for 3 h'])
+      expect(status).toContain(said);
   });
 });

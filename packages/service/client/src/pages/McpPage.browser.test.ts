@@ -1,5 +1,5 @@
 /**
- * The Connect page in real Chromium (Decision 35; next-mcp.md, MCP page; T12a): the key is created on first use from the page (never when one exists, and read again after another create's 409), shown masked with reveal and copy (copy always the full key); the connection settings follow the reveal; the user guide is linked, not embedded (#356; its page is in `McpGuidePage.browser.test.ts`); the tool list is the code's selection; a missing public origin and a failed load are said plainly. Rotation is in `McpPageRotate.browser.test.ts`, the layout and contents in `McpPageLayout.browser.test.ts`. The server is a set of mocks.
+ * The Connect page in real Chromium (Decision 35; next-mcp.md, MCP page; T12a): the key is created on first use from the page (never when one exists, and read again after another create's 409), shown masked with reveal and copy (copy always the full key); the connection settings follow the reveal; the user guide is linked (its page is in `McpGuidePage.browser.test.ts`); the tool list opens on request and is the code's selection; a missing public origin and a failed load are said plainly. Rotation is in `McpPageRotate.browser.test.ts`, the tabs and what is beside them in `McpPageLayout.browser.test.ts`. The server is a set of mocks.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -13,6 +13,7 @@ import {
   KEY,
   keyShown,
   keyText,
+  mountMcpTab,
   mountPage,
   pageAlert,
   reply,
@@ -75,8 +76,7 @@ describe('key on first use', () => {
 describe('reveal and copy', () => {
   it('masks the key everywhere until revealed', async () => {
     server.mcpKey.mockResolvedValue(reply(KEY));
-    await mountPage();
-    await keyShown();
+    await mountMcpTab();
     expect(document.body.textContent).not.toContain(KEY);
     await click('Reveal');
     expect(keyText()).toBe(KEY);
@@ -92,8 +92,7 @@ describe('reveal and copy', () => {
     const writeText = vi
       .spyOn(navigator.clipboard, 'writeText')
       .mockResolvedValue(undefined);
-    await mountPage();
-    await keyShown();
+    await mountMcpTab();
     await click('Copy MCP key');
     await click('Cursor');
     await copySnippet('mcpServers');
@@ -123,9 +122,8 @@ describe('the connection settings’ copy button', () => {
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(
       new Error('denied'),
     );
-    await mountPage();
-    await keyShown();
-    await copySnippet('curl -sS');
+    await mountMcpTab();
+    await copySnippet('mcpServers');
     await waitFor(() => {
       expect(snippetCopyButton()?.title).toBe('Copy failed');
     });
@@ -133,8 +131,7 @@ describe('the connection settings’ copy button', () => {
 
   it('shows once the keyboard reaches it', async () => {
     server.mcpKey.mockResolvedValue(reply(KEY));
-    await mountPage();
-    await keyShown();
+    await mountMcpTab();
     await waitFor(() => {
       expect(snippetCopyButton()).toBeDefined();
     });
@@ -164,19 +161,23 @@ describe('what the page says', () => {
     server.mcpKey.mockResolvedValue(reply(KEY));
     await mountPage();
     await keyShown();
+    expect(byTestId('mcp-tools')).toBeNull();
+    await click(`See all ${String(mcpToolRows().length)} tools`);
     const tools = [
       ...(byTestId('mcp-tools')?.querySelectorAll('code') ?? []),
     ].map((c) => c.textContent);
     expect(tools).toEqual(mcpToolRows().map((row) => row.name));
+    await click(`See all ${String(mcpToolRows().length)} tools`);
+    expect(byTestId('mcp-tools')).toBeNull();
   });
 
   it('says when the server knows no public URL, and uses a placeholder', async () => {
     server.mcpKey.mockResolvedValue(reply(KEY, null));
     await mountPage();
     await keyShown();
-    expect(
-      document.body.querySelector('[role="status"]')?.textContent,
-    ).toContain('no public URL configured');
+    expect(byTestId('mcp-no-url')?.textContent).toContain(
+      'no public URL configured',
+    );
     await waitFor(() => {
       expect(snippetText()).toContain('https://<this server>/mcp');
     });

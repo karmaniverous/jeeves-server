@@ -1,22 +1,27 @@
 /**
- * The Connect page's Connected apps card (spec 3.19 §8.2; Decisions 128, 141, 144, 163): the apps the insider connected by OAuth (claude.ai, ChatGPT, key-less Claude Code), each with the host its `client_id` names, its level in plain words and its dates, and **Disconnect** behind a confirmation. Empty where nothing is connected, or where this server's authorization server is off.
+ * The Connect page's **Connected apps** card (spec 3.19 §8.2; Decisions 128, 141, 144, 163): the apps the insider connected by OAuth (claude.ai, ChatGPT, key-less Claude Code), each with the host its `client_id` names, its level in plain words and its dates, and **Disconnect** behind a confirmation. Empty where nothing is connected, or where this server's authorization server is off.
  */
 import type { GrantSummary } from '@karmaniverous/jeeves-server-core';
 import { Unplug } from 'lucide-react';
 
 import { ActionDialog } from '@/components/ActionDialog';
+import { Loading } from '@/components/Loading';
+import {
+  CardError,
+  CardPart,
+  DashboardCard,
+} from '@/components/mcp/DashboardCard';
 import { AlertDialogDescription } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { useConfirmDialog } from '@/hooks/useConfirmDialog';
 import { useGrants } from '@/hooks/useGrants';
 import { clientHostOf, levelAllows } from '@/lib/connectedApps';
-import { MCP_SECTIONS } from '@/lib/mcpSections';
 
 /** What disconnecting an app does. */
 export const DISCONNECT_DESCRIPTION =
   'The app loses access at once and must be connected again, with your consent, to use this server. Your MCP key, your sessions and your other apps are not affected.';
 
-const when = (iso: string) => new Date(iso).toLocaleString();
+const day = (iso: string) => new Date(iso).toLocaleDateString();
 
 /** One connected app. */
 function AppRow({
@@ -28,24 +33,21 @@ function AppRow({
   busy: boolean;
   onDisconnect: () => void;
 }) {
-  const host = clientHostOf(grant.clientId);
   return (
-    <li data-testid="connected-app">
-      <strong>{grant.clientName}</strong>{' '}
-      {host ? (
-        <>
-          (from <code>{host}</code>)
-        </>
-      ) : (
-        '(configured on this server)'
-      )}
-      : <em>{grant.permission}</em>, may {levelAllows(grant.permission)}.
-      <br />
-      <span className="text-xs text-muted-foreground">
-        Connected {when(grant.createdAt)}; last refreshed{' '}
-        {when(grant.lastRefreshedAt)}; expires {when(grant.expiresAt)} unless it
-        refreshes.
-      </span>{' '}
+    <li data-testid="connected-app" className="px-4 py-3 space-y-1">
+      <div className="flex flex-wrap items-center gap-x-3">
+        <span className="font-medium">{grant.clientName}</span>{' '}
+        <span className="text-xs text-muted-foreground break-all">
+          {clientHostOf(grant.clientId) ?? 'configured on this server'}
+        </span>
+      </div>
+      <p>
+        May {levelAllows(grant.permission)} (<code>{grant.permission}</code>)
+      </p>
+      <p className="text-xs text-muted-foreground">
+        Connected {day(grant.createdAt)}, refreshed {day(grant.lastRefreshedAt)}
+        , expires {day(grant.expiresAt)} unless it refreshes
+      </p>
       <Button
         variant="outline"
         size="sm"
@@ -66,21 +68,23 @@ export function ConnectedApps() {
   const confirming = dialog.target;
 
   return (
-    <section id={MCP_SECTIONS.apps.slug}>
-      <h2>{MCP_SECTIONS.apps.text}</h2>
-      {loadError && (
-        <p role="alert" className="text-red-500">
-          {loadError}
-        </p>
+    <DashboardCard title="Connected apps" level={3}>
+      {loadError && <CardError>{loadError}</CardError>}
+      {!grants && !loadError && (
+        <CardPart>
+          <Loading />
+        </CardPart>
       )}
       {grants?.length === 0 && (
-        <p data-testid="no-connected-apps">
-          No apps are connected. Apps you connect by OAuth (above) are listed
-          here, and you can disconnect any of them.
-        </p>
+        <CardPart>
+          <p data-testid="no-connected-apps">
+            No apps are connected. An app, Claude included, appears here once
+            you sign in from it.
+          </p>
+        </CardPart>
       )}
       {grants && grants.length > 0 && (
-        <ul data-testid="connected-apps">
+        <ul className="divide-y divide-border" data-testid="connected-apps">
           {grants.map((g) => (
             <AppRow
               key={g.id}
@@ -114,6 +118,6 @@ export function ConnectedApps() {
           {DISCONNECT_DESCRIPTION}
         </AlertDialogDescription>
       </ActionDialog>
-    </section>
+    </DashboardCard>
   );
 }

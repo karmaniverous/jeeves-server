@@ -184,6 +184,13 @@ export async function click(label: string): Promise<void> {
   await userEvent.click(control(label)!);
 }
 
+/** Mount the page with a key and open the tab of the other AI clients. */
+export async function mountMcpTab(): Promise<void> {
+  await mountPage();
+  await keyShown();
+  await click('Other AI clients (MCP)');
+}
+
 /** The connection snippet as the code viewer shows it (line numbers included). */
 export const snippetText = () => byTestId('mcp-snippet')?.textContent ?? '';
 
