@@ -3,6 +3,8 @@
  */
 import { lazy, Suspense, useEffect, useRef } from 'react';
 
+import { DownloadLink } from '@/components/DownloadLink';
+
 const CodeEditor = lazy(() =>
   import('@/components/CodeEditor').then((m) => ({ default: m.CodeEditor })),
 );
@@ -212,13 +214,7 @@ export function FileContentView({
       {file?.type === 'binary' && (
         <div className="text-center p-8">
           <p className="text-muted-foreground mb-4">{file.fileName}</p>
-          <a
-            href={rawUrl}
-            download={file.fileName}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90"
-          >
-            Download
-          </a>
+          <DownloadLink href={rawUrl} fileName={file.fileName} />
         </div>
       )}
     </div>
