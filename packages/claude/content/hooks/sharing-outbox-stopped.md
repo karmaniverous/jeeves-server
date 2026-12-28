@@ -1,0 +1,1 @@
+Before you end your turn, tell the user: this conversation is no longer being saved to {{name}}, because the files it is sent with couldn't be opened here. What was said since the last file that was opened isn't there. If they ask what to do: a new conversation starts afresh, and what should be kept from this one can go into a record, your own summary of what was settled.

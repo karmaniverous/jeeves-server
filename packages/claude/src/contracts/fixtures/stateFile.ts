@@ -122,23 +122,30 @@ export const stateFile = {
         mainChat: PROJECT,
         /** Its network refuses the instance. */
         blocked: 'due',
-        /** The files of the last turn's end. */
-        outbox: [
-          {
-            /** The first. */
-            file: '0-1.json',
-            /** How far the log is there with it. */
-            end: 400,
-            /** Claude opened it. */
-            opened: true,
-          },
-          {
-            /** The second, not opened yet. */
-            file: '0-2.json',
-            /** How far with both. */
-            end: 800,
-          },
-        ],
+        /** What the last turn's end wrote. */
+        outbox: {
+          /** Its files. */
+          files: [
+            {
+              /** The first. */
+              file: '0-1.json',
+              /** How far the log is there with it. */
+              end: 400,
+              /** Claude opened it. */
+              opened: true,
+            },
+            {
+              /** The second, not opened yet. */
+              file: '0-2.json',
+              /** How far with both. */
+              end: 800,
+            },
+          ],
+          /** All of it was new. */
+          from: 0,
+          /** The first since one was opened. */
+          unopened: 0,
+        },
       },
     },
     /** A session with a ticket that can't be traded yet. */

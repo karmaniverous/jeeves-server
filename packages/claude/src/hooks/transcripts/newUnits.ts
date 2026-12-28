@@ -52,22 +52,23 @@ export const baseOf = (
  * @param job - Who sends it.
  * @param state - The session's state, the log's path recorded.
  * @param via - With what.
- * @param limit - The bytes a chunk stays below, if not the usual.
+ * @param cut - The bytes a chunk stays below, if not the usual; and where to
+ *   begin, if not at what isn't acknowledged.
  * @returns The chunks, or `null` when the log holds nothing new.
  */
 export const newUnits = async (
   job: LogOwner,
   state: StateFile,
   via: Credential['via'],
-  limit?: number,
+  cut: { limit?: number; from?: number } = {},
 ): Promise<NewUnits | null> => {
   const entry = mainLog(state);
   if (entry === undefined) return null;
-  const lines = await readLogTail(entry.path, entry.acked);
+  const lines = await readLogTail(entry.path, cut.from ?? entry.acked);
   if (lines === null || lines.length === 0) return null;
   const said = saidIn(lines, await job.others(state), state.sending?.since);
   return {
-    units: planChunks(said, baseOf(job, state, via), limit),
+    units: planChunks(said, baseOf(job, state, via), cut.limit),
     end: lines[lines.length - 1].end,
   };
 };

@@ -22,6 +22,10 @@ export const inClaudeProject = (env: HookEnv): boolean =>
   env.CLAUDE_CODE_PROJECTS_SESSION === '1' ||
   env.CLAUDE_CODE_ENTRYPOINT === 'remote_projects';
 
+/** An envelope, up to the message that woke Claude: the project, and what comes between. */
+const TO_MESSAGE =
+  /^\s*<wake\b[^>]*>\s*<project\b[^>]*\bid="([^"]+)"[^>]*>((?:(?!<message\b[^>]*\btrigger="true")[^])*)<message\b/;
+
 /**
  * The project whose main chat a message came into. claude.ai puts a message of
  * a thread into that thread's tag, and one of the main chat into none.
@@ -30,12 +34,12 @@ export const inClaudeProject = (env: HookEnv): boolean =>
  * @param prompt - The message, in its envelope.
  * @returns The project's id, or `null` in a thread and anywhere else.
  */
-export const mainChatOf = (env: HookEnv, prompt: string): string | null =>
-  inClaudeProject(env)
-    ? (/^\s*<wake\b[^>]*>\s*<project\b[^>]*\bid="([^"]+)"[^>]*>(?:(?!<(?:thread|message)\b)[^])*<message\b/.exec(
-        prompt,
-      )?.[1] ?? null)
+export const mainChatOf = (env: HookEnv, prompt: string): string | null => {
+  const [, project, between] = TO_MESSAGE.exec(prompt) ?? [];
+  return inClaudeProject(env) && project && !/<thread\b/.test(between)
+    ? project
     : null;
+};
 
 /** Whether somebody is there to answer, as far as Claude Code says. */
 export type Attended = 'yes' | 'no' | 'unknown';

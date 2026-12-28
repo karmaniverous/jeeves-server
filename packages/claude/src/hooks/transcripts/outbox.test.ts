@@ -17,7 +17,7 @@ import {
 import { A, B, type Instance } from '../../test/sharingSession.js';
 import type { HookEnv } from '../settings.js';
 import { TEMPLATES } from '../text.js';
-import { MAX_FILE_BYTES, MAX_FILES } from './outbox.js';
+import { MAX_FILE_BYTES, MAX_FILES, MAX_UNOPENED } from './outbox.js';
 import { ASK_AGAIN_MS } from './ticket.js';
 
 let open: SendingSession | undefined;
@@ -120,18 +120,54 @@ const readAll = async (
 };
 
 describe("a project's main chat whose network refuses the instance", () => {
-  it('has Claude open what is new at the end of each turn', async () => {
+  it('has Claude open what is new at the end of each turn, and once more at the next', async () => {
     const it = await mainChat();
-    const files = await end(it);
-    expect(await readAll(it, files)).toEqual([inMain('one')]);
+    expect(await readAll(it, await end(it))).toEqual([inMain('one')]);
     await it.prompt(inMain('two'));
     const next = await end(it);
-    // Only what is new is left there.
     expect(await readdir(dirname(next[0]))).toEqual(
       next.map((path) => basename(path)),
     );
-    expect(await readAll(it, next)).toEqual([inMain('two')]);
+    // A hook can't tell whether the instance took the first.
+    expect(await readAll(it, next)).toEqual([inMain('one'), inMain('two')]);
+    await it.prompt(inMain('three'));
+    expect(await readAll(it, await end(it))).toEqual([
+      inMain('two'),
+      inMain('three'),
+    ]);
+  });
+
+  it('asks for nothing at the end of a turn that added nothing', async () => {
+    const it = await mainChat();
+    expect(await end(it)).toHaveLength(1);
+    // Not even for what Claude didn't open.
     expect(await end(it)).toEqual([]);
+  });
+
+  it('gives up once Claude opened nothing time after time, and tells the person once', async () => {
+    const it = await mainChat();
+    let files: string[] = [];
+    for (let i = 0; i < MAX_UNOPENED; i += 1) {
+      files = await end(it);
+      expect(files).toHaveLength(1);
+      await it.prompt(inMain(String(i)));
+    }
+    expect(await it.stop('last')).toEqual([
+      filled(TEMPLATES.sharingOutboxStopped, { name: A.displayName }),
+    ]);
+    await expect(readdir(dirname(files[0]))).rejects.toThrow('ENOENT');
+    await it.prompt(inMain('more'));
+    expect(await end(it)).toEqual([]);
+  });
+
+  it('goes on where Claude opens a file now and then', async () => {
+    const it = await mainChat();
+    for (let i = 0; i < 2 * MAX_UNOPENED; i += 1) {
+      const files = await end(it);
+      expect(files).toHaveLength(1);
+      if (i % MAX_UNOPENED === 1) await readAll(it, files);
+      await it.prompt(inMain(String(i)));
+    }
   });
 
   it('gives the instance the project and what /event would get', async () => {

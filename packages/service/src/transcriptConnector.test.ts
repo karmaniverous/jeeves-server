@@ -15,12 +15,14 @@ import { describe, expect, it } from 'vitest';
 import { bearerRequiredError } from './api/identityAccess.js';
 import { createSessionCookie } from './auth/session.js';
 import { getConfig } from './config/index.js';
-import { BATCH_ERROR } from './routes/api/transcripts.js';
+import { BATCH_ERROR, NO_ROUTE_ERROR } from './routes/api/transcripts.js';
+import { TRANSCRIPT_ROUTE } from './services/transcripts/allowed.js';
 import {
   forgetSharingFiles,
   sharingPathOf,
 } from './services/transcripts/sharingFile.js';
 import { WIRE_EMAILS, WIRE_SESSION_SECRET } from './test/wire/wireFixture.js';
+import { patchConfig } from './testing/grantWire.js';
 import { bearer, connectMcp } from './testing/mcpClient.js';
 import { MCP_KEYS } from './testing/mcpWire.js';
 import {
@@ -144,6 +146,7 @@ describe('server_transcript', () => {
   it.each([
     ['text of anything else', 'x'],
     ['no chunk', JSON.stringify(transcriptBatch.invalid.withoutChunk)],
+    ['a later version', JSON.stringify({ ...main, v: 2 })],
     ['another event', JSON.stringify(transcriptBatch.invalid.otherType)],
   ])('refuses %s', async (_, batch) => {
     await share(sessionOn);
@@ -152,6 +155,24 @@ describe('server_transcript', () => {
     expect(res.statusCode).toBe(400);
     expect(res.json()).toMatchObject({ message: BATCH_ERROR });
     expect(stored()).toEqual(before);
+  });
+
+  it('says so when the route does not take it, instead of losing it', async () => {
+    const properties = { type: { const: main.chunk.type }, v: { const: 2 } };
+    patchConfig({
+      events: {
+        [TRANSCRIPT_ROUTE]: {
+          cmd: 'drain',
+          schema: { properties },
+          insiders: true,
+        },
+      },
+    });
+    await share(sessionOn);
+    const res = await send(main);
+    expect(res.statusCode).toBe(501);
+    expect(res.json()).toMatchObject({ message: NO_ROUTE_ERROR });
+    expect(queued()).toEqual([]);
   });
 
   it('takes nothing from a browser session', async () => {

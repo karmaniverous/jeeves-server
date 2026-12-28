@@ -27,6 +27,7 @@ import {
 } from '../../auth/transcriptPass.js';
 import { getConfig } from '../../config/index.js';
 import { instanceLabel } from '../../services/mcpInstance.js';
+import { TRANSCRIPT_ROUTE } from '../../services/transcripts/allowed.js';
 import { changeSettings } from '../../services/transcripts/personSettings.js';
 import {
   receiveOwn,
@@ -51,12 +52,17 @@ export const NO_ADDRESS_ERROR =
 export const BATCH_ERROR =
   "This is no transcript that the Claude plugin's hooks wrote. Nothing was stored.";
 
+/** Message of `SERVER_NOT_CONFIGURED` for a transcript no route files. */
+export const NO_ROUTE_ERROR = `This server's ${TRANSCRIPT_ROUTE} route didn't take the transcript. Nothing was stored.`;
+
 /** What Claude is told of a batch that wasn't stored: the check's answer then stops the plugin. */
 const notStored = (sharing: SharingState): string =>
   `Nothing of this conversation was stored just now: saving it stands at "${sharing}" on this instance. Call this instance's server_sharing once, as at the start of the session and without set, and follow what comes of it.`;
 
 /** What a batch holds, as far as the server reads it. */
 const batchSchema = z.object({
+  /** Another version says something else. */
+  v: z.literal(1),
   /** The claude.ai project's id. */
   project: z.string().min(1).max(1000).optional(),
   /** A transcript chunk, filed as it is. */
@@ -115,12 +121,14 @@ export const transcriptHandlers: HandlersFor<
     if (!data) throw new InvalidRequest(BATCH_ERROR);
     const { project, chunk } = data;
     const session = chunk.sessionId;
-    const { sharing } = await receiveOwn(
+    const { sharing, matched } = await receiveOwn(
       getConfig(),
       connector,
       { session, project },
       chunk,
     );
+    if (sharing === 'on' && matched !== TRANSCRIPT_ROUTE)
+      throw new NotConfigured(NO_ROUTE_ERROR);
     return ok(
       sharing === 'on'
         ? {}

@@ -27,10 +27,16 @@ import { MAIN_LOG, mainLog } from './shipState.js';
 /** The chunk in a file stays below this, so that `Read` gives the file whole. */
 export const MAX_FILE_BYTES = 32 * 1024;
 
-/** At most this many files at the end of one turn; the rest waits for the next. A line's parts stay together. */
+/** At most this many files at the end of one turn; the rest waits for the next. A line's parts stay together, however many. */
 export const MAX_FILES = 8;
 
-/** The files of one turn's end, in order. */
+/** What a turn's end wrote goes again with the next one's when it was no more files than this. */
+export const MAX_REPEATED = 4;
+
+/** Claude is asked this often to open files, and opens none, before it is asked no more. */
+export const MAX_UNOPENED = 3;
+
+/** What one turn's end wrote. */
 type Outbox = NonNullable<Sending['outbox']>;
 
 /** What `Read` answers with for a text file. */
@@ -58,14 +64,36 @@ export const noteMainChat = async (context: HookContext): Promise<void> => {
   );
 };
 
-/** What is new in the log, as files' texts with where each ends in the log. */
+/** A file to write: its text, and how far the log is there with it. */
+interface Batch {
+  text: string;
+  end: number;
+}
+
+/**
+ * What to write at the end of a turn: what is new and, before it, what was new
+ * the last time. A hook can't tell whether the connector took that, and the
+ * instance files a row once, however often it comes. After many files only
+ * what is new goes, so that a long conversation gets on.
+ *
+ * @param context - The hook's context.
+ * @param state - The session's state.
+ * @returns The files, in order; none where nothing is new.
+ */
 const batches = async (
   context: HookContext,
   state: StateFile,
-): Promise<{ text: string; end: number }[]> => {
-  const found = await newUnits(shipJob(context), state, 'pass', MAX_FILE_BYTES);
-  const files: { text: string; end: number }[] = [];
-  let from = mainLog(state)?.acked ?? 0;
+): Promise<Batch[]> => {
+  const last = state.sending?.outbox;
+  const acked = mainLog(state)?.acked ?? 0;
+  const from =
+    last !== undefined && last.files.length <= MAX_REPEATED ? last.from : acked;
+  const found = await newUnits(shipJob(context), state, 'pass', {
+    limit: MAX_FILE_BYTES,
+    from,
+  });
+  const files: Batch[] = [];
+  let done = from;
   for (const { chunks, endOffset } of found?.units ?? []) {
     if (files.length > 0 && files.length + chunks.length > MAX_FILES) break;
     for (const [i, chunk] of chunks.entries())
@@ -76,17 +104,24 @@ const batches = async (
           chunk,
         } satisfies TranscriptBatch),
         // A line in parts is there once all of them are.
-        end: i === chunks.length - 1 ? endOffset : from,
+        end: i === chunks.length - 1 ? endOffset : done,
       });
-    from = endOffset;
+    done = endOffset;
   }
-  return files;
+  return done > (last?.files.at(-1)?.end ?? 0) ? files : [];
 };
+
+/** How many times in a row Claude was asked, but opened nothing. */
+const unopenedSince = (last: Outbox | undefined): number =>
+  last === undefined || last.files.some(({ opened }) => opened === true)
+    ? 0
+    : (last.unopened ?? 0) + 1;
 
 /**
  * At the end of a turn: puts what is new into files, in place of those of the
  * turn before, and keeps Claude from ending it before it has opened them.
- * Never twice in a turn, and never where nobody is there.
+ * Never twice in a turn, and never where nobody is there. Where Claude keeps
+ * opening none, it is asked no more, and tells the person once.
  *
  * @param context - The hook's context.
  * @returns What Claude has to do first, or nothing.
@@ -99,46 +134,58 @@ export const outboxHold = async (
   const state = await readState(context.paths.file);
   if (state === null || (await permitFor(context, state))?.kind !== 'connector')
     return null;
+  const unopened = unopenedSince(state.sending?.outbox);
+  if (unopened > MAX_UNOPENED) return null;
+  const batch = await batches(context, state);
+  if (batch.length === 0) return null;
   const folder = outboxOf(context, state.sessionId);
   await rm(folder, { recursive: true, force: true });
-  const files = await batches(context, state);
-  if (files.length === 0) return null;
-  await mkdir(folder, { recursive: true, mode: 0o700 });
-  const outbox: Outbox = [];
-  for (const [i, { text, end }] of files.entries()) {
-    const file = `${String(mainLog(state)?.acked ?? 0)}-${String(i + 1)}.json`;
-    await writeFile(join(folder, file), text, { mode: 0o600 });
-    outbox.push({ file, end });
+  const from = mainLog(state)?.acked ?? 0;
+  const files = batch.map(({ end }, i) => ({
+    file: `${String(from)}-${String(i + 1)}.json`,
+    end,
+  }));
+  const name = context.instance.displayName;
+  const gaveUp = unopened === MAX_UNOPENED;
+  if (!gaveUp) {
+    await mkdir(folder, { recursive: true, mode: 0o700 });
+    for (const [i, { file }] of files.entries())
+      await writeFile(join(folder, file), batch[i].text, { mode: 0o600 });
   }
   await updateState(
     context.paths,
     context.session,
-    (now) => ({ ...now, sending: { ...now.sending, outbox } }),
+    (now) => ({
+      ...now,
+      sending: { ...now.sending, outbox: { files, from, unopened } },
+    }),
     context.now(),
   );
   return holdOutput(
-    fill('sharingOutbox', {
-      name: context.instance.displayName,
-      files: outbox.map(({ file }) => `- ${join(folder, file)}`).join('\n'),
-    }),
+    gaveUp
+      ? fill('sharingOutboxStopped', { name })
+      : fill('sharingOutbox', {
+          name,
+          files: files.map(({ file }) => `- ${join(folder, file)}`).join('\n'),
+        }),
   );
 };
 
 /** The state once a file was opened: the log is there as far as every file before was too. */
 const withOpened = (state: StateFile, name: string): StateFile | null => {
   const entry = mainLog(state);
-  const files = state.sending?.outbox;
-  if (entry === undefined || files === undefined) return null;
-  const outbox = files.map((at) =>
+  const outbox = state.sending?.outbox;
+  if (entry === undefined || outbox === undefined) return null;
+  const files = outbox.files.map((at) =>
     at.file === name ? { ...at, opened: true } : at,
   );
-  const missing = outbox.findIndex(({ opened }) => opened !== true);
-  const done = missing === -1 ? outbox : outbox.slice(0, missing);
+  const missing = files.findIndex(({ opened }) => opened !== true);
+  const done = missing === -1 ? files : files.slice(0, missing);
   const acked = Math.max(entry.acked, ...done.map(({ end }) => end));
   return {
     ...state,
     logs: { ...state.logs, [MAIN_LOG]: { ...entry, acked } },
-    sending: { ...state.sending, outbox },
+    sending: { ...state.sending, outbox: { ...outbox, files } },
   };
 };
 

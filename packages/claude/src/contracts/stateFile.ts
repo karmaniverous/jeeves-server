@@ -78,18 +78,25 @@ const sendingSchema = z.looseObject({
    * refuses the instance, it is sent through the connector.
    */
   mainChat: z.string().min(1).optional(),
-  /** The files last written for the connector, in order. */
+  /** What the last turn's end wrote for the connector. */
   outbox: z
-    .array(
-      z.looseObject({
-        /** Its name. */
-        file: z.string().min(1),
-        /** How far the log is there with it and those before. */
-        end: count,
-        /** Claude opened it. */
-        opened: z.boolean().optional(),
-      }),
-    )
+    .looseObject({
+      /** Its files, in order. */
+      files: z.array(
+        z.looseObject({
+          /** Its name. */
+          file: z.string().min(1),
+          /** How far the log is there with it and those before. */
+          end: count,
+          /** Claude opened it. */
+          opened: z.boolean().optional(),
+        }),
+      ),
+      /** Where in the log what was new then began: it goes once more. */
+      from: count,
+      /** How many times in a row before Claude opened none. */
+      unopened: count.optional(),
+    })
     .optional(),
   /** When Claude was last asked for a new ticket (ISO). */
   askedAt: isoSchema.optional(),
