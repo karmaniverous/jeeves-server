@@ -39,9 +39,9 @@ export function ClaudeCloud({
         </li>
         <li>
           <strong>In a claude.ai project,</strong> choose one of them in the
-          project&apos;s settings, under <strong>Environment</strong>: the
-          built-in one can&apos;t be changed. It applies to threads started
-          after that.
+          project&apos;s settings, under <strong>Environment</strong>. It
+          applies to threads started after that, not to the project&apos;s main
+          chat, which can&apos;t be saved.
         </li>
       </ol>
       <p>

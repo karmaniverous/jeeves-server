@@ -203,8 +203,8 @@ const blockedText = async (context: HookContext): Promise<string | null> => {
 };
 
 /**
- * What the person is told, once a week, of a network that refuses the
- * instance.
+ * What the person is told of a network that refuses the instance: once a week,
+ * and when they have just chosen to save the conversation.
  *
  * @param context - The hook's context.
  * @returns The text.

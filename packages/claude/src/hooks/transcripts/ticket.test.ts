@@ -11,7 +11,7 @@ import {
   type SendingSession,
   sendingSession,
 } from '../../test/sendingSession.js';
-import { A, B } from '../../test/sharingSession.js';
+import { A, B, type Instance } from '../../test/sharingSession.js';
 import type { HookEnv } from '../settings.js';
 import { TEMPLATES } from '../text.js';
 import { ASK_AGAIN_MS, TICKET_MS } from './ticket.js';
@@ -23,6 +23,7 @@ afterEach(async () => {
 });
 
 const ON = { sharing: 'on', level: 'session' } as const;
+const OFF = { sharing: 'off', level: 'session' } as const;
 const CLOUD: HookEnv = { CLAUDE_CODE_REMOTE: 'true' };
 
 /** What `fetch` throws when a proxy answers a tunnel with this status. */
@@ -259,9 +260,23 @@ describe('a network that refuses the instance', () => {
     expect(await it.answer(A, ON, { tool_input: BLOCKED })).toBe(
       filled(TEMPLATES.sharingBlockedHelp, names),
     );
-    // Whoever then chose not to has nothing to open.
-    await it.choose(A, { sharing: 'off', level: 'session' });
-    expect(await it.answer(A, ON, { tool_input: BLOCKED })).toBeNull();
+  });
+
+  it.each<[string, Instance[], (it: SendingSession) => Promise<unknown>]>([
+    ['not to save it', [A], (it) => it.choose(A, OFF)],
+    [
+      'another instance',
+      [A, B],
+      async (it) => {
+        await it.choose(A, OFF);
+        await it.choose(B, ON);
+      },
+    ],
+  ])('brings no help to whoever chose %s', async (_, instances, choose) => {
+    const it = await started(CLOUD, instances);
+    it.server.trade = refusal(403);
+    await choose(it);
+    expect(await it.answer(A, OFF, { tool_input: BLOCKED })).toBeNull();
   });
 
   it("is reported at the person's next message when the trade came later", async () => {
