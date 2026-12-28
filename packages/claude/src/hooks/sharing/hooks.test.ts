@@ -248,8 +248,18 @@ describe('the answers', () => {
       CLAUDE_PLUGIN_OPTION_MCP_KEY: 'key-1',
       JEEVES_TRANSCRIPT_PROJECTS: '/home/ann/**',
     });
-    expect(await it.answer(A, ASK)).toBeNull();
+    const settled = filled(TEMPLATES.sharingByMachine, {
+      name: A.displayName,
+    });
+    expect(await it.answer(A, ASK)).toBe(settled);
     expect((await it.file())?.chosen).toBe(A.plugin);
+    expect(await it.stop('1')).toEqual([null]);
+    // Every check brings the same `ask`, a resumed session's too.
+    await it.start('resume');
+    expect(await it.answer(A, ASK)).toBe(settled);
+    // The person's own no still goes before it.
+    expect(await it.choose(A, NOT_HERE)).toBeNull();
+    expect((await it.file())?.chosen).toBeNull();
   });
 
   it('put no question where nobody is known to be there', async () => {

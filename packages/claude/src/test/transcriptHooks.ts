@@ -79,5 +79,10 @@ export const run = (
 ) =>
   runHook(
     event,
-    hookRun(p, stdinOf(input, changes), { env, fetch: server.fetch }),
+    // Most logs here lack the recorded reply, which a hook would wait for.
+    hookRun(
+      p,
+      stdinOf(input, { last_assistant_message: undefined, ...changes }),
+      { env, fetch: server.fetch },
+    ),
   );

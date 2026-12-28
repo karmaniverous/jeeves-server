@@ -21,8 +21,8 @@ export type Outcome =
   | { kind: 'incomplete'; missing: Named[] }
   /** The session that started this one has no answer yet. */
   | { kind: 'wait' }
-  /** Saved there. */
-  | { kind: 'saved'; at: Named; tell: boolean }
+  /** Saved there; with `byMachine`, because this machine's own setting stands in for a choice nobody has made. */
+  | { kind: 'saved'; at: Named; tell: boolean; byMachine?: true }
   /** Saved nowhere: nobody was asked, or everybody said no. */
   | { kind: 'off'; at: Named[]; tell: boolean }
   /** Saved nowhere: the operators don't let this person send. */
@@ -35,6 +35,8 @@ interface Answered extends Named {
   sharing: NonNullable<SharingInstance['answer']>['sharing'];
   level: NonNullable<SharingInstance['answer']>['level'];
   tell: boolean;
+  /** This machine's own setting stands in for the instance's answer. */
+  byMachine?: true;
 }
 
 /** The levels nearer than the person's own setting, nearest first. */
@@ -54,7 +56,16 @@ const answered = ([plugin, { name, always, answer }]: [
   if (answer === undefined) return [];
   const { sharing, level, tell } = answer;
   return always && (sharing === 'ask' || sharing === 'wait')
-    ? [{ plugin, name, sharing: 'on', level: 'person', tell: false }]
+    ? [
+        {
+          plugin,
+          name,
+          sharing: 'on',
+          level: 'person',
+          tell: false,
+          byMachine: true,
+        },
+      ]
     : [{ plugin, name, sharing, level, tell }];
 };
 
@@ -94,7 +105,12 @@ const byPerson = (answers: readonly Answered[]): Outcome => {
   const [on, off, ask, denied] = [is('on'), is('off'), is('ask'), is('denied')];
   const tell = (of: readonly Answered[]) => of.some((a) => a.tell);
   if (on.length === 1 && ask.length === 0)
-    return { kind: 'saved', at: named(on[0]), tell: tell(on) };
+    return {
+      kind: 'saved',
+      at: named(on[0]),
+      tell: tell(on),
+      ...(on[0].byMachine === true ? { byMachine: true } : {}),
+    };
   if (on.length + ask.length > 0)
     return {
       kind: 'ask',

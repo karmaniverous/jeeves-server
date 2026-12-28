@@ -50,6 +50,13 @@ const saved = (which: typeof a, tell = false): Outcome => ({
   at: which,
   tell,
 });
+/** Saved because this machine is set up to. */
+const byMachine = (at: typeof a): Outcome => ({
+  kind: 'saved',
+  at,
+  tell: false,
+  byMachine: true,
+});
 const ask = (first: boolean, ...choices: (typeof a)[]): Outcome => ({
   kind: 'ask',
   choices,
@@ -162,8 +169,8 @@ describe('decide, before everything is known', () => {
 
 describe("decide, with this machine's own setting on", () => {
   it.each<[string, Said[], Outcome]>([
-    ['stands in for a choice nobody made', [ASK], saved(a)],
-    ['stands in for a parent without one', [WAIT], saved(a)],
+    ['stands in for a choice nobody made', [ASK], byMachine(a)],
+    ['stands in for a parent without one', [WAIT], byMachine(a)],
     ["doesn't undo the person's off", [OFF], off(false, a)],
     ['is one to choose from beside another', [ASK, ASK], ask(true, a, b)],
   ])('%s', (_, said, expected) => {

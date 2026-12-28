@@ -77,7 +77,7 @@ export const checkText = (
     connect
       ? fill('sharingNotConnected', { name: at.name })
       : fill('sharingNoTool', {}),
-  ].join(' ');
+  ].join('\n\n');
 
 /**
  * How the setting is changed, and what a session started from this one needs.
@@ -126,12 +126,16 @@ export const askText = (
       });
 
 /**
- * What the person is told where there is nothing to choose.
+ * What Claude is told where there is nothing to choose: the notice to give, or
+ * that this machine's own setting has settled it, since the instance itself
+ * answered that nobody has chosen.
  *
  * @param outcome - What the answers came to.
- * @returns The notice, or `null` when there is none, or they know.
+ * @returns The text, or `null` when there is none, or the person knows.
  */
 export const noticeText = (outcome: Outcome): string | null => {
+  if (outcome.kind === 'saved' && outcome.byMachine === true)
+    return fill('sharingByMachine', { name: outcome.at.name });
   if (!('tell' in outcome) || !outcome.tell) return null;
   if (outcome.kind === 'saved')
     return fill('sharingOn', { name: outcome.at.name });

@@ -45,6 +45,8 @@ const file = {
   asked: true,
   /** It was answered, so it never came up again. */
   askedAgain: false,
+  /** Claude had made no check in the first turn, and was told once more. */
+  checkedAgain: true,
   /** Claude was held back once, for the check. */
   held: [
     {

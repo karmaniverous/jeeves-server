@@ -6,6 +6,7 @@
 
 import type { SharingInstance } from '../../contracts/sessionSharing.js';
 import { type HookContext, startedIn } from '../context.js';
+import { readState } from '../state/store.js';
 import { isListedProject } from '../transcripts/gate.js';
 import type { Named } from './decide.js';
 import { attended } from './place.js';
@@ -45,13 +46,20 @@ export const mayShare = async (context: HookContext): Promise<boolean> =>
  */
 export const entryOf = async (
   context: HookContext,
-): Promise<SharingInstance> => ({
-  name: context.instance.displayName,
-  // Without a key the setting alone sends nothing: the person is asked.
-  always:
-    (context.settings.remote || context.settings.mcpKey !== null) &&
-    context.session.decideShare(await startedIn(context)),
-});
+): Promise<SharingInstance> => {
+  const { remote, mcpKey } = context.settings;
+  const state = await readState(context.paths.file);
+  return {
+    name: context.instance.displayName,
+    // The setting alone sends nothing without a key, nor where it came after
+    // the session began, nor in a cloud session that had a pass (`keyOf`): the
+    // person is asked.
+    always:
+      state?.share !== false &&
+      (remote ? state?.sending?.pass === undefined : mcpKey !== null) &&
+      context.session.decideShare(await startedIn(context)),
+  };
+};
 
 /** This plugin's instance. */
 export const own = ({ instance }: HookContext): Named => ({

@@ -158,8 +158,9 @@ export const noteAnswer: HookHandler = async (context) => {
       instances: {
         ...before.instances,
         [plugin]: {
-          ...entry,
           ...before.instances[plugin],
+          // Afresh: since the session began it may have got a pass.
+          ...entry,
           checking: false,
           ...(settled ? {} : { mustPause: true }),
           answer: { sharing, level, tell },
@@ -172,7 +173,9 @@ export const noteAnswer: HookHandler = async (context) => {
     if (beingChecked(file).length > 0) return file;
     const outcome = decide(file);
     const told = JSON.stringify(outcome);
-    if (told === before.told || outcome.kind === 'incomplete') return file;
+    if (outcome.kind === 'incomplete') return file;
+    // Each `ask` needs its word that there is nothing to ask.
+    if (told === before.told && !('byMachine' in outcome)) return file;
     next = { outcome, turned: file.turned };
     return { ...file, told };
   });

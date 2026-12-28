@@ -65,6 +65,8 @@ export const sessionSharingSchema = z.looseObject({
   asked: z.boolean(),
   /** The question was brought up again at a later message. */
   askedAgain: z.boolean(),
+  /** Claude was told once more to make checks that it never made. */
+  checkedAgain: z.boolean().optional(),
   /**
    * What Claude was kept from ending its turn for, once each, and at which end
    * of a turn: several plugins' hooks run at the same one.

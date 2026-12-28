@@ -71,6 +71,8 @@ export const sendingSession = async (
     send: async (at = A, event = 'stop', session = SESSION_ID) => {
       await it.hook(at, event, hookInputs.stop, {
         session_id: session,
+        // These logs lack the recorded reply, which the hook would wait for.
+        last_assistant_message: undefined,
       });
     },
     sent: () => {
