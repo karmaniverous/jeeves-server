@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [3.23.0-1] - 2026-12-28
+## [3.23.0-2] - 2026-12-28
 
 ### 🚀 Features
 
@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 - *(claude)* Send the conversation with a pass, to the chosen instance alone
 - *(claude)* Tell nobody to set a key or variables for transcripts any more
 - *(client)* Make the Connect page a dashboard
+- Save a project's main chat through the connector
 
 ### 🐛 Bug Fixes
 
@@ -27,6 +28,7 @@ All notable changes to this project will be documented in this file.
 - *(claude)* Have everyone sign in before an environment's key goes
 - *(client)* Answer the review of the Connect page
 - *(client)* Answer the second review of the Connect page
+- Keep a main chat's turn whose send failed, and stop asking in vain
 
 ### 🔨 Refactoring
 
@@ -41,6 +43,7 @@ All notable changes to this project will be documented in this file.
 - *(claude)* Name the sign-in everywhere a key's removal is described
 - *(service)* Say what still applies when a variable or a key is kept
 - Describe the dashboard Connect page, and drop the setup without the plugin
+- A project's main chat isn't saved, its threads are; offer a record there
 
 ### 🧪 Testing
 
