@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [3.23.0-3] - 2026-12-28
+## [3.23.0] - 2026-12-28
 
 ### 🚀 Features
 
