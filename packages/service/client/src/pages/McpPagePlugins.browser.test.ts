@@ -8,6 +8,7 @@ import type { ClaudeDashboard } from '@/lib/claudeDashboard';
 import {
   byTestId,
   click,
+  control,
   KEY,
   keyShown,
   mountPage,
@@ -91,9 +92,12 @@ it('offers each plugin with its version, and says what each contains on request'
     expect(rows[n].textContent).toContain(name);
     expect(rows[n].textContent).toContain(version);
   }
-  expect(byTestId('claude-contents')).toBeNull();
+  const expanded = () => control('What each plugin contains')?.ariaExpanded;
+  expect([byTestId('claude-contents'), expanded()]).toEqual([null, 'false']);
   await click('What each plugin contains');
   expect(byTestId('claude-contents')?.children).toHaveLength(3);
+  expect(expanded()).toBe('true');
+  expect(byTestId('claude-none')).toBeNull();
 });
 
 it('shows no trace of jeeves-admin to a reader the server doesn’t tell', async () => {
