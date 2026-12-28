@@ -2,13 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.7.0-1] - 2026-12-28
+## [0.7.0-2] - 2026-12-28
 
 ### 🚀 Features
 
 - Transcript sharing in the catalog, the MCP tools and the plugin generator
 - *(claude)* Tell nobody to set a key or variables for transcripts any more
 - Save a project's main chat through the connector
+
+### 🐛 Bug Fixes
+
+- Have Claude send a project's main chat itself, and what the hooks can't
 
 ### 📦 Dependencies
 
