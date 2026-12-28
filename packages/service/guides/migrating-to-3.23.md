@@ -23,7 +23,7 @@ A person's Claude transcripts can now be sent under their own sign-in, with no M
 
 - **Update jeeves-scripts-core on the host first,** to the release that knows transcripts sent with a pass. An older one refuses them after the server has taken them, and they are lost.
 - **Existing setups keep working.** Transcripts sent with an MCP key are taken as before, unless the person's setting is never, or that conversation is turned off. Nobody is asked for these, although their setting reads ask, and a project's setting doesn't stop them. That ends when they install the new plugin and the key is gone.
-- **People have a setting,** on the **Connect** page under **Your transcripts**: ask, always or never. Until they change it, it is ask, for everyone. `GET /api/claude` has it as `transcriptSharing`, and `PUT /api/transcript-setting` changes it, both for a browser session only.
+- **People have a setting,** on the **Connect** page under **Saving your conversations**: ask, always or never. Until they change it, it is ask, for everyone. `GET /api/claude` has it as `transcriptSharing`, and `PUT /api/transcript-setting` changes it, both for a browser session only.
 - **Check who can read transcripts,** before you hand out the new plugin: many more people will save their conversations. See [Transcripts and records](./claude-plugin.md#transcripts-and-records).
 - **It needs an HTTPS `publicUrl`** and the `claude-transcript` route the plugin already uses.
 - **There is a new file beside the queue,** `<eventQueue>.sharing.json`, with people's settings and no transcript text. Back it up with the queue. Nobody can delete or move it through the server, but whoever's scopes reach the queue's folder can edit it, so keep that folder out of people's scopes.
@@ -32,7 +32,7 @@ A person's Claude transcripts can now be sent under their own sign-in, with no M
 
 Once this version is installed and people have the new plugins, a cloud environment needs nothing for transcripts but access to the instance's host. Not before: older plugins need the key, and so does any other instance used there that is older than 3.23. In a cloud session, `jeeves-cloud-setup` checks this with you.
 
-1. Have everyone who uses the environment sign in to the instance's connector on claude.ai: without the key, the conversations of someone who isn't signed in are no longer saved, and nothing tells them. Tell them what changes, too. Claude will ask them from now on, and whoever wants no question sets **Your transcripts** to always or never first. `curl` on an `/api/raw/…` or `/api/export/…` address then needs a signed link, which Claude gets with `server_download_link` (`server_upload_link` for uploads).
+1. Have everyone who uses the environment sign in to the instance's connector on claude.ai: without the key, the conversations of someone who isn't signed in are no longer saved, and nothing tells them. Tell them what changes, too. Claude will ask them from now on, and whoever wants no question chooses always or never on the **Connect** page first. `curl` on an `/api/raw/…` or `/api/export/…` address then needs a signed link, which Claude gets with `server_download_link` (`server_upload_link` for uploads).
 2. Check that the environment's network access allows the instance's host.
 3. Choose a time when no session runs there whose transcript must be complete: a running one may keep the variables, and what it sends is then refused.
 4. Remove all three together: the network secret for that host (header `X-Jeeves-Event-Key`), `JEEVES_SHARE_TRANSCRIPTS` and `JEEVES_TRANSCRIPT_PROJECTS`. With the variables left alone, a session goes on sending the old way and is refused. Where a variable is there to save less, keep it, without the rest: `JEEVES_SHARE_TRANSCRIPTS=false` saves nothing there and asks nobody, and `JEEVES_TRANSCRIPT_PROJECTS` alone limits which folders Claude asks in.
@@ -44,6 +44,12 @@ Once this version is installed and people have the new plugins, a cloud environm
    - the environment's setup script and its other secrets and variables work as before.
 
 If something fails, put all three back together: that restores the old way. When every environment is done and nothing else uses that MCP key, rotate it.
+
+## The Connect page is a dashboard
+
+What was one long page now has a tab for **Claude** and one for **Other AI clients (MCP)**. The plugin downloads and the setting for saving conversations are at the top of the first; your MCP key and the settings for each client are in the second. Connected apps, the instance's status and the tools stay beside both. The address is the same, `/connect`, but links to a heading inside the old page (`/connect#…`) now open the top.
+
+The setup without transcripts, a connector added by hand with `jeeves-skills` alone, is no longer described. Whoever wants none of their conversations saved installs both plugins and chooses never. An existing setup of that kind goes on working.
 
 ## A `deny` on `/event` now stops insiders
 

@@ -9,11 +9,11 @@ Run this in a cloud session a person started, when the user asks to set Jeeves u
 
 ## What the setup adds
 
-The claude.ai upload of the instance's plugin and of `jeeves-skills` stays needed: only the upload brings the connector (the instance's MCP), unless the user added the connector by hand without the plugin (below). The setup script adds the hooks, the researcher and the skills to the sessions the upload doesn't reach, such as sessions another session starts.
+The claude.ai upload of the instance's plugin and of `jeeves-skills` stays needed: only the upload brings the connector (the instance's MCP). The setup script adds the hooks, the researcher and the skills to the sessions the upload doesn't reach, such as sessions another session starts.
 
 Cover every environment the user's sessions start on. A session started without choosing an environment runs on the user's Default environment; a claude.ai project's environment setting applies to the threads that project starts. So set up the Default environment as well as each project's or repository's environment. A project's main thread has the network access, the variables and the secrets of the project's environment, but doesn't run its setup script; the plugins from the user's claude.ai account and their hooks work there without one. The Default gets the reference script and nothing repository-specific; a repository's own steps stay in that repository's environment. Each environment needs its own settings (step 3): check its network access with the environment tools rather than assuming this session's, since a command that worked here may not reach the network there.
 
-**Without the instance's plugin.** Someone may use an instance through a connector they added by hand, with `jeeves-skills` alone and no `jeeves-<instance>`, so that none of their sessions reach that instance's corpus. Ask whether that is their setup when `claude plugin list` shows no `jeeves-<instance>` for a connected instance. For such an instance, draft, from its marketplace, the `marketplace add` and the `jeeves-skills` install only: never install its `jeeves-<instance>`. Its host must still be reachable (step 3, item 1), for the marketplace.
+**A connector without the instance's plugin.** When `claude plugin list` shows no `jeeves-<instance>` for a connected instance, the user added its connector by hand. Recommend the plugin instead: they upload it to claude.ai and remove that connector, and whoever wants no conversation saved chooses never on the instance's **Connect** page first. If they would rather leave it as it is, install only `jeeves-skills` from that instance's marketplace, never its `jeeves-<instance>`.
 
 **With `jeeves-admin`.** That plugin carries jeeves-tools, the command-line tool for running instances on AWS. Look for it in `claude plugin list`, or among this session's skills by its `jeeves-admin:` prefix. Only when the user has it, follow the parts of these steps marked **jeeves-admin**; otherwise leave them out and don't mention them. On a shared environment, say that every member's sessions get these tools and the AWS profile names, though not the access: each person signs in to AWS as themselves.
 
@@ -31,7 +31,7 @@ Start from [the reference script](references/setup.sh). It has no Node step. The
 
 **jeeves-admin:** add [the jeeves-admin block](references/admin.sh) before the plugins' block: OpenSSH, the Session Manager plugin, AWS CLI 2.32 or later, and AWS sign-in profiles. The profiles are the user's own and can't be known beforehand: you asked for them in step 1. Write their `section` lines from the answers, as the same reference says, and leave no placeholder. Never write an access key. The block doesn't install jeeves-tools, and neither do you: the plugin's start hook installs the one it carries, and makes it run on a Node that is new enough.
 
-With several instances: one `marketplace add` and one install of its `jeeves-<instance>` per instance (except a connector-only instance, above), all inside the plugins' block, and `jeeves-skills` from the first instance only.
+With several instances: one `marketplace add` and one install of its `jeeves-<instance>` per instance (except one the user keeps without its plugin, above), all inside the plugins' block, and `jeeves-skills` from the first instance only.
 
 The script must keep to the environment's limits:
 
@@ -59,7 +59,7 @@ Not seeing a secret doesn't prove that there is none: only people who may edit t
 
 - Remove the secrets and both variables together, since with `JEEVES_SHARE_TRANSCRIPTS=true` alone a session can go on sending the old way and be refused. Leave every other secret and variable. No tool removes a network secret: the user does it in the environment's settings, under **Network secrets**. So have them remove the variables there too, under **Environment variables**, in one go.
 - Do it when no session runs there whose transcript must be complete: a running one may keep the variables, and its sends then fail.
-- Claude then asks the people who use the environment whether to save. Whoever wants no question first chooses always or never on the instance's **Connect** page, under **Your transcripts**. In a shared environment, that goes for every member.
+- Claude then asks the people who use the environment whether to save. Whoever wants no question first chooses always or never on the instance's **Connect** page, under **Saving your conversations**. In a shared environment, that goes for every member.
 - `curl` on an instance's file addresses then needs a signed link (`server_download_link`, `server_upload_link`).
 - If something fails afterwards, putting all of them back together restores the old way. A secret can't be read back: its value is the MCP key of the insider it was set up with, from the instance's dashboard. In a shared environment, that has to be an insider whose scopes cover only what every member may read.
 
