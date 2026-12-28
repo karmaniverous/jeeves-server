@@ -80,7 +80,8 @@ export const ship = async (
 };
 
 /**
- * `Stop` and `PreCompact`: ships the session's log, with the pass its ticket
+ * `Stop` and `PreCompact`: ships the session's log, the turn's last reply
+ * included, with the pass its ticket
  * is traded for where it has none yet. While sharing is off, only asks
  * whether it still is.
  *
@@ -90,7 +91,12 @@ export const ship = async (
 export const stopHook: HookHandler = async (context) => {
   const deadline = Date.now() + SEND_BUDGET_MS;
   await tradeTicket(context).catch(() => undefined);
-  await ship(context, { path: logPathOf(context), deadline, looks: true });
+  await ship(context, {
+    path: logPathOf(context),
+    reply: context.input.last_assistant_message,
+    deadline,
+    looks: true,
+  });
   return null;
 };
 

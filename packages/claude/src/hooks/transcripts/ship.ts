@@ -12,8 +12,8 @@ import { LOCK_WAIT_MS } from '../state/lock.js';
 import type { StatePaths } from '../state/paths.js';
 import { type NewSession, readState, updateState } from '../state/store.js';
 import { type ChunkBase, planChunks } from './chunks.js';
-import { readLogTail } from './logTail.js';
 import type { Credential, Permit } from './permit.js';
+import { readTailWith, REPLY_WAIT_MS } from './reply.js';
 import { saidIn } from './said.js';
 import {
   SEND_TIMEOUT_MS,
@@ -35,6 +35,8 @@ export interface ShipJob {
   session: NewSession;
   /** The log's path as the hook input gives it; the recorded one if absent. */
   path?: string;
+  /** The turn's last reply, to wait for should the log lack it still. */
+  reply?: string;
   /** Whose session it is, where the environment says so. */
   participant: string | null;
   /** The plugin that sends. */
@@ -203,7 +205,8 @@ const sendTail = async (
 ): Promise<ShipResult | null> => {
   const entry = mainLog(state);
   if (entry === undefined) return null;
-  const lines = await readLogTail(entry.path, entry.acked);
+  const until = Date.now() + Math.min(REPLY_WAIT_MS, timeLeft(job.deadline));
+  const lines = await readTailWith(entry.path, entry.acked, job.reply, until);
   if (lines === null || lines.length === 0) return null;
   const units = planChunks(
     saidIn(lines, await job.others(state), state.sending?.since),
@@ -222,7 +225,12 @@ const sendTail = async (
       ? null
       : { acked, ...renewed, part };
   for (const [i, unit] of units.entries()) {
-    if (i > 0 && (await job.permit(state))?.kind !== 'send') return sent();
+    // The person may have said no since: during a wait, or an earlier batch.
+    if (
+      (i > 0 || job.reply !== undefined) &&
+      (await job.permit(state))?.kind !== 'send'
+    )
+      return sent();
     const key = partsKey(unit.chunks);
     const earlier = state.sending?.part;
     const from = earlier?.key === key ? earlier.sent : 0;

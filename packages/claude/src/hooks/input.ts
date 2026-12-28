@@ -43,6 +43,8 @@ export const hookInputSchema = z.looseObject({
   prompt_id: z.string().optional(),
   /** `Stop`: a hook already kept Claude from ending this turn. */
   stop_hook_active: z.boolean().optional(),
+  /** `Stop`: what Claude said last; absent in a claude.ai project. */
+  last_assistant_message: z.string().optional(),
   /** `PreToolUse` and `PostToolUse` for an MCP tool. */
   mcp_server: z
     .looseObject({
