@@ -7,6 +7,7 @@ import { filled } from '../../test/filled.js';
 import { SESSION_ID } from '../../test/hookInputs.js';
 import {
   call,
+  chooseOther,
   end,
   endText,
   inMain,
@@ -58,15 +59,31 @@ describe("a project's main chat that the hooks are shut off in", () => {
     expect(await end(it)).toEqual([]);
   });
 
-  it('leaves and asks nothing once the hook beside it heard a no', async () => {
+  it('leaves, notes and asks nothing once the hook beside it heard a no', async () => {
     const it = await mainChat();
     const update = store.updateState;
     vi.spyOn(store, 'updateState').mockImplementationOnce(async (...args) => {
-      const updated = await update(...args);
       await it.answer(A, OFF);
-      return updated;
+      return update(...args);
     });
     expect(await end(it)).toEqual([]);
+    expect(await outboxes(it)).toEqual([]);
+    expect((await it.state()).sending?.outbox).toBeUndefined();
+  });
+
+  it('leaves and asks nothing once another instance has it', async () => {
+    const it = await mainChat();
+    const read = store.readState;
+    let chosen = false;
+    vi.spyOn(store, 'readState').mockImplementation(async (path) => {
+      if (!chosen && (await outboxes(it)).length > 0) {
+        chosen = true;
+        await chooseOther(it);
+      }
+      return read(path);
+    });
+    expect(await end(it)).toEqual([]);
+    expect(chosen).toBe(true);
     expect(await outboxes(it)).toEqual([]);
   });
 

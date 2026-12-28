@@ -39,8 +39,8 @@ export interface ShipJob {
   /** The plugin that sends. */
   client: ChunkBase['client'];
   target: Omit<SendTarget, 'credential'>;
-  /** Whether it may be sent now, and with what. Asked before each batch. */
-  permit: (state: StateFile) => Promise<Permit | null>;
+  /** Whether it may be sent now, and with what, in the milliseconds left. Asked before each batch. */
+  permit: (state: StateFile, leftMs: number) => Promise<Permit | null>;
   /** The names of the session's other instances. */
   others: (state: StateFile) => Promise<string[]>;
   /** The time now, ISO. */
@@ -201,7 +201,11 @@ const sendTail = async (
       ? null
       : { acked, ...noted, part };
   for (const [i, unit] of units.entries()) {
-    if (i > 0 && (await job.permit(state))?.kind !== 'send') return sent();
+    if (
+      i > 0 &&
+      (await job.permit(state, timeLeft(job.deadline)))?.kind !== 'send'
+    )
+      return sent();
     const key = partsKey(unit.chunks);
     const earlier = state.sending?.part;
     const from = earlier?.key === key ? earlier.sent : 0;
@@ -245,7 +249,7 @@ export const shipLog = async (job: ShipJob): Promise<ShipResult | null> => {
     { waitMs: Math.min(LOCK_WAIT_MS, left) },
   );
   if (before === null) return null;
-  const permit = await job.permit(before.state);
+  const permit = await job.permit(before.state, timeLeft(job.deadline));
   // Another hook may have paused the session meanwhile, and had it go on.
   const state = (await readState(job.paths.file)) ?? before.state;
   if (permit?.kind === 'send' && state.sending?.paused === true) return null;

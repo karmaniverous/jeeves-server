@@ -1,5 +1,5 @@
 /**
- * The schemas of `sharing`, `transcriptPass` and `transcript` (server spec 3.23, Designs 16 and 19): whether a session's transcript is kept on this instance, the person's own setting for it, and the trade of the ticket that comes with `on` for the pass the Claude plugin's hooks send with, or, in a project's main chat and where the hooks fail, what Claude sends itself. `/event`'s answer carries the state and a renewed pass too. They mirror the Claude plugin's contracts, which the service's tests hold them to. Pure.
+ * The schemas of `sharing`, `transcriptPass` and `transcript` (server spec 3.23, Designs 16 and 19): whether a session's transcript is kept on this instance, the person's own setting for it, and the trade of the ticket that comes with `on` for the pass the Claude plugin's hooks send with, or, where a project's main chat shuts the hooks off and where they fail, what Claude sends itself. `/event`'s answer carries the state and a renewed pass too. They mirror the Claude plugin's contracts, which the service's tests hold them to. Pure.
  *
  * @packageDocumentation
  */

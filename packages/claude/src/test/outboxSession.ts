@@ -4,7 +4,8 @@
  * @packageDocumentation
  */
 
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 
 import { afterEach, expect } from 'vitest';
 
@@ -15,9 +16,9 @@ import {
 import type { HookEnv } from '../hooks/settings.js';
 import { TEMPLATES } from '../hooks/text.js';
 import { filled } from './filled.js';
-import { hookInputs } from './hookInputs.js';
+import { hookInputs, SESSION_ID } from './hookInputs.js';
 import { type SendingSession, sendingSession } from './sendingSession.js';
-import { A, type Instance } from './sharingSession.js';
+import { A, B, type Instance } from './sharingSession.js';
 
 let open: SendingSession | undefined;
 afterEach(async () => {
@@ -56,6 +57,15 @@ export const project = async (
   open.server.shut = REFUSED;
   await open.start();
   return open;
+};
+
+/** The person has the other instance keep the session. */
+export const chooseOther = async (it: SendingSession): Promise<void> => {
+  const path = join(it.jeevesDir, 'sessions', `${SESSION_ID}.json`);
+  await writeFile(
+    path,
+    JSON.stringify({ ...(await it.file()), chosen: B.plugin }),
+  );
 };
 
 /** Its main chat, once the person chose to save it. */

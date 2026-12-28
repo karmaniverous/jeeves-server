@@ -146,27 +146,35 @@ export const outboxHold = async (
   const texts = files.map(({ file }, i) => textOf(state, file, batches[i]));
   const paths =
     failed === MAX_FAILED ? [] : files.map(({ file }) => join(folder, file));
-  const update = await updateState(
-    context.paths,
-    context.session,
-    (now) => ({
-      ...noted(now),
-      sending: {
-        ...now.sending,
-        outbox: { files, from, read: said.end, failed },
-        ...(now.sending?.mainChat === undefined && { networkTold: true }),
-      },
-    }),
-    context.now(),
-  );
-  if (update === null) return null;
   await rm(folder, { recursive: true, force: true });
   if (paths.length > 0) await mkdir(folder, { recursive: true, mode: 0o700 });
   for (const [i, at] of paths.entries())
     await writeFile(at, texts[i], { mode: 0o600 });
-  // The hook beside this one may have heard a no meanwhile. After one that
-  // comes later still, it deletes the files itself (`follow`).
-  if ((await readState(context.paths.file))?.sending?.paused === true) {
+  // The hooks beside this one may have got through meanwhile, or heard a no or
+  // that another instance has it. After a no that comes later still, they
+  // delete the files themselves (`follow`).
+  const update =
+    (await toSend(context)) === null
+      ? null
+      : await updateState(
+          context.paths,
+          context.session,
+          (now) =>
+            now.sending?.paused === true
+              ? null
+              : {
+                  ...noted(now),
+                  sending: {
+                    ...now.sending,
+                    outbox: { files, from, read: said.end, failed },
+                    ...(now.sending?.mainChat === undefined && {
+                      networkTold: true,
+                    }),
+                  },
+                },
+          context.now(),
+        );
+  if (update?.changed !== true) {
     await rm(folder, { recursive: true, force: true });
     return null;
   }

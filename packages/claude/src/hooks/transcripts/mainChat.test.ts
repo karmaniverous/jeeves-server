@@ -4,9 +4,10 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { PASS } from '../../test/eventServer.js';
+import { hangingFetch, PASS } from '../../test/eventServer.js';
 import { hookInputs } from '../../test/hookInputs.js';
 import {
+  chooseOther,
   end,
   inMain,
   inThread,
@@ -19,6 +20,7 @@ import {
 import type { SendingSession } from '../../test/sendingSession.js';
 import { A } from '../../test/sharingSession.js';
 import type { HookEnv } from '../settings.js';
+import { HEALTH_PATH } from './reach.js';
 import { ASK_AGAIN_MS, TICKET_MS } from './ticket.js';
 
 /** A key is set up in the environment, as before 3.23. */
@@ -105,15 +107,47 @@ describe("a project's main chat", () => {
     expect(await send(it)).toEqual([[inMain('three')]]);
   });
 
-  it('has the hooks try and fail where it is something else that is wrong', async () => {
+  it.each([
+    ['the network fails', undefined],
+    ['the proxy fails', new Error('Proxy response (502) !== 200')],
+  ])('has the hooks try and fail where %s', async (_, cause) => {
     const it = await project();
-    it.server.shut = new TypeError('fetch failed');
+    it.server.shut = new TypeError('fetch failed', { cause });
     await it.prompt(inMain('one'));
     await it.choose(A, ON);
     expect((await it.state()).failures.count).toBe(1);
     expect(await end(it)).toEqual([]);
     await send(it);
     expect(await sendAll(it, await end(it))).toEqual([inMain('one')]);
+  });
+
+  /** Something happens while the network is tried out. */
+  const during = (it: SendingSession, happens: () => Promise<unknown>) => {
+    const answer = it.server.fetch.getMockImplementation();
+    it.server.fetch.mockImplementation(async (url, init) => {
+      if ((url as string).endsWith(HEALTH_PATH)) await happens();
+      return answer?.(url, init) ?? new Response();
+    });
+  };
+
+  it('is sent nowhere once another instance has it, chosen while the network is tried', async () => {
+    const it = await openChat();
+    during(it, () => chooseOther(it));
+    expect(await send(it)).toEqual([]);
+  });
+
+  it('has no more time to try the network than the hook has', async () => {
+    const it = await openChat({
+      // 200 ms, after the margin.
+      CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS: '500',
+    });
+    it.server.fetch.mockImplementation(hangingFetch());
+    const start = Date.now();
+    await it.hook(A, 'session-end', hookInputs.sessionEnd, {
+      transcript_path: '',
+    });
+    expect(Date.now() - start).toBeLessThan(1500);
+    expect((await it.state()).failures.count).toBe(0);
   });
 
   it('has the network tried out once in a run of a hook, however much it sends', async () => {

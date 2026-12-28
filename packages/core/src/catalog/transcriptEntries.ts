@@ -1,5 +1,5 @@
 /**
- * The transcript entries of the server catalog (server spec 3.23, Designs 16 and 19): a person's setting for keeping Claude transcripts, asked and set through the MCP endpoint (`sharing`) and changed on the Connect page (`transcriptSetting`), the trade of its ticket for the pass the Claude plugin's hooks send with (`transcriptPass`), and what Claude sends itself, in a project's main chat and where the hooks fail (`transcript`). Pure.
+ * The transcript entries of the server catalog (server spec 3.23, Designs 16 and 19): a person's setting for keeping Claude transcripts, asked and set through the MCP endpoint (`sharing`) and changed on the Connect page (`transcriptSetting`), the trade of its ticket for the pass the Claude plugin's hooks send with (`transcriptPass`), and what Claude sends itself, where a project's main chat shuts the hooks off and where they fail (`transcript`). Pure.
  *
  * @packageDocumentation
  */

@@ -102,6 +102,7 @@ export const claudeSends = async (
  *
  * @param context - The hook's context.
  * @param state - The session's state, which can be another session's.
+ * @param leftMs - How long the hook still has, if it may not take its time.
  * @returns The permit; `null` to send nothing. Without a readable shared
  *   file, while it names another plugin or none, or where the network shuts the
  *   hooks off, nothing is sent.
@@ -109,6 +110,7 @@ export const claudeSends = async (
 export const permitFor = async (
   context: HookContext,
   state: StateFile,
+  leftMs?: number,
 ): Promise<Permit | null> => {
   const key = keyOf(context, state);
   if (context.instance.sharing !== true)
@@ -130,7 +132,11 @@ export const permitFor = async (
   const own = file.instances[file.chosen];
   if (paused || own.mustPause === true) return null;
   const credential = key === null || key === 'noKey' ? pass : key;
-  return credential === null || (await isShutOff(context, state))
-    ? null
-    : { kind: 'send', credential };
+  if (credential === null || (await isShutOff(context, state, leftMs)))
+    return null;
+  // The person may have chosen another while the network was tried.
+  const now = await readSharing(context, state.sessionId).catch(() => null);
+  return now?.chosen === context.instance.plugin
+    ? { kind: 'send', credential }
+    : null;
 };

@@ -208,8 +208,8 @@ describe('shipLog', () => {
       const { permit } = job;
       await shipLog({
         ...job,
-        permit: async (state) => {
-          const permitted = await permit(state);
+        permit: async (...args) => {
+          const permitted = await permit(...args);
           await updateState(
             job.paths,
             job.session,

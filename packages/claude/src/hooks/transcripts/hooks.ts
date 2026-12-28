@@ -49,7 +49,7 @@ export const shipJob = (
     participant: remote && email !== undefined && email !== '' ? email : null,
     client: { name: instance.plugin, version: context.version },
     target: { publicUrl: instance.publicUrl, fetch: context.fetch },
-    permit: (state) => permitFor(context, state),
+    permit: (state, leftMs) => permitFor(context, state, leftMs),
     others: ({ sessionId }) => otherInstances(context, sessionId),
     now: context.now,
   };

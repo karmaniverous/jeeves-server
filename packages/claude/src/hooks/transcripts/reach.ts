@@ -30,11 +30,14 @@ export const proxyRefused = (error: unknown): boolean => {
 const found = new WeakMap<HookContext, Promise<boolean>>();
 
 /** Whether the network refuses the instance. Anything else that goes wrong is no such refusal: the hooks then try, and count it. */
-const tryOut = async ({ instance, fetch }: HookContext): Promise<boolean> => {
+const tryOut = async (
+  { instance, fetch }: HookContext,
+  timeoutMs: number,
+): Promise<boolean> => {
   try {
     const response = await fetch(`${instance.publicUrl}${HEALTH_PATH}`, {
       redirect: 'manual',
-      signal: AbortSignal.timeout(REACH_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     await response.body?.cancel();
     return false;
@@ -49,15 +52,19 @@ const tryOut = async ({ instance, fetch }: HookContext): Promise<boolean> => {
  *
  * @param context - The hook's context.
  * @param state - The session's state.
+ * @param leftMs - How long the hook still has, if it may not take its time.
  * @returns Whether it is so now. Never for any other session: there the hooks
  *   try, and what fails is the person's to hear of.
  */
 export const isShutOff = (
   context: HookContext,
   { sending }: StateFile,
+  leftMs = Infinity,
 ): Promise<boolean> => {
   if (sending?.mainChat === undefined) return Promise.resolve(false);
-  const answer = found.get(context) ?? tryOut(context);
+  const answer =
+    found.get(context) ??
+    tryOut(context, Math.max(0, Math.min(REACH_TIMEOUT_MS, leftMs)));
   found.set(context, answer);
   return answer;
 };
