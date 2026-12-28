@@ -1,5 +1,5 @@
 /**
- * Trades the ticket of a `server_sharing` answer for the session's pass (server spec 3.23, Design 16), once the session is this instance's to have, and has Claude help where a cloud environment's network refuses the instance. The pass stays in the session's state file: it is never logged and never reaches Claude. Reads and writes the state file; sends one request.
+ * Trades the ticket of a `server_sharing` answer for the session's pass (server spec 3.23, Design 16), once the session is this instance's to have. The pass stays in the session's state file: it is never logged and never reaches Claude. Reads and writes the state file; sends one request.
  *
  * @packageDocumentation
  */
@@ -10,12 +10,11 @@ import type { Sending, StateFile } from '../../contracts/stateFile.js';
 import type { HookContext } from '../context.js';
 import { parseJson } from '../json.js';
 import { changeSharing, markChecking, readSharing } from '../sharing/file.js';
-import { attended } from '../sharing/place.js';
 import { checkText, sharingWords } from '../sharing/texts.js';
 import { countFailure, readState, updateState } from '../state/store.js';
-import { fill } from '../text.js';
+import { toolField, toolText } from '../toolInput.js';
 import { follow, settle } from './follow.js';
-import { keyOf, passOf, viaConnector } from './permit.js';
+import { FALLBACK_AFTER, keyOf, passOf } from './permit.js';
 
 /** How long a trade may take: a person may be waiting for the hook. */
 export const TRADE_TIMEOUT_MS = 5000;
@@ -90,22 +89,31 @@ const traded = (
   outcome: Trade,
   now: string,
 ): StateFile => {
-  const { ticket: kept, blocked, ...rest } = state.sending ?? {};
+  const { ticket: kept, ...rest } = state.sending ?? {};
   // Another answer may have brought a new one meanwhile.
   const other = kept !== undefined && kept.ticket !== ticket ? kept : undefined;
   if (typeof outcome === 'object' && 'failed' in outcome)
     return countFailure(state, outcome.failed, now);
-  if (outcome === 'blocked')
+  if (outcome === 'blocked') {
+    const counted = countFailure(state, outcome, now);
+    // Nothing will come through: Claude sends from now on.
     return {
-      ...state,
-      sending: { ...rest, ticket: kept, blocked: blocked ?? 'due' },
+      ...counted,
+      sending: { ...counted.sending, failing: FALLBACK_AFTER },
     };
+  }
   if (outcome === 'refused')
-    return { ...state, sending: { ...rest, ticket: other, blocked } };
+    return { ...state, sending: { ...rest, ticket: other } };
   return {
     ...state,
     // Parts of a line only go together from one person.
-    sending: { ...rest, ticket: other, pass: outcome.pass, part: undefined },
+    sending: {
+      ...rest,
+      ticket: other,
+      pass: outcome.pass,
+      part: undefined,
+      failing: undefined,
+    },
   };
 };
 
@@ -147,6 +155,8 @@ export const tradeTicket = async (context: HookContext): Promise<void> => {
   if (
     before === null ||
     ticket === undefined ||
+    // Claude sends a project's main chat itself, which needs no pass.
+    before.sending?.mainChat !== undefined ||
     // A key of the person's own needs no pass.
     keyVia(context, before) === 'local' ||
     !isFresh(ticket, context.now()) ||
@@ -171,73 +181,28 @@ export const tradeTicket = async (context: HookContext): Promise<void> => {
 };
 
 /**
- * Has Claude report, once a session, that the environment's network refuses
- * the instance, except in a project's main chat, which has the connector. On a person's own computer, and where nobody is there, there
- * is nothing Claude could do about it.
- *
- * @param context - The hook's context.
- * @returns What to tell Claude, if anything.
- */
-const blockedText = async (context: HookContext): Promise<string | null> => {
-  const { settings, env, instance } = context;
-  if (!settings.remote || attended(env) === 'no') return null;
-  const before = await readState(context.paths.file);
-  if (before?.sending?.blocked !== 'due' || viaConnector(before)) return null;
-  const update = await updateState(
-    context.paths,
-    context.session,
-    (state) =>
-      state.sending?.blocked === 'due'
-        ? { ...state, sending: { ...state.sending, blocked: 'told' } }
-        : null,
-    context.now(),
-  );
-  if (update?.changed !== true) return null;
-  const { args, tool } = await sharingWords(context);
-  return fill('sharingBlocked', {
-    name: instance.displayName,
-    host: instance.publicHost,
-    tool: tool({ plugin: instance.plugin, name: instance.displayName }),
-    args,
-  });
-};
-
-/**
- * What the person is told of a network that refuses the instance: once a week,
- * and when they have just chosen to save the conversation.
- *
- * @param context - The hook's context.
- * @returns The text.
- */
-export const blockedHelp = ({ instance }: HookContext): string =>
-  fill('sharingBlockedHelp', {
-    name: instance.displayName,
-    host: instance.publicHost,
-  });
-
-/**
  * After the instance answered about this session: follows the answer, and
  * trades its ticket where a pass is what the session sends with.
  *
  * @param context - The hook's context.
  * @param sharing - What it said.
  * @param ticket - The ticket it gave.
- * @returns What to tell Claude, if anything.
  */
 export const takeAnswer = async (
   context: HookContext,
   sharing: SharingState,
   ticket: string | undefined,
-): Promise<string | null> => {
-  await follow(
-    context,
-    context,
-    sharing,
-    ticket === undefined ? {} : { ticket: { ticket, at: context.now() } },
-  );
-  if (ticket === undefined) return null;
-  await tradeTicket(context);
-  return context.input.agent_id === undefined ? blockedText(context) : null;
+): Promise<void> => {
+  const { input } = context;
+  const project = toolText(input, 'project');
+  await follow(context, context, sharing, {
+    ...(ticket !== undefined && { ticket: { ticket, at: context.now() } }),
+    // What `server_transcript` has to name as well.
+    ...(project !== '' && { project }),
+    // The person has just chosen: where Claude couldn't send, it tries afresh.
+    ...(toolField(input, 'set') !== undefined && { outbox: undefined }),
+  });
+  if (ticket !== undefined) await tradeTicket(context);
 };
 
 /**
@@ -254,15 +219,13 @@ export const promptTicket = async (
 ): Promise<string | null> => {
   await settle(context, context);
   await tradeTicket(context);
-  const blocked = await blockedText(context);
-  if (blocked !== null) return blocked;
   const state = await readState(context.paths.file);
   const now = context.now();
   if (
     state === null ||
     passOf(state, now) !== null ||
     // It needs none.
-    viaConnector(state) ||
+    state.sending?.mainChat !== undefined ||
     // It couldn't be traded just now, and a new one would fare no better.
     (state.sending?.ticket !== undefined &&
       isFresh(state.sending.ticket, now)) ||

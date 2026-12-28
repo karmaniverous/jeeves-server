@@ -1,42 +1,39 @@
 /**
- * Sends a claude.ai project's main chat through the connector (server spec 3.23, Design 18), where its network refuses the instance and nobody can change that. At a turn's end what is new goes into files, which Claude is asked to open; the plugin's connector hook in `hooks.json` gives a file's text to `server_transcript` as it is opened, and a hook here notes that. Reads the log and the shared file; reads and writes the state file; writes and deletes the files.
+ * Has Claude send the conversation itself (server spec 3.23, Design 19): in a claude.ai project's main chat, where the hooks never try, and anywhere else once they failed to. At a turn's end what is new goes into files, which Claude is asked to open and pass to `server_transcript`; the hook after that call notes what arrived. Reads the log and the shared file; reads and writes the state file; writes and deletes the files.
  *
  * @packageDocumentation
  */
 
 import { mkdir, rm, writeFile } from 'node:fs/promises';
-import { basename, dirname, join } from 'node:path';
-
-import { z } from 'zod';
+import { join } from 'node:path';
 
 import type { StateFile } from '../../contracts/stateFile.js';
-import type { TranscriptBatch } from '../../contracts/transcriptBatch.js';
-import type { HookContext, HookHandler } from '../context.js';
-import { parseJson } from '../json.js';
+import {
+  TRANSCRIPT_TOOL,
+  type TranscriptBatch,
+  transcriptStoredSchema,
+} from '../../contracts/transcriptBatch.js';
+import { type HookContext, stateNameContext } from '../context.js';
 import { holdOutput, type HookOutput } from '../output.js';
 import { attended, mainChatOf } from '../sharing/place.js';
 import { readState, updateState } from '../state/store.js';
 import { fill } from '../text.js';
-import { toolText } from '../toolInput.js';
+import { toolText, valuesOf } from '../toolInput.js';
+import { endAnchored, toolMention } from '../toolNames.js';
+import { type Batch, batchesOf } from './batches.js';
 import { shipJob } from './hooks.js';
-import { newUnits } from './newUnits.js';
-import { outboxOf } from './ownLog.js';
-import { permitFor } from './permit.js';
-import { MAIN_LOG, mainLog } from './shipState.js';
+import { newSaid } from './newUnits.js';
+import { describeStatus } from './notice.js';
+import { logPathOf, outboxOf } from './ownLog.js';
+import { claudeSends } from './permit.js';
+import { awaitReply } from './reply.js';
+import { MAIN_LOG, mainLog, withLogPath } from './shipState.js';
 
-/** The chunk in a file stays below this. `Read` cuts a file at 25,000 tokens, and a token is a byte at least, so it gives the file whole whatever it says. */
-export const MAX_FILE_BYTES = 24_000;
+/** Claude is asked this many turns in a row, with nothing arriving, before it is asked no more. */
+export const MAX_FAILED = 2;
 
-/** At most this many files at the end of one turn; the rest waits for the next. A line's parts stay together, however many. */
-export const MAX_FILES = 8;
-
-/** Claude is asked this often to open files, with the log getting no further, before it is asked no more. */
-export const MAX_UNOPENED = 3;
-
-/** What `Read` answers with for a text file. */
-const readSchema = z.looseObject({
-  file: z.looseObject({ content: z.string() }),
-});
+/** `server_transcript`, on whichever connector. */
+const TRANSCRIPT = endAnchored(TRANSCRIPT_TOOL);
 
 /**
  * Notes that the session is a claude.ai project's main chat, and which
@@ -58,91 +55,62 @@ export const noteMainChat = async (context: HookContext): Promise<void> => {
   );
 };
 
-/** A file to write. */
-interface Batch {
-  text: string;
-  /** How far the log is there with it. */
-  end: number;
-  /** Where what it holds ends in the log. */
-  upTo: number;
-}
-
-/** What a turn's end writes. */
-interface Plan {
-  batches: Batch[];
-  /** How far the log was read. */
-  read: number;
-}
-
 /**
- * The conversation from a place in the log on, as many files as one turn takes.
- *
- * @param context - The hook's context.
- * @param state - The session's state.
- * @param from - The place.
- * @returns The files, in order.
+ * What Claude is told: the files to send, or that it is over; and, once a
+ * session, to have the person check the network the hooks failed on. In a
+ * project's main chat they never tried, and nobody can change its network.
  */
-const planFrom = async (
+const holdText = async (
   context: HookContext,
-  state: StateFile,
-  from: number,
-): Promise<Plan> => {
-  const found = await newUnits(shipJob(context), state, 'pass', {
-    limit: MAX_FILE_BYTES,
-    from,
-  });
-  const batches: Batch[] = [];
-  let done = from;
-  for (const { chunks, endOffset } of found?.units ?? []) {
-    if (batches.length > 0 && batches.length + chunks.length > MAX_FILES) break;
-    for (const [i, chunk] of chunks.entries())
-      batches.push({
-        text: JSON.stringify({
-          v: 1,
-          project: state.sending?.mainChat,
-          chunk,
-        } satisfies TranscriptBatch),
-        // A line in parts is there once all of them are.
-        end: i === chunks.length - 1 ? endOffset : done,
-        upTo: endOffset,
-      });
-    done = endOffset;
-  }
-  return { batches, read: found?.end ?? from };
+  { sending, failures }: StateFile,
+  paths: readonly string[],
+): Promise<string> => {
+  const { displayName: name, plugin, publicHost: host } = context.instance;
+  const tool = toolMention(
+    TRANSCRIPT_TOOL,
+    await stateNameContext(context),
+    name,
+  );
+  const help = fill('sharingOutboxHelp', { plugin });
+  const files = paths.map((path) => `- ${path}`).join('\n');
+  const text =
+    paths.length === 0
+      ? fill('sharingOutboxStopped', { name, tool, help })
+      : fill('sharingOutbox', { name, tool, help, files });
+  return sending?.mainChat !== undefined || sending?.networkTold === true
+    ? text
+    : `${text}\n\n${fill('sharingFallback', {
+        name,
+        host,
+        status: describeStatus(failures.lastStatus),
+      })}`;
 };
 
-/**
- * What to write at the end of a turn: what is new and, before it, what was new
- * the last time. A hook can't tell whether the connector took that, and the
- * instance files a row once, however often it comes. Where that leaves no room
- * for anything new, it is left out.
- *
- * @param context - The hook's context.
- * @param state - The session's state.
- * @param acked - How far the log is there.
- * @returns The files; none where nothing was added to the log.
- */
-const planNext = async (
-  context: HookContext,
-  state: StateFile,
-  acked: number,
-): Promise<Plan> => {
-  const last = state.sending?.outbox;
-  // A log that began anew is behind what was written of the old one.
-  const from = Math.min(last?.from ?? acked, acked);
-  const plan = await planFrom(context, state, from);
-  if (plan.read === last?.read) return { ...plan, batches: [] };
-  return plan.batches.some(({ end }) => end > acked)
-    ? plan
-    : planFrom(context, state, acked);
+/** The session's state, where Claude is the one to send it. */
+const toSend = async (context: HookContext): Promise<StateFile | null> => {
+  const state = await readState(context.paths.file);
+  return state !== null && (await claudeSends(context, state)) ? state : null;
 };
+
+/** What one call sends. */
+const textOf = (
+  { sessionId, cwd, sending }: StateFile,
+  part: string,
+  { messages }: Batch,
+): string =>
+  JSON.stringify({
+    part,
+    session: sessionId,
+    project: sending?.project ?? sending?.mainChat,
+    cwd,
+    messages,
+  } satisfies TranscriptBatch);
 
 /**
  * At the end of a turn: puts what is new into files, in place of those of the
- * turn before, and keeps Claude from ending it before it has opened them.
- * Never twice in a turn, and never where nobody is there. Where the log
- * gets no further time after time, Claude is asked no more, and tells the
- * person once.
+ * turn before, and keeps Claude from ending it before it has sent them. Never
+ * twice in a turn, and never where nobody is there. Where nothing arrives turn
+ * after turn, Claude is asked no more, and tells the person once.
  *
  * @param context - The hook's context.
  * @returns What Claude has to do first, or nothing.
@@ -152,60 +120,68 @@ export const outboxHold = async (
 ): Promise<HookOutput | null> => {
   if (context.input.stop_hook_active === true || attended(context.env) === 'no')
     return null;
-  const state = await readState(context.paths.file);
-  if (state === null || (await permitFor(context, state))?.kind !== 'connector')
-    return null;
+  const path = logPathOf(context);
+  if (path === undefined || (await toSend(context)) === null) return null;
+  await awaitReply(context, true);
+  // The hook that sends runs beside this one: it may have got through by now,
+  // or not have noted the log yet.
+  const read = await toSend(context);
+  if (read === null) return null;
+  const noted = (now: StateFile): StateFile => withLogPath(now, path) ?? now;
+  const state = noted(read);
   const last = state.sending?.outbox;
   const from = mainLog(state)?.acked ?? 0;
-  // Nothing that was to be opened first was, since the last time.
-  const unopened =
-    last === undefined || from > last.from ? 0 : (last.unopened ?? 0) + 1;
-  if (unopened > MAX_UNOPENED) return null;
-  const { batches, read } = await planNext(context, state, from);
+  const failed = last?.from === from ? last.failed + 1 : 0;
+  if (failed > MAX_FAILED) return null;
+  const said = await newSaid(shipJob(context), state);
+  // Nothing was added since Claude was last asked.
+  if (said === null || (failed > 0 && said.end === last?.read)) return null;
+  const batches = batchesOf(said.lines);
   if (batches.length === 0) return null;
   const folder = outboxOf(context, state.sessionId);
   await rm(folder, { recursive: true, force: true });
-  const files = batches.map(({ end, upTo }, i) => ({
+  const files = batches.map(({ end }, i) => ({
     file: `${String(from)}-${String(i + 1)}.json`,
     end,
-    // Opened the last time, so it needn't be again.
-    ...(upTo <= from && { opened: true }),
   }));
-  const name = context.instance.displayName;
-  const gaveUp = unopened === MAX_UNOPENED;
-  if (!gaveUp) {
-    await mkdir(folder, { recursive: true, mode: 0o700 });
-    for (const [i, { file }] of files.entries())
-      await writeFile(join(folder, file), batches[i].text, { mode: 0o600 });
-  }
+  const texts = files.map(({ file }, i) => textOf(state, file, batches[i]));
+  const paths =
+    failed === MAX_FAILED ? [] : files.map(({ file }) => join(folder, file));
+  if (paths.length > 0) await mkdir(folder, { recursive: true, mode: 0o700 });
+  for (const [i, at] of paths.entries())
+    await writeFile(at, texts[i], { mode: 0o600 });
   await updateState(
     context.paths,
     context.session,
     (now) => ({
-      ...now,
-      sending: { ...now.sending, outbox: { files, from, read, unopened } },
+      ...noted(now),
+      sending: {
+        ...now.sending,
+        outbox: { files, from, read: said.end, failed },
+        ...(now.sending?.mainChat === undefined && { networkTold: true }),
+      },
     }),
     context.now(),
   );
-  return holdOutput(
-    gaveUp
-      ? fill('sharingOutboxStopped', { name })
-      : fill('sharingOutbox', {
-          name,
-          files: files.map(({ file }) => `- ${join(folder, file)}`).join('\n'),
-        }),
-  );
+  return holdOutput(await holdText(context, state, paths));
 };
 
-/** The state once a file was opened: the log is there as far as every file before was too. */
-const withOpened = (state: StateFile, name: string): StateFile | null => {
+/**
+ * The state once a call arrived: the log is there as far as every file before
+ * was sent too. A call that names no file of these, by a slip, counts as the
+ * first that wasn't sent.
+ */
+const withSent = (state: StateFile, part: string): StateFile | null => {
   const entry = mainLog(state);
   const outbox = state.sending?.outbox;
   if (entry === undefined || outbox === undefined) return null;
-  const files = outbox.files.map((at) =>
-    at.file === name ? { ...at, opened: true } : at,
+  const named = outbox.files.findIndex(({ file }) => file === part);
+  const at =
+    named === -1 ? outbox.files.findIndex(({ sent }) => sent !== true) : named;
+  const files = outbox.files.map((file, i) =>
+    i === at ? { ...file, sent: true } : file,
   );
-  const missing = files.findIndex(({ opened }) => opened !== true);
+  const missing = files.findIndex(({ sent }) => sent !== true);
   const done = missing === -1 ? files : files.slice(0, missing);
   const acked = Math.max(entry.acked, ...done.map(({ end }) => end));
   return {
@@ -216,40 +192,25 @@ const withOpened = (state: StateFile, name: string): StateFile | null => {
 };
 
 /**
- * After Claude opened one of the files: notes that, and leaves the text, which
- * Claude has already, out of its context. The connector hook runs beside this
- * one and tells Claude itself when it fails.
+ * After a call of `server_transcript` for this session: notes that the
+ * instance took what it held. It doesn't run after a call that failed.
  *
  * @param context - The hook's context.
- * @returns What Claude sees in place of the text; nothing for another file, or
- *   one not opened whole.
  */
-export const outboxReadHook: HookHandler = async (context) => {
+export const noteSent = async (context: HookContext): Promise<void> => {
   const { input } = context;
-  const path = toolText(input, 'file_path');
-  const read = readSchema.safeParse(input.tool_response);
   if (
-    dirname(path) !== outboxOf(context, input.session_id) ||
-    !read.success ||
-    parseJson(read.data.file.content) === undefined
+    !TRANSCRIPT.test(input.tool_name ?? '') ||
+    toolText(input, 'session') !== input.session_id ||
+    !valuesOf(input.tool_response).some(
+      (value) => transcriptStoredSchema.safeParse(value).success,
+    )
   )
-    return null;
+    return;
   await updateState(
     context.paths,
     context.session,
-    (state) => withOpened(state, basename(path)),
+    (state) => withSent(state, toolText(input, 'part')),
     context.now(),
   );
-  const file = {
-    ...read.data.file,
-    content: fill('sharingOutboxRead', {}),
-    numLines: 1,
-    totalLines: 1,
-  };
-  return {
-    hookSpecificOutput: {
-      hookEventName: 'PostToolUse',
-      updatedToolOutput: { ...read.data, file },
-    },
-  };
 };

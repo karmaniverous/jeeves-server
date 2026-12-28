@@ -1,12 +1,12 @@
 /**
- * What a session's log holds that is still to be sent, cut into chunks (Claude plugin spec §4.7; server spec 3.23, Designs 16 and 18): only the conversation. Reads the log.
+ * What a session's log holds that is still to be sent (Claude plugin spec §4.7; server spec 3.23, Designs 16 and 19): only the conversation, as it stands or cut into chunks. Reads the log.
  *
  * @packageDocumentation
  */
 
 import type { StateFile } from '../../contracts/stateFile.js';
 import { type ChunkBase, type ChunkUnit, planChunks } from './chunks.js';
-import { readLogTail } from './logTail.js';
+import { type LogLine, readLogTail } from './logTail.js';
 import type { Credential } from './permit.js';
 import { saidIn } from './said.js';
 import type { ShipJob } from './ship.js';
@@ -46,29 +46,52 @@ export const baseOf = (
   client: job.client,
 });
 
+/** The conversation in a log's new lines. */
+export interface NewSaid {
+  lines: LogLine[];
+  /** Where the lines read end, those that are no conversation included. */
+  end: number;
+}
+
 /**
- * The conversation in a log's new lines.
+ * The conversation in a log's new lines, as it stands there.
+ *
+ * @param job - Who sends it.
+ * @param state - The session's state, the log's path recorded.
+ * @returns The lines, or `null` when the log holds nothing new.
+ */
+export const newSaid = async (
+  job: Pick<LogOwner, 'others'>,
+  state: StateFile,
+): Promise<NewSaid | null> => {
+  const entry = mainLog(state);
+  if (entry === undefined) return null;
+  const lines = await readLogTail(entry.path, entry.acked);
+  if (lines === null || lines.length === 0) return null;
+  return {
+    lines: saidIn(lines, await job.others(state), state.sending?.since),
+    end: lines[lines.length - 1].end,
+  };
+};
+
+/**
+ * The conversation in a log's new lines, cut into chunks.
  *
  * @param job - Who sends it.
  * @param state - The session's state, the log's path recorded.
  * @param via - With what.
- * @param cut - The bytes a chunk stays below, if not the usual; and where to
- *   begin, if not at what isn't acknowledged.
  * @returns The chunks, or `null` when the log holds nothing new.
  */
 export const newUnits = async (
   job: LogOwner,
   state: StateFile,
   via: Credential['via'],
-  cut: { limit?: number; from?: number } = {},
 ): Promise<NewUnits | null> => {
-  const entry = mainLog(state);
-  if (entry === undefined) return null;
-  const lines = await readLogTail(entry.path, cut.from ?? entry.acked);
-  if (lines === null || lines.length === 0) return null;
-  const said = saidIn(lines, await job.others(state), state.sending?.since);
-  return {
-    units: planChunks(said, baseOf(job, state, via), cut.limit),
-    end: lines[lines.length - 1].end,
-  };
+  const said = await newSaid(job, state);
+  return said === null
+    ? null
+    : {
+        units: planChunks(said.lines, baseOf(job, state, via)),
+        end: said.end,
+      };
 };

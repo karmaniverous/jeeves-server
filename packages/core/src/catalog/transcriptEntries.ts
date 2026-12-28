@@ -1,5 +1,5 @@
 /**
- * The transcript entries of the server catalog (server spec 3.23, Designs 16 and 18): a person's setting for keeping Claude transcripts, asked and set through the MCP endpoint (`sharing`) and changed on the Connect page (`transcriptSetting`), the trade of its ticket for the pass the Claude plugin's hooks send with (`transcriptPass`), and what they send through the MCP endpoint where a network refuses them (`transcript`). Pure.
+ * The transcript entries of the server catalog (server spec 3.23, Designs 16 and 19): a person's setting for keeping Claude transcripts, asked and set through the MCP endpoint (`sharing`) and changed on the Connect page (`transcriptSetting`), the trade of its ticket for the pass the Claude plugin's hooks send with (`transcriptPass`), and what Claude sends itself, in a project's main chat and where the hooks fail (`transcript`). Pure.
  *
  * @packageDocumentation
  */
@@ -46,9 +46,9 @@ export const TRANSCRIPT_ENTRIES = [
   },
   {
     ...route('transcript', 'POST', '/api/transcript'),
-    /** What the plugin wrote down of its session. */
+    /** What was said, as the plugin wrote it into a file. */
     body: transcriptBodySchema,
-    /** A hook's output. */
+    /** Whether it was stored. */
     response: transcriptResponseSchema,
     // Only the caller's own transcript, and only what they said yes to: every
     // permission level may call it (`permissionOf`), as a pass is given to all.

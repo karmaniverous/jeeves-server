@@ -1,5 +1,5 @@
 /**
- * The schemas of `sharing`, `transcriptPass` and `transcript` (server spec 3.23, Designs 16 and 18): whether a session's transcript is kept on this instance, the person's own setting for it, and the trade of the ticket that comes with `on` for the pass the Claude plugin's hooks send with, or, where a network refuses them, what they send through the connector. `/event`'s answer carries the state and a renewed pass too. They mirror the Claude plugin's contracts, which the service's tests hold them to. Pure.
+ * The schemas of `sharing`, `transcriptPass` and `transcript` (server spec 3.23, Designs 16 and 19): whether a session's transcript is kept on this instance, the person's own setting for it, and the trade of the ticket that comes with `on` for the pass the Claude plugin's hooks send with, or, in a project's main chat and where the hooks fail, what Claude sends itself. `/event`'s answer carries the state and a renewed pass too. They mirror the Claude plugin's contracts, which the service's tests hold them to. Pure.
  *
  * @packageDocumentation
  */
@@ -61,13 +61,6 @@ export const sharingBodySchema = z
       .optional()
       .describe(
         'True once the user said yes. Needed to turn sharing on; never set it without asking them.',
-      ),
-    /** The session's network refuses the instance's host. */
-    blocked: z
-      .boolean()
-      .optional()
-      .describe(
-        "True when the session's network refuses this instance's host.",
       ),
     /** Nobody is there to be told, so nobody counts as told. */
     unattended: z
@@ -191,30 +184,57 @@ export const transcriptPassResponseSchema = z.object({
   expiresAt: z.iso.datetime({ precision: 3 }),
 });
 
-/** `transcript` body. */
-export const transcriptBodySchema = z.strictObject({
-  /** The text of a file the plugin wrote: the project and one transcript chunk, as JSON. */
-  batch: z
+/**
+ * One message of a `transcript` body. Claude copies it by hand, so only the
+ * text is needed, and nothing else in it makes the call fail.
+ */
+const transcriptMessageSchema = z.looseObject({
+  /** The message's id: a UUID, else one is made from what it holds. */
+  id: z
     .string()
-    .min(1)
-    .describe("The text of a file that the Claude plugin's hooks wrote."),
+    .optional()
+    .describe('The id the file gives. A message is filed once by it.'),
+  /** When it was said (ISO), else now. */
+  at: z.string().optional().describe('When it was said, as the file gives it.'),
+  /** Who said it: `user`, `claude`, `other`, else unknown. */
+  from: z
+    .string()
+    .optional()
+    .describe('Who said it, as the file gives it: user, claude or other.'),
+  /** What was said. */
+  text: z.string().describe('What was said, copied from the file.'),
 });
 
-/**
- * `transcript` response: a Claude Code hook's output, since a hook makes the
- * call. Empty when the batch was taken.
- */
-export const transcriptResponseSchema = z.object({
-  /** Present when nothing was stored. */
-  hookSpecificOutput: z
-    .object({
-      /** The event of the hook that sent it. */
-      hookEventName: z.literal('PostToolUse'),
-      /** What Claude should know. */
-      additionalContext: z.string(),
-    })
+/** `transcript` body. */
+export const transcriptBodySchema = z.looseObject({
+  /** The file it was copied from: for the plugin's hooks, which see the call. */
+  part: z.string().optional().describe("The file's part."),
+  /** The session it was said in. */
+  session: id.describe("The session's id, as the file gives it."),
+  /** Its claude.ai project, else the name the check gave. */
+  project: id
     .optional()
-    .describe('Present when nothing was stored: why, for Claude.'),
+    .describe("The claude.ai project's id, as the file gives it."),
+  /** The session's folder. */
+  cwd: z.string().optional().describe("The session's folder, from the file."),
+  /** What was said, in order. */
+  messages: z
+    .array(transcriptMessageSchema)
+    .min(1)
+    .describe("The file's messages, in order."),
+});
+
+/** `transcript` response. */
+export const transcriptResponseSchema = z.object({
+  /** False when nothing was stored, because sharing isn't on. */
+  stored: z.boolean(),
+  /** Where sharing stands for the session. */
+  sharing: sharingStateSchema,
+  /** What to do when nothing was stored. */
+  message: z
+    .string()
+    .optional()
+    .describe('Present when nothing was stored: why, and what to do.'),
 });
 
 /** A `sharing` body. */
@@ -231,6 +251,9 @@ export type TranscriptSettingBody = z.infer<typeof transcriptSettingBodySchema>;
 
 /** A person's own settings for keeping transcripts. */
 export type SharingSettings = z.infer<typeof sharingSettingsSchema>;
+
+/** A `transcript` body. */
+export type TranscriptBody = z.infer<typeof transcriptBodySchema>;
 
 /** A `transcript` answer. */
 export type TranscriptResponse = z.infer<typeof transcriptResponseSchema>;

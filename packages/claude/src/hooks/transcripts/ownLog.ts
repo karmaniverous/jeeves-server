@@ -32,8 +32,7 @@ export const ownLogOf = ({ file }: StatePaths): string =>
   file.replace(/\.json$/, '.project.jsonl');
 
 /**
- * Where what goes through the connector waits (`outbox.ts`). The hooks in
- * `hooks.json` name the folder too, which is why it is always the same.
+ * Where what Claude sends itself waits (`outbox.ts`).
  */
 export const OUTBOX = '/tmp/jeeves-outbox';
 

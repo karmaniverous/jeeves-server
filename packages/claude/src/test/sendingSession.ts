@@ -4,6 +4,7 @@
  * @packageDocumentation
  */
 
+import { randomUUID } from 'node:crypto';
 import { appendFile, mkdir, readFile, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
@@ -13,13 +14,13 @@ import type { HookEnv } from '../hooks/settings.js';
 import { type EventServer, eventServer } from './eventServer.js';
 import { hookInputs, SESSION_ID } from './hookInputs.js';
 import { T0 } from './hookPlugin.js';
+import { user } from './logRows.js';
 import {
   A,
   type Instance,
   type SharingSession,
   sharingSession,
 } from './sharingSession.js';
-import { said } from './transcriptHooks.js';
 
 /** A session whose log is sent. */
 export interface SendingSession extends SharingSession {
@@ -67,7 +68,16 @@ export const sendingSession = async (
     server,
     log,
     say: (...texts) =>
-      appendFile(log, texts.map((text) => `${said(text)}\n`).join('')),
+      appendFile(
+        log,
+        texts
+          .map((text) => {
+            const at = new Date(clock).toISOString();
+            const row = user(text, { uuid: randomUUID(), timestamp: at });
+            return `${JSON.stringify(row)}\n`;
+          })
+          .join(''),
+      ),
     send: async (at = A, event = 'stop', session = SESSION_ID) => {
       await it.hook(at, event, hookInputs.stop, {
         session_id: session,

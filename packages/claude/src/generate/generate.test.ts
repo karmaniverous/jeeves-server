@@ -2,8 +2,6 @@ import { unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 
 import { claudeStatusSchema } from '../contracts/claudeStatus.js';
-import { OUTBOX } from '../hooks/transcripts/ownLog.js';
-import { hooksFileSchema } from '../test/hooksFile.js';
 import { generalSkills, packageFiles, sampleInputs } from '../test/sample.js';
 import { pluginVersion, sha256 } from './archive.js';
 import type { GeneratedPlugin } from './build.js';
@@ -52,25 +50,6 @@ describe('generate', () => {
       sharing: true,
     });
     expect(sharing.skills.zip).toEqual(result.skills.zip);
-  });
-
-  it("has the plugin's own connector take the files of a main chat, and no others", () => {
-    const { hooks } = hooksFileSchema.parse(
-      json(result.plugin, 'hooks/hooks.json'),
-    );
-    const [send, note] = hooks.PostToolUse.flatMap((group) =>
-      group.matcher === '^Read$' ? group.hooks : [],
-    );
-    expect(send).toMatchObject({
-      type: 'mcp_tool',
-      if: `Read(/${OUTBOX}/${result.plugin.name}/**)`,
-      server: result.plugin.name,
-      tool: 'server_transcript',
-      input: { batch: '${tool_response.file.content}' },
-      // Else Claude would not hear that it failed.
-      onFailure: 'block',
-    });
-    expect(note).toMatchObject({ type: 'command', if: send.if });
   });
 
   it('writes jeeves-skills (golden)', () => {

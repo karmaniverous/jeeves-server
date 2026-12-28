@@ -57,11 +57,6 @@ const sendingSchema = z.looseObject({
    */
   paused: z.boolean().optional(),
   /**
-   * The environment's network refuses the instance: Claude has to be told, or
-   * was.
-   */
-  blocked: z.enum(['due', 'told']).optional(),
-  /**
    * How far a line too long for one chunk has got: the next send goes on with
    * the part after, as long as the line is cut the same way.
    */
@@ -73,12 +68,18 @@ const sendingSchema = z.looseObject({
       sent: count,
     })
     .optional(),
+  /** How many uploads by the hooks failed in a row: Claude then sends. */
+  failing: count.optional(),
+  /** The person was told that they did, and to check the network. */
+  networkTold: z.boolean().optional(),
+  /** The project the session is of, as `server_sharing` got it. */
+  project: z.string().min(1).optional(),
   /**
-   * The id of the claude.ai project whose main chat this is. Where its network
-   * refuses the instance, it is sent through the connector.
+   * The id of the claude.ai project whose main chat this is: the hooks leave it
+   * to Claude to send.
    */
   mainChat: z.string().min(1).optional(),
-  /** What the last turn's end wrote for the connector. */
+  /** What the last turn's end wrote for Claude to send. */
   outbox: z
     .looseObject({
       /** Its files, in order. */
@@ -88,16 +89,16 @@ const sendingSchema = z.looseObject({
           file: z.string().min(1),
           /** How far the log is there with it and those before. */
           end: count,
-          /** Claude opened it. */
-          opened: z.boolean().optional(),
+          /** The instance took it. */
+          sent: z.boolean().optional(),
         }),
       ),
-      /** Where in the log what was new then began: it goes once more. */
+      /** How far the log was there then. */
       from: count,
       /** How far the log was read. */
       read: count,
-      /** How many times in a row before it got no further. */
-      unopened: count.optional(),
+      /** How many turns in a row before it got no further. */
+      failed: count,
     })
     .optional(),
   /** When Claude was last asked for a new ticket (ISO). */

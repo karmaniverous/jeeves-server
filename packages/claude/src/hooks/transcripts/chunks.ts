@@ -33,7 +33,8 @@ const WIDEST = Number.MAX_SAFE_INTEGER;
  * @param text - The string.
  * @returns Its escaped length in UTF-8 bytes.
  */
-const jsonBytes = (text: string): number => utf8Bytes(JSON.stringify(text)) - 2;
+export const jsonBytes = (text: string): number =>
+  utf8Bytes(JSON.stringify(text)) - 2;
 
 /**
  * The bytes of a chunk with no lines, measured with the widest offsets and

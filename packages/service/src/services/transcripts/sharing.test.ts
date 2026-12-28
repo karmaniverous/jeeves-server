@@ -234,16 +234,7 @@ describe('tell', () => {
     deny();
     const alone = { session: 'a', unattended: true };
     expect(ask(alone).tell).toBe(false);
-    expect(ask({ ...alone, blocked: true }).tell).toBe(false);
     expect(ask({ session: 'b' }).tell).toBe(true);
-    expect(ask({ session: 'b', blocked: true }).tell).toBe(true);
-  });
-
-  it('tells of a blocked network once a week', () => {
-    const blocked = { session: 'a', blocked: true };
-    expect(ask(blocked).tell).toBe(true);
-    expect(ask(blocked, T0 + 7 * DAY - 1).tell).toBe(false);
-    expect(ask(blocked, T0 + 7 * DAY).tell).toBe(true);
   });
 });
 

@@ -102,6 +102,8 @@ export const withShipResult = (
           },
         };
   return result.failure === undefined
-    ? passed
+    ? passed.sending?.failing === undefined
+      ? passed
+      : { ...passed, sending: { ...passed.sending, failing: undefined } }
     : countFailure(passed, result.failure, now);
 };

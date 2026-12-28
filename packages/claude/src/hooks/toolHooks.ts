@@ -1,5 +1,5 @@
 /**
- * The tool hooks (Claude plugin spec §4.6): `PreToolUse` runs the guards, then, in the main conversation, what concerns saving the conversation and the search-first reminder; `PostToolUse` on the instance's tools marks a search and a tool seen under the plugin's own name, and notes what `server_sharing` answered. Reads the state file; writes it to count a reminder or mark a search.
+ * The tool hooks (Claude plugin spec §4.6): `PreToolUse` runs the guards, then, in the main conversation, what concerns saving the conversation and the search-first reminder; `PostToolUse` on the instance's tools marks a search and a tool seen under the plugin's own name, and notes what `server_sharing` and `server_transcript` answered. Reads the state file; writes it to count a reminder or mark a search.
  *
  * @packageDocumentation
  */
@@ -18,6 +18,7 @@ import {
   matchesTool,
   toolPrefixes,
 } from './toolNames.js';
+import { noteSent } from './transcripts/outbox.js';
 import { noteSaid } from './transcripts/ownLog.js';
 
 /**
@@ -66,7 +67,7 @@ const SEARCH = endAnchored('server_search');
  * through: a search marks the session
  * searched and answers the reminders given; a cloud session's tool under the
  * connector's own name sets `ownNameSeen`; an answer about saving the
- * conversation is noted; and what Claude says in a claude.ai project goes into
+ * conversation is noted, and what arrived of it where Claude sends it; and what Claude says in a claude.ai project goes into
  * the plugin's own log.
  *
  * @param context - The hook's context.
@@ -97,5 +98,6 @@ export const postToolUseHook: HookHandler = async (context) => {
     now,
   );
   await noteSaid(context).catch(() => undefined);
+  await noteSent(context).catch(() => undefined);
   return noteAnswer(context);
 };

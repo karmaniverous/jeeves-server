@@ -105,32 +105,6 @@
             "onFailure": "continue"
           }
         ]
-      },
-      {
-        "matcher": "^Read$",
-        "hooks": [
-          {
-            "type": "mcp_tool",
-            "if": "Read(//tmp/jeeves-outbox/{{plugin}}/**)",
-            "server": "{{plugin}}",
-            "tool": "server_transcript",
-            "input": { "batch": "${tool_response.file.content}" },
-            "timeout": 30,
-            "onFailure": "block"
-          },
-          {
-            "type": "command",
-            "if": "Read(//tmp/jeeves-outbox/{{plugin}}/**)",
-            "command": "node",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/launch.mjs",
-              "jeeves",
-              "outbox-read"
-            ],
-            "timeout": 10,
-            "onFailure": "continue"
-          }
-        ]
       }
     ],
     "Stop": [

@@ -1,5 +1,5 @@
 /**
- * `server_transcript` through the real app (server spec 3.23, Design 18): a project's main chat, whose network refuses the instance, sent by a hook through the person's connector. Filed as with a pass, under that person, while sharing is on; else nothing is, and Claude hears why.
+ * `server_transcript` through the real app (server spec 3.23, Design 19): what Claude sends itself of a conversation, through the person's connector. Filed as with a pass, under that person, while sharing is on; else nothing is, and Claude hears why.
  */
 
 import fs from 'node:fs';
@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest';
 import { bearerRequiredError } from './api/identityAccess.js';
 import { createSessionCookie } from './auth/session.js';
 import { getConfig } from './config/index.js';
-import { BATCH_ERROR, NO_ROUTE_ERROR } from './routes/api/transcripts.js';
+import { NO_ROUTE_ERROR } from './routes/api/transcripts.js';
 import { TRANSCRIPT_ROUTE } from './services/transcripts/allowed.js';
 import {
   forgetSharingFiles,
@@ -40,20 +40,23 @@ import {
 const wire = useTranscriptWire();
 const { post, share } = transcriptCalls(wire);
 
-const { main, withoutProject } = transcriptBatch.valid;
+const { main } = transcriptBatch.valid;
+const withoutProject = { ...main, project: undefined };
 
-/** Send a batch, as the plugin's hook does. */
+/** The answer once it is filed. */
+const STORED = { stored: true, sharing: 'on' };
+
+/** Send a batch, as Claude does. */
 const send = (batch: object, headers: object = bearer(wire.token)) =>
-  post('/api/transcript', { batch: JSON.stringify(batch) }, headers);
+  post('/api/transcript', batch, headers);
 
 describe('server_transcript', () => {
   it('files a main chat under the person of a read grant', async () => {
     await share(sessionOn);
-    const chunk = { ...main.chunk, participant: WIRE_EMAILS.scoped };
-    const res = await send({ ...main, chunk });
+    const res = await send({ ...main, participant: WIRE_EMAILS.scoped });
     expect(res.statusCode).toBe(200);
     expect(res.headers['cache-control']).toBe('no-store');
-    expect(res.json()).toEqual({});
+    expect(res.json()).toEqual(STORED);
     const [entry] = queued();
     expect(entry).toMatchObject({
       insider: ANN,
@@ -65,7 +68,8 @@ describe('server_transcript', () => {
     });
     expect(stdinEventSchema.parse(entry.body)).toMatchObject({
       participant: null,
-      lines: main.chunk.lines,
+      sessionId: main.session,
+      cwd: main.cwd,
       identity: { insider: ANN, via: 'grant' },
     });
   });
@@ -73,31 +77,30 @@ describe('server_transcript', () => {
   it("files under the person of an MCP key, and says it was the key's", async () => {
     const headers = bearer(MCP_KEYS.scoped);
     await share(sessionOn, headers);
-    expect((await send(withoutProject, headers)).json()).toEqual({});
+    expect((await send(withoutProject, headers)).json()).toEqual(STORED);
     expect(queued()[0].body).toMatchObject({
       identity: { insider: WIRE_EMAILS.scoped, via: 'mcpKey' },
     });
   });
 
-  it("answers a hook's output, as the MCP tool, whatever comes of it", async () => {
+  it('answers Claude as the MCP tool, whatever comes of it', async () => {
     const client = await connectMcp(wire.mcp.wire.app, wire.token);
     const call = async () => {
       const result = await client.callTool({
         name: 'server_transcript',
-        arguments: { batch: JSON.stringify(main) },
+        arguments: main,
       });
       expect(result.isError).not.toBe(true);
       expect(result.content).toHaveLength(1);
       return JSON.parse(textOf(result)) as unknown;
     };
     expect(await call()).toEqual({
-      hookSpecificOutput: {
-        hookEventName: 'PostToolUse',
-        additionalContext: expect.stringContaining('"ask"') as string,
-      },
+      stored: false,
+      sharing: 'ask',
+      message: expect.stringContaining('"ask"') as string,
     });
     await share(sessionOn);
-    expect(await call()).toEqual({});
+    expect(await call()).toEqual(STORED);
     await client.close();
   });
 
@@ -105,9 +108,11 @@ describe('server_transcript', () => {
     const { project } = main;
     const set = { level: 'project', sharing: 'on' } as const;
     await share({ ...check, project, set, userConfirmed: true });
-    expect((await send(main)).json()).toEqual({});
+    expect((await send(main)).json()).toEqual(STORED);
     // Another project's, for all the server knows.
-    expect((await send(withoutProject)).json()).not.toEqual({});
+    expect((await send(withoutProject)).json()).toMatchObject({
+      stored: false,
+    });
     expect(queued()).toHaveLength(1);
   });
 
@@ -134,31 +139,24 @@ describe('server_transcript', () => {
       const before = stored();
       const res = await send(main);
       expect(res.statusCode).toBe(200);
-      expect(res.json()).toMatchObject({
-        hookSpecificOutput: {
-          additionalContext: expect.stringContaining(`"${sharing}"`) as string,
-        },
-      });
+      expect(res.json()).toMatchObject({ stored: false, sharing });
       expect(stored()).toEqual(before);
     },
   );
 
   it.each([
-    ['text of anything else', 'x'],
-    ['no chunk', JSON.stringify(transcriptBatch.invalid.withoutChunk)],
-    ['a later version', JSON.stringify({ ...main, v: 2 })],
-    ['another event', JSON.stringify(transcriptBatch.invalid.otherType)],
+    ['no session', { ...main, session: undefined }],
+    ['no messages', { ...main, messages: [] }],
+    ['a message without text', { ...main, messages: [{ from: 'user' }] }],
   ])('refuses %s', async (_, batch) => {
     await share(sessionOn);
     const before = stored();
-    const res = await post('/api/transcript', { batch }, bearer(wire.token));
-    expect(res.statusCode).toBe(400);
-    expect(res.json()).toMatchObject({ message: BATCH_ERROR });
+    expect((await send(batch)).statusCode).toBe(400);
     expect(stored()).toEqual(before);
   });
 
   it('says so when the route does not take it, instead of losing it', async () => {
-    const properties = { type: { const: main.chunk.type }, v: { const: 2 } };
+    const properties = { v: { const: 2 } };
     patchConfig({
       events: {
         [TRANSCRIPT_ROUTE]: {

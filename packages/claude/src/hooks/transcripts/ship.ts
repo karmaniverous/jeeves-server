@@ -248,12 +248,7 @@ export const shipLog = async (job: ShipJob): Promise<ShipResult | null> => {
   // Another hook may have paused the session meanwhile, and had it go on.
   const state = (await readState(job.paths.file)) ?? before.state;
   if (permit?.kind === 'send' && state.sending?.paused === true) return null;
-  if (
-    permit === null ||
-    // `outbox.ts` sees to it.
-    permit.kind === 'connector' ||
-    (permit.kind === 'look' && job.looks !== true)
-  )
+  if (permit === null || (permit.kind === 'look' && job.looks !== true))
     return null;
   const result =
     permit.kind === 'noKey'

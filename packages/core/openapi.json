@@ -6132,10 +6132,6 @@
                     "description": "True once the user said yes. Needed to turn sharing on; never set it without asking them.",
                     "type": "boolean"
                   },
-                  "blocked": {
-                    "description": "True when the session's network refuses this instance's host.",
-                    "type": "boolean"
-                  },
                   "unattended": {
                     "description": "True when nobody watches this session (the start note says so): then nothing has to be told, and the user is told in a later session.",
                     "type": "boolean"
@@ -6461,7 +6457,7 @@
     "/api/transcript": {
       "post": {
         "operationId": "transcript",
-        "description": "For the Claude plugin's hooks alone: never call this yourself. In the main chat of a claude.ai project, whose network can't reach this instance, a hook sends the conversation here, once the user has said yes. It files that under the person signed in and answers nothing, or why nothing was stored. To file your own summary use record. Any permission level may call it.",
+        "description": "Send what was said in a conversation the user chose to save here, where the Claude plugin's hooks can't: in a claude.ai project's main chat, and elsewhere once they failed. Call it only when a note of the Claude plugin asks you to at the end of a turn, with what the file it names holds. It files the messages under the person signed in, or says why nothing was stored. To file your own summary use record. Any permission level may call it.",
         "security": [
           {
             "bearer": []
@@ -6479,16 +6475,62 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "batch": {
+                  "part": {
+                    "description": "The file's part.",
+                    "type": "string"
+                  },
+                  "session": {
                     "type": "string",
                     "minLength": 1,
-                    "description": "The text of a file that the Claude plugin's hooks wrote."
+                    "maxLength": 1000,
+                    "description": "The session's id, as the file gives it."
+                  },
+                  "project": {
+                    "description": "The claude.ai project's id, as the file gives it.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  },
+                  "cwd": {
+                    "description": "The session's folder, from the file.",
+                    "type": "string"
+                  },
+                  "messages": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "description": "The id the file gives. A message is filed once by it.",
+                          "type": "string"
+                        },
+                        "at": {
+                          "description": "When it was said, as the file gives it.",
+                          "type": "string"
+                        },
+                        "from": {
+                          "description": "Who said it, as the file gives it: user, claude or other.",
+                          "type": "string"
+                        },
+                        "text": {
+                          "type": "string",
+                          "description": "What was said, copied from the file."
+                        }
+                      },
+                      "required": [
+                        "text"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    "description": "The file's messages, in order."
                   }
                 },
                 "required": [
-                  "batch"
+                  "session",
+                  "messages"
                 ],
-                "additionalProperties": false
+                "additionalProperties": {}
               }
             }
           }
@@ -6501,25 +6543,28 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "hookSpecificOutput": {
-                      "description": "Present when nothing was stored: why, for Claude.",
-                      "type": "object",
-                      "properties": {
-                        "hookEventName": {
-                          "type": "string",
-                          "const": "PostToolUse"
-                        },
-                        "additionalContext": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "hookEventName",
-                        "additionalContext"
-                      ],
-                      "additionalProperties": false
+                    "stored": {
+                      "type": "boolean"
+                    },
+                    "sharing": {
+                      "type": "string",
+                      "enum": [
+                        "on",
+                        "off",
+                        "ask",
+                        "wait",
+                        "denied"
+                      ]
+                    },
+                    "message": {
+                      "description": "Present when nothing was stored: why, and what to do.",
+                      "type": "string"
                     }
                   },
+                  "required": [
+                    "stored",
+                    "sharing"
+                  ],
                   "additionalProperties": false
                 }
               }

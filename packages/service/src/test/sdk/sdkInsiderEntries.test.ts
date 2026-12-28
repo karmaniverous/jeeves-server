@@ -206,12 +206,15 @@ describe('SDK round trip: insider entries', () => {
     ).resolves.toMatchObject({ status: 401, code: 'SERVER_UNAUTHORIZED' });
   });
 
-  it('transcript: refused without a batch of the plugin', async () => {
+  it('transcript: nothing is stored where nobody can turn it on', async () => {
     calls('transcript');
     const { key } = await sdkClient(wire.app, { session: true }).mcpKeyCreate();
     await expect(
-      failure(sdkClient(wire.app, { bearer: key }).transcript({ batch: 'x' })),
-    ).resolves.toMatchObject({ status: 400, code: 'SERVER_INVALID_REQUEST' });
+      sdkClient(wire.app, { bearer: key }).transcript({
+        session: 's',
+        messages: [{ text: 'a' }],
+      }),
+    ).resolves.toMatchObject({ stored: false, sharing: 'denied' });
   });
 
   it('transcriptSetting: from a browser session only', async () => {

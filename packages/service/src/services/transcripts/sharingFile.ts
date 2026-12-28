@@ -29,7 +29,7 @@ export const sharingFileSchema = z.strictObject({
       sharing: z.enum(['on', 'off', 'ask']).optional(),
       /** The state they were last told of. */
       told: z.enum(['on', 'off', 'denied']).optional(),
-      /** When they were last told that a network blocks the instance. */
+      /** Written by pre-releases of 3.23.0, and no longer read. */
       toldBlockedAt: z.iso.datetime().optional(),
     }),
   ),

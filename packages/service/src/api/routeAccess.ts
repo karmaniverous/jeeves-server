@@ -179,7 +179,7 @@ export const ROUTE_ACCESS: Readonly<Record<ServerEntryName, RouteAccessValue>> =
     // The connector's own settings; its answer's ticket is what `transcriptPass`
     // takes, and nothing else (server spec 3.23, Design 16).
     sharing: { class: 'insider', resource: 'mcp', bearerOnly: true },
-    // The same connector's transcript, where no pass can (Design 18).
+    // The same connector's transcript, where no pass can (Design 19).
     transcript: { class: 'insider', resource: 'mcp', bearerOnly: true },
     transcriptSetting: { class: 'insider', sessionOnly: true },
     transcriptPass: 'public',

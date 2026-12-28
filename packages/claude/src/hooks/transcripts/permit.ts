@@ -1,9 +1,10 @@
 /**
- * Whether a session's log may go to this plugin's instance now, and with what (server spec 3.23, Designs 16 and 18): only while the file the plugins share names this instance, with the MCP key where somebody set that up, else with the session's pass, else, in a project's main chat, through the connector. An instance whose server has no `server_sharing` is sent to by this machine's settings alone, as before 3.23.0. Reads the shared file.
+ * Whether a session's log may go to this plugin's instance now, and with what (server spec 3.23, Designs 16 and 19): only while the file the plugins share names this instance, with the MCP key where somebody set that up, else with the session's pass. What Claude sends itself, instead or once that failed, is `claudeSends`. An instance whose server has no `server_sharing` is sent to by this machine's settings alone, as before 3.23.0. Reads the shared file.
  *
  * @packageDocumentation
  */
 
+import type { SharingInstance } from '../../contracts/sessionSharing.js';
 import type { StateFile } from '../../contracts/stateFile.js';
 import type { HookContext } from '../context.js';
 import { readSharing } from '../sharing/file.js';
@@ -24,8 +25,6 @@ export type Permit =
   | { kind: 'send'; credential: Credential }
   /** Sharing is off: ask whether it still is, without any text. */
   | { kind: 'look'; credential: Credential }
-  /** Have Claude open files with it, for the connector. */
-  | { kind: 'connector' }
   /** Sharing is on here, but no key is set. */
   | { kind: 'noKey' };
 
@@ -67,15 +66,48 @@ export const keyOf = (
     : { via: 'local', key: settings.mcpKey };
 };
 
+/** This many uploads by the hooks fail in a row before Claude sends instead. */
+export const FALLBACK_AFTER = 2;
+
 /**
- * Whether the session's text goes through the connector: a claude.ai project's
- * main chat, whose network refuses the instance.
+ * Whether the hooks leave a session to Claude without trying: a claude.ai
+ * project's main chat, once the instance keeps it.
  *
  * @param state - The session's state.
- * @returns Whether it does, while it has nothing else to send with.
+ * @param answer - What the instance said last.
+ * @returns Whether they do. A main chat that only this machine's own key saves
+ *   stays with them, since the instance would take nothing else of it.
  */
-export const viaConnector = ({ sending }: StateFile): boolean =>
-  sending?.mainChat !== undefined && sending.blocked !== undefined;
+const isClaudes = (
+  { sending }: StateFile,
+  answer: SharingInstance['answer'],
+): boolean => sending?.mainChat !== undefined && answer?.sharing === 'on';
+
+/**
+ * Whether Claude sends the session itself: a project's main chat always, and
+ * any other session once the hooks failed to, for whatever reason. Only while
+ * the instance keeps it, by the person's yes.
+ *
+ * @param context - The hook's context.
+ * @param state - The session's state.
+ * @returns Whether it does.
+ */
+export const claudeSends = async (
+  context: HookContext,
+  state: StateFile,
+): Promise<boolean> => {
+  const { sending = {} } = state;
+  const { plugin } = context.instance;
+  if (sending.paused === true) return false;
+  const file = await readSharing(context, state.sessionId).catch(() => null);
+  if (file?.chosen !== plugin) return false;
+  const { answer, mustPause } = file.instances[plugin];
+  return (
+    mustPause !== true &&
+    answer?.sharing === 'on' &&
+    (isClaudes(state, answer) || (sending.failing ?? 0) >= FALLBACK_AFTER)
+  );
+};
 
 /**
  * What a session may do now.
@@ -83,7 +115,8 @@ export const viaConnector = ({ sending }: StateFile): boolean =>
  * @param context - The hook's context.
  * @param state - The session's state, which can be another session's.
  * @returns The permit; `null` to send nothing. Without a readable shared
- *   file, or while it names another plugin or none, nothing is sent.
+ *   file, while it names another plugin or none, or where Claude sends,
+ *   nothing is sent.
  */
 export const permitFor = async (
   context: HookContext,
@@ -106,11 +139,9 @@ export const permitFor = async (
     return file.chosen === null && pass !== null && paused
       ? { kind: 'look', credential: pass }
       : null;
-  if (paused || file.instances[file.chosen].mustPause === true) return null;
+  const own = file.instances[file.chosen];
+  if (paused || own.mustPause === true || isClaudes(state, own.answer))
+    return null;
   const credential = key === null || key === 'noKey' ? pass : key;
-  return credential !== null
-    ? { kind: 'send', credential }
-    : viaConnector(state)
-      ? { kind: 'connector' }
-      : null;
+  return credential === null ? null : { kind: 'send', credential };
 };

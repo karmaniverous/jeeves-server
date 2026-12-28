@@ -34,7 +34,7 @@ export interface HookContext {
   now: () => string;
   /** Sends requests to the instance. */
   fetch: HookFetch;
-  /** Where what goes through the connector waits. */
+  /** Where what Claude sends itself waits. */
   outbox: string;
 }
 
@@ -56,7 +56,7 @@ export interface HookRun {
   nodeVersion?: string;
   /** Sends requests; defaults to the global `fetch`. */
   fetch?: HookFetch;
-  /** Where what goes through the connector waits; defaults to `OUTBOX`. */
+  /** Where what Claude sends itself waits; defaults to `OUTBOX`. */
   outbox?: string;
 }
 

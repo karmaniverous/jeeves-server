@@ -1,4 +1,4 @@
-import { copyFile, readdir } from 'node:fs/promises';
+import { readdir, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -7,89 +7,93 @@ import { PASS } from '../../test/eventServer.js';
 import { filled } from '../../test/filled.js';
 import { hookInputs, SESSION_ID } from '../../test/hookInputs.js';
 import {
+  call,
   end,
+  endText,
   inMain,
-  inThread,
   mainChat,
+  namesIn,
   OFF,
   ON,
   project,
   read,
-  readAll,
+  sendAll,
 } from '../../test/outboxSession.js';
 import { A, B } from '../../test/sharingSession.js';
+import type { HookEnv } from '../settings.js';
 import { TEMPLATES } from '../text.js';
-import { MAX_UNOPENED } from './outbox.js';
+import { MAX_FILES } from './batches.js';
+import { MAX_FAILED } from './outbox.js';
 import { ASK_AGAIN_MS } from './ticket.js';
 
-describe("a project's main chat whose network refuses the instance", () => {
-  it('has Claude open what is new at the end of each turn, and once more at the next', async () => {
+/** A key is set up in the environment, as before 3.23. */
+const KEYED: HookEnv = {
+  JEEVES_SHARE_TRANSCRIPTS: 'true',
+  JEEVES_TRANSCRIPT_PROJECTS: '/home/ann',
+};
+
+describe("a project's main chat", () => {
+  it('has Claude send what is new at the end of each turn', async () => {
     const it = await mainChat();
-    expect(await readAll(it, await end(it))).toEqual([inMain('one')]);
+    const first = await end(it);
+    expect(await sendAll(it, first)).toEqual([inMain('one')]);
     await it.prompt(inMain('two'));
     const next = await end(it);
     expect(await readdir(dirname(next[0]))).toEqual(
       next.map((path) => basename(path)),
     );
-    // A hook can't tell whether the instance took the first.
-    expect(await readAll(it, next)).toEqual([inMain('one'), inMain('two')]);
-    await it.prompt(inMain('three'));
-    expect(await readAll(it, await end(it))).toEqual([
-      inMain('two'),
-      inMain('three'),
-    ]);
+    expect(await sendAll(it, next)).toEqual([inMain('two')]);
+    expect(await end(it)).toEqual([]);
   });
 
-  it('asks for nothing at the end of a turn that added nothing', async () => {
+  it('never has the hooks try, whether the network would let them or not', async () => {
     const it = await mainChat();
+    it.server.trade = { status: 200, pass: PASS };
+    const before = it.server.tickets.length;
+    await it.answer(A, ON);
+    await it.prompt(inMain('two'));
+    it.later(ASK_AGAIN_MS);
+    // Nor is Claude asked for a new ticket.
+    expect(await it.prompt(inMain('three'))).toEqual([null]);
+    await it.hook(A, 'stop', hookInputs.stop, { transcript_path: '' });
+    expect(it.server.tickets).toHaveLength(before);
+    expect(it.sent()).toEqual([]);
+    expect((await it.state()).failures.count).toBe(0);
+  });
+
+  it('has the hooks send nothing with a key either, once the instance keeps it', async () => {
+    const it = await mainChat(undefined, KEYED);
+    await it.hook(A, 'stop', hookInputs.stop, { transcript_path: '' });
+    expect(it.sent()).toEqual([]);
     expect(await end(it)).toHaveLength(1);
-    // Not even for what Claude didn't open.
+  });
+
+  it('leaves one that only a key saves to the hooks', async () => {
+    const it = await project([A], KEYED);
+    await it.prompt(inMain('one'));
+    await it.answer(A, { sharing: 'ask' });
+    expect(await end(it)).toEqual([]);
+    await it.hook(A, 'stop', hookInputs.stop, { transcript_path: '' });
+    expect(it.sent()).toEqual([[inMain('one')]]);
+  });
+
+  it('sends nothing that was said before saving goes on again', async () => {
+    const it = await mainChat();
+    const file = join(it.jeevesDir, A.plugin, `${SESSION_ID}.json`);
+    const { sending, ...state } = await it.state();
+    const paused = { ...sending, paused: true };
+    await writeFile(file, JSON.stringify({ ...state, sending: paused }));
     expect(await end(it)).toEqual([]);
   });
 
-  it('gives up once Claude opened nothing time after time, and tells the person once', async () => {
-    const it = await mainChat();
-    let files: string[] = [];
-    for (let i = 0; i < MAX_UNOPENED; i += 1) {
-      files = await end(it);
-      expect(files).toHaveLength(1);
-      await it.prompt(inMain(String(i)));
-    }
-    expect(await it.stop('last')).toEqual([
-      filled(TEMPLATES.sharingOutboxStopped, { name: A.displayName }),
-    ]);
-    await expect(readdir(dirname(files[0]))).rejects.toThrow('ENOENT');
-    await it.prompt(inMain('more'));
-    expect(await end(it)).toEqual([]);
-  });
-
-  it('goes on where Claude opens a file now and then', async () => {
-    const it = await mainChat();
-    for (let i = 0; i < 2 * MAX_UNOPENED; i += 1) {
-      const files = await end(it);
-      expect(files).toHaveLength(1);
-      if (i % MAX_UNOPENED === 1) await readAll(it, files);
-      await it.prompt(inMain(String(i)));
-    }
-  });
-
-  it('gives the instance the project and what /event would get', async () => {
+  it('names the session, its project and who said what', async () => {
     const it = await mainChat();
     const [path] = await end(it);
-    const { batch, sees } = await read(it, path);
-    expect(batch).toMatchObject({
+    expect(await read(path)).toMatchObject({
+      part: basename(path),
+      session: SESSION_ID,
       project: 'chan_1',
-      chunk: { sessionId: SESSION_ID, participant: null, keyVia: 'pass' },
-    });
-    expect(sees).toEqual({
-      type: 'text',
-      file: {
-        filePath: path,
-        content: filled(TEMPLATES.sharingOutboxRead),
-        startLine: 1,
-        numLines: 1,
-        totalLines: 1,
-      },
+      messages: [{ from: 'user', text: inMain('one') }],
     });
     expect(
       await it.isPrivate(
@@ -98,29 +102,81 @@ describe("a project's main chat whose network refuses the instance", () => {
     ).toBe(true);
   });
 
-  it('never keeps Claude twice in a turn', async () => {
-    const it = await mainChat();
-    expect(await end(it, true)).toEqual([]);
-    expect(await end(it)).toHaveLength(1);
-  });
-
-  it('gives again what Claude did not open, or not whole', async () => {
+  it('gives again what did not arrive, with what was said since', async () => {
     const it = await mainChat();
     const [path] = await end(it);
-    expect((await read(it, path, '{"v":1,"pro')).sees).toBeUndefined();
+    await call(it, path, {}, { stored: false, sharing: 'off' });
     await it.prompt(inMain('two'));
-    expect(await readAll(it, await end(it))).toEqual([
+    expect(await sendAll(it, await end(it))).toEqual([
       inMain('one'),
       inMain('two'),
     ]);
   });
 
-  it('says nothing of a network, and asks for no new ticket', async () => {
-    const it = await project();
-    await it.prompt(inMain('one'));
-    expect(await it.choose(A, ON)).toBeNull();
-    it.later(ASK_AGAIN_MS);
-    expect(await it.prompt(inMain('two'))).toEqual([null]);
+  it('takes a call that names no file as the first still to send', async () => {
+    const it = await mainChat();
+    const [path] = await end(it);
+    await call(it, path, { part: '0-l.json' });
+    await it.prompt(inMain('two'));
+    expect(await sendAll(it, await end(it))).toEqual([inMain('two')]);
+  });
+
+  it('notes nothing of a call for another session', async () => {
+    const it = await mainChat();
+    const [path] = await end(it);
+    await call(it, path, { session: 'another' });
+    expect((await it.state()).logs.main.acked).toBe(0);
+  });
+
+  it('goes in a few calls a turn, and is there only as far as each arrived', async () => {
+    const it = await mainChat();
+    const long = (i: number) => inMain(`${String(i)} ${'x'.repeat(15_000)}`);
+    for (let i = 0; i <= MAX_FILES; i += 1) await it.prompt(long(i));
+    const files = await end(it);
+    expect(files).toHaveLength(MAX_FILES);
+    await call(it, files[1]);
+    expect((await it.state()).logs.main.acked).toBe(0);
+    const first = [];
+    for (const path of files)
+      first.push(...(await read(path)).messages.map(({ text }) => text));
+    await call(it, files[0]);
+    expect([...first, ...(await sendAll(it, await end(it)))]).toEqual([
+      inMain('one'),
+      ...Array.from({ length: MAX_FILES + 1 }, (_, i) => long(i)),
+    ]);
+  });
+
+  it('gives up once nothing arrived time after time, tells the person once, and starts afresh when they ask', async () => {
+    const it = await mainChat();
+    let files: string[] = [];
+    for (let i = 0; i < MAX_FAILED; i += 1) {
+      files = await end(it);
+      expect(files).toHaveLength(1);
+      await it.prompt(inMain(String(i)));
+    }
+    const { text } = await endText(it);
+    expect(text).toBe(filled(TEMPLATES.sharingOutboxStopped, namesIn(text)));
+    await expect(readdir(dirname(files[0]))).rejects.toThrow('ENOENT');
+    await it.prompt(inMain('more'));
+    expect(await end(it)).toEqual([]);
+    await it.choose(A, ON);
+    expect(await sendAll(it, await end(it))).toEqual(
+      ['one', '0', '1', 'more'].map(inMain),
+    );
+  });
+
+  it('does not count a turn that added nothing', async () => {
+    const it = await mainChat();
+    expect(await end(it)).toHaveLength(1);
+    for (let i = 0; i <= MAX_FAILED; i += 1) expect(await end(it)).toEqual([]);
+    await it.prompt(inMain('two'));
+    expect(await end(it)).toHaveLength(1);
+  });
+
+  it('never keeps Claude twice in a turn', async () => {
+    const it = await mainChat();
+    expect(await end(it, true)).toEqual([]);
+    expect(await end(it)).toHaveLength(1);
   });
 
   it.each([
@@ -145,10 +201,10 @@ describe("a project's main chat whose network refuses the instance", () => {
     expect(await end(it)).toEqual([]);
   });
 
-  it('is sent by the plugin of the chosen instance alone', async () => {
+  it('is sent for the chosen instance alone', async () => {
     const it = await project([A, B]);
     await it.prompt(inMain('one'));
-    await it.choose(A, OFF);
+    await it.answer(A, { sharing: 'on', level: 'person' });
     await it.choose(B, ON);
     const [a, b] = await it.stop('chosen');
     expect(a).toBeNull();
@@ -158,41 +214,14 @@ describe("a project's main chat whose network refuses the instance", () => {
   it('is left alone where nobody is there', async () => {
     const it = await mainChat();
     it.env({ CLAUDE_CODE_SESSION_ATTENDED: '0' });
-    expect(await end(it)).toEqual([]);
+    expect((await endText(it)).text).toBeNull();
   });
 
-  it('waits for the usual way where only the trade failed', async () => {
-    const it = await project();
-    it.server.trade = { status: 500 };
-    await it.prompt(inMain('one'));
-    await it.choose(A, ON);
-    expect(await end(it)).toEqual([]);
-  });
-
-  it('sends by itself once the network lets it', async () => {
+  it('starts anew with a log that does', async () => {
     const it = await mainChat();
-    it.server.trade = { status: 200, pass: PASS };
-    await it.answer(A, ON);
-    expect(await end(it)).toEqual([]);
-    await it.hook(A, 'stop', hookInputs.stop, { transcript_path: '' });
-    expect(it.sent()).toEqual([[inMain('one')]]);
-  });
-
-  it('notes nothing of a file elsewhere, by whatever name', async () => {
-    const it = await mainChat();
-    const [path] = await end(it);
-    const copy = join(it.jeevesDir, basename(path));
-    await copyFile(path, copy);
-    expect((await read(it, copy)).sees).toBeUndefined();
-    expect((await it.state()).logs.main.acked).toBe(0);
-  });
-});
-
-describe('any other session whose network refuses the instance', () => {
-  it('is not sent this way, but its person is told', async () => {
-    const it = await project();
-    await it.prompt(inThread('one'));
-    expect(await it.choose(A, ON)).not.toBeNull();
-    expect(await end(it)).toEqual([]);
+    await sendAll(it, await end(it));
+    await rm(join(it.jeevesDir, A.plugin, `${SESSION_ID}.project.jsonl`));
+    await it.prompt(inMain('new'));
+    expect(await sendAll(it, await end(it))).toEqual([inMain('new')]);
   });
 });
