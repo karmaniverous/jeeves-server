@@ -7,9 +7,9 @@
 import type { SessionSharing } from '../../contracts/sessionSharing.js';
 import type { HookContext, HookHandler } from '../context.js';
 import { contextOutput } from '../output.js';
-import { toolField, toolFlag } from '../toolInput.js';
+import { toolField } from '../toolInput.js';
 import { settle } from '../transcripts/follow.js';
-import { blockedHelp, takeAnswer } from '../transcripts/ticket.js';
+import { takeAnswer } from '../transcripts/ticket.js';
 import { answerOf } from './answer.js';
 import { knownDisconnected, noteConnected } from './connected.js';
 import { decide, type Outcome } from './decide.js';
@@ -145,15 +145,6 @@ export const noteAnswer: HookHandler = async (context) => {
   await noteConnected(context.paths, plugin, true);
   const { sharing, level, tell, ticket } = answer;
   const { input } = context;
-  // Its `tell` is about the network that refuses the instance. Who has just
-  // chosen to save this conversation has to know, though told before.
-  if (toolFlag(input, 'blocked')) {
-    const file = await readSharing(context);
-    const chose = file?.told === CHOSEN && file.chosen === plugin;
-    return input.agent_id === undefined && (tell || chose)
-      ? contextOutput('PostToolUse', blockedHelp(context))
-      : null;
-  }
   const chose = toolField(input, 'set') !== undefined;
   // An earlier no may not have got to the session's state. Where it still
   // can't, the shared file says so.
@@ -186,13 +177,10 @@ export const noteAnswer: HookHandler = async (context) => {
     next = { outcome, turned: file.turned };
     return { ...file, told };
   });
-  const texts = [
+  const text =
     next === undefined
       ? null
-      : await nextText(context, next.outcome, next.turned),
-    await takeAnswer(context, sharing, ticket).catch(() => null),
-  ].filter((text) => text !== null);
-  return texts.length === 0
-    ? null
-    : contextOutput('PostToolUse', texts.join('\n\n'));
+      : await nextText(context, next.outcome, next.turned);
+  await takeAnswer(context, sharing, ticket).catch(() => undefined);
+  return text === null ? null : contextOutput('PostToolUse', text);
 };

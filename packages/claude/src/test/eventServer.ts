@@ -10,6 +10,7 @@ import { type Pass, PASS_HEADER, PASS_PATH } from '../contracts/pass.js';
 import type { SharingState } from '../contracts/sharing.js';
 import type { TranscriptChunk } from '../contracts/transcriptChunk.js';
 import type { HookFetch } from '../hooks/context.js';
+import { HEALTH_PATH } from '../hooks/transcripts/reach.js';
 
 /** One request `/event` received. */
 export interface EventPost {
@@ -34,6 +35,10 @@ export interface EventServer {
   tickets: string[];
   /** How a trade is answered, or what `fetch` throws. */
   trade: { status: number; pass?: Pass } | Error;
+  /** What `fetch` throws for every request, where a network refuses them. */
+  shut?: Error;
+  /** How often it was only tried whether the instance can be reached. */
+  tries: number;
 }
 
 /** The pass a trade gives, unless told otherwise. */
@@ -52,13 +57,22 @@ export const eventServer = (): EventServer => {
     posts: [],
     answers: [{ status: 200, matched: 'claude-transcript' }],
     tickets: [],
+    tries: 0,
     trade: { status: 200, pass: PASS },
     fetch: vi.fn<HookFetch>((url, init) => {
+      const isTry = (url as string).endsWith(HEALTH_PATH);
+      if (isTry) server.tries += 1;
+      const { shut } = server;
+      if (isTry)
+        return shut === undefined
+          ? Promise.resolve(new Response('{}'))
+          : Promise.reject(shut);
       if ((url as string).endsWith(PASS_PATH)) {
         const { ticket } = JSON.parse(init?.body as string) as {
           ticket: string;
         };
         server.tickets.push(ticket);
+        if (shut !== undefined) return Promise.reject(shut);
         const { trade } = server;
         return trade instanceof Error
           ? Promise.reject(trade)
@@ -74,6 +88,7 @@ export const eventServer = (): EventServer => {
         key: headers['X-Jeeves-Event-Key'],
         ...(headers[PASS_HEADER] ? { pass: headers[PASS_HEADER] } : {}),
       });
+      if (shut !== undefined) return Promise.reject(shut);
       const { status, matched, ...more } =
         server.answers[
           Math.min(server.posts.length, server.answers.length) - 1

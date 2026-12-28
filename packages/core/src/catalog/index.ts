@@ -188,6 +188,7 @@ export {
   sharingSettingsSchema,
   type SharingState,
   sharingStateSchema,
+  type TranscriptBody,
   transcriptBodySchema,
   type TranscriptPass,
   transcriptPassBodySchema,

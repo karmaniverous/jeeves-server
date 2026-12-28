@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 
 import type { HookInput } from '../input.js';
-import { toolField, toolText } from '../toolInput.js';
+import { type ToolCall, toolField, toolText } from '../toolInput.js';
 
 /** A choice, as the cards' tools take it. */
 const choiceSchema = z.looseObject({
@@ -47,7 +47,7 @@ const choiceLine = (choice: unknown): string => {
 };
 
 /** A card with choices, as text. */
-const cardText = (input: HookInput): string => {
+const cardText = (input: ToolCall): string => {
   const options = toolField(input, 'options');
   return [
     toolText(input, 'question'),
@@ -56,7 +56,7 @@ const cardText = (input: HookInput): string => {
 };
 
 /** What Claude says with a tool, by the end of the tool's name. */
-const SPOKEN: Readonly<Record<string, (input: HookInput) => string>> = {
+const SPOKEN: Readonly<Record<string, (input: ToolCall) => string>> = {
   post_message: (input) => toolText(input, 'text'),
   edit_message: (input) => toolText(input, 'text'),
   ask_decision: cardText,
@@ -75,12 +75,22 @@ const SPOKEN: Readonly<Record<string, (input: HookInput) => string>> = {
  * @returns The text, or `null` for any other tool. A call in another form than
  *   known is given as it is.
  */
-const spokenText = (input: HookInput): string | null => {
+const spokenText = (input: ToolCall): string | null => {
   const name = /^.*__([a-z_]+)$/.exec(input.tool_name ?? '')?.[1] ?? '';
   if (!Object.hasOwn(SPOKEN, name)) return null;
   const text = SPOKEN[name](input);
   return text.trim() === '' ? JSON.stringify(input.tool_input ?? {}) : text;
 };
+
+/**
+ * The same for a call as a log has it.
+ *
+ * @param name - The tool's name.
+ * @param input - The call's input.
+ * @returns The text, or `null` for any other tool.
+ */
+export const spokenWith = (name: string, input: unknown): string | null =>
+  spokenText({ tool_name: name, tool_input: input });
 
 /**
  * An id made from others, the same each time: the instance files a row once by

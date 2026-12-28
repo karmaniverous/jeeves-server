@@ -1,5 +1,5 @@
 /**
- * Where a session runs, as far as asking about its transcript goes (server spec 3.23, Designs 5, 14, 16 and 18): in a claude.ai project, or its main chat, with somebody there, and in which repository or folder. Reads the environment it is given; asks Git for the repository's address.
+ * Where a session runs, as far as asking about its transcript goes (server spec 3.23, Designs 5, 14, 16 and 19): in a claude.ai project, or its main chat, with somebody there, and in which repository or folder. Reads the environment it is given; asks Git for the repository's address.
  *
  * @packageDocumentation
  */

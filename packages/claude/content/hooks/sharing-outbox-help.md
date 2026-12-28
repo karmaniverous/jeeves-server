@@ -1,0 +1,3 @@
+- **Refused, or it needs an approval nobody was asked for:** the tool `server_transcript` has to be allowed. On claude.ai that is at https://claude.ai/customize/connectors/yours: they open the connector `{{plugin}}`, then **Permissions**, and set `server_transcript` to **Always allow**. In Claude Code on their own computer, `/permissions` allows it.
+- **The tool isn't there:** the connector `{{plugin}}` isn't connected, or this conversation began before it had the tool. They reconnect it on the same page (on their own computer, with `/mcp`) or go on in a new conversation.
+- **Anything else:** tell them what the call answered.

@@ -228,7 +228,7 @@ export const amendState = async (
 
 /**
  * Counts a failed send (Claude plugin spec §4.7): the total, the count since
- * the last notice, and when and why it failed.
+ * the last notice, those in a row, and when and why it failed.
  *
  * @param state - The state.
  * @param status - The HTTP status, or why there was none.
@@ -247,4 +247,5 @@ export const countFailure = (
     lastAt: now,
     lastStatus: status,
   },
+  sending: { ...state.sending, failing: (state.sending?.failing ?? 0) + 1 },
 });

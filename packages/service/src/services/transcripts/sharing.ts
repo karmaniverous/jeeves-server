@@ -28,9 +28,6 @@ import {
 type Config = Parameters<typeof mayKeepTranscripts>[0] &
   Parameters<typeof sharingFile>[0];
 
-/** How long until a person is told again that a network blocks the instance. */
-const BLOCKED_AGAIN_MS = 7 * 86_400_000;
-
 /** Nobody can choose: not offered to this person, or not filed here. */
 const DENIED: Setting = { sharing: 'denied', level: null };
 
@@ -96,27 +93,19 @@ function noteSession(
 }
 
 /**
- * Whether Claude should tell the person, who counts as told from here on: of a
- * blocked network once a week; else of their own setting, or that they may not
- * send, once until it changes other than by their own hand. Where nobody is
- * there, nobody is told, and a later session does it.
+ * Whether Claude should tell the person, who counts as told from here on: of
+ * their own setting, or that they may not send, once until it changes other
+ * than by their own hand. Where nobody is there, nobody is told, and a later
+ * session does it.
  */
 function tellNow(
   draft: SharingFile,
   insider: string,
-  { blocked, unattended, set }: SharingBody,
+  { unattended, set }: SharingBody,
   { sharing, level }: Setting,
-  now: number,
 ): boolean {
   const person = () => personOf(draft, insider);
   if (unattended) return false;
-  if (blocked) {
-    const last = person().toldBlockedAt;
-    if (last !== undefined && now - Date.parse(last) < BLOCKED_AGAIN_MS)
-      return false;
-    person().toldBlockedAt = new Date(now).toISOString();
-    return true;
-  }
   if (sharing !== 'denied' && set) {
     if (set.level === 'person' && set.sharing !== 'ask')
       person().told = set.sharing;
@@ -162,7 +151,7 @@ export function askOrSet(
     if (session !== undefined)
       noteSession(draft, insider, session, { parent, day, settingNow });
     const setting = settingNow();
-    return { ...setting, tell: tellNow(draft, insider, body, setting, now) };
+    return { ...setting, tell: tellNow(draft, insider, body, setting) };
   });
 }
 

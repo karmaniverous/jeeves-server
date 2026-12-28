@@ -37,6 +37,7 @@ const failing = async (
   id: string,
   failures: Partial<StateFile['failures']>,
   ageMs = 0,
+  sending?: StateFile['sending'],
 ): Promise<string> => {
   await mkdir(p.stateDir, { recursive: true });
   const file = join(p.stateDir, `${id}.json`);
@@ -46,7 +47,11 @@ const failing = async (
   );
   await writeFile(
     file,
-    JSON.stringify({ ...state, failures: { ...state.failures, ...failures } }),
+    JSON.stringify({
+      ...state,
+      failures: { ...state.failures, ...failures },
+      sending,
+    }),
   );
   const at = new Date(Date.now() - ageMs);
   await utimes(file, at, at);
@@ -70,6 +75,15 @@ const start = async (p: TempPlugin, env: HookEnv = {}, id?: string) => {
 };
 
 describe('the failure notice', () => {
+  it('leaves out a session that Claude sent instead, whose person knows', async () => {
+    plugin = await tempPlugin();
+    const failures = { sinceNotice: 3, lastStatus: 'blocked' };
+    await failing(plugin, 'a', failures, 0, { networkTold: true });
+    expect(await start(plugin)).not.toContain(describeStatus('blocked'));
+    await failing(plugin, 'b', failures);
+    expect(await start(plugin, {}, 'new')).toContain(describeStatus('blocked'));
+  });
+
   it('is given once when a session has failed 3 times since the last, naming the latest cause', async () => {
     plugin = await tempPlugin();
     const a = await failing(plugin, 'a', {

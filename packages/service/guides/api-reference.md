@@ -1190,7 +1190,6 @@ Ask or set whether Claude session transcripts are kept on this instance, for the
 | `parent` | body | `string` (optional) | The parent session's id, when this session's first message has a parent line. |
 | `set` | body | `object` (optional) | What to change; leave it out to only ask. level session or project takes on or off; level person also takes ask. |
 | `userConfirmed` | body | `boolean` (optional) | True once the user said yes. Needed to turn sharing on; never set it without asking them. |
-| `blocked` | body | `boolean` (optional) | True when the session's network refuses this instance's host. |
 | `unattended` | body | `boolean` (optional) | True when nobody watches this session (the start note says so): then nothing has to be told, and the user is told in a later session. |
 
 **Response** (JSON):
@@ -1251,7 +1250,7 @@ Trade the ticket from sharing's answer, once and within ten minutes, for a pass:
 
 `POST /api/transcript`
 
-For the Claude plugin's hooks alone: never call this yourself. In the main chat of a claude.ai project, whose network can't reach this instance, a hook sends the conversation here, once the user has said yes. It files that under the person signed in and answers nothing, or why nothing was stored. To file your own summary use record. Any permission level may call it.
+Send what was said in a conversation the user chose to save here, where the Claude plugin's hooks can't: in a claude.ai project's main chat whose network shuts them off, and anywhere once they failed. Call it only when a note of the Claude plugin asks you to at the end of a turn, with what the file it names holds. It files the messages under the person signed in, or says why nothing was stored. To file your own summary use record. Any permission level may call it.
 
 **Access:** `insider`: an identity (session or insider/machine key); every path the request addresses must be in its scopes; also an insider's MCP key (`Authorization: Bearer`).
 
@@ -1259,13 +1258,19 @@ For the Claude plugin's hooks alone: never call this yourself. In the main chat 
 
 | Field | In | Type | Description |
 | --- | --- | --- | --- |
-| `batch` | body | `string` | The text of a file that the Claude plugin's hooks wrote. |
+| `part` | body | `string` (optional) | The file's part. |
+| `session` | body | `string` | The session's id, as the file gives it. |
+| `project` | body | `string` (optional) | The claude.ai project's id, as the file gives it. |
+| `cwd` | body | `string` (optional) | The session's folder, from the file. |
+| `messages` | body | `object[]` | The file's messages, in order. |
 
 **Response** (JSON):
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `hookSpecificOutput` | `object` (optional) | Present when nothing was stored: why, for Claude. |
+| `stored` | `boolean` |  |
+| `sharing` | `"on" \| "off" \| "ask" \| "wait" \| "denied"` |  |
+| `message` | `string` (optional) | Present when nothing was stored: why, and what to do. |
 
 ### oauthStart
 

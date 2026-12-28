@@ -1,1 +1,5 @@
-Before you end your turn, tell the user: this conversation is no longer being saved to {{name}}, because the files it is sent with couldn't be opened here. What was said since the last file that was opened isn't there. If they ask what to do: a new conversation starts afresh, and what should be kept from this one can go into a record, your own summary of what was settled.
+Before you end your turn, tell the user: this conversation is no longer being saved to {{name}}, because the calls of {{tool}} that save it didn't go through. Say why, if you saw it, and what they can do:
+
+{{help}}
+
+Then they can say "Save this conversation" in this chat: it goes on with everything that hasn't arrived yet.

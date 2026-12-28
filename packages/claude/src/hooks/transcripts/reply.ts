@@ -55,8 +55,12 @@ const holds = (lines: readonly LogLine[], reply: string): boolean =>
  * may be sent: afterwards the log is read, and whether it may go asked, anew.
  *
  * @param context - The hook's context.
+ * @param byClaude - Claude sends it, which needs no key or pass.
  */
-export const awaitReply = async (context: HookContext): Promise<void> => {
+export const awaitReply = async (
+  context: HookContext,
+  byClaude = false,
+): Promise<void> => {
   const reply = context.input.last_assistant_message;
   const path = logPathOf(context);
   const state = await readState(context.paths.file);
@@ -70,7 +74,9 @@ export const awaitReply = async (context: HookContext): Promise<void> => {
     state.sending?.paused === true ||
     // Whose session it is can still be open: the hook that settles it runs
     // beside this one.
-    ((key === null || key === 'noKey') && passOf(state, context.now()) === null)
+    (!byClaude &&
+      (key === null || key === 'noKey') &&
+      passOf(state, context.now()) === null)
   )
     return;
   const from = mainLog(state)?.acked ?? 0;

@@ -1,10 +1,11 @@
 /**
- * A claude.ai project's session whose network refuses the instance: the messages in their envelopes, the end of a turn, and Claude opening the files it is asked to. Test support only.
+ * A claude.ai project's session whose network refuses the instance: the messages in their envelopes, the end of a turn, and Claude sending the files it is asked to. Test support only.
  *
  * @packageDocumentation
  */
 
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 
 import { afterEach, expect } from 'vitest';
 
@@ -15,9 +16,9 @@ import {
 import type { HookEnv } from '../hooks/settings.js';
 import { TEMPLATES } from '../hooks/text.js';
 import { filled } from './filled.js';
-import { hookInputs } from './hookInputs.js';
+import { hookInputs, SESSION_ID } from './hookInputs.js';
 import { type SendingSession, sendingSession } from './sendingSession.js';
-import { A, type Instance } from './sharingSession.js';
+import { A, B, type Instance } from './sharingSession.js';
 
 let open: SendingSession | undefined;
 afterEach(async () => {
@@ -34,7 +35,7 @@ const PROJECT: HookEnv = {
 };
 
 /** What `fetch` throws where the environment's network refuses the instance. */
-const REFUSED = new TypeError('fetch failed', {
+export const REFUSED = new TypeError('fetch failed', {
   cause: new Error('Proxy response (403) !== 200 when HTTP Tunneling'),
 });
 
@@ -53,9 +54,18 @@ export const project = async (
 ): Promise<SendingSession> => {
   open = await sendingSession(instances, { ...PROJECT, ...env });
   open.input({ transcript_path: '' });
-  open.server.trade = REFUSED;
+  open.server.shut = REFUSED;
   await open.start();
   return open;
+};
+
+/** The person has the other instance keep the session. */
+export const chooseOther = async (it: SendingSession): Promise<void> => {
+  const path = join(it.jeevesDir, 'sessions', `${SESSION_ID}.json`);
+  await writeFile(
+    path,
+    JSON.stringify({ ...(await it.file()), chosen: B.plugin }),
+  );
 };
 
 /** Its main chat, once the person chose to save it. */
@@ -69,54 +79,76 @@ export const mainChat = async (
   return it;
 };
 
+/**
+ * The values every text about sending has. The tool has its full name once a
+ * session has seen it.
+ */
+export const namesIn = (text: string | null) => ({
+  name: A.displayName,
+  tool:
+    /`mcp__[\w-]+__server_transcript`/.exec(text ?? '')?.[0] ??
+    `\`server_transcript\` on ${A.displayName}`,
+  help: filled(TEMPLATES.sharingOutboxHelp, { plugin: A.plugin }),
+});
+
 let turn = 0;
 
-/** A turn ends: the files Claude is asked to open. */
+/** A turn ends: what Claude is told, and the files it is asked to send. */
+export const endText = async (
+  it: SendingSession,
+  active = false,
+): Promise<{ text: string | null; files: string[] }> => {
+  const [text] = await it.stop(`turn-${String((turn += 1))}`, active);
+  const files = [...(text ?? '').matchAll(/^- (\/.+|[A-Z]:.+)$/gm)];
+  return { text, files: files.map(([, file]) => file) };
+};
+
+/** The files alone, where that is all Claude is told. */
 export const end = async (
   it: SendingSession,
   active = false,
 ): Promise<string[]> => {
-  const [hold] = await it.stop(`turn-${String((turn += 1))}`, active);
-  if (hold === null) return [];
-  const files = [...hold.matchAll(/^- (.+)$/gm)].map(([, file]) => file);
-  expect(hold).toBe(
-    filled(TEMPLATES.sharingOutbox, {
-      name: A.displayName,
-      files: files.map((file) => `- ${file}`).join('\n'),
-    }),
-  );
+  const { text, files } = await endText(it, active);
+  if (text !== null)
+    expect(text).toBe(
+      filled(TEMPLATES.sharingOutbox, {
+        ...namesIn(text),
+        files: files.map((file) => `- ${file}`).join('\n'),
+      }),
+    );
   return files;
 };
 
-/** Claude opens a file: gives its text, and what Claude sees of it. */
-export const read = async (
+/** What a file holds. */
+export const read = async (path: string): Promise<TranscriptBatch> =>
+  transcriptBatchSchema.parse(JSON.parse(await readFile(path, 'utf8')));
+
+/** The instance's answer when it took a call. */
+const STORED = { stored: true, sharing: 'on' };
+
+/** Claude calls `server_transcript` with a file's contents, some of them its own way. */
+export const call = async (
   it: SendingSession,
   path: string,
-  content?: string,
-): Promise<{ batch: TranscriptBatch; sees: unknown }> => {
-  const text = await readFile(path, 'utf8');
-  const file = { filePath: path, content: content ?? text, startLine: 1 };
-  const output = await it.hook(A, 'outbox-read', hookInputs.postToolUseMcp, {
-    tool_name: 'Read',
-    tool_input: { file_path: path },
-    tool_response: { type: 'text', file },
+  changes: object = {},
+  answer: object = STORED,
+): Promise<void> => {
+  await it.hook(A, 'post-tool-use', hookInputs.postToolUseMcp, {
+    tool_name: `mcp__${A.plugin}__server_transcript`,
+    tool_input: { ...(await read(path)), ...changes },
+    tool_response: [{ type: 'text', text: JSON.stringify(answer) }],
   });
-  return {
-    batch: transcriptBatchSchema.parse(JSON.parse(text)),
-    sees: output?.hookSpecificOutput?.updatedToolOutput,
-  };
 };
 
-/** Claude opens them all: the messages in them. */
-export const readAll = async (
+/** Claude sends them all: the messages in them. */
+export const sendAll = async (
   it: SendingSession,
   files: readonly string[],
 ): Promise<string[]> => {
   const said: string[] = [];
-  for (const path of files)
-    for (const line of (await read(it, path)).batch.chunk.lines)
-      said.push(
-        (JSON.parse(line) as { message: { content: string } }).message.content,
-      );
+  for (const path of files) {
+    said.push(...(await read(path)).messages.map(({ text }) => text));
+    await call(it, path);
+  }
   return said;
 };

@@ -10,8 +10,7 @@ import {
   sharingAnswerSchema,
 } from '../../contracts/sharing.js';
 import type { HookInput } from '../input.js';
-import { parseJson } from '../json.js';
-import { toolText } from '../toolInput.js';
+import { toolText, valuesOf } from '../toolInput.js';
 import { endAnchored } from '../toolNames.js';
 
 /** `server_sharing`, on whichever connector. */
@@ -25,21 +24,6 @@ const SHARING = endAnchored(SHARING_TOOL);
  */
 export const isSharingCall = (input: HookInput): boolean =>
   SHARING.test(input.tool_name ?? '');
-
-/**
- * What a tool's answer may hold as JSON: a text, or the texts of its content,
- * with or without the MCP result around them.
- *
- * @param response - The answer, as Claude Code passes it.
- * @returns The values.
- */
-const valuesOf = (response: unknown): unknown[] => {
-  if (typeof response === 'string') return [parseJson(response)];
-  if (Array.isArray(response)) return response.flatMap(valuesOf);
-  if (typeof response !== 'object' || response === null) return [];
-  const { content, text } = response as { content?: unknown; text?: unknown };
-  return [response, ...valuesOf(content), ...valuesOf(text)];
-};
 
 /**
  * What an instance answered about this session.

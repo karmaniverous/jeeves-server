@@ -113,15 +113,13 @@ export const stateFile = {
         askedAt: '2026-12-14T05:28:00.000Z',
       },
     },
-    /** A project's main chat, sent through the connector. */
+    /** A project's main chat, which Claude sends itself where its network shuts the hooks off. */
     mainChat: {
       ...state,
       /** What `server_sharing` led to. */
       sending: {
         /** Whose main chat. */
         mainChat: PROJECT,
-        /** Its network refuses the instance. */
-        blocked: 'due',
         /** What the last turn's end wrote. */
         outbox: {
           /** Its files. */
@@ -131,11 +129,11 @@ export const stateFile = {
               file: '0-1.json',
               /** How far the log is there with it. */
               end: 400,
-              /** Claude opened it. */
-              opened: true,
+              /** It arrived. */
+              sent: true,
             },
             {
-              /** The second, not opened yet. */
+              /** The second, not sent yet. */
               file: '0-2.json',
               /** How far with both. */
               end: 800,
@@ -146,7 +144,7 @@ export const stateFile = {
           /** Tool calls followed, which don't go. */
           read: 900,
           /** The first since the log got further. */
-          unopened: 0,
+          failed: 0,
         },
       },
     },
@@ -169,8 +167,10 @@ export const stateFile = {
           /** The third is next. */
           sent: 2,
         },
-        /** The network refused the instance, and Claude knows. */
-        blocked: 'told',
+        /** The hooks failed twice, so Claude sends. */
+        failing: 2,
+        /** The person knows. */
+        networkTold: true,
       },
     },
     /** A session whose sends fail. */

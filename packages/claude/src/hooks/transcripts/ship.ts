@@ -39,8 +39,8 @@ export interface ShipJob {
   /** The plugin that sends. */
   client: ChunkBase['client'];
   target: Omit<SendTarget, 'credential'>;
-  /** Whether it may be sent now, and with what. Asked before each batch. */
-  permit: (state: StateFile) => Promise<Permit | null>;
+  /** Whether it may be sent now, and with what, in the milliseconds left. Asked before each batch. */
+  permit: (state: StateFile, leftMs: number) => Promise<Permit | null>;
   /** The names of the session's other instances. */
   others: (state: StateFile) => Promise<string[]>;
   /** The time now, ISO. */
@@ -194,14 +194,18 @@ const sendTail = async (
   }
   let credential = first;
   let acked = entry.acked;
-  let renewed: Pick<ShipResult, 'pass'> = {};
+  let noted: Pick<ShipResult, 'pass' | 'arrived'> = {};
   let part: ShipResult['part'];
   const sent = (): ShipResult | null =>
     acked === entry.acked && part === undefined
       ? null
-      : { acked, ...renewed, part };
+      : { acked, ...noted, part };
   for (const [i, unit] of units.entries()) {
-    if (i > 0 && (await job.permit(state))?.kind !== 'send') return sent();
+    if (
+      i > 0 &&
+      (await job.permit(state, timeLeft(job.deadline)))?.kind !== 'send'
+    )
+      return sent();
     const key = partsKey(unit.chunks);
     const earlier = state.sending?.part;
     const from = earlier?.key === key ? earlier.sent : 0;
@@ -210,11 +214,12 @@ const sendTail = async (
       const outcome = await sendOne(job, credential, chunk);
       if (outcome === null) return sent();
       if (outcome.pass !== undefined) {
-        renewed = { pass: outcome.pass };
+        noted = { ...noted, pass: outcome.pass };
         credential = { via: 'pass', pass: outcome.pass.pass };
       }
       if (!outcome.acked)
-        return { acked, ...renewed, part, ...turnedDown(outcome, credential) };
+        return { acked, ...noted, part, ...turnedDown(outcome, credential) };
+      noted = { ...noted, arrived: true };
       part = { key, sent: k + 1 };
     }
     part = undefined;
@@ -244,16 +249,11 @@ export const shipLog = async (job: ShipJob): Promise<ShipResult | null> => {
     { waitMs: Math.min(LOCK_WAIT_MS, left) },
   );
   if (before === null) return null;
-  const permit = await job.permit(before.state);
+  const permit = await job.permit(before.state, timeLeft(job.deadline));
   // Another hook may have paused the session meanwhile, and had it go on.
   const state = (await readState(job.paths.file)) ?? before.state;
   if (permit?.kind === 'send' && state.sending?.paused === true) return null;
-  if (
-    permit === null ||
-    // `outbox.ts` sees to it.
-    permit.kind === 'connector' ||
-    (permit.kind === 'look' && job.looks !== true)
-  )
+  if (permit === null || (permit.kind === 'look' && job.looks !== true))
     return null;
   const result =
     permit.kind === 'noKey'

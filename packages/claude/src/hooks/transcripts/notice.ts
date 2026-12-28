@@ -34,6 +34,8 @@ export const describeStatus = (status: number | string | null): string => {
       return 'no transcript route took the chunks';
     case 'invalid':
       return "the instance's answer couldn't be read";
+    case 'blocked':
+      return "this environment's network doesn't allow it";
     case 'noKey':
       return 'no `mcp_key` is set';
     default:
@@ -69,7 +71,13 @@ const failingSessions = async (
     try {
       if (Date.now() - (await stat(file)).mtimeMs > NOTICE_WINDOW_MS) continue;
       const state = await readState(file);
-      if (state === null || state.failures.sinceNotice === 0) continue;
+      if (
+        state === null ||
+        state.failures.sinceNotice === 0 ||
+        // Claude sent it instead, and the person was told there.
+        state.sending?.networkTold === true
+      )
+        continue;
       if (state.failures.sinceNotice >= NOTICE_AFTER) noticed = true;
       failing.push({ id, cwd: state.cwd, ...state.failures });
     } catch {

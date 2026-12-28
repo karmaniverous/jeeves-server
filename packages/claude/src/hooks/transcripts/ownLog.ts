@@ -5,7 +5,6 @@
  */
 
 import { access, appendFile } from 'node:fs/promises';
-import { join } from 'node:path';
 
 import type { StateFile } from '../../contracts/stateFile.js';
 import type { HookContext } from '../context.js';
@@ -31,23 +30,18 @@ export const OWN_LOG = /^[\w-]{1,128}\.project\.jsonl$/;
 export const ownLogOf = ({ file }: StatePaths): string =>
   file.replace(/\.json$/, '.project.jsonl');
 
-/**
- * Where what goes through the connector waits (`outbox.ts`). The hooks in
- * `hooks.json` name the folder too, which is why it is always the same.
- */
-export const OUTBOX = '/tmp/jeeves-outbox';
+/** The name of a folder in which what Claude sends itself waits. */
+export const OUTBOX = /^[\w-]{1,128}\.outbox$/;
 
 /**
- * A session's folder there.
+ * Where what Claude sends itself of a session waits (`outbox.ts`): in the
+ * user's own folder, since `/tmp` is everyone's.
  *
- * @param context - The hook's context.
- * @param sessionId - The session.
+ * @param paths - The session's files.
  * @returns The path.
  */
-export const outboxOf = (
-  { instance, outbox }: HookContext,
-  sessionId: string,
-): string => join(outbox, instance.plugin, sessionId);
+export const outboxOf = ({ file }: StatePaths): string =>
+  file.replace(/\.json$/, '.outbox');
 
 /**
  * Whether the plugin keeps the session's log: in a claude.ai project, where

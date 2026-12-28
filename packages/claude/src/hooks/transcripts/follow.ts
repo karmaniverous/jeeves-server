@@ -1,5 +1,5 @@
 /**
- * Follows what an instance says of a session's sharing (server spec 3.23, Designs 5, 16 and 18). At `off` or `denied`, and while another plugin's instance has the session, it pauses: what is said meanwhile is never sent, and the log the plugin writes itself is deleted, with the files that wait for the connector. At the next `on` it goes on from the log's end. Reads and writes the state file and the shared file; deletes the plugin's own log and those files.
+ * Follows what an instance says of a session's sharing (server spec 3.23, Designs 5, 16 and 19). At `off` or `denied`, and while another plugin's instance has the session, it pauses: what is said meanwhile is never sent, and the log the plugin writes itself is deleted, with the files that wait for Claude to send them. At the next `on` it goes on from the log's end. Reads and writes the state file and the shared file; deletes the plugin's own log and those files.
  *
  * @packageDocumentation
  */
@@ -66,7 +66,7 @@ export const follow = async (
   context: HookContext,
   { paths, session, waitMs }: Whose,
   sharing: SharingState,
-  more: Pick<Sending, 'ticket'> = {},
+  more: Pick<Sending, 'ticket' | 'project' | 'outbox'> = {},
 ): Promise<boolean> => {
   const now = context.now();
   const before = await readState(paths.file);
@@ -81,7 +81,7 @@ export const follow = async (
       { waitMs },
     );
     await rm(log, { force: true });
-    await rm(outboxOf(context, session.sessionId), {
+    await rm(outboxOf(paths), {
       recursive: true,
       force: true,
     });
@@ -89,7 +89,7 @@ export const follow = async (
   }
   if (sharing !== 'on') return true;
   const resumes = before?.sending?.paused === true;
-  if (!resumes && more.ticket === undefined) return true;
+  if (!resumes && Object.keys(more).length === 0) return true;
   const path = before === null ? undefined : mainLog(before)?.path;
   const end = resumes && path !== undefined ? await endOfLog(path) : 0;
   await updateState(

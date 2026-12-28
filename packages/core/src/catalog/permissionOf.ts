@@ -1,5 +1,5 @@
 /**
- * The permission level a catalog entry needs of a connected app (Decision 128): its `kind`, except for `sharing` and `transcript`, which any level may call (server spec 3.23, Designs 5 and 18): they concern only the caller's own transcripts. Pure.
+ * The permission level a catalog entry needs of a connected app (Decision 128): its `kind`, except for `sharing` and `transcript`, which any level may call (server spec 3.23, Designs 5 and 19): they concern only the caller's own transcripts. Pure.
  *
  * @packageDocumentation
  */

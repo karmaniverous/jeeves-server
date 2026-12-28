@@ -84,9 +84,9 @@ const reasons: Record<string, Record<string, string>> = {
     tooLarge: '',
   },
   'transcript batch': {
-    withoutChunk: 'chunk',
+    withoutMessages: 'messages',
     personInBatch: '',
-    otherType: 'chunk.type',
+    emptyText: 'messages.0.text',
   },
   'event answer': {
     missing: 'matched',

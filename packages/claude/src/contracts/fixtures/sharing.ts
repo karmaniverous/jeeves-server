@@ -86,12 +86,6 @@ export const sharingInput = {
         sharing: 'off',
       },
     } satisfies SharingInput,
-    /** The hooks can't reach the instance from here. */
-    blocked: {
-      ...check,
-      /** The network refused the host. */
-      blocked: true,
-    } satisfies SharingInput,
   },
   /** Inputs the schema refuses, each for one reason. */
   invalid: {

@@ -13,7 +13,6 @@ import { stopSharingHook } from './sharing/stop.js';
 import { postToolUseHook, preToolUseHook } from './toolHooks.js';
 import { catchUpHook } from './transcripts/catchUp.js';
 import { sessionEndHook, stopHook } from './transcripts/hooks.js';
-import { outboxReadHook } from './transcripts/outbox.js';
 
 /** The hooks, by the event argument `hooks.json` passes. */
 export const HOOKS: Readonly<Record<string, HookHandler>> = {
@@ -22,7 +21,6 @@ export const HOOKS: Readonly<Record<string, HookHandler>> = {
   'user-prompt-submit': userPromptSubmitHook,
   'pre-tool-use': preToolUseHook,
   'post-tool-use': postToolUseHook,
-  'outbox-read': outboxReadHook,
   stop: stopHook,
   'stop-sharing': stopSharingHook,
   'pre-compact': stopHook,

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { StateFile } from '../../contracts/stateFile.js';
 import { type EventServer, eventServer } from '../../test/eventServer.js';
-import { hookInputs, stdinOf } from '../../test/hookInputs.js';
+import { hookInputs, SESSION_ID, stdinOf } from '../../test/hookInputs.js';
 import {
   hookRun,
   T0,
@@ -181,14 +181,24 @@ describe('session-catch-up', () => {
     for (const [name, age] of [
       ['old', NO_LOG_MS],
       ['recent', NO_LOG_MS - 60_000],
+      // The one that runs, however long nothing was said in it.
+      [SESSION_ID, NO_LOG_MS],
     ] as const) {
       const path = join(plugin.stateDir, `${name}.project.jsonl`);
       await writeFile(path, '');
+      const folder = join(plugin.stateDir, `${name}.outbox`);
+      await mkdir(folder);
       const at = new Date(Date.now() - age);
       await utimes(path, at, at);
+      await utimes(folder, at, at);
     }
     await catchUp(plugin, eventServer());
-    expect(await readdir(plugin.stateDir)).toEqual(['recent.project.jsonl']);
+    expect((await readdir(plugin.stateDir)).sort()).toEqual([
+      `${SESSION_ID}.outbox`,
+      `${SESSION_ID}.project.jsonl`,
+      'recent.outbox',
+      'recent.project.jsonl',
+    ]);
   });
 
   it('carries on past a state file it cannot read', async () => {
