@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [3.23.0-0] - 2026-12-27
+## [3.23.0-1] - 2026-12-28
 
 ### 🚀 Features
 
@@ -11,6 +11,7 @@ All notable changes to this project will be documented in this file.
 - *(service)* Let people set on the Connect page whether their transcripts are saved
 - *(claude)* Send the conversation with a pass, to the chosen instance alone
 - *(claude)* Tell nobody to set a key or variables for transcripts any more
+- *(client)* Make the Connect page a dashboard
 
 ### 🐛 Bug Fixes
 
@@ -24,10 +25,13 @@ All notable changes to this project will be documented in this file.
 - *(claude)* Take an earlier setup's key out only where nothing needs it
 - *(claude)* Say whose key an environment holds, and which variable may stay
 - *(claude)* Have everyone sign in before an environment's key goes
+- *(client)* Answer the review of the Connect page
+- *(client)* Answer the second review of the Connect page
 
 ### 🔨 Refactoring
 
 - *(service)* One module for who sends to /event, and a refusal that says why
+- *(client)* Share the download link, and announce error banners
 
 ### 📚 Documentation
 
@@ -36,6 +40,7 @@ All notable changes to this project will be documented in this file.
 - *(service)* Say which setting counts for a transcript sent with a key
 - *(claude)* Name the sign-in everywhere a key's removal is described
 - *(service)* Say what still applies when a variable or a key is kept
+- Describe the dashboard Connect page, and drop the setup without the plugin
 
 ### 🧪 Testing
 
@@ -48,6 +53,7 @@ All notable changes to this project will be documented in this file.
 - Take the Connect page's headings and tool texts from their source
 - Take the OAuth scope texts from the permission words
 - *(service)* Give each queued command its own file
+- *(client)* Check the expander's state, the health pill and who gets System status
 
 ### 📦 Dependencies
 
