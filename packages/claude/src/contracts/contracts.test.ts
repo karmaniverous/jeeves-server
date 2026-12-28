@@ -20,6 +20,7 @@ import {
   sharingInputSchema,
   stateFileSchema,
   stdinEventSchema,
+  transcriptBatchSchema,
   transcriptChunkSchema,
 } from './index.js';
 
@@ -81,6 +82,11 @@ const reasons: Record<string, Record<string, string>> = {
     skillsClient: 'client.name',
     identityInBody: '',
     tooLarge: '',
+  },
+  'transcript batch': {
+    withoutChunk: 'chunk',
+    personInBatch: '',
+    otherType: 'chunk.type',
   },
   'event answer': {
     missing: 'matched',
@@ -148,6 +154,7 @@ const contracts: [string, z.ZodType, FixtureSet][] = [
   ['state file', stateFileSchema, fixtures.stateFile],
   ['session sharing', sessionSharingSchema, fixtures.sessionSharing],
   ['transcript chunk', transcriptChunkSchema, fixtures.transcriptChunk],
+  ['transcript batch', transcriptBatchSchema, fixtures.transcriptBatch],
   ['event answer', eventAnswerSchema, fixtures.eventAnswer],
   ['sharing input', sharingInputSchema, fixtures.sharingInput],
   ['sharing answer', sharingAnswerSchema, fixtures.sharingAnswer],

@@ -13,6 +13,7 @@ import { stateFolder, type StatePaths, statePaths } from './state/paths.js';
 import { type NewSession, readState } from './state/store.js';
 import type { ToolNameContext } from './toolNames.js';
 import { decideShare } from './transcripts/gate.js';
+import { OUTBOX } from './transcripts/ownLog.js';
 
 /** The `fetch` the hooks send requests with. */
 export type HookFetch = typeof fetch;
@@ -33,6 +34,8 @@ export interface HookContext {
   now: () => string;
   /** Sends requests to the instance. */
   fetch: HookFetch;
+  /** Where what goes through the connector waits. */
+  outbox: string;
 }
 
 /** A hook: its output, or `null` for none. */
@@ -53,6 +56,8 @@ export interface HookRun {
   nodeVersion?: string;
   /** Sends requests; defaults to the global `fetch`. */
   fetch?: HookFetch;
+  /** Where what goes through the connector waits; defaults to `OUTBOX`. */
+  outbox?: string;
 }
 
 /** The version a manifest without one is claimed under. */
@@ -93,6 +98,7 @@ export const hookContext = async (
     },
     now: () => clock().toISOString(),
     fetch: run.fetch ?? fetch,
+    outbox: run.outbox ?? OUTBOX,
   };
 };
 

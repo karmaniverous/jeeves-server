@@ -1,5 +1,5 @@
 /**
- * Follows what an instance says of a session's sharing (server spec 3.23, Designs 5 and 16). At `off` or `denied`, and while another plugin's instance has the session, it pauses: what is said meanwhile is never sent, and the log the plugin writes itself is deleted. At the next `on` it goes on from the log's end. Reads and writes the state file and the shared file; deletes the plugin's own log.
+ * Follows what an instance says of a session's sharing (server spec 3.23, Designs 5, 16 and 18). At `off` or `denied`, and while another plugin's instance has the session, it pauses: what is said meanwhile is never sent, and the log the plugin writes itself is deleted, with the files that wait for the connector. At the next `on` it goes on from the log's end. Reads and writes the state file and the shared file; deletes the plugin's own log and those files.
  *
  * @packageDocumentation
  */
@@ -13,7 +13,7 @@ import { changeSharing, readSharing } from '../sharing/file.js';
 import type { StatePaths } from '../state/paths.js';
 import { type NewSession, readState, updateState } from '../state/store.js';
 import { endOfLog } from './logTail.js';
-import { ownLogOf } from './ownLog.js';
+import { outboxOf, ownLogOf } from './ownLog.js';
 import { MAIN_LOG, mainLog } from './shipState.js';
 
 /** Which session is meant: the hook's own, or one that is caught up. */
@@ -29,7 +29,12 @@ const paused = (state: StateFile, own: boolean): StateFile => ({
   ...state,
   // The plugin's own log starts again from nothing.
   ...(own ? { logs: {} } : {}),
-  sending: { ...state.sending, paused: true, ticket: undefined },
+  sending: {
+    ...state.sending,
+    paused: true,
+    ticket: undefined,
+    outbox: undefined,
+  },
 });
 
 /** The state with the session going on from where its log ends. */
@@ -76,6 +81,10 @@ export const follow = async (
       { waitMs },
     );
     await rm(log, { force: true });
+    await rm(outboxOf(context, session.sessionId), {
+      recursive: true,
+      force: true,
+    });
     return update !== null;
   }
   if (sharing !== 'on') return true;

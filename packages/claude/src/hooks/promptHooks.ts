@@ -15,6 +15,7 @@ import { contextOutput } from './output.js';
 import { isFromPerson, promptSharing } from './sharing/prompt.js';
 import { fill } from './text.js';
 import { toolMention } from './toolNames.js';
+import { noteMainChat } from './transcripts/outbox.js';
 import { noteSaid } from './transcripts/ownLog.js';
 import { promptTicket } from './transcripts/ticket.js';
 
@@ -69,6 +70,7 @@ const browsePaths = async (context: HookContext): Promise<string | null> => {
  */
 export const userPromptSubmitHook: HookHandler = async (context) => {
   await noteSaid(context).catch(() => undefined);
+  await noteMainChat(context).catch(() => undefined);
   const texts = [
     await browsePaths(context),
     await promptSharing(context).catch(() => null),

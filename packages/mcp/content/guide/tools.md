@@ -26,3 +26,4 @@
 | `server_path_delete` | Delete a file or folder (needs `userConfirmed`) |
 | `server_record` | File a record of what a conversation settled (decided, rejected, checked) under you; needs the write permission |
 | `server_sharing` | Whether this session's transcript is kept here (`on`, `off`, or `ask` the user), and the setting for the session, the project or the user; turning it on needs `userConfirmed` |
+| `server_transcript` | For the Claude plugin's hooks only: never call it yourself |

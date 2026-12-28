@@ -100,6 +100,8 @@ export const ENTRY_DESCRIPTIONS = {
     "Change the calling insider's own setting for keeping their Claude transcripts here (always, never, or ask in each new session), or clear the setting of one of their projects or sessions, which then follows the next one that applies. Where they may not send transcripts, turning it on changes nothing. Answers all their settings. Browser sessions only; never cached.",
   transcriptPass:
     "Trade the ticket from sharing's answer, once and within ten minutes, for a pass: seven days of sending that one session's transcript to /event, in X-Jeeves-Transcript-Pass. It ends earlier when the connection it came from does. For the Claude plugin's hooks.",
+  transcript:
+    "For the Claude plugin's hooks alone: never call this yourself. In the main chat of a claude.ai project, whose network can't reach this instance, a hook sends the conversation here, once the user has said yes. It files that under the person signed in and answers nothing, or why nothing was stored. To file your own summary use record. Any permission level may call it.",
   record:
     "File a record of what a working session settled: what was decided, rejected and checked, with an optional Markdown body (at most 64 KiB). It goes to this instance's insider event routes as you, stamped with when the server first saw its recordId; send the same recordId on a retry and the record keeps that time. Needs the write permission, through an MCP key or a connected app. Answers the route that took it (null: none did), the recordId and receivedAt.",
   listEvents:

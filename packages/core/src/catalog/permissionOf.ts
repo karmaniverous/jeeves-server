@@ -1,5 +1,5 @@
 /**
- * The permission level a catalog entry needs of a connected app (Decision 128): its `kind`, except for `sharing`, which any level may call (server spec 3.23, Design 5): it changes only the caller's own settings for their own transcripts. Pure.
+ * The permission level a catalog entry needs of a connected app (Decision 128): its `kind`, except for `sharing` and `transcript`, which any level may call (server spec 3.23, Designs 5 and 18): they concern only the caller's own transcripts. Pure.
  *
  * @packageDocumentation
  */
@@ -8,7 +8,10 @@ import type { Permission } from './grantSchemas.js';
 import type { SERVER_CATALOG, ServerEntryName } from './serverCatalog.js';
 
 /** Entries every level may call, whatever their `kind`. */
-const ANY_LEVEL: ReadonlySet<ServerEntryName> = new Set(['sharing']);
+const ANY_LEVEL: ReadonlySet<ServerEntryName> = new Set([
+  'sharing',
+  'transcript',
+]);
 
 /**
  * The level an entry needs.

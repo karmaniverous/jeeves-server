@@ -37,6 +37,9 @@ import sharingNotConnected from '../../content/hooks/sharing-not-connected.md';
 import sharingOff from '../../content/hooks/sharing-off.md';
 import sharingOn from '../../content/hooks/sharing-on.md';
 import sharingOpen from '../../content/hooks/sharing-open.md';
+import sharingOutbox from '../../content/hooks/sharing-outbox.md';
+import sharingOutboxRead from '../../content/hooks/sharing-outbox-read.md';
+import sharingOutboxStopped from '../../content/hooks/sharing-outbox-stopped.md';
 import sharingParentLine from '../../content/hooks/sharing-parent-line.md';
 import thread from '../../content/hooks/thread.md';
 import updateCloud from '../../content/hooks/update-cloud.md';
@@ -78,6 +81,9 @@ export const TEMPLATES = {
   sharingOff,
   sharingOn,
   sharingOpen,
+  sharingOutbox,
+  sharingOutboxRead,
+  sharingOutboxStopped,
   sharingParentLine,
   thread,
   updateCloud,

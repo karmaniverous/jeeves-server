@@ -75,6 +75,7 @@ export const INSIDER_ENTRIES: ServerEntryName[] = [
   'claudeDashboard',
   'record',
   'sharing',
+  'transcript',
   'transcriptPass',
   'transcriptSetting',
 ];

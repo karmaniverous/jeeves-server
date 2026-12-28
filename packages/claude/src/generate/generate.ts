@@ -29,7 +29,7 @@ import {
 } from './manifest.js';
 import { pluginNameFromHost } from './names.js';
 import { collectSkills } from './skills.js';
-import { jsonFile, subtree } from './tree.js';
+import { jsonFile, subtree, text, utf8 } from './tree.js';
 
 /** What `generate()` returns. */
 export interface GenerateResult {
@@ -40,6 +40,9 @@ export interface GenerateResult {
   /** The hooks' instance file written into the plugin. */
   instance: InstanceFile;
 }
+
+/** The instance plugin's hooks, which name the plugin's own connector. */
+const HOOKS_FILE = 'hooks/hooks.json';
 
 /**
  * Generates both plugins. Same inputs, same bytes.
@@ -80,6 +83,12 @@ export const generate = (
       [ICON]: icon,
       '.mcp.json': jsonFile(mcpConfig(facts)),
       'hooks/instance.json': jsonFile(instance),
+      [HOOKS_FILE]: utf8(
+        text(packageFile(files, `plugin/instance/${HOOKS_FILE}`)).replaceAll(
+          '{{plugin}}',
+          facts.plugin,
+        ),
+      ),
     },
     (version) => instanceManifest(facts, version),
   );

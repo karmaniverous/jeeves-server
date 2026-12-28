@@ -9,6 +9,7 @@ import type { HookEnv } from '../settings.js';
 import {
   attended,
   inClaudeProject,
+  mainChatOf,
   projectName,
   repositoryName,
 } from './place.js';
@@ -70,6 +71,59 @@ describe('the environment', () => {
     [{ CLAUDE_CODE_ENTRYPOINT: 'remote' }, false],
   ])('tells a claude.ai project: %o', (env, expected) => {
     expect(inClaudeProject(env)).toBe(expected);
+  });
+
+  it.each<[string, string, HookEnv, string | null]>([
+    [
+      'its main chat',
+      '<wake reason="mention">\n<project id="chan_1" type="project">\n<message trigger="true" from="human">Hi</message></project></wake>',
+      { CLAUDE_CODE_ENTRYPOINT: 'remote_projects' },
+      'chan_1',
+    ],
+    [
+      'its main chat, after another message',
+      '<wake><project id="chan_1"><message from="human">Before</message><message trigger="true">Hi</message></project></wake>',
+      { CLAUDE_CODE_ENTRYPOINT: 'remote_projects' },
+      'chan_1',
+    ],
+    [
+      'its main chat, after a thread',
+      '<wake><project id="chan_1"><thread ts="1"><message>Before</message></thread><message trigger="true">Hi</message></project></wake>',
+      { CLAUDE_CODE_ENTRYPOINT: 'remote_projects' },
+      'chan_1',
+    ],
+    [
+      'a thread, after a message that quotes the end of one',
+      '<wake><project id="chan_1"><thread ts="1"><message>See </thread></message><message trigger="true">Hi</message></thread></project></wake>',
+      { CLAUDE_CODE_ENTRYPOINT: 'remote_projects' },
+      null,
+    ],
+    [
+      'a thread',
+      '<wake><project id="chan_1"><thread ts="1"><message trigger="true">Hi</message></thread></project></wake>',
+      { CLAUDE_CODE_ENTRYPOINT: 'remote_projects' },
+      null,
+    ],
+    [
+      "a thread, after a message of the project's",
+      '<wake><project id="chan_1"><message>Before</message><thread ts="1"><message trigger="true">Hi</message></thread></project></wake>',
+      { CLAUDE_CODE_ENTRYPOINT: 'remote_projects' },
+      null,
+    ],
+    [
+      'a message that only quotes one',
+      'See <wake><project id="chan_1"><message trigger="true">',
+      { CLAUDE_CODE_ENTRYPOINT: 'remote_projects' },
+      null,
+    ],
+    [
+      'any other session',
+      '<wake><project id="chan_1"><message trigger="true">Hi</message></project></wake>',
+      {},
+      null,
+    ],
+  ])('tells the main chat of a project: %s', (_, prompt, env, expected) => {
+    expect(mainChatOf(env, prompt)).toBe(expected);
   });
 
   it.each<[HookEnv, string]>([

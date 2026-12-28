@@ -39,14 +39,14 @@ export function ClaudeCloud({
         </li>
         <li>
           <strong>In a claude.ai project,</strong> choose one of them in the
-          project&apos;s settings, under <strong>Environment</strong>: the
-          built-in one can&apos;t be changed. It applies to threads started
-          after that.
+          project&apos;s settings, under <strong>Environment</strong>. It
+          applies to threads started after that. The project&apos;s main chat
+          needs no setting: it is saved through your connector.
         </li>
       </ol>
       <p>
         <strong>Without it,</strong> Claude can still search and read here, but
-        conversations aren&apos;t saved.
+        conversations there aren&apos;t saved.
       </p>
       <p>
         <strong>A session without the plugins?</strong> One that another session

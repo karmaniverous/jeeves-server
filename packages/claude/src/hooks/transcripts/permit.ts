@@ -1,5 +1,5 @@
 /**
- * Whether a session's log may go to this plugin's instance now, and with what (server spec 3.23, Design 16): only while the file the plugins share names this instance, with the MCP key where somebody set that up, else with the session's pass. An instance whose server has no `server_sharing` is sent to by this machine's settings alone, as before 3.23.0. Reads the shared file.
+ * Whether a session's log may go to this plugin's instance now, and with what (server spec 3.23, Designs 16 and 18): only while the file the plugins share names this instance, with the MCP key where somebody set that up, else with the session's pass, else, in a project's main chat, through the connector. An instance whose server has no `server_sharing` is sent to by this machine's settings alone, as before 3.23.0. Reads the shared file.
  *
  * @packageDocumentation
  */
@@ -24,6 +24,8 @@ export type Permit =
   | { kind: 'send'; credential: Credential }
   /** Sharing is off: ask whether it still is, without any text. */
   | { kind: 'look'; credential: Credential }
+  /** Have Claude open files with it, for the connector. */
+  | { kind: 'connector' }
   /** Sharing is on here, but no key is set. */
   | { kind: 'noKey' };
 
@@ -66,6 +68,16 @@ export const keyOf = (
 };
 
 /**
+ * Whether the session's text goes through the connector: a claude.ai project's
+ * main chat, whose network refuses the instance.
+ *
+ * @param state - The session's state.
+ * @returns Whether it does, while it has nothing else to send with.
+ */
+export const viaConnector = ({ sending }: StateFile): boolean =>
+  sending?.mainChat !== undefined && sending.blocked !== undefined;
+
+/**
  * What a session may do now.
  *
  * @param context - The hook's context.
@@ -96,5 +108,9 @@ export const permitFor = async (
       : null;
   if (paused || file.instances[file.chosen].mustPause === true) return null;
   const credential = key === null || key === 'noKey' ? pass : key;
-  return credential === null ? null : { kind: 'send', credential };
+  return credential !== null
+    ? { kind: 'send', credential }
+    : viaConnector(state)
+      ? { kind: 'connector' }
+      : null;
 };

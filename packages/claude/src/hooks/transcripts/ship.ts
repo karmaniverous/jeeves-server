@@ -11,10 +11,9 @@ import type { TranscriptChunk } from '../../contracts/transcriptChunk.js';
 import { LOCK_WAIT_MS } from '../state/lock.js';
 import type { StatePaths } from '../state/paths.js';
 import { type NewSession, readState, updateState } from '../state/store.js';
-import { type ChunkBase, planChunks } from './chunks.js';
-import { readLogTail } from './logTail.js';
+import type { ChunkBase } from './chunks.js';
+import { baseOf, newUnits } from './newUnits.js';
 import type { Credential, Permit } from './permit.js';
-import { saidIn } from './said.js';
 import {
   SEND_TIMEOUT_MS,
   sendChunk,
@@ -70,23 +69,6 @@ export const timeLeft = (deadline: number | undefined): number =>
 
 /** The status of a pass that is no longer good. */
 const REFUSED = 401;
-
-/** What a chunk carries whatever it holds. */
-const baseOf = (
-  job: ShipJob,
-  state: StateFile,
-  credential: Credential,
-): ChunkBase => ({
-  type: 'jeeves.claude.transcript',
-  v: 1,
-  sessionId: state.sessionId,
-  agentId: null,
-  cwd: state.cwd,
-  // With a pass the instance knows whose session it is.
-  participant: credential.via === 'pass' ? null : job.participant,
-  keyVia: credential.via,
-  client: job.client,
-});
 
 /**
  * Sends one chunk, waiting no longer than until the deadline.
@@ -152,7 +134,7 @@ const look = async (
 ): Promise<ShipResult | null> => {
   const acked = mainLog(state)?.acked ?? 0;
   const outcome = await sendOne(job, credential, {
-    ...baseOf(job, state, credential),
+    ...baseOf(job, state, credential.via),
     offset: acked,
     endOffset: acked,
     lines: [],
@@ -203,12 +185,9 @@ const sendTail = async (
 ): Promise<ShipResult | null> => {
   const entry = mainLog(state);
   if (entry === undefined) return null;
-  const lines = await readLogTail(entry.path, entry.acked);
-  if (lines === null || lines.length === 0) return null;
-  const units = planChunks(
-    saidIn(lines, await job.others(state), state.sending?.since),
-    baseOf(job, state, first),
-  );
+  const found = await newUnits(job, state, first.via);
+  if (found === null) return null;
+  const { units, end } = found;
   if (job.final === true && units.length > 0) {
     const last = units[units.length - 1].chunks;
     last[last.length - 1] = { ...last[last.length - 1], final: true };
@@ -241,7 +220,7 @@ const sendTail = async (
     part = undefined;
     acked = unit.endOffset;
   }
-  acked = lines[lines.length - 1].end;
+  acked = end;
   return sent();
 };
 
@@ -269,7 +248,12 @@ export const shipLog = async (job: ShipJob): Promise<ShipResult | null> => {
   // Another hook may have paused the session meanwhile, and had it go on.
   const state = (await readState(job.paths.file)) ?? before.state;
   if (permit?.kind === 'send' && state.sending?.paused === true) return null;
-  if (permit === null || (permit.kind === 'look' && job.looks !== true))
+  if (
+    permit === null ||
+    // `outbox.ts` sees to it.
+    permit.kind === 'connector' ||
+    (permit.kind === 'look' && job.looks !== true)
+  )
     return null;
   const result =
     permit.kind === 'noKey'

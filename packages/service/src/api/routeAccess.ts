@@ -19,7 +19,7 @@
  * by the access hook to the level the entry's catalog `kind` needs
  * (Decisions 128, 141; the MCP key holds all three, Decision 134); `sessionOnly` admits only a session
  * cookie (the MCP-key, revocation and grant routes); `bearerOnly` admits
- * only an `mcp` bearer, a grant or an MCP key (`record`, Decision 179, and `sharing`);
+ * only an `mcp` bearer, a grant or an MCP key (`record`, Decision 179, `sharing` and `transcript`);
  * `tools` admits a caller whose scopes allow `/jeeves-tools`, and also takes
  * a machine key as a bearer token and a tools link (`toolsDownload`, spec
  * 3.22 Design 4); `eventKeyHeader` takes an MCP key in `X-Jeeves-Event-Key`
@@ -179,6 +179,8 @@ export const ROUTE_ACCESS: Readonly<Record<ServerEntryName, RouteAccessValue>> =
     // The connector's own settings; its answer's ticket is what `transcriptPass`
     // takes, and nothing else (server spec 3.23, Design 16).
     sharing: { class: 'insider', resource: 'mcp', bearerOnly: true },
+    // The same connector's transcript, where no pass can (Design 18).
+    transcript: { class: 'insider', resource: 'mcp', bearerOnly: true },
     transcriptSetting: { class: 'insider', sessionOnly: true },
     transcriptPass: 'public',
     systemStatus: 'admin',

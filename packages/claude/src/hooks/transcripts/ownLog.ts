@@ -5,6 +5,7 @@
  */
 
 import { access, appendFile } from 'node:fs/promises';
+import { join } from 'node:path';
 
 import type { StateFile } from '../../contracts/stateFile.js';
 import type { HookContext } from '../context.js';
@@ -16,7 +17,7 @@ import type { StatePaths } from '../state/paths.js';
 import { updateState } from '../state/store.js';
 import { rowOf } from './projectRows.js';
 import { namesOther } from './said.js';
-import { MAIN_LOG, mainLog, withLogPath } from './shipState.js';
+import { MAIN_LOG, withLogPath } from './shipState.js';
 
 /** Such a log's name. */
 export const OWN_LOG = /^[\w-]{1,128}\.project\.jsonl$/;
@@ -29,6 +30,24 @@ export const OWN_LOG = /^[\w-]{1,128}\.project\.jsonl$/;
  */
 export const ownLogOf = ({ file }: StatePaths): string =>
   file.replace(/\.json$/, '.project.jsonl');
+
+/**
+ * Where what goes through the connector waits (`outbox.ts`). The hooks in
+ * `hooks.json` name the folder too, which is why it is always the same.
+ */
+export const OUTBOX = '/tmp/jeeves-outbox';
+
+/**
+ * A session's folder there.
+ *
+ * @param context - The hook's context.
+ * @param sessionId - The session.
+ * @returns The path.
+ */
+export const outboxOf = (
+  { instance, outbox }: HookContext,
+  sessionId: string,
+): string => join(outbox, instance.plugin, sessionId);
 
 /**
  * Whether the plugin keeps the session's log: in a claude.ai project, where
@@ -49,14 +68,18 @@ const keepsLog = ({ env, input }: HookContext): boolean =>
 export const logPathOf = (context: HookContext): string | undefined =>
   keepsLog(context) ? ownLogOf(context.paths) : context.input.transcript_path;
 
-/** The state with the log there from its start, where the file is a new one. */
+/** The state with the log there; a new file from its start, whatever is noted of the one before. */
 const withOwnLog = (
   state: StateFile,
   path: string,
   isNew: boolean,
 ): StateFile | null =>
-  isNew && mainLog(state)?.acked !== 0
-    ? { ...state, logs: { ...state.logs, [MAIN_LOG]: { path, acked: 0 } } }
+  isNew
+    ? {
+        ...state,
+        logs: { ...state.logs, [MAIN_LOG]: { path, acked: 0 } },
+        sending: { ...state.sending, outbox: undefined },
+      }
     : withLogPath(state, path);
 
 /**

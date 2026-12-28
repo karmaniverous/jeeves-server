@@ -69,6 +69,7 @@ Navigation and content entries also accept a share link's query parameters: `k` 
 | [`sharing`](#sharing) | `POST` | `/api/transcript-sharing` | insider |
 | [`transcriptSetting`](#transcriptsetting) | `PUT` | `/api/transcript-setting` | insider |
 | [`transcriptPass`](#transcriptpass) | `POST` | `/api/transcript-pass` | public |
+| [`transcript`](#transcript) | `POST` | `/api/transcript` | insider |
 | [`oauthStart`](#oauthstart) | `POST` | `/api/oauth/start` | insider |
 | [`oauthStatus`](#oauthstatus) | `GET` | `/api/oauth/status` | insider |
 | [`oauthToken`](#oauthtoken) | `GET` | `/api/oauth/token` | insider |
@@ -1245,6 +1246,26 @@ Trade the ticket from sharing's answer, once and within ten minutes, for a pass:
 | --- | --- | --- |
 | `pass` | `string` |  |
 | `expiresAt` | `string` |  |
+
+### transcript
+
+`POST /api/transcript`
+
+For the Claude plugin's hooks alone: never call this yourself. In the main chat of a claude.ai project, whose network can't reach this instance, a hook sends the conversation here, once the user has said yes. It files that under the person signed in and answers nothing, or why nothing was stored. To file your own summary use record. Any permission level may call it.
+
+**Access:** `insider`: an identity (session or insider/machine key); every path the request addresses must be in its scopes; also an insider's MCP key (`Authorization: Bearer`).
+
+**Request:**
+
+| Field | In | Type | Description |
+| --- | --- | --- | --- |
+| `batch` | body | `string` | The text of a file that the Claude plugin's hooks wrote. |
+
+**Response** (JSON):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `hookSpecificOutput` | `object` (optional) | Present when nothing was stored: why, for Claude. |
 
 ### oauthStart
 
