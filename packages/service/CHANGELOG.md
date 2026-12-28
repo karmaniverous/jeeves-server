@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [3.23.0-2] - 2026-12-28
+## [3.23.0-3] - 2026-12-28
 
 ### 🚀 Features
 
@@ -29,6 +29,10 @@ All notable changes to this project will be documented in this file.
 - *(client)* Answer the review of the Connect page
 - *(client)* Answer the second review of the Connect page
 - Keep a main chat's turn whose send failed, and stop asking in vain
+- Have Claude send a project's main chat itself, and what the hooks can't
+- Keep the fallback going, and what other sessions said
+- Let the network a main chat is in decide who sends it
+- Settle what happens while the network is tried or files are written
 
 ### 🔨 Refactoring
 

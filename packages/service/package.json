@@ -122,5 +122,5 @@
     "check-siblings": "repo-tools check-siblings"
   },
   "type": "module",
-  "version": "3.23.0-2"
+  "version": "3.23.0-3"
 }
