@@ -1,5 +1,5 @@
 /**
- * Where a session runs, as far as asking about its transcript goes (server spec 3.23, Designs 5, 14 and 16): in a claude.ai project, with somebody there, and in which repository or folder. Reads the environment it is given; asks Git for the repository's address.
+ * Where a session runs, as far as asking about its transcript goes (server spec 3.23, Designs 5, 14, 16 and 18): in a claude.ai project, or its main chat, with somebody there, and in which repository or folder. Reads the environment it is given; asks Git for the repository's address.
  *
  * @packageDocumentation
  */
@@ -21,6 +21,21 @@ const GIT_TIMEOUT_MS = 3000;
 export const inClaudeProject = (env: HookEnv): boolean =>
   env.CLAUDE_CODE_PROJECTS_SESSION === '1' ||
   env.CLAUDE_CODE_ENTRYPOINT === 'remote_projects';
+
+/**
+ * The project whose main chat a message came into. claude.ai puts a message of
+ * a thread into that thread's tag, and one of the main chat into none.
+ *
+ * @param env - The hook's environment.
+ * @param prompt - The message, in its envelope.
+ * @returns The project's id, or `null` in a thread and anywhere else.
+ */
+export const mainChatOf = (env: HookEnv, prompt: string): string | null =>
+  inClaudeProject(env)
+    ? (/^\s*<wake\b[^>]*>\s*<project\b[^>]*\bid="([^"]+)"[^>]*>(?:(?!<(?:thread|message)\b)[^])*<message\b/.exec(
+        prompt,
+      )?.[1] ?? null)
+    : null;
 
 /** Whether somebody is there to answer, as far as Claude Code says. */
 export type Attended = 'yes' | 'no' | 'unknown';

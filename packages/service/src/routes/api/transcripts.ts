@@ -1,12 +1,16 @@
 /**
- * The transcript routes (server spec 3.23, Design 16): `sharing` (`POST /api/transcript-sharing`, the MCP tool `server_sharing`), where Claude asks whether a session's transcript is kept here and passes on what the person chose; `transcriptSetting` (`PUT /api/transcript-setting`), where a browser session changes its insider's own settings on the Connect page; and `transcriptPass` (`POST /api/transcript-pass`), where the Claude plugin's hooks trade the ticket of that answer for a pass. The access hook admits only a connector, a grant at any level or an MCP key, to the first; the ticket is the second's credential. Reads and writes the sharing file.
+ * The transcript routes (server spec 3.23, Designs 16 and 18): `sharing` (`POST /api/transcript-sharing`, the MCP tool `server_sharing`), where Claude asks whether a session's transcript is kept here and passes on what the person chose; `transcriptSetting` (`PUT /api/transcript-setting`), where a browser session changes its insider's own settings on the Connect page; `transcriptPass` (`POST /api/transcript-pass`), where the Claude plugin's hooks trade the ticket of that answer for a pass; and `transcript` (`POST /api/transcript`, the MCP tool `server_transcript`), where a hook sends through the person's connector instead. The access hook admits only a connector, a grant at any level or an MCP key, to the first and the last; the ticket is `transcriptPass`'s credential. Reads and writes the sharing file.
  *
  * @packageDocumentation
  */
 
+import type { SharingState } from '@karmaniverous/jeeves-server-core';
+import { z } from 'zod';
+
 import {
   ConfirmationRequired,
   Forbidden,
+  InvalidRequest,
   NotConfigured,
 } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
@@ -14,7 +18,9 @@ import {
   bearerRequiredError,
   requireSession,
 } from '../../api/identityAccess.js';
+import type { Identity } from '../../auth/credentials.js';
 import {
+  type Connector,
   isConnector,
   ticketFor,
   tradeTicket,
@@ -22,8 +28,13 @@ import {
 import { getConfig } from '../../config/index.js';
 import { instanceLabel } from '../../services/mcpInstance.js';
 import { changeSettings } from '../../services/transcripts/personSettings.js';
+import {
+  receiveOwn,
+  TRANSCRIPT_TYPE,
+} from '../../services/transcripts/receive.js';
 import { askOrSet } from '../../services/transcripts/sharing.js';
 import { instanceAddress } from '../../util/instanceAddress.js';
+import { parseJsonObject } from '../../util/jsonl.js';
 
 /** Neither a ticket nor a pass is for a cache to keep. */
 const NO_STORE = { 'cache-control': 'no-store' };
@@ -36,16 +47,38 @@ export const CONFIRM_ON_ERROR =
 export const NO_ADDRESS_ERROR =
   'Transcript sharing needs this server to have an HTTPS publicUrl';
 
+/** Message of `SERVER_INVALID_REQUEST` for a batch no plugin wrote. */
+export const BATCH_ERROR =
+  "This is no transcript that the Claude plugin's hooks wrote. Nothing was stored.";
+
+/** What Claude is told of a batch that wasn't stored: the check's answer then stops the plugin. */
+const notStored = (sharing: SharingState): string =>
+  `Nothing of this conversation was stored just now: saving it stands at "${sharing}" on this instance. Call this instance's server_sharing once, as at the start of the session and without set, and follow what comes of it.`;
+
+/** What a batch holds, as far as the server reads it. */
+const batchSchema = z.object({
+  /** The claude.ai project's id. */
+  project: z.string().min(1).max(1000).optional(),
+  /** A transcript chunk, filed as it is. */
+  chunk: z.looseObject({
+    type: z.literal(TRANSCRIPT_TYPE),
+    sessionId: z.string().min(1).max(1000),
+  }),
+});
+
+/** Defence in depth: the access hook admits only a connector. */
+function connectorOf(identity: Identity | undefined): Connector {
+  if (!isConnector(identity)) throw new Forbidden(bearerRequiredError('read'));
+  return identity;
+}
+
 /** The transcript handlers. */
 export const transcriptHandlers: HandlersFor<
-  'sharing' | 'transcriptPass' | 'transcriptSetting'
+  'sharing' | 'transcript' | 'transcriptPass' | 'transcriptSetting'
 > = {
   sharing: ({ body }, request) => {
     const config = getConfig();
-    // Defence in depth: the access hook admits only a connector.
-    const identity = request.access?.identity;
-    if (!isConnector(identity))
-      throw new Forbidden(bearerRequiredError('read'));
+    const identity = connectorOf(request.access?.identity);
     const publicUrl = instanceAddress(config.publicUrl);
     if (publicUrl === undefined) throw new NotConfigured(NO_ADDRESS_ERROR);
     if (body.set?.sharing === 'on' && body.userConfirmed !== true)
@@ -73,6 +106,31 @@ export const transcriptHandlers: HandlersFor<
     const { email } = requireSession(request.access?.identity);
     return Promise.resolve(
       ok(changeSettings(getConfig(), email, body, Date.now()), NO_STORE),
+    );
+  },
+
+  transcript: async ({ body }, request) => {
+    const connector = connectorOf(request.access?.identity);
+    const { data } = batchSchema.safeParse(parseJsonObject(body.batch));
+    if (!data) throw new InvalidRequest(BATCH_ERROR);
+    const { project, chunk } = data;
+    const session = chunk.sessionId;
+    const { sharing } = await receiveOwn(
+      getConfig(),
+      connector,
+      { session, project },
+      chunk,
+    );
+    return ok(
+      sharing === 'on'
+        ? {}
+        : {
+            hookSpecificOutput: {
+              hookEventName: 'PostToolUse' as const,
+              additionalContext: notStored(sharing),
+            },
+          },
+      NO_STORE,
     );
   },
 

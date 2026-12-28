@@ -1,5 +1,5 @@
 /**
- * The bodies and answers of `sharing`, `transcriptPass` and `/event` against the Claude plugin's contracts (server spec 3.23, Design 16): core can't import the optional package, so its schemas are held to the plugin's fixtures here. What the plugin sends is taken, what it refuses to send is refused, and each answer the plugin reads is one the server may give.
+ * The bodies and answers of `sharing`, `transcriptPass`, `transcript` and `/event` against the Claude plugin's contracts (server spec 3.23, Designs 16 and 18): core can't import the optional package, so its schemas are held to the plugin's fixtures here. What the plugin sends is taken, what it refuses to send is refused, and each answer the plugin reads is one the server may give.
  */
 
 import {

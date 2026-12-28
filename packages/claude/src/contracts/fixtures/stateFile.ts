@@ -5,7 +5,7 @@
  */
 
 import type { StateFile } from '../index.js';
-import { AGENT_ID, SESSION_ID } from './values.js';
+import { AGENT_ID, PROJECT, SESSION_ID } from './values.js';
 
 const state = {
   /** The current version. */
@@ -111,6 +111,34 @@ export const stateFile = {
         paused: true,
         /** Claude asked for a new ticket then. */
         askedAt: '2026-12-14T05:28:00.000Z',
+      },
+    },
+    /** A project's main chat, sent through the connector. */
+    mainChat: {
+      ...state,
+      /** What `server_sharing` led to. */
+      sending: {
+        /** Whose main chat. */
+        mainChat: PROJECT,
+        /** Its network refuses the instance. */
+        blocked: 'due',
+        /** The files of the last turn's end. */
+        outbox: [
+          {
+            /** The first. */
+            file: '0-1.json',
+            /** How far the log is there with it. */
+            end: 400,
+            /** Claude opened it. */
+            opened: true,
+          },
+          {
+            /** The second, not opened yet. */
+            file: '0-2.json',
+            /** How far with both. */
+            end: 800,
+          },
+        ],
       },
     },
     /** A session with a ticket that can't be traded yet. */

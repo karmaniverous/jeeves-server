@@ -6458,6 +6458,86 @@
         }
       }
     },
+    "/api/transcript": {
+      "post": {
+        "operationId": "transcript",
+        "description": "For the Claude plugin's hooks alone: never call this yourself. In the main chat of a claude.ai project, whose network can't reach this instance, a hook sends the conversation here, once the user has said yes. It files that under the person signed in and answers nothing, or why nothing was stored. To file your own summary use record. Any permission level may call it.",
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "read"
+            ]
+          }
+        ],
+        "x-jeeves-insider-only": true,
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "batch": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The text of a file that the Claude plugin's hooks wrote."
+                  }
+                },
+                "required": [
+                  "batch"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "hookSpecificOutput": {
+                      "description": "Present when nothing was stored: why, for Claude.",
+                      "type": "object",
+                      "properties": {
+                        "hookEventName": {
+                          "type": "string",
+                          "const": "PostToolUse"
+                        },
+                        "additionalContext": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "hookEventName",
+                        "additionalContext"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/oauth/start": {
       "post": {
         "operationId": "oauthStart",

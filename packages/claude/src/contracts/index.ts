@@ -86,6 +86,10 @@ export {
   transcriptStdinSchema,
 } from './stdinEvent.js';
 export {
+  type TranscriptBatch,
+  transcriptBatchSchema,
+} from './transcriptBatch.js';
+export {
   MAX_CHUNK_BYTES,
   TRANSCRIPT_TYPE,
   type TranscriptChunk,

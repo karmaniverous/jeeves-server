@@ -28,8 +28,8 @@ const logStateSchema = z.strictObject({
 });
 
 /**
- * How the session's transcript goes to the instance (server spec 3.23, Design
- * 16). Loose: another copy of the plugin may keep more.
+ * How the session's transcript goes to the instance (server spec 3.23, Designs
+ * 16 and 18). Loose: another copy of the plugin may keep more.
  */
 const sendingSchema = z.looseObject({
   /**
@@ -72,6 +72,24 @@ const sendingSchema = z.looseObject({
       /** How many of its parts arrived. */
       sent: count,
     })
+    .optional(),
+  /**
+   * The id of the claude.ai project whose main chat this is. Where its network
+   * refuses the instance, it is sent through the connector.
+   */
+  mainChat: z.string().min(1).optional(),
+  /** The files last written for the connector, in order. */
+  outbox: z
+    .array(
+      z.looseObject({
+        /** Its name. */
+        file: z.string().min(1),
+        /** How far the log is there with it and those before. */
+        end: count,
+        /** Claude opened it. */
+        opened: z.boolean().optional(),
+      }),
+    )
     .optional(),
   /** When Claude was last asked for a new ticket (ISO). */
   askedAt: isoSchema.optional(),

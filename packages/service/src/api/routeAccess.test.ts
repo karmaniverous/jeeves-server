@@ -131,6 +131,7 @@ describe('ROUTE_ACCESS', () => {
       'searchFacets',
       'sharing',
       'toolsDownload',
+      'transcript',
       'uploadLink',
     ]);
   });

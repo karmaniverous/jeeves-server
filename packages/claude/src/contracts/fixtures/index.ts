@@ -18,4 +18,5 @@ export { sessionSharing } from './sessionSharing.js';
 export { sharingAnswer, sharingInput } from './sharing.js';
 export { stateFile } from './stateFile.js';
 export { stdinEvent } from './stdinEvent.js';
+export { transcriptBatch } from './transcriptBatch.js';
 export * as values from './values.js';

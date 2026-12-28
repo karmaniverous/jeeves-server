@@ -15,7 +15,7 @@ import { checkText, sharingWords } from '../sharing/texts.js';
 import { countFailure, readState, updateState } from '../state/store.js';
 import { fill } from '../text.js';
 import { follow, settle } from './follow.js';
-import { keyOf, passOf } from './permit.js';
+import { keyOf, passOf, viaConnector } from './permit.js';
 
 /** How long a trade may take: a person may be waiting for the hook. */
 export const TRADE_TIMEOUT_MS = 5000;
@@ -172,7 +172,7 @@ export const tradeTicket = async (context: HookContext): Promise<void> => {
 
 /**
  * Has Claude report, once a session, that the environment's network refuses
- * the instance. On a person's own computer, and where nobody is there, there
+ * the instance, except in a project's main chat, which has the connector. On a person's own computer, and where nobody is there, there
  * is nothing Claude could do about it.
  *
  * @param context - The hook's context.
@@ -181,8 +181,8 @@ export const tradeTicket = async (context: HookContext): Promise<void> => {
 const blockedText = async (context: HookContext): Promise<string | null> => {
   const { settings, env, instance } = context;
   if (!settings.remote || attended(env) === 'no') return null;
-  if ((await readState(context.paths.file))?.sending?.blocked !== 'due')
-    return null;
+  const before = await readState(context.paths.file);
+  if (before?.sending?.blocked !== 'due' || viaConnector(before)) return null;
   const update = await updateState(
     context.paths,
     context.session,
@@ -261,6 +261,8 @@ export const promptTicket = async (
   if (
     state === null ||
     passOf(state, now) !== null ||
+    // It needs none.
+    viaConnector(state) ||
     // It couldn't be traded just now, and a new one would fare no better.
     (state.sending?.ticket !== undefined &&
       isFresh(state.sending.ticket, now)) ||

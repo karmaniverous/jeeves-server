@@ -32,6 +32,8 @@ export interface HookOutput {
     permissionDecision?: PermissionDecision;
     /** Why, for Claude (deny) or the user (ask). */
     permissionDecisionReason?: string;
+    /** `PostToolUse`: what Claude sees in place of the tool's answer. */
+    updatedToolOutput?: unknown;
   };
 }
 

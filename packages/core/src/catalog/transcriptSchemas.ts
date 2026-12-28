@@ -1,5 +1,5 @@
 /**
- * The schemas of `sharing` and `transcriptPass` (server spec 3.23, Design 16): whether a session's transcript is kept on this instance, the person's own setting for it, and the trade of the ticket that comes with `on` for the pass the Claude plugin's hooks send with. `/event`'s answer carries the state and a renewed pass too. They mirror the Claude plugin's contracts, which the service's tests hold them to. Pure.
+ * The schemas of `sharing`, `transcriptPass` and `transcript` (server spec 3.23, Designs 16 and 18): whether a session's transcript is kept on this instance, the person's own setting for it, and the trade of the ticket that comes with `on` for the pass the Claude plugin's hooks send with, or, where a network refuses them, what they send through the connector. `/event`'s answer carries the state and a renewed pass too. They mirror the Claude plugin's contracts, which the service's tests hold them to. Pure.
  *
  * @packageDocumentation
  */
@@ -191,6 +191,32 @@ export const transcriptPassResponseSchema = z.object({
   expiresAt: z.iso.datetime({ precision: 3 }),
 });
 
+/** `transcript` body. */
+export const transcriptBodySchema = z.strictObject({
+  /** The text of a file the plugin wrote: the project and one transcript chunk, as JSON. */
+  batch: z
+    .string()
+    .min(1)
+    .describe("The text of a file that the Claude plugin's hooks wrote."),
+});
+
+/**
+ * `transcript` response: a Claude Code hook's output, since a hook makes the
+ * call. Empty when the batch was taken.
+ */
+export const transcriptResponseSchema = z.object({
+  /** Present when nothing was stored. */
+  hookSpecificOutput: z
+    .object({
+      /** The event of the hook that sent it. */
+      hookEventName: z.literal('PostToolUse'),
+      /** What Claude should know. */
+      additionalContext: z.string(),
+    })
+    .optional()
+    .describe('Present when nothing was stored: why, for Claude.'),
+});
+
 /** A `sharing` body. */
 export type SharingBody = z.infer<typeof sharingBodySchema>;
 
@@ -205,6 +231,9 @@ export type TranscriptSettingBody = z.infer<typeof transcriptSettingBodySchema>;
 
 /** A person's own settings for keeping transcripts. */
 export type SharingSettings = z.infer<typeof sharingSettingsSchema>;
+
+/** A `transcript` answer. */
+export type TranscriptResponse = z.infer<typeof transcriptResponseSchema>;
 
 /** A pass, with its end. */
 export type TranscriptPass = z.infer<typeof transcriptPassResponseSchema>;

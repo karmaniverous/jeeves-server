@@ -1,5 +1,5 @@
 /**
- * The `Stop` hook that makes sure the person is asked before a transcript is saved (server spec 3.23, Designs 14 and 16). It runs beside the hook that sends, and before Claude's turn ends. Reads and writes the shared file.
+ * The `Stop` hook that makes sure the person is asked before a transcript is saved (server spec 3.23, Designs 14 and 16), and, once they said yes, that a project's main chat is (Design 18). It runs beside the hook that sends, and before Claude's turn ends. Reads and writes the shared file.
  *
  * @packageDocumentation
  */
@@ -8,6 +8,7 @@ import type { SessionSharing } from '../../contracts/sessionSharing.js';
 import type { HookContext, HookHandler } from '../context.js';
 import { holdOutput, type HookOutput } from '../output.js';
 import { fill } from '../text.js';
+import { outboxHold } from '../transcripts/outbox.js';
 import { knownDisconnected, noteConnected } from './connected.js';
 import { decide, type Outcome } from './decide.js';
 import {
@@ -68,7 +69,8 @@ const holdFor = async (
  * At the end of a turn: keeps Claude from ending it before it has asked every
  * instance, and then before it has put a question or given a notice that is
  * due. Once each, so that it can't go round in circles, and never where nobody
- * is there. After that an instance that hasn't answered is left out.
+ * is there. After that an instance that hasn't answered is left out. With
+ * nothing of that due, what goes through the connector does.
  *
  * @param context - The hook's context.
  * @returns What Claude has to do first, or nothing.
@@ -118,5 +120,5 @@ export const stopSharingHook: HookHandler = async (context) => {
   if (somebody)
     for (const plugin of left)
       await noteConnected(context.paths, plugin, false);
-  return holdFor(context, hold);
+  return (await holdFor(context, hold)) ?? outboxHold(context);
 };
