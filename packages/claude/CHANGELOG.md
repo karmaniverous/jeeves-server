@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.7.0-1] - 2026-12-28
+## [0.7.0-2] - 2026-12-28
 
 ### 🚀 Features
 
@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 - *(claude)* Ask before a transcript is saved, and save to one instance at most
 - *(claude)* Send the conversation with a pass, to the chosen instance alone
 - *(claude)* Tell nobody to set a key or variables for transcripts any more
+- Save a project's main chat through the connector
 
 ### 🐛 Bug Fixes
 
@@ -41,6 +42,11 @@ All notable changes to this project will be documented in this file.
 - *(claude)* Tell the repeated check from the repeated question, and claim no saving that isn't sure
 - *(claude)* Wait for the reply also where the turn's end settles who gets the session
 - *(claude)* Ask again once a cloud session's key no longer counts, and wait for a reply only where it can be sent
+- *(claude)* Help whoever just chose to save where the network is closed, and say what to do in a project
+- *(claude)* No help with the network after a no, and rules by the tool's real names
+- Keep a main chat's turn whose send failed, and stop asking in vain
+- Get past long messages in a project's main chat
+- Keep a main chat's files below what Read cuts
 
 ### 📚 Documentation
 
@@ -49,6 +55,8 @@ All notable changes to this project will be documented in this file.
 - *(claude)* Name the sign-in everywhere a key's removal is described
 - Describe the dashboard Connect page, and drop the setup without the plugin
 - *(claude)* Describe the refused check, the wait for the last reply and project environments
+- *(claude)* A project's main chat can't be saved where its network is closed
+- A project's main chat isn't saved, its threads are; offer a record there
 
 ### 🧪 Testing
 
@@ -60,6 +68,8 @@ All notable changes to this project will be documented in this file.
 - *(claude)* Compare each template with its file, and share the grounding
 - *(claude)* Refresh the generated plugin's snapshot
 - *(claude)* Split two long transcript test files
+- *(claude)* The setup skill's snapshot
+- Split the ticket tests, which had grown past 300 lines
 
 ### 🎨 Styling
 
