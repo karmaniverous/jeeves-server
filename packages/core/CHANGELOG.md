@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.12.0-0] - 2026-12-27
+## [0.12.0-1] - 2026-12-28
 
 ### 🚀 Features
 
@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 - Transcript sharing in the catalog, the MCP tools and the plugin generator
 - *(service)* Let people set on the Connect page whether their transcripts are saved
 - *(claude)* Send the conversation with a pass, to the chosen instance alone
+- Save a project's main chat through the connector
 
 ### 🐛 Bug Fixes
 
