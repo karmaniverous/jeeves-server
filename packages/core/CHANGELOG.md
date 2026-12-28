@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.12.0-1] - 2026-12-28
+## [0.12.0-2] - 2026-12-28
 
 ### 🚀 Features
 
@@ -16,6 +16,9 @@ All notable changes to this project will be documented in this file.
 
 - *(service)* Let the plugin package alone say which services it supports
 - Rotate the log daily only, and never stop the server over it
+- Have Claude send a project's main chat itself, and what the hooks can't
+- Let the network a main chat is in decide who sends it
+- Settle what happens while the network is tried or files are written
 
 ### 🧪 Testing
 
