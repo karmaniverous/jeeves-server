@@ -122,15 +122,15 @@ it.each<[string, ClaudeDashboard, string[]]>([
 
 it('opens the setup of each tab, and one from another', async () => {
   await mountWith(THREE);
-  for (const [label, id] of [
-    ['Team member', 'member'],
-    ['Claude Code', 'code'],
-    ['jeeves-admin', 'admin'],
-    ['Your own plan', 'own'],
-    ['Team Owner', 'owner'],
+  for (const [label, id, step] of [
+    ['Team member', 'member', 'Get both plugins'],
+    ['Claude Code', 'code', '/plugin'],
+    ['jeeves-admin', 'admin', SERVED_ADMIN.name],
+    ['Your own plan', 'own', 'Never save them'],
+    ['Team Owner', 'owner', 'Organization settings'],
   ]) {
     await click(label);
-    expect(byTestId(`claude-setup-${id}`)).not.toBeNull();
+    expect(byTestId(`claude-setup-${id}`)?.textContent).toContain(step);
   }
   const link = (text: string) =>
     [...byTestId('claude-setup-owner')!.querySelectorAll('button')].find(
@@ -138,11 +138,13 @@ it('opens the setup of each tab, and one from another', async () => {
     )!;
   await userEvent.click(link("the member's steps"));
   expect(byTestId('claude-setup-member')).not.toBeNull();
+  expect(document.activeElement).toBe(control('Team member'));
   await click('Team Owner');
   await userEvent.click(link('Cloud environments'));
   expect(byTestId('claude-setup-cloud')?.textContent).toContain(
     SERVED_PLUGINS.publicHost,
   );
+  expect(document.activeElement).toBe(control('Cloud environments'));
 });
 
 it('gives Claude Code’s commands for a session and the shell', async () => {
@@ -151,6 +153,9 @@ it('gives Claude Code’s commands for a session and the shell', async () => {
   const commands = (id: string) => byTestId(id)?.textContent ?? '';
   const add = (command: string) =>
     `${command} marketplace add ${SERVED_PLUGINS.marketplaceUrl}`;
+  expect(commands('claude-marketplace-url')).toBe(
+    SERVED_PLUGINS.marketplaceUrl,
+  );
   await waitFor(() => {
     expect(commands('claude-code-install')).toContain(add('/plugin'));
     expect(commands('claude-code-install-shell')).toContain(

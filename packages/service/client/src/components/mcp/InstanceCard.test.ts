@@ -49,14 +49,14 @@ beforeEach(() => {
 });
 
 it.each([
-  ['healthy', 'text-green-800'],
-  ['degraded', 'text-amber-800'],
-])('says %s in its colour', async (status, colour) => {
+  ['healthy', 'Up', 'text-green-800'],
+  ['degraded', 'Degraded', 'text-amber-800'],
+])('says %s as System status does', async (status, label, colour) => {
   client.status.mockResolvedValue(reply(status));
   const card = await mountComponent(Card, { isAdmin: false });
   await settle();
   const pill = [...card.container.querySelectorAll('span')].find(
-    (span) => span.className.includes(colour) && span.textContent === status,
+    (span) => span.className.includes(colour) && span.textContent === label,
   );
   expect(pill).toBeDefined();
   await card.unmount();

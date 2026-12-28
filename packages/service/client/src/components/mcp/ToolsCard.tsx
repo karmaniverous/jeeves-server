@@ -23,6 +23,7 @@ export function ToolsCard() {
         <Expander label={`See all ${String(tools.length)} tools`}>
           <ul
             tabIndex={0}
+            aria-label="Tools"
             className="max-h-[60vh] overflow-y-auto border border-border rounded bg-muted/30 divide-y divide-border"
             data-testid="mcp-tools"
           >

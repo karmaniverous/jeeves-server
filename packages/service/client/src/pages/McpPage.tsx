@@ -76,7 +76,7 @@ function ClaudePanel({
     <>
       <div className="grid gap-4 items-start md:grid-cols-2">
         <PluginsCard dashboard={dashboard} loadError={loadError} />
-        <SavingCard dashboard={dashboard} />
+        <SavingCard dashboard={dashboard} loadError={loadError} />
       </div>
       {dashboard && <ClaudeSetupCard dashboard={dashboard} />}
     </>
@@ -133,7 +133,7 @@ export function McpPage() {
     <StandalonePage breadcrumbs={breadcrumbs}>
       <main className="flex-1 overflow-auto">
         <div className="max-w-6xl mx-auto p-4 md:p-6 space-y-4">
-          <h1 className="sr-only">Connect</h1>
+          <h1 className="text-lg font-semibold">Connect</h1>
           {noSession ? (
             <ErrorBanner>{loadError}</ErrorBanner>
           ) : (
@@ -167,7 +167,7 @@ export function McpPage() {
                 >
                   <h2
                     id="for-every-client"
-                    className="border-b border-border py-2 text-sm font-semibold"
+                    className="py-2.5 text-sm font-medium text-muted-foreground"
                   >
                     For every client
                   </h2>

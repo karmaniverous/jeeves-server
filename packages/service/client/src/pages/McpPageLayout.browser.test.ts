@@ -110,7 +110,26 @@ describe('grouped by what is connected', () => {
   });
 });
 
-describe('when a load fails', () => {
+describe('while its parts load, and when a load fails', () => {
+  it('says in each card that it is loading', async () => {
+    const never = <T>() => new Promise<T>(() => undefined);
+    server.mcpKey.mockResolvedValue(reply(KEY));
+    server.claudeDashboard.mockImplementation(never);
+    server.grants.mockImplementationOnce(never);
+    server.status.mockImplementation(never);
+    await mountPage();
+    await keyShown();
+    const loading = [...document.body.querySelectorAll('section')]
+      .filter((card) => card.textContent.includes('Loading...'))
+      .map((card) => card.querySelector('h2, h3')?.textContent);
+    expect(loading).toEqual([
+      'Plugins',
+      'Saving your conversations',
+      'Connected apps',
+      'This instance',
+    ]);
+  });
+
   it('says a refusal for want of a session once, and shows nothing else', async () => {
     // The key's refusal alone decides it: the dashboard keeps its default reply.
     server.mcpKey.mockRejectedValue(
@@ -149,6 +168,8 @@ describe('when a load fails', () => {
     expect(byTestId('claude-load-error')?.textContent).toBe(
       'dashboard offline',
     );
+    expect(byTestId('saving-load-error')).not.toBeNull();
+    expect(document.body.textContent).not.toContain('Loading...');
     expect(byTestId('mcp-key')?.checkVisibility()).toBe(true);
   });
 });

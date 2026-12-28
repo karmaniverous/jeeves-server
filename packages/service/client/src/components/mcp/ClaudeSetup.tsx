@@ -68,8 +68,8 @@ export function OwnPlanSetup({ served, onOpenCloud }: SetupProps) {
       </ol>
       <p>
         To keep your conversations out of this instance, choose{' '}
-        <strong>Never save</strong> above. It covers every Claude account you
-        use with this instance.
+        <strong>Never save them</strong> above. It covers every Claude account
+        you use with this instance.
       </p>
       <p>
         On the Free plan, steps 1 and 2 are all you need: it has no Claude Code

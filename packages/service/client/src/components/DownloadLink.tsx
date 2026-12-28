@@ -19,7 +19,7 @@ export function DownloadLink({ href, fileName, label }: DownloadLinkProps) {
       href={href}
       download={fileName ?? true}
       aria-label={label}
-      className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90"
+      className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       Download
     </a>

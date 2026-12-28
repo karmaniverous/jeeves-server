@@ -20,7 +20,7 @@ exports[`generate > writes jeeves-skills (golden) 1`] = `
         "registry.npmjs.org",
       ],
     },
-    "version": "0.1.0+45ab514b",
+    "version": "0.1.0+c6fa4c6f",
   },
   "name": "jeeves-skills",
   "paths": [
@@ -41,7 +41,7 @@ exports[`generate > writes jeeves-skills (golden) 1`] = `
     "skills/jeeves-specs/SKILL.md",
     "skills/jeeves-status/SKILL.md",
   ],
-  "version": "0.1.0+45ab514b",
+  "version": "0.1.0+c6fa4c6f",
 }
 `;
 

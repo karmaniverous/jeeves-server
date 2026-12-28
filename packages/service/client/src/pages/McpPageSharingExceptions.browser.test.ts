@@ -94,6 +94,21 @@ describe('projects and conversations with a setting of their own', () => {
     expect(document.activeElement).toBe(listed()?.[10]);
   });
 
+  it('leave the focus on their heading when opened again', async () => {
+    const sessions = Array.from({ length: 11 }, (_, n) => ({
+      ...SET.sessions[0],
+      id: `s${String(n)}`,
+    }));
+    await mountOpen(server, { ...NOTHING_SET, sessions });
+    await click('Show all 11 conversations');
+    const heading = '11 projects or conversations have their own setting';
+    await click(heading);
+    expect(listed()).toBeUndefined();
+    await click(heading);
+    expect(listed()).toHaveLength(10);
+    expect(document.activeElement).toBe(control(heading));
+  });
+
   it("mark the person's setting as the answer to a change gives it", async () => {
     await mountOpen(server, SET);
     server.transcriptSetting.mockResolvedValue(NOTHING_SET);

@@ -2,6 +2,7 @@
  * The Connect page's setup for Claude Code on a computer (Claude plugin spec Decisions 60, 65): when to install from this instance's marketplace, its commands in a session or in the shell, the sign-in, and where a marketplace can be added by URL.
  */
 import { CodeViewer } from '@/components/CodeViewer';
+import { CopyButton } from '@/components/CopyButton';
 import { Steps } from '@/components/mcp/DashboardCard';
 import type { ClaudeCodeWhere, ServedPlugins } from '@/lib/claudeDashboard';
 import { claudeCodeInstallCommands } from '@/lib/claudeDashboard';
@@ -22,6 +23,18 @@ export function ClaudeCode({ served }: { served: ServedPlugins }) {
           marketplace when your account doesn&apos;t give you them, or when you
           want auto-update.
         </p>
+        <p>
+          Its address, which the VS Code extension asks for (
+          <code>/plugins</code>, <strong>Marketplaces</strong>):
+        </p>
+      </Steps>
+      <div className="flex items-center gap-2">
+        <code className="break-all" data-testid="claude-marketplace-url">
+          {served.marketplaceUrl}
+        </code>
+        <CopyButton text={served.marketplaceUrl} label="Copy marketplace URL" />
+      </div>
+      <Steps>
         <p>In a Claude Code session in your terminal:</p>
       </Steps>
       <div data-testid="claude-code-install">
@@ -49,9 +62,9 @@ export function ClaudeCode({ served }: { served: ServedPlugins }) {
             session afterwards.
           </li>
           <li>
-            <strong>Where:</strong> a terminal, or the VS Code extension (
-            <code>/plugins</code>, <strong>Marketplaces</strong>). The desktop
-            app reads what you add in the terminal. claude.ai can&apos;t add it.
+            <strong>Where:</strong> a terminal, or the VS Code extension. The
+            desktop app reads what you add in the terminal. claude.ai can&apos;t
+            add it.
           </li>
           <li>
             <strong>Who:</strong> you, on this computer, on any plan with Claude

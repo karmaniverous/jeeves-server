@@ -40,8 +40,8 @@ export function ClaudeCloud({
         <li>
           <strong>In a claude.ai project,</strong> choose one of them in the
           project&apos;s settings, under <strong>Environment</strong>: the
-          built-in one can&apos;t be changed. Threads started after that are
-          saved.
+          built-in one can&apos;t be changed. It applies to threads started
+          after that.
         </li>
       </ol>
       <p>

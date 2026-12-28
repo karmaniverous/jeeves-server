@@ -3,8 +3,9 @@
  */
 import { Link } from 'react-router-dom';
 
-import { ErrorBanner } from '@/components/ErrorBanner';
+import { Loading } from '@/components/Loading';
 import {
+  CardError,
   CardPart,
   DashboardCard,
   LINK_CLASS,
@@ -43,21 +44,35 @@ function LastTranscript({
 
 export function SavingCard({
   dashboard,
+  loadError,
 }: {
   /** The dashboard reply, once loaded. */
   dashboard: ClaudeDashboard | null;
+  /** Why it couldn't be loaded; the plugins' card says it. */
+  loadError: string | null;
 }) {
   const sharing = dashboard?.transcriptSharing;
   const transcripts = dashboard?.transcripts;
   return (
     <DashboardCard title="Saving your conversations">
-      {sharing === null && (
+      {!dashboard && !loadError && (
         <CardPart>
-          <ErrorBanner>
-            Your settings can&apos;t be read, and no transcript is taken until
-            the operator repairs the file that holds them.
-          </ErrorBanner>
+          <Loading />
         </CardPart>
+      )}
+      {loadError && (
+        <CardPart>
+          <p data-testid="saving-load-error">
+            Your setting couldn&apos;t be loaded, so it can&apos;t be changed
+            here now. It still counts.
+          </p>
+        </CardPart>
+      )}
+      {sharing === null && (
+        <CardError>
+          Your settings can&apos;t be read, and no transcript is taken until the
+          operator repairs the file that holds them.
+        </CardError>
       )}
       {sharing && (
         <SharingSettings

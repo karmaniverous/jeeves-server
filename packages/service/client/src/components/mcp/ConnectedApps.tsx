@@ -5,8 +5,12 @@ import type { GrantSummary } from '@karmaniverous/jeeves-server-core';
 import { Unplug } from 'lucide-react';
 
 import { ActionDialog } from '@/components/ActionDialog';
-import { ErrorBanner } from '@/components/ErrorBanner';
-import { CardPart, DashboardCard } from '@/components/mcp/DashboardCard';
+import { Loading } from '@/components/Loading';
+import {
+  CardError,
+  CardPart,
+  DashboardCard,
+} from '@/components/mcp/DashboardCard';
 import { AlertDialogDescription } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { useConfirmDialog } from '@/hooks/useConfirmDialog';
@@ -37,7 +41,9 @@ function AppRow({
           {clientHostOf(grant.clientId) ?? 'configured on this server'}
         </span>
       </div>
-      <p>May {levelAllows(grant.permission)}</p>
+      <p>
+        May {levelAllows(grant.permission)} (<code>{grant.permission}</code>)
+      </p>
       <p className="text-xs text-muted-foreground">
         Connected {day(grant.createdAt)}, refreshed {day(grant.lastRefreshedAt)}
         , expires {day(grant.expiresAt)} unless it refreshes
@@ -63,9 +69,10 @@ export function ConnectedApps() {
 
   return (
     <DashboardCard title="Connected apps" level={3}>
-      {loadError && (
+      {loadError && <CardError>{loadError}</CardError>}
+      {!grants && !loadError && (
         <CardPart>
-          <ErrorBanner>{loadError}</ErrorBanner>
+          <Loading />
         </CardPart>
       )}
       {grants?.length === 0 && (

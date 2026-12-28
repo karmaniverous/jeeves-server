@@ -3,8 +3,9 @@
  */
 import { Link } from 'react-router-dom';
 
-import { ErrorBanner } from '@/components/ErrorBanner';
+import { Loading } from '@/components/Loading';
 import {
+  CardError,
   CardPart,
   DashboardCard,
   LINK_CLASS,
@@ -13,6 +14,7 @@ import { StatusPill } from '@/components/runner/StatusPill';
 import { useLoaded } from '@/hooks/useLoaded';
 import { useAuthStatus } from '@/lib/AuthStatusContext';
 import { client } from '@/lib/server';
+import { STATE_LABELS } from '@/lib/systemStatus';
 import { uptimeText } from '@/lib/uptime';
 
 /** The status call (stable, for the hook). */
@@ -24,6 +26,7 @@ export function InstanceCard() {
     loadStatus,
     "Could not load this instance's status.",
   );
+  const state = status?.status === 'healthy' ? 'up' : 'degraded';
   return (
     <DashboardCard
       title="This instance"
@@ -37,10 +40,11 @@ export function InstanceCard() {
       }
     >
       {loadError && (
+        <CardError testId="instance-load-error">{loadError}</CardError>
+      )}
+      {!status && !loadError && (
         <CardPart>
-          <div data-testid="instance-load-error">
-            <ErrorBanner>{loadError}</ErrorBanner>
-          </div>
+          <Loading />
         </CardPart>
       )}
       {status && (
@@ -52,14 +56,11 @@ export function InstanceCard() {
                 {status.version}
               </span>
               <span className="ml-auto">
-                <StatusPill
-                  status={status.status === 'healthy' ? 'up' : 'degraded'}
-                  label={status.status}
-                />
+                <StatusPill status={state} label={STATE_LABELS[state]} />
               </span>
             </div>
             <p className="text-xs text-muted-foreground">
-              Up {uptimeText(status.uptime)}
+              Running for {uptimeText(status.uptime)}
             </p>
           </div>
         </CardPart>

@@ -74,7 +74,8 @@ interface SharingExceptionsProps extends Pick<
   onClear: (level: 'project' | 'session', id: string) => void;
 }
 
-export function SharingExceptions({
+/** The list, once open. */
+function ExceptionList({
   projects,
   sessions,
   folder,
@@ -85,17 +86,9 @@ export function SharingExceptions({
   const [firstAdded, setFirstAdded] = useState<string>();
   const shown =
     firstAdded === undefined ? sessions.slice(0, SESSIONS_SHOWN) : sessions;
-  const count = projects.length + sessions.length;
-  if (count === 0) return null;
 
   return (
-    <Expander
-      label={
-        count === 1
-          ? '1 project or conversation has its own setting'
-          : `${String(count)} projects or conversations have their own setting`
-      }
-    >
+    <>
       <ul
         className="divide-y divide-border"
         data-testid="transcript-exceptions"
@@ -152,6 +145,22 @@ export function SharingExceptions({
         that of the one that started it, then its project&apos;s, then yours
         above.
       </p>
+    </>
+  );
+}
+
+export function SharingExceptions(props: SharingExceptionsProps) {
+  const count = props.projects.length + props.sessions.length;
+  if (count === 0) return null;
+  return (
+    <Expander
+      label={
+        count === 1
+          ? '1 project or conversation has its own setting'
+          : `${String(count)} projects or conversations have their own setting`
+      }
+    >
+      <ExceptionList {...props} />
     </Expander>
   );
 }

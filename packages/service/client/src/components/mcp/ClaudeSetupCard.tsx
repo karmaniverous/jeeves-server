@@ -40,8 +40,13 @@ export function ClaudeSetupCard({ dashboard }: { dashboard: ClaudeDashboard }) {
   if (tabs.length === 0) return null;
   const selected = tabs.some(({ id }) => id === chosen) ? chosen : tabs[0].id;
 
+  /** Open another setup from a link in this one. The link goes with its setup, so the focus moves to the tab. */
+  const open = (id: SetupId) => {
+    setChosen(id);
+    document.getElementById(`claude-tab-${id}`)?.focus();
+  };
   const openCloud = () => {
-    setChosen('cloud');
+    open('cloud');
   };
   return (
     <DashboardCard
@@ -64,7 +69,7 @@ export function ClaudeSetupCard({ dashboard }: { dashboard: ClaudeDashboard }) {
         aria-labelledby={`claude-tab-${selected}`}
         className="px-4 py-3 space-y-3"
       >
-        <div data-testid={`claude-setup-${selected}`}>
+        <div className="space-y-3" data-testid={`claude-setup-${selected}`}>
           {served && selected === 'own' && (
             <OwnPlanSetup served={served} onOpenCloud={openCloud} />
           )}
@@ -76,7 +81,7 @@ export function ClaudeSetupCard({ dashboard }: { dashboard: ClaudeDashboard }) {
               served={served}
               onOpenCloud={openCloud}
               onOpenMember={() => {
-                setChosen('member');
+                open('member');
               }}
             />
           )}

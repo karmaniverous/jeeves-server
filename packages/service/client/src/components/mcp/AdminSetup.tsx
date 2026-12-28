@@ -15,12 +15,14 @@ function InstallCommand({ file }: { file: string }) {
   const { install, error, busy, make } = useInstallLink(file);
   return (
     <div className="space-y-3">
-      <p>
-        <strong>In a terminal without Claude,</strong> install jeeves-tools with
-        a command made for you. It needs Node, but no npm account. Anyone who
-        has its link can fetch the file until it expires, so keep it to
-        yourself.
-      </p>
+      <Steps>
+        <p>
+          <strong>In a terminal without Claude,</strong> install jeeves-tools
+          with a command made for you. It needs Node, but no npm account. Anyone
+          who has its link can fetch the file until it expires, so keep it to
+          yourself.
+        </p>
+      </Steps>
       <Button
         variant="outline"
         size="sm"

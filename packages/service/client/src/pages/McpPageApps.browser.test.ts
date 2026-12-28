@@ -14,6 +14,7 @@ import {
   KEY,
   keyShown,
   mountPage,
+  pageAlert,
   reply,
   serverError,
   setUpMcpPageTests,
@@ -116,7 +117,7 @@ describe('Connected apps', () => {
     const [claude, mine] = apps().map((a) => a.textContent);
     const day = (iso: string) => new Date(iso).toLocaleDateString();
     expect(claude).toContain('Claude claude.ai');
-    expect(claude).toContain(`May ${levelAllows('write')}`);
+    expect(claude).toContain(`May ${levelAllows('write')} (write)`);
     expect(claude).toContain(`Connected ${day(CLAUDE.createdAt)}`);
     expect(claude).toContain(`expires ${day(CLAUDE.expiresAt)}`);
     expect(mine).toContain('My agent configured on this server');
@@ -183,6 +184,8 @@ describe('Connected apps', () => {
     await waitFor(() => {
       expect(document.body.textContent).toContain('Boom');
     });
+    expect(pageAlert()).toBe('Boom');
+    expect(document.body.textContent).not.toContain('Loading...');
   });
 
   it('cannot be closed mid-disconnect, and shows the outcome', async () => {

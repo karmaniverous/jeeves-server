@@ -1,5 +1,5 @@
 /**
- * The Connect page's **Set up your client** card (next-mcp.md, MCP page; spec 3.19 §8.2; Decisions 150, 166): one tab per client. First the apps that need no key, where each person signs in (`lib/mcpOAuthConnect.ts`; they work where the operator turned the authorization server on), then those that use the key, from the versioned snippets file (`lib/mcpSnippets.ts`), filled with the `/mcp` URL and the key in the site's code viewer: shown masked until the key is revealed, always copied in full. Warns against project-level config files that get committed.
+ * The Connect page's **Set up your client** card (next-mcp.md, MCP page; spec 3.19 §8.2; Decisions 150, 166): one tab per client. First those that use the key, from the versioned snippets file (`lib/mcpSnippets.ts`), filled with the `/mcp` URL and the key in the site's code viewer: shown masked until the key is revealed, always copied in full. Warns against project-level config files that get committed.
  */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -30,8 +30,8 @@ const SNIPPET_EXT = { bash: 'sh', json: 'json', toml: 'toml' } as const;
 
 /** One tab per client. */
 const CLIENT_TABS = [
-  ...MCP_OAUTH_APPS.map(({ id, app }) => ({ id, label: app })),
   ...MCP_SNIPPETS.map(({ id, tab }) => ({ id, label: tab })),
+  ...MCP_OAUTH_APPS.map(({ id, app }) => ({ id, label: app })),
 ];
 
 interface McpClientsCardProps {
@@ -71,9 +71,11 @@ function Snippet({
 }: McpClientsCardProps & { snippet: McpSnippet }) {
   return (
     <>
-      <p>
-        <strong>{snippet.client}:</strong> {snippet.where}
-      </p>
+      <Steps>
+        <p>
+          <strong>{snippet.client}:</strong> {snippet.where}
+        </p>
+      </Steps>
       <div data-testid="mcp-snippet">
         <CodeViewer
           key={`${snippet.id}:${String(revealed)}`}
@@ -85,7 +87,11 @@ function Snippet({
           copyText={snippet.text({ url, key: mcpKey })}
         />
       </div>
-      {snippet.note && <p>{snippet.note}</p>}
+      {snippet.note && (
+        <Steps>
+          <p>{snippet.note}</p>
+        </Steps>
+      )}
       <p className="text-muted-foreground">
         Keep your key in your <strong>user-level</strong> settings, an
         environment variable or the client&apos;s own prompt, never in a project
@@ -96,7 +102,7 @@ function Snippet({
 }
 
 export function McpClientsCard(props: McpClientsCardProps) {
-  const [selected, setSelected] = useState(MCP_SNIPPETS[0].id);
+  const [selected, setSelected] = useState(CLIENT_TABS[0].id);
   const app = MCP_OAUTH_APPS.find(({ id }) => id === selected);
   const snippet = MCP_SNIPPETS.find(({ id }) => id === selected);
   const docs = (app ?? snippet)?.docs;

@@ -8,6 +8,7 @@ import {
   KEY,
   keyShown,
   mountPage,
+  pageAlert,
   reply,
   SERVED_PLUGINS,
   serverError,
@@ -69,6 +70,8 @@ describe('Claude', () => {
     const error = await textOf('claude-error');
     expect(error).toContain('the plugin served is the previous build');
     expect(error).toContain('Two skills are named jeeves-x.');
+    // It isn't announced: nothing went wrong just now.
+    expect(pageAlert()).toBeNull();
   });
 
   it("gives a non-admin the headline without the operator's message", async () => {
@@ -92,7 +95,7 @@ describe('Claude', () => {
     });
     await mountPage();
     expect(await textOf('claude-downloads')).toContain('jeeves-skills');
-    expect(await textOf('instance-status')).toContain('healthy');
+    expect(await textOf('instance-status')).toContain('Up');
   });
 
   it('says why no plugin is served', async () => {
@@ -147,6 +150,7 @@ describe('Claude', () => {
       'The server could not complete the request.',
     );
     expect(await textOf('instance-load-error')).toBe('offline');
+    expect(document.body.textContent).not.toContain('Loading...');
     expect(byTestId('transcripts-last')).toBeNull();
   });
 });
@@ -192,7 +196,7 @@ describe('This instance', () => {
   it('shows its version, health and uptime', async () => {
     await mountWith({ served: null, error: null, transcripts: NO_TRANSCRIPTS });
     const status = await textOf('instance-status');
-    for (const said of ['jeeves-server', '3.20.0', 'healthy', 'Up 3 h'])
+    for (const said of ['jeeves-server', '3.20.0', 'Up', 'Running for 3 h'])
       expect(status).toContain(said);
   });
 });

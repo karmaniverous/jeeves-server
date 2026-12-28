@@ -4,9 +4,9 @@
 import type { ReactNode } from 'react';
 
 import { DownloadLink } from '@/components/DownloadLink';
-import { ErrorBanner } from '@/components/ErrorBanner';
 import { Loading } from '@/components/Loading';
 import {
+  CardError,
   CardPart,
   DashboardCard,
   Expander,
@@ -96,14 +96,10 @@ function BuildError({
   testId: string;
 }) {
   return (
-    <CardPart>
-      <div data-testid={testId}>
-        <ErrorBanner>
-          {headline}
-          {message && ` ${message}`} ({new Date(at).toLocaleString()})
-        </ErrorBanner>
-      </div>
-    </CardPart>
+    <CardError stored testId={testId}>
+      {headline}
+      {message && ` ${message}`} ({new Date(at).toLocaleString()})
+    </CardError>
   );
 }
 
@@ -126,11 +122,7 @@ export function PluginsCard({ dashboard, loadError }: PluginsCardProps) {
         </CardPart>
       )}
       {loadError && (
-        <CardPart>
-          <div data-testid="claude-load-error">
-            <ErrorBanner>{loadError}</ErrorBanner>
-          </div>
-        </CardPart>
+        <CardError testId="claude-load-error">{loadError}</CardError>
       )}
       {dashboard && !dashboard.served && (
         <CardPart>

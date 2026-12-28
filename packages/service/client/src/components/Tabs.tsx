@@ -3,7 +3,7 @@
  */
 
 /** One tab. */
-export interface Tab<T extends string> {
+interface Tab<T extends string> {
   /** The tab's id. */
   id: T;
   /** The tab's text. */

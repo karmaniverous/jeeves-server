@@ -4,10 +4,12 @@
 import { ChevronRight } from 'lucide-react';
 import { type ReactNode, useId, useState } from 'react';
 
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { PROSE_THEME_STYLE } from '@/lib/proseStyle';
 
-/** The site's text links and the buttons that read as one. */
-export const LINK_CLASS = 'text-left text-blue-500 hover:underline';
+/** The site's text links and the buttons that read as one, in written steps too. */
+export const LINK_CLASS =
+  'text-left font-normal text-blue-500 no-underline hover:underline';
 
 /** Props of {@link DashboardCard}. */
 interface DashboardCardProps {
@@ -49,6 +51,26 @@ export function DashboardCard({
 /** A part of a card. */
 export function CardPart({ children }: { children: ReactNode }) {
   return <div className="px-4 py-3 space-y-3">{children}</div>;
+}
+
+/** A part of a card that says what failed. */
+export function CardError({
+  stored = false,
+  testId,
+  children,
+}: {
+  /** It failed earlier, so there is nothing to announce. */
+  stored?: boolean;
+  testId?: string;
+  children: ReactNode;
+}) {
+  return (
+    <CardPart>
+      <div data-testid={testId}>
+        <ErrorBanner silent={stored}>{children}</ErrorBanner>
+      </div>
+    </CardPart>
+  );
 }
 
 /** Something that opens and closes under its own line. */
@@ -102,6 +124,7 @@ export function ExternalLink({
   return (
     <a href={href} target="_blank" rel="noreferrer" className={LINK_CLASS}>
       {children}
+      <span className="sr-only"> (opens in a new tab)</span>
     </a>
   );
 }

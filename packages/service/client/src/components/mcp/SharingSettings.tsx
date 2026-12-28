@@ -97,6 +97,9 @@ export function SharingSettings({ loaded, folder }: SharingSettingsProps) {
                 </label>
               ))}
             </fieldset>
+            <p className="text-muted-foreground">
+              When Claude asks, nothing is saved until you answer.
+            </p>
             <div className="flex flex-wrap items-center gap-3">
               <Button
                 type="submit"
@@ -129,11 +132,11 @@ export function SharingSettings({ loaded, folder }: SharingSettingsProps) {
         <Expander label="Changing it from Claude, and older plugins">
           <p className="text-muted-foreground">
             Tell Claude &ldquo;don&apos;t save this conversation&rdquo; or
-            &ldquo;always save my conversations&rdquo;. When Claude asks,
-            nothing is saved until you answer. A plugin that still sends with an
-            MCP key doesn&apos;t ask: it saves unless you choose never or turn a
-            conversation off, and a project&apos;s setting doesn&apos;t stop it.
-            To be asked, install the plugin again from this page, without a key.
+            &ldquo;always save my conversations&rdquo;. A plugin that still
+            sends with an MCP key doesn&apos;t ask: it saves unless you choose
+            never or turn a conversation off, and a project&apos;s setting
+            doesn&apos;t stop it. To be asked, install the plugin again from
+            this page, without a key.
           </p>
         </Expander>
       </CardPart>
