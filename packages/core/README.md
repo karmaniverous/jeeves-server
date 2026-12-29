@@ -7,7 +7,7 @@ Shared workspace package consumed by the jeeves-server packages (the service, th
 | Import | Contents |
 | --- | --- |
 | `@karmaniverous/jeeves-server-core` | Everything below, including the Node-only key functions |
-| `@karmaniverous/jeeves-server-core/catalog` | Browser-safe: `SERVER_CATALOG`, its schemas and types, `shareQuerySchema`, `entryNameProblem` and the error codes. Imports only `zod` and `@karmaniverous/jeeves/catalog` (a test walks its import graph), so the SDK and the web client can bundle it |
+| `@karmaniverous/jeeves-server-core/catalog` | Browser-safe: `SERVER_CATALOG`, its schemas and types, `shareQuerySchema`, `entryNameProblem` and the error codes. Imports only `zod` and `@karmaniverous/jeeves/catalog`, so the SDK and the web client can bundle it |
 | `@karmaniverous/jeeves-server-core/openapi.json` | The OpenAPI 3.1 document generated from the catalog |
 
 ## Exports

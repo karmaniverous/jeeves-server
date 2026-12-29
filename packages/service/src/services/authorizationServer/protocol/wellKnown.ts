@@ -3,7 +3,7 @@
  *
  * Pure. For the resource `https://host/mcp` it gives
  * `https://host/.well-known/oauth-protected-resource/mcp`, as the MCP SDK's
- * `getOAuthProtectedResourceMetadataUrl` does (a test pins the two equal); for
+ * `getOAuthProtectedResourceMetadataUrl` does; for
  * the issuer `https://host` it gives `https://host/.well-known/oauth-authorization-server`.
  *
  * @packageDocumentation

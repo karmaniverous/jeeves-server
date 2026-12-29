@@ -1,10 +1,9 @@
 /**
  * The OAuth 2.1 protocol module of jeeves-server's authorization server: schemas, pure checks, the CIMD fetch, request parsers and reply helpers, deciding nothing.
  *
- * Imports nothing from the rest of the service (Decision 140; a test enforces
- * it). Who the user is, which clients are trusted, what consent offers, how
- * tokens are issued and how long grants live are decided by the code that
- * calls it. Spec §8.2 lists the exports.
+ * Imports nothing from the rest of the service (Decision 140). Who
+ * the user is, which clients are trusted, what consent offers, how tokens are
+ * issued and how long grants live are decided by the code that calls it. Spec §8.2 lists the exports.
  *
  * @packageDocumentation
  */

@@ -10,7 +10,7 @@ import { UNAUTHORIZED_MESSAGE } from './serverErrors';
 /**
  * Attribute on `<html>` that carries the render state. Must match the
  * server's `RENDER_STATE_ATTR` (`src/util/renderState.ts`); the SPA is built
- * separately, so the value is repeated here and pinned by tests.
+ * separately, so the value is repeated here.
  */
 const RENDER_STATE_ATTR = 'data-render-state';
 

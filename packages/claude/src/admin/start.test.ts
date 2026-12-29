@@ -18,8 +18,7 @@ const start = (
   input?: object,
 ): Promise<string | null> => startNote(admin, overrides, input);
 
-// The copies are links, which Windows runners can't make; the Windows layout
-// has its own tests in copies.test.ts.
+// The copies are links, which Windows runners can't make.
 describe.skipIf(process.platform === 'win32')('in a cloud session', () => {
   const cloud = (path: string): Partial<AdminRun> => ({
     env: { CLAUDE_CODE_REMOTE: 'true', PATH: path },
