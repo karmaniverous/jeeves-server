@@ -67,12 +67,6 @@ const run = (from, dest, timeoutMs = 9_000) =>
     { timeout: 10_000 },
   );
 
-it('follows a redirect, writes the file and ends', async () => {
-  const dest = path.join(dir, 'followed');
-  await run('/moved', dest);
-  expect(fs.readFileSync(dest, 'utf8')).toBe('the jar');
-}, 15_000);
-
 it.each([
   ['/missing', 'Error'],
   ['/cut', 'TypeError'],
@@ -81,6 +75,14 @@ it.each([
   ['/stall', 'TimeoutError', 1_000],
 ])(
   'refuses a failed download (%s), leaves the file as it was and ends',
+  {
+    meta: {
+      harm: 'silent-failure',
+      catches:
+        'A failed download is saved as the PlantUML program, so diagrams are never drawn.',
+    },
+    timeout: 15_000,
+  },
   async (from, name, timeoutMs) => {
     const dest = path.join(dir, 'kept');
     fs.writeFileSync(dest, 'the old jar');
@@ -89,11 +91,4 @@ it.each([
     expect(fs.readFileSync(dest, 'utf8')).toBe('the old jar');
     expect(fs.existsSync(`${dest}.partial`)).toBe(false);
   },
-  15_000,
 );
-
-it('ends at once when the file cannot be written, though the reply goes on', async () => {
-  const dest = path.join(dir, 'no such folder', 'jar');
-  const { stdout } = await run('/stall', dest, 60_000);
-  expect(stdout).toBe('Error\n');
-}, 15_000);

@@ -1,5 +1,5 @@
 /**
- * Renders the API reference (`guides/api-reference.md`) from the endpoint catalog: one section per `SERVER_CATALOG` entry with its method, path, access class (`ROUTE_ACCESS`), description, parameters and response, read from the generated OpenAPI document. Shared by the writer (`write-api-reference.ts`) and the drift test. Pure apart from `API_REFERENCE_FILE`'s location.
+ * Renders the API reference (`guides/api-reference.md`) from the endpoint catalog: one section per `SERVER_CATALOG` entry with its method, path, access class (`ROUTE_ACCESS`), description, parameters and response, read from the generated OpenAPI document. For the writer (`write-api-reference.ts`). Pure apart from `API_REFERENCE_FILE`'s location.
  *
  * @packageDocumentation
  */
@@ -50,11 +50,9 @@ interface Operation {
   >;
 }
 
-const PATHS = (
-  SERVER_OPENAPI_DOCUMENT as unknown as {
-    paths: Partial<Record<string, Partial<Record<string, Operation>>>>;
-  }
-).paths;
+const PATHS = SERVER_OPENAPI_DOCUMENT.paths as Partial<
+  Record<string, Partial<Record<string, Operation>>>
+>;
 
 /** Query parameters of a share link, other than `k`: listed once. */
 const SHARE_PARAMS = new Set(Object.keys(shareQuerySchema.shape));
@@ -219,7 +217,7 @@ const HEADER = `---
 title: API Reference
 ---
 
-<!-- Generated from SERVER_CATALOG by \`npm run api-reference\` (packages/service). Do not edit: the drift test fails until the file is regenerated. -->
+<!-- Generated from SERVER_CATALOG by the build (\`npm run api-reference\`, packages/service). Do not edit. -->
 
 # API Reference
 

@@ -55,7 +55,6 @@
     "@types/semver": "^7.8.0",
     "fflate": "^0.8.4",
     "happy-dom": "^21.0.4",
-    "pdfjs-dist": "^6.5.438",
     "playwright": "^1.66.1"
   },
   "engines": {
@@ -105,14 +104,13 @@
   },
   "scripts": {
     "api-reference": "tsx scripts/write-api-reference.ts",
-    "build": "rimraf dist && rollup --config rollup.config.ts --configPlugin \"typescript={incremental:false,outputToFilesystem:false}\" && npm run build --prefix client",
+    "build": "npm run api-reference && rimraf dist && rollup --config rollup.config.ts --configPlugin \"typescript={incremental:false,outputToFilesystem:false}\" && npm run build --prefix client",
     "dev": "tsx watch src/server.ts",
     "measure-renders": "tsx scripts/measure-renders.ts",
     "postinstall": "node scripts/download-plantuml.js",
     "start": "node dist/src/server.js",
     "test": "vitest run",
     "typecheck": "dotenvx run --ignore=MISSING_ENV_FILE -e \"NODE_OPTIONS=--max-old-space-size=4096\" -- tsc --noEmit",
-    "wire:capture": "tsx scripts/capture-wire.ts",
     "lint": "eslint .",
     "lint:fix": "eslint --fix .",
     "verify": "npm run --no-workspaces lint && npm run --no-workspaces typecheck && npm run --no-workspaces test && npm run --no-workspaces --if-present build",

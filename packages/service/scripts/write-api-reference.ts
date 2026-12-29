@@ -1,5 +1,5 @@
 /**
- * Writes `guides/api-reference.md` from `SERVER_CATALOG`. Run with `npm run api-reference` (packages/service) after changing the catalog or `ROUTE_ACCESS`; the drift test fails until you do.
+ * Writes `guides/api-reference.md` from `SERVER_CATALOG`. The build runs it first (`npm run api-reference`), so the guide that ships always follows the catalog and `ROUTE_ACCESS`.
  *
  * @packageDocumentation
  */

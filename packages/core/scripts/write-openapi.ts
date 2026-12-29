@@ -1,5 +1,5 @@
 /**
- * Writes jeeves-server-core's `openapi.json` from `SERVER_CATALOG`. Run with `npm run openapi` after changing the catalog (the drift test fails until you do); release-it runs it after each version bump. The build never writes it.
+ * Writes jeeves-server-core's `openapi.json` from `SERVER_CATALOG`. The build runs it first (`npm run openapi`), so the file that ships is always the catalog's; release-it runs it after each version bump.
  *
  * @packageDocumentation
  */
