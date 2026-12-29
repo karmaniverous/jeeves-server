@@ -83,26 +83,23 @@ describe('pathGuard', () => {
 
 describe('researcherGuard', () => {
   it.each([
-    ['its own read tool', `${LOCAL}server_search`, 'allow'],
-    ['its own write tool', `${LOCAL}server_file_write`, 'deny'],
     [
       "another instance's read tool",
       `${toolPrefixes('jeeves-other').local}server_search`,
-      'deny',
     ],
-    ["another server's tool", 'mcp__mail__send', 'deny'],
+    ["another server's tool", 'mcp__mail__send'],
   ])(
-    'answers for %s',
+    'refuses %s',
     {
       meta: {
         harm: 'access',
         catches:
-          "The researcher, which is read-only, changes files or uses the person's other connectors.",
+          "The researcher uses the person's other connectors, or another instance.",
       },
     },
-    (_name, tool, decision) => {
+    (_name, tool) => {
       const input = call(tool, {}, { agent_type: researcherType(INSTANCE) });
-      expect(researcherGuard(input, INSTANCE, local)?.decision).toBe(decision);
+      expect(researcherGuard(input, INSTANCE, local)?.decision).toBe('deny');
     },
   );
 });

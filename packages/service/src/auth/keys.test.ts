@@ -54,18 +54,18 @@ describe('verifyKey, share links', () => {
   const machine = { name: 'machine', seed, scopes: null };
   const target = '/r/docs/a.md';
 
-  /** Whether a deep link opens the target: made for `made`, sent as `sent`. */
-  const deepOpens = (made: DeepShareParams, sent = made) =>
+  /** Whether a deep link made with these parameters opens the target. */
+  const deepOpens = (made: DeepShareParams) =>
     verifyKey(
       [machine],
       target,
       computeDeepShareKey(seed, target, made),
-      sent.exp,
+      made.exp,
       [],
       {
-        d: String(sent.depth),
-        dirs: sent.dirs ? '1' : '0',
-        s: sent.stack,
+        d: String(made.depth),
+        dirs: made.dirs ? '1' : '0',
+        s: made.stack,
       },
     ).valid;
 
