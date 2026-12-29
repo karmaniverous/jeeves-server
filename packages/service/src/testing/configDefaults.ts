@@ -5,24 +5,13 @@
  */
 
 import { resolveLimits } from '../config/resolveLimits.js';
-import { type JeevesConfig, jeevesConfigSchema } from '../config/schema.js';
+import { jeevesConfigSchema } from '../config/schema.js';
 
 const parsed = jeevesConfigSchema.parse({
   chromePath: 'chrome',
   auth: { modes: ['keys'] },
   keys: { primary: 'seed' },
 });
-
-/** The parsed blocks, every key at its default. */
-export const DEFAULT_CONFIG_BLOCKS: Pick<
-  JeevesConfig,
-  'mcp' | 'files' | 'diagrams' | 'browse'
-> = {
-  mcp: parsed.mcp,
-  files: parsed.files,
-  diagrams: parsed.diagrams,
-  browse: parsed.browse,
-};
 
 /** The same blocks resolved for the runtime config. */
 export const DEFAULT_RUNTIME_LIMITS = resolveLimits(parsed);

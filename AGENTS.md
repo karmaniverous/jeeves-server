@@ -16,7 +16,7 @@ The branch base is `main` at `2f0267dd`, or `main` as each PR merges.
 The work ships as nine PRs into `main`, in waves. A wave starts when the PRs it depends on have merged, each PR on its own branch from an up-to-date `main`. The owner merges each one. The row ids are the Dev Plan's.
 
 - **CT1** (`packages/claude/src/contracts/`): the shared shapes for asking, the ticket, the pass and the answer to a send, and the function that picks the conversation. It also updates this file.
-- **SV1** (`packages/core/src/`, `packages/service/src/` without the client, the changed replies in `migrating-to-3.23.md`), after CT1: the catalog entries with their routes, since an entry without a route doesn't build; tickets and passes; the sharing settings; the `/event` rule. Its first commits re-record the wire baseline.
+- **SV1** (`packages/core/src/`, `packages/service/src/` without the client, the changed replies in `migrating-to-3.23.md`), after CT1: the catalog entries with their routes, since an entry without a route doesn't build; tickets and passes; the sharing settings; the `/event` rule. Its first commits re-recorded the wire baseline, which is gone since.
 - **PL1** (`packages/claude/src/hooks/`, `content/hooks/`, and in `src/contracts/` the state file and the file the instances' plugins share), after CT1 and beside SV1: the plugin asks.
 - **PL2** (`packages/claude/src/`), after PL1 and SV1: the plugin sends with a pass, and only the conversation.
 - **CP1** (`packages/service/client/` without _Cloud environments_, `packages/service/guides/`), after SV1 and beside PL2: the Connect page and the operator's guides.
@@ -55,23 +55,18 @@ npm run verify
 - The web client's browser tests and the service's PDF test (`exportPdf.chrome.test.ts`) need Chromium: `npx playwright install chromium`, once. Without it the PDF test is skipped with a warning, so install it before you rely on a green run; in CI it fails.
 - For `packages/claude`, `claude plugin validate --strict` on a generated sample plugin also runs. CI installs Claude Code (`@anthropic-ai/claude-code`, latest) for it on Linux.
 - CI must be green on the pushed head.
-- **Never** add `eslint-disable`, `@ts-ignore`/`@ts-expect-error` or lint `ignores`, and never turn a lint, typecheck, knip or coverage rule off, tests included. Fix the code. The single exception is test-only: one line may carry `eslint-disable-next-line <rule> -- <why>` when the test genuinely can't be written another way. Every such line is listed in the PR description.
+- **Never** add `eslint-disable`, `@ts-ignore`/`@ts-expect-error` or lint `ignores`, and never turn a lint, typecheck or knip rule off, tests included. Fix the code. The single exception is test-only: one line may carry `eslint-disable-next-line <rule> -- <why>` when the test genuinely can't be written another way. Every such line is listed in the PR description.
 - No test is skipped silently. A skip is explicit in code (`it.skipIf(...)`, with a comment giving the reason) and named in the PR description.
 
 ## Tests and design
 
-- Every behaviour change ships with tests that fail without it. No trivial tests (asserting a constant, a mock or a type).
-- Starting from the code you touched, review the diff for SOLID and DRY: one responsibility per module, shared logic in one place, files under 300 lines. Check the coverage of every touched file (it must not fall), and run a mutation check on new logic (break it, see a test fail, restore it).
+- A change ships with the tests it needs under [Tests](#tests) below, and no others: each names its harm and the bug it catches in its `meta`, and `justifyTests` in `eslint.config.ts` refuses one that doesn't. Put that bug in the code once and see the test fail.
+- Starting from the code you touched, review the diff for SOLID and DRY: one responsibility per module, shared logic in one place, files under 300 lines.
 - Schema-first: Zod schemas are the source of truth, and types come from `z.infer<>`.
 - Content (skills, guides, agent and instruction text) lives in `.md` files, never in TypeScript.
 - **Contracts:** `@karmaniverous/jeeves-server-claude/contracts` imports `zod` alone. Its shared fixtures are `@karmaniverous/jeeves-server-claude/contracts/fixtures`. The service and jeeves-scripts-core test against the same fixtures (server Decision 183).
 - New dependencies go in at their latest version and are listed in the PR description.
-- `packages/claude/test/e2e/` will hold the on-demand local-stack script (Qdrant, jeeves-watcher with its mock embedding provider, one or two servers from the branch on a fixture folder). It runs outside CI and the npm pack, and the PR that adds it makes knip and coverage ignore it (server Decision 186).
-
-## Wire baseline
-
-- `packages/service/src/test/wire/wire-baseline.json` is re-recorded from the branch base in SV1's first commits, before any reply changes. **Never edit it after that.** A reply that changes is either listed in `packages/service/src/test/wire/departures*.ts` (with what the base sent and the decision that allows it) or a regression to fix. A setting added to the config needs no entry (`showsConfig` in [CONTRIBUTING.md](CONTRIBUTING.md)).
-- Every departure is also named in `packages/service/guides/migrating-to-3.23.md`; a test enforces it.
+- `packages/claude/test/e2e/` will hold the on-demand local-stack script (Qdrant, jeeves-watcher with its mock embedding provider, one or two servers from the branch on a fixture folder). It runs outside CI and the npm pack, and the PR that adds it makes knip ignore it (server Decision 186).
 
 ## Docs
 
@@ -93,5 +88,28 @@ npm run verify
 Every gate passes with zero errors and zero warnings. Never weaken a gate to pass it: fix the code. CI runs the commands that the repository's CI workflow lists.
 
 Synced files are written by `npm run sync`. Edit only the lines outside a managed block; change shared content in `repo-tools` itself.
+
+## Tests
+
+How this repository decides which tests to have. The [guide](https://github.com/karmaniverous/repo-tools/blob/main/guides/tests.md) has examples.
+
+- A bug that another part of `npm run verify` catches needs no test. Where a stricter type or a schema could catch a whole kind of bug, make it instead of tests; where a lint rule could, propose the rule.
+- Give the reason for every test: the harm it prevents, one of those under a "Harms" heading in this file, and the bug it catches, in one concrete sentence. If `eslint.config.ts` sets `justifyTests`, they go in the test's `meta`, or in that of a `describe` around it, as `harm` and `catches`. Otherwise they go in the pull request.
+- If no harm fits and it is unclear whether we would mind the bug, look under "Harms we accept" in this file, then ask a person. Write the answer down in this file, outside this block, so that nobody is asked again. A yes goes under `## Harms`, in the form used below, with the bug that prompted it. A no goes under `## Harms we accept`.
+- Add a harm, or a lint rule in `eslint.config.ts`, only after a person's yes, and list it separately in the pull request. A comment beside the rule says what happened that made it necessary.
+- When several repositories have added the same harm or rule, propose moving it into `repo-tools`, for a person to approve as well. Propose removing one that hasn't earned its place.
+
+### Harms
+
+What goes wrong for someone if the bug ships:
+
+- `access`: someone gets at what they shouldn't.
+- `broken-upgrade`: a working installation stops working after an update.
+- `data-loss`: data is lost, overwritten or damaged.
+- `money`: something costs money that it shouldn't.
+- `outage`: a running system stops working, for a reason other than an update.
+- `secrets`: a password, key or token gets out.
+- `silent-failure`: something doesn't work, and nothing says so.
+- `unwanted-run`: something runs twice, or runs when it was switched off, such as a mail that goes out again. If all the extra run does is cost money, it is `money`.
 
 <!-- repo-tools: managed block end -->

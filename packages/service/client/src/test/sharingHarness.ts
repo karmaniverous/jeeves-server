@@ -14,14 +14,6 @@ import { waitFor } from '@/test/waitFor';
 
 export const NOTHING_SET = { sharing: 'ask', projects: [], sessions: [] };
 export const FOLDER = '/j/claude/ann@example.com/';
-export const SET = {
-  sharing: 'on',
-  projects: [{ id: 'proj', sharing: 'off' }],
-  sessions: [
-    { id: 'yes', sharing: 'on', lastActive: '2026-12-27' },
-    { id: 'no', sharing: 'off', lastActive: '2026-12-01' },
-  ],
-};
 
 /**
  * Mount the page with these settings, and wait for the section.
@@ -51,12 +43,6 @@ export const radio = (value: string) =>
   document.body.querySelector<HTMLInputElement>(
     `input[name="transcript-sharing"][value="${value}"]`,
   );
-
-/** The choice marked now; saved only by the button. */
-export const chosen = () =>
-  document.body.querySelector<HTMLInputElement>(
-    'input[name="transcript-sharing"]:checked',
-  )?.value;
 
 /** The choice shown as the setting. */
 export const current = () =>

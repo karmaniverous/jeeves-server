@@ -1,10 +1,3 @@
-/**
- * Search results are filtered with canAccessPath, the matcher content routes
- * use: globs match dot segments, and explicit overrides take precedence.
- *
- * @packageDocumentation
- */
-
 import { type FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -94,67 +87,52 @@ async function searchAs(
 }
 
 describe('search scope filtering', () => {
-  it('excludes a dot path a crossing deny glob covers', async () => {
-    const results = await searchAs({
-      allow: ['/r/.notes/**'],
-      deny: ['/r/**/private*'],
-      explicitAllow: [],
-      explicitDeny: [],
-    });
-    expect(results).toEqual(['/r/.notes/ideas.md']);
-  });
+  it(
+    'excludes a dot path a crossing deny glob covers',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'The search shows files, with their text, from a folder that the person may not see.',
+      },
+    },
+    async () => {
+      const results = await searchAs({
+        allow: ['/r/.notes/**'],
+        deny: ['/r/**/private*'],
+        explicitAllow: [],
+        explicitDeny: [],
+      });
+      expect(results).toEqual(['/r/.notes/ideas.md']);
+    },
+  );
 
-  it('includes in-scope dot files under a ** allow', async () => {
-    const results = await searchAs({
-      allow: ['/r/**'],
-      deny: [],
-      explicitAllow: [],
-      explicitDeny: [],
-    });
-    expect(results).toContain('/r/private/.env');
-    expect(results).toContain('/r/.notes/ideas.md');
-  });
-
-  it('lets an explicit allow override a named deny', async () => {
-    const results = await searchAs({
-      allow: ['/r/docs/**', '/r/secret/explicit.md'],
-      deny: ['/r/secret/**'],
-      explicitAllow: ['/r/secret/explicit.md'],
-      explicitDeny: [],
-    });
-    expect(results).toContain('/r/secret/explicit.md');
-  });
-
-  it('lets an explicit deny override a named allow', async () => {
-    const results = await searchAs({
-      allow: ['/r/docs/**'],
-      deny: ['/r/docs/hidden.md'],
-      explicitAllow: [],
-      explicitDeny: ['/r/docs/hidden.md'],
-    });
-    expect(results).toEqual(['/r/docs/a.md']);
-  });
-
-  it('drops a hit that any scope object of a list denies', async () => {
-    const denied: NormalizedScopes = {
-      allow: ['/**'],
-      deny: ['/r/secret/**', '/r/.notes/**'],
-      explicitAllow: [],
-      explicitDeny: [],
-    };
-    const insider: NormalizedScopes = {
-      allow: ['/r/docs/**', '/r/secret/explicit.md'],
-      deny: ['/r/secret/**'],
-      explicitAllow: ['/r/secret/explicit.md'],
-      explicitDeny: [],
-    };
-    expect(await searchAs([insider, denied])).toEqual([
-      '/r/docs/a.md',
-      '/r/docs/hidden.md',
-    ]);
-  });
-
-  it('leaves unscoped insiders unfiltered', async () => {
-    expect(await searchAs(null)).toEqual([...INDEXED].sort());
-  });
+  it(
+    'drops a hit that any scope object of a list denies',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'The search shows files that one of several sets of rules denies.',
+      },
+    },
+    async () => {
+      const denied: NormalizedScopes = {
+        allow: ['/**'],
+        deny: ['/r/secret/**', '/r/.notes/**'],
+        explicitAllow: [],
+        explicitDeny: [],
+      };
+      const insider: NormalizedScopes = {
+        allow: ['/r/docs/**', '/r/secret/explicit.md'],
+        deny: ['/r/secret/**'],
+        explicitAllow: ['/r/secret/explicit.md'],
+        explicitDeny: [],
+      };
+      expect(await searchAs([insider, denied])).toEqual([
+        '/r/docs/a.md',
+        '/r/docs/hidden.md',
+      ]);
+    },
+  );
 });

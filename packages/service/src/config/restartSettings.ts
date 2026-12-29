@@ -43,10 +43,6 @@ const RESTART_SETTINGS: Readonly<
   'claude.toolsDir': (c) => c.claude?.toolsDir ?? null,
 };
 
-/** The dotted paths of the settings read only at start. */
-export const RESTART_SETTING_KEYS: readonly string[] =
-  Object.keys(RESTART_SETTINGS);
-
 /**
  * The settings read only at start whose value differs from the one the
  * process started with.

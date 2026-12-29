@@ -2,7 +2,6 @@
  * Browser-test harness of the file and folder operation controls (Decision 39): mounts the row menu, the file page's buttons or the New file / New folder toolbar in the page, and finds what the tests click and read in the whole document (dialogs and menus render in portals). A preview the fake `dryRun` answers, and a server error as the SDK throws it. The caller mocks `@/lib/server`. Test-only.
  */
 import type { PathOperationPreview } from '@karmaniverous/jeeves-server-core';
-import { ServerError } from '@karmaniverous/jeeves-server-sdk';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -24,17 +23,6 @@ export const preview = (
   bytes: 5,
   crossDrive,
 });
-
-/**
- * A server error as the SDK throws it.
- *
- * @param status - HTTP status.
- * @param code - The server's code.
- * @param message - Its message.
- * @returns The error.
- */
-export const serverError = (status: number, code: string, message: string) =>
-  new ServerError({ status, code, message });
 
 /** What a mounted control reported. */
 export const reported: { done: OperationDone[]; created: string[] } = {
@@ -119,10 +107,6 @@ export const consequences = (): string[] =>
   [...document.body.querySelectorAll('[aria-label="What happens"] li')].map(
     (li) => li.textContent,
   );
-
-/** The alert text shown, if any. */
-export const alertText = (): string =>
-  document.body.querySelector('[role="alert"]')?.textContent ?? '';
 
 /** The name input. */
 export const nameInput = (): HTMLInputElement | null =>

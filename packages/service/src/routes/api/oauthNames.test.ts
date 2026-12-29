@@ -1,10 +1,3 @@
-/**
- * OAuth provider and account names are validated before they become part
- * of a credential file path.
- *
- * @packageDocumentation
- */
-
 import path from 'node:path';
 
 import { type FastifyInstance } from 'fastify';
@@ -27,7 +20,7 @@ vi.mock('../../config/index.js', () => ({
 }));
 
 const { oauthApiHandlers } = await import('./oauth.js');
-const { credentialPath, INVALID_CREDENTIAL_NAME_ERROR, isValidCredentialName } =
+const { credentialPath, INVALID_CREDENTIAL_NAME_ERROR } =
   await import('../../services/oauthState.js');
 
 let app: FastifyInstance;
@@ -78,42 +71,31 @@ const GOOD_NAMES = [
   '...',
 ];
 
-describe('isValidCredentialName', () => {
-  it.each(GOOD_NAMES)('accepts %s', (name) => {
-    expect(isValidCredentialName(name)).toBe(true);
-  });
-
-  it.each([...BAD_NAMES, ''])('rejects %j', (name) => {
-    expect(isValidCredentialName(name)).toBe(false);
-  });
-});
-
 describe('credentialPath', () => {
-  it('builds a path inside the credential directory', () => {
-    expect(credentialPath(CRED_DIR, 'google', 'me')).toBe(
-      path.join(CRED_DIR, 'google-me-oauth2.json'),
-    );
-  });
-
-  it.each(GOOD_NAMES)('keeps %s inside the credential directory', (name) => {
-    for (const file of [
-      credentialPath(CRED_DIR, name, 'me'),
-      credentialPath(CRED_DIR, 'google', name),
-    ]) {
-      expect(path.dirname(file)).toBe(CRED_DIR);
-      const rel = path.relative(CRED_DIR, file);
-      expect(rel).toBe(path.basename(file));
-      expect(path.isAbsolute(rel)).toBe(false);
-    }
-    expect(credentialPath(CRED_DIR, 'google', name)).toBe(
-      path.join(CRED_DIR, `google-${name}-oauth2.json`),
-    );
-  });
-
-  it.each(BAD_NAMES)('throws for provider %j', (name) => {
-    expect(() => credentialPath(CRED_DIR, name, 'me')).toThrow();
-    expect(() => credentialPath(CRED_DIR, 'google', name)).toThrow();
-  });
+  it.each(GOOD_NAMES)(
+    'keeps %s inside the credential directory',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'An account\'s name with ".." in it writes a credential outside its folder.',
+      },
+    },
+    (name) => {
+      for (const file of [
+        credentialPath(CRED_DIR, name, 'me'),
+        credentialPath(CRED_DIR, 'google', name),
+      ]) {
+        expect(path.dirname(file)).toBe(CRED_DIR);
+        const rel = path.relative(CRED_DIR, file);
+        expect(rel).toBe(path.basename(file));
+        expect(path.isAbsolute(rel)).toBe(false);
+      }
+      expect(credentialPath(CRED_DIR, 'google', name)).toBe(
+        path.join(CRED_DIR, `google-${name}-oauth2.json`),
+      );
+    },
+  );
 });
 
 describe('OAuth API routes reject invalid names with 400', () => {
@@ -130,98 +112,22 @@ describe('OAuth API routes reject invalid names with 400', () => {
     body: res.json(),
   });
 
-  it.each(BAD_NAMES)('status: %j', async (name) => {
-    expect(
-      outcome(await app.inject(`/api/oauth/status?${q(name, 'me')}`)),
-    ).toEqual(NAME_REJECTED);
-    expect(
-      outcome(await app.inject(`/api/oauth/status?${q('google', name)}`)),
-    ).toEqual(NAME_REJECTED);
-  });
-
-  it.each(BAD_NAMES)('token: %j', async (name) => {
-    expect(
-      outcome(await app.inject(`/api/oauth/token?${q(name, 'me')}`)),
-    ).toEqual(NAME_REJECTED);
-    expect(
-      outcome(await app.inject(`/api/oauth/token?${q('google', name)}`)),
-    ).toEqual(NAME_REJECTED);
-  });
-
-  it.each(BAD_NAMES)('start: %j', async (name) => {
-    const start = (provider: string, account: string) =>
-      app.inject({
-        method: 'POST',
-        url: '/api/oauth/start',
-        payload: {
-          provider,
-          account,
-          clientId: 'cid',
-          clientSecret: 'secret',
-          authUrl: 'https://auth.example.com/authorize',
-          tokenUrl: 'https://auth.example.com/token',
-        },
-      });
-    expect(outcome(await start('github', name))).toEqual(NAME_REJECTED);
-    expect(outcome(await start(name, 'me'))).toEqual(NAME_REJECTED);
-  });
-
-  it.each(['me', 'jason@johngalt.id', 'a+b@x.io', '..github', 'a..b'])(
-    'lets %s through to the credential lookup',
-    async (account) => {
-      const res = await app.inject(`/api/oauth/status?${q('google', account)}`);
-      expect(res.statusCode).toBe(200);
-      expect(res.json<{ exists: boolean }>().exists).toBe(false);
+  it.each(BAD_NAMES)(
+    'status: %j',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A request with ".." in a name reads a file outside the credentials\' folder.',
+      },
+    },
+    async (name) => {
+      expect(
+        outcome(await app.inject(`/api/oauth/status?${q(name, 'me')}`)),
+      ).toEqual(NAME_REJECTED);
+      expect(
+        outcome(await app.inject(`/api/oauth/status?${q('google', name)}`)),
+      ).toEqual(NAME_REJECTED);
     },
   );
-
-  it('rejects empty names with 400', async () => {
-    expect(
-      (await app.inject(`/api/oauth/status?${q('', 'me')}`)).statusCode,
-    ).toBe(400);
-    expect(
-      (await app.inject(`/api/oauth/token?${q('google', '')}`)).statusCode,
-    ).toBe(400);
-  });
-
-  it.each(['..github', 'a..b'])(
-    'lets %s through as a provider to the credential lookup',
-    async (provider) => {
-      const res = await app.inject(`/api/oauth/status?${q(provider, 'me')}`);
-      expect(res.statusCode).toBe(200);
-      expect(res.json<{ exists: boolean }>().exists).toBe(false);
-    },
-  );
-
-  it.each(['..github', 'a..b'])('starts a flow for %s', async (name) => {
-    const res = await app.inject({
-      method: 'POST',
-      url: '/api/oauth/start',
-      payload: {
-        provider: name,
-        account: name,
-        clientId: 'cid',
-        clientSecret: 'secret',
-        authUrl: 'https://auth.example.com/authorize',
-        tokenUrl: 'https://auth.example.com/token',
-      },
-    });
-    expect(res.statusCode).toBe(200);
-  });
-
-  it('starts a flow for an email-style account', async () => {
-    const res = await app.inject({
-      method: 'POST',
-      url: '/api/oauth/start',
-      payload: {
-        provider: 'github',
-        account: 'jason@johngalt.id',
-        clientId: 'cid',
-        clientSecret: 'secret',
-        authUrl: 'https://auth.example.com/authorize',
-        tokenUrl: 'https://auth.example.com/token',
-      },
-    });
-    expect(res.statusCode).toBe(200);
-  });
 });

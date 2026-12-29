@@ -83,17 +83,3 @@ export async function sendMagicLinkEmail(
     html,
   });
 }
-
-/**
- * Get the current transport (for testing/verification).
- */
-export function getTransport(): Transporter | null {
-  return transport;
-}
-
-/**
- * Clear the transport (for testing).
- */
-export function clearTransport(): void {
-  transport = null;
-}

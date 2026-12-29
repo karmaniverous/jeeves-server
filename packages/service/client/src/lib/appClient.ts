@@ -65,5 +65,6 @@ export function withSignInRedirect(
     };
     return [name, wrapped] as const;
   });
-  return Object.fromEntries(methods) as unknown as ServerClient;
+  const wrappedClient: object = Object.fromEntries(methods);
+  return wrappedClient as ServerClient;
 }

@@ -65,16 +65,17 @@ function readCursorFile(cursorPath: string): CursorFile {
     const offset = Number(text);
     if (isCount(offset)) return { kind: 'legacy', offset };
   }
-  const c = parseJsonObject(text);
+  const { v, offset, size, head, headLen, ...rest } =
+    parseJsonObject(text) ?? {};
   if (
-    c?.v === 1 &&
-    isCount(c.offset) &&
-    isCount(c.size) &&
-    typeof c.head === 'string' &&
-    isCount(c.headLen) &&
-    c.headLen <= HEAD_BYTES
+    v === 1 &&
+    isCount(offset) &&
+    isCount(size) &&
+    typeof head === 'string' &&
+    isCount(headLen) &&
+    headLen <= HEAD_BYTES
   )
-    return { kind: 'v1', cursor: c as unknown as QueueCursor };
+    return { kind: 'v1', cursor: { ...rest, v, offset, size, head, headLen } };
   return { kind: 'invalid', reason: `not a cursor: ${text.slice(0, 200)}` };
 }
 

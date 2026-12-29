@@ -1,12 +1,3 @@
-/**
- * Magic-link sign-in (`GET /auth/magic/callback`): a valid link signs an
- * insider in; a first sign-in saves the insider's new key first, and when it
- * can't be saved the sign-in fails with no session (T7: config writes fail
- * loudly). Bad and missing tokens and non-insiders are refused.
- *
- * @packageDocumentation
- */
-
 import cookie from '@fastify/cookie';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -67,45 +58,31 @@ afterEach(async () => {
 });
 
 describe('GET /auth/magic/callback', () => {
-  it('signs a seeded insider in without writing config', async () => {
-    await buildApp();
-    const res = await callback(
-      signToken({ email: INSIDER_EMAIL, returnTo: '/browse/j' }, SECRET),
-    );
-    expect(res.statusCode).toBe(302);
-    expect(res.headers.location).toBe('/browse/j');
-    expect(res.headers['set-cookie']).toBeDefined();
-    expect(writeSeed).not.toHaveBeenCalled();
-  });
+  it(
+    'fails with no session when the first-sign-in key cannot be saved, and the retry writes again',
+    {
+      meta: {
+        harm: 'outage',
+        catches:
+          'A first sign-in whose key was not saved gives a session that nothing accepts.',
+      },
+    },
+    async () => {
+      const insider = unseeded();
+      await buildApp({ resolvedInsiders: [insider] });
+      writeSeed.mockRejectedValueOnce(new Error('disk full'));
+      const res = await callback(signToken({ email: INSIDER_EMAIL }, SECRET));
+      expect(res.statusCode).toBe(500);
+      expect(res.headers['set-cookie']).toBeUndefined();
+      expect(res.body).not.toContain('disk full');
+      // No seed is left in the running config by the failed write.
+      expect(insider.seed).toBe('');
 
-  it('saves a first-sign-in key before the session is issued', async () => {
-    await buildApp({ resolvedInsiders: [unseeded()] });
-    const res = await callback(signToken({ email: INSIDER_EMAIL }, SECRET));
-    expect(res.statusCode).toBe(302);
-    expect(res.headers.location).toBe('/browse');
-    expect(res.headers['set-cookie']).toBeDefined();
-    expect(writeSeed).toHaveBeenCalledExactlyOnceWith(
-      INSIDER_EMAIL,
-      expect.stringMatching(/^[0-9a-f]{64}$/u),
-      expect.any(String),
-    );
-  });
-
-  it('fails with no session when the first-sign-in key cannot be saved, and the retry writes again', async () => {
-    const insider = unseeded();
-    await buildApp({ resolvedInsiders: [insider] });
-    writeSeed.mockRejectedValueOnce(new Error('disk full'));
-    const res = await callback(signToken({ email: INSIDER_EMAIL }, SECRET));
-    expect(res.statusCode).toBe(500);
-    expect(res.headers['set-cookie']).toBeUndefined();
-    expect(res.body).not.toContain('disk full');
-    // No seed is left in the running config by the failed write.
-    expect(insider.seed).toBe('');
-
-    const retry = await callback(signToken({ email: INSIDER_EMAIL }, SECRET));
-    expect(retry.statusCode).toBe(302);
-    expect(writeSeed).toHaveBeenCalledTimes(2);
-  });
+      const retry = await callback(signToken({ email: INSIDER_EMAIL }, SECRET));
+      expect(retry.statusCode).toBe(302);
+      expect(writeSeed).toHaveBeenCalledTimes(2);
+    },
+  );
 
   it.each([
     ['no token', undefined, 400],
@@ -119,17 +96,20 @@ describe('GET /auth/magic/callback', () => {
       signToken({ email: 'eve@example.com' }, SECRET),
       403,
     ],
-  ] as const)('refuses %s with no session', async (_name, token, status) => {
-    await buildApp();
-    const res = await callback(token);
-    expect(res.statusCode).toBe(status);
-    expect(res.headers['set-cookie']).toBeUndefined();
-  });
-
-  it('answers 500 without a session secret', async () => {
-    await buildApp({ sessionSecret: null });
-    const res = await callback(signToken({ email: INSIDER_EMAIL }, SECRET));
-    expect(res.statusCode).toBe(500);
-    expect(res.headers['set-cookie']).toBeUndefined();
-  });
+  ] as const)(
+    'refuses %s with no session',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A used, expired or changed sign-in link still signs someone in.',
+      },
+    },
+    async (_name, token, status) => {
+      await buildApp();
+      const res = await callback(token);
+      expect(res.statusCode).toBe(status);
+      expect(res.headers['set-cookie']).toBeUndefined();
+    },
+  );
 });

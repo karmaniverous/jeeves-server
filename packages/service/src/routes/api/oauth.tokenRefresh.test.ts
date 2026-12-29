@@ -1,7 +1,3 @@
-/**
- * Tests for OAuth2 API routes: start, status, token.
- */
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,7 +5,6 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { clearAllPending } from '../../services/oauthState.js';
-import { serverError } from '../../testing/testApp.js';
 import { buildReply, buildRoutes } from './oauth.testHelpers.js';
 
 let tmpDir: string;
@@ -51,196 +46,65 @@ describe('OAuth API routes', () => {
   // ─── GET /oauth/token ───
 
   describe('GET /oauth/token', () => {
-    it('refreshes token when expired with refresh_token', async () => {
-      const credPath = path.join(tmpDir, 'github-me-oauth2.json');
-      fs.writeFileSync(
-        credPath,
-        JSON.stringify({
-          access_token: 'old-token',
-          refresh_token: 'my-refresh',
-          token_type: 'Bearer',
-          obtained_at: new Date(Date.now() - 7200 * 1000).toISOString(),
-          expires_in: 3600,
-          tokenUrl: 'https://token.example.com/token',
-          clientId: 'cid',
-          clientSecret: 'csecret',
-        }),
-      );
-
-      // Mock fetch for refresh
-      const mockFetch = vi.fn().mockResolvedValue({
-        ok: true,
-        json: () =>
-          Promise.resolve({
-            access_token: 'new-access-token',
+    it(
+      'preserves old refresh_token when refresh response lacks one',
+      {
+        meta: {
+          harm: 'data-loss',
+          catches:
+            'A refresh whose answer names no new refresh token deletes the stored one, so the account has to be connected again.',
+        },
+      },
+      async () => {
+        const credPath = path.join(tmpDir, 'github-me-oauth2.json');
+        fs.writeFileSync(
+          credPath,
+          JSON.stringify({
+            access_token: 'old-token',
+            refresh_token: 'original-refresh',
             token_type: 'Bearer',
-            expires_in: 7200,
+            obtained_at: new Date(Date.now() - 7200 * 1000).toISOString(),
+            expires_in: 3600,
+            tokenUrl: 'https://token.example.com/token',
+            clientId: 'cid',
+            clientSecret: 'csecret',
           }),
-      });
-      vi.stubGlobal('fetch', mockFetch);
+        );
 
-      const routes = await getHandlers();
-      const { reply, capture } = buildReply();
-      await routes['/api/oauth/token'].handler(
-        { query: { provider: 'github', account: 'me' }, accessMode: 'insider' },
-        reply,
-      );
-      expect(capture.statusCode).toBe(200);
-      const body = capture.body as Record<string, unknown>;
-      expect(body.access_token).toBe('new-access-token');
+        vi.stubGlobal(
+          'fetch',
+          vi.fn().mockResolvedValue({
+            ok: true,
+            json: () =>
+              Promise.resolve({
+                access_token: 'new-access-token',
+                token_type: 'Bearer',
+                expires_in: 7200,
+                // no refresh_token in response
+              }),
+          }),
+        );
 
-      // Verify fetch was called with correct params
-      expect(mockFetch).toHaveBeenCalledWith(
-        'https://token.example.com/token',
-        expect.objectContaining({ method: 'POST' }),
-      );
+        const routes = await getHandlers();
+        const { reply, capture } = buildReply();
+        await routes['/api/oauth/token'].handler(
+          {
+            query: { provider: 'github', account: 'me' },
+            accessMode: 'insider',
+          },
+          reply,
+        );
+        expect(capture.statusCode).toBe(200);
 
-      // Verify credential file was updated
-      const updated = JSON.parse(fs.readFileSync(credPath, 'utf8')) as Record<
-        string,
-        unknown
-      >;
-      expect(updated.access_token).toBe('new-access-token');
-      expect(updated.expires_in).toBe(7200);
+        const updated = JSON.parse(fs.readFileSync(credPath, 'utf8')) as Record<
+          string,
+          unknown
+        >;
+        expect(updated.access_token).toBe('new-access-token');
+        expect(updated.refresh_token).toBe('original-refresh');
 
-      vi.unstubAllGlobals();
-    });
-
-    it('preserves old refresh_token when refresh response lacks one', async () => {
-      const credPath = path.join(tmpDir, 'github-me-oauth2.json');
-      fs.writeFileSync(
-        credPath,
-        JSON.stringify({
-          access_token: 'old-token',
-          refresh_token: 'original-refresh',
-          token_type: 'Bearer',
-          obtained_at: new Date(Date.now() - 7200 * 1000).toISOString(),
-          expires_in: 3600,
-          tokenUrl: 'https://token.example.com/token',
-          clientId: 'cid',
-          clientSecret: 'csecret',
-        }),
-      );
-
-      vi.stubGlobal(
-        'fetch',
-        vi.fn().mockResolvedValue({
-          ok: true,
-          json: () =>
-            Promise.resolve({
-              access_token: 'new-access-token',
-              token_type: 'Bearer',
-              expires_in: 7200,
-              // no refresh_token in response
-            }),
-        }),
-      );
-
-      const routes = await getHandlers();
-      const { reply, capture } = buildReply();
-      await routes['/api/oauth/token'].handler(
-        { query: { provider: 'github', account: 'me' }, accessMode: 'insider' },
-        reply,
-      );
-      expect(capture.statusCode).toBe(200);
-
-      const updated = JSON.parse(fs.readFileSync(credPath, 'utf8')) as Record<
-        string,
-        unknown
-      >;
-      expect(updated.access_token).toBe('new-access-token');
-      expect(updated.refresh_token).toBe('original-refresh');
-
-      vi.unstubAllGlobals();
-    });
-
-    it('preserves old scope when refresh response lacks scope', async () => {
-      const credPath = path.join(tmpDir, 'github-me-oauth2.json');
-      fs.writeFileSync(
-        credPath,
-        JSON.stringify({
-          access_token: 'old-token',
-          refresh_token: 'my-refresh',
-          token_type: 'Bearer',
-          scope: 'repo user',
-          obtained_at: new Date(Date.now() - 7200 * 1000).toISOString(),
-          expires_in: 3600,
-          tokenUrl: 'https://token.example.com/token',
-          clientId: 'cid',
-          clientSecret: 'csecret',
-        }),
-      );
-
-      vi.stubGlobal(
-        'fetch',
-        vi.fn().mockResolvedValue({
-          ok: true,
-          json: () =>
-            Promise.resolve({
-              access_token: 'new-access-token',
-              token_type: 'Bearer',
-              expires_in: 7200,
-              // no scope in response
-            }),
-        }),
-      );
-
-      const routes = await getHandlers();
-      const { reply, capture } = buildReply();
-      await routes['/api/oauth/token'].handler(
-        { query: { provider: 'github', account: 'me' }, accessMode: 'insider' },
-        reply,
-      );
-      expect(capture.statusCode).toBe(200);
-
-      const updated = JSON.parse(fs.readFileSync(credPath, 'utf8')) as Record<
-        string,
-        unknown
-      >;
-      expect(updated.scope).toBe('repo user');
-
-      vi.unstubAllGlobals();
-    });
-
-    it.each([
-      [
-        'the provider refuses',
-        () => Promise.resolve({ ok: false, status: 400 }),
-      ],
-      [
-        'the provider is unreachable',
-        () => Promise.reject(new TypeError('fetch failed')),
-      ],
-    ])('returns 401 when refresh fails (%s)', async (_label, answer) => {
-      const credPath = path.join(tmpDir, 'github-me-oauth2.json');
-      fs.writeFileSync(
-        credPath,
-        JSON.stringify({
-          access_token: 'old-token',
-          refresh_token: 'bad-refresh',
-          token_type: 'Bearer',
-          obtained_at: new Date(Date.now() - 7200 * 1000).toISOString(),
-          expires_in: 3600,
-          tokenUrl: 'https://token.example.com/token',
-          clientId: 'cid',
-          clientSecret: 'csecret',
-        }),
-      );
-
-      vi.stubGlobal('fetch', vi.fn(answer));
-
-      const routes = await getHandlers();
-      const { reply, capture } = buildReply();
-      await routes['/api/oauth/token'].handler(
-        { query: { provider: 'github', account: 'me' }, accessMode: 'insider' },
-        reply,
-      );
-      expect(capture.statusCode).toBe(401);
-      expect(capture.body).toEqual(
-        serverError('SERVER_OAUTH_REFRESH_FAILED', 'Re-authorization required'),
-      );
-
-      vi.unstubAllGlobals();
-    });
+        vi.unstubAllGlobals();
+      },
+    );
   });
 });

@@ -152,10 +152,12 @@ async function deleteBlock(filePath: string, body: DeleteBlockBody) {
   return writeLines(filePath, lines);
 }
 
+/** A body's fields before they are checked. */
+type Unchecked = Partial<Record<keyof InsertBlockBody, unknown>>;
+
 async function insertBlock(filePath: string, body: InsertBlockBody) {
   // Validate at runtime: body comes from user input and may not match the type.
-  const { atLine, position, content, context, expected } =
-    body as unknown as Record<string, unknown>;
+  const { atLine, position, content, context, expected }: Unchecked = body;
   if (
     typeof atLine !== 'number' ||
     typeof content !== 'string' ||

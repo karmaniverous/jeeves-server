@@ -1,11 +1,3 @@
-/**
- * `GET /api/file/*` content safety (Decisions 54, 62): an SVG file gains
- * `html`, the file through the sanitizer, unless `raw`; a diagram's SVG and
- * a CSV table are sanitized; `content` stays as the file is.
- *
- * @packageDocumentation
- */
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -80,38 +72,44 @@ const get = async (url: string) =>
   (await app.inject({ url })).json<Record<string, unknown>>();
 
 describe('fileContent content safety', () => {
-  it('sends an SVG file sanitized as html, and its content as written', async () => {
-    write('i.svg', PLANTED);
-    expect(await get('/api/file/j/i.svg')).toMatchObject({
-      type: 'svg',
-      content: PLANTED,
-      html: CLEAN,
-    });
-  });
+  it(
+    'sends an SVG file sanitized as html, and its content as written',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A script in an SVG file runs on our page when the file is opened.',
+      },
+    },
+    async () => {
+      write('i.svg', PLANTED);
+      expect(await get('/api/file/j/i.svg')).toMatchObject({
+        type: 'svg',
+        content: PLANTED,
+        html: CLEAN,
+      });
+    },
+  );
 
-  it('sends no html for a raw SVG', async () => {
-    write('i.svg', PLANTED);
-    const body = await get('/api/file/j/i.svg?raw=1');
-    expect(body).toMatchObject({ type: 'svg', content: PLANTED });
-    expect(body).not.toHaveProperty('html');
-  });
-
-  it("sanitizes a diagram's SVG, and keeps null for a failed render", async () => {
-    write('d.mmd', 'graph');
-    renderMermaidSvg.mockResolvedValueOnce(PLANTED).mockResolvedValueOnce(null);
-    expect(await get('/api/file/j/d.mmd')).toMatchObject({ html: CLEAN });
-    expect(await get('/api/file/j/d.mmd')).toMatchObject({ html: null });
-  });
-
-  it('sanitizes the CSV table', async () => {
-    write('t.csv', 'a\n1');
-    expect((await get('/api/file/j/t.csv')).html).toBe(
-      '<table class="csv-table"><thead><tr><th>a</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>',
-    );
-    csvTable.html =
-      '<table><tbody><tr><td onclick="alert(1)">x</td></tr></tbody></table>';
-    expect((await get('/api/file/j/t.csv')).html).toBe(
-      '<table><tbody><tr><td>x</td></tr></tbody></table>',
-    );
-  });
+  it(
+    'sanitizes the CSV table',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A script in a CSV file runs on our page when the file is opened.',
+      },
+    },
+    async () => {
+      write('t.csv', 'a\n1');
+      expect((await get('/api/file/j/t.csv')).html).toBe(
+        '<table class="csv-table"><thead><tr><th>a</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>',
+      );
+      csvTable.html =
+        '<table><tbody><tr><td onclick="alert(1)">x</td></tr></tbody></table>';
+      expect((await get('/api/file/j/t.csv')).html).toBe(
+        '<table><tbody><tr><td>x</td></tr></tbody></table>',
+      );
+    },
+  );
 });

@@ -18,12 +18,12 @@ import { adminSession, call, type CallHeaders } from './wireCalls.js';
 export const TEXT = '# Plan\r\n\r\nalpha beta\r\ngamma\r\n';
 
 /** The running fixture: set by {@link useEditFixture}'s hooks. */
-export const wire = { mcp: undefined as unknown as McpWire, file: '' };
+export let wire: { mcp: McpWire; file: string };
 
 /** Register the hooks that start the app once and remake `edit.md` per test. */
 export function useEditFixture(): void {
   beforeAll(async () => {
-    wire.mcp = await startMcpWire();
+    wire = { mcp: await startMcpWire(), file: '' };
   });
   afterAll(async () => {
     await wire.mcp.wire.close();

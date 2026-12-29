@@ -25,8 +25,6 @@ export default mergeConfig(
         provider: playwright(),
         instances: [{ browser: 'chromium' }],
       },
-      // The service package's Vitest measures the client's coverage.
-      coverage: { enabled: false },
     },
   }),
 );

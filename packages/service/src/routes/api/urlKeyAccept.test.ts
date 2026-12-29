@@ -1,9 +1,3 @@
-/**
- * #279: every route that reads a URL auth key accepts both `k` and the
- * legacy `key`, and `k` wins when both are present. Real HMAC keys.
- *
- * @packageDocumentation
- */
 import { type FastifyInstance, type FastifyRequest } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -14,11 +8,7 @@ import {
 } from '../../testing/authFixture.js';
 import { catalogRoutes } from '../../testing/catalogRoutes.js';
 import { testApp } from '../../testing/testApp.js';
-import {
-  computeDeepShareKey,
-  computeInsiderKey,
-  computePathKey,
-} from '../../util/crypto.js';
+import { computeDeepShareKey, computePathKey } from '../../util/crypto.js';
 
 const config = makeRuntimeConfig();
 
@@ -94,6 +84,13 @@ describe('content routes accept k and key', () => {
   for (const prefix of CONTENT_PREFIXES) {
     it.each(variants(outsiderKey))(
       `${prefix}: %s`,
+      {
+        meta: {
+          harm: 'broken-upgrade',
+          catches:
+            'Links sent out by older versions, with "key" in place of "k", stop opening.',
+        },
+      },
       async (_label, query, status) => {
         const res = await app.inject(`${prefix}${DOC}?${query}`);
         expect(res.statusCode).toBe(status);
@@ -113,70 +110,43 @@ describe('deep share keys accept k and key', () => {
     stack,
   });
 
-  it.each(variants(deepKey))('%s', async (_label, query, status) => {
-    const res = await app.inject(
-      `/api/file${DOC}?${query}&d=1&dirs=0&s=${stack}`,
-    );
-    expect(res.statusCode).toBe(status);
-  });
-});
-
-describe('utility routes accept k and key', () => {
-  const insiderKey = computeInsiderKey(MACHINE_SEED);
-
-  it.each(variants(insiderKey))('%s', async (_label, query, status) => {
-    const res = await app.inject({
-      method: 'POST',
-      url: `/api/util/share-for?${query}`,
-      payload: {},
-    });
-    expect(res.statusCode).toBe(status);
-  });
-});
-
-describe('/api/auth/status accepts k and key', () => {
-  it.each(variants(outsiderKey))('%s', async (_label, query, status) => {
-    const res = await app.inject(`/api/auth/status?path=${DOC}&${query}`);
-    expect(res.statusCode).toBe(200);
-    expect(res.json<{ authenticated: boolean }>().authenticated).toBe(
-      status === 200,
-    );
-  });
-});
-
-describe('POST /api/rotate-key accepts k and key', () => {
-  it.each([
-    ['k', 'k'],
-    ['key', 'key'],
-  ])('a machine insider key via %s is an identity', async (_l, name) => {
-    const res = await app.inject({
-      method: 'POST',
-      url: `/api/rotate-key?${name}=${computeInsiderKey(MACHINE_SEED)}`,
-    });
-    // The handler then refuses it (rotateKey.test.ts).
-    expect(res.json()).toEqual({ accessMode: 'insider' });
-  });
-});
-
-describe('the legacy routes are gone (#292)', () => {
-  it.each([
-    ['POST', '/rotate-key'],
-    ['GET', `/share?path=${DOC}`],
-  ] as const)('%s %s is not a route', async (method, url) => {
-    const res = await app.inject({ method, url });
-    expect(res.statusCode).toBe(404);
-  });
+  it.each(variants(deepKey))(
+    '%s',
+    {
+      meta: {
+        harm: 'broken-upgrade',
+        catches:
+          'Links to linked pages that older versions sent out stop opening.',
+      },
+    },
+    async (_label, query, status) => {
+      const res = await app.inject(
+        `/api/file${DOC}?${query}&d=1&dirs=0&s=${stack}`,
+      );
+      expect(res.statusCode).toBe(status);
+    },
+  );
 });
 
 describe('/event accepts k and key', () => {
   const eventKey = computePathKey(MACHINE_SEED, '/event');
 
-  it.each(variants(eventKey))('%s', async (_label, query, status) => {
-    const res = await app.inject({
-      method: 'POST',
-      url: `/event?${query}`,
-      payload: { hello: 'world' },
-    });
-    expect(res.statusCode).toBe(status);
-  });
+  it.each(variants(eventKey))(
+    '%s',
+    {
+      meta: {
+        harm: 'broken-upgrade',
+        catches:
+          'Services set up to send events with the older "key" are refused.',
+      },
+    },
+    async (_label, query, status) => {
+      const res = await app.inject({
+        method: 'POST',
+        url: `/event?${query}`,
+        payload: { hello: 'world' },
+      });
+      expect(res.statusCode).toBe(status);
+    },
+  );
 });

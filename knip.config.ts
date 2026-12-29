@@ -28,11 +28,12 @@ export default createKnipConfig({
         // Run by hand, as CONTRIBUTING.md describes, or from its own header.
         'src/dev-server.ts',
         'test-docs/*.js',
-        // Loaded by scripts/capture-wire.ts, in a checkout of the recorded ref.
-        'src/test/wire/wireRecord.record.ts',
       ],
-      vitest: { config: ['vitest.config.ts', 'vitest.wire-record.config.ts'] },
       includeEntryExports: true,
+      // The module's whole interface, used here or not (spec 3.19 §8.2).
+      ignoreIssues: {
+        'src/services/authorizationServer/protocol/*.ts': ['exports', 'types'],
+      },
     },
     'packages/service/client': {
       project: ['src/**/*.css'],

@@ -7,7 +7,7 @@ Shared workspace package consumed by the jeeves-server packages (the service, th
 | Import | Contents |
 | --- | --- |
 | `@karmaniverous/jeeves-server-core` | Everything below, including the Node-only key functions |
-| `@karmaniverous/jeeves-server-core/catalog` | Browser-safe: `SERVER_CATALOG`, its schemas and types, `shareQuerySchema`, `entryNameProblem` and the error codes. Imports only `zod` and `@karmaniverous/jeeves/catalog` (a test walks its import graph), so the SDK and the web client can bundle it |
+| `@karmaniverous/jeeves-server-core/catalog` | Browser-safe: `SERVER_CATALOG`, its schemas and types, `shareQuerySchema`, `entryNameProblem` and the error codes. Imports only `zod` and `@karmaniverous/jeeves/catalog`, so the SDK and the web client can bundle it |
 | `@karmaniverous/jeeves-server-core/openapi.json` | The OpenAPI 3.1 document generated from the catalog |
 
 ## Exports
@@ -42,7 +42,7 @@ Shared workspace package consumed by the jeeves-server packages (the service, th
 
 ### OpenAPI Document
 
-`openapi.json` is generated from `SERVER_CATALOG` with `buildOpenApiDocument` from `@karmaniverous/jeeves/openapi` and committed. After changing the catalog, run `npm run openapi` in `packages/core`: a test fails while the committed document differs (and checks it is valid OpenAPI 3.1). The document is also exported as `SERVER_OPENAPI_DOCUMENT`. It carries an `oauth2` authorization-code scheme for the authorization server (3.19 Decision 148, through the generator's `oauth2` option, set in `scripts/openapiInfo.ts`): relative `/oauth2/authorize` and `/oauth2/token`, the three permission levels as scopes, and each entry that accepts a bearer credential offered the level its `kind` needs. It works only where the instance's authorization server is enabled.
+`openapi.json` is generated from `SERVER_CATALOG` with `buildOpenApiDocument` from `@karmaniverous/jeeves/openapi` and committed. The build writes it first (`npm run openapi` in `packages/core` does it alone), so what ships always follows the catalog: commit it with the change. The document is also exported as `SERVER_OPENAPI_DOCUMENT`. It carries an `oauth2` authorization-code scheme for the authorization server (3.19 Decision 148, through the generator's `oauth2` option, set in `scripts/openapiInfo.ts`): relative `/oauth2/authorize` and `/oauth2/token`, the three permission levels as scopes, and each entry that accepts a bearer credential offered the level its `kind` needs. It works only where the instance's authorization server is enabled.
 
 ### Crypto Functions
 

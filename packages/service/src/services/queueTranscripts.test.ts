@@ -29,27 +29,36 @@ afterEach(() => {
   fs.rmSync(fx.dir, { recursive: true, force: true });
 });
 
-it('drops only the transcript of a session that is off by now', async () => {
-  const waiting = (session: string, name = session): string =>
-    `${JSON.stringify({
-      ts: '2026-12-27T00:00:00.000Z',
-      event: session,
-      cmd: `echo ${name} > "${path.join(ran, name)}"`,
-      body: {},
-      timeoutMs: 10_000,
-      insiders: true,
-      insider: INSIDER_EMAIL,
-      transcript: { insider: INSIDER_EMAIL, session },
-    } satisfies QueueEntry)}\n`;
-  fs.mkdirSync(ran);
-  fs.writeFileSync(
-    fx.eventQueuePath,
-    waiting('kept', 'first') + waiting('stopped') + waiting('kept', 'second'),
-  );
-  const set = { level: 'session', sharing: 'off' } as const;
-  askOrSet(config, INSIDER_EMAIL, { session: 'stopped', set }, Date.now());
+it(
+  'drops only the transcript of a session that is off by now',
+  {
+    meta: {
+      harm: 'access',
+      catches: 'A conversation is saved after the person switched saving off.',
+    },
+  },
+  async () => {
+    const waiting = (session: string, name = session): string =>
+      `${JSON.stringify({
+        ts: '2026-12-27T00:00:00.000Z',
+        event: session,
+        cmd: `echo ${name} > "${path.join(ran, name)}"`,
+        body: {},
+        timeoutMs: 10_000,
+        insiders: true,
+        insider: INSIDER_EMAIL,
+        transcript: { insider: INSIDER_EMAIL, session },
+      } satisfies QueueEntry)}\n`;
+    fs.mkdirSync(ran);
+    fs.writeFileSync(
+      fx.eventQueuePath,
+      waiting('kept', 'first') + waiting('stopped') + waiting('kept', 'second'),
+    );
+    const set = { level: 'session', sharing: 'off' } as const;
+    askOrSet(config, INSIDER_EMAIL, { session: 'stopped', set }, Date.now());
 
-  await drainOnce();
-  expect(fs.readdirSync(ran).sort()).toEqual(['first', 'second']);
-  expect(fs.readFileSync(fx.eventLogPath, 'utf8')).not.toContain('stopped');
-});
+    await drainOnce();
+    expect(fs.readdirSync(ran).sort()).toEqual(['first', 'second']);
+    expect(fs.readFileSync(fx.eventLogPath, 'utf8')).not.toContain('stopped');
+  },
+);

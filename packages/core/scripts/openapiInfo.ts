@@ -1,5 +1,5 @@
 /**
- * Location, `info` block and options of jeeves-server-core's committed OpenAPI document (`openapi.json`), shared by the writer (`write-openapi.ts`) and the drift test: the `oauth2` scheme of the authorization server (spec 3.19 §8.1, Decision 148). Reads `package.json`; no writes.
+ * Location, `info` block and options of jeeves-server-core's committed OpenAPI document (`openapi.json`), for the writer (`write-openapi.ts`): the `oauth2` scheme of the authorization server (spec 3.19 §8.1, Decision 148). Reads `package.json`; no writes.
  *
  * @packageDocumentation
  */

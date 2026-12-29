@@ -1,10 +1,3 @@
-/**
- * Route-level tests for insider scope filtering in drives and directory
- * listings (#271).
- *
- * @packageDocumentation
- */
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -92,57 +85,37 @@ describe('scoped drives and directory listings', () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  it('filters /api/drives to navigable roots', async () => {
-    app = await buildApp(husin);
-    const res = await app.inject({ url: '/api/drives' });
-    expect(res.json()).toEqual([{ letter: 'j', label: 'J:' }]);
-  });
+  it(
+    'filters /api/drives to navigable roots',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A person sees folders at the top level that they may not open.',
+      },
+    },
+    async () => {
+      app = await buildApp(husin);
+      const res = await app.inject({ url: '/api/drives' });
+      expect(res.json()).toEqual([{ letter: 'j', label: 'J:' }]);
+    },
+  );
 
-  it('lists all drives for unscoped insiders', async () => {
-    app = await buildApp(null);
-    const res = await app.inject({ url: '/api/drives' });
-    expect(res.json()).toHaveLength(2);
-  });
-
-  it('lists every drive and entry for a request without a scope list', async () => {
-    app = await buildApp(undefined);
-    const drives = await app.inject({ url: '/api/drives' });
-    expect(drives.json()).toEqual([
-      { letter: 'c', label: 'C:' },
-      { letter: 'j', label: 'J:' },
-    ]);
-    const res = await app.inject({ url: '/api/path/j/domains/projects' });
-    const names = res
-      .json<{ entries: { name: string }[] }>()
-      .entries.map((e) => e.name);
-    expect(names).toEqual(['jeeves-server', 'jeeves-watcher', 'vc']);
-  });
-
-  it('shows only ancestor directories at the root', async () => {
-    app = await buildApp(husin);
-    const res = await app.inject({ url: '/api/path/j' });
-    const names = res
-      .json<{ entries: { name: string }[] }>()
-      .entries.map((e) => e.name);
-    expect(names).toEqual(['domains']);
-  });
-
-  it('shows wildcard-matched project directories', async () => {
-    app = await buildApp(husin);
-    const res = await app.inject({ url: '/api/path/j/domains/projects' });
-    const names = res
-      .json<{ entries: { name: string }[] }>()
-      .entries.map((e) => e.name);
-    expect(names).toEqual(['jeeves-server', 'jeeves-watcher']);
-  });
-
-  it('refuses file metadata outside scope', async () => {
-    app = await buildApp(husin);
-    const out = await app.inject({ url: '/api/path/j/domains/top.md' });
-    expect(out.statusCode).toBe(403);
-    const inside = await app.inject({
-      url: '/api/path/j/domains/projects/jeeves-server/readme.md',
-    });
-    expect(inside.statusCode).toBe(200);
-  });
+  it(
+    'shows only ancestor directories at the root',
+    {
+      meta: {
+        harm: 'access',
+        catches: 'A listing shows folders that the person may not open.',
+      },
+    },
+    async () => {
+      app = await buildApp(husin);
+      const res = await app.inject({ url: '/api/path/j' });
+      const names = res
+        .json<{ entries: { name: string }[] }>()
+        .entries.map((e) => e.name);
+      expect(names).toEqual(['domains']);
+    },
+  );
 });

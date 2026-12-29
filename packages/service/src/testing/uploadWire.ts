@@ -26,12 +26,12 @@ export const OLD = Buffer.from([0, 1, 2, 255]);
 export const OLD_SHA = sha256Of(OLD);
 
 /** The running fixture: set by {@link useUploadFixture}'s hooks. */
-export const up = { mcp: undefined as unknown as McpWire, dir: '' };
+export let up: { mcp: McpWire; dir: string };
 
 /** Register the hooks that start the app once and remake `up/` per test. */
 export function useUploadFixture(): void {
   beforeAll(async () => {
-    up.mcp = await startMcpWire();
+    up = { mcp: await startMcpWire(), dir: '' };
   });
   afterAll(async () => {
     await up.mcp.wire.close();

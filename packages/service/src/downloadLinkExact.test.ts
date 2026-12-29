@@ -47,6 +47,13 @@ describe("a download link from an unscoped insider's MCP key", () => {
   // system tells them apart; elsewhere it is the folder itself (a 409).
   it.skipIf(!caseSensitive())(
     'opens its case-variant file and refuses the config beneath the original folder',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A download link opens a file whose name differs only in its case, such as the config.',
+      },
+    },
     async () => {
       const variant = caseVariant(mcp.configDirUrl);
       expect(variant).not.toBe(mcp.configDirUrl);
@@ -83,6 +90,13 @@ describe("a download link from an unscoped insider's MCP key", () => {
   // A `|` in a name is legal off Windows.
   it.skipIf(process.platform === 'win32')(
     'refuses a link whose expiry was forged from a name holding `|` (review of finding 1)',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          "A file's name can be made up so that its link opens for longer than allowed.",
+      },
+    },
     async () => {
       const later = '9999999999999';
       const decoy = `${mcp.configUrl}|${later}`.replace(/\|/g, '%7C');

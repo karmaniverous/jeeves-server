@@ -18,17 +18,6 @@ import search from '../content/guide/search.md';
 import tools from '../content/guide/tools.md';
 import workingWithFiles from '../content/guide/working-with-files.md';
 
-/** The guide's own sections (bundled), by name. */
-export const MCP_GUIDE_SECTIONS = {
-  intro,
-  tools,
-  search,
-  workingWithFiles,
-  pathsAndLinks,
-  access,
-  errors,
-} as const;
-
 /**
  * jeeves' platform part on destructive calls: read from the installed jeeves
  * (a global update reaches the next call at runtime), the text of the jeeves

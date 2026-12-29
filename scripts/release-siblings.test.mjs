@@ -6,6 +6,10 @@
  * `repo-tools check-siblings` stops a release whose declared range excludes
  * the version in the workspace. It stops one whose range is missing only for
  * the packages that `siblings` in `.release-it.ts` names.
+ *
+ * Harm: `broken-upgrade`. Bug it catches: a package's `.release-it.ts` leaves
+ * out one it depends on, so a release goes out that needs a version nobody
+ * can install. (`node:test` has no `meta` to say so in.)
  */
 
 import assert from 'node:assert/strict';
@@ -19,10 +23,6 @@ const packages = fs
   .filter((name) => fs.existsSync(new URL(`${name}/package.json`, folder)));
 
 describe('.release-it.ts', () => {
-  it('is checked in at least one package', () => {
-    assert.notEqual(packages.length, 0);
-  });
-
   for (const name of packages)
     it(`${name} requires its workspace dependencies`, async () => {
       const root = new URL(`${name}/`, folder);

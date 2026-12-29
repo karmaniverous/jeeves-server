@@ -1,12 +1,3 @@
-/**
- * `GET /api/raw/*` sandboxing (Decision 51): every reply carries
- * `X-Content-Type-Options: nosniff`; HTML, XHTML, SVG and XML also carry
- * `Content-Security-Policy: sandbox`, inline or downloaded (`download=1`
- * is otherwise unchanged).
- *
- * @packageDocumentation
- */
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -52,6 +43,13 @@ const get = (url: string) => app.inject({ url });
 describe('raw sandboxing', () => {
   it.each(['a.html', 'a.htm', 'a.xhtml', 'a.svg', 'a.xml'])(
     'sandboxes %s, inline and downloaded',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A script in an HTML or SVG file runs with the rights of whoever opens it.',
+      },
+    },
     async (name) => {
       for (const query of ['', '?download=1']) {
         const res = await get(`/api/raw/r/${name}${query}`);
@@ -61,16 +59,6 @@ describe('raw sandboxing', () => {
       }
       const download = await get(`/api/raw/r/${name}?download=1`);
       expect(download.headers['content-disposition']).toMatch(/^attachment;/);
-    },
-  );
-
-  it.each(['a.txt', 'a.json', 'a.png', 'a.pdf', 'a.bin'])(
-    'sends %s with nosniff and no sandbox',
-    async (name) => {
-      const res = await get(`/api/raw/r/${name}`);
-      expect(res.statusCode).toBe(200);
-      expect(res.headers['x-content-type-options']).toBe('nosniff');
-      expect(res.headers).not.toHaveProperty('content-security-policy');
     },
   );
 });

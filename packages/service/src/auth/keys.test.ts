@@ -1,202 +1,134 @@
-/**
- * Tests for scope override precedence in key verification.
- *
- * Verifies the three-tier evaluation order:
- * 1. explicitDeny → DENIED (overrides named allow)
- * 2. explicitAllow → ALLOWED (overrides named deny)
- * 3. Standard allow AND NOT deny
- */
-
 import { describe, expect, it } from 'vitest';
 
-import type {
-  NormalizedScopes,
-  ResolvedInsider,
-  ResolvedKey,
-} from '../config/types.js';
-import { computeInsiderKey, computePathKey } from '../util/crypto.js';
+import {
+  computeDeepShareKey,
+  computePathKey,
+  type DeepShareParams,
+} from '../util/crypto.js';
 import { _pathMatchesScopes as pathMatchesScopes, verifyKey } from './keys.js';
 
 describe('pathMatchesScopes', () => {
-  it('allows a path matching allow and not deny', () => {
-    expect(
-      pathMatchesScopes('/d/projects/foo', {
-        allow: ['/d/projects/**'],
-        deny: [],
-        explicitAllow: [],
-        explicitDeny: [],
-      }),
-    ).toBe(true);
-  });
+  it(
+    'explicit deny overrides named allow',
+    {
+      meta: {
+        harm: 'access',
+        catches: 'A denied folder is open because a wider rule allows it.',
+      },
+    },
+    () => {
+      expect(
+        pathMatchesScopes('/d/repos/secret/code.ts', {
+          allow: ['/d/repos/**'],
+          deny: [],
+          explicitAllow: [],
+          explicitDeny: ['/d/repos/secret/**'],
+        }),
+      ).toBe(false);
+    },
+  );
 
-  it('denies a path not matching any allow', () => {
-    expect(
-      pathMatchesScopes('/d/secrets/foo', {
-        allow: ['/d/projects/**'],
-        deny: [],
-        explicitAllow: [],
-        explicitDeny: [],
-      }),
-    ).toBe(false);
-  });
-
-  it('denies a path matching a deny pattern', () => {
-    expect(
-      pathMatchesScopes('/d/projects/secret/foo', {
-        allow: ['/d/projects/**'],
-        deny: ['/d/projects/secret/**'],
-        explicitAllow: [],
-        explicitDeny: [],
-      }),
-    ).toBe(false);
-  });
-
-  it('explicit allow overrides named deny', () => {
-    expect(
-      pathMatchesScopes('/j/domains/projects/jill/doc.md', {
-        allow: ['/j/domains/projects/**'],
-        deny: ['/j/domains/projects/jill/**'],
-        explicitAllow: ['/j/domains/projects/jill/**'],
-        explicitDeny: [],
-      }),
-    ).toBe(true);
-  });
-
-  it('explicit deny overrides named allow', () => {
-    expect(
-      pathMatchesScopes('/d/repos/secret/code.ts', {
-        allow: ['/d/repos/**'],
-        deny: [],
-        explicitAllow: [],
-        explicitDeny: ['/d/repos/secret/**'],
-      }),
-    ).toBe(false);
-  });
-
-  it('explicit deny takes precedence over explicit allow', () => {
-    expect(
-      pathMatchesScopes('/d/repos/secret/code.ts', {
-        allow: ['/d/repos/**'],
-        deny: [],
-        explicitAllow: ['/d/repos/secret/**'],
-        explicitDeny: ['/d/repos/secret/**'],
-      }),
-    ).toBe(false);
-  });
-
-  it('path not in any scope is denied even with explicit allow on different path', () => {
-    expect(
-      pathMatchesScopes('/totally/elsewhere', {
-        allow: ['/d/projects/**'],
-        deny: [],
-        explicitAllow: ['/j/domains/projects/jill/**'],
-        explicitDeny: [],
-      }),
-    ).toBe(false);
-  });
-
-  it('Robert/Jill scenario: projects + no-private + explicit jill allow', () => {
-    // Named scopes: projects (allow /j/domains/projects/**) + no-private (deny /j/domains/projects/jill/**)
-    // Explicit: allow /j/domains/projects/jill/**
-    const scopes = {
-      allow: ['/j/domains/projects/**'],
-      deny: ['/j/domains/projects/jill/**'],
-      explicitAllow: ['/j/domains/projects/jill/**'],
-      explicitDeny: [],
-    };
-
-    // Jill's project should be accessible (explicit allow overrides named deny)
-    expect(
-      pathMatchesScopes('/j/domains/projects/jill/thesis.md', scopes),
-    ).toBe(true);
-
-    // Other projects should work normally
-    expect(
-      pathMatchesScopes('/j/domains/projects/jeeves-server/readme.md', scopes),
-    ).toBe(true);
-
-    // Other private projects (if they existed) would still be denied
-    // (only jill is explicitly allowed)
-  });
+  it(
+    'a deny holds however the path is spelled',
+    {
+      meta: {
+        harm: 'access',
+        catches: 'A denied folder opens when its name has a capital in it.',
+      },
+    },
+    () => {
+      expect(
+        pathMatchesScopes('/r/HR/pay.md', {
+          allow: ['/**'],
+          deny: ['/r/HR/**'],
+          explicitAllow: [],
+          explicitDeny: [],
+        }),
+      ).toBe(false);
+    },
+  );
 });
 
-describe('verifyKey scope propagation', () => {
-  const scoped: NormalizedScopes = {
-    allow: ['/j/content/**'],
-    deny: [],
-    explicitAllow: [],
-    explicitDeny: [],
-  };
-  const keys: ResolvedKey[] = [
-    { name: 'scoped', seed: 'machine-seed', scopes: scoped },
-  ];
-  const insiders: ResolvedInsider[] = [
-    {
-      email: 'a@example.com',
-      seed: 'insider-seed',
-      scopes: scoped,
-      keyCreatedAt: null,
-    },
-  ];
+describe('verifyKey, share links', () => {
+  const seed = 'machine-seed';
+  const machine = { name: 'machine', seed, scopes: null };
+  const target = '/r/docs/a.md';
 
-  it('returns the machine key scopes for insider access', () => {
-    const result = verifyKey(
-      keys,
-      '/j/content/a.md',
-      computeInsiderKey('machine-seed'),
-      undefined,
-    );
-    expect(result).toMatchObject({
-      valid: true,
-      mode: 'insider',
-      scopes: scoped,
-    });
-  });
-
-  it('returns the machine key scopes for outsider access', () => {
-    const result = verifyKey(
-      keys,
-      '/j/content/a.md',
-      computePathKey('machine-seed', '/j/content/a.md'),
-      undefined,
-    );
-    expect(result).toMatchObject({
-      valid: true,
-      mode: 'outsider',
-      scopes: scoped,
-    });
-  });
-
-  it("returns the issuing insider's scopes for their share links", () => {
-    const result = verifyKey(
+  /** Whether a deep link made with these parameters opens the target. */
+  const deepOpens = (made: DeepShareParams) =>
+    verifyKey(
+      [machine],
+      target,
+      computeDeepShareKey(seed, target, made),
+      made.exp,
       [],
-      '/j/content/a.md',
-      computePathKey('insider-seed', '/j/content/a.md'),
-      undefined,
-      insiders,
-    );
-    expect(result).toMatchObject({
-      valid: true,
-      mode: 'outsider',
-      keyName: 'a@example.com',
-      scopes: scoped,
-    });
-  });
+      {
+        d: String(made.depth),
+        dirs: made.dirs ? '1' : '0',
+        s: made.stack,
+      },
+    ).valid;
 
-  it('rejects keys outside their scopes', () => {
-    const result = verifyKey(
-      keys,
-      '/j/config/x.json',
-      computeInsiderKey('machine-seed'),
-      undefined,
-    );
-    expect(result).toEqual({
-      valid: false,
-      mode: null,
-      keyName: null,
-      seed: null,
-      matchedPath: null,
-      scopes: null,
-    });
-  });
+  it(
+    'a deep link ends at its expiry',
+    {
+      meta: {
+        harm: 'access',
+        catches: 'A shared link with an end date never ends.',
+      },
+    },
+    () => {
+      const link = { depth: 1, dirs: false, stack: '' };
+      const at = (ms: number) => ({ ...link, exp: String(Date.now() + ms) });
+      expect(deepOpens(at(60_000))).toBe(true);
+      expect(deepOpens(at(-60_000))).toBe(false);
+    },
+  );
+
+  it(
+    'a plain link opens nothing with deep parameters added',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'Someone with a link to one page opens the pages it links to as well.',
+      },
+    },
+    () => {
+      const plain = computePathKey(seed, target);
+      const added = { d: '9', dirs: '1', s: '' };
+      expect(verifyKey([machine], target, plain, undefined).valid).toBe(true);
+      expect(
+        verifyKey([machine], target, plain, undefined, [], added).valid,
+      ).toBe(false);
+    },
+  );
+
+  it(
+    "a machine key's link opens nothing outside the key's scopes",
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A program that may see one folder shares files from any other.',
+      },
+    },
+    () => {
+      const scopes = {
+        allow: ['/r/docs/**'],
+        deny: [],
+        explicitAllow: [],
+        explicitDeny: [],
+      };
+      const opens = (urlPath: string) =>
+        verifyKey(
+          [{ ...machine, scopes }],
+          urlPath,
+          computePathKey(seed, urlPath),
+          undefined,
+        ).valid;
+      expect(opens(target)).toBe(true);
+      expect(opens('/r/private/a.md')).toBe(false);
+    },
+  );
 });

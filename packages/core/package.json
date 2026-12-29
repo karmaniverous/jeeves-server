@@ -6,7 +6,6 @@
   },
   "description": "Endpoint catalog, OpenAPI document, error codes, config schema and shared key utilities for jeeves-server packages.",
   "devDependencies": {
-    "@seriousme/openapi-schema-validator": "^2.12.0",
     "zod-openapi": "^6.0.3"
   },
   "engines": {
@@ -51,7 +50,7 @@
     "release": "dotenvx run -f ../../.env.local -- release-it",
     "release:pre": "dotenvx run -f ../../.env.local -- release-it --github.preRelease --preRelease --no-git.requireBranch",
     "typecheck": "tsc",
-    "build": "rimraf dist && rollup --config rollup.config.ts --configPlugin \"typescript={incremental:false,outputToFilesystem:false}\"",
+    "build": "npm run openapi && rimraf dist && rollup --config rollup.config.ts --configPlugin \"typescript={incremental:false,outputToFilesystem:false}\"",
     "check-siblings": "repo-tools check-siblings"
   },
   "type": "module",

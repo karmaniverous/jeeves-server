@@ -1,7 +1,3 @@
-/**
- * Config redaction through jeeves' `redact` option (next-jeeves-0.13.md, Config redaction): `GET /config` and its `?path=` never reach a secret, a consumer slice's `$secrets` fields included; a patch that writes the marker back at any secret's place is refused with 400 `JEEVES_CONFIG_REDACTED_WRITE` and writes nothing; other patches still apply.
- */
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -77,20 +73,36 @@ const leaks = (text: string) =>
   Object.values(SECRETS).filter((secret) => text.includes(secret));
 
 describe('GET /config', () => {
-  it('redacts every secret, the consumer slice key included', async () => {
-    const res = await app.inject({ method: 'GET', url: '/config' });
-    expect(res.statusCode).toBe(200);
-    expect(leaks(res.body)).toEqual([]);
-    expect(res.json()).toMatchObject({
-      consumers: {
-        'jeeves-server-openclaw': { key: '[REDACTED]', $secrets: ['key'] },
-        handmade: { key: '[REDACTED]' },
+  it(
+    'redacts every secret, the consumer slice key included',
+    {
+      meta: {
+        harm: 'secrets',
+        catches: 'The config that is shown holds a password or a key.',
       },
-    });
-  });
+    },
+    async () => {
+      const res = await app.inject({ method: 'GET', url: '/config' });
+      expect(res.statusCode).toBe(200);
+      expect(leaks(res.body)).toEqual([]);
+      expect(res.json()).toMatchObject({
+        consumers: {
+          'jeeves-server-openclaw': { key: '[REDACTED]', $secrets: ['key'] },
+          handmade: { key: '[REDACTED]' },
+        },
+      });
+    },
+  );
 
   it.each(['$', '$..seed', '$..key', '$.consumers', '$.resolvedKeys[*]'])(
     'never reaches a secret through ?path=%s',
+    {
+      meta: {
+        harm: 'secrets',
+        catches:
+          'A question for one part of the config gets around the hiding of its secrets.',
+      },
+    },
     async (query) => {
       const res = await app.inject({
         method: 'GET',
@@ -138,6 +150,13 @@ describe('POST /config/apply', () => {
     ],
   ])(
     'refuses the marker written back at %s, writing nothing',
+    {
+      meta: {
+        harm: 'data-loss',
+        catches:
+          'Saving the config as it is shown replaces every secret by the text that hides it.',
+      },
+    },
     async (_, patch) => {
       const before = fs.readFileSync(configPath, 'utf8');
       const res = await apply(patch);
@@ -149,22 +168,28 @@ describe('POST /config/apply', () => {
     },
   );
 
-  it('refuses a whole redacted config sent back with replace', async () => {
-    const current = (await app.inject({ method: 'GET', url: '/config' })).body;
-    expect(current).toContain('[REDACTED]');
-    const before = fs.readFileSync(configPath, 'utf8');
-    const res = await apply(
-      { ...CONFIG, keys: { primary: '[REDACTED]' } },
-      true,
-    );
-    expect(res.json()).toMatchObject({ code: 'JEEVES_CONFIG_REDACTED_WRITE' });
-    expect(fs.readFileSync(configPath, 'utf8')).toBe(before);
-  });
-
-  it('still applies a patch without the marker, and redacts its reply', async () => {
-    const res = await apply({ keys: { secondary: 'n'.repeat(64) } });
-    expect(res.statusCode).toBe(200);
-    expect(leaks(res.body)).toEqual([]);
-    expect(res.body).not.toContain('n'.repeat(64));
-  });
+  it(
+    'refuses a whole redacted config sent back with replace',
+    {
+      meta: {
+        harm: 'data-loss',
+        catches:
+          'Sending the whole config back as it is shown replaces every secret by the text that hides it.',
+      },
+    },
+    async () => {
+      const current = (await app.inject({ method: 'GET', url: '/config' }))
+        .body;
+      expect(current).toContain('[REDACTED]');
+      const before = fs.readFileSync(configPath, 'utf8');
+      const res = await apply(
+        { ...CONFIG, keys: { primary: '[REDACTED]' } },
+        true,
+      );
+      expect(res.json()).toMatchObject({
+        code: 'JEEVES_CONFIG_REDACTED_WRITE',
+      });
+      expect(fs.readFileSync(configPath, 'utf8')).toBe(before);
+    },
+  );
 });

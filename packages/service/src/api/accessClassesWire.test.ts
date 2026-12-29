@@ -1,5 +1,5 @@
 /**
- * The access matrix (Decision 8) through the real app (`registerServerApp`): one real catalog route per access class against every kind of credential, including the `_internal` key (never an admin, still reads content for export renders), expired share keys, and share keys on public, machineSeed and eventKey entries.
+ * Access classes through the real app (`registerServerApp`), for the credentials that `accessMatrix.test.ts` leaves out: one real catalog route per class against the `_internal` key (never an admin, still reads content for export renders), an expired share key, and share keys for `/event`.
  *
  * @packageDocumentation
  */
@@ -50,7 +50,6 @@ type Outcome = 'ok' | `${string} ${string}`;
 
 const E401 = '401 SERVER_UNAUTHORIZED';
 const E403_ADMIN = '403 SERVER_FORBIDDEN';
-const E403_INSIDER = '403 SERVER_INSIDER_REQUIRED';
 
 /** Every class `outcome`, with overrides. */
 const all = (
@@ -67,38 +66,10 @@ const all = (
 const PUBLIC_DIR = '/{root}/public';
 
 const MATRIX: [string, WireCred | undefined, Record<AccessClass, Outcome>][] = [
-  ['none', undefined, all(E401, { public: 'ok' })],
-  [
-    'admin session',
-    { session: 'admin' },
-    all('ok', { machineSeed: E401, eventKey: E401 }),
-  ],
-  [
-    'scoped session',
-    { session: 'scoped' },
-    all('ok', { machineSeed: E401, eventKey: E401, admin: E403_ADMIN }),
-  ],
-  ['machine key', { machineKey: 'primary' }, all('ok', { machineSeed: E401 })],
-  [
-    'scoped machine key',
-    { machineKey: 'scoped' },
-    all('ok', { machineSeed: E401, eventKey: E401, admin: E403_ADMIN }),
-  ],
   [
     '_internal machine key',
     { machineKey: 'internal' },
     all('ok', { machineSeed: E401, admin: E403_ADMIN }),
-  ],
-  ['insider-seed key', { insiderKey: 'admin' }, all(E401, { public: 'ok' })],
-  [
-    'share key',
-    { share: 'path', path: PUBLIC_DIR },
-    all(E401, {
-      public: 'ok',
-      navigation: 'ok',
-      content: 'ok',
-      'content+insider': E403_INSIDER,
-    }),
   ],
   [
     'expired share key',
@@ -117,7 +88,6 @@ const MATRIX: [string, WireCred | undefined, Record<AccessClass, Outcome>][] = [
     { share: 'path', path: '/event' },
     all(E401, { public: 'ok' }),
   ],
-  ['bad key', { badKey: true }, all(E401, { public: 'ok' })],
 ];
 
 /** Send `cls`'s route with `cred`. */
@@ -145,48 +115,46 @@ const cases = MATRIX.flatMap(([label, cred, expected]) =>
 );
 
 describe('access classes on real catalog routes', () => {
-  it.each(cases)('%s, %s', async (cls, _label, cred, outcome) => {
-    const res = await send(cls, cred);
-    const actual: Outcome =
-      res.statusCode < 300
-        ? 'ok'
-        : `${String(res.statusCode)} ${String(res.json<{ code?: string }>().code)}`;
-    expect(actual).toBe(outcome);
-  });
+  it.each(cases)(
+    '%s, %s',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A route is open to a credential that its access class does not admit.',
+      },
+    },
+    async (cls, _label, cred, outcome) => {
+      const res = await send(cls, cred);
+      const actual: Outcome =
+        res.statusCode < 300
+          ? 'ok'
+          : `${String(res.statusCode)} ${String(res.json<{ code?: string }>().code)}`;
+      expect(actual).toBe(outcome);
+    },
+  );
 });
 
 describe('the _internal machine key', () => {
   const internal = { machineKey: 'internal' } as const;
 
-  it('cannot apply config', async () => {
-    const { query } = credentialFor(internal, wire);
-    const res = await wire.app.inject({
-      method: 'POST',
-      url: `/config/apply?${String(query)}`,
-      payload: { patch: { eventTimeoutMs: 1 } },
-    });
-    expect(res.statusCode).toBe(403);
-    expect(res.json<{ code: string }>().code).toBe('SERVER_FORBIDDEN');
-  });
-
-  it('reads what an export render loads (file and raw)', async () => {
-    const { query } = credentialFor(internal, wire);
-    const root = wire.rootUrl.slice(1);
-    for (const route of ['file', 'raw']) {
-      const res = await wire.app.inject(
-        `/api/${route}/${root}/private/secret.md?${String(query)}`,
-      );
-      expect([route, res.statusCode]).toEqual([route, 200]);
-    }
-  });
-
-  it('gets no admin detail from /status', async () => {
-    const { query } = credentialFor(internal, wire);
-    const admin = credentialFor({ machineKey: 'primary' }, wire);
-    const [asInternal, asAdmin] = await Promise.all([
-      wire.app.inject(`/status?${String(query)}`),
-      wire.app.inject(`/status?${String(admin.query)}`),
-    ]);
-    expect(asInternal.body.length).toBeLessThan(asAdmin.body.length);
-  });
+  it(
+    'gets no admin detail from /status',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          "The server's own internal key shows what is meant for administrators.",
+      },
+    },
+    async () => {
+      const { query } = credentialFor(internal, wire);
+      const admin = credentialFor({ machineKey: 'primary' }, wire);
+      const [asInternal, asAdmin] = await Promise.all([
+        wire.app.inject(`/status?${String(query)}`),
+        wire.app.inject(`/status?${String(admin.query)}`),
+      ]);
+      expect(asInternal.body.length).toBeLessThan(asAdmin.body.length);
+    },
+  );
 });

@@ -15,26 +15,6 @@ function isOriginBoundary(url: string, originLength: number): boolean {
 export type PublicUrlResolver = () => string | undefined;
 
 /**
- * Rewrite a single URL string: replace the baseUrl origin with publicUrl origin.
- * Only rewrites URLs that start with the baseUrl origin.
- */
-export function rewriteUrl(
-  url: string,
-  baseUrl: string,
-  publicUrl: string,
-): string {
-  const base = new URL(baseUrl);
-  const pub = new URL(publicUrl);
-  if (
-    url.startsWith(base.origin) &&
-    isOriginBoundary(url, base.origin.length)
-  ) {
-    return pub.origin + url.slice(base.origin.length);
-  }
-  return url;
-}
-
-/**
  * Deep-walk a JSON-serializable value and rewrite any string that starts
  * with the baseUrl origin to use the publicUrl origin instead.
  */

@@ -19,9 +19,6 @@ afterEach(async () => {
 /** Saved, by the session's own setting. */
 export const ON = { sharing: 'on', level: 'session' } as const;
 
-/** Not saved, by the same. */
-export const OFF = { sharing: 'off', level: 'session' } as const;
-
 /** What `fetch` throws when a proxy answers a tunnel with this status. */
 export const refusal = (status: number): Error =>
   new TypeError('fetch failed', {

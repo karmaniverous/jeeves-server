@@ -20,12 +20,12 @@ export const PARKED = '.note.md.jeeves-tmp-keep-0a1b2c';
 export const TEMP_DIR = '.copy.jeeves-tmp-ffee00';
 
 /** The running fixture: set by {@link useReachFixture}'s hooks. */
-export const reach = { mcp: undefined as unknown as McpWire, folder: '' };
+export let reach: { mcp: McpWire; folder: string };
 
 /** Register the hooks that start the app once and remake `reach` per test. */
 export function useReachFixture(): void {
   beforeAll(async () => {
-    reach.mcp = await startMcpWire();
+    reach = { mcp: await startMcpWire(), folder: '' };
   });
   afterAll(async () => {
     await reach.mcp.wire.close();
@@ -60,7 +60,5 @@ export const send = (
 
 /** How a temporary sibling answers as a target. */
 export const NOT_FOUND = [404, 'SERVER_NOT_FOUND'];
-/** How a temporary sibling's name answers for a new entry. */
-export const RESERVED = [400, 'SERVER_INVALID_REQUEST'];
 /** Status and code of a reply. */
 export const outcome = (reply: CallReply) => [reply.status, reply.code];

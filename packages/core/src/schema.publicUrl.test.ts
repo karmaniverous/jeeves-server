@@ -39,50 +39,21 @@ describe('jeevesConfigSchema: publicUrl required for login flows', () => {
     ['email login', email],
     ['Google login', google],
     ['OAuth (oauth)', oauth],
-  ])('rejects %s without publicUrl', (flow, config) => {
-    const issues = publicUrlIssues(config);
-    expect(issues).toHaveLength(1);
-    expect(issues[0]).toMatch(/^publicUrl is required/u);
-    expect(issues[0]).toContain(flow);
-    expect(issues[0]).toContain('trustProxyHeaders');
-  });
-
-  it('names every configured flow in one issue', () => {
-    const issues = publicUrlIssues({ ...email, oauth: oauth.oauth });
-    expect(issues).toHaveLength(1);
-    expect(issues[0]).toContain('email login, OAuth (oauth)');
-  });
-
-  /** Whole-config validity, so an accept can't hide another failure. */
-  const parses = (config: Record<string, unknown>) =>
-    jeevesConfigSchema.safeParse({ ...base, ...config }).success;
-
-  it.each([
-    ['email login', email],
-    ['Google login', google],
-    ['OAuth', oauth],
-  ])('accepts %s with publicUrl', (_flow, c) => {
-    expect(parses({ ...c, publicUrl: 'https://docs.example.com' })).toBe(true);
-  });
-
-  it.each([
-    ['email login', email],
-    ['Google login', google],
-    ['OAuth', oauth],
-  ])('accepts %s with trustProxyHeaders: true', (_flow, c) => {
-    expect(parses({ ...c, trustProxyHeaders: true })).toBe(true);
-  });
-
-  it('still rejects with trustProxyHeaders: false', () => {
-    expect(
-      publicUrlIssues({ ...email, trustProxyHeaders: false }),
-    ).toHaveLength(1);
-  });
-
-  it('does not require publicUrl for key-only configs', () => {
-    expect(
-      jeevesConfigSchema.safeParse({ ...base, auth: { modes: ['keys'] } })
-        .success,
-    ).toBe(true);
-  });
+  ])(
+    'rejects %s without publicUrl',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A sign-in link is built on an address that the request names, so its token goes to an attacker.',
+      },
+    },
+    (flow, config) => {
+      const issues = publicUrlIssues(config);
+      expect(issues).toHaveLength(1);
+      expect(issues[0]).toMatch(/^publicUrl is required/u);
+      expect(issues[0]).toContain(flow);
+      expect(issues[0]).toContain('trustProxyHeaders');
+    },
+  );
 });

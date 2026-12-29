@@ -4,7 +4,7 @@
  * @packageDocumentation
  */
 
-import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { cp, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import {
@@ -220,22 +220,3 @@ export const sharingResponse = (at: Instance, says: object): unknown => ({
     },
   ],
 });
-
-/**
- * Writes a file into the home folder's `.claude/jeeves`.
- *
- * @param session - The session.
- * @param path - Its path there.
- * @param text - Its text.
- * @returns The full path.
- */
-export const jeevesFile = async (
-  session: SharingSession,
-  path: string,
-  text = '',
-): Promise<string> => {
-  const full = join(session.jeevesDir, path);
-  await mkdir(dirname(full), { recursive: true });
-  await writeFile(full, text);
-  return full;
-};

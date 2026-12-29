@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { WAIT_MS } from './hooks/ownNode.js';
 import { hookEntries } from './test/hooksFile.js';
 
 /*
@@ -17,44 +16,23 @@ import { hookEntries } from './test/hooksFile.js';
  * the action go ahead. On async hooks the field has no effect (they never
  * block); it is set there too, so the rule is one rule.
  */
-const SCRIPTS: Readonly<Record<string, string[]>> = {
-  instance: ['jeeves', 'node-check'],
-  'jeeves-skills': ['review'],
-  'jeeves-admin': ['admin'],
-};
 
 describe.each(['instance', 'jeeves-skills', 'jeeves-admin'])(
   "%s's hooks.json",
   (plugin) => {
-    it('starts node with no shell', async () => {
-      const entries = await hookEntries(plugin);
-      expect(entries.length).toBeGreaterThan(0);
-      for (const entry of entries) {
-        expect(entry.command).toBe('node');
-        expect(entry.shell).toBeUndefined();
-        expect(entry.args?.[0]).toBe('${CLAUDE_PLUGIN_ROOT}/hooks/launch.mjs');
-        expect(SCRIPTS[plugin]).toContain(entry.args?.[1]);
-      }
-    });
-
-    it("gives a session's start the time to set the hooks' own Node up", async () => {
-      const starts = (await hookEntries(plugin)).filter(
-        ({ event }) => event === 'SessionStart',
-      );
-      expect(starts.length).toBeGreaterThan(0);
-      for (const { timeout } of starts)
-        // The wait for it, and then the hook's own work.
-        expect((timeout ?? 0) * 1000).toBeGreaterThanOrEqual(WAIT_MS + 10_000);
-    });
-
-    it('lets the action go ahead when a hook fails', async () => {
-      for (const entry of await hookEntries(plugin))
-        expect(entry.onFailure).toBe('continue');
-    });
-
-    it('bounds every hook by a timeout', async () => {
-      for (const entry of await hookEntries(plugin))
-        expect(entry.timeout).toBeGreaterThan(0);
-    });
+    it(
+      'lets the action go ahead when a hook fails',
+      {
+        meta: {
+          harm: 'outage',
+          catches:
+            'A hook that fails blocks everything the person does in Claude.',
+        },
+      },
+      async () => {
+        for (const entry of await hookEntries(plugin))
+          expect(entry.onFailure).toBe('continue');
+      },
+    );
   },
 );

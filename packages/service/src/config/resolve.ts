@@ -23,8 +23,6 @@ import {
   type RuntimeConfig,
 } from './types.js';
 
-export { normalizeScopes, resolveNamedScopes } from './resolveScopes.js';
-
 /**
  * Resolve raw key entries to ResolvedKey[]. Typed from the config schema
  * (schema-first; T30, #351 finding 18).

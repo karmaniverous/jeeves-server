@@ -47,7 +47,7 @@ import { fsPathOf, requirePath } from './routePath.js';
 
 /**
  * Each engine's name in messages, and the message of a failed render,
- * kept as 3.16 sent it (the wire baseline records `Plantuml render failed`).
+ * kept as 3.16 sent it (`Plantuml render failed`).
  */
 const ENGINES: Record<DiagramEngine, { label: string; renderFailed: string }> =
   {

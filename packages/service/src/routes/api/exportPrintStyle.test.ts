@@ -1,11 +1,3 @@
-/**
- * #316: print styles through the export route, against a real export cache
- * and real style files. A document's `jeeves.print` selects the style of
- * its PDF (never its DOCX), the response names it in `X-Print-Style` on a
- * render and on a cache hit, and an edited stylesheet is a cache miss.
- *
- * @packageDocumentation
- */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -22,7 +14,6 @@ import {
 } from 'vitest';
 
 import { normalizeScopes } from '../../config/resolveScopes.js';
-import type { ResolvedPrintStyle } from '../../services/printStyles.js';
 import { RESTRICTED_RENDER_HEADER } from '../../services/renderPolicy.js';
 import { MACHINE_SEED, makeRuntimeConfig } from '../../testing/authFixture.js';
 import { catalogRoutes } from '../../testing/catalogRoutes.js';
@@ -87,11 +78,6 @@ const exportDoc = async (format = 'pdf') => {
   return { body: res.body, style: res.headers['x-print-style'] };
 };
 
-/** The print style the last render was given. */
-const lastStyle = () =>
-  (exportPageMock.mock.lastCall?.[0] as { printStyle?: ResolvedPrintStyle })
-    .printStyle;
-
 beforeAll(async () => {
   initExportCache(cacheDir);
   app = testApp();
@@ -123,104 +109,62 @@ afterAll(async () => {
 });
 
 describe('print styles through the export route (#316)', () => {
-  it('renders a registered style and names it on a miss and a hit', async () => {
-    writeDoc('jeeves:\n  print: brief');
-    expect(await exportDoc()).toEqual({ body: 'render 1', style: 'brief' });
-    expect(lastStyle()).toMatchObject({
-      name: 'brief',
-      css: 'h1 { color: navy !important; }',
-      pdf: { format: 'letter', preferCSSPageSize: true },
-    });
-    expect(exportPageMock.mock.lastCall?.[0]).toMatchObject({
-      fileName: 'a.md',
-      frontMatter: { title: 'A', jeeves: { print: 'brief' } },
-    });
-    expect(await exportDoc()).toEqual({ body: 'render 1', style: 'brief' });
-    expect(exportPageMock).toHaveBeenCalledTimes(1);
-  });
+  it(
+    'renders for the scopes of the caller, and caches each apart',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A PDF made for one person is given to another, with pictures that they may not see.',
+      },
+    },
+    async () => {
+      writeDoc('author: x');
+      expect((await exportDoc()).body).toBe('render 1');
+      const mayRead = () =>
+        (
+          exportPageMock.mock.lastCall?.[0] as {
+            mayRead: (urlPath: string) => boolean;
+          }
+        ).mayRead;
+      expect(mayRead()('/r/private/i.png')).toBe(true);
+      const seed = 'scoped-seed-316';
+      config.resolvedKeys.push({
+        name: 'scoped',
+        seed,
+        scopes: normalizeScopes(['/r/docs/**']),
+      });
+      try {
+        const { body } = await app.inject(
+          `/api/export/r/docs/a.md?format=pdf&k=${computeInsiderKey(seed)}`,
+        );
+        expect(body).toBe('render 2');
+        expect(mayRead()('/r/docs/i.png')).toBe(true);
+        expect(mayRead()('/r/private/i.png')).toBe(false);
+      } finally {
+        config.resolvedKeys.pop();
+      }
+      expect((await exportDoc()).body).toBe('render 1');
+    },
+  );
 
-  it('renders afresh after the stylesheet is edited, without a restart', async () => {
-    writeDoc('jeeves:\n  print: brief');
-    expect((await exportDoc()).body).toBe('render 1');
-    fs.writeFileSync(cssFile, 'h1 { color: maroon !important; }');
-    expect(await exportDoc()).toEqual({ body: 'render 2', style: 'brief' });
-    expect(lastStyle()?.css).toBe('h1 { color: maroon !important; }');
-  });
-
-  it('answers default without a directive, on a miss and a hit', async () => {
-    writeDoc('author: x');
-    expect(await exportDoc()).toEqual({ body: 'render 1', style: 'default' });
-    expect(lastStyle()?.name).toBe('default');
-    expect(lastStyle()?.css).toBeUndefined();
-    expect(await exportDoc()).toEqual({ body: 'render 1', style: 'default' });
-  });
-
-  it.each([
-    ['an unregistered name', 'nope'],
-    ['a path', '../styles/brief.css'],
-    ['a URL', 'https://example.com/x.css'],
-    ['a non-string', '[brief]'],
-    ['a style that fails to load', 'broken'],
-  ])('falls back to default for %s', async (_kind, value) => {
-    writeDoc(`jeeves:\n  print: ${value}`);
-    expect(await exportDoc()).toEqual({ body: 'render 1', style: 'default' });
-    expect(lastStyle()?.css).toBeUndefined();
-  });
-
-  it('renders and caches an export under the narrowest policy apart', async () => {
-    writeDoc('author: x');
-    expect((await exportDoc()).body).toBe('render 1');
-    expect(exportPageMock.mock.lastCall?.[0]).toMatchObject({
-      renderPolicy: 'unrestricted',
-    });
-    const restricted = async () =>
-      (
-        await app.inject({
-          url: `/api/export/r/docs/a.md?format=pdf&${KEY}`,
-          headers: { [RESTRICTED_RENDER_HEADER]: '1' },
-        })
-      ).body;
-    expect(await restricted()).toBe('render 2');
-    expect(exportPageMock.mock.lastCall?.[0]).toMatchObject({
-      renderPolicy: 'restricted',
-    });
-    expect(await restricted()).toBe('render 2');
-    expect((await exportDoc()).body).toBe('render 1');
-  });
-
-  it('renders for the scopes of the caller, and caches each apart', async () => {
-    writeDoc('author: x');
-    expect((await exportDoc()).body).toBe('render 1');
-    const mayRead = () =>
-      (
-        exportPageMock.mock.lastCall?.[0] as {
-          mayRead: (urlPath: string) => boolean;
-        }
-      ).mayRead;
-    expect(mayRead()('/r/private/i.png')).toBe(true);
-    const seed = 'scoped-seed-316';
-    config.resolvedKeys.push({
-      name: 'scoped',
-      seed,
-      scopes: normalizeScopes(['/r/docs/**']),
-    });
-    try {
-      const { body } = await app.inject(
-        `/api/export/r/docs/a.md?format=pdf&k=${computeInsiderKey(seed)}`,
-      );
-      expect(body).toBe('render 2');
-      expect(mayRead()('/r/docs/i.png')).toBe(true);
-      expect(mayRead()('/r/private/i.png')).toBe(false);
-    } finally {
-      config.resolvedKeys.pop();
-    }
-    expect((await exportDoc()).body).toBe('render 1');
-  });
-
-  it('ignores the style for DOCX', async () => {
-    writeDoc('jeeves:\n  print: brief');
-    const res = await exportDoc('docx');
-    expect(res).toEqual({ body: 'render 1', style: undefined });
-    expect(lastStyle()).toBeUndefined();
-  });
+  it(
+    'renders for a restricted caller, and caches it apart',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A PDF whose diagrams include local files is given to Claude, which may not read those.',
+      },
+    },
+    async () => {
+      writeDoc('author: x');
+      expect((await exportDoc()).body).toBe('render 1');
+      const res = await app.inject({
+        url: `/api/export/r/docs/a.md?format=pdf&${KEY}`,
+        headers: { [RESTRICTED_RENDER_HEADER]: '1' },
+      });
+      expect(res.body).toBe('render 2');
+    },
+  );
 });

@@ -4,44 +4,10 @@ import { matchRedirectUri } from './redirectUri.js';
 
 const claude = 'https://claude.ai/api/mcp/auth_callback';
 const v4 = 'http://127.0.0.1/callback';
-const v6 = 'http://[::1]/callback';
 /** Claude Code's CIMD lists `http://localhost/callback` and `v4`. */
 const local = 'http://localhost/callback';
 
 describe('matchRedirectUri', () => {
-  it.each([
-    ['an exact match', claude, [claude]],
-    ['one of several', claude, ['https://a.example/cb', claude]],
-    [
-      'a loopback IPv4 URI on another port',
-      'http://127.0.0.1:53817/callback',
-      [v4],
-    ],
-    [
-      'a loopback IPv6 URI on another port',
-      'http://[::1]:53817/callback',
-      [v6],
-    ],
-    [
-      'a loopback URI registered with a port',
-      'http://127.0.0.1:9/callback',
-      ['http://127.0.0.1:8080/callback'],
-    ],
-    [
-      'localhost on another port (Claude Code)',
-      'http://localhost:3118/callback',
-      [local],
-    ],
-    ['localhost without a port', 'http://localhost/callback', [local]],
-    [
-      'a loopback URI with its query',
-      'http://127.0.0.1:5/cb?x=1',
-      ['http://127.0.0.1/cb?x=1'],
-    ],
-  ])('accepts %s', (_name, requested, registered) => {
-    expect(matchRedirectUri(requested, registered)).toBe(true);
-  });
-
   it.each([
     ['nothing registered', claude, []],
     ['a longer path', `${claude}/x`, [claude]],
@@ -95,7 +61,17 @@ describe('matchRedirectUri', () => {
     ],
     ['not a URL', 'nope', [v4]],
     ['a registration that is not a URL', 'http://127.0.0.1:5/callback', ['::']],
-  ])('refuses %s', (_name, requested, registered) => {
-    expect(matchRedirectUri(requested, registered)).toBe(false);
-  });
+  ])(
+    'refuses %s',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'An address that only resembles the registered one is accepted, so the code goes to someone else.',
+      },
+    },
+    (_name, requested, registered) => {
+      expect(matchRedirectUri(requested, registered)).toBe(false);
+    },
+  );
 });

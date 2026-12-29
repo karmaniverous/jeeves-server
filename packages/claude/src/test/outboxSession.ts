@@ -27,7 +27,6 @@ afterEach(async () => {
 });
 
 export const ON = { sharing: 'on', level: 'session' } as const;
-export const OFF = { sharing: 'off', level: 'session' } as const;
 
 const PROJECT: HookEnv = {
   CLAUDE_CODE_REMOTE: 'true',
@@ -42,10 +41,6 @@ export const REFUSED = new TypeError('fetch failed', {
 /** A message of the person's in the main chat. */
 export const inMain = (text: string): string =>
   `<wake><project id="chan_1" type="project"><message trigger="true" from="human">${text}</message></project></wake>`;
-
-/** The same in a thread. */
-export const inThread = (text: string): string =>
-  `<wake><project id="chan_1" type="project"><thread ts="1"><message trigger="true" from="human">${text}</message></thread></project></wake>`;
 
 /** A session of a project whose network refuses the instance. */
 export const project = async (

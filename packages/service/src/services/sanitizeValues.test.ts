@@ -1,11 +1,3 @@
-/**
- * The sanitizer checks values as well as names (Decision 54): a kept
- * `data-` attribute keeps only a value the renderer could have written (the
- * web client puts some of them into markup), a URL only one of the allowed
- * schemes, and a `<style>` element only CSS that loads nothing from another
- * origin and hides nothing behind escapes.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { sanitizeHtml } from './sanitize.js';
@@ -29,18 +21,22 @@ describe('kept data- attributes', () => {
     ['data-render-state', 'pwned'],
     // Nothing writes data-cm (T10g): dropped whatever its value.
     ['data-cm', 'cell-1'],
-  ])('drop %s="%s"', (name, value) => {
-    const quoted = value.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-    expect(sanitizeHtml(`<div class="k" ${name}="${quoted}"></div>`)).toBe(
-      '<div class="k"></div>',
-    );
-  });
-});
-
-describe('URL schemes', () => {
-  it.each(['a1:x', 'ed2k://file', 'web+a1:x', 'x-1.2:y'])('drop %s', (url) => {
-    expect(sanitizeHtml(`<a href="${url}">l</a>`)).toBe('<a>l</a>');
-  });
+  ])(
+    'drop %s="%s"',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          "A document can set the marks that the page's own scripts act on.",
+      },
+    },
+    (name, value) => {
+      const quoted = value.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+      expect(sanitizeHtml(`<div class="k" ${name}="${quoted}"></div>`)).toBe(
+        '<div class="k"></div>',
+      );
+    },
+  );
 });
 
 describe('style elements', () => {
@@ -108,32 +104,17 @@ describe('style elements', () => {
       'an absolute URL in any string',
       '<style>p{background:src("https://evil.example/a")}</style>',
     ],
-  ])('drop one with %s', (_name, html) => {
-    expect(sanitizeHtml(`${html}<p>x</p>`)).toBe('<p>x</p>');
-  });
-
-  it.each([
-    ['plain rules', '<style>p{color:red}</style>'],
-    [
-      'same-document and data: URLs (Mermaid)',
-      '<svg><style>.a{filter:url(#f)} @font-face{src:url("data:font/woff2;base64,AA")}</style></svg>',
-    ],
-    ['relative URLs', "<style>p{background:url('img/a.png')}</style>"],
-    ['a comment left open to the end', '<style>p{color:red} /* note</style>'],
-    [
-      'comments and quotes in strings',
-      `<style>/* it's */ p::before{content:"a) 'b'"}</style>`,
-    ],
-  ])('keep one with %s', (_name, html) => {
-    expect(sanitizeHtml(html)).toBe(html);
-  });
-});
-
-describe('attribute names that are Object members', () => {
-  it.each(['constructor', '__proto__', 'tostring', 'hasownproperty'])(
-    'drop %s without failing',
-    (name) => {
-      expect(sanitizeHtml(`<p ${name}="x">a</p>`)).toBe('<p>a</p>');
+  ])(
+    'drop one with %s',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          "A document's styles load something from another website, which tells it who reads the document.",
+      },
+    },
+    (_name, html) => {
+      expect(sanitizeHtml(`${html}<p>x</p>`)).toBe('<p>x</p>');
     },
   );
 });

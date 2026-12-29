@@ -65,25 +65,29 @@ export const TOOLS_MCP = {
 };
 
 /** The running fixture: set by {@link useToolsFixture}'s hooks. */
-export const tools = {
-  mcp: undefined as unknown as McpWire,
-  plugin: undefined as unknown as AdminPlugin,
+export let tools: {
+  mcp: McpWire;
+  plugin: AdminPlugin;
   /** The versioned names of the files offered. */
-  zip: '',
-  tgz: '',
+  zip: string;
+  tgz: string;
 };
 
 /** Register the hooks that start the app and the offer once, and reset the config and the offer per test. */
 export function useToolsFixture(): void {
   beforeAll(async () => {
-    tools.mcp = await startMcpWire();
-    const { dir } = tools.mcp.wire;
-    tools.plugin = await startToolsOffer(
+    const mcp = await startMcpWire();
+    const { dir } = mcp.wire;
+    const plugin = await startToolsOffer(
       { ...getConfig(), eventQueuePath: path.join(dir, 'queue.jsonl') },
       writeToolsPackage(path.join(dir, 'jeeves-tools-package')),
     );
-    tools.zip = tools.plugin.file('jeeves-admin.zip')?.name ?? '';
-    tools.tgz = tools.plugin.file('jeeves-tools.tgz')?.name ?? '';
+    tools = {
+      mcp,
+      plugin,
+      zip: plugin.file('jeeves-admin.zip')?.name ?? '',
+      tgz: plugin.file('jeeves-tools.tgz')?.name ?? '',
+    };
   });
   afterAll(async () => {
     setAdminPlugin(undefined);

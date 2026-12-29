@@ -2,7 +2,7 @@
 title: API Reference
 ---
 
-<!-- Generated from SERVER_CATALOG by `npm run api-reference` (packages/service). Do not edit: the drift test fails until the file is regenerated. -->
+<!-- Generated from SERVER_CATALOG by the build (`npm run api-reference`, packages/service). Do not edit. -->
 
 # API Reference
 

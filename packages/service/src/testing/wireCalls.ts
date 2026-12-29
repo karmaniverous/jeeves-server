@@ -4,15 +4,10 @@
  * @packageDocumentation
  */
 
-import { computeInsiderKey } from '@karmaniverous/jeeves-server-core';
 import type { FastifyInstance } from 'fastify';
 
 import { createSessionCookie } from '../auth/session.js';
-import {
-  WIRE_EMAILS,
-  WIRE_SEEDS,
-  WIRE_SESSION_SECRET,
-} from '../test/wire/wireFixture.js';
+import { WIRE_EMAILS, WIRE_SESSION_SECRET } from '../test/wire/wireFixture.js';
 import { jsonBody, MCP_KEYS } from './mcpWire.js';
 
 /** Headers of a request; `x-test-key` is sent as the `k` query parameter. */
@@ -22,11 +17,6 @@ export type CallHeaders = Record<string, string>;
 export const adminSession = (): CallHeaders => ({
   cookie: `jeeves_session=${createSessionCookie(WIRE_EMAILS.admin, WIRE_SESSION_SECRET)}`,
 });
-
-/** The primary machine key, as an insider key in the URL. */
-export const MACHINE_KEY: CallHeaders = {
-  'x-test-key': computeInsiderKey(WIRE_SEEDS.primary),
-};
 
 /** The unscoped insider's MCP key. */
 export const ADMIN_BEARER: CallHeaders = {

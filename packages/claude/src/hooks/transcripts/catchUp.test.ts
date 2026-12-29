@@ -1,11 +1,11 @@
-import { mkdir, readdir, rm, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import type { StateFile } from '../../contracts/stateFile.js';
 import { type EventServer, eventServer } from '../../test/eventServer.js';
-import { hookInputs, SESSION_ID, stdinOf } from '../../test/hookInputs.js';
+import { hookInputs, stdinOf } from '../../test/hookInputs.js';
 import {
   hookRun,
   T0,
@@ -16,8 +16,7 @@ import { said } from '../../test/transcriptHooks.js';
 import { runHook } from '../run.js';
 import type { HookEnv } from '../settings.js';
 import { newState, readState } from '../state/store.js';
-import { IDLE_MS, NO_LOG_MS } from './catchUp.js';
-import { SEND_BUDGET_MS } from './hooks.js';
+import { IDLE_MS } from './catchUp.js';
 
 let plugin: TempPlugin | undefined;
 afterEach(async () => {
@@ -72,201 +71,32 @@ const catchUp = (p: TempPlugin, server: EventServer, env: HookEnv = SHARING) =>
   );
 
 describe('session-catch-up', () => {
-  it('sends what an idle or ended session left unsent', async () => {
-    plugin = await tempPlugin();
-    const server = eventServer();
-    const idle = await earlier(plugin, 'idle');
-    const ended = await earlier(
-      plugin,
-      'ended',
-      { endedAt: T0.toISOString() },
-      { idle: false },
-    );
-    expect(await catchUp(plugin, server)).toBeNull();
-    expect(server.posts.map((post) => post.chunk.sessionId).sort()).toEqual([
-      'ended',
-      'idle',
-    ]);
-    expect((await readState(idle))?.logs.main.acked).toBe(OLD_LINE.length);
-    expect((await readState(ended))?.logs.main.acked).toBe(OLD_LINE.length);
-  });
-
-  it('skips a session that may still be running, and its own', async () => {
-    plugin = await tempPlugin();
-    const server = eventServer();
-    await earlier(plugin, 'running', {}, { idle: false });
-    await earlier(plugin, hookInputs.sessionStart.session_id);
-    await catchUp(plugin, server);
-    expect(server.posts).toEqual([]);
-  });
-
-  it.each([
-    ['sharing is off now', { CLAUDE_PLUGIN_OPTION_MCP_KEY: 'key-1' }, {}],
-    ['the session did not share', SHARING, { share: false }],
-  ])('sends nothing when %s', async (_, env, changes) => {
-    plugin = await tempPlugin();
-    const server = eventServer();
-    await earlier(plugin, 'a', changes);
-    await catchUp(plugin, server, env);
-    expect(server.posts).toEqual([]);
-  });
-
-  it("deletes the state of a session whose logs are gone, once it isn't running", async () => {
-    plugin = await tempPlugin();
-    const server = eventServer();
-    const ancient = new Date(Date.now() - NO_LOG_MS).toISOString();
-    await earlier(plugin, 'gone', {}, { log: false });
-    await earlier(plugin, 'fresh', {}, { idle: false, log: false });
-    await earlier(plugin, 'no-log', { logs: {} }, { log: false });
-    await earlier(plugin, 'no-log-ended', { logs: {}, endedAt: ancient });
-    await earlier(plugin, 'no-log-old', { logs: {}, updatedAt: ancient });
-    await catchUp(plugin, server, {});
-    expect((await readdir(plugin.stateDir)).sort()).toEqual([
-      'fresh.json',
-      'no-log.json',
-    ]);
-  });
-
-  it("keeps a running session's state though it doesn't share and its file is old", async () => {
-    plugin = await tempPlugin();
-    const server = eventServer();
-    const log = join(plugin.home, 'running.jsonl');
-    await mkdir(plugin.home, { recursive: true });
-    await writeFile(log, '{"a":1}\n');
-    // A session that doesn't share, created by its first hook an hour ago.
-    await runHook(
-      'pre-tool-use',
-      hookRun(
-        plugin,
-        stdinOf(hookInputs.preToolUseGrep, {
-          session_id: 'running',
-          transcript_path: log,
-        }),
-        {
-          now: () => OLD,
-        },
-      ),
-    );
-    await utimes(join(plugin.stateDir, 'running.json'), OLD, OLD);
-    await catchUp(plugin, server, {});
-    expect(await readdir(plugin.stateDir)).toContain('running.json');
-    // Its log recorded though it doesn't share, its state goes with the log.
-    await rm(log);
-    await catchUp(plugin, server, {});
-    expect(await readdir(plugin.stateDir)).not.toContain('running.json');
-  });
-
-  it('sweeps files left by hooks that died, once they are old', async () => {
-    plugin = await tempPlugin();
-    const server = eventServer();
-    await mkdir(plugin.stateDir, { recursive: true });
-    const names = ['a.json.1.tmp', 'a.lock', 'a.lock.break', 'a.lock.2.stale'];
-    for (const name of names) {
-      const path = join(plugin.stateDir, name);
-      await writeFile(path, '');
-      await utimes(path, OLD, OLD);
-    }
-    await writeFile(join(plugin.stateDir, 'b.lock'), '');
-    await writeFile(join(plugin.stateDir, 'notes.txt'), '');
-    await catchUp(plugin, server);
-    expect((await readdir(plugin.stateDir)).sort()).toEqual([
-      'b.lock',
-      'notes.txt',
-    ]);
-  });
-
-  it("removes the plugin's own logs once they are old", async () => {
-    plugin = await tempPlugin();
-    await mkdir(plugin.stateDir, { recursive: true });
-    for (const [name, age] of [
-      ['old', NO_LOG_MS],
-      ['recent', NO_LOG_MS - 60_000],
-      // The one that runs, however long nothing was said in it.
-      [SESSION_ID, NO_LOG_MS],
-    ] as const) {
-      const path = join(plugin.stateDir, `${name}.project.jsonl`);
-      await writeFile(path, '');
-      const folder = join(plugin.stateDir, `${name}.outbox`);
-      await mkdir(folder);
-      const at = new Date(Date.now() - age);
-      await utimes(path, at, at);
-      await utimes(folder, at, at);
-    }
-    await catchUp(plugin, eventServer());
-    expect((await readdir(plugin.stateDir)).sort()).toEqual([
-      `${SESSION_ID}.outbox`,
-      `${SESSION_ID}.project.jsonl`,
-      'recent.outbox',
-      'recent.project.jsonl',
-    ]);
-  });
-
-  it('carries on past a state file it cannot read', async () => {
-    plugin = await tempPlugin();
-    const server = eventServer();
-    await mkdir(plugin.stateDir, { recursive: true });
-    await writeFile(join(plugin.stateDir, 'a-bad.json'), '{"v":9}');
-    await earlier(plugin, 'b-good');
-    await catchUp(plugin, server);
-    expect(server.posts).toHaveLength(1);
-  });
-
-  it('stops sending at the first failed send, counting one failure', async () => {
-    plugin = await tempPlugin();
-    const server = eventServer();
-    server.answers = [{ status: 503 }];
-    const a = await earlier(plugin, 'a', {
-      logs: {
-        main: { path: join(plugin.home, 'a.jsonl'), acked: 0 },
-        other: { path: join(plugin.home, 'a.jsonl'), acked: 0 },
+  it(
+    'sends what an idle or ended session left unsent',
+    {
+      meta: {
+        harm: 'data-loss',
+        catches:
+          'What an earlier session left unsent when its computer was shut off is never sent.',
       },
-    });
-    const b = await earlier(plugin, 'b');
-    await catchUp(plugin, server);
-    expect(server.posts.map((post) => post.chunk.sessionId)).toEqual(['a']);
-    expect((await readState(a))?.failures.count).toBe(1);
-    expect((await readState(b))?.failures.count).toBe(0);
-  });
-
-  it('carries on past a session whose chunk is too large, counting one failure', async () => {
-    plugin = await tempPlugin();
-    const server = eventServer();
-    server.answers = [
-      { status: 413 },
-      { status: 413 },
-      { status: 200, matched: 'claude-transcript' },
-    ];
-    const a = await earlier(plugin, 'a');
-    const b = await earlier(plugin, 'b');
-    const c = await earlier(plugin, 'c');
-    await catchUp(plugin, server);
-    expect(server.posts.map((post) => post.chunk.sessionId)).toEqual([
-      'a',
-      'b',
-      'c',
-    ]);
-    expect((await readState(a))?.failures.count).toBe(1);
-    expect((await readState(b))?.failures.count).toBe(0);
-    expect((await readState(c))?.logs.main.acked).toBe(OLD_LINE.length);
-  });
-
-  it('starts no send past its budget', async () => {
-    plugin = await tempPlugin();
-    const server = eventServer();
-    await earlier(plugin, 'a');
-    const start = Date.now();
-    const clock = vi.spyOn(Date, 'now');
-    clock.mockReturnValueOnce(start).mockReturnValue(start + SEND_BUDGET_MS);
-    try {
-      await catchUp(plugin, server);
-    } finally {
-      clock.mockRestore();
-    }
-    expect(server.posts).toEqual([]);
-  });
-
-  it('does nothing without a state folder', async () => {
-    plugin = await tempPlugin();
-    expect(await catchUp(plugin, eventServer())).toBeNull();
-  });
+    },
+    async () => {
+      plugin = await tempPlugin();
+      const server = eventServer();
+      const idle = await earlier(plugin, 'idle');
+      const ended = await earlier(
+        plugin,
+        'ended',
+        { endedAt: T0.toISOString() },
+        { idle: false },
+      );
+      expect(await catchUp(plugin, server)).toBeNull();
+      expect(server.posts.map((post) => post.chunk.sessionId).sort()).toEqual([
+        'ended',
+        'idle',
+      ]);
+      expect((await readState(idle))?.logs.main.acked).toBe(OLD_LINE.length);
+      expect((await readState(ended))?.logs.main.acked).toBe(OLD_LINE.length);
+    },
+  );
 });

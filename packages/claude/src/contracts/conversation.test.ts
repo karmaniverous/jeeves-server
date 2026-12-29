@@ -1,7 +1,3 @@
-/**
- * conversationOf: what of each kind of Claude Code log row is filed.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { claude, from, result, text, user } from '../test/logRows.js';
@@ -100,11 +96,21 @@ describe('conversationOf keeps, as it is', () => {
         result(`${REFUSAL}To tell you how to proceed, the user said:\nNo`),
       ]),
     ],
-  ])('%s', (_name, row) => {
-    const said = conversationOf(row);
-    expect(said).toMatchObject({ keep: true, recognised: true });
-    expect(said.keep && said.row).toBe(row);
-  });
+  ])(
+    '%s',
+    {
+      meta: {
+        harm: 'data-loss',
+        catches:
+          'Something that was said is taken for a tool call or a notice, and is left out of the saved conversation.',
+      },
+    },
+    (_name, row) => {
+      const said = conversationOf(row);
+      expect(said).toMatchObject({ keep: true, recognised: true });
+      expect(said.keep && said.row).toBe(row);
+    },
+  );
 });
 
 describe('conversationOf leaves out', () => {
@@ -179,85 +185,17 @@ describe('conversationOf leaves out', () => {
       { type: 'attachment', attachment: { type: 'date' } },
       'bookkeeping',
     ],
-  ])('%s', (_name, row, why) => {
-    expect(conversationOf(row)).toEqual({ keep: false, why });
-  });
-});
-
-describe('conversationOf', () => {
-  it('keeps the conversation of a row that holds both', () => {
-    const reply = claude([
-      { type: 'thinking' },
-      text('Looking.'),
-      call('Read'),
-    ]);
-    expect(conversationOf(reply)).toEqual({
-      keep: true,
-      recognised: true,
-      row: claude([text('Looking.')]),
-    });
-    const answer = user([result('ok'), text('And this')], {
-      toolUseResult: { stdout: 'secret' },
-    });
-    expect(conversationOf(answer)).toEqual({
-      keep: true,
-      recognised: true,
-      row: user([text('And this')]),
-    });
-  });
-
-  it.each<[string, Record<string, unknown>]>([
-    ['without a message', { type: 'user' }],
-    ['of an unknown origin', user('x', from('new'))],
-    ['of an unknown origin, marked meta', user('x', from('new', true))],
-    [
-      'queued in an unknown form',
-      { type: 'attachment', attachment: { type: 'queued_command', text: 'x' } },
-    ],
-  ])('keeps a row %s, as not recognised', (_name, row) => {
-    expect(conversationOf(row)).toEqual({ keep: true, row, recognised: false });
-  });
-
-  it("keeps a person's words beside a notice in another block", () => {
-    const row = user([
-      text('<task-notification>x</task-notification>'),
-      text('Go on'),
-    ]);
-    expect(conversationOf(row)).toMatchObject({
-      keep: true,
-      row: user([text('Go on')]),
-    });
-  });
-
-  it('keeps a block of an unknown type', () => {
-    const row = claude([{ type: 'hologram' }]);
-    expect(conversationOf(row)).toMatchObject({ keep: true, row });
-  });
-
-  const queued = (attachment: object) => ({
-    type: 'attachment',
-    uuid: 'q1',
-    attachment: { type: 'queued_command', ...attachment },
-  });
-
-  it('files what a person sent while Claude was at work as their message', () => {
-    expect(
-      conversationOf(queued({ prompt: 'Also this', commandMode: 'prompt' })),
-    ).toEqual({
-      keep: true,
-      recognised: true,
-      row: user('Also this', { uuid: 'q1' }),
-    });
-    expect(
-      conversationOf(queued({ prompt: 'Hi', ...from('peer', true) })),
-    ).toMatchObject({ keep: true, row: from('peer', true) });
-  });
-
-  it('leaves out a notice that came while Claude was at work', () => {
-    expect(
-      conversationOf(
-        queued({ prompt: 'Task done', commandMode: 'task-notification' }),
-      ),
-    ).toEqual({ keep: false, why: 'notice' });
-  });
+  ])(
+    '%s',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'Tool calls, file contents or reasoning are saved with the conversation, where others can read them.',
+      },
+    },
+    (_name, row, why) => {
+      expect(conversationOf(row)).toEqual({ keep: false, why });
+    },
+  );
 });

@@ -1,7 +1,6 @@
 /**
  * Shared route-test helpers for the `oauth` API route test split: builds
- * the OAuth route handlers (bypassing the catalog's own request validation,
- * which the wire baseline already covers) and a fake Fastify reply that
+ * the OAuth route handlers (without the catalog's own request validation) and a fake Fastify reply that
  * records the status code, body and content type.
  *
  * @packageDocumentation

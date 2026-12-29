@@ -109,5 +109,7 @@ export function createServerClient(options: ServerClientOptions): ServerClient {
     };
     return [name, method] as const;
   });
-  return Object.fromEntries(methods) as unknown as ServerClient;
+  const client: object = Object.fromEntries(methods);
+  // One method per entry, as `MethodOf` types them: TypeScript can't follow the names through a map.
+  return client as ServerClient;
 }

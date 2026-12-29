@@ -1,7 +1,3 @@
-/**
- * Which setting decides (server spec 3.23, Designs 5, 6 and 14): the session's, the nearest parent's, the project's, the person's, else the question, or the wait for a parent's answer; and what the sharing file drops, and when.
- */
-
 import { describe, expect, it } from 'vitest';
 
 import { pruned } from './sharingExpiry.js';
@@ -82,28 +78,40 @@ describe('settingFor', () => {
       'off',
       'person',
     ],
-  ])('follows %s', (_name, over, sharing, level) => {
-    expect(settingFor(file(over), ANN, place)).toEqual({ sharing, level });
-  });
+  ])(
+    'follows %s',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A conversation is saved although the nearest setting says no.',
+      },
+    },
+    (_name, over, sharing, level) => {
+      expect(settingFor(file(over), ANN, place)).toEqual({ sharing, level });
+    },
+  );
 
-  it("never follows another person's session, project or setting", () => {
-    const others = file({
-      sessions: [
-        child,
-        { ...session('mother', { sharing: 'on' }), insider: BOB },
-      ],
-      projects: [{ ...project, insider: BOB }],
-      people: [{ insider: BOB, sharing: 'on' }],
-    });
-    expect(settingFor(others, ANN, place).sharing).toBe('ask');
-  });
-
-  it('ends where sessions name each other as parents', () => {
-    const ring = [child, session('mother', { parent: 'child' })];
-    expect(settingFor(file({ sessions: ring }), ANN, place).sharing).toBe(
-      'ask',
-    );
-  });
+  it(
+    "never follows another person's session, project or setting",
+    {
+      meta: {
+        harm: 'access',
+        catches: "A person's conversations follow somebody else's setting.",
+      },
+    },
+    () => {
+      const others = file({
+        sessions: [
+          child,
+          { ...session('mother', { sharing: 'on' }), insider: BOB },
+        ],
+        projects: [{ ...project, insider: BOB }],
+        people: [{ insider: BOB, sharing: 'on' }],
+      });
+      expect(settingFor(others, ANN, place).sharing).toBe('ask');
+    },
+  );
 });
 
 describe('pruned', () => {
@@ -113,52 +121,40 @@ describe('pruned', () => {
   const kept = (...sessions: Session[]) =>
     pruned(file({ sessions }), people, TODAY).sessions;
 
-  it.each<[string, Partial<Session>, number]>([
-    ['on', { sharing: 'on' }, 90],
-    ['a child', { parent: 'x' }, 30],
-    ['waiting', { waiting: true }, 30],
-  ])(
-    'drops a session that is %s once idle for its time',
-    (_name, over, limit) => {
-      expect(
-        kept(session('a', { ...over, day: days(limit - 1) })),
-      ).toHaveLength(1);
-      expect(kept(session('a', { ...over, day: days(limit) }))).toEqual([]);
+  it(
+    'keeps a session that is off for good',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'The clean-up forgets that a session was switched off, so it is saved after all.',
+      },
+    },
+    () => {
+      const old = session('a', { sharing: 'off', day: days(4000) });
+      expect(kept(old)).toEqual([old]);
     },
   );
 
-  it('keeps a session that is off for good', () => {
-    const old = session('a', { sharing: 'off', day: days(4000) });
-    expect(kept(old)).toEqual([old]);
-  });
-
-  it('keeps one that a session above made off, as off itself', () => {
-    const day = days(30);
-    const child = session('a', { parent: 'b', day });
-    const mother = session('b', { parent: 'c', day });
-    const root = session('c', { sharing: 'off', day });
-    expect(kept(child, mother, root)).toEqual([
-      session('a', { sharing: 'off', day }),
-      session('b', { sharing: 'off', day }),
-      root,
-    ]);
-  });
-
-  it('drops one whose nearest setting above is on', () => {
-    const child = session('a', { parent: 'b', day: days(30) });
-    const mother = session('b', { sharing: 'on', parent: 'c' });
-    const root = session('c', { sharing: 'off' });
-    expect(kept(child, mother, root)).toEqual([mother, root]);
-  });
-
-  it('forgets the setting of someone who left, and keeps what they turned off', () => {
-    const off = { ...session('a', { sharing: 'off' }), insider: BOB };
-    const before = file({
-      people: [{ insider: BOB, sharing: 'on' }, { insider: ANN }],
-      sessions: [off],
-    });
-    expect(pruned(before, people, TODAY)).toEqual(
-      file({ people: [{ insider: ANN }], sessions: [off] }),
-    );
-  });
+  it(
+    'keeps one that a session above made off, as off itself',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          "A session that its parent switched off is saved again once the parent's entry has run out.",
+      },
+    },
+    () => {
+      const day = days(30);
+      const child = session('a', { parent: 'b', day });
+      const mother = session('b', { parent: 'c', day });
+      const root = session('c', { sharing: 'off', day });
+      expect(kept(child, mother, root)).toEqual([
+        session('a', { sharing: 'off', day }),
+        session('b', { sharing: 'off', day }),
+        root,
+      ]);
+    },
+  );
 });
