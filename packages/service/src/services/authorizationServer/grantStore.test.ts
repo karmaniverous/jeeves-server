@@ -120,6 +120,23 @@ describe('loadGrantStore', () => {
   );
 
   it(
+    'does not bring back a grant that was removed',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'An app that the person disconnected is connected again after a restart.',
+      },
+    },
+    async () => {
+      const store = await loadGrantStore(grantDir);
+      await store.create(grant('A'));
+      await store.remove('A'.repeat(22));
+      expect((await loadGrantStore(grantDir)).list()).toEqual([]);
+    },
+  );
+
+  it(
     'replaces a grant file through a temporary file and a rename, never in place',
     {
       meta: {

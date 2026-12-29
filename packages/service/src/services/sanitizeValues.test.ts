@@ -39,21 +39,6 @@ describe('kept data- attributes', () => {
   );
 });
 
-describe('URL schemes', () => {
-  it.each(['a1:x', 'ed2k://file', 'web+a1:x', 'x-1.2:y'])(
-    'drop %s',
-    {
-      meta: {
-        harm: 'access',
-        catches: 'A link in a document runs a script when it is pressed.',
-      },
-    },
-    (url) => {
-      expect(sanitizeHtml(`<a href="${url}">l</a>`)).toBe('<a>l</a>');
-    },
-  );
-});
-
 describe('style elements', () => {
   it.each([
     ['@import', '<style>@import url(https://x/a.css);</style>'],

@@ -4,15 +4,10 @@
  * @packageDocumentation
  */
 
-import { computeInsiderKey } from '@karmaniverous/jeeves-server-core';
 import type { FastifyInstance } from 'fastify';
 
 import { createSessionCookie } from '../auth/session.js';
-import {
-  WIRE_EMAILS,
-  WIRE_SEEDS,
-  WIRE_SESSION_SECRET,
-} from '../test/wire/wireFixture.js';
+import { WIRE_EMAILS, WIRE_SESSION_SECRET } from '../test/wire/wireFixture.js';
 import { jsonBody, MCP_KEYS } from './mcpWire.js';
 
 /** Headers of a request; `x-test-key` is sent as the `k` query parameter. */

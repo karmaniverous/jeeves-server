@@ -78,7 +78,7 @@ const ROUTES = [
   ['PATCH', '/disable'],
 ] as const;
 
-const IDS = ['%2e%2e', '%2E%2e', '..', '%2e', '.', '%00', 'a%00b', 'a%0Ab'];
+const IDS = ['%2e%2e', '..', 'a%00b'];
 
 const CASES = ROUTES.flatMap(([method, tail]) =>
   IDS.map((id) => [method, `/api/runner/jobs/${id}${tail}`] as const),

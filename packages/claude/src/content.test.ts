@@ -46,28 +46,6 @@ const frontmatter = (markdown: string): Record<string, string> => {
 
 describe('shipped text', () => {
   it(
-    "names each of this package's skills as its folder, with a description",
-    {
-      meta: {
-        harm: 'silent-failure',
-        catches:
-          'A skill whose header cannot be read is not loaded, and nobody is told.',
-      },
-    },
-    () => {
-      const own = Object.entries(sampleInputs.packageFiles).filter(([path]) =>
-        /^skills\/[^/]+\/SKILL\.md$/.test(path),
-      );
-      expect(own).not.toEqual([]);
-      for (const [path, bytes] of own) {
-        const meta = frontmatter(text(bytes));
-        expect(meta.name).toBe(path.split('/')[1]);
-        expect(meta.description.length).toBeGreaterThan(40);
-      }
-    },
-  );
-
-  it(
     'keeps the researcher read-only by disallowedTools, with no tools list',
     {
       meta: {

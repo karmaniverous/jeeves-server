@@ -129,7 +129,7 @@ describe('loggerOptions', () => {
       meta: {
         harm: 'broken-upgrade',
         catches:
-          'After an update the server does not start where its log is a device or its folder takes no dated files.',
+          "After an update the server does not start where the log's folder takes no dated files.",
       },
     },
     async (_, logFile) => {

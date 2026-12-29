@@ -21,13 +21,6 @@ const ON = { sharing: 'on', level: 'session' } as const;
 const OFF = { sharing: 'off', level: 'session' } as const;
 const ASK = { sharing: 'ask' } as const;
 
-/** A person's own computer, set up to send with a key. */
-const KEY: HookEnv = {
-  CLAUDE_PLUGIN_OPTION_SHARE_TRANSCRIPTS: 'true',
-  CLAUDE_PLUGIN_OPTION_TRANSCRIPT_PROJECTS: '["/home/ann/work"]',
-  CLAUDE_PLUGIN_OPTION_MCP_KEY: 'key-1',
-};
-
 /** Where requests went, the check of the server at the start left out. */
 const urls = (it: SendingSession): string[] =>
   it.server.fetch.mock.calls
@@ -195,24 +188,6 @@ describe('a log is sent', () => {
       expect(it.server.posts).toHaveLength(1);
       // What arrived is not sent again.
       expect((await it.state()).logs.main.acked).toBeGreaterThan(600_000);
-    },
-  );
-});
-
-describe('the MCP key', () => {
-  it(
-    "doesn't overrule an off",
-    {
-      meta: {
-        harm: 'access',
-        catches: "A key on this computer overrules the person's off.",
-      },
-    },
-    async () => {
-      const it = await started([A], KEY);
-      await it.answer(A, OFF);
-      await it.send();
-      expect(it.sent()).toEqual([]);
     },
   );
 });

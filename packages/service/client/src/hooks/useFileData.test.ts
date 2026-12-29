@@ -43,7 +43,7 @@ describe('useFileData', () => {
           : Promise.resolve({
               fileName: 'a.md',
               content: 'A',
-              sha256: 'opened',
+              sha256: 'changed meanwhile',
             }),
       );
       server.fileWrite.mockResolvedValue({ ok: true, sha256: 'written' });
@@ -96,6 +96,7 @@ describe('useFileData', () => {
       await settle(() => {
         written({ ok: true, sha256: 'written' });
       });
+      expect(hook.result.current?.fileRaw?.content).toBe('text of j/b.md');
       await settle(() => {
         read({ fileName: 'x', content: 'newer text of j/b.md' });
       });

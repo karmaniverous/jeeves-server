@@ -70,9 +70,9 @@ describe.each(CALLERS)('for an unscoped insider through %s', (_who, caller) => {
     'refuses: %s',
     {
       meta: {
-        harm: 'access',
+        harm: 'outage',
         catches:
-          "The server's own config, keys or caches can be changed through the file functions.",
+          "Someone takes the lock on the server's config through the file functions, and no setting can be saved any more.",
       },
     },
     async (_name, route, suffix) => {

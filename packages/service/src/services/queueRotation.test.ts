@@ -69,4 +69,27 @@ describe('rotation', () => {
       expect(incidents(fx, 'queue_cursor_reset')).toEqual([]);
     },
   );
+
+  it(
+    'waits while an event has come that has not run yet',
+    {
+      meta: {
+        harm: 'data-loss',
+        catches:
+          'An event that arrives just before the queue file is changed over never runs.',
+      },
+    },
+    async () => {
+      const { drainOnce, enqueue } = await load();
+      fs.writeFileSync(fx.eventQueuePath, queueLine('a') + queueLine('b'));
+      const { ran, run } = recordingRunner();
+      await drainOnce({ run, rotateBytes });
+      // The event gets the queue's lock first; the rotation waits behind it.
+      const appended = enqueue('c', 'true', {}, 1000);
+      const rotating = drainOnce({ run, rotateBytes });
+      await Promise.all([appended, rotating]);
+      await drainOnce({ run, rotateBytes });
+      expect(ran).toEqual(['a', 'b', 'c']);
+    },
+  );
 });
