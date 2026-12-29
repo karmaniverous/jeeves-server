@@ -242,16 +242,3 @@ export const readCommands = (
   const { commands, bodies, comments } = reader;
   return { commands, bodies, comments };
 };
-
-/**
- * The words of each simple command in a shell command ({@link readCommands}).
- *
- * @param command - The command, as Claude sent it.
- * @param powershell - It is a PowerShell command.
- * @returns One list of words per simple command, quotes removed.
- */
-export const commandWordLists = (
-  command: string,
-  powershell = false,
-): string[][] =>
-  readCommands(command, powershell).commands.map(({ words }) => words);

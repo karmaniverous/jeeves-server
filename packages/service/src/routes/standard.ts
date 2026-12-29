@@ -68,12 +68,13 @@ export function standardServerHandlers(): HandlersFor<
       // And jeeves-admin's, while it is offered (spec 3.22 Design 6).
       const admin = adminPlugin()?.status();
       // Core types `health` loosely; strict response validation checks it.
-      return ok({
+      const answer: object = {
         ...statusBodyFor(body, request),
         ...(claude
           ? { claude: { ...claude, ...(admin ? { admin } : {}) } }
           : {}),
-      } as StatusResponseBody);
+      };
+      return ok(answer as StatusResponseBody);
     },
     config: standard.config,
     configApply: standard.configApply,

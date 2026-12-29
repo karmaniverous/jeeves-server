@@ -100,7 +100,9 @@ export async function transformBody(
   map?: JsonMapMap,
 ): Promise<Record<string, unknown>> {
   if (!map) return body;
-  const mapper = new JsonMap(map, { _: _ as unknown as JsonMapLib });
-  const result = await mapper.transform(body as unknown as Json);
+  // The parsed body is JSON, and lodash is a library a map may name.
+  const [lodash, json]: [unknown, unknown] = [_, body];
+  const mapper = new JsonMap(map, { _: lodash as JsonMapLib });
+  const result = await mapper.transform(json as Json);
   return result as Record<string, unknown>;
 }
