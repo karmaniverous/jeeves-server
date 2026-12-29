@@ -137,6 +137,10 @@ describe('a log is sent', () => {
       { CLAUDE_PLUGIN_OPTION_SHARE_TRANSCRIPTS: 'false' },
     ],
     [
+      'sharing was set to off in a variable',
+      { JEEVES_SHARE_TRANSCRIPTS: 'off' },
+    ],
+    [
       'the folder is no longer listed',
       { CLAUDE_PLUGIN_OPTION_TRANSCRIPT_PROJECTS: '["/elsewhere"]' },
     ],

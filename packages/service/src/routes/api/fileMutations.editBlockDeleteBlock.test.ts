@@ -72,6 +72,48 @@ describe('fileMutationHandlers.fileMutate', () => {
     );
   });
 
+  // ── insert-block ──
+
+  describe('insert-block', () => {
+    it(
+      'keeps every line that was there',
+      {
+        meta: {
+          harm: 'data-loss',
+          catches: 'Inserting a block overwrites the line after it.',
+        },
+      },
+      async () => {
+        fs.writeFileSync(testFile, 'Line 1\nLine 2\nLine 3\n');
+        const handler = await setupRoute();
+        const reply = createReply();
+
+        await handler(
+          {
+            accessMode: 'insider',
+            params: { '*': 'any/test.md' },
+            body: {
+              action: 'insert-block',
+              atLine: 1,
+              position: 'after',
+              content: 'New',
+            },
+          },
+          reply,
+        );
+
+        expect(reply.sentData).toHaveProperty('ok', true);
+        const lines = fs.readFileSync(testFile, 'utf8').split('\n');
+        expect(lines.filter(Boolean)).toEqual([
+          'Line 1',
+          'New',
+          'Line 2',
+          'Line 3',
+        ]);
+      },
+    );
+  });
+
   // ── delete-block ──
 
   describe('delete-block', () => {

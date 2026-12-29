@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 
 import { eventAnswerSchema } from '@karmaniverous/jeeves-server-claude/contracts';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { PASS_TTL_MS } from './auth/transcriptPass.js';
 import { getConfig } from './config/index.js';
 import { revokeGrant } from './services/authorizationServer/grants.js';
 import { TRANSCRIPT_ROUTE } from './services/transcripts/allowed.js';
@@ -75,7 +76,8 @@ describe('a pass at /event', () => {
     {
       meta: {
         harm: 'access',
-        catches: 'A made-up, changed or expired pass files conversations.',
+        catches:
+          'A pass for one conversation files another, or other kinds of events.',
       },
     },
     async (_name, body) => {
@@ -85,6 +87,26 @@ describe('a pass at /event', () => {
       expect(res.statusCode).toBe(403);
       expect(res.json()).toMatchObject({ message: PASS_SESSION_ERROR });
       expect(stored()).toEqual(before);
+    },
+  );
+
+  it(
+    'ends after its seven days',
+    {
+      meta: {
+        harm: 'access',
+        catches: 'A copied pass files conversations for ever.',
+      },
+    },
+    async () => {
+      const pass = await passOf();
+      vi.useFakeTimers({
+        toFake: ['Date'],
+        now: Date.now() + PASS_TTL_MS - 60_000,
+      });
+      expect((await send(pass)).statusCode).toBe(200);
+      vi.advanceTimersByTime(120_000);
+      expect((await send(pass)).statusCode).toBe(401);
     },
   );
 

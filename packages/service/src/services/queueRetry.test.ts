@@ -155,6 +155,27 @@ describe('retries on insider routes', () => {
   );
 });
 
+describe('other events', () => {
+  it(
+    'runs a failed webhook command once',
+    {
+      meta: {
+        harm: 'unwanted-run',
+        catches:
+          'A webhook whose command failed halfway runs again, up to four times.',
+      },
+    },
+    async () => {
+      const { drainOnce } = await load();
+      fs.writeFileSync(fx.eventQueuePath, line(entry('hook')));
+      const { ran, run } = runner(new Set(['hook']));
+      await drainOnce({ run });
+      expect(waiting()).toEqual([]);
+      expect(ran).toEqual(['hook']);
+    },
+  );
+});
+
 describe('the command runner', () => {
   it(
     'never retries a command that succeeds',

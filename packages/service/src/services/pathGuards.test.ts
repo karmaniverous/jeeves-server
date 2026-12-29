@@ -47,12 +47,13 @@ const code = (fn: () => void): string | null => {
 
 describe('refusePath', () => {
   it.each([
-    ['a root', () => root],
-    ['a .git folder', () => at('repo', '.git')],
-    ['inside a .git folder', () => at('repo', '.git', 'HEAD')],
-    ['the config file', () => at('srv', 'config.json')],
-    ['the cache folder', () => at('srv', 'cache')],
-    ['inside the cache folder', () => at('srv', 'cache', 'x.svg')],
+    ['a root', () => root, false],
+    ['a .git folder', () => at('repo', '.git'), false],
+    ['inside a .git folder', () => at('repo', '.git', 'HEAD'), false],
+    ['the config file', () => at('srv', 'config.json'), false],
+    ['the cache folder', () => at('srv', 'cache'), false],
+    ['inside the cache folder', () => at('srv', 'cache', 'x.svg'), false],
+    ['to delete the folder that holds them', () => at('srv'), true],
   ])(
     'refuses %s (403 SERVER_FORBIDDEN)',
     {
@@ -62,10 +63,10 @@ describe('refusePath', () => {
           "A whole root folder, or the server's own files, can be moved or deleted.",
       },
     },
-    (_label, p) => {
+    (_label, p, tree) => {
       expect(
         code(() => {
-          refusePath(p(), guards, false);
+          refusePath(p(), guards, tree);
         }),
       ).toBe('SERVER_FORBIDDEN');
     },

@@ -73,4 +73,24 @@ describe('POST /api/share', () => {
       },
     );
   });
+
+  it.each([
+    ['a plain link', {}],
+    ['a deep link', { depth: 1 }],
+  ])(
+    '%s ends when the person asked',
+    {
+      meta: {
+        harm: 'access',
+        catches: 'A link that was meant to end works for ever.',
+      },
+    },
+    async (_name, options) => {
+      app = await buildApp('seed', null);
+      const expiry = String(Date.now() + 60_000);
+      const res = await share(app, { path: '/j/a.md', expiry, ...options });
+      const { url } = res.json<{ url: string }>();
+      expect(new URL(url, 'http://x').searchParams.get('exp')).toBe(expiry);
+    },
+  );
 });

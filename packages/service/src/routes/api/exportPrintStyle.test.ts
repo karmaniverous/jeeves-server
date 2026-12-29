@@ -14,6 +14,7 @@ import {
 } from 'vitest';
 
 import { normalizeScopes } from '../../config/resolveScopes.js';
+import { RESTRICTED_RENDER_HEADER } from '../../services/renderPolicy.js';
 import { MACHINE_SEED, makeRuntimeConfig } from '../../testing/authFixture.js';
 import { catalogRoutes } from '../../testing/catalogRoutes.js';
 import { testApp } from '../../testing/testApp.js';
@@ -144,6 +145,26 @@ describe('print styles through the export route (#316)', () => {
         config.resolvedKeys.pop();
       }
       expect((await exportDoc()).body).toBe('render 1');
+    },
+  );
+
+  it(
+    'renders for a restricted caller, and caches it apart',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A PDF whose diagrams include local files is given to Claude, which may not read those.',
+      },
+    },
+    async () => {
+      writeDoc('author: x');
+      expect((await exportDoc()).body).toBe('render 1');
+      const res = await app.inject({
+        url: `/api/export/r/docs/a.md?format=pdf&${KEY}`,
+        headers: { [RESTRICTED_RENDER_HEADER]: '1' },
+      });
+      expect(res.body).toBe('render 2');
     },
   );
 });

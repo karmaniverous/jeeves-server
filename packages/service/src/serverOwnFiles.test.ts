@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { createSessionCookie } from './auth/session.js';
 import { getConfig } from './config/index.js';
+import { sharingPathOf } from './services/transcripts/sharingFile.js';
 import { WIRE_EMAILS, WIRE_SESSION_SECRET } from './test/wire/wireFixture.js';
 import {
   jsonBody,
@@ -31,6 +32,16 @@ const ADMIN_MCP = { authorization: `Bearer ${MCP_KEYS.admin}` };
 const adminSession = () => ({
   cookie: `jeeves_session=${createSessionCookie(WIRE_EMAILS.admin, WIRE_SESSION_SECRET)}`,
 });
+
+/** The transcript sharing file, which holds everyone's "no". */
+const sharingUrl = () => {
+  const { configPath, eventQueuePath } = getConfig();
+  const file = path.relative(
+    path.dirname(configPath),
+    sharingPathOf(eventQueuePath),
+  );
+  return `${mcp.configDirUrl}/${file.split(path.sep).join('/')}`;
+};
 
 /** Send a request; status, error code and entry names. */
 async function send(
@@ -104,6 +115,7 @@ describe.each(CALLERS)('for an unscoped insider through %s', (_who, caller) => {
           mcp.configUrl,
           `${mcp.configUrl}.lock`,
           mcp.diagramCacheUrl,
+          sharingUrl(),
         ])
           for (const [route, body] of [
             ['delete', { userConfirmed: true }],

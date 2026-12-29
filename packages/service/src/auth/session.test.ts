@@ -6,7 +6,11 @@ import { describe, expect, it } from 'vitest';
 import type { RuntimeConfig } from '../config/types.js';
 import { INSIDER_EMAIL, makeRuntimeConfig } from '../testing/authFixture.js';
 import { resolveSessionAuth } from './resolve.js';
-import { COOKIE_NAME, verifySessionCookie } from './session.js';
+import {
+  COOKIE_NAME,
+  createSessionCookie,
+  verifySessionCookie,
+} from './session.js';
 
 const SECRET = 's'.repeat(64);
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -34,6 +38,26 @@ describe('session cookie iat', () => {
       );
       const sig = crypto.createHmac('sha256', SECRET).update(b64).digest('hex');
       expect(verifySessionCookie(`${b64}.${sig}`, SECRET)).toBeNull();
+    },
+  );
+
+  it.each([
+    [
+      'signed by someone else',
+      () => createSessionCookie(INSIDER_EMAIL, 'x'.repeat(64)),
+    ],
+    ['past its end', () => legacyCookie(INSIDER_EMAIL, Date.now() - 1)],
+  ])(
+    'a cookie %s is refused',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'Anyone can write a cookie that names an insider, or a copied cookie works for ever.',
+      },
+    },
+    (_name, cookie) => {
+      expect(verifySessionCookie(cookie(), SECRET)).toBeNull();
     },
   );
 });

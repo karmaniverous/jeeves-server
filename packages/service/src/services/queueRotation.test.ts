@@ -9,6 +9,7 @@ import {
   queueLine,
   recordingRunner,
 } from '../testing/queueFixture.js';
+import { readBatch } from './queueBatch.js';
 
 let fx: QueueFixture;
 
@@ -90,6 +91,26 @@ describe('rotation', () => {
       await Promise.all([appended, rotating]);
       await drainOnce({ run, rotateBytes });
       expect(ran).toEqual(['a', 'b', 'c']);
+    },
+  );
+});
+
+describe('a line longer than one read', () => {
+  it(
+    'is read to its end, and the queue goes on',
+    {
+      meta: {
+        harm: 'outage',
+        catches:
+          'One very long event stops the queue for every event after it.',
+      },
+    },
+    () => {
+      const long = queueLine('long');
+      fs.writeFileSync(fx.eventQueuePath, long + queueLine('next'));
+      const { lines, end } = readBatch(fx.eventQueuePath, 0, 10);
+      expect(lines[0]?.text).toBe(long.trimEnd());
+      expect(end).toBeGreaterThanOrEqual(long.length);
     },
   );
 });

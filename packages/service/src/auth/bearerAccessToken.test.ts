@@ -150,7 +150,8 @@ describe('resolveBearerIdentity: access tokens', () => {
     {
       meta: {
         harm: 'access',
-        catches: 'A token issued for one resource opens another.',
+        catches:
+          "A refresh token, or a token's hash read from the server's files, opens the server.",
       },
     },
     async (_name, pick) => {

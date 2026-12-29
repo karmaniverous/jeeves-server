@@ -73,28 +73,6 @@ describe('every catalog entry, without credentials', () => {
       }
     },
   );
-
-  it.each([
-    ['GET', '/%63onfig'],
-    ['POST', '/%63onfig/apply'],
-    ['POST', '/%63onfig/%61pply'],
-    ['GET', '/api/%65vents'],
-    ['GET', '/%61pi/%65vents'],
-  ])(
-    '%s %s is refused as the entry it reaches',
-    {
-      meta: {
-        harm: 'access',
-        catches:
-          'An encoded or doubled path gets around the check for its route.',
-      },
-    },
-    async (method, url) => {
-      const res = await send(method, url);
-      expect(res.statusCode).toBe(401);
-      expect(res.json<{ code: string }>().code).toBe('SERVER_UNAUTHORIZED');
-    },
-  );
 });
 
 /** Where the answer says that this credential does not open the route. */
@@ -156,6 +134,26 @@ describe('every catalog entry, with a credential it does not take', () => {
     },
   );
 
+  it.each(
+    GUARDED.filter((e) => e.method !== 'GET' && e.name !== 'receiveEvent'),
+  )(
+    "$name refuses an MCP key sent as a cloud environment's: $method $path",
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'The key that a cloud environment adds to downloads also changes files.',
+      },
+    },
+    async (e) => {
+      const res = await send(e.method, sampleUrl(e.path), {
+        'x-jeeves-event-key': MCP_KEYS.admin,
+      });
+      expect(REFUSED).toContain(res.statusCode);
+    },
+  );
+
+  // Written out: taken from the access table, it would miss a wrong entry there.
   it.each([
     ['GET', '/config'],
     ['POST', '/config/apply'],

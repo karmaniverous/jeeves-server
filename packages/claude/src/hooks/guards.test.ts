@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { filled } from '../test/filled.js';
 import { hookInputs } from '../test/hookInputs.js';
 import { INSTANCE } from '../test/hookPlugin.js';
-import { pathGuard } from './guards.js';
+import { pathGuard, researcherGuard } from './guards.js';
 import type { HookInput } from './input.js';
+import { researcherType } from './searchFirst.js';
 import { TEMPLATES } from './text.js';
 import { type ToolNameContext, toolPrefixes } from './toolNames.js';
 
@@ -76,6 +77,32 @@ describe('pathGuard', () => {
         decision: 'ask',
         reason,
       });
+    },
+  );
+});
+
+describe('researcherGuard', () => {
+  it.each([
+    ['its own read tool', `${LOCAL}server_search`, 'allow'],
+    ['its own write tool', `${LOCAL}server_file_write`, 'deny'],
+    [
+      "another instance's read tool",
+      `${toolPrefixes('jeeves-other').local}server_search`,
+      'deny',
+    ],
+    ["another server's tool", 'mcp__mail__send', 'deny'],
+  ])(
+    'answers for %s',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          "The researcher, which is read-only, changes files or uses the person's other connectors.",
+      },
+    },
+    (_name, tool, decision) => {
+      const input = call(tool, {}, { agent_type: researcherType(INSTANCE) });
+      expect(researcherGuard(input, INSTANCE, local)?.decision).toBe(decision);
     },
   );
 });
