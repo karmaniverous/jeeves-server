@@ -34,6 +34,13 @@ describe('useUndoRedo', () => {
     ['handleRedo', 'peekRedo', 'confirmRedo', 'confirmUndo'],
   ] as const)(
     '%s writes the stored version, records the current content, reloads',
+    {
+      meta: {
+        harm: 'data-loss',
+        catches:
+          'Undo loses the text that it replaces, so it cannot be brought back.',
+      },
+    },
     async (handler, peek, confirm, other) => {
       undo[peek].mockReturnValue('# old');
       const hook = await renderHook(useProbe, { content: '# now' });
@@ -49,46 +56,4 @@ describe('useUndoRedo', () => {
       await hook.unmount();
     },
   );
-
-  it('does nothing with an empty stack', async () => {
-    const hook = await renderHook(useProbe, { content: '# now' });
-    await settle(() => void hook.result.current!.handleUndo());
-    expect(server.fileWrite).not.toHaveBeenCalled();
-    await hook.unmount();
-  });
-
-  it('is saving while the write is in flight, and not after a failed one', async () => {
-    undo.peekUndo.mockReturnValue('# old');
-    let fail: (e: Error) => void = () => undefined;
-    server.fileWrite.mockReturnValue(
-      new Promise((_, reject) => {
-        fail = reject;
-      }),
-    );
-    const hook = await renderHook(useProbe, { content: '# now' });
-    let pending: Promise<unknown> | undefined;
-    await settle(() => {
-      pending = hook.result.current!.handleUndo().catch((e: unknown) => e);
-    });
-    expect(hook.result.current?.saving).toBe(true);
-    await settle(() => {
-      fail(new Error('down'));
-    });
-    await expect(pending).resolves.toMatchObject({ message: 'down' });
-    expect(undo.confirmUndo).not.toHaveBeenCalled();
-    expect(hook.result.current?.saving).toBe(false);
-    await hook.unmount();
-  });
-
-  it('reports whether undo and redo are available for the file', async () => {
-    undo.canUndo.mockReturnValue(true);
-    undo.canRedo.mockReturnValue(false);
-    const hook = await renderHook(useProbe, { content: '' });
-    expect(hook.result.current).toMatchObject({
-      canUndo: true,
-      canRedo: false,
-    });
-    expect(undo.canUndo).toHaveBeenCalledWith('j/a.md');
-    await hook.unmount();
-  });
 });

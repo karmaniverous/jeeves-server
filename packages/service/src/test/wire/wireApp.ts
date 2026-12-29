@@ -1,5 +1,5 @@
 /**
- * The real jeeves-server routes, registered as `server.ts` registers them, over a temp fixture corpus and config, for the wire baseline. Writes temp files; every dependency (watcher, runner, meta, SMTP, PlantUML servers, Chrome) is unreachable, so replies are deterministic.
+ * The real jeeves-server routes, registered as `server.ts` registers them, over a temp fixture corpus and config. Writes temp files; every dependency (watcher, runner, meta, SMTP, PlantUML servers, Chrome) is unreachable, so replies are deterministic.
  *
  * The app is built by `registerServerApp` (`src/app.ts`), as `server.ts`
  * builds it; the harness differs only where a test can't follow `server.ts`:
@@ -7,11 +7,6 @@
  * started (its commands never run), the export cache lives in the temp
  * directory instead of the working directory, and the SPA is a one-file
  * stub.
- *
- * Portability: the release before 3.23.0 (`service/3.22.1`) has `src/app.ts`,
- * so `npm run wire:capture` records the baseline with this file as it is.
- * The baseline is recorded once per release (for 3.23.0, in the first
- * commits of Dev Plan row SV1) and never edited.
  *
  * @packageDocumentation
  */
@@ -87,7 +82,7 @@ async function buildApp(
 
 /**
  * Wait until `/status` has finished its first (failing) probe of the
- * downstream services, so every recording sees the same cache.
+ * downstream services, so every test sees the same cache.
  *
  * @param app - The ready app.
  */

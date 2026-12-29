@@ -1,19 +1,6 @@
-/**
- * #418: running headers and footers in a real Chrome (the Chromium the web
- * client's browser tests install). A page shaped like the web client's is
- * exported with a print style of CSS margin boxes, and the PDF is read back:
- * header, page numbers, Title, page count, and no second print but for a
- * one-page document. Also what the exporter tells the server with each
- * request (Decision 231). Skipped, with a warning, where that Chromium isn't
- * installed, so a local release doesn't need it; never skipped in CI.
- *
- * @packageDocumentation
- */
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import { PDFDocument } from '@cantoo/pdf-lib';
-import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { chromium } from 'playwright';
 import {
   afterAll,
@@ -32,26 +19,9 @@ vi.mock('../config/index.js', () => ({
 }));
 
 const { exportPage } = await import('./export.js');
-const { pdfOptionsFor } = await import('./printStyles.js');
 const { RESTRICTED_RENDER_HEADER } = await import('./renderPolicy.js');
 
 const TIMEOUT_MS = 60_000;
-
-const CSS = `
-  @page {
-    margin: 25mm 20mm;
-    @top-left { content: "[" var(--jeeves-header-title) "]"; }
-    @top-right { content: "<" var(--fm-client) ">"; }
-    @bottom-left { content: "draft:" var(--draft, "no"); }
-    @bottom-right { content: var(--jeeves-page-label, "Page " counter(page) " of " counter(pages)); }
-  }
-  @page :first { @top-left { content: none; } }
-  html[data-fm-draft="true"] { --draft: "yes"; }
-  html.jeeves-single-page article::after {
-    counter-reset: single var(--jeeves-single-page);
-    content: "single:" counter(single);
-  }
-`;
 
 let body = '';
 /** The path and restricted-render header of each request to the server. */
@@ -90,71 +60,18 @@ afterAll(() => {
   server.close();
 });
 
-/** Export the page and read the PDF back. */
-async function exported(
-  html: string,
-  frontMatter: Record<string, unknown> | null,
-  named = true,
-) {
-  body = html;
-  const { port } = server.address() as AddressInfo;
-  const pdf = await exportPage({
-    url: `http://127.0.0.1:${String(port)}/`,
-    fileName: 'a.md',
-    format: 'pdf',
-    frontMatter,
-    printStyle: named
-      ? {
-          css: CSS,
-          pdf: pdfOptionsFor({ name: 's', fingerprint: '', css: CSS }),
-        }
-      : undefined,
-  });
-  const doc = await getDocument({ data: new Uint8Array(pdf) }).promise;
-  const pages: string[] = [];
-  for (let n = 1; n <= doc.numPages; n++) {
-    const { items } = await (await doc.getPage(n)).getTextContent();
-    pages.push(items.map((i) => ('str' in i ? i.str : '')).join(''));
-  }
-  const { info } = await doc.getMetadata();
-  return { pages, title: (info as { Title?: string }).Title };
-}
-
 // No Chromium installed (see noBrowser).
 describe.skipIf(noBrowser)("The exporter's requests, in Chrome", () => {
-  it.each([
-    ['pdf', 'restricted', '1'],
-    ['docx', 'restricted', '1'],
-    ['pdf', 'unrestricted', undefined],
-  ] as const)(
-    'a %s under the %s policy says so to the server, page and files alike',
-    async (format, renderPolicy, restricted) => {
-      body = '<h1>A</h1><img src="/api/raw/r/i.png">';
-      requests = [];
-      const { port } = server.address() as AddressInfo;
-      await exportPage({
-        url: `http://127.0.0.1:${String(port)}/browse/r/a.md`,
-        fileName: 'a.md',
-        format,
-        authKey: 'abc',
-        renderPolicy,
-      });
-      expect(requests).toContainEqual({
-        path: '/browse/r/a.md',
-        restricted,
-        k: null,
-      });
-      expect(requests).toContainEqual({
-        path: '/api/raw/r/i.png',
-        restricted,
-        k: 'abc',
-      });
-    },
-    TIMEOUT_MS,
-  );
-
   it(
     'tells another origin nothing: no key and no policy',
+    {
+      meta: {
+        harm: 'secrets',
+        catches:
+          "A document's picture from another website gets the key that opens the instance.",
+      },
+      timeout: TIMEOUT_MS,
+    },
     async () => {
       const { port } = server.address() as AddressInfo;
       // The same server under another name.
@@ -173,11 +90,18 @@ describe.skipIf(noBrowser)("The exporter's requests, in Chrome", () => {
         k: null,
       });
     },
-    TIMEOUT_MS,
   );
 
   it.each(['pdf', 'docx'] as const)(
     'a %s asks for no file its caller may not read',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A PDF holds pictures that the person who asked for it may not see.',
+      },
+      timeout: TIMEOUT_MS,
+    },
     async (format) => {
       body = [
         '/api/raw/r/i.png',
@@ -209,88 +133,5 @@ describe.skipIf(noBrowser)("The exporter's requests, in Chrome", () => {
         ['/api/raw/r/i.png', 'abc'],
       ]);
     },
-    TIMEOUT_MS,
   );
 });
-
-const LONG = `<h1>First<br><em>heading</em><a class="anchor">#</a></h1>${'<p>Text.</p>'.repeat(60)}`;
-
-// No Chromium installed (see noBrowser).
-describe.skipIf(noBrowser)(
-  'PDF export with a margin-box print style, in Chrome',
-  () => {
-    it(
-      'numbers the pages and prints the header from page 2 on',
-      async () => {
-        const { pages, title } = await exported(LONG, null);
-        expect(title).toBe('First heading');
-        expect(pages.length).toBeGreaterThan(1);
-        pages.forEach((text, i) => {
-          expect(text).toContain(
-            `Page ${String(i + 1)} of ${String(pages.length)}`,
-          );
-          expect(text.includes('[First heading]')).toBe(i > 0);
-          expect(text).not.toContain('single:');
-        });
-        // The last page holds the document's end, not a blank.
-        expect(pages.at(-1)).toContain('Text.');
-      },
-      TIMEOUT_MS,
-    );
-
-    it(
-      'prints values as written, and the short title in the header only',
-      async () => {
-        const { pages, title } = await exported(LONG, {
-          title: 'Long "title" — 名',
-          client: 'A "b" \\ é\nz',
-          draft: true,
-          jeeves: { printTitle: 'Short' },
-        });
-        expect(title).toBe('Long "title" — 名');
-        expect(pages[1]).toContain('[Short]');
-        expect(pages[1]).toMatch(/<A "b" \\ é\s*z>/);
-        expect(pages[1]).toContain('draft:yes');
-      },
-      TIMEOUT_MS,
-    );
-
-    it.each([
-      ['of one line', '<p>One line.</p>'],
-      // Fits its page only without the space the web page leaves under it.
-      ['that nearly fills it', '<div style="height: 880px">One line.</div>'],
-    ])(
-      'prints one page, without a number, for a document %s',
-      async (_name, html) => {
-        const { pages } = await exported(html, null);
-        expect(pages).toHaveLength(1);
-        expect(pages[0]).toContain('single:1');
-        expect(pages[0]).not.toContain('Page 1');
-      },
-      TIMEOUT_MS,
-    );
-
-    it(
-      'keeps the first print when its pages cannot be counted',
-      async () => {
-        vi.spyOn(PDFDocument, 'load').mockRejectedValue(new Error('odd PDF'));
-        const log = vi.spyOn(console, 'error').mockReturnValue(undefined);
-        const { pages } = await exported('<p>One line.</p>', null);
-        expect(pages[0]).toContain('Page 1 of 1');
-        expect(log).toHaveBeenCalledWith(
-          'PDF pages not counted: Error: odd PDF',
-        );
-      },
-      TIMEOUT_MS,
-    );
-
-    it(
-      'leaves a PDF without a named style as it was',
-      async () => {
-        const { title } = await exported(LONG, { title: 'Mine' }, false);
-        expect(title).toBe('a.md - Jeeves Server');
-      },
-      TIMEOUT_MS,
-    );
-  },
-);

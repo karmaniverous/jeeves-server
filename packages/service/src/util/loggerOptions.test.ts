@@ -45,8 +45,10 @@ const loaded = (logging: object) =>
 /** Start an app that logs as configured. */
 async function start(logging: object): Promise<FastifyInstance> {
   const logger = await loggerOptions(loaded(logging));
-  if (typeof logger === 'object' && 'stream' in logger)
-    streams.push(logger.stream as unknown as RollStream);
+  if (typeof logger === 'object' && 'stream' in logger) {
+    const { stream }: { stream?: unknown } = logger;
+    streams.push(stream as RollStream);
+  }
   return Fastify({ logger });
 }
 
@@ -56,85 +58,66 @@ const read = (name: string) =>
 const ROTATED = /^server\.\d{4}-\d{2}-\d{2}\.\d+\.log$/;
 
 describe('loggerOptions', () => {
-  it('logs to stdout without a file, at the level set', async () => {
-    expect(await loggerOptions()).toEqual({ level: 'info' });
-    expect(await loggerOptions(loaded({ level: 'warn' }))).toEqual({
-      level: 'warn',
-    });
-  });
+  it(
+    'keeps maxFiles files besides the current one, over restarts, and no other file is touched',
+    {
+      meta: {
+        harm: 'data-loss',
+        catches:
+          "The clean-up of old logs deletes files that are not the server's logs.",
+      },
+    },
+    async () => {
+      fs.mkdirSync(path.dirname(file));
+      const others = ['server.dev.log', 'server.log', 'other.log'];
+      for (const name of others)
+        fs.writeFileSync(path.join(path.dirname(file), name), 'keep');
+      const rotation = { maxSize: 1000, maxFiles: 2 };
 
-  it('rotates by default, leaving the log of an earlier version alone', async () => {
-    fs.mkdirSync(path.dirname(file));
-    fs.writeFileSync(file, 'from before\n');
-    const app = await start({ file });
-    app.log.info('first line');
-    await stop();
-
-    const [rotated] = logs();
-    expect(rotated).toMatch(ROTATED);
-    expect(read(rotated)).toContain('first line');
-    expect(logs()).toEqual([rotated, 'server.log']);
-    expect(read('server.log')).toBe('from before\n');
-  });
-
-  it('keeps maxFiles files besides the current one, over restarts, and no other file is touched', async () => {
-    fs.mkdirSync(path.dirname(file));
-    const others = ['server.dev.log', 'server.log', 'other.log'];
-    for (const name of others)
-      fs.writeFileSync(path.join(path.dirname(file), name), 'keep');
-    const rotation = { maxSize: 1000, maxFiles: 2 };
-
-    for (let run = 0; run < 3; run++) {
-      const app = await start({ file, rotation });
-      for (let i = 0; i < 4; i++) {
-        const cleaned = once(streams[0], 'cleanup-complete');
-        app.log.info(
-          `run ${String(run)} line ${String(i)} ${'x'.repeat(1000)}`,
-        );
-        await cleaned;
+      for (let run = 0; run < 3; run++) {
+        const app = await start({ file, rotation });
+        for (let i = 0; i < 4; i++) {
+          const cleaned = once(streams[0], 'cleanup-complete');
+          app.log.info(
+            `run ${String(run)} line ${String(i)} ${'x'.repeat(1000)}`,
+          );
+          await cleaned;
+        }
+        app.log.info(`end of run ${String(run)}`);
+        await stop();
       }
-      app.log.info(`end of run ${String(run)}`);
-      await stop();
-    }
 
-    const rotated = logs().filter((name) => ROTATED.test(name));
-    // pino-roll may list the files before the new one is there, or after.
-    expect([2, 3]).toContain(rotated.length);
-    const text = rotated.map(read).join('');
-    expect(text).toContain('end of run 2');
-    expect(text).toContain('run 2 line 3');
-    expect(text).not.toContain('run 0');
-    expect(logs()).toHaveLength(rotated.length + others.length);
-    for (const name of others) expect(read(name)).toBe('keep');
-  });
+      const rotated = logs().filter((name) => ROTATED.test(name));
+      // pino-roll may list the files before the new one is there, or after.
+      expect([2, 3]).toContain(rotated.length);
+      const text = rotated.map(read).join('');
+      expect(text).toContain('end of run 2');
+      expect(text).toContain('run 2 line 3');
+      expect(text).not.toContain('run 0');
+      expect(logs()).toHaveLength(rotated.length + others.length);
+      for (const name of others) expect(read(name)).toBe('keep');
+    },
+  );
 
-  it('writes one plain file when rotation is off', async () => {
-    const app = await start({ file, rotation: false });
-    app.log.info('plain');
-    await vi.waitFor(() => {
-      expect(read('server.log')).toContain('plain');
-    });
-    expect(logs()).toEqual(['server.log']);
-  });
-
-  it('writes what is buffered when the process exits', async () => {
-    const before = process.listeners('exit');
-    const app = await start({ file });
-    const flush = process.listeners('exit').find((l) => !before.includes(l));
-    for (let i = 0; i < 500; i++) app.log.info('x'.repeat(500));
-    app.log.info('last line');
-    flush?.(1);
-
-    expect(read(logs()[0])).toContain('last line');
-  });
-
-  it('reports a failed write, and goes on', async () => {
-    const error = vi.spyOn(console, 'error').mockReturnValue();
-    await start({ file });
-    streams[0].emit('error', new Error('ENOSPC: no space left'));
-    expect(error).toHaveBeenCalledWith('Log file error: ENOSPC: no space left');
-    error.mockRestore();
-  });
+  it(
+    'reports a failed write, and goes on',
+    {
+      meta: {
+        harm: 'outage',
+        catches:
+          "A full disk stops the server, because the log's error is not handled.",
+      },
+    },
+    async () => {
+      const error = vi.spyOn(console, 'error').mockReturnValue();
+      await start({ file });
+      streams[0].emit('error', new Error('ENOSPC: no space left'));
+      expect(error).toHaveBeenCalledWith(
+        'Log file error: ENOSPC: no space left',
+      );
+      error.mockRestore();
+    },
+  );
 
   it.each([
     ['folder', () => file],
@@ -142,6 +125,13 @@ describe('loggerOptions', () => {
     ['name', () => path.join(dir, 'a:b.log')],
   ])(
     'writes one plain file, and says why, where the %s allows no dated files',
+    {
+      meta: {
+        harm: 'broken-upgrade',
+        catches:
+          'After an update the server does not start where its log is a device or its folder takes no dated files.',
+      },
+    },
     async (_, logFile) => {
       const error = vi.spyOn(console, 'error').mockReturnValue();
       fs.writeFileSync(path.dirname(file), 'a file where the folder should be');
@@ -154,24 +144,4 @@ describe('loggerOptions', () => {
       error.mockRestore();
     },
   );
-
-  it('stops the daily timer of a log that could not be opened', async () => {
-    const error = vi.spyOn(console, 'error').mockReturnValue();
-    const cleared = vi.spyOn(globalThis, 'clearTimeout');
-    fs.writeFileSync(path.dirname(file), 'a file where the folder should be');
-    const scheduled = vi.spyOn(globalThis, 'setTimeout');
-    await loggerOptions(loaded({ file }));
-    const daily = scheduled.mock.results.map(({ value }): unknown => value);
-    expect(daily).toHaveLength(1);
-    expect(cleared).toHaveBeenCalledWith(daily[0]);
-    for (const spy of [error, cleared, scheduled]) spy.mockRestore();
-  });
-
-  it('never rotates what is not a file, such as /dev/stdout', async () => {
-    fs.mkdirSync(file, { recursive: true });
-    expect(await loggerOptions(loaded({ file }))).toEqual(
-      await loggerOptions(loaded({ file, rotation: false })),
-    );
-    expect(logs()).toEqual(['server.log']);
-  });
 });

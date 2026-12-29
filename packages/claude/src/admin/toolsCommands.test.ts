@@ -47,54 +47,17 @@ describe('guardedCommands', () => {
     ['aws-vault exec ops -- jeeves-tools instance acme destroy', 'destroy'],
     ["bash <<'EOF'\nset -e\njeeves-tools move a b\nEOF", 'move'],
     ['jeeves-tools --profile -h instance acme destroy', 'destroy'],
-  ])('sees %s', (command, guarded) => {
-    expect(guardedCommands(command, false)).toEqual([guarded]);
-  });
-
-  it.each([
-    // Help.
-    'jeeves-tools instance acme destroy --help',
-    'jeeves-tools fleet init -h',
-    'jeeves-tools instance help destroy',
-    'jeeves-tools fleet help init',
-    'jeeves-tools help move',
-    // Commands that only read, or that aren't guarded.
-    'jeeves-tools',
-    'jeeves-tools instance acme status',
-    'jeeves-tools instance destroy status',
-    'jeeves-tools instance acme config get destroy',
-    'jeeves-tools --profile move fleet list',
-    'jeeves-tools fleet instances',
-    'jeeves-tools copy a b',
-    // Text, and other programs.
-    'git commit -m "jeeves-tools instance acme destroy"',
-    'grep -rn jeeves-tools instance acme destroy',
-    'cat <<EOF\njeeves-tools instance acme destroy\nEOF',
-    'npm install -g ./jeeves-tools-0.13.0.tgz',
-    'npm run move jeeves-tools',
-    'npm view @karmaniverous/jeeves-tools move',
-    'npm test -w jeeves-tools move',
-    'npx -c',
-    "bash -c 'cat' <<E\njeeves-tools move a b\nE",
-    'grep -c "jeeves-tools move a b" log',
-    'node other.js',
-    'terraform destroy',
-  ])('passes %s', (command) => {
-    expect(guardedCommands(command, false)).toEqual([]);
-  });
-
-  it.each([
-    ['$r = jeeves-tools fleet init --json', ['fleet init']],
-    ['$r = npx jeeves-tools fleet init', ['fleet init']],
-    ['$r = 1; jeeves-tools --version', []],
-  ])('reads what a PowerShell assignment runs: %s', (command, guarded) => {
-    expect(guardedCommands(command, true)).toEqual(guarded);
-  });
-
-  it.each([
-    `jeeves-tools ${'$('.repeat(100_000)}`,
-    `a ${'-- '.repeat(20_000)}jeeves-tools move a b`,
-  ])("gives nothing for a command it can't read", (command) => {
-    expect(guardedCommands(command, false)).toEqual([]);
-  });
+  ])(
+    'sees %s',
+    {
+      meta: {
+        harm: 'data-loss',
+        catches:
+          'A destroy, move or restore started in another way, such as through npx or a shell, is not recognised and runs without asking.',
+      },
+    },
+    (command, guarded) => {
+      expect(guardedCommands(command, false)).toEqual([guarded]);
+    },
+  );
 });

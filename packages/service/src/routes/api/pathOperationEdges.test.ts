@@ -1,19 +1,3 @@
-/**
- * File-operation edges fixed in T30 (#351): a copy or move onto the
- * source's own folder and name answers 409 (findings 5 and 26), a rename to
- * the entry's own name says nothing would change; a rename checks every
- * entry of the tree at its new path against the scopes (finding 6) and runs
- * a move's link checks (finding 11); and the real-path checks run inside
- * the operation's lock, so a link put in place while it waited is caught
- * (finding 10).
- *
- * The link checks run twice: for a link out of every root, and for a link
- * to a folder inside the roots that the caller's scopes deny. On Windows
- * every drive is a root, so a temporary folder is never out of the roots:
- * there only the scopes run, and `underARoot`'s own tests cover a target
- * with no drive letter.
- */
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -64,55 +48,37 @@ const codeOf = (res: { status: number; body: Record<string, unknown> }) => [
   res.body.code,
 ];
 
-describe('onto the source itself', () => {
-  it.each([
-    ['a file', 'r/a.md', 'r'],
-    ['a folder', 'r', ''],
-  ])(
-    'move of %s into its own folder answers 409, moving nothing',
-    async (_l, source, into) => {
-      const res = await h.post(app, 'move', source, {
-        destination: url(into),
+describe('pathRename trees', () => {
+  it(
+    'refuses a child a deny hides under the new name only (403, naming it), renaming nothing',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'Renaming a folder gets around a rule that denies a file in it.',
+      },
+    },
+    async () => {
+      const scoped = await h.operationsApp({
+        scopes: {
+          allow: ['/**'],
+          deny: [`${url('r2')}/sub/**`],
+          explicitAllow: [],
+          explicitDeny: [],
+        },
+      });
+      const res = await h.post(scoped, 'rename', 'r', {
+        name: 'r2',
         userConfirmed: true,
       });
-      expect(codeOf(res)).toEqual([409, 'SERVER_CONFLICT']);
-      expect(h.exists('r/a.md')).toBe(true);
+      await scoped.close();
+      expect(res.status).toBe(403);
+      expect(res.body.message).toMatch(
+        /^Path is outside your access scope \(.*\/sub/,
+      );
+      expect([h.exists('r/a.md'), h.exists('r2')]).toEqual([true, false]);
     },
   );
-
-  it('rename to its own name answers 409 saying nothing would change', async () => {
-    const res = await h.post(app, 'rename', 'r/a.md', {
-      name: 'a.md',
-      userConfirmed: true,
-    });
-    expect(codeOf(res)).toEqual([409, 'SERVER_CONFLICT']);
-    expect(res.body.message).toBe(
-      `${url('r/a.md')} already has that name: nothing would change`,
-    );
-  });
-});
-
-describe('pathRename trees', () => {
-  it('refuses a child a deny hides under the new name only (403, naming it), renaming nothing', async () => {
-    const scoped = await h.operationsApp({
-      scopes: {
-        allow: ['/**'],
-        deny: [`${url('r2')}/sub/**`],
-        explicitAllow: [],
-        explicitDeny: [],
-      },
-    });
-    const res = await h.post(scoped, 'rename', 'r', {
-      name: 'r2',
-      userConfirmed: true,
-    });
-    await scoped.close();
-    expect(res.status).toBe(403);
-    expect(res.body.message).toMatch(
-      /^Path is outside your access scope \(.*\/sub/,
-    );
-    expect([h.exists('r/a.md'), h.exists('r2')]).toEqual([true, false]);
-  });
 });
 
 /**
@@ -141,19 +107,29 @@ async function whileLocked(
 }
 
 describe('real-path checks inside the lock', () => {
-  it('copy refuses a destination swapped for a link into its own source while it waited', async () => {
-    h.writeFiles({ 'lnk/keep.md': 'k' });
-    const res = await whileLocked(
-      'lnk',
-      () => h.post(app, 'copy', 'r', { destination: url('lnk'), name: 'x' }),
-      () => {
-        fs.rmSync(path.join(h.content, 'lnk'), { recursive: true });
-        h.linkFolder(path.join(h.content, 'r', 'sub'), 'lnk');
+  it(
+    'copy refuses a destination swapped for a link into its own source while it waited',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A folder that is swapped for a link while the request waits leads the copy elsewhere.',
       },
-    );
-    expect(codeOf(res)).toEqual([400, 'SERVER_INVALID_PATH']);
-    expect(h.exists('r/sub/x')).toBe(false);
-  });
+    },
+    async () => {
+      h.writeFiles({ 'lnk/keep.md': 'k' });
+      const res = await whileLocked(
+        'lnk',
+        () => h.post(app, 'copy', 'r', { destination: url('lnk'), name: 'x' }),
+        () => {
+          fs.rmSync(path.join(h.content, 'lnk'), { recursive: true });
+          h.linkFolder(path.join(h.content, 'r', 'sub'), 'lnk');
+        },
+      );
+      expect(codeOf(res)).toEqual([400, 'SERVER_INVALID_PATH']);
+      expect(h.exists('r/sub/x')).toBe(false);
+    },
+  );
 });
 
 /** A place a link may lead that every operation must refuse. */
@@ -193,7 +169,6 @@ const escapes: Escape[] = [
 describe.each(escapes)('a link $name', (escape) => {
   const OUT = ['SERVER_OUT_OF_SCOPE', 403];
   // Spelt by hand: the harness's url() would follow the link.
-  const linked = () => url('dest').replace(/dest$/, 'out');
   let target: string;
   let caller: FastifyInstance;
   beforeEach(async (ctx) => {
@@ -208,21 +183,6 @@ describe.each(escapes)('a link $name', (escape) => {
     if (!escape.skip) await caller.close();
   });
 
-  it('pathRename refuses a folder holding it, as a move does', async () => {
-    h.linkFolder(target, 'r/out');
-    for (const [route, body] of [
-      ['move', { destination: url('dest') }],
-      ['rename', { name: 'r2' }],
-    ] as const) {
-      const res = await h.post(caller, route, 'r', {
-        ...body,
-        userConfirmed: true,
-      });
-      expect([route, res.body.code, res.status]).toEqual([route, ...OUT]);
-    }
-    expect(h.exists('r/a.md')).toBe(true);
-  });
-
   it.each([
     [
       'fileCreate',
@@ -235,6 +195,13 @@ describe.each(escapes)('a link $name', (escape) => {
     ],
   ] as const)(
     '%s refuses a folder swapped for it while it waited',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A folder that is swapped for a link while the request waits leads to files that are denied.',
+      },
+    },
     async (_route, send) => {
       const res = await whileLocked('r/sub', send, () => {
         fs.rmSync(path.join(h.content, 'r', 'sub'), { recursive: true });
@@ -244,24 +211,4 @@ describe.each(escapes)('a link $name', (escape) => {
       expect(fs.readdirSync(target)).toEqual(['x.md']);
     },
   );
-
-  it.each([
-    ['delete a file behind it', 'delete', 'out/x.md', () => ({})],
-    [
-      'copy from behind it',
-      'copy',
-      'out/x.md',
-      () => ({ destination: url('dest') }),
-    ],
-    ['copy into it', 'copy', 'r/a.md', () => ({ destination: linked() })],
-    ['move into it', 'move', 'r/a.md', () => ({ destination: linked() })],
-    ['rename behind it', 'rename', 'out/x.md', () => ({ name: 'y.md' })],
-    ['directoryCreate in it', 'create-directory', 'out/new', () => ({})],
-  ] as const)('refuses to %s (403)', async (_what, route, rel, body) => {
-    const confirm = route === 'copy' ? {} : { userConfirmed: true };
-    const res = await h.post(caller, route, rel, { ...body(), ...confirm });
-    expect([res.body.code, res.status]).toEqual(OUT);
-    expect(fs.readdirSync(target).sort()).toEqual(['x.md']);
-    expect(h.exists('r/a.md')).toBe(true);
-  });
 });

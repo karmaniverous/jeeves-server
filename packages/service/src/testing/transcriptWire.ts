@@ -66,7 +66,8 @@ export interface TranscriptWire {
  * @returns The wire, filled in before each test.
  */
 export function useTranscriptWire(): TranscriptWire {
-  const wire = {} as TranscriptWire;
+  const parts: Partial<TranscriptWire> = {};
+  const wire = parts as TranscriptWire;
   beforeAll(async () => {
     wire.mcp = await startMcpWire();
   });
@@ -112,17 +113,6 @@ export function patchInsider(change: object, insider: string = ANN): void {
   patchConfig({
     insiders: { ...insiders, [insider]: { ...insiders[insider], ...change } },
   });
-}
-
-/**
- * Move the clock on.
- *
- * @param ms - By how much.
- */
-export function later(ms: number): void {
-  const at = Date.now() + ms;
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(at);
 }
 
 /**

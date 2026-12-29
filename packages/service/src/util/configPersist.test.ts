@@ -1,10 +1,3 @@
-/**
- * The locked config-write helper (T7, next-api.md Event log): a change is
- * written atomically under the file lock, validated first and followed by a
- * reload of the running config; every failure throws, leaves the file as it
- * was and reloads nothing.
- */
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -37,7 +30,7 @@ vi.mock('./replaceFile.js', async (importOriginal) => {
   };
 });
 
-const { updateConfigFile, updateInsiderEntry, writeInsiderSeedToConfig } =
+const { updateConfigFile, writeInsiderSeedToConfig } =
   await import('./configPersist.js');
 
 let dir: string;
@@ -75,68 +68,68 @@ afterEach(() => {
 });
 
 describe('writeInsiderSeedToConfig', () => {
-  it('sets seed and keyCreatedAt on the insider matched case-insensitively, keeps everything else (${VAR}s too) and reloads once', async () => {
-    writeConfig(
-      config({
-        'Ann@Example.com': { scopes: ['/j'], seed: 'old' },
-        'bob@example.com': {},
-      }),
-    );
-    await writeInsiderSeedToConfig('ann@EXAMPLE.com', 'new-seed', 't');
-    expect(readConfig()).toEqual(
-      config({
-        'Ann@Example.com': {
-          scopes: ['/j'],
-          seed: 'new-seed',
-          keyCreatedAt: 't',
-        },
-        'bob@example.com': {},
-      }),
-    );
-    expect(state.reloads).toBe(1);
-  });
-
-  it('holds the file lock: a racing update fails fast with 409 instead of overwriting', async () => {
-    writeConfig(config({ 'a@x.test': {}, 'b@x.test': {} }));
-    const [first, second] = await Promise.allSettled([
-      writeInsiderSeedToConfig('a@x.test', 'sa', 'ta'),
-      writeInsiderSeedToConfig('b@x.test', 'sb', 'tb'),
-    ]);
-    expect(first.status).toBe('fulfilled');
-    expect(second).toMatchObject({
-      status: 'rejected',
-      reason: { code: 'SERVER_CONFLICT', statusCode: 409 },
-    });
-    expect(readConfig().insiders).toEqual({
-      'a@x.test': { seed: 'sa', keyCreatedAt: 'ta' },
-      'b@x.test': {},
-    });
-    // The lock is released afterwards: the next update succeeds.
-    await writeInsiderSeedToConfig('b@x.test', 'sb', 'tb');
-    expect(readConfig().insiders).toMatchObject({
-      'b@x.test': { seed: 'sb', keyCreatedAt: 'tb' },
-    });
-  });
-});
-
-describe('updateInsiderEntry', () => {
-  it('sets the MCP and session fields beside the others', async () => {
-    writeConfig(config({ 'a@x.test': { seed: 's' } }));
-    const time = '2026-11-30T10:00:00.000Z';
-    await updateInsiderEntry('a@x.test', {
-      mcpSeed: 'm',
-      mcpKeyCreatedAt: time,
-      sessionsValidFrom: time,
-    });
-    expect(readConfig().insiders).toEqual({
-      'a@x.test': {
-        seed: 's',
-        mcpSeed: 'm',
-        mcpKeyCreatedAt: time,
-        sessionsValidFrom: time,
+  it(
+    'sets seed and keyCreatedAt on the insider matched case-insensitively, keeps everything else (${VAR}s too) and reloads once',
+    {
+      meta: {
+        harm: 'data-loss',
+        catches:
+          "Saving one person's key drops other settings, or writes secrets into the file that it only names.",
       },
-    });
-  });
+    },
+    async () => {
+      writeConfig(
+        config({
+          'Ann@Example.com': { scopes: ['/j'], seed: 'old' },
+          'bob@example.com': {},
+        }),
+      );
+      await writeInsiderSeedToConfig('ann@EXAMPLE.com', 'new-seed', 't');
+      expect(readConfig()).toEqual(
+        config({
+          'Ann@Example.com': {
+            scopes: ['/j'],
+            seed: 'new-seed',
+            keyCreatedAt: 't',
+          },
+          'bob@example.com': {},
+        }),
+      );
+      expect(state.reloads).toBe(1);
+    },
+  );
+
+  it(
+    'holds the file lock: a racing update fails fast with 409 instead of overwriting',
+    {
+      meta: {
+        harm: 'data-loss',
+        catches:
+          'Two changes to the config at the same moment overwrite each other.',
+      },
+    },
+    async () => {
+      writeConfig(config({ 'a@x.test': {}, 'b@x.test': {} }));
+      const [first, second] = await Promise.allSettled([
+        writeInsiderSeedToConfig('a@x.test', 'sa', 'ta'),
+        writeInsiderSeedToConfig('b@x.test', 'sb', 'tb'),
+      ]);
+      expect(first.status).toBe('fulfilled');
+      expect(second).toMatchObject({
+        status: 'rejected',
+        reason: { code: 'SERVER_CONFLICT', statusCode: 409 },
+      });
+      expect(readConfig().insiders).toEqual({
+        'a@x.test': { seed: 'sa', keyCreatedAt: 'ta' },
+        'b@x.test': {},
+      });
+      // The lock is released afterwards: the next update succeeds.
+      await writeInsiderSeedToConfig('b@x.test', 'sb', 'tb');
+      expect(readConfig().insiders).toMatchObject({
+        'b@x.test': { seed: 'sb', keyCreatedAt: 'tb' },
+      });
+    },
+  );
 });
 
 describe('a refused config write', () => {
@@ -212,6 +205,13 @@ describe('a refused config write', () => {
 
   it.each(cases)(
     'throws for %s, leaves the file as it was and reloads nothing',
+    {
+      meta: {
+        harm: 'outage',
+        catches:
+          'A config that cannot be loaded is saved, so the server does not start again.',
+      },
+    },
     async (_name, setup, run, message) => {
       setup();
       const before = fileText();

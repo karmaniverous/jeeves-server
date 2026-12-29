@@ -73,15 +73,25 @@ afterAll(async () => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-it('drops a hit reached through a link to a denied folder', async () => {
-  const res = await app.inject({
-    method: 'POST',
-    url: '/api/search',
-    payload: { query: 'key', limit: 10 },
-  });
-  expect(res.statusCode).toBe(200);
-  const paths = res
-    .json<{ results: { browsePath: string }[] }>()
-    .results.map((r) => `/${r.browsePath}`);
-  expect(paths).toEqual([urlOf(HITS[0])]);
-});
+it(
+  'drops a hit reached through a link to a denied folder',
+  {
+    meta: {
+      harm: 'access',
+      catches:
+        'The search shows the text of a denied file that a link leads to.',
+    },
+  },
+  async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/search',
+      payload: { query: 'key', limit: 10 },
+    });
+    expect(res.statusCode).toBe(200);
+    const paths = res
+      .json<{ results: { browsePath: string }[] }>()
+      .results.map((r) => `/${r.browsePath}`);
+    expect(paths).toEqual([urlOf(HITS[0])]);
+  },
+);

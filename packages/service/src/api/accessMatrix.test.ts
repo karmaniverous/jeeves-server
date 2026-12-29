@@ -1,9 +1,3 @@
-/**
- * The access matrix (Decision 8): every access class against every kind of credential (none, sessions in and out of scope, unscoped and scoped machine keys, the insider-seed key, valid and invalid share keys, deep keys), with the status and code the access hook answers. Real hook, HMAC keys and sessions; echo handlers.
- *
- * @packageDocumentation
- */
-
 import cookie from '@fastify/cookie';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -227,37 +221,58 @@ const cases = MATRIX.flatMap(([label, path, expected]) =>
 );
 
 describe('access matrix', () => {
-  it.each(cases)('%s, %s on %s', async (route, label, path, outcome) => {
-    const res = await send(route, path, label);
-    const body = res.json<{ accessMode?: string; code?: string }>();
-    const detail = res.statusCode === 200 ? body.accessMode : body.code;
-    expect([res.statusCode, detail]).toEqual(outcome);
-  });
+  it.each(cases)(
+    '%s, %s on %s',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A caller gets into a route that their kind of credential, or their scopes, does not open.',
+      },
+    },
+    async (route, label, path, outcome) => {
+      const res = await send(route, path, label);
+      const body = res.json<{ accessMode?: string; code?: string }>();
+      const detail = res.statusCode === 200 ? body.accessMode : body.code;
+      expect([res.statusCode, detail]).toEqual(outcome);
+    },
+  );
 
-  it('falls back to a valid share key when a session is out of scope', async () => {
-    const res = await app.inject({
-      url: `/api/file${OUT}?k=${computePathKey(INSIDER_SEED, OUT)}`,
-      cookies: { [COOKIE_NAME]: createSessionCookie(SCOPED_EMAIL, SECRET) },
-    });
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ accessMode: 'outsider' });
-  });
+  it(
+    'refuses that fallback on content+insider entries',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A share link added to a request opens functions that are for insiders only.',
+      },
+    },
+    async () => {
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/api/file${OUT}?k=${computePathKey(INSIDER_SEED, OUT)}`,
+        cookies: { [COOKIE_NAME]: createSessionCookie(SCOPED_EMAIL, SECRET) },
+        payload: {},
+      });
+      expect(res.statusCode).toBe(403);
+      expect(res.json<{ code: string }>().code).toBe('SERVER_INSIDER_REQUIRED');
+    },
+  );
 
-  it('refuses that fallback on content+insider entries', async () => {
-    const res = await app.inject({
-      method: 'PUT',
-      url: `/api/file${OUT}?k=${computePathKey(INSIDER_SEED, OUT)}`,
-      cookies: { [COOKIE_NAME]: createSessionCookie(SCOPED_EMAIL, SECRET) },
-      payload: {},
-    });
-    expect(res.statusCode).toBe(403);
-    expect(res.json<{ code: string }>().code).toBe('SERVER_INSIDER_REQUIRED');
-  });
-
-  it("refuses a share key signed by a scoped insider outside the signer's scopes", async () => {
-    const res = await app.inject(
-      `/api/file${OUT}?k=${computePathKey(SCOPED_SEED, OUT)}`,
-    );
-    expect(res.statusCode).toBe(401);
-  });
+  it(
+    "refuses a share key signed by a scoped insider outside the signer's scopes",
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A link opens files that the person who shared it may not see.',
+      },
+    },
+    async () => {
+      const res = await app.inject(
+        `/api/file${OUT}?k=${computePathKey(SCOPED_SEED, OUT)}`,
+      );
+      expect(res.statusCode).toBe(401);
+    },
+  );
 });

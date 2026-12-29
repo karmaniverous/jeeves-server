@@ -2,7 +2,6 @@
  * Browser-test harness of the Connect page and its user guide page (Decision 35): mounts a page in the document (inside a router and the undo provider, as the app does), finds what the tests click and read (dialogs render in portals), and the replies and texts the mocked server answers. The caller mocks `@/lib/server` and calls {@link setUpMcpPageTests}. Test-only.
  */
 import type { SharingSettings } from '@karmaniverous/jeeves-server-core';
-import { ServerError } from '@karmaniverous/jeeves-server-sdk';
 import { afterEach, beforeEach, expect, type Mock, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -17,7 +16,6 @@ import { waitFor } from '@/test/waitFor';
 
 /** A key, and the key a rotation gives. */
 export const KEY = 'a1b2'.padEnd(64, 'c');
-export const NEW_KEY = 'f9e8'.padEnd(64, 'd');
 
 /** The `/mcp` URL the server names. */
 export const URL = 'https://jeeves.test/mcp';
@@ -35,17 +33,6 @@ export const reply = (key: string | null, url: string | null = URL) => ({
   url,
 });
 
-/**
- * A server error as the SDK throws it.
- *
- * @param status - HTTP status.
- * @param code - The server's code.
- * @param message - Its message.
- * @returns The error.
- */
-export const serverError = (status: number, code: string, message: string) =>
-  new ServerError({ status, code, message });
-
 let unmount: () => Promise<void> = () => Promise.resolve();
 
 /** The settings of a person who set nothing. */
@@ -61,26 +48,6 @@ export const NO_PLUGIN_DASHBOARD = {
   error: null,
   transcripts: { folder: null, lastAt: null, lastFailed: false },
   transcriptSharing: UNSET_SHARING,
-};
-
-/** The two plugins an instance serves everyone. */
-export const SERVED_PLUGINS = {
-  publicHost: 'jeeves.test',
-  marketplaceUrl: 'https://jeeves.test/claude/marketplace.json',
-  plugin: { name: 'jeeves-jeeves-test', version: '0.1.0+abcd1234' },
-  skills: { name: 'jeeves-skills', version: '0.1.0+ef567890' },
-  pluginUrl: 'https://jeeves.test/claude/jeeves-jeeves-test-0.1.0+abcd1234.zip',
-  skillsUrl: 'https://jeeves.test/claude/jeeves-skills-0.1.0+ef567890.zip',
-};
-
-/** `jeeves-admin`, offered to a reader with access to it. */
-export const SERVED_ADMIN = {
-  name: 'jeeves-admin',
-  version: '0.13.0+abcd1234',
-  tools: { version: '0.13.0', policyVersion: 1 },
-  pluginUrl:
-    'https://jeeves.test/jeeves-tools/jeeves-admin-0.13.0%2Babcd1234.zip',
-  toolsUrl: 'https://jeeves.test/jeeves-tools/jeeves-tools-0.13.0.tgz',
 };
 
 /** A healthy instance's status. */
@@ -147,9 +114,6 @@ export async function mountPage(
 export const byTestId = (id: string) =>
   document.body.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 
-/** The key as the card shows it. */
-export const keyText = () => byTestId('mcp-key')?.textContent ?? '';
-
 /** The button or tab whose text or label is `label`, if shown. */
 export const control = (label: string) =>
   [...document.body.querySelectorAll<HTMLElement>('button, [role="tab"]')].find(
@@ -158,23 +122,9 @@ export const control = (label: string) =>
       el.getAttribute('aria-label') === label,
   );
 
-/** The confirmation dialog, if shown. */
-export const dialog = () => document.body.querySelector('[role="alertdialog"]');
-
-/** The alert inside the dialog, if any. */
-export const dialogAlert = () =>
-  dialog()?.querySelector('[role="alert"]')?.textContent ?? null;
-
 /** The page-level alert, if any. */
 export const pageAlert = () =>
   document.body.querySelector('[role="alert"]')?.textContent ?? null;
-
-/** Wait for the key card. */
-export async function keyShown(): Promise<void> {
-  await waitFor(() => {
-    expect(byTestId('mcp-key')).not.toBeNull();
-  });
-}
 
 /** Click a button or tab once it is shown. */
 export async function click(label: string): Promise<void> {
@@ -182,41 +132,4 @@ export async function click(label: string): Promise<void> {
     expect(control(label)).toBeDefined();
   });
   await userEvent.click(control(label)!);
-}
-
-/** Mount the page with a key and open the tab of the other AI clients. */
-export async function mountMcpTab(): Promise<void> {
-  await mountPage();
-  await keyShown();
-  await click('Other AI clients (MCP)');
-}
-
-/** The connection snippet as the code viewer shows it (line numbers included). */
-export const snippetText = () => byTestId('mcp-snippet')?.textContent ?? '';
-
-/** The code viewer's toolbars in the connection snippet: one, unless an old one was left behind. */
-export const snippetToolbars = () => [
-  ...(byTestId('mcp-snippet')?.querySelectorAll<HTMLElement>('.cm6-toolbar') ??
-    []),
-];
-
-/** The copy button of the connection snippet (the first, were there several). */
-export const snippetCopyButton = () =>
-  snippetToolbars()[0]?.querySelector<HTMLElement>('button:last-child');
-
-/** Press the code viewer's copy button of the connection snippet, once it shows `text`. */
-export async function copySnippet(text: string): Promise<void> {
-  await waitFor(() => {
-    expect(snippetText()).toContain(text);
-    expect(snippetCopyButton()?.title).toBe('Copy to clipboard');
-  });
-  await userEvent.click(snippetCopyButton()!);
-}
-
-/** Press the dialog's own Rotate MCP key (the confirmation). */
-export async function confirmRotate(): Promise<void> {
-  const confirm = [
-    ...(dialog()?.querySelectorAll<HTMLElement>('button') ?? []),
-  ].find((b) => b.textContent.trim() === 'Rotate MCP key');
-  await userEvent.click(confirm!);
 }

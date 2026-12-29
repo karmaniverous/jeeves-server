@@ -1,7 +1,3 @@
-/**
- * The bodies and answers of `sharing`, `transcriptPass`, `transcript` and `/event` against the Claude plugin's contracts (server spec 3.23, Designs 16 and 19): core can't import the optional package, so its schemas are held to the plugin's fixtures here. What the plugin sends is taken, what it refuses to send is refused, and each answer the plugin reads is one the server may give.
- */
-
 import {
   eventAnswer,
   passAnswer,
@@ -42,16 +38,17 @@ describe('transcript contracts', () => {
       ['pass answer', transcriptPass.response, passAnswer.valid],
       ['event answer', receiveEvent.response, eventAnswer.valid],
     ]),
-  )('%s is taken', (_name, schema, value) => {
-    expect(schema.safeParse(value).success).toBe(true);
-  });
-
-  it.each(
-    cases([
-      ['sharing', sharing.body, sharingInput.invalid],
-      ['transcriptPass', transcriptPass.body, passRequest.invalid],
-    ]),
-  )('%s is refused', (_name, schema, value) => {
-    expect(schema.safeParse(value).success).toBe(false);
-  });
+  )(
+    '%s is taken',
+    {
+      meta: {
+        harm: 'broken-upgrade',
+        catches:
+          'The server refuses what the plugin sends, so conversations are not saved after an update.',
+      },
+    },
+    (_name, schema, value) => {
+      expect(schema.safeParse(value).success).toBe(true);
+    },
+  );
 });

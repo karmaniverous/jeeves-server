@@ -1,5 +1,5 @@
 /**
- * The wire app's fixture: the content corpus (Markdown with front matter, `.markdown`, JSON, CSV, an image, a PDF, Mermaid and PlantUML sources, nested directories, names with spaces and `%`, plus the 3.17.0 additions in `wireCorpus317`), the seeds and the server config. Writes the corpus to disk with fixed modification times.
+ * The wire app's fixture: the content corpus (Markdown with front matter, JSON, HTML, an image, a Mermaid source, nested directories, names with spaces and `%`), the seeds and the server config. Writes the corpus to disk with fixed modification times.
  *
  * @packageDocumentation
  */
@@ -7,11 +7,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { diagramKey } from '../../services/diagramCache.js';
-import { WIRE_CORPUS_3_17 } from './wireCorpus317.js';
-
 /** Linux root id of the content root (Windows uses the drive letter). */
-export const WIRE_ROOT_ID = 'wireroot';
+const WIRE_ROOT_ID = 'wireroot';
 
 /** Modification time of every corpus file and directory. */
 export const WIRE_MTIME = new Date('2026-01-02T03:04:05.000Z');
@@ -44,27 +41,10 @@ export const WIRE_SESSION_SECRET = 'wire-session-secret';
 /** Mermaid source of the diagram embedded in `embedded.md`. */
 export const EMBEDDED_MERMAID = 'graph LR\n  X-->Y\n';
 
-/**
- * Hash under which a render of `embedded.md` registers its diagram: the
- * server's own diagram key, which gained the renderer version in 3.17
- * (Decision 54).
- */
-export const EMBEDDED_HASH = diagramKey(
-  'mermaid',
-  EMBEDDED_MERMAID,
-  undefined,
-  'unrestricted',
-);
-
 /** A 1x1 transparent PNG. */
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
   'base64',
-);
-
-/** A minimal PDF. */
-const PDF = Buffer.from(
-  '%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n',
 );
 
 /** Corpus files by `/`-separated path relative to the content root. */
@@ -90,19 +70,16 @@ export const WIRE_CORPUS: Readonly<Record<string, string | Buffer>> = {
     '',
   ].join('\n'),
   'embedded.md': `# Embedded\n\n\`\`\`mermaid\n${EMBEDDED_MERMAID}\`\`\`\n`,
-  'notes.markdown': '# Notes\n\nA `.markdown` file.\n',
   'data.json': '{\n  "a": 1\n}\n',
-  'data.csv': 'a,b\n1,2\n',
   'image.png': PNG,
-  'report.pdf': PDF,
   'flow.mmd': 'graph TD\n  A-->B\n',
-  'seq.puml': '@startuml\nA -> B\n@enduml\n',
   'sub dir/inner.md': '# Inner\n',
   'sub dir/100% done.md': '# Done\n',
   'public/shared.md': '# Shared\n',
   'public/deeper/leaf.md': '# Leaf\n',
   'private/secret.md': '# Secret\n',
-  ...WIRE_CORPUS_3_17,
+  'page.html':
+    '<!doctype html>\n<html><body><p>Raw HTML fixture.</p><script>window.x=1</script></body></html>\n',
 };
 
 /** Bytes the export cache holds for `doc.md` (PDF and DOCX). */

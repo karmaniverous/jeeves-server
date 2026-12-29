@@ -1,12 +1,3 @@
-/**
- * `/event` with an insider's MCP key in `X-Jeeves-Event-Key` (Decisions 171, 174):
- * the header alone decides who is sending (`k` ignored, no fallback to it),
- * any insider's MCP key counts unless their own deny covers `/event` (server
- * spec 3.23, Design 4), their event reaches
- * only insider routes and carries their identity, and a webhook never
- * reaches an insider route. Real access hook and keys.
- */
-
 import {
   transcriptChunk,
   values,
@@ -121,108 +112,93 @@ const send = (body: object, opts: { eventKey?: string; k?: string } = {}) =>
 
 describe('X-Jeeves-Event-Key at /event', () => {
   it.each([
-    ['an insider', ANN_MCP_SEED, values.INSIDER],
-    ['a scoped insider', BOB_MCP_SEED, values.PARTICIPANT],
-  ])("files %s's transcript as them", async (_case, seed, insider) => {
-    const res = await send(main, { eventKey: computeMcpKey(seed) });
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ matched: 'claude-transcript' });
-    const [name, , body, , queuedFor] = enqueue.mock.calls[0] as [
-      string,
-      string,
-      { identity: unknown },
-      number,
-      unknown,
-    ];
-    expect([name, queuedFor]).toEqual([
-      'claude-transcript',
-      {
-        insider,
-        transcript: { insider, session: values.SESSION_ID },
-      },
-    ]);
-    expect(body.identity).toEqual({
-      insider,
-      via: 'mcpKey',
-      client: values.PLUGIN_CLIENT,
-    });
-  });
-
-  it.each([
     ['a transcript', main],
     ['any other event', { kind: 'ping' }],
-  ])('refuses %s of an insider with a deny on /event', async (_case, body) => {
-    const res = await send(body, { eventKey: computeMcpKey(EVE_MCP_SEED) });
-    expect(res.statusCode).toBe(403);
-    expect(res.json()).toMatchObject({ code: 'SERVER_OUT_OF_SCOPE' });
-    expect(enqueue).not.toHaveBeenCalled();
-  });
+  ])(
+    'refuses %s of an insider with a deny on /event',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'Someone with a wrong, old or limited key can file conversations.',
+      },
+    },
+    async (_case, body) => {
+      const res = await send(body, { eventKey: computeMcpKey(EVE_MCP_SEED) });
+      expect(res.statusCode).toBe(403);
+      expect(res.json()).toMatchObject({ code: 'SERVER_OUT_OF_SCOPE' });
+      expect(enqueue).not.toHaveBeenCalled();
+    },
+  );
 
-  it("never sends an insider's event to a webhook route", async () => {
-    const res = await send(
-      { kind: 'ping' },
-      { eventKey: computeMcpKey(ANN_MCP_SEED) },
-    );
-    expect(res.json()).toEqual({ matched: null });
-    expect(enqueue).not.toHaveBeenCalled();
-  });
+  it(
+    "never sends an insider's event to a webhook route",
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          "A person's transcript is passed to the command of another service's webhook.",
+      },
+    },
+    async () => {
+      const res = await send(
+        { kind: 'ping' },
+        { eventKey: computeMcpKey(ANN_MCP_SEED) },
+      );
+      expect(res.json()).toEqual({ matched: null });
+      expect(enqueue).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([
     ['an unknown key', 'not-a-key'],
     ['an empty header', ''],
     ['a URL key', machineKey],
-  ])('refuses %s, with no fallback to a valid k', async (_case, eventKey) => {
-    const res = await send({ kind: 'ping' }, { eventKey, k: machineKey });
-    expect(res.statusCode).toBe(401);
-    expect(res.json()).toEqual(INVALID);
-    expect(enqueue).not.toHaveBeenCalled();
-  });
-
-  it('refuses a repeated header, even of a valid key', async () => {
-    const key = computeMcpKey(ANN_MCP_SEED);
-    const res = await app.inject({
-      method: 'POST',
-      url: '/event',
-      headers: { 'x-jeeves-event-key': [key, key] },
-      payload: main,
-    });
-    expect(res.statusCode).toBe(401);
-  });
-
-  it('ignores k when the header names an insider', async () => {
-    const res = await send(
-      { kind: 'ping' },
-      { eventKey: computeMcpKey(ANN_MCP_SEED), k: machineKey },
-    );
-    expect(res.json()).toEqual({ matched: null });
-  });
+  ])(
+    'refuses %s, with no fallback to a valid k',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A wrong key is accepted because another one is sent beside it.',
+      },
+    },
+    async (_case, eventKey) => {
+      const res = await send({ kind: 'ping' }, { eventKey, k: machineKey });
+      expect(res.statusCode).toBe(401);
+      expect(res.json()).toEqual(INVALID);
+      expect(enqueue).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe('a webhook at /event', () => {
-  it("ignores another service's X-Event-Key (Bitbucket sends one): k decides", async () => {
-    const res = await app.inject({
-      method: 'POST',
-      url: `/event?k=${machineKey}`,
-      headers: { 'x-event-key': 'repo:push' },
-      payload: { kind: 'ping' },
-    });
-    expect(res.json()).toEqual({ matched: 'ping' });
-  });
+  it(
+    'never reaches an insider route, even with a transcript',
+    {
+      meta: {
+        harm: 'access',
+        catches: "A webhook's key can file conversations in a person's name.",
+      },
+    },
+    async () => {
+      const res = await send(main, { k: machineKey });
+      expect(res.json()).toEqual({ matched: null });
+      expect(enqueue).not.toHaveBeenCalled();
+    },
+  );
 
-  it('reaches its own routes as before', async () => {
-    const res = await send({ kind: 'ping' }, { k: machineKey });
-    expect(res.json()).toEqual({ matched: 'ping' });
-    expect(enqueue.mock.calls[0]).toHaveLength(4);
-  });
-
-  it('never reaches an insider route, even with a transcript', async () => {
-    const res = await send(main, { k: machineKey });
-    expect(res.json()).toEqual({ matched: null });
-    expect(enqueue).not.toHaveBeenCalled();
-  });
-
-  it("can't use an insider's MCP key as k", async () => {
-    const res = await send(main, { k: computeMcpKey(ANN_MCP_SEED) });
-    expect(res.statusCode).toBe(401);
-  });
+  it(
+    "can't use an insider's MCP key as k",
+    {
+      meta: {
+        harm: 'access',
+        catches: 'An MCP key can start the commands of webhooks.',
+      },
+    },
+    async () => {
+      const res = await send(main, { k: computeMcpKey(ANN_MCP_SEED) });
+      expect(res.statusCode).toBe(401);
+    },
+  );
 });

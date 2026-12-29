@@ -15,29 +15,6 @@ const common = {
 };
 
 /**
- * `PostToolUse` after `Bash`.
- *
- * @param command - The command.
- * @param stdout - What it printed.
- * @returns The input.
- */
-export const postBash = (command: string, stdout = ''): object => ({
-  ...common,
-  hook_event_name: 'PostToolUse',
-  tool_name: 'Bash',
-  tool_input: { command, description: 'Run it' },
-  tool_response: {
-    stdout,
-    stderr: '',
-    interrupted: false,
-    isImage: false,
-    noOutputExpected: false,
-  },
-  tool_use_id: 'toolu_0167PXUJaywTbUVpCbhUNA7q',
-  duration_ms: 21,
-});
-
-/**
  * `PreToolUse` before `Bash`.
  *
  * @param command - The command.
@@ -81,27 +58,4 @@ export const expansion = (commandName: string): object => ({
   command_args: '',
   command_source: 'plugin',
   prompt: `/${commandName}`,
-});
-
-/**
- * A GitHub MCP tool's hook input.
- *
- * @param event - `PreToolUse` or `PostToolUse`.
- * @param tool - The tool's full name.
- * @param toolInput - Its input.
- * @param toolResponse - Its result, after the call.
- * @returns The input.
- */
-export const mcpCall = (
-  event: 'PreToolUse' | 'PostToolUse',
-  tool: string,
-  toolInput: object,
-  toolResponse?: unknown,
-): object => ({
-  ...common,
-  hook_event_name: event,
-  tool_name: tool,
-  tool_input: toolInput,
-  ...(toolResponse === undefined ? {} : { tool_response: toolResponse }),
-  mcp_server: { name: 'github', source: 'claudeai' },
 });

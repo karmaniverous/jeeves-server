@@ -1,5 +1,5 @@
 /**
- * Turns a scenario's {@link WireCred} into what the request carries (URL query, cookie or header), deriving keys and sessions with the server's own functions. Pure apart from reading the wire paths.
+ * Turns a {@link WireCred} into what the request carries (URL query, cookie or header), deriving keys and sessions with the server's own functions. Pure apart from reading the wire paths.
  *
  * @packageDocumentation
  */
@@ -40,10 +40,7 @@ const INSIDER_SEEDS: Record<WireInsider, string> = {
 
 /**
  * The query string of a generated `/browse` share URL. The deep-share stack
- * alphabet contains `+`, which the server writes percent-encoded (the
- * branch base wrote it raw, and the baseline was recorded with it encoded,
- * as a URL-encoding client sends it, so it is deterministic on hosts whose
- * content root path compresses to a stack with `+`).
+ * alphabet contains `+`, which the server writes percent-encoded.
  *
  * @param url - Share URL.
  * @returns Everything after `?`.
@@ -53,7 +50,7 @@ const queryOf = (url: string): string => url.slice(url.indexOf('?') + 1);
 /**
  * The request parts for a credential.
  *
- * @param cred - The scenario's credential (none when undefined).
+ * @param cred - The credential (none when undefined).
  * @param wire - The wire app (content root URL).
  * @returns Query and headers.
  */

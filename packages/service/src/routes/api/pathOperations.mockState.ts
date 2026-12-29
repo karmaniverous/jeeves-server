@@ -4,20 +4,23 @@
  * @packageDocumentation
  */
 
+const roots: Record<string, string> = {};
+const config = {
+  roots,
+  files: {
+    createBase64MaxBytes: 1024 * 1024,
+    uploadMaxMb: 50,
+    copyMaxMb: 100,
+  },
+  configPath: '',
+  exportCachePath: '',
+  diagramCachePath: '',
+};
+
 /** State the mocked modules read and record. */
 export const harnessMocks = {
   /** The config `getConfig` returns. */
-  config: {
-    roots: {} as Record<string, string>,
-    files: {
-      createBase64MaxBytes: 1024 * 1024,
-      uploadMaxMb: 50,
-      copyMaxMb: 100,
-    },
-    configPath: '',
-    exportCachePath: '',
-    diagramCachePath: '',
-  },
+  config,
   /** Events `logOperationEvent` received. */
   events: [] as unknown[],
   /** Paths `invalidateListing` received. */

@@ -135,10 +135,6 @@ export function runTool(
 export const textOf = (result: ToolResult): string =>
   result.content[0]?.text ?? '';
 
-/** The JSON of a successful result. */
-export const jsonOf = (result: ToolResult): unknown =>
-  JSON.parse(textOf(result)) as unknown;
-
 /** A `share` reply for the request's path. */
 export const shareReply =
   (isDirectory: boolean) =>

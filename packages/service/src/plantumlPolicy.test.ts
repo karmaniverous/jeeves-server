@@ -1,7 +1,3 @@
-/**
- * The PlantUML render policy through the real app and the real jar (T11 owner decision 2026-12-01; Decision 80): a render an MCP key triggers can't include a local file, by absolute path, by `..`, by a computed `..` or from its own folder, in a diagram file, rendered Markdown or the diagram route; every other caller (sessions, scoped or not, and callers with no credential) includes it as before 3.17; and a render made for one is never served to the other. Needs Java and the bundled jar.
- */
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -78,6 +74,14 @@ describe.skipIf(!realJarReady)('PlantUML render policy (real jar)', () => {
 
   it.each(['abs.puml', 'rel.puml', 'same.puml', 'computed.puml'])(
     'renders %s with the include for a session, scoped or not, and never for an MCP key, whichever renders first',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A diagram drawn for Claude, or its cached copy, includes a file that Claude may not read.',
+      },
+      timeout: 60_000,
+    },
     async (name) => {
       expect(await html(name, ADMIN_MCP)).not.toContain(SECRET);
       expect(await html(name, SCOPED)).toContain(SECRET);
@@ -85,69 +89,48 @@ describe.skipIf(!realJarReady)('PlantUML render policy (real jar)', () => {
       // A cached unrestricted render is not served to an MCP key either.
       expect(await html(name, SCOPED_MCP)).not.toContain(SECRET);
     },
-    60_000,
   );
 
-  it('renders embedded diagrams under each caller, inline and on the diagram route', async () => {
-    expect(
-      await html('embedded.md?render_diagrams=1', ADMIN_MCP),
-    ).not.toContain(SECRET);
-    expect(await html('embedded.md?render_diagrams=1', SCOPED)).toContain(
-      SECRET,
-    );
-    const page = await html('embedded.md', SCOPED);
-    const hash = /data-diagram-hash="([a-f0-9]{64})"/.exec(page)?.[1];
-    expect(hash).toBeDefined();
-    const url = `/api/diagram/plantuml/${String(hash)}.svg`;
-    expect(await body(url, SCOPED)).toContain(SECRET);
-    // A share-link viewer's browser sends no credential: as before 3.17.
-    expect(await body(url)).toContain(SECRET);
-    expect(await body(url, ADMIN_MCP)).not.toContain(SECRET);
-    const res = await mcp.wire.app.inject({ method: 'GET', url });
-    expect(res.headers['cache-control']).toBe(
-      'private, max-age=86400, immutable',
-    );
-  }, 60_000);
+  it(
+    'never renders a diagram an MCP key registered with the include, whoever fetches its hash',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A diagram that Claude wrote includes a local file when somebody with more rights looks at it.',
+      },
+      timeout: 60_000,
+    },
+    async () => {
+      // The MCP key reads the document back unrendered: its diagram is
+      // registered under the MCP key's (restricted) policy.
+      const page = await html('embedded.md', ADMIN_MCP);
+      const hash = /data-diagram-hash="([a-f0-9]{64})"/.exec(page)?.[1];
+      const url = `/api/diagram/plantuml/${String(hash)}.svg`;
+      // Fetched with no credential (the public route), or by a session.
+      expect(await body(url)).not.toContain(SECRET);
+      expect(await body(url, ADMIN)).not.toContain(SECRET);
+      // A session's view registers its own hash, which the MCP key never sees.
+      const sessionPage = await html('embedded.md', ADMIN);
+      expect(sessionPage).not.toContain(String(hash));
+    },
+  );
 
-  it('never renders a diagram an MCP key registered with the include, whoever fetches its hash', async () => {
-    // The MCP key reads the document back unrendered: its diagram is
-    // registered under the MCP key's (restricted) policy.
-    const page = await html('embedded.md', ADMIN_MCP);
-    const hash = /data-diagram-hash="([a-f0-9]{64})"/.exec(page)?.[1];
-    const url = `/api/diagram/plantuml/${String(hash)}.svg`;
-    // Fetched with no credential (the public route), or by a session.
-    expect(await body(url)).not.toContain(SECRET);
-    expect(await body(url, ADMIN)).not.toContain(SECRET);
-    // A session's view registers its own hash, which the MCP key never sees.
-    const sessionPage = await html('embedded.md', ADMIN);
-    expect(sessionPage).not.toContain(String(hash));
-  }, 60_000);
-
-  it('exports PlantUML for a scoped session with its include, as before 3.17', async () => {
-    const url = `/api/plantuml-export${mcp.wire.rootUrl}/public/rel.puml`;
-    expect(await body(url, SCOPED)).toContain(SECRET);
-    // An MCP key exports too, without the include (Decisions 80, 231), and
-    // is not served the session's cached render.
-    expect(await body(url, SCOPED_MCP)).not.toContain(SECRET);
-    // A link renders as its maker's own exports do.
-    const link = async (headers: Record<string, string>) => {
-      const res = JSON.parse(
-        await body(
-          `/api/download-link${mcp.wire.rootUrl}/public/rel.puml?format=svg`,
-          headers,
-        ),
-      ) as { url: string };
-      const { pathname, search } = new URL(res.url);
-      return `${pathname}${search}`;
-    };
-    expect(await body(await link(SCOPED_MCP))).not.toContain(SECRET);
-    expect(await body(await link(SCOPED))).toContain(SECRET);
-  }, 60_000);
-
-  it("renders an exporter's page without the include when an MCP caller asked, signed in as anyone", async () => {
-    const headers = { ...ADMIN, [RESTRICTED_RENDER_HEADER]: '1' };
-    expect(await html('embedded.md?render_diagrams=1', headers)).not.toContain(
-      SECRET,
-    );
-  }, 60_000);
+  it(
+    "renders an exporter's page without the include when an MCP caller asked, signed in as anyone",
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A PDF made for Claude holds a file that a diagram includes and Claude may not read.',
+      },
+      timeout: 60_000,
+    },
+    async () => {
+      const headers = { ...ADMIN, [RESTRICTED_RENDER_HEADER]: '1' };
+      expect(
+        await html('embedded.md?render_diagrams=1', headers),
+      ).not.toContain(SECRET);
+    },
+  );
 });

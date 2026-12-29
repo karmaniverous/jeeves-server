@@ -16,15 +16,9 @@ export const ARGS = filled(TEMPLATES.sharingArgsNamed, {
   session: SESSION_ID,
   project: '/home/ann/work',
 });
-/** The same in a run nobody watches. */
-export const UNATTENDED = filled(TEMPLATES.sharingArgsUnattended, {
-  args: ARGS,
-});
 /** What to do when the instance isn't connected: tell the person how. */
 export const CONNECT = (at: Instance): string =>
   filled(TEMPLATES.sharingNotConnected, { name: at.displayName });
-/** What to do when it isn't: nothing. */
-export const QUIETLY = filled(TEMPLATES.sharingNoTool);
 
 /** The check on an instance. */
 export const check = (
@@ -51,35 +45,3 @@ export const standing = (
     level,
     session: SESSION_ID,
   });
-
-/** The question for one instance. */
-export const askOne = (at: Instance, args = ARGS, level = 'session'): string =>
-  filled(TEMPLATES.sharingAsk, {
-    name: at.displayName,
-    tool: mention(at),
-    args,
-    level,
-  });
-
-/** One instance among several to choose from. */
-export const choice = (at: Instance, first = false): string =>
-  filled(first ? TEMPLATES.sharingChoiceDefault : TEMPLATES.sharingChoice, {
-    name: at.displayName,
-    tool: mention(at),
-  });
-
-/** The question for several. */
-export const askMany = (...choices: string[]): string =>
-  filled(TEMPLATES.sharingAskMany, {
-    level: 'session',
-    args: ARGS,
-    choices: choices.join('\n'),
-  });
-
-/** What holds the end of a turn for a question. */
-export const openQuestion = (question: string): string =>
-  `${filled(TEMPLATES.sharingOpen)}\n\n${question}`;
-
-/** The checks before a question comes up once more. */
-export const askedAgain = (...checks: string[]): string =>
-  [filled(TEMPLATES.sharingAskAgain), ...checks].join('\n\n');

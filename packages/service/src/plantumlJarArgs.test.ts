@@ -44,6 +44,13 @@ describe.skipIf(!realJarReady)('restricted jar arguments (real jar)', () => {
 
   it.each([';', ':'])(
     'renders the standard library and refuses a local include with "%s" lists',
+    {
+      meta: {
+        harm: 'access',
+        catches: 'A diagram reads a file from the host.',
+      },
+      timeout: 60_000,
+    },
     async (delimiter) => {
       // The arguments as runJar builds them, with this separator.
       const render = (input: string) =>
@@ -73,30 +80,40 @@ describe.skipIf(!realJarReady)('restricted jar arguments (real jar)', () => {
       expect(refused).not.toContain(SECRET);
       expect(refused).not.toContain('IndexOutOfBounds');
     },
-    60_000,
   );
 
-  it('ignores _JAVA_OPTIONS and PLANTUML_* that would widen it', async () => {
-    const widening = {
-      _JAVA_OPTIONS: `-DPLANTUML_SECURITY_PROFILE=UNSECURE -Dplantuml.allowlist.path=${dir}`,
-      PLANTUML_ALLOWLIST_PATH: dir,
-      PLANTUML_INCLUDE_PATH: dir,
-    };
-    const saved = { ...process.env };
-    Object.assign(process.env, widening);
-    try {
-      const svg = await runJar(REAL_JAR, ['-pipe', '-tsvg'], {
-        cwd: dir,
-        policy: 'restricted',
-        input: including(),
-      }).catch((err: unknown) => (err as { stdout: Buffer }).stdout);
-      expect(svg.toString()).toContain('cannot include');
-      expect(svg.toString()).not.toContain(SECRET);
-    } finally {
-      for (const name of Object.keys(widening))
-        // Put back what was there before, remove what wasn't.
-        if (name in saved) process.env[name] = saved[name];
-        else Reflect.deleteProperty(process.env, name);
-    }
-  }, 60_000);
+  it(
+    'ignores _JAVA_OPTIONS and PLANTUML_* that would widen it',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A variable on the host lifts the limits on what a diagram may read.',
+      },
+      timeout: 60_000,
+    },
+    async () => {
+      const widening = {
+        _JAVA_OPTIONS: `-DPLANTUML_SECURITY_PROFILE=UNSECURE -Dplantuml.allowlist.path=${dir}`,
+        PLANTUML_ALLOWLIST_PATH: dir,
+        PLANTUML_INCLUDE_PATH: dir,
+      };
+      const saved = { ...process.env };
+      Object.assign(process.env, widening);
+      try {
+        const svg = await runJar(REAL_JAR, ['-pipe', '-tsvg'], {
+          cwd: dir,
+          policy: 'restricted',
+          input: including(),
+        }).catch((err: unknown) => (err as { stdout: Buffer }).stdout);
+        expect(svg.toString()).toContain('cannot include');
+        expect(svg.toString()).not.toContain(SECRET);
+      } finally {
+        for (const name of Object.keys(widening))
+          // Put back what was there before, remove what wasn't.
+          if (name in saved) process.env[name] = saved[name];
+          else Reflect.deleteProperty(process.env, name);
+      }
+    },
+  );
 });

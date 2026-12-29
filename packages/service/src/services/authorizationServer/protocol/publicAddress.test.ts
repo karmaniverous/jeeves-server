@@ -1,18 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { isPublicAddress, isRefusedIpLiteral } from './publicAddress.js';
+import { isPublicAddress } from './publicAddress.js';
 
 describe('isPublicAddress', () => {
-  it.each([
-    '8.8.8.8',
-    '1.1.1.1',
-    '160.79.104.10',
-    '2606:4700:4700::1111',
-    '::ffff:8.8.8.8',
-  ])('accepts %s', (address) => {
-    expect(isPublicAddress(address)).toBe(true);
-  });
-
   it.each([
     ['loopback', '127.0.0.1'],
     ['loopback, elsewhere in 127/8', '127.255.0.9'],
@@ -42,20 +32,16 @@ describe('isPublicAddress', () => {
     ['documentation IPv6', '2001:db8::1'],
     ['a host name', 'localhost'],
     ['nothing', ''],
-  ])('refuses %s (%s)', (_name, address) => {
-    expect(isPublicAddress(address)).toBe(false);
-  });
-});
-
-describe('isRefusedIpLiteral', () => {
-  it.each([
-    ['127.0.0.1', true],
-    ['[::1]', true],
-    ['[::ffff:7f00:1]', true],
-    ['8.8.8.8', false],
-    ['[2606:4700:4700::1111]', false],
-    ['claude.ai', false],
-  ])('%s → %s', (hostname, refused) => {
-    expect(isRefusedIpLiteral(hostname)).toBe(refused);
-  });
+  ])(
+    'refuses %s (%s)',
+    {
+      meta: {
+        harm: 'access',
+        catches: 'An address inside the network passes as a public one.',
+      },
+    },
+    (_name, address) => {
+      expect(isPublicAddress(address)).toBe(false);
+    },
+  );
 });

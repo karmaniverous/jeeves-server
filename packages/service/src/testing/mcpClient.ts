@@ -61,16 +61,6 @@ export function routeErrorOf(
 }
 
 /**
- * A browse path under the wire content root, as an MCP tool takes it.
- *
- * @param rootUrl - The wire app's `rootUrl` (`/…`).
- * @param rel - Path relative to the content root.
- * @returns The browse path, without a leading slash.
- */
-export const browsePathOf = (rootUrl: string, rel: string): string =>
-  `${rootUrl.replace(/^\/+/, '')}/${rel}`;
-
-/**
  * A second server app built on the config loaded now (`registerServerApp`,
  * no SPA), so settings `/mcp` reads at startup take this config's values.
  *

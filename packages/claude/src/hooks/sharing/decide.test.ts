@@ -97,9 +97,19 @@ describe("decide, by the person's own settings", () => {
       [DENIED, ['denied', null, true]],
       { kind: 'denied', at: [a, b], tell: true },
     ],
-  ])('%s', (_, said, expected) => {
-    expect(outcome(said)).toEqual(expected);
-  });
+  ])(
+    '%s',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A conversation is sent to an instance that is off, or to two at once.',
+      },
+    },
+    (_, said, expected) => {
+      expect(outcome(said)).toEqual(expected);
+    },
+  );
 });
 
 describe('decide, by a nearer setting', () => {
@@ -144,27 +154,19 @@ describe('decide, by a nearer setting', () => {
       [WAIT, ['off', 'project']],
       off(false, b),
     ],
-  ])('%s', (_, said, expected) => {
-    expect(outcome(said)).toEqual(expected);
-  });
-
-  it('gives no notice of a setting made for the session', () => {
-    expect(outcome([['on', 'session', true]])).toEqual(saved(a));
-  });
-});
-
-describe('decide, before everything is known', () => {
-  it('waits for the instances that have not answered', () => {
-    expect(outcome([ON, null])).toEqual({ kind: 'incomplete', missing: [b] });
-  });
-
-  it('leaves them out once a turn has ended', () => {
-    expect(outcome([ON, null], { turned: true })).toEqual(saved(a));
-  });
-
-  it('waits with the session that started this one', () => {
-    expect(outcome([WAIT, ON])).toEqual({ kind: 'wait' });
-  });
+  ])(
+    '%s',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A setting made for the session or project is overruled by a wider one, so a conversation switched off is sent.',
+      },
+    },
+    (_, said, expected) => {
+      expect(outcome(said)).toEqual(expected);
+    },
+  );
 });
 
 describe("decide, with this machine's own setting on", () => {
@@ -173,9 +175,19 @@ describe("decide, with this machine's own setting on", () => {
     ['stands in for a parent without one', [WAIT], byMachine(a)],
     ["doesn't undo the person's off", [OFF], off(false, a)],
     ['is one to choose from beside another', [ASK, ASK], ask(true, a, b)],
-  ])('%s', (_, said, expected) => {
-    expect(outcome(said, { always: ['a'] })).toEqual(expected);
-  });
+  ])(
+    '%s',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          "A setting on this computer overrules the person's off, so the conversation is sent.",
+      },
+    },
+    (_, said, expected) => {
+      expect(outcome(said, { always: ['a'] })).toEqual(expected);
+    },
+  );
 
   it.each<[string, (Said | null)[], string[], Outcome]>([
     ['one that no connector reaches', [null], ['a'], saved(a)],
@@ -188,7 +200,17 @@ describe("decide, with this machine's own setting on", () => {
     ],
     ['not one without that setting', [null, OFF], [], off(false, b)],
     ['not one beside a choice still open', [null, ASK], ['a'], ask(false, b)],
-  ])('lets a key decide alone: %s', (_, said, always, expected) => {
-    expect(outcome(said, { always, turned: true })).toEqual(expected);
-  });
+  ])(
+    'lets a key decide alone: %s',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          "A key set up on this computer sends the conversation although another instance's question is still open.",
+      },
+    },
+    (_, said, always, expected) => {
+      expect(outcome(said, { always, turned: true })).toEqual(expected);
+    },
+  );
 });

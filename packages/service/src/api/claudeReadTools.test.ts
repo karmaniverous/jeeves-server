@@ -11,9 +11,19 @@ import {
 } from '@karmaniverous/jeeves-server-mcp';
 import { expect, it } from 'vitest';
 
-it('lists exactly the MCP tools whose catalog kind is read', () => {
-  const reads = MCP_TOOL_ENTRIES.filter(
-    (name) => SERVER_CATALOG.byName(name).kind === 'read',
-  ).map((name) => toToolName(MCP_TOOL_PREFIX, name));
-  expect([...READ_TOOLS].sort()).toEqual(reads.sort());
-});
+it(
+  'lists exactly the MCP tools whose catalog kind is read',
+  {
+    meta: {
+      harm: 'access',
+      catches:
+        'The researcher, which may only read, is let use a tool that writes.',
+    },
+  },
+  () => {
+    const reads = MCP_TOOL_ENTRIES.filter(
+      (name) => SERVER_CATALOG.byName(name).kind === 'read',
+    ).map((name) => toToolName(MCP_TOOL_PREFIX, name));
+    expect([...READ_TOOLS].sort()).toEqual(reads.sort());
+  },
+);

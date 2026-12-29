@@ -23,11 +23,6 @@ export const adminSession = (): CallHeaders => ({
   cookie: `jeeves_session=${createSessionCookie(WIRE_EMAILS.admin, WIRE_SESSION_SECRET)}`,
 });
 
-/** The primary machine key, as an insider key in the URL. */
-export const MACHINE_KEY: CallHeaders = {
-  'x-test-key': computeInsiderKey(WIRE_SEEDS.primary),
-};
-
 /** The unscoped insider's MCP key. */
 export const ADMIN_BEARER: CallHeaders = {
   authorization: `Bearer ${MCP_KEYS.admin}`,

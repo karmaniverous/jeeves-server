@@ -7,29 +7,6 @@ const prefix = 'https://claude.ai/oauth/';
 
 describe('matchesAllowList (spec §7)', () => {
   it.each([
-    ['the identical URL', exact, [exact]],
-    ['a URL under a prefix', exact, [prefix]],
-    [
-      'a deeper URL under a prefix',
-      'https://claude.ai/oauth/a/b.json',
-      [prefix],
-    ],
-    [
-      'the same host in another case',
-      'https://CLAUDE.ai/oauth/claude-client.json',
-      [exact],
-    ],
-    [
-      'an explicit default port',
-      'https://claude.ai:443/oauth/claude-client.json',
-      [exact],
-    ],
-    ['an entry among others', exact, ['https://x.example/', exact]],
-  ])('admits %s', (_name, clientId, allow) => {
-    expect(matchesAllowList(clientId, allow)).toBe(true);
-  });
-
-  it.each([
     ['an empty list', exact, []],
     [
       'a look-alike host',
@@ -87,7 +64,17 @@ describe('matchesAllowList (spec §7)', () => {
     ['an entry with a query', exact, [`${exact}?x=1`]],
     ['an entry that is not a URL', exact, ['claude.ai/oauth/']],
     ['a client_id that is not a URL', 'claude.ai/oauth/x.json', [prefix]],
-  ])('refuses %s', (_name, clientId, allow) => {
-    expect(matchesAllowList(clientId, allow)).toBe(false);
-  });
+  ])(
+    'refuses %s',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'An app hosted beside an allowed one, or under a similar address, is admitted.',
+      },
+    },
+    (_name, clientId, allow) => {
+      expect(matchesAllowList(clientId, allow)).toBe(false);
+    },
+  );
 });

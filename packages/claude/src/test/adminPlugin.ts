@@ -4,15 +4,7 @@
  * @packageDocumentation
  */
 
-import {
-  chmod,
-  mkdir,
-  mkdtemp,
-  realpath,
-  rm,
-  symlink,
-  writeFile,
-} from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -60,43 +52,6 @@ export const tempAdmin = async (): Promise<TempAdmin> => {
     tgz: join(root, 'plugin', 'tools', ADMIN.tools.file),
     remove: () => rm(root, { recursive: true, force: true }),
   };
-};
-
-/** The package's folder under a `node_modules`. */
-const PACKAGE = join('node_modules', '@karmaniverous', 'jeeves-tools');
-
-/**
- * Installs a stand-in for jeeves-tools under a prefix, laid out as npm does.
- *
- * @param prefix - The prefix.
- * @param version - Its version.
- * @param windows - Laid out as on Windows.
- * @returns The folder that belongs on `PATH`.
- */
-export const installCopy = async (
-  prefix: string,
-  version: string,
-  windows = false,
-): Promise<string> => {
-  const root = windows ? join(prefix, PACKAGE) : join(prefix, 'lib', PACKAGE);
-  const script = join(root, 'dist', 'cli', 'jeeves-tools', 'index.js');
-  await mkdir(dirname(script), { recursive: true });
-  await writeFile(script, '#!/usr/bin/env node\n');
-  await chmod(script, 0o755);
-  await writeFile(
-    join(root, 'package.json'),
-    JSON.stringify({ name: '@karmaniverous/jeeves-tools', version }),
-  );
-  if (windows) {
-    const launcher = join(prefix, 'jeeves-tools.cmd');
-    await writeFile(launcher, '@echo off\r\n');
-    await chmod(launcher, 0o755);
-    return prefix;
-  }
-  const bin = join(prefix, 'bin');
-  await mkdir(bin, { recursive: true });
-  await symlink(script, join(bin, 'jeeves-tools'));
-  return bin;
 };
 
 /**

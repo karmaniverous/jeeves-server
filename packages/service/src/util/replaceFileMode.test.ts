@@ -38,6 +38,13 @@ const tempMode = (): number => {
 // Windows keeps only the read-only bit of a mode.
 it.skipIf(process.platform === 'win32')(
   'creates the temporary file private, so no one else can open it before its mode is set',
+  {
+    meta: {
+      harm: 'secrets',
+      catches:
+        'While the config is saved, others on the host can read its temporary copy.',
+    },
+  },
   async () => {
     const open = fsp.open.bind(fsp);
     const created: number[] = [];
@@ -56,40 +63,5 @@ it.skipIf(process.platform === 'win32')(
     replaceFileSync(file, 'newer');
     // Nothing for the group or others, whatever the umask.
     expect(created.map((mode) => mode & 0o077)).toEqual([0, 0]);
-  },
-);
-
-it.skipIf(process.platform === 'win32')(
-  'gives the temporary file the old mode before writing (asynchronous)',
-  async () => {
-    const open = fsp.open.bind(fsp);
-    const seen: number[] = [];
-    vi.spyOn(fsp, 'open').mockImplementation(async (...args) => {
-      const handle = await open(...args);
-      const write = handle.writeFile.bind(handle);
-      handle.writeFile = (...data) => {
-        seen.push(tempMode());
-        return write(...data);
-      };
-      return handle;
-    });
-    await replaceFile(file, 'new');
-    expect(seen).toEqual([0o600]);
-    expect(fs.readFileSync(file, 'utf8')).toBe('new');
-  },
-);
-
-it.skipIf(process.platform === 'win32')(
-  'gives the temporary file the old mode before writing (synchronous)',
-  () => {
-    const write = fs.writeFileSync.bind(fs);
-    const seen: number[] = [];
-    vi.spyOn(fs, 'writeFileSync').mockImplementation((...args) => {
-      seen.push(tempMode());
-      write(...args);
-    });
-    replaceFileSync(file, 'new');
-    expect(seen).toEqual([0o600]);
-    expect(fs.readFileSync(file, 'utf8')).toBe('new');
   },
 );

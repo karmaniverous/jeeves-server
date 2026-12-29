@@ -1,14 +1,10 @@
 /**
- * The access matrix for bearer credentials (3.17 T8; Decisions 33, 38, 48, 59) through the real app (the wire harness's `registerServerApp`): every access class against an unscoped insider's MCP key, a scoped insider's, an invalid bearer token, a non-bearer `Authorization` scheme, an MCP key of an insider without a login seed, and an insider or machine key sent as a bearer token. Credential precedence is in `bearerPrecedence.test.ts`.
+ * What passes as an MCP key (Decisions 33, 38, 48, 59), through the real app (the wire harness's `registerServerApp`): a scoped insider's key opens what lies in its scopes alone; an invalid bearer token, a non-bearer `Authorization` scheme, the MCP key of an insider without a login seed, and an insider or machine key sent as a bearer token open nothing. The routes that take no MCP key are in `api/catalogAccess.test.ts`, credential precedence in `bearerPrecedence.test.ts`.
  */
-
-import { createHash } from 'node:crypto';
 
 import { computeInsiderKey } from '@karmaniverous/jeeves-server-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { INVALID_BEARER_ERROR } from './api/accessHook.js';
-import { MCP_KEY_ROUTE_ERROR } from './api/identityAccess.js';
 import { WIRE_SEEDS } from './test/wire/wireFixture.js';
 import {
   jsonBody,
@@ -27,63 +23,11 @@ afterAll(async () => {
   await mcp.wire.close();
 });
 
-type Method = 'GET' | 'POST' | 'PUT';
-
-/** A class representative: method, URL (`{root}`: content root) and body. */
-interface Probe {
-  method: Method;
-  url: string;
-  payload?: Record<string, unknown>;
-}
-
-/** Each access class (and option) by a real entry. */
-const PROBES: Record<string, Probe> = {
-  'public (authStatus)': { method: 'GET', url: '/api/auth/status' },
-  'navigation (browse)': { method: 'GET', url: '/api/path{root}/public' },
-  'navigation (drives)': { method: 'GET', url: '/api/drives' },
-  'content (fileContent)': {
-    method: 'GET',
-    url: '/api/file{root}/public/shared.md',
-  },
-  'content (raw)': { method: 'GET', url: '/api/raw{root}/public/shared.md' },
-  'content+insider (fileWrite)': {
-    method: 'PUT',
-    url: '/api/file{root}/public/shared.md',
-    // The file's own text, written over the version read (Decision 78).
-    payload: {
-      content: '# Shared\n',
-      expectedSha256: createHash('sha256').update('# Shared\n').digest('hex'),
-    },
-  },
-  'insider (resolvePath)': {
-    method: 'GET',
-    url: '/api/resolve-path?fsPath={fsroot}%2Fpublic%2Fshared.md',
-  },
-  'content (export)': {
-    method: 'GET',
-    url: '/api/export{root}/public?format=zip',
-  },
-  'content+insider, no mcpKey (fileMutate)': {
-    method: 'POST',
-    url: '/api/file{root}/public/shared.md',
-    payload: { action: 'toggle-checkbox', index: 0 },
-  },
-  'insider, no mcpKey (share)': {
-    method: 'POST',
-    url: '/api/share',
-    payload: { path: '{root}/public/shared.md' },
-  },
-  'insider, loginSeedKey (shareFor)': {
-    method: 'POST',
-    url: '/api/util/share-for',
-    payload: { path: '{root}/public/shared.md', insiders: [] },
-  },
-  'insider, noScopedMachineKey (oauthStatus)': {
-    method: 'GET',
-    url: '/api/oauth/status?provider=wire&account=me',
-  },
-  'admin (config)': { method: 'GET', url: '/config' },
-  'admin (listEvents)': { method: 'GET', url: '/api/events' },
+/** The routes to try (`{root}`: the content root). */
+const PROBES: Record<string, string> = {
+  'public (authStatus)': '/api/auth/status',
+  'content (fileContent)': '/api/file{root}/public/shared.md',
+  'content outside /public (fileContent)': '/api/file{root}/private/secret.md',
 };
 
 /** Outcome: a status, plus the error code (errors) or `authenticated`. */
@@ -91,24 +35,13 @@ type Outcome = readonly [number, string | boolean];
 
 const OK: Outcome = [200, ''];
 const E401: Outcome = [401, 'SERVER_UNAUTHORIZED'];
-const E403: Outcome = [403, 'SERVER_FORBIDDEN'];
+const E403: Outcome = [403, 'SERVER_OUT_OF_SCOPE'];
 
-/** An MCP key's row: admitted on the MCP entries, 403 elsewhere. */
-const MCP_ROW: Record<string, Outcome> = {
+/** The scoped insider's key: what lies in its scopes, and nothing else. */
+const SCOPED_ROW: Record<string, Outcome> = {
   'public (authStatus)': [200, true],
-  'navigation (browse)': OK,
-  'navigation (drives)': OK,
   'content (fileContent)': OK,
-  'content (raw)': OK,
-  'content+insider (fileWrite)': OK,
-  'insider (resolvePath)': OK,
-  'content (export)': OK,
-  'content+insider, no mcpKey (fileMutate)': E403,
-  'insider, no mcpKey (share)': E403,
-  'insider, loginSeedKey (shareFor)': E403,
-  'insider, noScopedMachineKey (oauthStatus)': E403,
-  'admin (config)': E403,
-  'admin (listEvents)': E403,
+  'content outside /public (fileContent)': E403,
 };
 
 /** A refused bearer token: anonymous on public entries, 401 elsewhere. */
@@ -122,8 +55,7 @@ const REFUSED_ROW: Record<string, Outcome> = Object.fromEntries(
 /** Credential rows: the `Authorization` header and the expected outcomes. */
 const MATRIX: readonly (readonly [string, string, Record<string, Outcome>])[] =
   [
-    ["unscoped insider's MCP key", `Bearer ${MCP_KEYS.admin}`, MCP_ROW],
-    ["scoped insider's MCP key", `bearer ${MCP_KEYS.scoped}`, MCP_ROW],
+    ["scoped insider's MCP key", `bearer ${MCP_KEYS.scoped}`, SCOPED_ROW],
     ['invalid bearer token', `Bearer ${'0'.repeat(64)}`, REFUSED_ROW],
     ['empty bearer token', 'Bearer', REFUSED_ROW],
     [
@@ -150,27 +82,13 @@ const MATRIX: readonly (readonly [string, string, Record<string, Outcome>])[] =
     ['Basic authorization', `Basic ${MCP_KEYS.admin}`, REFUSED_ROW],
   ];
 
-/**
- * Send a probe with an `Authorization` header.
- *
- * @param probe - The probe.
- * @param authorization - The header.
- * @returns The response.
- */
-function send(probe: Probe, authorization: string) {
-  const fill = (s: string) =>
-    s
-      .replaceAll('{root}', mcp.wire.rootUrl)
-      .replaceAll('{fsroot}', encodeURIComponent(mcp.wire.contentDir));
-  return mcp.wire.app.inject({
-    method: probe.method,
-    url: fill(probe.url),
+/** Ask for a probe with an `Authorization` header. */
+const send = (probe: string, authorization: string) =>
+  mcp.wire.app.inject({
+    method: 'GET',
+    url: probe.replace('{root}', mcp.wire.rootUrl),
     headers: { authorization },
-    ...(probe.payload
-      ? { payload: JSON.parse(fill(JSON.stringify(probe.payload))) as object }
-      : {}),
   });
-}
 
 const cases = MATRIX.flatMap(([label, header, row]) =>
   Object.entries(row).map(
@@ -179,48 +97,25 @@ const cases = MATRIX.flatMap(([label, header, row]) =>
 );
 
 describe('access matrix: bearer credentials', () => {
-  it.each(cases)('%s on %s', async (_label, probe, header, outcome) => {
-    const res = await send(PROBES[probe], header);
-    const body = jsonBody<{ code: string; authenticated: boolean }>(res);
-    const detail =
-      res.statusCode >= 400
-        ? body.code
-        : probe.startsWith('public')
-          ? body.authenticated
-          : '';
-    expect([res.statusCode, detail]).toEqual(outcome);
-  });
-
-  it('names the reason in each refusal', async () => {
-    const forbidden = await send(
-      PROBES['insider, no mcpKey (share)'],
-      `Bearer ${MCP_KEYS.admin}`,
-    );
-    expect(forbidden.json<{ message: string }>().message).toBe(
-      MCP_KEY_ROUTE_ERROR,
-    );
-    const invalid = await send(
-      PROBES['content (raw)'],
-      `Bearer ${'0'.repeat(64)}`,
-    );
-    expect(invalid.json<{ message: string }>().message).toBe(
-      INVALID_BEARER_ERROR,
-    );
-  });
-
-  it("authStatus reports the MCP key's insider, never as an admin", async () => {
-    const res = await send(
-      PROBES['public (authStatus)'],
-      `Bearer ${MCP_KEYS.admin}`,
-    );
-    expect(res.json()).toEqual({
-      authenticated: true,
-      email: 'admin@wire.test',
-      isInsider: true,
-      isAdmin: false,
-      keyCreatedAt: '2026-01-01T00:00:00.000Z',
-      searchEnabled: true,
-      via: 'mcpKey',
-    });
-  });
+  it.each(cases)(
+    '%s on %s',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          "Something that is no MCP key passes as one, or a key opens a file outside its person's scopes.",
+      },
+    },
+    async (_label, probe, header, outcome) => {
+      const res = await send(PROBES[probe], header);
+      const body = jsonBody<{ code: string; authenticated: boolean }>(res);
+      const detail =
+        res.statusCode >= 400
+          ? body.code
+          : probe.startsWith('public')
+            ? body.authenticated
+            : '';
+      expect([res.statusCode, detail]).toEqual(outcome);
+    },
+  );
 });

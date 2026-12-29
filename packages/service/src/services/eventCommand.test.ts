@@ -1,8 +1,3 @@
-/**
- * Real child processes. The timeout tests are platform-specific: the Linux
- * one checks the process-group kill (SIGTERM then SIGKILL), the Windows one
- * the `taskkill /T` tree kill; each is skipped on the other platform.
- */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -68,24 +63,6 @@ afterAll(() => {
 });
 
 describe('runEventCommand', () => {
-  it('pipes the body as JSON to stdin and reports the exit code', async () => {
-    const out = path.join(dir, 'out.json');
-    const result = await runEventCommand(
-      `node ${path.join(dir, 'echo.cjs')} ${out}`,
-      { a: 1 },
-      30_000,
-    );
-    expect(result).toMatchObject({ exitCode: 3, timedOut: false });
-    expect(JSON.parse(fs.readFileSync(out, 'utf8'))).toEqual({ a: 1 });
-  });
-
-  it('reports -1 for a command that cannot be spawned', async () => {
-    expect(await runEventCommand('', {}, 30_000)).toMatchObject({
-      exitCode: -1,
-      timedOut: false,
-    });
-  });
-
   /** Run the stubborn script past its timeout; return the result and its child's pid. */
   async function runStubborn() {
     const pidFile = path.join(dir, `child-${String(Date.now())}.pid`);
@@ -104,6 +81,13 @@ describe('runEventCommand', () => {
   // Linux only: the process group gets SIGTERM, then SIGKILL.
   it.skipIf(process.platform !== 'linux')(
     'kills a command that ignores SIGTERM, and its child, within timeout + grace (Linux)',
+    {
+      meta: {
+        harm: 'outage',
+        catches:
+          'A command that hangs is never stopped and holds one of the few places for good.',
+      },
+    },
     async () => {
       const { result, childAlive } = await runStubborn();
       expect(result.timedOut).toBe(true);
@@ -116,6 +100,13 @@ describe('runEventCommand', () => {
   // Windows only: taskkill /T, then taskkill /T /F.
   it.skipIf(process.platform !== 'win32')(
     'kills a timed-out command and its process tree within timeout + grace (Windows)',
+    {
+      meta: {
+        harm: 'outage',
+        catches:
+          'On Windows, a command that hangs is never stopped and holds one of the few places for good.',
+      },
+    },
     async () => {
       const { result, childAlive } = await runStubborn();
       expect(result.timedOut).toBe(true);

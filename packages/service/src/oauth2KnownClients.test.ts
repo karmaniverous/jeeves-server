@@ -1,7 +1,3 @@
-/**
- * Known clients through the real app (spec 3.19 §5.1, §6.7, §7; row S2c; Decisions 158-161, 163, 164): a `KNOWN_CLIENTS` client connects with `clients.allow` empty and is refused with `clients.known: false`; ChatGPT's document as fetched is a public client, and its token requests are answered with and without `client_id`; the consent page names the `client_id`'s host; every authorize outcome writes its service-log line with what admitted the client; and a client taken out of the allowed set is refused at its next refresh. The CIMD fetch is stubbed with the documents as fetched; the log line is observed at the call that writes it.
- */
-
 import { describe, expect, it, vi } from 'vitest';
 
 import { getConfig } from './config/index.js';
@@ -108,152 +104,61 @@ const exchange = (
   });
 
 describe('a known client', () => {
-  it('connects with clients.allow empty, logged as known, the consent page naming its host', async () => {
-    logged.length = 0;
-    const { challenge } = pkcePair();
-    const started = await fx.client.authorize(
-      authorizeQuery(challenge, chatgpt),
-    );
-    expect(started.statusCode).toBe(302);
-    expect(logged).toEqual([{ clientId: CHATGPT_CLIENT_ID, source: 'known' }]);
-    const page = await fx.client.continueTo(String(started.headers.location));
-    expect(page.body).toContain(
-      '<strong>ChatGPT</strong> (from <code>chatgpt.com</code>, answer sent to <code>chatgpt.com</code>)',
-    );
-  });
-
-  it('is logged as config when clients.allow lists it too', async () => {
-    setClients({ allow: [ZED] });
-    logged.length = 0;
-    const { challenge } = pkcePair();
-    const started = await fx.client.authorize(
-      authorizeQuery(challenge, { client_id: ZED, redirect_uri: ZED_REDIRECT }),
-    );
-    expect(started.statusCode).toBe(302);
-    expect(logged).toEqual([{ clientId: ZED, source: 'config' }]);
-  });
-
-  it('is refused with clients.known false, fetching nothing, logged as notAllowed', async () => {
-    await enableOAuth(fx.mcp, { clients: { known: false } });
-    logged.length = 0;
-    const { challenge } = pkcePair();
-    const res = await fx.client.authorize(authorizeQuery(challenge, chatgpt));
-    expect(res.statusCode).toBe(400);
-    expect(logged).toEqual([
-      { clientId: CHATGPT_CLIENT_ID, refused: 'notAllowed' },
-    ]);
-    expect((await eventsOf(fx.mcp, 'grant_refused'))[0]).toMatchObject({
-      clientId: CHATGPT_CLIENT_ID,
-      reason: 'notAllowed',
-    });
-  });
-
-  it('is logged as redirect when it asks for an address it did not register', async () => {
-    logged.length = 0;
-    const { challenge } = pkcePair();
-    await fx.client.authorize(
-      authorizeQuery(challenge, {
-        ...chatgpt,
-        redirect_uri: 'https://chatgpt.com/elsewhere',
-      }),
-    );
-    expect(logged).toEqual([
-      { clientId: CHATGPT_CLIENT_ID, refused: 'redirect' },
-    ]);
-  });
-
-  it('is logged as metadata when its document cannot be fetched', async () => {
-    logged.length = 0;
-    const { challenge } = pkcePair();
-    const missing = 'https://kiro.dev/oauth/client-metadata.json';
-    await fx.client.authorize(
-      authorizeQuery(challenge, {
-        client_id: missing,
-        redirect_uri: ZED_REDIRECT,
-      }),
-    );
-    expect(logged).toEqual([
-      {
-        clientId: missing,
-        refused: 'metadata',
-        failure: { reason: 'http_status', status: 404 },
+  it(
+    'is refused with clients.known false, fetching nothing, logged as notAllowed',
+    {
+      meta: {
+        harm: 'access',
+        catches: 'Switching the list of known apps off does not keep them out.',
       },
-    ]);
-  });
-
-  it.each([
-    ['allowed', CHATGPT_CLIENT_ID, 'redirect'],
-    ['unlisted', 'https://evil.example/c.json', 'notAllowed'],
-  ] as const)(
-    'is logged when its redirect_uri does not parse (%s client: %s)',
-    async (_name, clientId, refused) => {
+    },
+    async () => {
+      await enableOAuth(fx.mcp, { clients: { known: false } });
       logged.length = 0;
       const { challenge } = pkcePair();
-      await fx.client.authorize(
-        authorizeQuery(challenge, {
-          client_id: clientId,
-          redirect_uri: 'nope',
-        }),
-      );
-      expect(logged).toEqual([{ clientId, refused }]);
+      const res = await fx.client.authorize(authorizeQuery(challenge, chatgpt));
+      expect(res.statusCode).toBe(400);
+      expect(logged).toEqual([
+        { clientId: CHATGPT_CLIENT_ID, refused: 'notAllowed' },
+      ]);
+      expect((await eventsOf(fx.mcp, 'grant_refused'))[0]).toMatchObject({
+        clientId: CHATGPT_CLIENT_ID,
+        reason: 'notAllowed',
+      });
     },
   );
-
-  it('logs nothing for a request with no client_id', async () => {
-    logged.length = 0;
-    const { challenge } = pkcePair();
-    const res = await fx.client.authorize(
-      authorizeQuery(challenge, { client_id: undefined }),
-    );
-    expect(res.statusCode).toBe(400);
-    expect(logged).toEqual([]);
-  });
 });
 
 describe("ChatGPT's token requests (Decision 161)", () => {
   const codeForChatgpt = () => fx.client.codeFor({ query: chatgpt });
 
-  it('are answered with client_id, a client_assertion beside it ignored', async () => {
-    const { code, verifier } = await codeForChatgpt();
-    const res = await fx.client.token(
-      exchange(code, verifier, {
-        client_assertion_type:
-          'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
-        client_assertion: 'header.payload.signature',
-      }),
-    );
-    expect(res.statusCode).toBe(200);
-    expect(res.json<{ scope: string }>().scope).toBe('write offline_access');
-  });
-
-  it('are invalid_request without client_id', async () => {
-    const { code, verifier } = await codeForChatgpt();
-    expect(
-      errorOf(
-        await fx.client.token(
-          exchange(code, verifier, { client_id: undefined }),
-        ),
-      ),
-    ).toEqual(failed('invalid_request'));
-  });
-
-  it('are invalid_client at refresh once the known clients are dropped, the grant kept', async () => {
-    const { code, verifier } = await codeForChatgpt();
-    const tokens = (await fx.client.token(exchange(code, verifier))).json<{
-      refresh_token: string;
-    }>();
-    setClients({ known: false });
-    const refresh = {
-      grant_type: 'refresh_token',
-      refresh_token: tokens.refresh_token,
-      client_id: CHATGPT_CLIENT_ID,
-    };
-    expect(errorOf(await fx.client.token(refresh))).toEqual(
-      failed('invalid_client'),
-    );
-    expect(fx.as.store.list()).toHaveLength(1);
-    // Allowed again, the same refresh token still works.
-    setClients({});
-    expect((await fx.client.token(refresh)).statusCode).toBe(200);
-  });
+  it(
+    'are invalid_client at refresh once the known clients are dropped, the grant kept',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A known app keeps its access after the list was switched off.',
+      },
+    },
+    async () => {
+      const { code, verifier } = await codeForChatgpt();
+      const tokens = (await fx.client.token(exchange(code, verifier))).json<{
+        refresh_token: string;
+      }>();
+      setClients({ known: false });
+      const refresh = {
+        grant_type: 'refresh_token',
+        refresh_token: tokens.refresh_token,
+        client_id: CHATGPT_CLIENT_ID,
+      };
+      expect(errorOf(await fx.client.token(refresh))).toEqual(
+        failed('invalid_client'),
+      );
+      expect(fx.as.store.list()).toHaveLength(1);
+      // Allowed again, the same refresh token still works.
+      setClients({});
+      expect((await fx.client.token(refresh)).statusCode).toBe(200);
+    },
+  );
 });

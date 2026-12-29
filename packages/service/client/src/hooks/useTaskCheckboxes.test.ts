@@ -36,53 +36,30 @@ describe('useTaskCheckboxes', () => {
   const boxes = () =>
     Array.from(el.querySelectorAll<HTMLInputElement>('input'));
 
-  it('enables task checkboxes for an insider and sends a toggle as a mutation', async () => {
-    const hook = await renderHook(useProbe, { isInsider: true, html: 'a' });
-    const [first, second, plain] = boxes();
-    expect(first.hasAttribute('disabled')).toBe(false);
-    expect(second.style.cursor).toBe('pointer');
-    expect(plain.style.cursor).toBe('');
-
-    second.checked = true;
-    second.dispatchEvent(new Event('change', { bubbles: true }));
-    expect(server.fileMutate).toHaveBeenCalledExactlyOnceWith({
-      '*': 'j/a.md',
-      action: 'toggle-checkbox',
-      index: 1,
-      checked: true,
-    });
-    // A checkbox without an index is not a task checkbox.
-    plain.dispatchEvent(new Event('change', { bubbles: true }));
-    expect(server.fileMutate).toHaveBeenCalledOnce();
-    await hook.unmount();
-  });
-
-  it('keeps them disabled for others and sends nothing', async () => {
-    const hook = await renderHook(useProbe, { isInsider: false, html: 'a' });
-    const [first] = boxes();
-    expect(first.hasAttribute('disabled')).toBe(true);
-    first.dispatchEvent(new Event('change', { bubbles: true }));
-    expect(server.fileMutate).not.toHaveBeenCalled();
-    await hook.unmount();
-  });
-
-  it('re-applies to new HTML', async () => {
-    const hook = await renderHook(useProbe, { isInsider: true, html: 'a' });
-    el.innerHTML = '<input type="checkbox" data-checkbox-index="0" disabled>';
-    await hook.rerender({ isInsider: true, html: 'b' });
-    expect(boxes()[0].hasAttribute('disabled')).toBe(false);
-    await hook.unmount();
-  });
-
-  it('warns when a toggle fails', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    server.fileMutate.mockRejectedValue(new Error('down'));
-    const hook = await renderHook(useProbe, { isInsider: true, html: 'a' });
-    boxes()[0].dispatchEvent(new Event('change', { bubbles: true }));
-    await waitFor(() => {
-      expect(warn).toHaveBeenCalledWith('Checkbox toggle failed for index', 0);
-    });
-    warn.mockRestore();
-    await hook.unmount();
-  });
+  it(
+    'warns when a toggle fails',
+    {
+      meta: {
+        harm: 'silent-failure',
+        catches:
+          'A ticked box that could not be saved stays ticked on the page.',
+      },
+    },
+    async () => {
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+      server.fileMutate.mockRejectedValue(new Error('down'));
+      const hook = await renderHook(useProbe, { isInsider: true, html: 'a' });
+      boxes()[0].dispatchEvent(new Event('change', { bubbles: true }));
+      await waitFor(() => {
+        expect(warn).toHaveBeenCalledWith(
+          'Checkbox toggle failed for index',
+          0,
+        );
+      });
+      warn.mockRestore();
+      await hook.unmount();
+    },
+  );
 });

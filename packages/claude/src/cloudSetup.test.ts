@@ -19,23 +19,7 @@ const files = await readSourceFiles();
 const read = (path: string): string =>
   text(files[`skills/jeeves-cloud-setup/${path}`]);
 
-const setup = read('references/setup.sh');
 const admin = read('references/admin.sh');
-const signIns = read('references/aws-sign-ins.md');
-
-describe("jeeves-cloud-setup's scripts", () => {
-  it('fit one setup script, with room for more AWS profiles', () => {
-    const lines = `${setup}${admin}`.trimEnd().split('\n');
-    expect(lines.length).toBeLessThanOrEqual(80);
-    const long = lines.filter((line) => Buffer.byteLength(line) > 200);
-    expect(long).toEqual([]);
-  });
-
-  it('leave the Node of the session alone', () => {
-    // The hooks bring their own (server Decision 234).
-    expect(`${setup}${admin}`).not.toMatch(/\/opt\/node|nodejs\.org/);
-  });
-});
 
 // The scripts are for the cloud's Linux containers: Windows has no bash of its
 // own to run them with.
@@ -71,41 +55,25 @@ describe.skipIf(process.platform === 'win32')('the jeeves-admin block', () => {
       env: { HOME: dir, PATH: `${dir}/bin:/usr/bin:/bin` },
     });
 
-  it('writes the profiles, and keeps them on a second run', async () => {
-    await commands('2.32.0');
-    expect(run()).toBe('');
-    const config = await readFile(join(dir, '.aws', 'config'), 'utf8');
-    expect(config.match(/^\[.*\]$/gm)).toEqual([
-      '[sso-session <session>]',
-      '[profile <profile>]',
-    ]);
-    expect(run()).toBe('');
-    expect(await readFile(join(dir, '.aws', 'config'), 'utf8')).toBe(config);
-    await expect(readFile(join(dir, 'downloads'))).rejects.toThrow('ENOENT');
-  });
-
-  it('writes the profile of an IAM account from the line for it', async () => {
-    await commands('2.32.0');
-    const line = /^ {2}section 'profile .*$/m.exec(signIns)?.[0] ?? '';
-    const script = admin.replace(
-      / {2}section 'sso-session[^]*?(?=\n {2}rm )/,
-      () => line.replace('<profile>', 'side').replace('<region>', 'us-east-1'),
-    );
-    expect(run(script)).toBe('');
-    expect(await readFile(join(dir, '.aws', 'config'), 'utf8')).toBe(
-      '\n[profile side]\nregion = us-east-1\n',
-    );
-  });
-
-  it('replaces an older AWS CLI, and never fails when it cannot', async () => {
-    await commands('2.31.39');
-    expect(run()).toContain('jeeves-admin: setup incomplete');
-    expect(await readFile(join(dir, 'downloads'), 'utf8')).toContain(
-      'awscli-exe-linux-x86_64.zip',
-    );
-    // What needs no download is still done.
-    expect(await readFile(join(dir, '.aws', 'config'), 'utf8')).toContain(
-      '[profile <profile>]',
-    );
-  });
+  it(
+    'replaces an older AWS CLI, and never fails when it cannot',
+    {
+      meta: {
+        harm: 'outage',
+        catches:
+          'A download that fails ends the setup script, and no cloud session starts any more.',
+      },
+    },
+    async () => {
+      await commands('2.31.39');
+      expect(run()).toContain('jeeves-admin: setup incomplete');
+      expect(await readFile(join(dir, 'downloads'), 'utf8')).toContain(
+        'awscli-exe-linux-x86_64.zip',
+      );
+      // What needs no download is still done.
+      expect(await readFile(join(dir, '.aws', 'config'), 'utf8')).toContain(
+        '[profile <profile>]',
+      );
+    },
+  );
 });

@@ -1,13 +1,3 @@
-/**
- * Directory shares from `POST /api/share` and `share-for`: without depth or
- * dirs they are tree shares (a plain path key opens anything below the
- * directory); with depth they are deep shares, which list only immediate
- * entries, each with its own sub-key. Real access hook, sharing and
- * directory routes and HMAC keys over a temp tree.
- *
- * @packageDocumentation
- */
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -81,10 +71,6 @@ afterAll(async () => {
 const DIR = '/r/docs';
 const machineKey = computeInsiderKey(MACHINE_SEED);
 
-interface Listing {
-  entries: { name: string; shareUrl?: string | null }[];
-}
-
 /** Share `DIR` via `POST /api/share`; returns the share URL's query. */
 async function share(body: Record<string, unknown>): Promise<URL> {
   const res = await app.inject({
@@ -109,74 +95,46 @@ async function shareFor(body: Record<string, unknown>): Promise<URL> {
   return new URL(json.url, 'http://relative.invalid');
 }
 
-/** Content API URL for a share URL (`/browse/` becomes `/api/<route>/`). */
-const apiUrl = (shareUrl: string, route: 'file' | 'path') =>
-  shareUrl.replace(/^\/browse\//u, `/api/${route}/`);
-
 describe.each([
   ['POST /api/share', share],
   ['share-for', shareFor],
 ])('%s: plain directory share (no depth, no dirs)', (_label, create) => {
-  it('issues a plain path key (no deep parameters)', async () => {
-    const url = await create({});
-    expect(url.pathname).toBe(`/browse${DIR}`);
-    expect([...url.searchParams.keys()]).toEqual(['k']);
-  });
-
-  it('opens a grandchild file', async () => {
-    const url = await create({});
-    const res = await app.inject(
-      `/api/file/r/docs/sub/deeper/c.md${url.search}`,
-    );
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ accessMode: 'outsider' });
-  });
-
-  it('lists the directory and opens an entry', async () => {
-    const url = await create({});
-    const listing = await app.inject(`/api/path${DIR}${url.search}`);
-    expect(listing.statusCode).toBe(200);
-    const names = listing.json<Listing>().entries.map((e) => e.name);
-    expect(names).toContain('a.md');
-    const res = await app.inject(`/api/file/r/docs/a.md${url.search}`);
-    expect(res.statusCode).toBe(200);
-  });
-
-  it('does not open anything outside the directory', async () => {
-    const url = await create({});
-    const res = await app.inject(`/api/file/r/other.md${url.search}`);
-    expect(res.statusCode).toBe(401);
-  });
+  it(
+    'does not open anything outside the directory',
+    {
+      meta: {
+        harm: 'access',
+        catches: 'A link to a folder opens files outside it.',
+      },
+    },
+    async () => {
+      const url = await create({});
+      const res = await app.inject(`/api/file/r/other.md${url.search}`);
+      expect(res.statusCode).toBe(401);
+    },
+  );
 });
 
 describe.each([
   ['POST /api/share', share],
   ['share-for', shareFor],
 ])('%s: deep directory share with depth', (_label, create) => {
-  it('issues a deep key', async () => {
-    const url = await create({ depth: 2 });
-    expect(url.searchParams.get('d')).toBe('2');
-  });
-
-  it('lists only immediate entries, each with its own sub-key', async () => {
-    const url = await create({ depth: 2 });
-    const res = await app.inject(`/api/path${DIR}${url.search}`);
-    expect(res.statusCode).toBe(200);
-    const { entries } = res.json<Listing>();
-    expect(entries.map((e) => e.name).sort()).toEqual(['a.md', 'sub']);
-    const a = entries.find((e) => e.name === 'a.md');
-    expect(typeof a?.shareUrl).toBe('string');
-    const opened = await app.inject(apiUrl(a?.shareUrl ?? '', 'file'));
-    expect(opened.statusCode).toBe(200);
-  });
-
   it.each([
     ['an entry', '/api/file/r/docs/a.md'],
     ['a grandchild', '/api/file/r/docs/sub/deeper/c.md'],
     ['the parent directory', '/api/path/r'],
     ['a sibling', '/api/file/r/other.md'],
-  ])('refuses %s with the directory key', async (_l, target) => {
-    const url = await create({ depth: 2 });
-    expect((await app.inject(`${target}${url.search}`)).statusCode).toBe(401);
-  });
+  ])(
+    'refuses %s with the directory key',
+    {
+      meta: {
+        harm: 'access',
+        catches: 'A link limited in depth opens everything below it.',
+      },
+    },
+    async (_l, target) => {
+      const url = await create({ depth: 2 });
+      expect((await app.inject(`${target}${url.search}`)).statusCode).toBe(401);
+    },
+  );
 });

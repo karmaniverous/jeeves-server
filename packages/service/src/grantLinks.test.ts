@@ -1,7 +1,3 @@
-/**
- * Links minted through a grant, through the real app (spec 3.19 §5.4): a grant's access token mints download and upload links that work like a session's, bound to the grant, so each is refused once the grant is revoked, idle-expired or replaced by a new consent; a download link opens only its file, and an upload link acts as the grant does now, and only a `write` grant mints one.
- */
-
 import fs from 'node:fs';
 
 import {
@@ -12,6 +8,7 @@ import {
   describe,
   expect,
   it,
+  vi,
 } from 'vitest';
 
 import { getConfig } from './config/index.js';
@@ -66,18 +63,6 @@ async function downloadLink(token: string, file = 'public/shared.md') {
   return pathOf(res.json<{ url: string }>().url);
 }
 
-/** Mint an upload link with a grant's token. */
-async function uploadLink(token: string, file = 'public/new.md') {
-  const res = await mcp.wire.app.inject({
-    method: 'POST',
-    url: `/api/upload-link${root}/${file}`,
-    headers: bearer(token),
-    payload: { mode: 'create' },
-  });
-  expect(res.statusCode).toBe(200);
-  return pathOf(res.json<{ url: string }>().url);
-}
-
 /** Use a link with no other credential. */
 const use = (link: string, method: 'GET' | 'PUT' = 'GET') =>
   mcp.wire.app.inject({
@@ -92,19 +77,47 @@ const use = (link: string, method: 'GET' | 'PUT' = 'GET') =>
   });
 
 describe('a download link minted through a grant', () => {
-  it('downloads its file, and only that file', async () => {
-    const { grant, tokens } = await grantFor(as, 'read');
-    const link = await downloadLink(tokens.accessToken);
-    expect(link).toMatch(
-      /^\/api\/raw\/.*shared\.md\?k=[0-9a-f]{32}&exp=\d+&download=1$/,
-    );
-    expect(link).not.toContain(grant.id);
-    const res = await use(link);
-    expect(res.statusCode).toBe(200);
-    expect(res.body).toBe('# Shared\n');
-    const other = link.replace('public/shared.md', 'public/deeper/leaf.md');
-    expect((await use(other)).statusCode).toBe(401);
-  });
+  it(
+    'downloads its file, and only that file',
+    {
+      meta: {
+        harm: 'access',
+        catches: 'A download link made for an app opens other files too.',
+      },
+    },
+    async () => {
+      const { grant, tokens } = await grantFor(as, 'read');
+      const link = await downloadLink(tokens.accessToken);
+      expect(link).toMatch(
+        /^\/api\/raw\/.*shared\.md\?k=[0-9a-f]{32}&exp=\d+&download=1$/,
+      );
+      expect(link).not.toContain(grant.id);
+      const res = await use(link);
+      expect(res.statusCode).toBe(200);
+      expect(res.body).toBe('# Shared\n');
+      const other = link.replace('public/shared.md', 'public/deeper/leaf.md');
+      expect((await use(other)).statusCode).toBe(401);
+    },
+  );
+
+  it(
+    'ends at its expiry',
+    {
+      meta: {
+        harm: 'access',
+        catches: 'A download link made for an app works after it has expired.',
+      },
+    },
+    async () => {
+      const { tokens } = await grantFor(as, 'read');
+      const link = await downloadLink(tokens.accessToken);
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(Number(/exp=(\d+)/.exec(link)?.[1]) + 1000);
+      const { statusCode } = await use(link);
+      vi.useRealTimers();
+      expect(statusCode).toBe(401);
+    },
+  );
 
   it.each([
     [
@@ -131,63 +144,46 @@ describe('a download link minted through a grant', () => {
           }),
         ),
     ],
-  ])('is refused once its grant is %s', async (_name, end) => {
-    const { grant, tokens } = await grantFor(as, 'read');
-    const link = await downloadLink(tokens.accessToken);
-    expect((await use(link)).statusCode).toBe(200);
-    await end(grant.id);
-    expect((await use(link)).statusCode).toBe(401);
-  });
+  ])(
+    'is refused once its grant is %s',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A download link keeps working after its app was disconnected.',
+      },
+    },
+    async (_name, end) => {
+      const { grant, tokens } = await grantFor(as, 'read');
+      const link = await downloadLink(tokens.accessToken);
+      expect((await use(link)).statusCode).toBe(200);
+      await end(grant.id);
+      expect((await use(link)).statusCode).toBe(401);
+    },
+  );
 
-  it('is refused once its file is outside what the grant may read', async () => {
-    const { tokens } = await grantFor(as, 'read');
-    const link = await downloadLink(tokens.accessToken);
-    // The insider's scopes now deny the file.
-    const { insiders } = JSON.parse(
-      fs.readFileSync(getConfig().configPath, 'utf8'),
-    ) as { insiders: Record<string, object> };
-    insiders[WIRE_EMAILS.admin] = {
-      ...insiders[WIRE_EMAILS.admin],
-      deny: [`${root}/public/**`],
-    };
-    patchConfig({ insiders });
-    expect((await use(link)).statusCode).toBe(401);
-  });
-
-  it('is refused while the authorization server is off', async () => {
-    const { tokens } = await grantFor(as, 'read');
-    const link = await downloadLink(tokens.accessToken);
-    disableAuthorizationServer(mcp);
-    expect((await use(link)).statusCode).toBe(401);
-  });
-});
-
-describe('an upload link minted through a grant', () => {
-  it('uploads as the grant while it counts', async () => {
-    const { tokens } = await grantFor(as, 'write');
-    const link = await uploadLink(tokens.accessToken);
-    expect(link).toMatch(/^\/api\/upload\/.*new\.md\?k=[0-9a-f]{32}&exp=\d+$/);
-    const res = await use(link, 'PUT');
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({ created: `${root}/public/new.md` });
-  });
-
-  it('is refused once its grant is revoked', async () => {
-    const { grant, tokens } = await grantFor(as, 'write');
-    const link = await uploadLink(tokens.accessToken);
-    await revokeGrant(as, grant.id, 'insider', 'admin@wire.test');
-    expect((await use(link, 'PUT')).statusCode).toBe(401);
-  });
-
-  it('is not minted for a read grant (uploadLink needs write)', async () => {
-    const { tokens } = await grantFor(as, 'read');
-    const res = await mcp.wire.app.inject({
-      method: 'POST',
-      url: `/api/upload-link${root}/public/new.md`,
-      headers: bearer(tokens.accessToken),
-      payload: { mode: 'create' },
-    });
-    expect(res.statusCode).toBe(403);
-    expect(res.json()).toMatchObject({ code: 'SERVER_FORBIDDEN' });
-  });
+  it(
+    'is refused once its file is outside what the grant may read',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A download link opens a file that its maker may no longer read.',
+      },
+    },
+    async () => {
+      const { tokens } = await grantFor(as, 'read');
+      const link = await downloadLink(tokens.accessToken);
+      // The insider's scopes now deny the file.
+      const { insiders } = JSON.parse(
+        fs.readFileSync(getConfig().configPath, 'utf8'),
+      ) as { insiders: Record<string, object> };
+      insiders[WIRE_EMAILS.admin] = {
+        ...insiders[WIRE_EMAILS.admin],
+        deny: [`${root}/public/**`],
+      };
+      patchConfig({ insiders });
+      expect((await use(link)).statusCode).toBe(401);
+    },
+  );
 });

@@ -37,16 +37,18 @@ interface RouteReply {
  * @returns The route-style handler.
  */
 export function asRouteHandler(
-  handler: (
-    input: never,
-    request: never,
-  ) => Promise<{ status: number; body: unknown }>,
+  handler: (...args: never) => Promise<{ status: number; body: unknown }>,
 ) {
+  const unvalidated: unknown = handler;
+  const call = unvalidated as (
+    input: Required<RouteRequest>,
+    request: unknown,
+  ) => Promise<{ status: number; body: unknown }>;
   return async (request: unknown, reply: unknown): Promise<unknown> => {
     const { params, query, body } = request as RouteRequest;
-    const result = await handler(
-      { params: params ?? {}, query: query ?? {}, body: body ?? {} } as never,
-      request as never,
+    const result = await call(
+      { params: params ?? {}, query: query ?? {}, body: body ?? {} },
+      request,
     );
     return (reply as RouteReply).code(result.status).send(result.body);
   };
@@ -65,12 +67,13 @@ export function catalogRoutes<N extends ServerEntryName>(
   const catalog = defineCatalog(
     SERVER_CATALOG.entries.filter((entry) => names.has(entry.name)),
   );
+  const all: object = handlers;
   return async (app) => {
     app.addHook('preValidation', beforeValidation);
     await registerCatalogRoutes(
       app,
       catalog,
-      handlers as unknown as Parameters<typeof registerCatalogRoutes>[2],
+      all as Parameters<typeof registerCatalogRoutes>[2],
       { responseValidation: 'strict' },
     );
   };

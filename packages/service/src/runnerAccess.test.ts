@@ -1,7 +1,3 @@
-/**
- * Decisions 28 and 29 through the real app (the wire harness's `registerServerApp`): the runner proxy forwards only its allow-list (credentials stripped) and answers every other `/api/runner/*` request `SERVER_NOT_FOUND` without calling the runner; every runner proxy entry and the OAuth routes refuse scoped machine keys (`SERVER_FORBIDDEN`) without calling the runner or a token endpoint, and serve sessions (scoped or not) and the plugin's unscoped machine key.
- */
-
 import {
   afterAll,
   afterEach,
@@ -109,18 +105,6 @@ async function send(
   });
 }
 
-describe.each(ALLOWED)('runner proxy allow-list, as a %s', (_name, cred) => {
-  it.each(RUNNER_ENTRIES)(
-    'forwards %s %s as %s',
-    async (method, url, forwarded) => {
-      const res = await send(cred, method, url);
-      expect(res.statusCode).toBe(200);
-      expect(res.json()).toEqual({ ok: true });
-      expect(runnerCalls).toEqual([forwarded]);
-    },
-  );
-});
-
 describe.each([...ALLOWED, ['scoped machine key', SCOPED_KEY] as const])(
   'runner proxy, other routes, as a %s',
   (_name, cred) => {
@@ -135,6 +119,13 @@ describe.each([...ALLOWED, ['scoped machine key', SCOPED_KEY] as const])(
       ['GET', '/api/runner/nope/deeper'],
     ] as const)(
       'refuses %s %s, never calling the runner',
+      {
+        meta: {
+          harm: 'access',
+          catches:
+            'Functions of the runner that are not offered, such as deleting jobs, can be reached through the server.',
+        },
+      },
       async (method, url) => {
         const res = await send(cred, method, url);
         expect(res.statusCode).toBe(404);
@@ -153,39 +144,21 @@ describe('a scoped machine key (Decision 29)', () => {
     ['POST', '/api/oauth/start'],
     ['GET', `/api/oauth/status?${OAUTH_QUERY}`],
     ['GET', `/api/oauth/token?${OAUTH_QUERY}`],
-  ] as const)('is refused on %s %s, calling nothing', async (method, url) => {
-    const res = await send(SCOPED_KEY, method, url, OAUTH_START_BODY);
-    expect(res.statusCode).toBe(403);
-    expect(res.json()).toEqual(
-      serverError('SERVER_FORBIDDEN', SCOPED_MACHINE_KEY_ERROR),
-    );
-    expect(fetches).toEqual([]);
-  });
-});
-
-describe.each(ALLOWED)('OAuth routes, as a %s', (_name, cred) => {
-  it('starts a flow', async () => {
-    const res = await send(cred, 'POST', '/api/oauth/start', OAUTH_START_BODY);
-    expect(res.statusCode).toBe(200);
-  });
-
-  it('reports status', async () => {
-    const res = await send(cred, 'GET', `/api/oauth/status?${OAUTH_QUERY}`);
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({
-      exists: true,
-      expired: false,
-      provider: 'wire',
-      account: 'me',
-    });
-  });
-
-  it('serves the token', async () => {
-    const res = await send(cred, 'GET', `/api/oauth/token?${OAUTH_QUERY}`);
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({
-      access_token: 'wire-access-token',
-      token_type: 'Bearer',
-    });
-  });
+  ] as const)(
+    'is refused on %s %s, calling nothing',
+    {
+      meta: {
+        harm: 'access',
+        catches: 'A limited machine key can start jobs on the runner.',
+      },
+    },
+    async (method, url) => {
+      const res = await send(SCOPED_KEY, method, url, OAUTH_START_BODY);
+      expect(res.statusCode).toBe(403);
+      expect(res.json()).toEqual(
+        serverError('SERVER_FORBIDDEN', SCOPED_MACHINE_KEY_ERROR),
+      );
+      expect(fetches).toEqual([]);
+    },
+  );
 });

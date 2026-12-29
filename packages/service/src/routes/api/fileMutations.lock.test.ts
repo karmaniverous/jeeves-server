@@ -10,7 +10,7 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { withFileLock, withTreeLock } from '../../util/lockManager.js';
+import { withTreeLock } from '../../util/lockManager.js';
 import { createReply, setupRoute } from './fileMutations.testHelpers.js';
 
 vi.mock('../../config/index.js', () => ({
@@ -76,27 +76,21 @@ describe('fileMutate under the lock manager', () => {
     return { whileHeld, reply };
   }
 
-  // Only Windows names one file by two cases; elsewhere they are two files.
-  it.skipIf(process.platform !== 'win32')(
-    'waits for the file lock held under another case (Windows)',
+  it(
+    'waits for a folder operation on a folder above the file',
+    {
+      meta: {
+        harm: 'data-loss',
+        catches: 'A change made while its folder is being moved is lost.',
+      },
+    },
     async () => {
-      // The request names the file in upper case.
-      mockFsPath = path.join(tmpDir, 'DOCS', 'A.md');
       const { whileHeld, reply } = await editWhileHeld((fn) =>
-        withFileLock(testFile, fn),
+        withTreeLock([path.join(tmpDir, 'docs')], fn),
       );
       expect(whileHeld).toBe('old\n');
       expect(reply.sentData).toHaveProperty('ok', true);
       expect(fs.readFileSync(testFile, 'utf8')).toBe('new\n');
     },
   );
-
-  it('waits for a folder operation on a folder above the file', async () => {
-    const { whileHeld, reply } = await editWhileHeld((fn) =>
-      withTreeLock([path.join(tmpDir, 'docs')], fn),
-    );
-    expect(whileHeld).toBe('old\n');
-    expect(reply.sentData).toHaveProperty('ok', true);
-    expect(fs.readFileSync(testFile, 'utf8')).toBe('new\n');
-  });
 });

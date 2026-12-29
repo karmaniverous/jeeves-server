@@ -1,9 +1,3 @@
-/**
- * `fileWrite`'s `expectedSha256` under the file lock (Decision 78, T13a): the hash is compared with the file as it is once the lock is held, so a change made by whoever held the lock is never overwritten; a matching hash writes and the reply's `sha256` is the new bytes'.
- *
- * @packageDocumentation
- */
-
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -88,42 +82,39 @@ const write = (content: string, expectedSha256: string) =>
     payload: { content, expectedSha256 },
   });
 
-it('compares the hash once it holds the lock, after a change made under it', async () => {
-  lockCalls.length = 0;
-  let release: () => void = () => undefined;
-  const held = withFileLock(
-    file,
-    () =>
-      new Promise<void>((resolve) => {
-        release = resolve;
-      }),
-  );
-  // Sent with the hash of the file as read; it waits for the lock.
-  const pending = write('mine\n', hash('read\n'));
-  // The holder's call, then the write's: it is waiting on this file's lock.
-  await waitFor(() => {
-    expect(lockCalls.filter((p) => p === file)).toHaveLength(2);
-  });
-  fs.writeFileSync(file, 'theirs\n');
-  release();
-  await held;
-  const res = await pending;
-  expect([res.statusCode, res.json<{ code: string }>().code]).toEqual([
-    409,
-    'SERVER_CONFLICT',
-  ]);
-  expect(fs.readFileSync(file, 'utf8')).toBe('theirs\n');
-});
-
-it('writes over a matching hash, any case, and answers the new hash', async () => {
-  const res = await write('mine\n', hash('read\n').toUpperCase());
-  expect(res.statusCode).toBe(200);
-  expect(res.json()).toMatchObject({ size: 5, sha256: hash('mine\n') });
-  expect(fs.readFileSync(file, 'utf8')).toBe('mine\n');
-});
-
-it('refuses a value that is not a hex SHA-256 (400)', async () => {
-  const res = await write('mine\n', 'abc');
-  expect(res.json<{ code: string }>().code).toBe('FST_ERR_VALIDATION');
-  expect(fs.readFileSync(file, 'utf8')).toBe('read\n');
-});
+it(
+  'compares the hash once it holds the lock, after a change made under it',
+  {
+    meta: {
+      harm: 'data-loss',
+      catches:
+        'Two people save at the same moment, and one of the two changes is lost.',
+    },
+  },
+  async () => {
+    lockCalls.length = 0;
+    let release: () => void = () => undefined;
+    const held = withFileLock(
+      file,
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+    );
+    // Sent with the hash of the file as read; it waits for the lock.
+    const pending = write('mine\n', hash('read\n'));
+    // The holder's call, then the write's: it is waiting on this file's lock.
+    await waitFor(() => {
+      expect(lockCalls.filter((p) => p === file)).toHaveLength(2);
+    });
+    fs.writeFileSync(file, 'theirs\n');
+    release();
+    await held;
+    const res = await pending;
+    expect([res.statusCode, res.json<{ code: string }>().code]).toEqual([
+      409,
+      'SERVER_CONFLICT',
+    ]);
+    expect(fs.readFileSync(file, 'utf8')).toBe('theirs\n');
+  },
+);

@@ -11,7 +11,6 @@ import { join } from 'node:path';
 import type { InstanceFile } from '../contracts/instanceFile.js';
 import { type StateFile, stateFileSchema } from '../contracts/stateFile.js';
 import type { HookRun } from '../hooks/context.js';
-import { newState } from '../hooks/state/store.js';
 import { SESSION_ID } from './hookInputs.js';
 
 /** The instance file the plugin carries. */
@@ -121,35 +120,3 @@ export const stateOf = async (plugin: TempPlugin): Promise<StateFile> =>
   stateFileSchema.parse(
     JSON.parse(await readFile(stateFileOf(plugin), 'utf8')),
   );
-
-/**
- * Writes the recorded session's state.
- *
- * @param plugin - The plugin.
- * @param state - The state.
- */
-export const writeStateOf = async (
-  plugin: TempPlugin,
-  state: StateFile,
-): Promise<void> => {
-  await mkdir(plugin.stateDir, { recursive: true });
-  await writeFile(stateFileOf(plugin), JSON.stringify(state));
-};
-
-/**
- * Writes a new state for the recorded session, with changes.
- *
- * @param plugin - The plugin.
- * @param changes - What to change in a new state.
- */
-export const writeNewStateOf = (
-  plugin: TempPlugin,
-  changes: Partial<StateFile>,
-): Promise<void> =>
-  writeStateOf(plugin, {
-    ...newState(
-      { sessionId: SESSION_ID, cwd: '/w', decideShare: () => false },
-      T0.toISOString(),
-    ),
-    ...changes,
-  });

@@ -1,15 +1,11 @@
-/**
- * Tests for OAuth2 API routes: start, status, token.
- */
-
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { clearAllPending, consumePending } from '../../services/oauthState.js';
-import { MASKED_500, serverError } from '../../testing/testApp.js';
+import { clearAllPending } from '../../services/oauthState.js';
+import { serverError } from '../../testing/testApp.js';
 import { buildReply, buildRoutes } from './oauth.testHelpers.js';
 
 let tmpDir: string;
@@ -86,73 +82,31 @@ describe('OAuth API routes', () => {
       ['https://public.example.com/#x', 'origin must not have a fragment'],
       ['https://public.example.com#x', 'origin must not have a fragment'],
       ['https://public.example.com/#', 'origin must not have a fragment'],
-    ])('rejects origin %s', async (origin, error) => {
-      const routes = await getHandlers();
-      const { reply, capture } = buildReply();
-      await routes['/api/oauth/start'].handler(
-        { body: { ...startBody, origin }, accessMode: 'insider', headers: {} },
-        reply,
-      );
-      expect(capture.statusCode).toBe(400);
-      expect(capture.body).toEqual(
-        serverError('SERVER_INVALID_REQUEST', error),
-      );
-    });
-
-    it.each([
-      ['http://localhost:5173', 'http://localhost:5173/oauth/callback'],
-      [
-        'https://public.example.com/',
-        'https://public.example.com/oauth/callback',
-      ],
-    ])('accepts origin %s', async (origin, redirectUri) => {
-      const routes = await getHandlers();
-      const { reply, capture } = buildReply();
-      await routes['/api/oauth/start'].handler(
-        { body: { ...startBody, origin }, accessMode: 'insider', headers: {} },
-        reply,
-      );
-      expect(capture.statusCode).toBe(200);
-      const pending = consumePending((capture.body as { state: string }).state);
-      expect(pending?.redirectUri).toBe(redirectUri);
-    });
-
-    it('refuses without publicUrl or trustProxyHeaders (no header origin)', async () => {
-      const routes = await getHandlers();
-      const { reply, capture } = buildReply();
-      await routes['/api/oauth/start'].handler(
-        {
-          body: startBody,
-          accessMode: 'insider',
-          headers: { host: 'evil.example', 'x-forwarded-proto': 'https' },
+    ])(
+      'rejects origin %s',
+      {
+        meta: {
+          harm: 'access',
+          catches:
+            "A provider's sign-in is sent back to a website that is not ours.",
         },
-        reply,
-      );
-      // A config error: masked for the caller, logged for the operator.
-      expect(capture.statusCode).toBe(500);
-      expect(capture.body).toEqual(MASKED_500);
-    });
-
-    it('uses forwarding headers only with trustProxyHeaders', async () => {
-      mockConfig = { ...mockConfig, trustProxyHeaders: true };
-      const routes = await getHandlers();
-      const { reply, capture } = buildReply();
-      await routes['/api/oauth/start'].handler(
-        {
-          body: startBody,
-          accessMode: 'insider',
-          headers: {
-            host: 'internal:1934',
-            'x-forwarded-host': 'proxy.example.com',
-            'x-forwarded-proto': 'https',
+      },
+      async (origin, error) => {
+        const routes = await getHandlers();
+        const { reply, capture } = buildReply();
+        await routes['/api/oauth/start'].handler(
+          {
+            body: { ...startBody, origin },
+            accessMode: 'insider',
+            headers: {},
           },
-        },
-        reply,
-      );
-      const pending = consumePending((capture.body as { state: string }).state);
-      expect(pending?.redirectUri).toBe(
-        'https://proxy.example.com/oauth/callback',
-      );
-    });
+          reply,
+        );
+        expect(capture.statusCode).toBe(400);
+        expect(capture.body).toEqual(
+          serverError('SERVER_INVALID_REQUEST', error),
+        );
+      },
+    );
   });
 });

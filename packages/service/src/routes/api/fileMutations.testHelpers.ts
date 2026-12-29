@@ -1,14 +1,14 @@
 /**
  * Shared route-test helpers for the `fileMutations` test split: a fake
  * Fastify reply and a handler wrapper that calls `fileMutationHandlers.fileMutate`
- * directly (bypassing the catalog's own request validation, which the wire
- * baseline already covers).
+ * directly (without the catalog's own request validation).
  *
  * @packageDocumentation
  */
 
 import { vi } from 'vitest';
 
+import { asRouteHandler } from '../../testing/catalogRoutes.js';
 import { withErrorBody } from '../../testing/testApp.js';
 
 /**
@@ -54,20 +54,9 @@ export function createReply() {
 
 /**
  * The fileMutate handler as a route handler: the catalog's request
- * validation is not applied (the wire baseline covers it), so these tests
- * reach the handler's own checks.
+ * validation is not applied, so these tests reach the handler's own checks.
  */
 export async function setupRoute(): Promise<Handler> {
   const { fileMutationHandlers } = await import('./fileMutations.js');
-  return withErrorBody(async (request, reply) => {
-    const { status, body } = await fileMutationHandlers.fileMutate(
-      {
-        params: request.params,
-        query: {},
-        body: request.body ?? {},
-      } as never,
-      request as never,
-    );
-    return reply.code(status).send(body);
-  });
+  return withErrorBody(asRouteHandler(fileMutationHandlers.fileMutate));
 }
