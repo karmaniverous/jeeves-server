@@ -20,6 +20,7 @@ import { scrollToIdInContainer } from '@/components/scrollUtils';
 import { SvgViewer } from '@/components/SvgViewer';
 import { useScrollAnchor } from '@/hooks/useScrollAnchor';
 import type { FileContent } from '@/lib/apiTypes';
+import type { DocumentEdits } from '@/lib/documentEdits';
 import { pageRawUrl } from '@/lib/pageAuth';
 import type { SavedFile } from '@/lib/saveFile';
 import { pageCredential } from '@/lib/server';
@@ -38,7 +39,7 @@ interface FileContentViewProps {
   mobileTocOpen: boolean;
   setMobileTocOpen: (open: boolean) => void;
   onSave: (content: string, version: string | undefined) => Promise<SavedFile>;
-  refetch: () => Promise<void>;
+  edits: DocumentEdits;
   loading: boolean;
 }
 
@@ -56,7 +57,7 @@ export function FileContentView({
   mobileTocOpen,
   setMobileTocOpen,
   onSave,
-  refetch,
+  edits,
 }: FileContentViewProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   useScrollAnchor(mainRef, contentRef);
@@ -152,7 +153,7 @@ export function FileContentView({
             mainRef={mainRef}
             mobileTocOpen={mobileTocOpen}
             setMobileTocOpen={setMobileTocOpen}
-            refetch={refetch}
+            edits={edits}
           />
         )}
 

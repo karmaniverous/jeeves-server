@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { DirectoryListing, DriveEntry, FileContent } from '@/lib/apiTypes';
+import { getFileRaw } from '@/lib/fileRaw';
 import { LISTING_BATCH, listingParamsOf } from '@/lib/listingParams';
 import { saveFile } from '@/lib/saveFile';
 import { server } from '@/lib/server';
@@ -20,11 +21,6 @@ function getFile(path: string): Promise<FileContent> {
     '*': path,
     ...(renderDiagrams ? { render_diagrams: renderDiagrams } : {}),
   });
-}
-
-/** A file's source, unrendered. */
-function getFileRaw(path: string): Promise<FileContent> {
-  return server.fileContent({ '*': path, raw: '1' });
 }
 
 export function useFileData(reqPath: string, searchParams: URLSearchParams) {
@@ -133,26 +129,34 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
   /** The last {@link refetch}: an earlier one's late answer is dropped. */
   const latestRead = useRef(0);
 
-  /** Imperatively re-fetch file data without resetting editing/view state. */
-  const refetch = useCallback(async () => {
-    // Another file's page has its own reads.
-    if (!reqPath || latestPath.current !== reqPath) return;
-    const read = ++latestRead.current;
-    const isLatest = () =>
-      read === latestRead.current && latestPath.current === reqPath;
-    try {
-      const raw = await getFileRaw(reqPath);
-      if (isLatest()) setFileRaw(raw);
-    } catch {
-      /* ignore */
-    }
-    try {
-      const rendered = await getFile(reqPath);
-      if (isLatest()) setFileRendered(rendered);
-    } catch {
-      /* ignore */
-    }
-  }, [reqPath]);
+  /**
+   * Read the file again, keeping the editing and view state. Both readings
+   * are shown at once: a raw text that is newer than the article has other
+   * lines than the ones the article's blocks name, and a change made on it
+   * would meet the wrong lines.
+   *
+   * @param ticked - After a checkbox was saved: the version that left. The
+   *   article shows the box already, so while the file still is that version
+   *   only the raw text is read.
+   */
+  const refetch = useCallback(
+    async (ticked?: string) => {
+      // Another file's page has its own reads.
+      if (!reqPath || latestPath.current !== reqPath) return;
+      const read = ++latestRead.current;
+      const isLatest = () =>
+        read === latestRead.current && latestPath.current === reqPath;
+      const raw = await getFileRaw(reqPath).catch(() => undefined);
+      const rendered =
+        ticked !== undefined && raw?.sha256 === ticked
+          ? undefined
+          : await getFile(reqPath).catch(() => undefined);
+      if (!isLatest()) return;
+      if (raw) setFileRaw(raw);
+      if (rendered) setFileRendered(rendered);
+    },
+    [reqPath],
+  );
 
   /** Save the editor's text over the version it opened, and show it. */
   const handleSave = async (content: string, version: string | undefined) => {

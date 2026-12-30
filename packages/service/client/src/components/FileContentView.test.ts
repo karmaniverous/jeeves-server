@@ -50,7 +50,12 @@ const propsFor = (type: FileContent['type']) => {
     mobileTocOpen: false,
     setMobileTocOpen: vi.fn(),
     onSave: vi.fn(),
-    refetch: vi.fn(),
+    edits: {
+      onUndo: vi.fn(),
+      onRedo: vi.fn(),
+      onError: vi.fn(),
+      refetch: vi.fn(),
+    },
     loading: false,
   };
 };

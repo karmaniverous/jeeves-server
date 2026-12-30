@@ -8,6 +8,7 @@ import { Loading } from '@/components/Loading';
 import { MarkdownView } from '@/components/MarkdownView';
 import { useTopBar } from '@/hooks/useTopBar';
 import type { BreadcrumbItem, FileContent } from '@/lib/apiTypes';
+import type { DocumentEdits } from '@/lib/documentEdits';
 import { useTheme } from '@/lib/theme';
 
 /** Props of {@link DocumentPage}. */
@@ -24,8 +25,13 @@ interface DocumentPageProps {
   error: string | null;
 }
 
-/** Nothing to load again: a document page's content is fixed. */
-const noRefetch = () => Promise.resolve();
+/** Nothing to edit: a document page's content is fixed. */
+const NO_EDITS: DocumentEdits = {
+  onUndo: () => undefined,
+  onRedo: () => undefined,
+  onError: () => undefined,
+  refetch: () => Promise.resolve(),
+};
 
 /** A page showing one Markdown document. */
 export function DocumentPage({
@@ -77,7 +83,7 @@ export function DocumentPage({
               mainRef={mainRef}
               mobileTocOpen={mobileTocOpen}
               setMobileTocOpen={setMobileTocOpen}
-              refetch={noRefetch}
+              edits={NO_EDITS}
             />
           </div>
         )}

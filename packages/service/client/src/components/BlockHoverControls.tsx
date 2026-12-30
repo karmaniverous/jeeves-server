@@ -4,7 +4,6 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 
-import type { BlockEditMode } from '@/components/BlockEditPopup';
 import { BlockEditPopup } from '@/components/BlockEditPopup';
 import {
   type BlockEdit,
@@ -23,6 +22,7 @@ import { useBlockHover } from '@/hooks/useBlockHover';
 import type { FileContent } from '@/lib/apiTypes';
 import { server } from '@/lib/server';
 import { errorMessage } from '@/lib/serverErrors';
+import { editStep, type SourceText } from '@/lib/undoState';
 import { useUndo } from '@/lib/useUndo';
 
 interface BlockHoverControlsProps {
@@ -32,6 +32,7 @@ interface BlockHoverControlsProps {
   reqPath: string;
   refetch: () => Promise<void>;
   popupOpenRef: React.RefObject<boolean>;
+  onError: (message: string) => void;
 }
 
 export function BlockHoverControls({
@@ -41,13 +42,18 @@ export function BlockHoverControls({
   reqPath,
   refetch,
   popupOpenRef,
+  onError,
 }: BlockHoverControlsProps) {
   const { pushUndo } = useUndo();
-  const [editMode, setEditMode] = useState<BlockEditMode | null>(null);
-  const [editBlockLabel, setEditBlockLabel] = useState('');
-  const [deleteTarget, setDeleteTarget] = useState<SourceRange | null>(null);
+  // Each with the file as it was opened on: read again meanwhile, its lines
+  // may have moved.
+  const [openedEdit, setOpenedEdit] = useState<
+    (BlockEdit & { source: SourceText }) | null
+  >(null);
+  const [deleteTarget, setDeleteTarget] = useState<
+    (SourceRange & { source: SourceText }) | null
+  >(null);
   const [loadingRect, setLoadingRect] = useState<OverlayRect | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Guards: skip if matchedRules is non-empty or not insider
   const matchedRules = fileRendered.matchedRules;
@@ -60,11 +66,11 @@ export function BlockHoverControls({
     !!skip,
   );
 
-  // Source content for COPY and EDIT
-  const rawContent = fileRaw?.content ?? fileRendered.content ?? '';
+  // Source for COPY and EDIT: text and version of one reading.
+  const { content: rawContent = '', sha256 } = fileRaw ?? fileRendered;
 
   // Sync popup-open ref so parent can suppress keyboard shortcuts without DOM queries
-  const isPopupOpen = editMode !== null || deleteTarget !== null;
+  const isPopupOpen = openedEdit !== null || deleteTarget !== null;
   useEffect(() => {
     popupOpenRef.current = isPopupOpen;
     return () => {
@@ -85,36 +91,36 @@ export function BlockHoverControls({
   );
 
   /** Open the popup on an edit, if there is one. */
-  const openEdit = useCallback((edit: BlockEdit | null) => {
-    if (!edit) return;
-    setEditBlockLabel(edit.label);
-    setEditMode(edit.mode);
-  }, []);
+  const openEdit = (edit: BlockEdit | null) => {
+    if (edit)
+      setOpenedEdit({ ...edit, source: { content: rawContent, sha256 } });
+  };
 
   const handleDeleteConfirm = useCallback(async () => {
     if (!deleteTarget) return;
+    const { startLine, endLine, source } = deleteTarget;
     setDeleteTarget(null);
     try {
-      await server.fileMutate({
+      const reply = await server.fileMutate({
         '*': reqPath,
         action: 'delete-block',
-        startLine: deleteTarget.startLine,
-        endLine: deleteTarget.endLine,
+        startLine,
+        endLine,
         expected: expectedFor(
-          { kind: 'edit-block', ...deleteTarget },
-          rawContent,
+          { kind: 'edit-block', startLine, endLine },
+          source.content,
         ),
       });
-      pushUndo(reqPath, rawContent);
+      pushUndo(reqPath, editStep(source, reply));
       clearHover();
       await refetch();
     } catch (e: unknown) {
-      setErrorMsg(errorMessage(e));
+      onError(errorMessage(e));
     }
-  }, [deleteTarget, reqPath, rawContent, pushUndo, refetch, clearHover]);
+  }, [deleteTarget, reqPath, pushUndo, refetch, clearHover, onError]);
 
   const handleSaved = useCallback(async () => {
-    setEditMode(null);
+    setOpenedEdit(null);
     // Compute loading rect from hoveredEl before clearing it
     const container = containerRef.current;
     if (hoveredEl && container) {
@@ -128,21 +134,13 @@ export function BlockHoverControls({
     }
   }, [hoveredEl, refetch, containerRef, clearHover]);
 
-  const handleSaveError = useCallback((msg: string) => {
-    setEditMode(null);
-    setErrorMsg(msg);
-  }, []);
-
-  // Clear error after 5 seconds
-  useEffect(() => {
-    if (!errorMsg) return;
-    const timer = setTimeout(() => {
-      setErrorMsg(null);
-    }, 5000);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [errorMsg]);
+  const handleSaveError = useCallback(
+    (msg: string) => {
+      setOpenedEdit(null);
+      onError(msg);
+    },
+    [onError],
+  );
 
   if (skip) return null;
 
@@ -182,7 +180,11 @@ export function BlockHoverControls({
           }}
           onDelete={() => {
             const range = sourceRangeOf(hoveredEl);
-            if (range.startLine && range.endLine) setDeleteTarget(range);
+            if (range.startLine && range.endLine)
+              setDeleteTarget({
+                ...range,
+                source: { content: rawContent, sha256 },
+              });
           }}
         />
       )}
@@ -202,27 +204,20 @@ export function BlockHoverControls({
       />
 
       {/* Edit popup */}
-      {editMode && (
+      {openedEdit && (
         <BlockEditPopup
-          mode={editMode}
+          mode={openedEdit.mode}
           reqPath={reqPath}
-          blockLabel={editBlockLabel}
-          fileContent={rawContent}
+          blockLabel={openedEdit.label}
+          source={openedEdit.source}
           onClose={() => {
-            setEditMode(null);
+            setOpenedEdit(null);
           }}
           onSaved={() => {
             void handleSaved();
           }}
           onError={handleSaveError}
         />
-      )}
-
-      {/* Error toast */}
-      {errorMsg && (
-        <div className="fixed bottom-4 right-4 z-[200] bg-destructive text-white px-4 py-2 rounded-lg shadow-lg text-sm">
-          {errorMsg}
-        </div>
       )}
     </>
   );
