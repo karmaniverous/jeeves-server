@@ -41,45 +41,54 @@ const fileOf = (content: string): FileContent => ({
   sha256: `version of <${content}>`,
 });
 
-it(
-  'an edit names the lines it was opened on, though the file was read again meanwhile',
+it.each([
+  ['edit', 'Edit', () => document.querySelector('button[title="Save"]')],
+  [
+    'delete',
+    'Delete',
+    () =>
+      [...document.querySelectorAll('[role="alertdialog"] button')].find(
+        (b) => b.textContent === 'Delete',
+      ),
+  ],
+])(
+  'an opened %s names the lines it was opened on, though the file was read again meanwhile',
   {
     meta: {
       harm: 'data-loss',
       catches:
-        "Somebody else's new line moved the block while the popup was open, and the edit replaces that line.",
+        "Somebody else's new line moved the block while the popup or the question was open, and the edit or delete hits that line.",
     },
   },
-  async () => {
-    server.fileMutate.mockResolvedValue({ ok: true });
+  async (_name, title, confirmButton) => {
+    server.fileMutate.mockReset().mockResolvedValue({ ok: true });
     const refs = { container: { current: null }, open: { current: false } };
-    const Page = ({ fileRaw }: { fileRaw: FileContent }) =>
+    const Page = ({ fileRendered }: { fileRendered: FileContent }) =>
       createElement(
         UndoProvider,
         null,
         createElement(BlockHoverControls, {
           containerRef: refs.container,
-          fileRendered: fileOf('mine\n'),
-          fileRaw,
+          fileRendered,
           reqPath: 'j/a.md',
           refetch: () => Promise.resolve(),
           popupOpenRef: refs.open,
           onError: vi.fn(),
         }),
       );
-    const page = await mountComponent(Page, { fileRaw: fileOf('mine\n') });
-    const press = (title: string) =>
+    const page = await mountComponent(Page, { fileRendered: fileOf('mine\n') });
+    document.body.append(page.container);
+    const press = (button: Element | null | undefined) =>
       settle(() => {
-        page.container
-          .querySelector<HTMLButtonElement>(`button[title="${title}"]`)
-          ?.click();
+        (button as HTMLElement).click();
       });
-    await press('Edit');
-    await page.rerender({ fileRaw: fileOf('theirs\nmine\n') });
-    await press('Save');
+    await press(page.container.querySelector(`button[title="${title}"]`));
+    await page.rerender({ fileRendered: fileOf('theirs\nmine\n') });
+    await press(confirmButton());
     expect(server.fileMutate).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ startLine: 1, expected: 'mine' }),
     );
     await page.unmount();
+    page.container.remove();
   },
 );

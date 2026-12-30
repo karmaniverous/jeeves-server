@@ -33,7 +33,6 @@ import { scrollToIdInContainer } from './scrollUtils';
 
 interface MarkdownViewProps {
   fileRendered: FileContent;
-  fileRaw: FileContent | null;
   reqPath: string;
   proseWidth: ProseWidth;
   topBarHeight: number;
@@ -45,14 +44,13 @@ interface MarkdownViewProps {
 
 export function MarkdownView({
   fileRendered,
-  fileRaw,
   reqPath,
   proseWidth,
   topBarHeight,
   mainRef,
   mobileTocOpen,
   setMobileTocOpen,
-  edits: { onUndo, onRedo, onError, refetch },
+  edits: { onUndo, onRedo, onError, refetch, ticks },
 }: MarkdownViewProps) {
   const [theme] = useTheme();
   const plainCode = new URLSearchParams(window.location.search).has(
@@ -132,11 +130,7 @@ export function MarkdownView({
     };
   }, [isInsider, onUndo, onRedo]);
 
-  useTaskCheckboxes(articleRef, fileRendered.html, isInsider, reqPath, {
-    version: (fileRaw ?? fileRendered).sha256,
-    refetch,
-    onError,
-  });
+  useTaskCheckboxes(articleRef, fileRendered, reqPath, ticks, onError);
 
   return (
     <>
@@ -214,7 +208,6 @@ export function MarkdownView({
           <BlockHoverControls
             containerRef={articleRef}
             fileRendered={fileRendered}
-            fileRaw={fileRaw}
             reqPath={reqPath}
             refetch={refetch}
             popupOpenRef={popupOpenRef}

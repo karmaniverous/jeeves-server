@@ -1,105 +1,272 @@
+import { useEffect } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { renderHook, settle } from '@/test/reactHarness';
+import { createElement, mountComponent, settle } from '@/test/reactHarness';
 
-const server = vi.hoisted(() => ({ fileMutate: vi.fn() }));
-vi.mock('@/lib/server', () => ({ server }));
+const FIRST = '- [ ] one\n- [ ] two\n';
 
+/** The file as the server holds it, its answers to a click, and what it was asked. */
+const file = vi.hoisted(() => ({
+  text: '',
+  /** What happens to each click, in order; after them each one is saved. */
+  answers: [] as ((save: () => object) => object | Promise<object>)[],
+  /** Held-back renderings: each is answered with what the file was when asked. */
+  holdRenderings: false,
+  held: [] as (() => void)[],
+  clicks: [] as number[],
+  down: false,
+  renderings: 0,
+}));
+
+const versionOf = (text: string) => `version of <${text}>`;
+const boxesOf = (text: string) =>
+  [...text.matchAll(/\[(.)\]/gu)].map((m) => m[1] === 'x');
+/** Tick or untick a box of the file, as anybody could. */
+function setBox(index: number, checked: boolean) {
+  let i = 0;
+  file.text = file.text.replace(/\[.\]/gu, (box) =>
+    i++ === index ? (checked ? '[x]' : '[ ]') : box,
+  );
+}
+
+vi.mock('@/lib/server', () => ({
+  server: {
+    browse: () => Promise.resolve({ fileName: 'a.md' }),
+    fileContent: ({ raw }: { raw?: string }) => {
+      if (file.down) return Promise.reject(new Error('server stopped'));
+      const reply = {
+        type: 'markdown',
+        isInsider: true,
+        content: file.text,
+        sha256: versionOf(file.text),
+        html: boxesOf(file.text)
+          .map(
+            (checked, i) =>
+              `<input type="checkbox" data-checkbox-index="${String(i)}"${checked ? ' checked' : ''}>`,
+          )
+          .join(''),
+      };
+      if (raw) return Promise.resolve(reply);
+      file.renderings += 1;
+      if (!file.holdRenderings) return Promise.resolve(reply);
+      return new Promise((resolve) => {
+        file.held.push(() => {
+          resolve(reply);
+        });
+      });
+    },
+    fileMutate: async (input: { index: number; checked: boolean }) => {
+      file.clicks.push(input.index);
+      const save = () => {
+        const previousSha256 = versionOf(file.text);
+        setBox(input.index, input.checked);
+        return { ok: true, previousSha256, sha256: versionOf(file.text) };
+      };
+      return (file.answers.shift() ?? ((s) => s()))(save);
+    },
+  },
+}));
+
+const { useFileData } = await import('./useFileData');
 const { useTaskCheckboxes } = await import('./useTaskCheckboxes');
 
 const onError = vi.fn();
-const refetch = vi.fn(() => Promise.resolve());
+type Data = ReturnType<typeof useFileData>;
 
-/** An article with one box that isn't ticked, of version `v0`. */
-async function openArticle() {
-  const article = document.createElement('article');
-  const html = '<input type="checkbox" data-checkbox-index="0">';
-  article.innerHTML = html;
-  document.body.append(article);
-  const hook = await renderHook(() => {
-    useTaskCheckboxes({ current: article }, html, true, 'j/a.md', {
-      version: 'v0',
-      refetch,
-      onError,
+interface Holder {
+  current: HTMLElement | null;
+}
+
+function Article({ data, holder }: { data: Data; holder: Holder }) {
+  const shown = data.fileRendered!;
+  useTaskCheckboxes(holder, shown, 'j/a.md', data.ticks, onError);
+  return createElement('article', {
+    ref: holder,
+    dangerouslySetInnerHTML: { __html: shown.html! },
+  });
+}
+
+const NO_PARAMS = new URLSearchParams();
+
+/** The file's page; its article can be taken away and put back, as the tabs do. */
+async function openPage() {
+  const latest: { data?: Data } = {};
+  const holder: Holder = { current: null };
+  function Page({ tab }: { tab: string }) {
+    const page = useFileData('j/a.md', NO_PARAMS);
+    useEffect(() => {
+      latest.data = page;
     });
-  }, undefined);
+    return tab === 'rendered' && page.fileRendered
+      ? createElement(Article, { data: page, holder })
+      : null;
+  }
+  const mounted = await mountComponent(Page, { tab: 'rendered' });
+  document.body.append(mounted.container);
+  await settle();
+  const boxes = () => [...mounted.container.querySelectorAll('input')];
   return {
-    box: article.querySelector('input')!,
+    /** Click boxes one after the other, without waiting for an answer. */
+    click: (...indexes: number[]) =>
+      settle(() => {
+        for (const i of indexes) boxes()[i].click();
+      }),
+    shows: () => boxes().map((b) => b.checked),
+    tab: (tab: string) => mounted.rerender({ tab }),
+    refetch: () => settle(() => void latest.data?.refetch()),
+    source: () => latest.data?.fileRendered?.content,
     close: async () => {
-      await hook.unmount();
-      article.remove();
+      await mounted.unmount();
+      mounted.container.remove();
     },
   };
 }
 
+const saved = (save: () => object) => save();
+const failed = () => Promise.reject(new Error('disk full'));
+
 describe('useTaskCheckboxes', () => {
   beforeEach(() => {
-    vi.resetAllMocks();
-    refetch.mockResolvedValue(undefined);
+    file.text = FIRST;
+    file.answers = [];
+    file.holdRenderings = false;
+    file.held = [];
+    file.clicks = [];
+    file.down = false;
+    file.renderings = 0;
+    onError.mockClear();
   });
 
-  const saved = () => Promise.resolve({ ok: true });
-  const failed = () => Promise.reject(new Error('disk full'));
-
-  it.each([
-    ['goes back when it cannot be saved', [failed], false],
-    [
-      'keeps a newer click when an older one fails',
-      [failed, saved, saved],
-      true,
-    ],
-    [
-      'goes back to what is saved when two clicks fail',
-      [failed, failed],
-      false,
-    ],
-    ['goes back to the click that was saved', [saved, failed], true],
-  ])(
-    'a box %s',
+  describe(
+    'a box shows what is saved',
     {
       meta: {
         harm: 'silent-failure',
         catches: 'A box shows something else than what is saved.',
       },
     },
-    async (_name, replies, shows) => {
-      for (const reply of replies)
-        server.fileMutate.mockImplementationOnce(reply);
-      const { box, close } = await openArticle();
-      await settle(() => {
-        for (const _ of replies) box.click();
+    () => {
+      it.each([
+        ['goes back when it cannot be saved', [failed]],
+        ['keeps a newer click when an older one fails', [failed, saved, saved]],
+        ['goes back to what is saved when two clicks fail', [failed, failed]],
+        ['goes back to the click that was saved', [saved, failed]],
+        [
+          'keeps a click whose answer was lost after the file was written',
+          [
+            (save: () => object) => {
+              save();
+              return failed();
+            },
+          ],
+        ],
+      ])('%s', async (_name, answers) => {
+        const failures = answers.filter((a) => a !== saved).length;
+        file.answers = [...answers];
+        const page = await openPage();
+        await page.click(...answers.map(() => 0));
+        expect(page.shows()).toEqual(boxesOf(file.text));
+        expect(onError.mock.calls).toEqual(
+          Array.from({ length: failures }, () => ['disk full']),
+        );
+        await page.close();
       });
-      expect(box.checked).toBe(shows);
-      expect(onError.mock.calls).toEqual(
-        replies.filter((r) => r === failed).map(() => ['disk full']),
-      );
-      await close();
+
+      it('goes back when the server stopped', async () => {
+        const page = await openPage();
+        file.down = true;
+        file.answers = [failed];
+        await page.click(0);
+        expect(page.shows()).toEqual([false, false]);
+        await page.close();
+      });
+
+      it('after the article was away, as on the Raw tab', async () => {
+        const page = await openPage();
+        await page.click(0);
+        await page.tab('raw');
+        await page.tab('rendered');
+        expect(page.shows()).toEqual([true, false]);
+        await page.close();
+      });
+
+      it('after somebody else unticked it, though the article reads as at first', async () => {
+        const page = await openPage();
+        await page.click(0);
+        setBox(0, false);
+        await page.refetch();
+        expect(page.shows()).toEqual([false, false]);
+        await page.close();
+      });
+
+      it('though an older rendering arrives while a later click is being saved', async () => {
+        const page = await openPage();
+        file.holdRenderings = true;
+        await page.refetch();
+        file.answers = [saved, () => new Promise(() => undefined)];
+        await page.click(0, 1);
+        await settle(() => {
+          file.held.forEach((render) => {
+            render();
+          });
+        });
+        expect(page.shows()).toEqual([true, true]);
+        await page.close();
+      });
+    },
+  );
+
+  it(
+    'saves one click at a time, in their order',
+    {
+      meta: {
+        harm: 'silent-failure',
+        catches:
+          'Two quick clicks reach the file the other way round, so it keeps the older one.',
+      },
+    },
+    async () => {
+      let answer: () => void = () => undefined;
+      file.answers = [
+        (save) =>
+          new Promise((resolve) => {
+            answer = () => {
+              resolve(save());
+            };
+          }),
+      ];
+      const page = await openPage();
+      await page.click(0, 0);
+      expect(file.clicks).toEqual([0]);
+      await settle(() => {
+        answer();
+      });
+      expect(boxesOf(file.text)).toEqual([false, false]);
+      expect(page.shows()).toEqual([false, false]);
+      await page.close();
     },
   );
 
   it.each([
-    ['only the raw text when nobody else changed the file', 'v1', 'v2'],
-    ['the whole file when somebody did', 'theirs', undefined],
+    ['only its text', 'when nobody else changed it', FIRST, 1],
+    ['its lines too', 'when somebody did', `theirs\n${FIRST}`, 2],
   ])(
-    'after two ticks reads %s',
+    'after two ticks reads %s, %s',
     {
       meta: {
         harm: 'data-loss',
         catches:
-          "Somebody else's change moves the lines while the article keeps the old ones, so the next block edit or delete hits the wrong lines.",
+          "The text a block edit starts from is older than the ticks, or newer than the article's lines, so an undo or a delete removes something else.",
       },
     },
-    async (_name, previousSha256, ticked) => {
-      server.fileMutate
-        .mockResolvedValueOnce({ ok: true, previousSha256: 'v0', sha256: 'v1' })
-        .mockResolvedValueOnce({ ok: true, previousSha256, sha256: 'v2' });
-      const { box, close } = await openArticle();
-      await settle(() => {
-        box.click();
-        box.click();
-      });
-      expect(refetch).toHaveBeenCalledExactlyOnceWith(ticked);
-      await close();
+    async (_what, _when, text, renderings) => {
+      const page = await openPage();
+      file.text = text;
+      await page.click(0, 1);
+      expect(page.source()).toBe(file.text);
+      expect(page.shows()).toEqual([true, true]);
+      expect(file.renderings).toBe(renderings);
+      await page.close();
     },
   );
 });

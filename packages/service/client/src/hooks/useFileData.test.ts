@@ -107,44 +107,4 @@ describe('useFileData', () => {
       await hook.unmount();
     },
   );
-
-  it(
-    'shows a text that somebody else changed only together with its article',
-    {
-      meta: {
-        harm: 'data-loss',
-        catches:
-          "The article keeps its old line numbers while the text is newer, so the next delete of a block removes somebody else's lines.",
-      },
-    },
-    async () => {
-      server.browse.mockResolvedValue({ fileName: 'a.md' });
-      const read = (content: string) => ({
-        fileName: 'a.md',
-        content,
-        sha256: content,
-      });
-      server.fileContent.mockResolvedValue(read('old'));
-      const hook = await renderHook(useProbe, { path: 'j/a.md', query: '' });
-      let render: (file: object) => void = () => undefined;
-      server.fileContent.mockImplementation((input: { raw?: string }) =>
-        input.raw
-          ? Promise.resolve(read('theirs'))
-          : new Promise((resolve) => {
-              render = resolve;
-            }),
-      );
-      const shown = () => [
-        hook.result.current?.fileRaw?.content,
-        hook.result.current?.fileRendered?.content,
-      ];
-      await settle(() => void hook.result.current?.refetch('ticked'));
-      expect(shown()).toEqual(['old', 'old']);
-      await settle(() => {
-        render(read('theirs'));
-      });
-      expect(shown()).toEqual(['theirs', 'theirs']);
-      await hook.unmount();
-    },
-  );
 });

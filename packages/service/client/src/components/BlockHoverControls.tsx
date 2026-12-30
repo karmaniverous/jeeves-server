@@ -28,7 +28,6 @@ import { useUndo } from '@/lib/useUndo';
 interface BlockHoverControlsProps {
   containerRef: React.RefObject<HTMLElement | null>;
   fileRendered: FileContent;
-  fileRaw: FileContent | null;
   reqPath: string;
   refetch: () => Promise<void>;
   popupOpenRef: React.RefObject<boolean>;
@@ -38,7 +37,6 @@ interface BlockHoverControlsProps {
 export function BlockHoverControls({
   containerRef,
   fileRendered,
-  fileRaw,
   reqPath,
   refetch,
   popupOpenRef,
@@ -66,8 +64,9 @@ export function BlockHoverControls({
     !!skip,
   );
 
-  // Source for COPY and EDIT: text and version of one reading.
-  const { content: rawContent = '', sha256 } = fileRaw ?? fileRendered;
+  // Source for COPY and EDIT: the text the article's lines are of. A newer
+  // one has other lines, and a change made on it would meet the wrong ones.
+  const { content: rawContent = '', sha256 } = fileRendered;
 
   // Sync popup-open ref so parent can suppress keyboard shortcuts without DOM queries
   const isPopupOpen = openedEdit !== null || deleteTarget !== null;

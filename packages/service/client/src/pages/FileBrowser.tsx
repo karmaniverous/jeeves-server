@@ -59,6 +59,7 @@ export function FileBrowser() {
     topBarHeight,
     handleSave,
     refetch,
+    ticks,
   } = useFileBrowser();
   const { isAdmin } = useAuthStatus();
   const navigate = useNavigate();
@@ -237,7 +238,7 @@ export function FileBrowser() {
             mobileTocOpen={mobileTocOpen}
             setMobileTocOpen={setMobileTocOpen}
             onSave={handleSave}
-            edits={{ onUndo, onRedo, onError: showError, refetch }}
+            edits={{ onUndo, onRedo, onError: showError, refetch, ticks }}
             loading={loading}
           />
         )}

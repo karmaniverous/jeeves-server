@@ -146,7 +146,6 @@ export function FileContentView({
         activeTab === 'rendered' && (
           <MarkdownView
             fileRendered={fileRendered}
-            fileRaw={fileRaw}
             reqPath={reqPath}
             proseWidth={proseWidth}
             topBarHeight={topBarHeight}

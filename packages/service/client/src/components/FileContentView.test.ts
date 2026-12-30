@@ -2,6 +2,7 @@ import { createElement, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { FileContent } from '@/lib/apiTypes';
+import { NO_EDITS } from '@/lib/documentEdits';
 import { mountComponent, settle } from '@/test/reactHarness';
 
 // The page was opened from a share link.
@@ -50,12 +51,7 @@ const propsFor = (type: FileContent['type']) => {
     mobileTocOpen: false,
     setMobileTocOpen: vi.fn(),
     onSave: vi.fn(),
-    edits: {
-      onUndo: vi.fn(),
-      onRedo: vi.fn(),
-      onError: vi.fn(),
-      refetch: vi.fn(),
-    },
+    edits: NO_EDITS,
     loading: false,
   };
 };

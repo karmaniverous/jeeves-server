@@ -10,6 +10,7 @@ import { saveFile } from '@/lib/saveFile';
 import { server } from '@/lib/server';
 import { errorMessage } from '@/lib/serverErrors';
 
+import { useArticle } from './useArticle';
 import { useLatestRef } from './useLatestRef';
 
 /** A file's rendered view; forwards `render_diagrams` from the page URL (PDF/DOCX export via Puppeteer). */
@@ -29,7 +30,7 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
   /** The path `directory` was loaded for. */
   const [directoryPath, setDirectoryPath] = useState<string | null>(null);
   const [fileRaw, setFileRaw] = useState<FileContent | null>(null);
-  const [fileRendered, setFileRendered] = useState<FileContent | null>(null);
+  const { fileRendered, ticks, showArticle, addTick, takeText } = useArticle();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   /** Failure of the rendered-view request (drives the export render state). */
@@ -55,7 +56,7 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
       setDrives(null);
       setDirectory(null);
       setFileRaw(null);
-      setFileRendered(null);
+      showArticle(null);
       setEditing(false);
       setViewTabInternal(params.get('tab') === 'raw' ? 'raw' : 'rendered');
 
@@ -90,7 +91,7 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
               })
               .catch(() => undefined);
             getFile(path)
-              .then(setFileRendered)
+              .then(showArticle)
               .catch((e: unknown) => {
                 setRenderError(errorMessage(e));
               });
@@ -106,14 +107,14 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
               setLoading(false);
             });
           getFile(path)
-            .then(setFileRendered)
+            .then(showArticle)
             .catch((e: unknown) => {
               setRenderError(errorMessage(e));
             });
         }
       }
     },
-    [],
+    [showArticle],
   );
 
   // Only reload data when the path changes, not when tab params change:
@@ -129,34 +130,47 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
   /** The last {@link refetch}: an earlier one's late answer is dropped. */
   const latestRead = useRef(0);
 
-  /**
-   * Read the file again, keeping the editing and view state. Both readings
-   * are shown at once: a raw text that is newer than the article has other
-   * lines than the ones the article's blocks name, and a change made on it
-   * would meet the wrong lines.
-   *
-   * @param ticked - After a checkbox was saved: the version that left. The
-   *   article shows the box already, so while the file still is that version
-   *   only the raw text is read.
-   */
-  const refetch = useCallback(
-    async (ticked?: string) => {
-      // Another file's page has its own reads.
-      if (!reqPath || latestPath.current !== reqPath) return;
-      const read = ++latestRead.current;
-      const isLatest = () =>
-        read === latestRead.current && latestPath.current === reqPath;
-      const raw = await getFileRaw(reqPath).catch(() => undefined);
-      const rendered =
-        ticked !== undefined && raw?.sha256 === ticked
-          ? undefined
-          : await getFile(reqPath).catch(() => undefined);
-      if (!isLatest()) return;
-      if (raw) setFileRaw(raw);
-      if (rendered) setFileRendered(rendered);
+  /** Imperatively re-fetch file data without resetting editing/view state. */
+  const refetch = useCallback(async () => {
+    // Another file's page has its own reads.
+    if (!reqPath || latestPath.current !== reqPath) return;
+    const read = ++latestRead.current;
+    const isLatest = () =>
+      read === latestRead.current && latestPath.current === reqPath;
+    try {
+      const raw = await getFileRaw(reqPath);
+      if (isLatest()) setFileRaw(raw);
+    } catch {
+      /* ignore */
+    }
+    try {
+      const rendered = await getFile(reqPath);
+      if (isLatest()) showArticle(rendered);
+    } catch {
+      /* ignore */
+    }
+  }, [reqPath, showArticle]);
+
+  /** Show a saved tick; a reading asked for before it doesn't have it, so it is dropped. */
+  const saveTick = useCallback<typeof addTick>(
+    (...tick) => {
+      if (latestPath.current !== reqPath) return;
+      latestRead.current += 1;
+      addTick(...tick);
     },
-    [reqPath],
+    [reqPath, addTick],
   );
+
+  /** Read the text the ticks left, and render the file again only when it isn't what the page shows. */
+  const settleTicks = useCallback(async () => {
+    if (latestPath.current !== reqPath) return;
+    const read = ++latestRead.current;
+    const raw = await getFileRaw(reqPath).catch(() => undefined);
+    if (!raw || read !== latestRead.current || latestPath.current !== reqPath)
+      return;
+    if (takeText(raw)) setFileRaw(raw);
+    else await refetch();
+  }, [reqPath, takeText, refetch]);
 
   /** Save the editor's text over the version it opened, and show it. */
   const handleSave = async (content: string, version: string | undefined) => {
@@ -191,5 +205,10 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
     setViewTab: setViewTabInternal,
     handleSave,
     refetch,
+    ticks: {
+      saved: ticks,
+      add: saveTick,
+      settle: settleTicks,
+    },
   };
 }
