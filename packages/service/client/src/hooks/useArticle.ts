@@ -45,20 +45,29 @@ export function useArticle() {
     [put],
   );
 
-  /** Add a saved tick, unless somebody else's change came before it. */
+  /**
+   * Add a saved tick. When somebody else's change came before it, what the
+   * page shows is no version of the file any more, until it is read again.
+   */
   const addTick = useCallback(
     (index: number, checked: boolean, saved: SavedVersions) => {
       const shown = latest.current;
-      if (shown?.version === undefined) return;
-      if (saved.previousSha256 !== shown.version) return;
+      if (!shown) return;
       put({
         ...shown,
         ticks: { ...shown.ticks, [index]: checked },
-        version: saved.sha256,
+        version:
+          saved.previousSha256 === shown.version ? saved.sha256 : undefined,
       });
     },
     [put],
   );
+
+  /** Show the boxes again as they are saved. */
+  const redrawTicks = useCallback(() => {
+    const shown = latest.current;
+    if (shown) put({ ...shown, ticks: { ...shown.ticks } });
+  }, [put]);
 
   /**
    * Take the text with the ticks in it, if it is what the page shows.
@@ -81,6 +90,7 @@ export function useArticle() {
     ticks: article?.ticks,
     showArticle,
     addTick,
+    redrawTicks,
     takeText,
   };
 }

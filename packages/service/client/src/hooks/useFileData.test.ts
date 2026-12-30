@@ -107,4 +107,40 @@ describe('useFileData', () => {
       await hook.unmount();
     },
   );
+
+  it(
+    "a file that answers late isn't shown on the next one's page",
+    {
+      meta: {
+        harm: 'data-loss',
+        catches:
+          "The page of one file shows another's article, and a box ticked there is changed in the wrong file.",
+      },
+    },
+    async () => {
+      server.browse.mockResolvedValue({ fileName: 'x' });
+      const late: (() => void)[] = [];
+      server.fileContent.mockImplementation((input: { '*': string }) => {
+        const reply = { fileName: 'x', content: `text of ${input['*']}` };
+        if (input['*'] === 'j/b.md') return Promise.resolve(reply);
+        return new Promise((resolve) => {
+          late.push(() => {
+            resolve(reply);
+          });
+        });
+      });
+      const hook = await renderHook(useProbe, { path: 'j/a.md', query: '' });
+      await settle();
+      await hook.rerender({ path: 'j/b.md', query: '' });
+      await settle(() => {
+        late.forEach((answer) => {
+          answer();
+        });
+      });
+      expect(late).toHaveLength(2);
+      expect(hook.result.current?.fileRaw?.content).toBe('text of j/b.md');
+      expect(hook.result.current?.fileRendered?.content).toBe('text of j/b.md');
+      await hook.unmount();
+    },
+  );
 });

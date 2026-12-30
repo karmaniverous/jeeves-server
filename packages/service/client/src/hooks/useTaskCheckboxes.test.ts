@@ -124,6 +124,18 @@ async function openPage() {
 
 const saved = (save: () => object) => save();
 const failed = () => Promise.reject(new Error('disk full'));
+const unanswered = () => new Promise<object>(() => undefined);
+/** An answer that waits until it is let go. */
+function held(answer: (save: () => object) => object | Promise<object>) {
+  let go: () => void = () => undefined;
+  const wait = new Promise<void>((resolve) => {
+    go = resolve;
+  });
+  return {
+    answer: (save: () => object) => wait.then(() => answer(save)),
+    letGo: () => settle(go),
+  };
+}
 
 describe('useTaskCheckboxes', () => {
   beforeEach(() => {
@@ -147,10 +159,7 @@ describe('useTaskCheckboxes', () => {
     },
     () => {
       it.each([
-        ['goes back when it cannot be saved', [failed]],
-        ['keeps a newer click when an older one fails', [failed, saved, saved]],
         ['goes back to what is saved when two clicks fail', [failed, failed]],
-        ['goes back to the click that was saved', [saved, failed]],
         [
           'keeps a click whose answer was lost after the file was written',
           [
@@ -169,6 +178,25 @@ describe('useTaskCheckboxes', () => {
         expect(onError.mock.calls).toEqual(
           Array.from({ length: failures }, () => ['disk full']),
         );
+        await page.close();
+      });
+
+      it('keeps a newer click when an older one fails', async () => {
+        file.answers = [failed, unanswered];
+        const page = await openPage();
+        await page.click(0, 0, 0);
+        expect(page.shows()).toEqual([true, false]);
+        await page.close();
+      });
+
+      it('goes back to the click that was saved', async () => {
+        const second = held(failed);
+        file.answers = [saved, second.answer];
+        const page = await openPage();
+        await page.click(0, 0);
+        file.down = true;
+        await second.letGo();
+        expect(page.shows()).toEqual([true, false]);
         await page.close();
       });
 
@@ -203,7 +231,7 @@ describe('useTaskCheckboxes', () => {
         const page = await openPage();
         file.holdRenderings = true;
         await page.refetch();
-        file.answers = [saved, () => new Promise(() => undefined)];
+        file.answers = [saved, unanswered];
         await page.click(0, 1);
         await settle(() => {
           file.held.forEach((render) => {
@@ -217,7 +245,7 @@ describe('useTaskCheckboxes', () => {
   );
 
   it(
-    'saves one click at a time, in their order',
+    'saves one click at a time, in their order, though the Raw tab was open in between',
     {
       meta: {
         harm: 'silent-failure',
@@ -226,21 +254,16 @@ describe('useTaskCheckboxes', () => {
       },
     },
     async () => {
-      let answer: () => void = () => undefined;
-      file.answers = [
-        (save) =>
-          new Promise((resolve) => {
-            answer = () => {
-              resolve(save());
-            };
-          }),
-      ];
+      const first = held(saved);
+      file.answers = [first.answer];
       const page = await openPage();
-      await page.click(0, 0);
+      await page.click(0);
+      await page.tab('raw');
+      await page.tab('rendered');
+      expect(page.shows()).toEqual([true, false]);
+      await page.click(0);
       expect(file.clicks).toEqual([0]);
-      await settle(() => {
-        answer();
-      });
+      await first.letGo();
       expect(boxesOf(file.text)).toEqual([false, false]);
       expect(page.shows()).toEqual([false, false]);
       await page.close();

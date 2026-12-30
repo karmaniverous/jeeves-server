@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { DirectoryListing, DriveEntry, FileContent } from '@/lib/apiTypes';
+import { createClickQueue } from '@/lib/clickQueue';
 import { getFileRaw } from '@/lib/fileRaw';
 import { LISTING_BATCH, listingParamsOf } from '@/lib/listingParams';
 import { saveFile } from '@/lib/saveFile';
@@ -30,7 +31,9 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
   /** The path `directory` was loaded for. */
   const [directoryPath, setDirectoryPath] = useState<string | null>(null);
   const [fileRaw, setFileRaw] = useState<FileContent | null>(null);
-  const { fileRendered, ticks, showArticle, addTick, takeText } = useArticle();
+  const { fileRendered, ticks, showArticle, addTick, redrawTicks, takeText } =
+    useArticle();
+  const [queue] = useState(createClickQueue);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   /** Failure of the rendered-view request (drives the export render state). */
@@ -44,12 +47,36 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
 
   const file = fileRendered ?? fileRaw;
 
-  /** The path asked for last: an older load's late answer is dropped. */
+  /** The path asked for last, and its load: an older one's late answer is dropped. */
   const latestPath = useRef<string | null>(null);
+  const latestLoad = useRef(0);
 
   const loadData = useCallback(
     async (path: string, params: URLSearchParams) => {
       latestPath.current = path;
+      const load = ++latestLoad.current;
+      const isShown = () => load === latestLoad.current;
+
+      /** Read the file both ways; each is shown as it arrives. */
+      const readFile = (onRawError: (e: unknown) => void) => {
+        getFileRaw(path)
+          .then((raw) => {
+            if (!isShown()) return;
+            setFileRaw(raw);
+            setLoading(false);
+          })
+          .catch((e: unknown) => {
+            if (isShown()) onRawError(e);
+          });
+        getFile(path)
+          .then((rendered) => {
+            if (isShown()) showArticle(rendered);
+          })
+          .catch((e: unknown) => {
+            if (isShown()) setRenderError(errorMessage(e));
+          });
+      };
+
       setLoading(true);
       setError(null);
       setRenderError(null);
@@ -78,39 +105,19 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
             ...listingParamsOf(params),
             limit: LISTING_BATCH,
           });
-          if (latestPath.current !== path) return;
+          if (!isShown()) return;
           if ('entries' in data) {
             setDirectory(data);
             setDirectoryPath(path);
             setLoading(false);
           } else {
-            getFileRaw(path)
-              .then((raw) => {
-                setFileRaw(raw);
-                setLoading(false);
-              })
-              .catch(() => undefined);
-            getFile(path)
-              .then(showArticle)
-              .catch((e: unknown) => {
-                setRenderError(errorMessage(e));
-              });
+            readFile(() => undefined);
           }
         } catch {
-          getFileRaw(path)
-            .then((raw) => {
-              setFileRaw(raw);
-              setLoading(false);
-            })
-            .catch((e: unknown) => {
-              setError(errorMessage(e));
-              setLoading(false);
-            });
-          getFile(path)
-            .then(showArticle)
-            .catch((e: unknown) => {
-              setRenderError(errorMessage(e));
-            });
+          readFile((e) => {
+            setError(errorMessage(e));
+            setLoading(false);
+          });
         }
       }
     },
@@ -161,6 +168,10 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
     [reqPath, addTick],
   );
 
+  const failTick = useCallback(() => {
+    if (latestPath.current === reqPath) redrawTicks();
+  }, [reqPath, redrawTicks]);
+
   /** Read the text the ticks left, and render the file again only when it isn't what the page shows. */
   const settleTicks = useCallback(async () => {
     if (latestPath.current !== reqPath) return;
@@ -207,7 +218,9 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
     refetch,
     ticks: {
       saved: ticks,
+      queue,
       add: saveTick,
+      fail: failTick,
       settle: settleTicks,
     },
   };

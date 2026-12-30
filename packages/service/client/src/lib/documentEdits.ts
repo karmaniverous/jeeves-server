@@ -3,12 +3,18 @@
  */
 import type { SavedVersions, Ticks } from '@/hooks/useArticle';
 
+import { type ClickQueue, createClickQueue } from './clickQueue';
+
 /** The saved ticks of a document's checkboxes, and what a click does to them. */
 export interface DocumentTicks {
   /** Boxes that were saved since the article was read, by index. */
   saved: Ticks | undefined;
+  /** The clicks without an answer. */
+  queue: ClickQueue;
   /** A click was saved. */
   add: (index: number, checked: boolean, versions: SavedVersions) => void;
+  /** A click wasn't saved: show the boxes again as they are saved. */
+  fail: () => void;
   /** Every click is answered: read what is saved. */
   settle: () => Promise<void>;
 }
@@ -37,7 +43,9 @@ export const NO_EDITS: DocumentEdits = {
   refetch: () => Promise.resolve(),
   ticks: {
     saved: undefined,
+    queue: createClickQueue(),
     add: nothing,
+    fail: nothing,
     settle: () => Promise.resolve(),
   },
 };
