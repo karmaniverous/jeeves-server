@@ -115,14 +115,11 @@ export function MarkdownView({
     function handleKeyDown(e: KeyboardEvent) {
       // Suppress when an edit popup or confirm dialog is open
       if (popupOpenRef.current) return;
-      if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
-        e.preventDefault();
-        onUndo();
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key === 'z' && e.shiftKey) {
-        e.preventDefault();
-        onRedo();
-      }
+      // With Shift most browsers send a capital letter.
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return;
+      e.preventDefault();
+      if (e.shiftKey) onRedo();
+      else onUndo();
     }
     document.addEventListener('keydown', handleKeyDown);
     return () => {
