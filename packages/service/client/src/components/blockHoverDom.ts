@@ -100,7 +100,7 @@ export function expectedForBox(
   const { startLine, endLine } = sourceRangeOf(item);
   return extractSourceLines(rawContent, startLine, endLine)
     .split('\n')
-    .find((line) => /\[[ xX]\]/.test(line));
+    .find((line) => /\[[ xX]\] /.test(line));
 }
 
 /** Extract raw lines from file content by source line range. */

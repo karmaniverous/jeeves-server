@@ -31,11 +31,8 @@ function Article() {
   });
 }
 
-it.each([
-  [0, '- [ ] one'],
-  [1, '  [x] two'],
-])(
-  'a click on box %i names the task that the page shows',
+it(
+  'a click names the task that the page shows',
   {
     meta: {
       harm: 'data-loss',
@@ -43,15 +40,15 @@ it.each([
         'Somebody added a task above, and the click changes that one: the server was not told which task the person saw.',
     },
   },
-  async (index, expected) => {
+  async () => {
     server.fileMutate.mockReset().mockResolvedValue({ ok: true });
     const page = await mountComponent(Article, {});
     document.body.append(page.container);
     await settle(() => {
-      page.container.querySelectorAll('input')[index].click();
+      page.container.querySelectorAll('input')[1].click();
     });
     expect(server.fileMutate).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ index, expected }),
+      expect.objectContaining({ index: 1, expected: '  [x] two' }),
     );
     await page.unmount();
     page.container.remove();

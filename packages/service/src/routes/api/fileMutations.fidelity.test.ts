@@ -114,4 +114,23 @@ describe('checkbox indexes match the rendered checkboxes (#286)', () => {
       expect(toggleCheckbox(DOC, 2, true)).toBeNull();
     },
   );
+
+  it(
+    'takes the line it is given ticked or not',
+    {
+      meta: {
+        harm: 'broken-upgrade',
+        catches:
+          'Boxes that could be ticked before are refused, because the line is compared with the state the box had when it was read.',
+      },
+    },
+    () => {
+      expect(toggleCheckbox('- [x] t\n', 0, false, '- [ ] t')?.result).toBe(
+        '- [ ] t\n',
+      );
+      expect(toggleCheckbox('- [ ] t\n', 0, true, '- [x] t')?.result).toBe(
+        '- [x] t\n',
+      );
+    },
+  );
 });
