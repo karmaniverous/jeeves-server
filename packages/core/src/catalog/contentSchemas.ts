@@ -262,20 +262,6 @@ export const okResponseSchema = z.object({
   ok: z.literal(true),
 });
 
-/**
- * `fileMutate` response. Both hashes are taken under the lock the change was
- * made under, so nothing else changed the file between them.
- */
-export const fileMutateResponseSchema = okResponseSchema.extend({
-  /**
-   * Hex SHA-256 of the file as the change found it. It isn't the one the
-   * caller read when someone changed another part of the file since.
-   */
-  previousSha256: z.string().optional(),
-  /** Hex SHA-256 of the file as the change left it. */
-  sha256: z.string().optional(),
-});
-
 /** One available export of a path. */
 export const exportLinkSchema = z.object({
   /** Export format (`pdf`, `docx`, `zip`, `svg`, ...). */

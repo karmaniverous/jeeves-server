@@ -38,7 +38,6 @@ export {
   fileContentQuerySchema,
   fileContentResponseSchema,
   fileMetadataSchema,
-  fileMutateResponseSchema,
   fileWriteBodySchema,
   fileWriteResponseSchema,
   headingSchema,
@@ -73,6 +72,7 @@ export {
   FILE_MUTATION_REQUIRED_FIELDS,
   type FileMutateBody,
   fileMutateBodySchema,
+  fileMutateResponseSchema,
 } from './fileMutateSchema.js';
 export {
   directoryCreateResponseSchema,

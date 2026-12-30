@@ -13,7 +13,6 @@ import {
   exportCacheClearResponseSchema,
   fileContentQuerySchema,
   fileContentResponseSchema,
-  fileMutateResponseSchema,
   fileWriteBodySchema,
   fileWriteResponseSchema,
   linkInfoResponseSchema,
@@ -27,7 +26,10 @@ import {
   fileEditBodySchema,
   fileEditResponseSchema,
 } from './fileEditSchemas.js';
-import { fileMutateBodySchema } from './fileMutateSchema.js';
+import {
+  fileMutateBodySchema,
+  fileMutateResponseSchema,
+} from './fileMutateSchema.js';
 import {
   access,
   BROWSE_PATH,
