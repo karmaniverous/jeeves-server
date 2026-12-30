@@ -2269,6 +2269,12 @@
                     "ok": {
                       "type": "boolean",
                       "const": true
+                    },
+                    "previousSha256": {
+                      "type": "string"
+                    },
+                    "sha256": {
+                      "type": "string"
                     }
                   },
                   "required": [

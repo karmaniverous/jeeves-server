@@ -1,15 +1,11 @@
 /**
- * The five Markdown file mutations of `POST /api/file/*` (edit-block, delete-block, insert-block, edit-cell, toggle-checkbox): each checks its own fields and line numbers, throwing `SERVER_INVALID_REQUEST` or `SERVER_NOT_FOUND`, and rewrites the file through the write path (`util/replaceFile.ts`, Decision 103). No mutation changes a byte outside the lines it edits (line endings kept, #286) or creates a file; with `expected`, a file whose addressed lines changed since the caller read them answers `SERVER_CONFLICT` and is not written. Callers hold the per-file lock.
+ * The five Markdown file mutations of `POST /api/file/*` (edit-block, delete-block, insert-block, edit-cell, toggle-checkbox): each checks its own fields and line numbers, throwing `SERVER_INVALID_REQUEST` or `SERVER_NOT_FOUND`, and rewrites the file (`mutatedFile.ts`). No mutation changes a byte outside the lines it edits (line endings kept, #286) or creates a file; with `expected`, a file whose addressed lines changed since the caller read them answers `SERVER_CONFLICT` and is not written. Callers hold the per-file lock.
  *
  * @packageDocumentation
  */
 
-import fs from 'node:fs/promises';
-
-import { capArg, InvalidRequest, NotFound } from '../../api/errors.js';
-import { invalidateListing } from '../../services/listingDetails.js';
-import { sha256Of } from '../../util/fileSha256.js';
-import { replaceFile } from '../../util/replaceFile.js';
+import { capArg, InvalidRequest } from '../../api/errors.js';
+import { readForMutation, type WrittenMutation } from './mutatedFile.js';
 import {
   checkExpected,
   checkRangeBounds,
@@ -72,46 +68,17 @@ export type MutationBody =
   | EditCellBody
   | ToggleCheckboxBody;
 
-/** Read a file, throwing `SERVER_NOT_FOUND` when it can't be read. */
-async function readExisting(filePath: string): Promise<string> {
-  try {
-    return await fs.readFile(filePath, 'utf8');
-  } catch {
-    throw new NotFound('File not found');
-  }
+/** A file read as lines, and how to write them back. */
+interface MutatedLines {
+  lines: SourceLine[];
+  write: () => Promise<WrittenMutation>;
 }
 
 /** Read a file as lines (`SERVER_NOT_FOUND` when missing). */
-async function readFileLines(filePath: string): Promise<SourceLine[]> {
-  return splitLines(await readExisting(filePath));
-}
-
-/** The bytes a mutation wrote: how many, and their hex SHA-256. */
-interface WrittenBytes {
-  size: number;
-  sha256: string;
-}
-
-/**
- * Write a file's new text through the write path (Decision 103); its
- * folder's cached listing details go stale.
- */
-async function writeText(
-  filePath: string,
-  text: string,
-): Promise<WrittenBytes> {
-  const bytes = Buffer.from(text, 'utf8');
-  await replaceFile(filePath, bytes);
-  invalidateListing(filePath);
-  return { size: bytes.length, sha256: sha256Of(bytes) };
-}
-
-/** Write lines back. */
-function writeLines(
-  filePath: string,
-  lines: readonly SourceLine[],
-): Promise<WrittenBytes> {
-  return writeText(filePath, joinLines(lines));
+async function readFileLines(filePath: string): Promise<MutatedLines> {
+  const file = await readForMutation(filePath);
+  const lines = splitLines(file.text);
+  return { lines, write: () => file.write(joinLines(lines)) };
 }
 
 async function editBlock(filePath: string, body: EditBlockBody) {
@@ -127,7 +94,7 @@ async function editBlock(filePath: string, body: EditBlockBody) {
   checkRangeOrder(startLine, endLine);
   if (content === '') throw new InvalidRequest('content must not be empty');
 
-  const lines = await readFileLines(filePath);
+  const { lines, write } = await readFileLines(filePath);
   checkExpected(lines, startLine, endLine, expected);
   checkRangeBounds(startLine, endLine, lines);
   replaceLines(
@@ -136,7 +103,7 @@ async function editBlock(filePath: string, body: EditBlockBody) {
     endLine - startLine + 1,
     contentLines(content),
   );
-  return writeLines(filePath, lines);
+  return write();
 }
 
 async function deleteBlock(filePath: string, body: DeleteBlockBody) {
@@ -145,11 +112,11 @@ async function deleteBlock(filePath: string, body: DeleteBlockBody) {
     throw new InvalidRequest('delete-block requires startLine and endLine');
   checkRangeOrder(startLine, endLine);
 
-  const lines = await readFileLines(filePath);
+  const { lines, write } = await readFileLines(filePath);
   checkExpected(lines, startLine, endLine, expected);
   checkRangeBounds(startLine, endLine, lines);
   replaceLines(lines, startLine - 1, endLine - startLine + 1, []);
-  return writeLines(filePath, lines);
+  return write();
 }
 
 /** A body's fields before they are checked. */
@@ -168,7 +135,7 @@ async function insertBlock(filePath: string, body: InsertBlockBody) {
     );
 
   // Like every other action: a missing file is 404, never created (#286).
-  const lines = await readFileLines(filePath);
+  const { lines, write } = await readFileLines(filePath);
   checkExpected(lines, atLine, atLine, expected as string | undefined);
   if (atLine < 1 || atLine > lines.length)
     throw new InvalidRequest('atLine out of bounds');
@@ -189,7 +156,7 @@ async function insertBlock(filePath: string, body: InsertBlockBody) {
       toInsert.push('');
   }
   replaceLines(lines, insertIdx, 0, toInsert);
-  return writeLines(filePath, lines);
+  return write();
 }
 
 async function editCell(filePath: string, body: EditCellBody) {
@@ -201,7 +168,7 @@ async function editCell(filePath: string, body: EditCellBody) {
   )
     throw new InvalidRequest('edit-cell requires line, col, and content');
 
-  const lines = await readFileLines(filePath);
+  const { lines, write } = await readFileLines(filePath);
   checkExpected(lines, line, line, expected);
   if (line < 1 || line > lines.length)
     throw new InvalidRequest('Line out of bounds');
@@ -220,7 +187,7 @@ async function editCell(filePath: string, body: EditCellBody) {
   row.parts[row.first + col] = ` ${content.replace(/(?<!\\)\|/g, '\\|')} `;
   lines[line - 1].text = joinTableRow(row);
 
-  return writeLines(filePath, lines);
+  return write();
 }
 
 async function toggleCheckboxAction(
@@ -233,11 +200,12 @@ async function toggleCheckboxAction(
       'toggle-checkbox requires index (number) and checked (boolean)',
     );
 
-  const toggled = toggleCheckbox(await readExisting(filePath), index, checked);
+  const file = await readForMutation(filePath);
+  const toggled = toggleCheckbox(file.text, index, checked);
   if (!toggled)
     throw new InvalidRequest(`Checkbox index ${String(index)} out of range`);
 
-  return writeText(filePath, toggled.result);
+  return file.write(toggled.result);
 }
 
 /**
@@ -249,12 +217,12 @@ async function toggleCheckboxAction(
  * @throws `SERVER_INVALID_REQUEST` for an unknown action or invalid fields,
  *   `SERVER_NOT_FOUND` when the file is missing, `SERVER_CONFLICT` when
  *   `expected` no longer matches.
- * @returns What was written.
+ * @returns What was written, and over what.
  */
 export async function applyMutation(
   filePath: string,
   body: MutationBody,
-): Promise<WrittenBytes> {
+): Promise<WrittenMutation> {
   switch (body.action) {
     case 'edit-block':
       return editBlock(filePath, body);

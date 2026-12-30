@@ -38,6 +38,7 @@ export {
   fileContentQuerySchema,
   fileContentResponseSchema,
   fileMetadataSchema,
+  fileMutateResponseSchema,
   fileWriteBodySchema,
   fileWriteResponseSchema,
   headingSchema,

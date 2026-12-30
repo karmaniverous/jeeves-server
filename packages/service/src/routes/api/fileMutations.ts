@@ -2,7 +2,8 @@
  * Unified file mutation endpoint: edit-block, delete-block, insert-block,
  * edit-cell, toggle-checkbox (`fileMutationActions.ts`). Insider-only, .md
  * files only, under the lock of the file's real path; each logs
- * `file_block_edited` (Decision 103).
+ * `file_block_edited` (Decision 103) and answers the file's version before
+ * and after it.
  *
  * @packageDocumentation
  */
@@ -42,14 +43,15 @@ export const fileMutationHandlers: HandlersFor<'fileMutate'> = {
     const resolved = fsPathOf(reqPath, roots);
     // The catalog's refinement checked the action's own fields.
     const mutation = body as MutationBody;
-    const written = await withRealFileLock(resolved, (real) =>
-      applyMutation(real, mutation),
+    const { previousSha256, ...written } = await withRealFileLock(
+      resolved,
+      (real) => applyMutation(real, mutation),
     );
     invalidateListing(resolved);
     logFileWrite('file_block_edited', request, {
       path: browseUrl(reqPath),
       ...written,
     });
-    return ok({ ok: true as const });
+    return ok({ ok: true as const, previousSha256, sha256: written.sha256 });
   },
 };
