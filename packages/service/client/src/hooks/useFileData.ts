@@ -90,11 +90,11 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
       if (!path) {
         try {
           const data = await server.drives();
-          setDrives(data);
+          if (isShown()) setDrives(data);
         } catch (e: unknown) {
-          setError(errorMessage(e));
+          if (isShown()) setError(errorMessage(e));
         } finally {
-          setLoading(false);
+          if (isShown()) setLoading(false);
         }
       } else {
         try {
@@ -114,6 +114,7 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
             readFile(() => undefined);
           }
         } catch {
+          if (!isShown()) return;
           readFile((e) => {
             setError(errorMessage(e));
             setLoading(false);

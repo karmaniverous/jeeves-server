@@ -67,10 +67,10 @@ export function FileContentView({
   // With the page's share credential, so it opens in a share-link view.
   const rawUrl = pageRawUrl(reqPath, pageCredential);
 
-  // Scroll to hash on file load; not when only its text is read again, as
-  // after a ticked box.
+  // Scroll to hash on file load, not when it is read again, as after a
+  // ticked box.
   const loaded = !!file;
-  const html = file?.html;
+  const rendered = !!fileRendered;
   useEffect(() => {
     const hash = window.location.hash.slice(1);
     if (hash && loaded) {
@@ -81,7 +81,7 @@ export function FileContentView({
         clearTimeout(timer);
       };
     }
-  }, [loaded, html, mainRef]);
+  }, [loaded, rendered, mainRef]);
 
   return (
     <div ref={contentRef} className="px-4 md:px-6 pt-4">

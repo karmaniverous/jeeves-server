@@ -1,5 +1,5 @@
 /**
- * The checkbox clicks that the server hasn't answered yet, sent one at a time in the order they were made. It belongs to the page, not to an article, so it outlives a tab switch.
+ * The checkbox clicks that the server hasn't answered yet, sent one at a time for each file, in the order they were made. It belongs to the page, not to an article, so it outlives a tab switch.
  */
 
 /** A click on a task checkbox. */
@@ -18,7 +18,7 @@ export interface ClickQueue {
   newest: (reqPath: string, index: number) => boolean | undefined;
   /** Whether a click on this file has no answer yet. */
   isWaiting: (reqPath: string) => boolean;
-  /** Send a click once those before it are answered; it stops waiting with its answer. */
+  /** Send a click once those before it on its file are answered; it stops waiting with its answer. */
   send: <T>(click: Click, request: () => Promise<T>) => Promise<T>;
 }
 
@@ -26,7 +26,8 @@ export interface ClickQueue {
 export function createClickQueue(): ClickQueue {
   /** Oldest first. */
   const waiting: Click[] = [];
-  let last: Promise<unknown> = Promise.resolve();
+  /** The last answer to come, by file: one that hangs holds back no other file. */
+  const last = new Map<string, Promise<unknown>>();
   return {
     newest: (reqPath, index) =>
       waiting.filter((c) => c.reqPath === reqPath && c.index === index).at(-1)
@@ -34,10 +35,14 @@ export function createClickQueue(): ClickQueue {
     isWaiting: (reqPath) => waiting.some((c) => c.reqPath === reqPath),
     send: (click, request) => {
       waiting.push(click);
-      const answer = last.then(request).finally(() => {
-        waiting.shift();
+      const before = last.get(click.reqPath) ?? Promise.resolve();
+      const answer = before.then(request).finally(() => {
+        waiting.splice(waiting.indexOf(click), 1);
       });
-      last = answer.catch(() => undefined);
+      last.set(
+        click.reqPath,
+        answer.catch(() => undefined),
+      );
       return answer;
     },
   };
