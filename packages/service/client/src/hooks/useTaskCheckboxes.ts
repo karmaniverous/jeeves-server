@@ -3,6 +3,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect } from 'react';
 
+import { expectedForBox } from '@/components/blockHoverDom';
 import type { FileContent } from '@/lib/apiTypes';
 import type { Click } from '@/lib/clickQueue';
 import type { DocumentTicks } from '@/lib/documentEdits';
@@ -65,7 +66,7 @@ export function useTaskCheckboxes(
   // the same: React leaves the DOM alone, and with it what was clicked there.
   useLayoutEffect(showBoxes, [showBoxes]);
 
-  const latest = useLatestRef({ ticks, onError });
+  const latest = useLatestRef({ content: file.content, ticks, onError });
 
   // Delegated change handler on the article element — survives innerHTML
   // replacement because it's bound to the stable parent, not individual
@@ -76,7 +77,11 @@ export function useTaskCheckboxes(
     const el = articleRef.current;
     if (!el || !isInsider) return;
 
-    async function save(click: Click, page: typeof latest.current) {
+    async function save(
+      click: Click,
+      expected: string | undefined,
+      page: typeof latest.current,
+    ) {
       const { queue, add, fail, settle } = page.ticks;
       const { index, checked } = click;
       try {
@@ -86,6 +91,7 @@ export function useTaskCheckboxes(
             action: 'toggle-checkbox',
             index,
             checked,
+            expected,
           }),
         );
         add(index, checked, versions);
@@ -101,7 +107,10 @@ export function useTaskCheckboxes(
       const { target } = e;
       if (!(target instanceof HTMLInputElement) || !target.matches(BOX)) return;
       const { checked } = target;
-      void save({ reqPath, index: indexOf(target), checked }, latest.current);
+      const page = latest.current;
+      // The task the person sees: another one can be in its place by now.
+      const expected = expectedForBox(target, page.content ?? '');
+      void save({ reqPath, index: indexOf(target), checked }, expected, page);
     }
 
     el.addEventListener('change', handleChange);

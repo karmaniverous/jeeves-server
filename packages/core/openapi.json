@@ -2237,7 +2237,7 @@
                     "maximum": 9007199254740991
                   },
                   "expected": {
-                    "description": "Text of the addressed lines as last read (edit-block, delete-block: startLine..endLine; insert-block: atLine; edit-cell: line); if the file changed there, 409 SERVER_CONFLICT and nothing is written",
+                    "description": "Text of the addressed lines as last read (edit-block, delete-block: startLine..endLine; insert-block: atLine; edit-cell: line; toggle-checkbox: the line of the checkbox, ticked or not); if the file changed there, 409 SERVER_CONFLICT and nothing is written",
                     "type": "string"
                   },
                   "index": {

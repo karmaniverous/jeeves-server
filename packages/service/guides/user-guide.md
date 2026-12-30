@@ -141,6 +141,8 @@ Insiders can edit Markdown and text files directly in the browser:
 
 Undo/redo buttons appear in the tab bar after edits are saved. An undo or redo that would erase another change to the file, somebody else's or your own (such as a checkbox you ticked since), is refused, and the page says why.
 
+A task checkbox in the rendered view is saved when you click it. If another task has taken its place since you opened the page, nothing is changed: the box goes back, the page says why and shows the file as it is now.
+
 ### Managing Files and Folders
 
 Insiders can create, rename, copy, move and delete files and folders within their access scopes:
