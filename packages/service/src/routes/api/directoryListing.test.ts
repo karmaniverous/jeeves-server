@@ -127,10 +127,14 @@ describe(
       expect(first.names).toEqual(['A.dir', 'b-dir', 'alpha.TXT']);
       fs.writeFileSync(path.join(dir, 'aaa.md'), 'new before the cursor');
       fs.writeFileSync(path.join(dir, 'zzz.md'), 'new after the cursor');
-      fs.renameSync(path.join(dir, 'gamma'), path.join(tmpRoot, 'gamma'));
+      fs.renameSync(
+        path.join(dir, 'alpha.TXT'),
+        path.join(tmpRoot, 'alpha.TXT'),
+      );
       const rest = await batchesFrom('limit=3', first.nextCursor);
       expect(rest.flat()).toEqual([
         'Beta.md',
+        'gamma',
         'notes.markdown',
         'zeta.md',
         'zzz.md',
