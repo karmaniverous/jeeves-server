@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { normalizeScopes } from '../config/resolveScopes.js';
 import type { RootEntry } from '../util/platform.js';
 import { listedRoots } from './listedRoots.js';
-import { canAccessResolved } from './resolvedScope.js';
+import { canAccessResolved, scopedEntryFilter } from './resolvedScope.js';
 import { scopeListOf } from './scopeAccess.js';
 
 let dir: string;
@@ -23,6 +23,8 @@ beforeAll(() => {
     fs.mkdirSync(path.join(dir, folder), { recursive: true });
   if (process.platform !== 'win32')
     fs.symlinkSync(path.join(dir, 'data'), path.join(dir, 'app/data'));
+  if (process.platform !== 'win32')
+    fs.symlinkSync('/', path.join(dir, 'app/up'));
 });
 afterAll(() => {
   fs.rmSync(dir, { recursive: true, force: true });
@@ -64,6 +66,28 @@ describe.skipIf(process.platform === 'win32')('nested roots', () => {
       expect(canAccessResolved('/c/private/f.md', scopes, () => roots)).toBe(
         false,
       );
+    },
+  );
+
+  it(
+    'applies a deny below the top of a root at `/`',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A deny is not applied below a folder whose address ends in a slash.',
+      },
+    },
+    () => {
+      const roots = [
+        root('app', 'app'),
+        { id: 'all', label: 'all', fsPath: '/' },
+      ];
+      const scopes = scopeListOf(
+        normalizeScopes({ allow: ['/app/**'], deny: [`/all${dir}/data/**`] }),
+      );
+      const include = scopedEntryFilter('/app/up', scopes, roots);
+      expect(include(`${dir.slice(1)}/data/f.md`, false)).toBe(false);
     },
   );
 });

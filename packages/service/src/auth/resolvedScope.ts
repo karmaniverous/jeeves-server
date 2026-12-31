@@ -284,7 +284,9 @@ export function scopedEntryFilter(
   const realBases =
     real === null || real === folder
       ? []
-      : browsePathsOf(real, roots, process.platform);
+      : browsePathsOf(real, roots, process.platform).map((at) =>
+          at.replace(/\/+$/, ''),
+        );
   return (relativePath, isDirectory) => {
     const name = relativePath.replace(/\\/g, '/');
     const allowed = isDirectory ? canNavigateAddress : canAccessAddress;
