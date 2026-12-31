@@ -19,6 +19,7 @@ import {
 import { BlockHoverToolbar } from '@/components/BlockHoverToolbar';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useBlockHover } from '@/hooks/useBlockHover';
+import { mayWriteFile } from '@/lib/accessLevel';
 import type { FileContent } from '@/lib/apiTypes';
 import { server } from '@/lib/server';
 import { errorMessage } from '@/lib/serverErrors';
@@ -53,10 +54,10 @@ export function BlockHoverControls({
   >(null);
   const [loadingRect, setLoadingRect] = useState<OverlayRect | null>(null);
 
-  // Guards: skip if matchedRules is non-empty or not insider
+  // Guards: skip if matchedRules is non-empty or the file may not be written
   const matchedRules = fileRendered.matchedRules;
-  const isInsider = fileRendered.isInsider;
-  const skip = !isInsider || (matchedRules && matchedRules.length > 0);
+  const skip =
+    !mayWriteFile(fileRendered) || (matchedRules && matchedRules.length > 0);
 
   const { hoveredEl, hoverRect, controlsRef, clearHover } = useBlockHover(
     containerRef,

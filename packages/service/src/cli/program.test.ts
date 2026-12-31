@@ -13,6 +13,8 @@ import {
   vi,
 } from 'vitest';
 
+import { getConfig } from '../config/index.js';
+import { loadConfig } from '../config/loadConfig.js';
 import { startWireApp, type WireApp } from '../test/wire/wireApp.js';
 import { createServerCli, KEY_ENV_VAR } from './program.js';
 
@@ -98,6 +100,79 @@ describe('config apply', () => {
         /^Config apply failed: HTTP 401 SERVER_UNAUTHORIZED: /,
       );
       expect(stderr).toContain(KEY_ENV_VAR);
+    },
+  );
+});
+
+describe('scopes that do not do what they seem to', () => {
+  it(
+    'are named by config validate, and a deny without effect at the start too',
+    {
+      meta: {
+        harm: 'silent-failure',
+        catches:
+          'A deny on /runner in a named scope is ignored without a word, or someone who may read the config file, and so act as anyone, is not noticed.',
+      },
+    },
+    async () => {
+      const people = {
+        named: { scopes: 'closed' },
+        inside: { scopes: { deny: ['/event'] } },
+        wide: { scopes: 'nothing' },
+        own: { scopes: 'closed', deny: ['/runner'] },
+        reader: { scopes: [{ path: '/**', level: 'read' }] },
+        full: { scopes: ['/**'] },
+      };
+      const base = JSON.parse(
+        fs.readFileSync(getConfig().configPath, 'utf8'),
+      ) as { keys: object };
+      const file = writeJson('scopes.json', {
+        ...base,
+        roots: { tmp: tmpDir },
+        keys: { main: 'seed' },
+        scopes: {
+          closed: {
+            deny: [{ path: '/runner/**', level: 'write' }, '/tmp/**'],
+          },
+          nothing: { deny: ['/**'] },
+        },
+        insiders: Object.fromEntries(
+          Object.entries(people).map(([name, entry]) => [
+            `${name}@cli.test`,
+            entry,
+          ]),
+        ),
+        outsiderPolicy: undefined,
+      });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+      const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+      const warnings = () => {
+        const lines = warn.mock.calls.map(([line]) => String(line));
+        warn.mockClear();
+        return lines.sort();
+      };
+      try {
+        await createServerCli().parseAsync(['config', 'validate', '-c', file], {
+          from: 'user',
+        });
+        const atStart: unknown[] = [
+          expect.stringMatching(/"\/event" inside "scopes" .*inside@cli\.test/),
+          expect.stringMatching(
+            /"\/runner\/\*\*".* named scope "closed" .*named@cli\.test/,
+          ),
+        ];
+        expect(warnings()).toEqual([
+          ...atStart,
+          expect.stringMatching(/reader@cli\.test give read, and no more/),
+        ]);
+        loadConfig(file);
+        expect(warnings()).toEqual(atStart);
+      } finally {
+        warn.mockRestore();
+        log.mockRestore();
+      }
     },
   );
 });

@@ -8,10 +8,8 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 
 import { capArg, OutOfScope } from '../../api/errors.js';
-import {
-  canAccessResolved,
-  realPathOfNearest,
-} from '../../auth/resolvedScope.js';
+import { levelRefusal } from '../../auth/accessLevel.js';
+import { realPathOfNearest } from '../../auth/browsePaths.js';
 import { underARoot } from '../../services/pathGuards.js';
 import type { Tree, TreeEntry } from '../../services/pathTree.js';
 import type { LinkTarget } from '../../services/treeCopy.js';
@@ -21,6 +19,7 @@ import type {
   OperationContext,
   OperationPath,
 } from './pathOperationContext.js';
+import { identityAccess, requireIdentity } from './scopeGuard.js';
 
 /**
  * The browse path of a tree entry under a top browse path.
@@ -33,18 +32,19 @@ export const entryUrl = (top: string, entry: TreeEntry): string =>
   entry.relative ? `${top}/${entry.relative.split(path.sep).join('/')}` : top;
 
 /**
- * True when the caller's scopes reach a browse path.
+ * True when the caller may read what a link leads to: enough, because it is
+ * recreated and not followed.
  *
  * @param ctx - The context.
- * @param url - The browse path.
- * @returns Whether they do.
+ * @param url - The browse path of its target.
+ * @returns Whether they may.
  */
-const inScope = (ctx: OperationContext, url: string): boolean =>
-  canAccessResolved(url, ctx.request.scopes ?? [], () => ctx.roots);
+const mayRead = (ctx: OperationContext, url: string): boolean =>
+  identityAccess(ctx.request, url)('read');
 
 /**
  * Refuse a tree with an entry outside the caller's scopes, at its path or
- * (copy, move) at its new one.
+ * (copy, move) at its new one, each at the level the operation needs there.
  *
  * @param ctx - The context.
  * @param tree - The source tree.
@@ -58,13 +58,14 @@ export function requireTreeInScope(
   source: OperationPath,
   target?: OperationPath,
 ): void {
-  if ((ctx.request.scopes ?? []).length === 0) return;
-  for (const entry of tree.entries) {
-    const urls = [entryUrl(source.url, entry)];
-    if (target) urls.push(entryUrl(target.url, entry));
-    const outside = urls.find((url) => !inScope(ctx, url));
-    if (outside !== undefined) throw new OutOfScope(capArg(`(${outside})`));
-  }
+  if (requireIdentity(ctx.request).scopes === null) return;
+  const tops = target ? [source, target] : [source];
+  for (const entry of tree.entries)
+    for (const { url: top, level } of tops) {
+      const url = entryUrl(top, entry);
+      const allows = identityAccess(ctx.request, url);
+      if (!allows(level)) throw levelRefusal(allows, level, capArg(`(${url})`));
+    }
 }
 
 /**
@@ -81,7 +82,7 @@ async function allowedTarget(
 ): Promise<string | null> {
   const real = await fsp.realpath(entry.fsPath).catch(() => null);
   if (real === null || !underARoot(real, ctx.roots)) return null;
-  return inScope(ctx, fsPathToUrl(real, ctx.roots)) ? real : null;
+  return mayRead(ctx, fsPathToUrl(real, ctx.roots)) ? real : null;
 }
 
 /**
@@ -156,7 +157,7 @@ export async function requireLinksFrom(
     const real = realPathOfNearest(leads);
     if (
       !underARoot(real, ctx.roots) ||
-      !inScope(ctx, fsPathToUrl(real, ctx.roots))
+      !mayRead(ctx, fsPathToUrl(real, ctx.roots))
     )
       throw new OutOfScope(capArg(`(link ${entryUrl(source.url, entry)})`));
   }

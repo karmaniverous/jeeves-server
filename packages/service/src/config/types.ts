@@ -4,14 +4,33 @@
  */
 
 import type { DeprecatedSetting } from './deprecatedSettings.js';
-import type { AuthMode, JeevesConfig, LoggingConfig } from './schema.js';
+import type {
+  AuthMode,
+  JeevesConfig,
+  LoggingConfig,
+  ScopeEntry,
+} from './schema.js';
 
 // Re-export config types from schema
 export type { AuthMode, JeevesConfig, LoggingConfig };
 
 /**
- * Normalized scopes — always resolved to \{ allow, deny \} form.
- * null = unrestricted access.
+ * Scopes as resolved from the config: named scopes looked up, always in
+ * \{ allow, deny \} form, entries with their levels. null = unrestricted
+ * access. Nothing decides by these: `auth/scopeLevels.ts` gives the
+ * {@link NormalizedScopes} of one level.
+ */
+export interface ResolvedScopes {
+  allow: ScopeEntry[];
+  deny: ScopeEntry[];
+  /** The insider's or key's own `allow`: wins over a named scope's `deny`. */
+  explicitAllow: ScopeEntry[];
+  /** The insider's or key's own `deny`: wins over everything. */
+  explicitDeny: ScopeEntry[];
+}
+
+/**
+ * The scopes that hold for one level, as path patterns.
  *
  * Explicit overrides take precedence over named scope patterns:
  * 1. If explicitDeny matches → DENIED (overrides named allow)
@@ -33,7 +52,7 @@ export interface NormalizedScopes {
 export interface ResolvedKey {
   name: string;
   seed: string;
-  scopes: NormalizedScopes | null;
+  scopes: ResolvedScopes | null;
 }
 
 /**
@@ -42,7 +61,7 @@ export interface ResolvedKey {
 export interface ResolvedInsider {
   email: string;
   seed: string;
-  scopes: NormalizedScopes | null;
+  scopes: ResolvedScopes | null;
   keyCreatedAt: string | null;
   /** MCP seed (Decision 33); present only when the insider has one. */
   mcpSeed?: string;
@@ -71,7 +90,7 @@ export interface RuntimeConfig {
   exportCachePath?: string;
   /** Named PDF print styles (#316). */
   printStyles?: JeevesConfig['printStyles'];
-  outsiderPolicy: NormalizedScopes | null;
+  outsiderPolicy: ResolvedScopes | null;
   events: JeevesConfig['events'];
   authModes: AuthMode[];
   resolvedKeys: ResolvedKey[];
@@ -176,7 +195,7 @@ export interface KeyVerificationResult {
   /** For directory outsider links, the ancestor path the key matched against */
   matchedPath: string | null;
   /** Scopes of the matched key or issuing insider (null = unrestricted) */
-  scopes: NormalizedScopes | null;
+  scopes: ResolvedScopes | null;
 }
 
 /**

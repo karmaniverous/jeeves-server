@@ -7,6 +7,8 @@
 
 import { z } from 'zod';
 
+import { permissionSchema } from './catalog/grantSchemas.js';
+
 /** An ISO 8601 date-time with `Z` or an offset, as `Date.prototype.toISOString` writes. */
 const isoTimeSchema = z.iso.datetime({ offset: true });
 
@@ -81,12 +83,39 @@ export const eventConfigSchema = z.object({
 });
 
 /**
+ * An entry of an allow or deny list, or of a list of scopes: a path pattern,
+ * or one with a level.
+ *
+ * - In `allow`: allowed up to that level.
+ * - In `deny`: refused from that level up.
+ * - Without a level: allowed, or refused, altogether.
+ */
+export const scopeEntrySchema = z.union([
+  z.string(),
+  z.object({
+    /** The path pattern. A named scope takes no level: its entries do. */
+    path: z.string().refine((path) => !isScopeName(path), {
+      error:
+        'A level goes with a path, such as "/docs/**", and not with a named scope: give the level to the entries of the scope',
+    }),
+    /** The level: `read`, `write` or `destructive`, each with those before it. */
+    level: permissionSchema,
+  }),
+]);
+
+/** An entry of an allow or deny list. */
+export type ScopeEntry = z.infer<typeof scopeEntrySchema>;
+
+/**
  * Scopes configuration — controls which paths a user/key can access.
  *
  * Three forms:
  * - `string` — single allow pattern (e.g. '/d/*')
  * - `string[]` — array of allow patterns (shorthand for \{ allow: [...] \})
  * - `\{ allow?: string[], deny?: string[] \}` — explicit allow/deny rules
+ *
+ * In each list a pattern may also be written with a level, as
+ * `\{ path, level \}` ({@link scopeEntrySchema}).
  *
  * Semantics:
  * - Path must match at least one allow rule AND NOT match any deny rule
@@ -99,19 +128,25 @@ export const scopesObjectSchema = z.object({
    * Path patterns, at least one of which must match. Left out, every path is
    * allowed.
    */
-  allow: z.array(z.string()).optional(),
+  allow: z.array(scopeEntrySchema).optional(),
   /**
    * Path patterns, none of which may match: a match wins over `allow`. Left
    * out, nothing is excluded. An entry's own `allow`, set beside its `scopes`,
    * wins over the `deny` of those scopes.
    */
-  deny: z.array(z.string()).optional(),
+  deny: z.array(scopeEntrySchema).optional(),
 });
 
-/** An entry's scopes: a named scope or a list of them, path patterns, or an allow and a deny list. */
+/** Scopes as an allow and a deny list. */
+export type ScopesObject = z.infer<typeof scopesObjectSchema>;
+
+/**
+ * An entry's scopes: a named scope or a list of them, path patterns, or an
+ * allow and a deny list. Names and paths don't mix in one list (#453).
+ */
 export const scopesSchema = z.union([
   z.string(),
-  z.array(z.string()),
+  z.array(scopeEntrySchema),
   scopesObjectSchema,
 ]);
 
@@ -123,9 +158,9 @@ export const insiderEntrySchema = z.object({
    */
   scopes: scopesSchema.optional(),
   /** Extra allow patterns merged on top of named scope references */
-  allow: z.array(z.string()).optional(),
+  allow: z.array(scopeEntrySchema).optional(),
   /** Extra deny patterns merged on top of named scope references */
-  deny: z.array(z.string()).optional(),
+  deny: z.array(scopeEntrySchema).optional(),
   /** Auto-generated insider seed, persisted in config.json */
   seed: z.string().min(1).optional(),
   /** ISO timestamp of when the seed was created */
@@ -153,9 +188,9 @@ export const keyEntrySchema = z.union([
      */
     scopes: scopesSchema.optional(),
     /** Extra allow patterns merged on top of named scope references */
-    allow: z.array(z.string()).optional(),
+    allow: z.array(scopeEntrySchema).optional(),
     /** Extra deny patterns merged on top of named scope references */
-    deny: z.array(z.string()).optional(),
+    deny: z.array(scopeEntrySchema).optional(),
   }),
 ]);
 

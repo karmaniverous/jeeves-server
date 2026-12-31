@@ -6,6 +6,7 @@
  * never offers one this host can't produce (#283).
  */
 
+import { type AccessLevel, allowsLevel } from './accessLevel';
 import { MERMAID_EXTENSIONS, PLANTUML_EXTENSIONS } from './diagramExtensions';
 
 /** The SDK binary entry (and format) a download fetches. */
@@ -108,10 +109,11 @@ export function getDownloadItems(
   return items;
 }
 
-/** Clear Cache is offered to insiders, for files only. */
+/** Clear Cache is offered to insiders who may change the file, for files only. */
 export function showClearCache(
   isDirectory: boolean | undefined,
   isInsider: boolean,
+  level: AccessLevel,
 ): boolean {
-  return isInsider && !isDirectory;
+  return isInsider && !isDirectory && allowsLevel(level, 'write');
 }

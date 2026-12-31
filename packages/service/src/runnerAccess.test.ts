@@ -13,7 +13,9 @@ import { SCOPED_MACHINE_KEY_ERROR } from './api/identityAccess.js';
 import { startWireApp, type WireApp } from './test/wire/wireApp.js';
 import { credentialFor } from './test/wire/wireCredentials.js';
 import { CLOSED_PORT_URL } from './test/wire/wireFetchGuard.js';
+import { WIRE_EMAILS } from './test/wire/wireFixture.js';
 import type { WireCred } from './test/wire/wireTypes.js';
+import { patchConfig } from './testing/grantWire.js';
 import { serverError } from './testing/testApp.js';
 
 let wire: WireApp;
@@ -159,6 +161,42 @@ describe('a scoped machine key (Decision 29)', () => {
         serverError('SERVER_FORBIDDEN', SCOPED_MACHINE_KEY_ERROR),
       );
       expect(fetches).toEqual([]);
+    },
+  );
+});
+
+describe('a deny on /runner (server spec 3.24, Design 1)', () => {
+  const READS = RUNNER_ENTRIES.filter(([method]) => method === 'GET');
+  const calls = (entries: readonly (readonly [string, string, string])[]) =>
+    entries.map(([, , call]) => call);
+
+  it.each([
+    ['none', {}, RUNNER_ENTRIES],
+    ['one from write', { deny: [{ path: '/runner', level: 'write' }] }, READS],
+    ['a full one', { deny: ['/runner/**'] }, []],
+    ['one in the named scope', { scopes: 'closed' }, RUNNER_ENTRIES],
+  ] as const)(
+    '%s decides which jobs calls get through',
+    {
+      meta: {
+        harm: 'unwanted-run',
+        catches:
+          'Someone kept from running jobs can still start or enable one.',
+      },
+    },
+    async (_name, entry, through) => {
+      patchConfig({
+        scopes: {
+          public: { allow: ['/none'] },
+          closed: { deny: ['/runner'] },
+        },
+        insiders: {
+          [WIRE_EMAILS.scoped]: { scopes: 'public', seed: 's', ...entry },
+        },
+      });
+      for (const [method, url] of RUNNER_ENTRIES)
+        await send({ session: 'scoped' }, method, url);
+      expect(runnerCalls).toEqual(calls(through));
     },
   );
 });

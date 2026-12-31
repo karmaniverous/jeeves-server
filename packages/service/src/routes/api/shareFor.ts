@@ -1,5 +1,5 @@
 /**
- * `shareFor` (`POST /api/util/share-for`): the link to send an audience of insiders and outsiders for a path. Blocked when the sharer or an insider in the audience can't see the path; an insider link when everyone is an insider; otherwise an outsider share (subject to the outsider policy unless the caller waives it, with a warning).
+ * `shareFor` (`POST /api/util/share-for`): the link to send an audience of insiders and outsiders for a path. Blocked when the sharer or an insider in the audience can't see the path; an insider link when everyone is an insider; otherwise an outsider share (subject to the outsider policy, at the level `read` as everything here, unless the caller waives it, with a warning).
  *
  * @packageDocumentation
  */
@@ -8,7 +8,8 @@ import { Unauthorized } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
 import { findInsider } from '../../auth/resolve.js';
 import { canAccessResolved } from '../../auth/resolvedScope.js';
-import { type ScopeList, scopeListOf } from '../../auth/scopeAccess.js';
+import type { ScopeList } from '../../auth/scopeAccess.js';
+import { scopesAt } from '../../auth/scopeLevels.js';
 import { getConfig } from '../../config/index.js';
 import { isDirectoryUrlPath } from '../../services/contentPath.js';
 import { createDeepShare, createPathShare } from '../../services/shareLinks.js';
@@ -59,7 +60,7 @@ export const shareForHandlers: HandlersFor<'shareFor'> = {
         unknownIds.push(id);
         continue;
       }
-      if (!targetIn(scopeListOf(insider.scopes))) {
+      if (!targetIn(scopesAt(insider.scopes, 'read'))) {
         blockedInsiders.push(id);
       }
     }
@@ -94,7 +95,7 @@ export const shareForHandlers: HandlersFor<'shareFor'> = {
     const policyEnforced = enforceOutsiderPolicy !== false;
 
     if (outsiderPolicy && policyEnforced) {
-      if (!targetIn([outsiderPolicy])) {
+      if (!targetIn(scopesAt(outsiderPolicy, 'read'))) {
         return Promise.resolve(
           ok({
             url: null,
@@ -120,7 +121,9 @@ export const shareForHandlers: HandlersFor<'shareFor'> = {
           });
 
     const wouldDeny =
-      outsiderPolicy && !policyEnforced && !targetIn([outsiderPolicy]);
+      outsiderPolicy &&
+      !policyEnforced &&
+      !targetIn(scopesAt(outsiderPolicy, 'read'));
     return Promise.resolve(
       ok({
         url: `${origin}${share.url}`,

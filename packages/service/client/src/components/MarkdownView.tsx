@@ -18,6 +18,7 @@ import { TocSidebar } from '@/components/TocSidebar';
 import { buildTocTree } from '@/components/tocUtils';
 import { useCollapsed } from '@/hooks/useCollapsed';
 import { useTaskCheckboxes } from '@/hooks/useTaskCheckboxes';
+import { mayWriteFile } from '@/lib/accessLevel';
 import type { FileContent } from '@/lib/apiTypes';
 import { initCodeBlockCm6 } from '@/lib/codeBlockCm6';
 import type { DocumentEdits } from '@/lib/documentEdits';
@@ -84,7 +85,7 @@ export function MarkdownView({
     }
   }, [fileRendered.html, mainRef]);
 
-  const isInsider = fileRendered.isInsider;
+  const mayWrite = mayWriteFile(fileRendered);
 
   // Build TOC tree and collapse state
   const tocTree = useMemo(
@@ -111,7 +112,7 @@ export function MarkdownView({
 
   // Ctrl+Z / Ctrl+Shift+Z keyboard shortcuts for undo/redo
   useEffect(() => {
-    if (!isInsider) return;
+    if (!mayWrite) return;
     function handleKeyDown(e: KeyboardEvent) {
       // Suppress when an edit popup or confirm dialog is open
       if (popupOpenRef.current) return;
@@ -125,7 +126,7 @@ export function MarkdownView({
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isInsider, onUndo, onRedo]);
+  }, [mayWrite, onUndo, onRedo]);
 
   useTaskCheckboxes(articleRef, fileRendered, reqPath, ticks, onError);
 

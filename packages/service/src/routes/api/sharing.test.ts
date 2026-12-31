@@ -1,7 +1,7 @@
 import { type FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { scopeListOf } from '../../auth/scopeAccess.js';
+import { scopesAt } from '../../auth/scopeLevels.js';
 import type { NormalizedScopes } from '../../config/types.js';
 import { catalogRoutes } from '../../testing/catalogRoutes.js';
 import { serverError, testApp } from '../../testing/testApp.js';
@@ -28,7 +28,7 @@ async function buildApp(
   const app = testApp();
   app.addHook('preHandler', (request, _reply, done) => {
     request.authSeed = seed;
-    request.scopes = scopeListOf(scopes);
+    request.scopes = scopesAt(scopes, 'read');
     done();
   });
   await app.register(

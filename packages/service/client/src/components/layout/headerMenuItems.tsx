@@ -14,7 +14,8 @@ const menuItemClass =
 
 /** What the menu items depend on (the header's props). */
 interface HeaderMenuOptions {
-  isInsider: boolean;
+  /** An insider who may read the Runner page. */
+  showRunner: boolean;
   /** An insider with no scopes: shows System status (Decision 76). */
   isAdmin?: boolean;
   /** An insider's browser session: shows the Connect page (Decision 35). */
@@ -35,7 +36,7 @@ interface HeaderMenuOptions {
  * @returns The items, in header order.
  */
 export function headerMenuItems({
-  isInsider,
+  showRunner,
   isAdmin = false,
   hasSession = false,
   theme,
@@ -77,7 +78,7 @@ export function headerMenuItems({
   }
 
   // Runner — hidden below md (768px)
-  if (isInsider) {
+  if (showRunner) {
     collapsedItems.push({
       breakpoint: 'md',
       node: (

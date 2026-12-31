@@ -5,18 +5,18 @@ flowchart TD
     Y -- No --> Y1["❌ DENIED (401)\n(anonymous on public routes)"]
     Y -- Yes --> Z{"Route accepts MCP keys?\n(MCP tools, downloads and upload)"}
     Z -- No --> Z1["❌ DENIED (403)"]
-    Z -- Yes --> W{"Path within the\ninsider's scopes?"}
+    Z -- Yes --> W{"Path within the insider's scopes\nat the level the call needs?\n(read, write, destructive)"}
     W -- Yes --> W1["✅ MCP KEY access\n(cookie and URL keys ignored)"]
     W -- No --> W2["❌ DENIED (403)\n(no share fallback)"]
 
     X -- No --> B{"Valid session cookie?\n(Google or email sign-in; issued at\nor after both sessionsValidFrom cut-offs)"}
     B -- Yes --> C{"Email in\ninsiders map?"}
-    C -- Yes --> D["✅ INSIDER access\n(within scopes)"]
+    C -- Yes --> D["✅ INSIDER access\n(within scopes, at the\nlevel the call needs)"]
     C -- No --> E["❌ DENIED"]
 
     B -- No --> F{"Has ?k=\nparameter?"}
     F -- Yes --> G{"Matches machine\ninsider key?"}
-    G -- Yes --> H["✅ INSIDER access\n(within scopes)"]
+    G -- Yes --> H["✅ INSIDER access\n(within scopes, at the\nlevel the call needs)"]
     G -- No --> I{"Matches outsider key?\n(machine or insider seed)"}
     I -- Yes --> J{"Deep key: exactly its path\n(content routes only);\nplain key: path or ancestor"}
     J -- Yes --> K["✅ OUTSIDER access"]

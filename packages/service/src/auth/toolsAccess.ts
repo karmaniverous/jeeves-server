@@ -4,16 +4,11 @@
  * @packageDocumentation
  */
 
-import { INTERNAL_KEY_NAME } from '../config/types.js';
 import { encodeUrlPath, type RootEntry } from '../util/platform.js';
-import type { Identity } from './credentials.js';
-import { canAccessPath } from './scopeAccess.js';
+import { type AccessCaller, pageAccess, TOOLS_PATH } from './accessLevel.js';
 
 /** The name no root may have beside an offer. */
-const TOOLS_NAME = 'jeeves-tools';
-
-/** The path whose scope decides, and the route prefix of both files. */
-export const TOOLS_PATH = `/${TOOLS_NAME}`;
+const TOOLS_NAME = TOOLS_PATH.slice(1);
 
 /**
  * Whether an identity may have both files.
@@ -22,11 +17,8 @@ export const TOOLS_PATH = `/${TOOLS_NAME}`;
  * @returns Whether its scopes allow `/jeeves-tools` (`_internal` is no
  *   caller).
  */
-export const canAccessTools = (
-  identity: Pick<Identity, 'kind' | 'name' | 'scopes'>,
-): boolean =>
-  !(identity.kind === 'machineKey' && identity.name === INTERNAL_KEY_NAME) &&
-  canAccessPath(TOOLS_PATH, identity.scopes);
+export const canAccessTools = (identity: AccessCaller): boolean =>
+  pageAccess(identity, TOOLS_PATH)('read');
 
 /**
  * Whether a root has the package's name, in any case.

@@ -8,7 +8,7 @@
  * @packageDocumentation
  */
 
-import { INTERNAL_KEY_NAME, type NormalizedScopes } from '../config/types.js';
+import { INTERNAL_KEY_NAME, type ResolvedScopes } from '../config/types.js';
 import type { Identity } from './credentials.js';
 import { isMcpIdentity } from './mcpIdentity.js';
 
@@ -21,7 +21,7 @@ import { isMcpIdentity } from './mcpIdentity.js';
  * @returns Whether it is.
  */
 export function isAdminScopes(
-  scopes: NormalizedScopes | null | undefined,
+  scopes: ResolvedScopes | null | undefined,
   machineKeyName?: string | null,
 ): boolean {
   return scopes === null && machineKeyName !== INTERNAL_KEY_NAME;
@@ -37,8 +37,7 @@ export function isAdminScopes(
  */
 export const isAdminIdentity = (identity: Identity): boolean =>
   !isMcpIdentity(identity) &&
-  identity.scopes.length === 0 &&
   isAdminScopes(
-    null,
+    identity.scopes,
     identity.kind === 'machineKey' ? identity.name : undefined,
   );

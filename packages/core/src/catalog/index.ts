@@ -10,13 +10,25 @@ export {
   type ServerErrorCode,
 } from '../errors.js';
 export {
+  ACCESS_CHECK_MAX,
+  accessAnswerSchema,
+  accessCheckSchema,
+} from './accessLevelSchemas.js';
+export {
+  breadcrumbSchema,
   BROWSE_LIMIT_MAX,
   BROWSE_ORDERS,
   BROWSE_SORTS,
   type BrowseListingQuery,
   browseListingQuerySchema,
   browseOrderSchema,
+  browseResponseSchema,
   browseSortSchema,
+  directoryEntrySchema,
+  directoryListingSchema,
+  driveSchema,
+  drivesResponseSchema,
+  fileMetadataSchema,
   normalBrowseType,
 } from './browseSchemas.js';
 export {
@@ -25,19 +37,12 @@ export {
   claudeStatusSchema,
 } from './claudeEntries.js';
 export {
-  breadcrumbSchema,
-  browseResponseSchema,
   type ConfigNotLoaded,
   configNotLoadedSchema,
-  directoryEntrySchema,
-  directoryListingSchema,
-  driveSchema,
-  drivesResponseSchema,
   exportCacheClearResponseSchema,
   exportLinkSchema,
   fileContentQuerySchema,
   fileContentResponseSchema,
-  fileMetadataSchema,
   fileWriteBodySchema,
   fileWriteResponseSchema,
   headingSchema,

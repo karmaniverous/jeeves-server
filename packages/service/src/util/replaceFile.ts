@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 
-import { realPathOfNearest } from '../auth/resolvedScope.js';
+import { realPathOfNearest } from '../auth/browsePaths.js';
 import { claimTempSibling } from './tempSibling.js';
 import { sweepFolderSoon } from './tempSweep.js';
 

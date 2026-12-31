@@ -16,23 +16,13 @@ import {
 } from './keys.js';
 
 /**
- * The scopes an identity carries: scope objects that must **all** pass.
+ * The scopes that decide a call, at the level it needs: scope objects that must **all** pass.
  * Empty: unrestricted. One object: the insider's or key's own scopes, the
- * most any identity carries today ({@link scopeListOf}). Two would never be
+ * most any identity carries today (`scopesAt` in `scopeLevels.ts`). Two would never be
  * merged into one, because an object's `explicitAllow` overrides its own
  * `deny`.
  */
 export type ScopeList = readonly NormalizedScopes[];
-
-/**
- * The {@link ScopeList} of one configured scope value.
- *
- * @param scopes - The scopes (`null` or absent: unrestricted).
- * @returns An empty list when unrestricted, else a one-element list.
- */
-export const scopeListOf = (
-  scopes: NormalizedScopes | null | undefined,
-): ScopeList => (scopes ? [scopes] : []);
 
 /**
  * True when every scope object grants access to the content at `urlPath`

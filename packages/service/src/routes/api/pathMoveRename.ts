@@ -133,7 +133,7 @@ async function caseOnly(
 export const pathMoveRenameHandlers: HandlersFor<'pathMove' | 'pathRename'> = {
   pathMove: async ({ params, body }, request) => {
     const ctx = operationContext(request);
-    const source = routeTarget(ctx, params['*'], true);
+    const source = routeTarget(ctx, params['*'], true, 'destructive');
     const target = transferTarget(ctx, source, body);
     return withTreeLock([source.fsPath, target.fsPath], async () => {
       const { tree, links } = await checkTransfer(ctx, source, target);
@@ -167,9 +167,9 @@ export const pathMoveRenameHandlers: HandlersFor<'pathMove' | 'pathRename'> = {
   },
   pathRename: async ({ params, body }, request) => {
     const ctx = operationContext(request);
-    const source = routeTarget(ctx, params['*'], true);
+    const source = routeTarget(ctx, params['*'], true, 'destructive');
     const folderUrl = source.url.slice(0, source.url.lastIndexOf('/'));
-    const target = targetIn(ctx, folderUrl, body.name);
+    const target = targetIn(ctx, folderUrl, body.name, 'destructive');
     return withTreeLock([source.fsPath, target.fsPath], async () => {
       refuseResolved(ctx, source, true);
       refuseResolved(ctx, target, true);

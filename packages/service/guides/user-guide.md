@@ -154,6 +154,12 @@ Insiders can create, rename, copy, move and delete files and folders within thei
 
 > ⚠️ A delete may not be recoverable: there is no way to restore deleted items from the server yet.
 
+### Folders You May Only Read
+
+You may have been given a folder or file to read and not to change. The page then leaves out what you can't do there: no **Edit**, no block controls, no **New file**, and checkboxes can't be ticked. **Copy** stays, since you can put the copy where you may write. In a folder where you may change files but not delete them, **Rename**, **Move** and **Delete** are left out.
+
+The **Runner** page works the same way: its buttons, or the whole page, are missing if you may not use them. Ask the person who runs the server if you need more.
+
 ### Key Rotation
 
 Your access key is used to generate [share links](#sharing). If you need to invalidate all your existing share links (e.g., if a link was shared with the wrong person), you can **rotate your key** from the account menu.

@@ -1,9 +1,10 @@
 /**
- * Task-list checkboxes in rendered Markdown: enabled for insiders (disabled otherwise), a click sent to the API as a `toggle-checkbox` mutation. A box always shows its unanswered click, else what is saved, so one that can't be saved goes back.
+ * Task-list checkboxes in rendered Markdown: enabled for insiders who may write the file (disabled otherwise), a click sent to the API as a `toggle-checkbox` mutation. A box always shows its unanswered click, else what is saved, so one that can't be saved goes back.
  */
 import { useCallback, useEffect, useLayoutEffect } from 'react';
 
 import { expectedForBox } from '@/components/blockHoverDom';
+import { mayWriteFile } from '@/lib/accessLevel';
 import type { FileContent } from '@/lib/apiTypes';
 import type { Click } from '@/lib/clickQueue';
 import type { DocumentTicks } from '@/lib/documentEdits';
@@ -33,7 +34,7 @@ export function useTaskCheckboxes(
   ticks: DocumentTicks,
   onError: (message: string) => void,
 ): void {
-  const { isInsider } = file;
+  const mayWrite = mayWriteFile(file);
   const { saved, queue } = ticks;
 
   // Enable/disable checkboxes and show their state — runs via useLayoutEffect
@@ -50,7 +51,7 @@ export function useTaskCheckboxes(
       // The HTML's own state is what was saved when it was read.
       cb.checked =
         queue.newest(reqPath, index) ?? saved?.[index] ?? cb.defaultChecked;
-      if (isInsider) {
+      if (mayWrite) {
         cb.removeAttribute('disabled');
         cb.disabled = false;
         cb.style.cursor = 'pointer';
@@ -60,7 +61,7 @@ export function useTaskCheckboxes(
         cb.style.cursor = '';
       }
     });
-  }, [articleRef, isInsider, reqPath, queue, saved]);
+  }, [articleRef, mayWrite, reqPath, queue, saved]);
 
   // With each reading, as `saved` is a new object then. Also when its HTML is
   // the same: React leaves the DOM alone, and with it what was clicked there.
@@ -75,7 +76,7 @@ export function useTaskCheckboxes(
   // need guaranteed compatibility with mobile WebViews.
   useEffect(() => {
     const el = articleRef.current;
-    if (!el || !isInsider) return;
+    if (!el || !mayWrite) return;
 
     async function save(
       click: Click,
@@ -117,5 +118,5 @@ export function useTaskCheckboxes(
     return () => {
       el.removeEventListener('change', handleChange);
     };
-  }, [articleRef, isInsider, reqPath, latest]);
+  }, [articleRef, mayWrite, reqPath, latest]);
 }

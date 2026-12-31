@@ -1,5 +1,5 @@
 /**
- * A folder's listing view (Decision 40): one toolbar row (the filters and the count on the left, an insider's New file and New folder on the right), the sortable table with its pinned header, and infinite scroll (the next batch loads as the user nears the bottom, with a Load more button as the fallback). Sort and filters live in the URL, so they survive a reload and Back restores them; insider and shared folder views alike. Insiders also get New file and New folder and a menu per row (Decision 39); the listing reloads after each change.
+ * A folder's listing view (Decision 40): one toolbar row (the filters and the count on the left, New file and New folder on the right for an insider who may write there), the sortable table with its pinned header, and infinite scroll (the next batch loads as the user nears the bottom, with a Load more button as the fallback). Sort and filters live in the URL, so they survive a reload and Back restores them; insider and shared folder views alike. Insiders also get a menu per row (Decision 39); the listing reloads after each change.
  */
 import { type RefObject, useCallback, useEffect, useRef } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
@@ -9,6 +9,7 @@ import { DirectoryTable } from '@/components/DirectoryTable';
 import { NewEntryButtons } from '@/components/NewEntryButtons';
 import { Button } from '@/components/ui/button';
 import { useDirectoryListing } from '@/hooks/useDirectoryListing';
+import { allowsLevel } from '@/lib/accessLevel';
 import type { DirectoryListing } from '@/lib/apiTypes';
 import {
   type ListingParams,
@@ -127,7 +128,7 @@ function FolderListing({
                 : `${String(total)} items`}
           </p>
         </DirectoryFilters>
-        {isInsider && (
+        {isInsider && allowsLevel(initial.level, 'write') && (
           <NewEntryButtons folder={reqPath} onCreated={() => void retry()} />
         )}
       </div>

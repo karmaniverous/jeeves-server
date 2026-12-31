@@ -85,6 +85,7 @@ Scopes restrict which paths an insider can access. Three formats are supported:
 - Omitting `allow` = implicit `['/**']` (allow everything)
 - Omitting `deny` = no exclusions
 - Patterns are [picomatch](https://github.com/micromatch/picomatch) globs: `*` matches within one path segment, `**` across segments. Use `/d/projects/client-x/**` to grant a whole tree; wildcard segments such as `/d/projects/client-*/**` are supported
+- An entry of either list can carry a level, `{ "path": "/d/docs/**", "level": "read" }`, so that someone may read a folder and not change it (see [Setup → Levels](setup.md#levels))
 - Omitting scopes entirely = **full access** (unchanged)
 
 ### How scopes are enforced
@@ -93,11 +94,13 @@ Scopes apply to every authenticated identity: Google-session insiders, insider k
 
 - **Navigation** — directory listings (`/api/path/...`) and link info (`/api/link-info/...`) for a directory are allowed when the directory is in scope **or** is an ancestor of an allowed path, so a scoped insider can browse down to their scope from the root. Listings only show entries the insider can reach, and count only those (a listing's `total`, a subfolder's `itemCount`).
 - **Content** — viewing, raw download, export, export-cache, diagram export, file writes (`PUT`/`POST /api/file/...`) and file metadata require the path itself to be in scope. Out-of-scope requests return **403** (`Path is outside your access scope`).
+- **Levels** — each request needs the path at its own level: `read` to see, download or share, `write` to create or change, `destructive` to delete, move or rename. Where only a lower level is allowed, the 403 names the one that is missing. A share or download link needs `read` of its maker, an upload link `write`, checked again when it is used.
 - **Drives** — `/api/drives` lists only roots the insider can navigate into.
 - **Directory archives** — ZIP/tar export omits out-of-scope entries, and the `maxZipSizeMb` limit counts only in-scope content.
 - **Share links** — `POST /api/share` refuses targets outside the sharer's scopes (403).
 - **Insider routes** — search, sharing and `/api/resolve-path` take any identity, scoped or not, and check what they address: search shows only in-scope results, and `POST /api/share` and `/api/resolve-path` answer 403 for a path outside the caller's scopes. Share links never authenticate these routes.
-- **Runner proxy and OAuth** — `/api/runner/*` and `/api/oauth/start`, `/status` and `/token` reach past any path, so scopes can't limit them: a scoped machine key gets 403 (`SERVER_FORBIDDEN`). Sessions, scoped or not, and unscoped machine keys may use them.
+- **Runner proxy** — `/api/runner/*` goes by the path `/runner`: every insider has it unless a `deny` directly in their own entry takes it away, altogether or from `write` (see [Setup → Runner and events](setup.md#runner-and-events)). A scoped machine key gets 403 (`SERVER_FORBIDDEN`), an unscoped one may use it.
+- **OAuth** — `/api/oauth/start`, `/status` and `/token` reach past any path, so scopes can't limit them: a scoped machine key gets 403 (`SERVER_FORBIDDEN`). Sessions, scoped or not, and unscoped machine keys may use them.
 - **jeeves-tools** — both files at `/jeeves-tools/<file>` need the path `/jeeves-tools` itself in scope ([below](#jeeves-tools)).
 - **Admin routes** — `/config`, `/config/apply` and `/api/events` need an identity with no scopes at all (any scopes, even `/**`, get 403). `/status` is public, but only admins see event commands and the Chrome path.
 - **Identity vs share key** — an identity requesting an out-of-scope path still gets access if the URL carries a valid share key for it (the key's access then applies, as an outsider) or a signed link to an export of it (which downloads what its maker may read); otherwise 403. An MCP key never falls back this way.

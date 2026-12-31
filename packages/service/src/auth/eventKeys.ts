@@ -25,6 +25,8 @@ import { isAdminScopes } from './admin.js';
 import { deriveSeed } from './derivedSeed.js';
 import { verifyKey } from './keys.js';
 import type { AuthQuery } from './resolve.js';
+import { canAccessPath } from './scopeAccess.js';
+import { scopesAt } from './scopeLevels.js';
 
 /** The path event keys are signed for. */
 export const EVENT_KEY_PATH = '/event';
@@ -80,8 +82,18 @@ export function eventKeyFor(config: RuntimeConfig, query: AuthQuery): string {
   const signer = signers.find((s) => isEventKey(s.seed, key, query.exp));
   if (signer) return signer.name;
 
-  // 3.16: a machine key's path key for /event (no expiry).
-  const legacy = verifyKey(config.resolvedKeys, EVENT_KEY_PATH, key, undefined);
+  // 3.16: a machine key's path key for /event (no expiry), whose scopes, if
+  // any, must allow writing there.
+  const legacy = verifyKey(
+    config.resolvedKeys,
+    EVENT_KEY_PATH,
+    key,
+    undefined,
+    [],
+    undefined,
+    false,
+    (path, scopes) => canAccessPath(path, scopesAt(scopes, 'write')),
+  );
   if (legacy.valid && legacy.keyName) return legacy.keyName;
   throw new Unauthorized('Unauthorized');
 }

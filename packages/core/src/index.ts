@@ -86,6 +86,8 @@ export {
   oauthSchema,
   type RawConfig,
   rawConfigSchema,
+  type ScopeEntry,
+  scopeEntrySchema,
   scopesObjectSchema,
   scopesSchema,
   themeOverridesSchema,

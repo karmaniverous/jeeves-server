@@ -37,6 +37,8 @@ export {
   insiderEntrySchema,
   isScopeName,
   keyEntrySchema,
+  type ScopeEntry,
+  scopeEntrySchema,
   scopesObjectSchema,
   scopesSchema,
 } from './configAuthSchema.js';

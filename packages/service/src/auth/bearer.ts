@@ -14,7 +14,6 @@ import {
 import { activeAuthorizationServer } from '../services/authorizationServer/runtime.js';
 import type { Identity } from './credentials.js';
 import { insiderByMcpKey } from './insiderByMcpKey.js';
-import { scopeListOf } from './scopeAccess.js';
 
 /** `Authorization` with the `Bearer` scheme (any case), and its token. */
 const BEARER_HEADER = /^bearer(?:\s+|$)(.*)$/is;
@@ -117,7 +116,7 @@ export function mcpKeyIdentityOf(
     name: insider.email,
     email: insider.email,
     seed: insider.seed,
-    scopes: scopeListOf(insider.scopes),
+    scopes: insider.scopes,
     resource: grant?.resource ?? 'mcp',
     permission: grant?.permission ?? 'destructive',
     ...(grant ? { grantId: grant.id } : {}),

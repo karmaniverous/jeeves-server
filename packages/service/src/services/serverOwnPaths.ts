@@ -6,7 +6,7 @@
 
 import path from 'node:path';
 
-import { realPathOfNearest } from '../auth/resolvedScope.js';
+import { realPathOfNearest } from '../auth/browsePaths.js';
 import { diagramCacheDir, exportCacheDir } from '../config/cachePaths.js';
 import type { RuntimeConfig } from '../config/types.js';
 import { claudeAdminDirOf } from './claude/buildKinds.js';

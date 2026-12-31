@@ -1,10 +1,12 @@
 /**
- * The `browse` listing parameters (Decision 40): sort, order, name and type filters, batch size and cursor in the query, and the batch fields a listing gains when any of them is sent. Without them `browse` answers exactly as before. Pure.
+ * The replies of `drives` and `browse`, and `browse`'s listing parameters (Decision 40): sort, order, name and type filters, batch size and cursor in the query, and the batch fields a listing gains when any of them is sent. Without them `browse` answers exactly as before. Pure.
  *
  * @packageDocumentation
  */
 
 import { z } from 'zod';
+
+import { levelField } from './accessLevelSchemas.js';
 
 /** The most entries one `browse` batch returns. */
 export const BROWSE_LIMIT_MAX = 500;
@@ -104,3 +106,87 @@ export const browseBatchFieldsSchema = z.object({
     .optional()
     .describe('Extensions present among the files of the folder (sorted).'),
 });
+
+/** One breadcrumb of a file or directory view. */
+export const breadcrumbSchema = z.object({
+  /** Display label (a root's label or a path segment). */
+  label: z.string(),
+  /** Browse path of the crumb. */
+  path: z.string(),
+});
+
+/** One `drives` row: a configured root. */
+export const driveSchema = z.object({
+  /** Root id, the first segment of every browse path below it. */
+  letter: z.string(),
+  /** Root label (its filesystem path, or the configured label). */
+  label: z.string(),
+  /** What the caller may do in it; only with levels in their scopes. */
+  level: levelField,
+});
+
+/** `drives` response: the roots the caller may navigate into. */
+export const drivesResponseSchema = z.array(driveSchema);
+
+/** One entry of a directory listing. */
+export const directoryEntrySchema = z.object({
+  /** File or directory name. */
+  name: z.string(),
+  /** Entry type. */
+  type: z.enum(['directory', 'file']),
+  /** Lowercase extension with its dot, or empty. */
+  ext: z.string(),
+  /** File size in bytes; null for directories. */
+  size: z.number().nullable(),
+  /** Modification date (`YYYY-MM-DD`), or null when unreadable. */
+  mtime: z.string().nullable(),
+  /**
+   * Full modification time (ISO 8601), or null when unreadable; sent only
+   * when listing parameters are (Decision 40).
+   */
+  modifiedAt: z.string().nullable().optional(),
+  /** Number of children of a directory; null for files. */
+  itemCount: z.number().nullable(),
+  /**
+   * Deep-share listings only: the entry's own share URL, or null when it
+   * may not be opened.
+   */
+  shareUrl: z.string().nullable().optional(),
+  /** What the caller may do with it; only with levels in their scopes. */
+  level: levelField,
+});
+
+/** `browse` response for a file: its metadata. */
+export const fileMetadataSchema = z.object({
+  /** Always `file`. */
+  type: z.literal('file'),
+  /** The browse path asked for. */
+  path: z.string(),
+  /** Lowercase extension with its dot, or empty. */
+  ext: z.string(),
+  /** Size in bytes. */
+  size: z.number(),
+  /** Modification date (`YYYY-MM-DD`). */
+  mtime: z.string(),
+});
+
+/** `browse` response for a directory: its listing. */
+export const directoryListingSchema = z.object({
+  /** The browse path asked for. */
+  path: z.string(),
+  /** Entries the caller may see, directories first. */
+  entries: z.array(directoryEntrySchema),
+  /** Breadcrumbs (outsiders see only those inside their share). */
+  breadcrumbs: z.array(breadcrumbSchema),
+  /** Whether the caller is an insider. */
+  isInsider: z.boolean(),
+  /** What the caller may do in the folder; only with levels in their scopes. */
+  level: levelField,
+  ...browseBatchFieldsSchema.shape,
+});
+
+/** `browse` response: file metadata or a directory listing. */
+export const browseResponseSchema = z.union([
+  fileMetadataSchema,
+  directoryListingSchema,
+]);

@@ -3,8 +3,10 @@
  *
  * Since the server-side auth gate (#253) guarantees authentication before the
  * SPA loads, this context only provides display-level information (email,
- * picture, isInsider flags, key rotation).
+ * picture, isInsider flags, key rotation, the level on the Runner page).
  */
+import type { Permission } from '@karmaniverous/jeeves-server-core/catalog';
+import type { ServerResponse } from '@karmaniverous/jeeves-server-sdk';
 import { createContext, useContext } from 'react';
 
 /** Auth status state exposed to consumers. */
@@ -22,6 +24,8 @@ export interface AuthStatusState {
   /** The status has been fetched (or failed): until then nothing is known. */
   loaded: boolean;
   searchEnabled: boolean;
+  /** The level on the Runner page (`/runner`): null hides it. */
+  runnerLevel: Permission | null;
   keyCreatedAt?: string | null;
   rotateKey: () => Promise<void>;
 }
@@ -31,6 +35,7 @@ export const AuthStatusContext = createContext<AuthStatusState>({
   isAdmin: false,
   loaded: true,
   searchEnabled: false,
+  runnerLevel: null,
   rotateKey: () => Promise.resolve(),
 });
 
@@ -46,6 +51,19 @@ export const isInsiderSession = (status: {
   email?: string;
 }): boolean =>
   status.isInsider && !!status.email && !status.email.startsWith('key:');
+
+/**
+ * The level on the Runner page that an auth status gives.
+ *
+ * @param status - The answer to an `authStatus` that checked `/runner`.
+ * @returns The level; everything for an insider the server gives none for
+ *   (one with their key in the URL).
+ */
+export const runnerLevelOf = ({
+  isInsider,
+  access,
+}: ServerResponse<'authStatus'>): Permission | null =>
+  access ? (access[0]?.level ?? null) : isInsider ? 'destructive' : null;
 
 /** Returns auth display state for the current user. */
 export function useAuthStatus(): AuthStatusState {

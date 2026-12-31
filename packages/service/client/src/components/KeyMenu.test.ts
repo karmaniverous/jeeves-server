@@ -25,6 +25,7 @@ async function mountMenu(isAdmin: boolean) {
     isAdmin,
     loaded: true,
     searchEnabled: false,
+    runnerLevel: null,
     rotateKey,
   };
   const page = await mountComponent(

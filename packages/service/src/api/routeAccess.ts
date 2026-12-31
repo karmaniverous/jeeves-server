@@ -23,7 +23,10 @@
  * `tools` admits a caller whose scopes allow `/jeeves-tools`, and also takes
  * a machine key as a bearer token and a tools link (`toolsDownload`, spec
  * 3.22 Design 4); `eventKeyHeader` takes an MCP key in `X-Jeeves-Event-Key`
- * when the request has no other credential (the downloads, Decision 231).
+ * when the request has no other credential (the downloads, Decision 231);
+ * `runner` admits a caller whose access to `/runner` includes the entry's
+ * level (server spec 3.24, Design 1); `pathLevel` is the level that the path
+ * in the address needs, where it isn't the entry's (`pathCopy`'s source).
  *
  * @packageDocumentation
  */
@@ -56,7 +59,9 @@ export type RouteAccessValue =
       sessionOnly?: true;
       bearerOnly?: true;
       tools?: true;
+      runner?: true;
       eventKeyHeader?: true;
+      pathLevel?: 'read';
     };
 
 /** An entry's access with every option resolved. */
@@ -82,19 +87,29 @@ export interface RouteAccess {
   bearerOnly: boolean;
   /** The fixed content path, for an entry without a `*` segment. */
   contentPath?: '/';
-  /** True when access to `/jeeves-tools` decides (`auth/toolsAccess.ts`). */
+  /** True when access to `/jeeves-tools` decides (`auth/accessLevel.ts`). */
   tools?: true;
+  /** True when access to `/runner` decides, at the entry's level. */
+  runner?: true;
   /**
    * True when an MCP key in `X-Jeeves-Event-Key` counts, on a request with no
    * other credential.
    */
   eventKeyHeader?: true;
+  /** The level the path in the address needs, where it isn't the entry's. */
+  pathLevel?: 'read';
 }
 
 /** An insider entry that scopes can't limit: no scoped machine keys. */
 const UNSCOPED_KEYS_ONLY = {
   class: 'insider',
   noScopedMachineKey: true,
+} as const satisfies RouteAccessValue;
+
+/** An entry of the runner proxy: the caller's level on `/runner` decides. */
+const RUNNER = {
+  ...UNSCOPED_KEYS_ONLY,
+  runner: true,
 } as const satisfies RouteAccessValue;
 
 /**
@@ -154,7 +169,8 @@ export const ROUTE_ACCESS: Readonly<Record<ServerEntryName, RouteAccessValue>> =
     uploadLink: withMcpKey('content+insider'),
     directoryCreate: withMcpKey('content+insider'),
     pathDelete: withMcpKey('content+insider'),
-    pathCopy: withMcpKey('content+insider'),
+    // Its address names the source, which is only read.
+    pathCopy: { ...withMcpKey('content+insider'), pathLevel: 'read' },
     pathMove: withMcpKey('content+insider'),
     pathRename: withMcpKey('content+insider'),
     diagram: 'public',
@@ -194,13 +210,13 @@ export const ROUTE_ACCESS: Readonly<Record<ServerEntryName, RouteAccessValue>> =
     oauthStart: UNSCOPED_KEYS_ONLY,
     oauthStatus: UNSCOPED_KEYS_ONLY,
     oauthToken: UNSCOPED_KEYS_ONLY,
-    runnerListJobs: UNSCOPED_KEYS_ONLY,
-    runnerGetJob: UNSCOPED_KEYS_ONLY,
-    runnerListRuns: UNSCOPED_KEYS_ONLY,
-    runnerRunJob: UNSCOPED_KEYS_ONLY,
-    runnerEnableJob: UNSCOPED_KEYS_ONLY,
-    runnerDisableJob: UNSCOPED_KEYS_ONLY,
-    runnerStatus: UNSCOPED_KEYS_ONLY,
+    runnerListJobs: RUNNER,
+    runnerGetJob: RUNNER,
+    runnerListRuns: RUNNER,
+    runnerRunJob: RUNNER,
+    runnerEnableJob: RUNNER,
+    runnerDisableJob: RUNNER,
+    runnerStatus: RUNNER,
   };
 
 /**
@@ -222,6 +238,8 @@ export function routeAccess(name: ServerEntryName): RouteAccess {
     bearerOnly: options.bearerOnly ?? false,
     ...(options.contentPath ? { contentPath: options.contentPath } : {}),
     ...(options.tools ? { tools: options.tools } : {}),
+    ...(options.runner ? { runner: options.runner } : {}),
+    ...(options.pathLevel ? { pathLevel: options.pathLevel } : {}),
     ...(options.eventKeyHeader ? { eventKeyHeader: true as const } : {}),
   };
 }

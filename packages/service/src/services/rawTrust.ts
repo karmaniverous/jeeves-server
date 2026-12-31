@@ -6,8 +6,8 @@
 
 import fs from 'node:fs';
 
+import { rootBrowsePathsOf } from '../auth/browsePaths.js';
 import { _pathMatchesPatterns as pathMatchesPatterns } from '../auth/keys.js';
-import { rootBrowsePathsOf } from '../auth/resolvedScope.js';
 import type { RootEntry } from '../util/platform.js';
 
 /** A glob or path with exactly one leading `/`, as browse paths are spelt. */

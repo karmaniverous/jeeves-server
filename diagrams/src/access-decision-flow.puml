@@ -34,7 +34,7 @@ if (Authorization: Bearer?\n(any case; other schemes ignored)) then (Yes)
     :DENIED (403);<<#ef4444>>
     stop
   endif
-  if (Path within the\ninsider's scopes?) then (Yes)
+  if (Path within the insider's\nscopes at the level\nthe call needs?) then (Yes)
     :MCP KEY access\n(signs with the login seed);<<#22c55e>>
     stop
   endif
@@ -57,7 +57,7 @@ if (Valid session cookie (issued at or after\nboth sessionsValidFrom cut-offs), 
     :DENIED (403);<<#ef4444>>
     stop
   endif
-  if (Path within\nits scopes?) then (Yes)
+  if (Path within its scopes\nat the level the call needs?) then (Yes)
     :INSIDER access\n(within scopes);<<#22c55e>>
     stop
   endif
@@ -71,7 +71,7 @@ if (Has ?k= share key?\n(legacy ?key= also accepted)) then (Yes)
 endif
 
 if (Download, no ?k=, and an insider's MCP key\nin X-Jeeves-Event-Key?) then (Yes)
-  if (Path within the\ninsider's scopes?) then (Yes)
+  if (Path within the insider's\nscopes at the level\nthe call needs?) then (Yes)
     :MCP KEY access;<<#22c55e>>
     stop
   endif
@@ -80,7 +80,7 @@ if (Download, no ?k=, and an insider's MCP key\nin X-Jeeves-Event-Key?) then (Ye
 endif
 
 if (Identity present?) then (Yes)
-  :DENIED (403)\npath outside scope;<<#ef4444>>
+  :DENIED (403)\npath outside scope,\nor level too low there;<<#ef4444>>
   stop
 else (No)
   :DENIED (401)\n(or redirect to sign-in);<<#f59e0b>>

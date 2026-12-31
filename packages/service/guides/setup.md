@@ -447,7 +447,7 @@ Define reusable scope policies at the top level, then reference them by name fro
       "deny": ["/d/docs/hr/**"]
     },
     "readonly-projects": {
-      "allow": ["/d/projects/**"]
+      "allow": [{ "path": "/d/projects/**", "level": "read" }]
     }
   },
   "insiders": {
@@ -460,7 +460,7 @@ Define reusable scope policies at the top level, then reference them by name fro
 }
 ```
 
-Named scopes are **atomic** — composition happens at the point of use. An insider or key referencing a named scope can add extra `allow` and `deny` patterns that merge on top of the named scope's rules.
+Named scopes are **atomic** — composition happens at the point of use. An insider or key referencing a named scope can add extra `allow` and `deny` patterns that merge on top of the named scope's rules. An `allow` in the entry itself wins over what its named scopes deny, so a wide one there can open what a scope was meant to close.
 
 Scopes can also be specified inline (without named references) using the same formats as before:
 
@@ -469,7 +469,60 @@ Scopes can also be specified inline (without named references) using the same fo
 { "scopes": { "allow": ["/d/**"], "deny": ["/d/secrets/**"] } }
 ```
 
-Every insider may send Claude transcripts and records to `/event`, whatever their scopes. To stop one, put `"deny": ["/event"]` directly in their entry, beside `scopes`; inside `scopes` or a named scope it doesn't count. The rest is in [Transcripts and records](./claude-plugin.md#transcripts-and-records).
+**Names and paths don't mix in one list.** `["engineering", "/d/x/**"]` is refused when the config is read (3.24), and the message shows the object to write instead. Until then the paths of such a list were dropped without a message. Use one object with everything in it. The entry's own `allow` works too, but it wins over what the named scopes deny (above).
+
+### Levels
+
+Any entry of an `allow` or `deny` list can be an object with a `path` and a `level` instead of a path alone (3.24):
+
+| Level         | Allows                                            |
+| ------------- | ------------------------------------------------- |
+| `read`        | Browse, read, search, download, share             |
+| `write`       | Also create and change files and folders          |
+| `destructive` | Also delete, move and rename, which is everything |
+
+- **An `allow` gives its level and those before it.** `{ "path": "/d/docs/**", "level": "read" }` lets someone read the folder and not change it.
+- **A `deny` takes its level and those after it.** `{ "path": "/d/docs/plan.md", "level": "write" }` leaves the file readable and keeps it from being changed.
+- **An entry without a level** counts for everything, as before.
+
+```json
+{
+  "insiders": {
+    "client@example.com": {
+      "scopes": {
+        "allow": [
+          { "path": "/d/projects/client-x/**", "level": "read" },
+          "/d/projects/client-x/feedback/**"
+        ]
+      }
+    }
+  }
+}
+```
+
+Copying a file needs `read` where it is and `write` where the copy goes. Moving one needs `destructive` where it is and `write` where it goes, and renaming needs `destructive` for both names. An app connected with a lower level than its person's scopes keeps to its own.
+
+Someone with levels on everything still has scopes, so they are never an administrator: only an entry without any is.
+
+**`read` on the config file is as strong as full access.** The file holds the secrets that all keys come from, so whoever can read it can act as anyone. Keep it out of every scope that is meant to be limited: `read` on `/**`, or on the folder with the config, covers it. `jeeves-server config validate` warns about an insider or key that may read the file and not change it.
+
+### Runner and events
+
+Two paths stand for a part of the server instead of a folder. Every insider has both, whatever their scopes, and only a `deny` **directly in their own entry**, beside `scopes`, takes them away. Inside `scopes` or a named scope it has no effect; `config validate` and the start-up log name such a `deny`.
+
+```json
+{
+  "insiders": {
+    "dev@example.com": {
+      "scopes": "engineering",
+      "deny": [{ "path": "/runner", "level": "write" }]
+    }
+  }
+}
+```
+
+- **`/runner`** (3.24) is the Runner page. With the `deny` above someone sees the jobs and can't run, enable or disable one. `"deny": ["/runner"]` hides the page altogether. A wide `deny` such as `/**` in the entry itself closes it too. In a named scope a wide one doesn't, and nothing warns about it. Machine keys with scopes never reach the runner.
+- **`/event`** takes Claude transcripts and records, and needs `write`. The rest is in [Transcripts and records](./claude-plugin.md#transcripts-and-records).
 
 ---
 
@@ -668,7 +721,7 @@ jeeves:
 | `port` | number | `1934` | Server port |
 | `chromePath` | string | _required_ | Path to Chrome/Chromium executable |
 | `auth` | object | _required_ | Authentication configuration |
-| `scopes` | object | `{}` | Named scope definitions |
+| `scopes` | object | `{}` | Named scope definitions ([Named Access Scopes](#named-access-scopes)); an entry of an `allow` or `deny` list is a path, or `{ path, level }` ([Levels](#levels)) |
 | `insiders` | object | `{}` | Email → insider entry map |
 | `keys` | object | `{}` | Named key entries |
 | `events` | object | `{}` | Event gateway schemas |

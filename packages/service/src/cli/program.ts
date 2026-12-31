@@ -15,7 +15,7 @@ import {
 } from '@karmaniverous/jeeves-server-core';
 
 import { serverDescriptor } from '../descriptor.js';
-import { warnDeprecatedSettings } from './deprecatedSettings.js';
+import { printConfigWarnings } from './configWarnings.js';
 
 /** Environment variable holding the CLI's key. */
 export const KEY_ENV_VAR = 'JEEVES_SERVER_KEY';
@@ -113,7 +113,7 @@ export function createServerCli(): ServerCli {
     ?.commands.find((command) => command.name() === 'validate');
   if (!validate) throw new Error("jeeves' CLI has no config validate command");
   validate.hook('postAction', (command) => {
-    warnDeprecatedSettings((command.opts() as { config: string }).config);
+    printConfigWarnings((command.opts() as { config: string }).config);
   });
   return program;
 }

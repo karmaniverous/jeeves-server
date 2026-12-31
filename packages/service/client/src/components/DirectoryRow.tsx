@@ -101,6 +101,7 @@ export function DirectoryRow({
                 reqPath={entryPath}
                 file={isDir ? null : { fileName: entry.name, type: entry.ext }}
                 isDirectory={isDir}
+                level={entry.level}
                 compact
               />
             )}
@@ -108,6 +109,7 @@ export function DirectoryRow({
               <EntryActions
                 path={entryPath}
                 variant="menu"
+                level={entry.level}
                 onDone={onChanged}
               />
             )}

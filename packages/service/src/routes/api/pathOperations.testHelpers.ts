@@ -11,8 +11,8 @@ import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 
 import type { Identity } from '../../auth/credentials.js';
-import { scopeListOf } from '../../auth/scopeAccess.js';
-import type { AccessMode, NormalizedScopes } from '../../config/types.js';
+import { scopesAt } from '../../auth/scopeLevels.js';
+import type { AccessMode, ResolvedScopes } from '../../config/types.js';
 import { catalogRoutes } from '../../testing/catalogRoutes.js';
 import { linkFolder as linkFolderAt } from '../../testing/folderLink.js';
 import { testApp } from '../../testing/testApp.js';
@@ -120,17 +120,17 @@ export function linkFolder(target: string, rel: string): void {
 /** The caller of an app. */
 export interface Caller {
   accessMode?: AccessMode;
-  scopes?: NormalizedScopes | null;
+  scopes?: ResolvedScopes | null;
 }
 
-/** The identity every test caller acts as. */
-const IDENTITY: Identity = {
+/** The identity every test caller acts as, with its scopes. */
+const identityWith = (scopes: Identity['scopes']): Identity => ({
   kind: 'session',
   name: 'ins@x.test',
   email: 'ins@x.test',
   seed: 'seed',
-  scopes: [],
-};
+  scopes,
+});
 
 /**
  * An app with the operation routes, called as `caller`.
@@ -144,11 +144,11 @@ export async function operationsApp(
   const app = testApp();
   app.addHook('preHandler', (request, _reply, done) => {
     request.accessMode = caller.accessMode ?? 'insider';
-    request.scopes = scopeListOf(caller.scopes ?? null);
+    request.scopes = scopesAt(caller.scopes, 'read');
     request.access = {
       entry: 'pathDelete',
       class: 'content+insider',
-      identity: IDENTITY,
+      identity: identityWith(caller.scopes ?? null),
     };
     done();
   });

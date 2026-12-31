@@ -1,6 +1,7 @@
 /**
- * Delete, Copy, Move and Rename for one entry (Decision 39; next-file-operations.md, Web UI): a per-row menu in folder listings, or buttons on the file page. Each opens the operation's dialog; `onDone` reports what changed so the page can reload or go to the entry's new path. Insiders only (the caller decides).
+ * Delete, Copy, Move and Rename for one entry (Decision 39; next-file-operations.md, Web UI): a per-row menu in folder listings, or buttons on the file page. Each opens the operation's dialog; `onDone` reports what changed so the page can reload or go to the entry's new path. Insiders only (the caller decides), and of the operations only those that the entry's level allows: someone who may only read it can still copy it elsewhere.
  */
+import type { Permission } from '@karmaniverous/jeeves-server-core/catalog';
 import type { LucideIcon } from 'lucide-react';
 import {
   Copy,
@@ -19,14 +20,15 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { type AccessLevel, allowsLevel } from '@/lib/accessLevel';
 import { OPERATION_LABELS, type PathOperation } from '@/lib/pathOperations';
 
-/** The operations, in menu order, with their icons. */
-const OPERATIONS: [PathOperation, LucideIcon][] = [
-  ['rename', PencilLine],
-  ['copy', Copy],
-  ['move', FolderInput],
-  ['delete', Trash2],
+/** The operations, in menu order, with their icons and the level each needs. */
+const OPERATIONS: [PathOperation, LucideIcon, Permission][] = [
+  ['rename', PencilLine, 'destructive'],
+  ['copy', Copy, 'read'],
+  ['move', FolderInput, 'destructive'],
+  ['delete', Trash2, 'destructive'],
 ];
 
 /** What an operation changed. */
@@ -43,11 +45,21 @@ interface EntryActionsProps {
   path: string;
   /** `menu`: one menu button (listing rows); `buttons`: one button each. */
   variant: 'menu' | 'buttons';
+  /** The caller's level on the entry. */
+  level: AccessLevel;
   onDone: (done: OperationDone) => void;
 }
 
-export function EntryActions({ path, variant, onDone }: EntryActionsProps) {
+export function EntryActions({
+  path,
+  variant,
+  level,
+  onDone,
+}: EntryActionsProps) {
   const [open, setOpen] = useState<PathOperation | null>(null);
+  const operations = OPERATIONS.filter(([, , needed]) =>
+    allowsLevel(level, needed),
+  );
 
   const dialog = open && (
     <PathOperationDialog
@@ -61,10 +73,12 @@ export function EntryActions({ path, variant, onDone }: EntryActionsProps) {
     />
   );
 
+  if (operations.length === 0) return null;
+
   if (variant === 'buttons')
     return (
       <div className="flex items-center gap-0.5">
-        {OPERATIONS.map(([operation, Icon]) => (
+        {operations.map(([operation, Icon]) => (
           <Button
             key={operation}
             variant="ghost"
@@ -96,7 +110,7 @@ export function EntryActions({ path, variant, onDone }: EntryActionsProps) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          {OPERATIONS.map(([operation, Icon]) => (
+          {operations.map(([operation, Icon]) => (
             <DropdownMenuItem
               key={operation}
               onSelect={() => {

@@ -9,7 +9,7 @@ const identity = (kind: IdentityKind, scoped = false): Identity => ({
   kind,
   name: kind === 'machineKey' ? 'primary' : 'alice@example.com',
   seed: 'seed',
-  scopes: scoped || kind === 'mcpKey' ? [scopes(['/r/**'])] : [],
+  scopes: scoped || kind === 'mcpKey' ? scopes(['/r/**']) : null,
 });
 
 const access = (options: Partial<RouteAccess> = {}): RouteAccess => ({
@@ -27,7 +27,7 @@ describe('refuseIdentity: resources and permission levels (spec 3.19 §5.3)', ()
     resource: Identity['resource'] | null = 'mcp',
   ): Identity => ({
     ...identity('grant'),
-    scopes: [scopes(['/r/**'])],
+    scopes: scopes(['/r/**']),
     ...(resource === null ? {} : { resource }),
     ...(permission ? { permission } : {}),
     grantId: 'A'.repeat(22),

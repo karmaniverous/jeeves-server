@@ -31,7 +31,7 @@ import { requireTreeInScope } from './pathTreeChecks.js';
 export const pathOperationHandlers: HandlersFor<'pathDelete' | 'pathCopy'> = {
   pathDelete: async ({ params, body }, request) => {
     const ctx = operationContext(request);
-    const source = routeTarget(ctx, params['*'], true);
+    const source = routeTarget(ctx, params['*'], true, 'destructive');
     return withTreeLock([source.fsPath], async () => {
       refuseResolved(ctx, source, true);
       const tree = await sourceTree(source);
@@ -72,7 +72,7 @@ export const pathOperationHandlers: HandlersFor<'pathDelete' | 'pathCopy'> = {
   },
   pathCopy: async ({ params, body }, request) => {
     const ctx = operationContext(request);
-    const source = routeTarget(ctx, params['*'], true);
+    const source = routeTarget(ctx, params['*'], true, 'read');
     const target = transferTarget(ctx, source, body);
     return withTreeLock([source.fsPath, target.fsPath], async () => {
       const { tree, links } = await checkTransfer(ctx, source, target, true);

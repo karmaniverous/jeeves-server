@@ -28,7 +28,8 @@ import {
 import { linkTargets, requireTreeInScope } from './pathTreeChecks.js';
 
 /**
- * The target of a copy or move.
+ * The target of a copy or move: both only add to the destination, so it needs
+ * `write`.
  *
  * @param ctx - The context.
  * @param source - The source.
@@ -41,7 +42,7 @@ export function transferTarget(
   body: { destination: string; name?: string },
 ): OperationPath {
   const name = body.name ?? path.basename(source.fsPath);
-  const target = targetIn(ctx, body.destination, name);
+  const target = targetIn(ctx, body.destination, name, 'write');
   refuseIntoItself(source.fsPath, target.fsPath);
   return target;
 }
