@@ -13,5 +13,15 @@
     "id": "GHSA-wp8c-jm64-5g84",
     "reason": "parse5 7, through cheerio 1.2.0 (the latest), which needs parse5 7; no fix in 7.x. It throws on two low surrogates in a row, which text the service decodes from a UTF-8 file can't hold.",
     "expires": "2027-03-23"
+  },
+  {
+    "id": "GHSA-8hjf-fpv2-qp3w",
+    "reason": "html-minifier-terser 7, through @turbodocx/html-to-docx 1.24.0 (1.25.0, the latest, needs it too); no fixed version, 8.0.0 included (issue 456). Crafted input takes quadratic time; only the Word export minifies, and only documents already in the instance's own folders.",
+    "expires": "2027-03-23"
+  },
+  {
+    "id": "GHSA-fqqw-8w82-9whr",
+    "reason": "html-minifier-terser 7, through @turbodocx/html-to-docx 1.24.0 (1.25.0, the latest, needs it too); no fixed version, 8.0.0 included (issue 456). It decodes escaped template delimiters; the output goes only into a Word file, never through a template engine or to a browser.",
+    "expires": "2027-03-23"
   }
 ]
