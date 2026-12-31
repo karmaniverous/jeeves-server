@@ -93,8 +93,11 @@ export const eventConfigSchema = z.object({
 export const scopeEntrySchema = z.union([
   z.string(),
   z.object({
-    /** The path pattern. */
-    path: z.string(),
+    /** The path pattern. A named scope takes no level: its entries do. */
+    path: z.string().refine((path) => !isScopeName(path), {
+      error:
+        'A level goes with a path, such as "/docs/**", and not with a named scope: give the level to the entries of the scope',
+    }),
     /** The level: `read`, `write` or `destructive`, each with those before it. */
     level: permissionSchema,
   }),
