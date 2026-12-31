@@ -39,7 +39,5 @@ export const toolsFiles: FileTree = {
   ),
   'dist/skills/jeeves-admin/SKILL.md': skill('jeeves-admin'),
   'dist/skills/jeeves-admin/hand-upgrade.md': utf8('Upgrade by hand.\n'),
-  'dist/skills/jeeves-instance-destroy/SKILL.md': skill(
-    'jeeves-instance-destroy',
-  ),
+  'dist/skills/jeeves-admin-destroy/SKILL.md': skill('jeeves-admin-destroy'),
 };

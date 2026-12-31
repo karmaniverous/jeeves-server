@@ -59,6 +59,6 @@ In each new session they sign in once Claude needs an account: Claude gives them
 
 The `jeeves-admin` plugin tells Claude how to do this as the session starts.
 
-Setting up a fleet here gives a session the way to sign in to it. The session itself adds the fleet to jeeves-tools, after the first sign-in to it: `jeeves-tools fleet <name> add` needs AWS, so the script can't.
+Setting up a fleet here gives a session the way to sign in to it. The session itself adds the fleet to jeeves-tools, from the profile and its comment: the script can't, because the plugin installs jeeves-tools only after it has run.
 
 Leave the `section` lines out only when the user, asked, says that they want no sign-in in this environment. Then say plainly that jeeves-tools will be installed there but can't reach any AWS account until one is added.
