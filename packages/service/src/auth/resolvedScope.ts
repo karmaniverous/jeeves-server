@@ -229,10 +229,7 @@ export const canNavigateAddress = fileCheck(
  * Predicate over entries below a directory: given an entry's `/`- or
  * `\`-separated path relative to that directory, decides inclusion.
  */
-type EntryFilter = (
-  relativePath: string,
-  isDirectory: boolean,
-) => boolean;
+type EntryFilter = (relativePath: string, isDirectory: boolean) => boolean;
 
 /**
  * Build the {@link EntryFilter} for archiving the directory at `dirUrlPath`
