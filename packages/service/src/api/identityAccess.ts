@@ -108,7 +108,7 @@ export function refuseIdentity(
   if (
     access.noScopedMachineKey &&
     identity.kind === 'machineKey' &&
-    identity.scopes.length > 0
+    identity.scopes !== null
   )
     throw new Forbidden(SCOPED_MACHINE_KEY_ERROR);
 }

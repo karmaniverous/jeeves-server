@@ -14,8 +14,8 @@ import type { FastifyRequest } from 'fastify';
 
 import { Unauthorized } from '../api/errors.js';
 import type {
-  NormalizedScopes,
   ResolvedKey,
+  ResolvedScopes,
   RuntimeConfig,
 } from '../config/types.js';
 import { timingSafeEqual } from '../util/crypto.js';
@@ -27,7 +27,6 @@ import {
   resolveKeyAuth,
   resolveSessionAuth,
 } from './resolve.js';
-import { type ScopeList, scopeListOf } from './scopeAccess.js';
 
 /**
  * Kinds of identity credential (`mcpKey`: an insider's bearer MCP key;
@@ -46,10 +45,11 @@ export interface Identity {
   /** The seed the identity signs with (an MCP key: the login seed). */
   seed: string;
   /**
-   * The scope objects that must all pass: empty when unrestricted. An MCP
-   * key's or a grant's are its insider's (Decision 214).
+   * The scopes, with their levels: null when unrestricted. An MCP key's or
+   * a grant's are its insider's (Decision 214). `accessLevel.ts` says what
+   * they allow.
    */
-  scopes: ScopeList;
+  scopes: ResolvedScopes | null;
   /** Age of the insider's key (sessions only). */
   keyAge?: string | null;
   /**
@@ -71,7 +71,7 @@ export interface ShareGrant {
   /** The signer's seed. */
   seed: string;
   /** The signer's scopes. */
-  scopes: NormalizedScopes | null;
+  scopes: ResolvedScopes | null;
   /** The (ancestor) path a path key matched. */
   matchedPath: string | null;
   /** The deep-share parameters of a deep key. */
@@ -102,7 +102,7 @@ export function resolveIdentity(
       name: session.email,
       email: session.email,
       seed: session.seed,
-      scopes: scopeListOf(session.scopes),
+      scopes: session.scopes ?? null,
       keyAge: session.keyAge ?? null,
     };
 
@@ -128,7 +128,7 @@ function insiderKeyIdentity(
   const result = resolveInsiderKeyAuth(config, key);
   if (!result.valid || !result.seed) return undefined;
   const { seed } = result;
-  const scopes = scopeListOf(result.scopes);
+  const scopes = result.scopes ?? null;
   return result.email === undefined
     ? { kind: 'machineKey', name: result.keyName ?? '', seed, scopes }
     : {

@@ -25,7 +25,8 @@
  * `loginSeedKey`) and refuses what the entry's options don't admit
  * (`refuseIdentity`: `resource` and the level its `kind` needs,
  * `sessionOnly`, `admin`, `noScopedMachineKey`). On content and navigation entries an identity
- * outside its scopes (every scope object must pass)
+ * outside its scopes at the level the entry needs (`permissionOf`, Decision 257; `pathCopy`'s
+ * source needs only `read`, `pathLevel`)
  * falls back to a valid share credential (as an outsider, with the signer's
  * scopes), else `SERVER_OUT_OF_SCOPE`; an MCP key or a grant never falls back. Without
  * an identity, a `fileUpload` request may carry an upload link
@@ -33,6 +34,7 @@
  * stands now, scope-checked as any identity is and never falling back.
  * An export may carry an export link (`auth/exportLinks.ts`), which admits
  * its issuer in the same way, or else a share credential.
+ * The runner's entries need `/runner` at their level (`auth/accessLevel.ts`).
  * jeeves-tools and `jeeves-admin` (spec 3.22 Designs 3 to 5): `toolsDownload`,
  * and `downloadLink` for one of its files, need the scope `/jeeves-tools`
  * itself (`auth/toolsAccess.ts`) and never fall back; `toolsDownload` also
@@ -46,37 +48,36 @@
  * @packageDocumentation
  */
 
-import {
-  permissionOf,
-  SERVER_CATALOG,
-} from '@karmaniverous/jeeves-server-core';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
+import {
+  type Allows,
+  contentAccess,
+  folderAccess,
+  levelRefusal,
+  pageAccess,
+  RUNNER_PATH,
+  TOOLS_PATH,
+} from '../auth/accessLevel.js';
 import { isAdminIdentity } from '../auth/admin.js';
 import { bearerToken } from '../auth/bearer.js';
 import {
   type Identity,
   machineSeedFor,
-  type ShareGrant,
   verifyShareCredential,
 } from '../auth/credentials.js';
 import { EVENT_KEY_HEADER } from '../auth/eventInsider.js';
 import { isMcpIdentity } from '../auth/mcpIdentity.js';
 import type { AuthQuery } from '../auth/resolve.js';
-import {
-  canAccessResolved,
-  canNavigateResolved,
-} from '../auth/resolvedScope.js';
-import { scopeListOf } from '../auth/scopeAccess.js';
-import { canAccessTools, toolsFileOf } from '../auth/toolsAccess.js';
+import { toolsFileOf } from '../auth/toolsAccess.js';
 import { getConfig } from '../config/index.js';
 import {
   parseContentRoute,
   requireNoTraversal,
 } from '../routes/api/contentRoute.js';
-import { INSIDER_REQUIRED_ERROR } from '../routes/api/scopeGuard.js';
 import { unauthorizedFor } from '../services/authorizationServer/challenge.js';
 import { getRoots, type RootEntry } from '../util/platform.js';
+import { admitIdentity, admitOutsider, levelOfEntry } from './admit.js';
 import {
   exportLinkIssuer,
   identityOfBearer,
@@ -84,7 +85,7 @@ import {
   linkIssuer,
 } from './callerIdentity.js';
 import { matchCatalogRequest, normalizeWildcard } from './catalogMatch.js';
-import { InsiderRequired, OutOfScope, Unauthorized } from './errors.js';
+import { Unauthorized } from './errors.js';
 import { admitEvent } from './eventAccess.js';
 import { refuseIdentity } from './identityAccess.js';
 import { type RouteAccess, routeAccess } from './routeAccess.js';
@@ -96,56 +97,29 @@ import { type RouteAccess, routeAccess } from './routeAccess.js';
 export const INVALID_BEARER_ERROR = 'Invalid bearer token';
 
 /**
- * Record an identity on the request.
+ * What an identity may do where a request asks for something: on a page
+ * (jeeves-tools, whichever file it is, and the runner), else with the entry's
+ * content path, as spelt and as it resolves on disk (navigation also admits
+ * non-denied ancestors of allowed paths).
  *
- * @param request - The request.
- * @param identity - Who is calling.
- */
-function admitIdentity(request: FastifyRequest, identity: Identity): void {
-  if (request.access) request.access.identity = identity;
-  request.accessMode = 'insider';
-  request.authSeed = identity.seed;
-  request.scopes = identity.scopes;
-  if (identity.email !== undefined) request.insiderEmail = identity.email;
-  if (identity.keyAge !== undefined) request.keyAge = identity.keyAge;
-}
-
-/**
- * Record a share credential on the request, as an outsider.
- *
- * @param request - The request.
  * @param access - The entry's access.
- * @param grant - The verified share credential.
- * @throws `SERVER_INSIDER_REQUIRED` (403) on `content+insider` entries.
+ * @param caller - The identity.
+ * @param contentPath - The content path, if the entry has one.
+ * @param rootsOf - The roots.
+ * @returns It, or undefined when the entry names no place: no scope applies.
  */
-function admitOutsider(
-  request: FastifyRequest,
+function accessFor(
   access: RouteAccess,
-  grant: ShareGrant,
-): void {
-  if (access.class === 'content+insider')
-    throw new InsiderRequired(INSIDER_REQUIRED_ERROR);
-  request.accessMode = 'outsider';
-  request.authSeed = grant.seed;
-  request.scopes = scopeListOf(grant.scopes);
-  request.authMatchedPath = grant.matchedPath;
-  if (grant.deepShareParams) request.deepShareParams = grant.deepShareParams;
-}
-
-/**
- * True when the identity's scopes allow the entry's content path, as spelt
- * and as it resolves on disk: navigation admits non-denied ancestors of
- * allowed paths, content needs the path itself.
- */
-function scopesAllow(
-  access: RouteAccess,
-  contentPath: string,
-  identity: Identity,
+  caller: Identity,
+  contentPath: string | undefined,
   rootsOf: () => RootEntry[],
-): boolean {
+): Allows | undefined {
+  if (access.tools) return pageAccess(caller, TOOLS_PATH);
+  if (access.runner) return pageAccess(caller, RUNNER_PATH);
+  if (contentPath === undefined) return undefined;
   return access.class === 'navigation'
-    ? canNavigateResolved(contentPath, identity.scopes, rootsOf)
-    : canAccessResolved(contentPath, identity.scopes, rootsOf);
+    ? folderAccess(caller, contentPath, rootsOf)
+    : contentAccess(caller, contentPath, rootsOf);
 }
 
 /**
@@ -163,6 +137,7 @@ export function authorizeRequest(request: FastifyRequest): void {
   normalizeWildcard(request);
   const match = matchCatalogRequest(request);
   const access = routeAccess(match.name);
+  const level = levelOfEntry(match.name);
   request.access = { entry: match.name, class: access.class };
   const config = getConfig();
   // Before validation: the query as sent. Kept for handlers that re-check
@@ -188,7 +163,7 @@ export function authorizeRequest(request: FastifyRequest): void {
       ? identityWithoutBearer(config, request, access, query)
       : identityOfBearer(config, bearer, access);
   if (access.class === 'public') {
-    if (identity) admitIdentity(request, identity);
+    if (identity) admitIdentity(request, identity, level);
     return;
   }
 
@@ -210,29 +185,23 @@ export function authorizeRequest(request: FastifyRequest): void {
       : undefined;
   const caller = identity ?? issuer;
   if (caller) {
-    refuseIdentity(
-      access,
-      caller,
-      permissionOf(SERVER_CATALOG.byName(match.name)),
-    );
+    refuseIdentity(access, caller, level);
     const rootsOf = () => getRoots(config.roots);
-    // jeeves-tools isn't content: one scope decides, whichever file it is.
+    // A link to a file of jeeves-tools goes by the same page.
     const tools =
-      access.tools ??
+      access.tools === true ||
       (match.name === 'downloadLink' &&
         contentPath !== undefined &&
         toolsFileOf(contentPath, rootsOf) !== undefined);
-    if (
-      tools
-        ? canAccessTools(caller)
-        : contentPath === undefined ||
-          scopesAllow(access, contentPath, caller, rootsOf)
-    ) {
-      admitIdentity(request, caller);
+    const place: RouteAccess = tools ? { ...access, tools } : access;
+    const needed = access.pathLevel ?? level;
+    const allows = accessFor(place, caller, contentPath, rootsOf);
+    if (!allows || allows(needed)) {
+      admitIdentity(request, caller, level);
       return;
     }
     if (tools || contentPath === undefined || isMcpIdentity(caller) || issuer)
-      throw new OutOfScope();
+      throw levelRefusal(allows, needed);
     const grant = shareOf(contentPath);
     if (grant) {
       admitOutsider(request, access, grant);
@@ -241,9 +210,9 @@ export function authorizeRequest(request: FastifyRequest): void {
     // A person signed in with narrower scopes still opens an export link, as
     // they do a file's.
     const maker = exportLinkIssuer(config, match.name, contentPath, query);
-    if (!maker || !scopesAllow(access, contentPath, maker, rootsOf))
-      throw new OutOfScope();
-    admitIdentity(request, maker);
+    if (!maker || !accessFor(access, maker, contentPath, rootsOf)?.(needed))
+      throw levelRefusal(allows, needed);
+    admitIdentity(request, maker, level);
     return;
   }
 

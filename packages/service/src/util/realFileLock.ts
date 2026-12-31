@@ -7,7 +7,7 @@
 import path from 'node:path';
 
 import { Conflict } from '../api/errors.js';
-import { realPathOfNearest } from '../auth/resolvedScope.js';
+import { realPathOfNearest } from '../auth/browsePaths.js';
 import { withFileLocks } from './lockManager.js';
 
 /** How often the lock is taken again when the real path keeps changing. */

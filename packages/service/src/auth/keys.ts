@@ -21,6 +21,7 @@ import type {
   NormalizedScopes,
   ResolvedInsider,
   ResolvedKey,
+  ResolvedScopes,
 } from '../config/types.js';
 import {
   computeDeepShareKey,
@@ -31,6 +32,7 @@ import {
   timingSafeEqual,
 } from '../util/crypto.js';
 import { computeFileLinkKey } from './fileLinkKeys.js';
+import { atLevel } from './scopeLevels.js';
 
 /**
  * Check whether a path matches a list of scope patterns.
@@ -175,7 +177,8 @@ function checkOutsiderKey(
  * counts only with `fileLinks`: it opens the raw route and no other.
  *
  * The signer's scopes are checked with `inScope`: by default on the path as
- * spelt, which is enough only for a path that names no file.
+ * spelt and at the level `read`, which is enough only for a path that names
+ * no file.
  */
 export function verifyKey(
   resolvedKeys: ResolvedKey[],
@@ -185,10 +188,10 @@ export function verifyKey(
   resolvedInsiders: ResolvedInsider[] = [],
   deepParams?: { d: string; dirs: string; s: string },
   fileLinks = false,
-  inScope: (
-    urlPath: string,
-    scopes: NormalizedScopes,
-  ) => boolean = pathMatchesScopes,
+  inScope: (urlPath: string, scopes: ResolvedScopes) => boolean = (
+    path,
+    scopes,
+  ) => pathMatchesScopes(path, atLevel(scopes, 'read')),
 ): KeyVerificationResult {
   const fail: KeyVerificationResult = {
     valid: false,

@@ -8,7 +8,7 @@ import { normalizeScopes } from '../config/resolveScopes.js';
 import type { RootEntry } from '../util/platform.js';
 import { listedRoots } from './listedRoots.js';
 import { canAccessResolved, scopedEntryFilter } from './resolvedScope.js';
-import { scopeListOf } from './scopeAccess.js';
+import { scopesAt } from './scopeLevels.js';
 
 let dir: string;
 const root = (id: string, folder: string): RootEntry => ({
@@ -46,7 +46,10 @@ describe.skipIf(process.platform === 'win32')('nested roots', () => {
     },
     (_why, folder, deny) => {
       const roots = [root('app', 'app'), root('inner', folder)];
-      const scopes = scopeListOf(normalizeScopes({ allow: ['/**'], deny }));
+      const scopes = scopesAt(
+        normalizeScopes({ allow: ['/**'], deny }),
+        'read',
+      );
       expect(listedRoots(roots, scopes)).toEqual(roots);
     },
   );
@@ -62,7 +65,7 @@ describe.skipIf(process.platform === 'win32')('nested roots', () => {
     },
     () => {
       const roots = [root('a', 'a'), root('a/b', 'private'), root('c', '.')];
-      const scopes = scopeListOf(normalizeScopes(['/a/**']));
+      const scopes = scopesAt(normalizeScopes(['/a/**']), 'read');
       expect(canAccessResolved('/c/private/f.md', scopes, () => roots)).toBe(
         false,
       );
@@ -83,8 +86,9 @@ describe.skipIf(process.platform === 'win32')('nested roots', () => {
         root('app', 'app'),
         { id: 'all', label: 'all', fsPath: '/' },
       ];
-      const scopes = scopeListOf(
+      const scopes = scopesAt(
         normalizeScopes({ allow: ['/app/**'], deny: [`/all${dir}/data/**`] }),
+        'read',
       );
       const include = scopedEntryFilter('/app/up', scopes, roots);
       expect(include(`${dir.slice(1)}/data/f.md`, false)).toBe(false);

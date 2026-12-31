@@ -12,7 +12,7 @@ import path from 'node:path';
 import { escapeHtml } from '../auth/pageShell.js';
 import type { SpaAccess } from '../auth/resolve.js';
 import { canAccessResolved } from '../auth/resolvedScope.js';
-import { scopeListOf } from '../auth/scopeAccess.js';
+import { scopesAt } from '../auth/scopeLevels.js';
 import { DEFAULT_BRANDING } from '../config/schema.js';
 import type { RuntimeConfig } from '../config/types.js';
 import { pathTitle } from '../services/pathTitle.js';
@@ -62,7 +62,7 @@ export async function spaPageTitle(
   const urlPath = browsePathOf(url);
   if (!urlPath) return null;
   const roots = getRoots(config.roots);
-  if (!canAccessResolved(urlPath, scopeListOf(access.scopes), () => roots))
+  if (!canAccessResolved(urlPath, scopesAt(access.scopes, 'read'), () => roots))
     return null;
   const fsPath = urlPathToFs(urlPath, roots);
   if (!fsPath || isTempSiblingPath(urlPath, roots)) return null;

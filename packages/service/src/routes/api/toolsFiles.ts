@@ -9,14 +9,11 @@ import type { FastifyRequest } from 'fastify';
 
 import { NotFound, Unauthorized } from '../../api/errors.js';
 import type { HandlersFor } from '../../api/handlerTypes.js';
+import { TOOLS_PATH } from '../../auth/accessLevel.js';
 import { isAdminIdentity } from '../../auth/admin.js';
 import type { Identity } from '../../auth/credentials.js';
 import { linkSignerOf } from '../../auth/issuerLinks.js';
-import {
-  canAccessTools,
-  TOOLS_PATH,
-  toolsUrlPath,
-} from '../../auth/toolsAccess.js';
+import { canAccessTools, toolsUrlPath } from '../../auth/toolsAccess.js';
 import { computeToolsLinkKey } from '../../auth/toolsLinks.js';
 import { getConfig } from '../../config/index.js';
 import {

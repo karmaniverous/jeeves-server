@@ -15,12 +15,12 @@ import {
 import { activeAuthorizationServer } from '../services/authorizationServer/runtime.js';
 import { timingSafeEqual } from '../util/crypto.js';
 import { getRoots } from '../util/platform.js';
+import { contentAccess } from './accessLevel.js';
 import { mcpKeyIdentityOf } from './bearer.js';
 import type { ShareGrant } from './credentials.js';
 import { computeFileLinkKey } from './fileLinkKeys.js';
 import { isLive } from './keys.js';
 import type { AuthQuery } from './resolve.js';
-import { canAccessResolved } from './resolvedScope.js';
 
 /** A grant that still counts, with the insider who signs its links. */
 export interface LiveGrant {
@@ -84,9 +84,7 @@ export function verifyGrantFileLink(
   if (
     !found ||
     !identity ||
-    !canAccessResolved(contentPath, identity.scopes, () =>
-      getRoots(config.roots),
-    )
+    !contentAccess(identity, contentPath, () => getRoots(config.roots))('read')
   )
     return undefined;
   return {

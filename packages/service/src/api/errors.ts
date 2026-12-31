@@ -61,6 +61,12 @@ export const OutOfScope = serverError(
   'Path is outside your access scope',
 );
 
+/** A path the caller's scopes allow, but not at the level the call needs. */
+export const LevelMissing = serverError(
+  'SERVER_OUT_OF_SCOPE',
+  'This needs %s access, and your access scope gives only %s here',
+);
+
 /** An event or record of an insider whose own `deny` covers `/event`. */
 export const EventsDenied = serverError(
   'SERVER_OUT_OF_SCOPE',

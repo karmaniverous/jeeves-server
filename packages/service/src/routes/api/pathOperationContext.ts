@@ -7,6 +7,7 @@
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 
+import type { Permission } from '@karmaniverous/jeeves-server-core';
 import type { FastifyRequest } from 'fastify';
 
 import { capArg, Conflict, NotADirectory, NotFound } from '../../api/errors.js';
@@ -23,7 +24,7 @@ import { requireUnreservedName } from '../../services/tempReach.js';
 import { getRoots, type RootEntry } from '../../util/platform.js';
 import { requireNoTraversal, requirePlainPath } from './contentRoute.js';
 import { fsPathOf, NOT_FOUND_MESSAGE } from './routePath.js';
-import { requireInScope, requireInsider } from './scopeGuard.js';
+import { requireInsider, requireLevelOn } from './scopeGuard.js';
 
 /** A path an operation addresses: on disk and as a browse path. */
 export interface OperationPath {
@@ -31,6 +32,8 @@ export interface OperationPath {
   fsPath: string;
   /** Browse path as the caller spelled it (leading `/`). */
   url: string;
+  /** The level the operation needs there, for it and everything in it. */
+  level: Permission;
 }
 
 /** The caller and configuration of one operation. */
@@ -89,20 +92,22 @@ export const browseUrl = (spelled: string): string =>
  * @param ctx - The context.
  * @param reqPath - The `*` parameter.
  * @param tree - True when everything beneath it changes too.
+ * @param level - The level the operation needs there.
  * @returns The path.
  */
 export function routeTarget(
   ctx: OperationContext,
   reqPath: string,
   tree: boolean,
+  level: Permission,
 ): OperationPath {
   requirePlainPath(reqPath);
   const url = browseUrl(reqPath);
   // Defence in depth: the access hook also checks the route path.
-  requireInScope(ctx.request, url);
+  requireLevelOn(ctx.request, url, level);
   const fsPath = fsPathOf(url, ctx.roots);
   refusePath(fsPath, ctx.guards, tree);
-  return { fsPath, url };
+  return { fsPath, url, level };
 }
 
 /**
@@ -113,12 +118,14 @@ export function routeTarget(
  * @param ctx - The context.
  * @param folderUrl - The folder's browse path.
  * @param name - The entry's name.
+ * @param level - The level the operation needs there.
  * @returns The path.
  */
 export function targetIn(
   ctx: OperationContext,
   folderUrl: string,
   name: string,
+  level: Permission,
 ): OperationPath {
   requireNoTraversal(folderUrl);
   requirePlainPath(folderUrl);
@@ -127,11 +134,11 @@ export function targetIn(
   const url = `${browseUrl(folderUrl)}/${name}`.replace(/^\/\//, '/');
   // Before anything is read, so a 404 or 409 never tells a caller what
   // exists outside its scopes.
-  requireInScope(ctx.request, url);
+  requireLevelOn(ctx.request, url, level);
   const fsPath = fsPathOf(url, ctx.roots);
   // The new entry brings a tree along (copy, move, rename).
   refusePath(fsPath, ctx.guards, true);
-  return { fsPath, url };
+  return { fsPath, url, level };
 }
 
 /**
@@ -153,7 +160,7 @@ export function refuseResolved(
   tree: boolean,
 ): void {
   refuseResolvedPath(target.fsPath, ctx.guards, tree);
-  requireInScope(ctx.request, target.url);
+  requireLevelOn(ctx.request, target.url, target.level);
 }
 
 /**

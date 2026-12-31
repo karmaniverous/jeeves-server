@@ -11,8 +11,8 @@ import type { FastifyRequest } from 'fastify';
 
 import type {
   AccessMode,
-  NormalizedScopes,
   ResolvedInsider,
+  ResolvedScopes,
   RuntimeConfig,
 } from '../config/types.js';
 import { computeInsiderKey, timingSafeEqual } from '../util/crypto.js';
@@ -21,6 +21,7 @@ import { getRoots } from '../util/platform.js';
 import { sameEmail } from '../util/sameEmail.js';
 import { verifyKey } from './keys.js';
 import { canAccessResolved } from './resolvedScope.js';
+import { scopesAt } from './scopeLevels.js';
 import {
   COOKIE_NAME,
   issuedBefore,
@@ -32,7 +33,7 @@ interface AuthResult {
   valid: boolean;
   mode?: AccessMode;
   seed?: string;
-  scopes?: NormalizedScopes | null;
+  scopes?: ResolvedScopes | null;
   email?: string;
   keyAge?: string | null;
   keyName?: string | null;
@@ -66,7 +67,9 @@ export function resolveKeyAuth(
     deepParams,
     fileLinks,
     (path, scopes) =>
-      canAccessResolved(path, [scopes], () => getRoots(config.roots)),
+      canAccessResolved(path, scopesAt(scopes, 'read'), () =>
+        getRoots(config.roots),
+      ),
   );
 
   if (result.valid) {
@@ -237,7 +240,7 @@ export interface SpaAccess {
   /** 'insider', 'outsider', or 'none' without valid credentials. */
   type: 'insider' | 'outsider' | 'none';
   /** The identity's scopes; null or absent when unrestricted. */
-  scopes?: NormalizedScopes | null;
+  scopes?: ResolvedScopes | null;
 }
 
 /**

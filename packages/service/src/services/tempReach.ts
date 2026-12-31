@@ -7,7 +7,7 @@
 import path from 'node:path';
 
 import { capArg, InvalidRequest, NotFound } from '../api/errors.js';
-import { realPathOfNearest } from '../auth/resolvedScope.js';
+import { realPathOfNearest } from '../auth/browsePaths.js';
 import { type RootEntry, urlPathToFs } from '../util/platform.js';
 import { hasTempSiblingName } from '../util/tempSibling.js';
 

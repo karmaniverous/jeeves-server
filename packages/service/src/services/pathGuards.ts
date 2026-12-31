@@ -7,7 +7,7 @@
 import path from 'node:path';
 
 import { Forbidden, InvalidPath, OutOfScope } from '../api/errors.js';
-import { realPathOfNearest } from '../auth/resolvedScope.js';
+import { realPathOfNearest } from '../auth/browsePaths.js';
 import type { RuntimeConfig } from '../config/types.js';
 import { keyWithin, pathKey } from '../util/pathKey.js';
 import type { RootEntry } from '../util/platform.js';

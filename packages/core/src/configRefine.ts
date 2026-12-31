@@ -1,5 +1,5 @@
 /**
- * The cross-field checks of the config (`jeevesConfigSchema`'s refinement): each sign-in mode's settings, a public origin for login flows, keys for keys mode, reserved keys without scopes, consumer slice keys (a string seed, never a `keys` name), the authorization server's requirements (Decision 135), and every named scope reference (insiders, keys, `outsiderPolicy`) defined.
+ * The cross-field checks of the config (`jeevesConfigSchema`'s refinement): each sign-in mode's settings, a public origin for login flows, keys for keys mode, reserved keys without scopes, consumer slice keys (a string seed, never a `keys` name), the authorization server's requirements (Decision 135), and in every `scopes` value (insiders, keys, `outsiderPolicy`) each named scope defined and no list that mixes names and paths.
  *
  * @packageDocumentation
  */
@@ -9,6 +9,7 @@ import type { z } from 'zod';
 import { refineAuthorizationServer } from './configAuthorizationServer.js';
 import { getScopeRefs } from './configAuthSchema.js';
 import { isKeySeed } from './configConsumers.js';
+import { mixedScopes, mixedScopesMessage } from './configMixedScopes.js';
 import type { JeevesConfigObject } from './schema.js';
 
 /** Key names the server reserves: its rendering key and the plugin's. */
@@ -104,34 +105,44 @@ export function refineJeevesConfig(
   refineConsumerKeys(config, ctx);
   refineAuthorizationServer(config, ctx);
 
-  // Validate all scope name references resolve to the top-level scopes map
-  const scopeNames = new Set(Object.keys(config.scopes));
-  const validateRefs = (refs: string[], refPath: (string | number)[]): void => {
-    for (const ref of refs) {
-      if (!scopeNames.has(ref)) {
+  refineScopes(config, ctx);
+}
+
+/**
+ * Every `scopes` value (insiders, keys, `outsiderPolicy`) names only scopes
+ * that are defined, and no list mixes names and paths.
+ *
+ * @param config - The parsed config.
+ * @param ctx - The refinement context.
+ */
+function refineScopes(config: JeevesConfigObject, ctx: z.RefinementCtx): void {
+  const check = (scopes: unknown, path: string[], ownAllow: boolean) => {
+    for (const ref of getScopeRefs(scopes))
+      if (!Object.hasOwn(config.scopes, ref))
         ctx.addIssue({
           code: 'custom',
           message: `Scope "${ref}" is not defined in the top-level scopes map`,
-          path: refPath,
+          path,
         });
-      }
-    }
+    const mixed = mixedScopes(scopes);
+    if (mixed)
+      ctx.addIssue({
+        code: 'custom',
+        message: mixedScopesMessage(
+          path.join(' > '),
+          mixed,
+          config.scopes,
+          ownAllow,
+        ),
+        path,
+      });
   };
-
-  for (const [email, entry] of Object.entries(config.insiders)) {
-    const refs = getScopeRefs(entry.scopes);
-    if (refs.length > 0) validateRefs(refs, ['insiders', email, 'scopes']);
-  }
-
-  for (const [name, entry] of Object.entries(config.keys)) {
-    if (typeof entry === 'object') {
-      const refs = getScopeRefs(entry.scopes);
-      if (refs.length > 0) validateRefs(refs, ['keys', name, 'scopes']);
-    }
-  }
-
-  const outsiderRefs = getScopeRefs(config.outsiderPolicy);
-  if (outsiderRefs.length > 0) validateRefs(outsiderRefs, ['outsiderPolicy']);
+  for (const [email, entry] of Object.entries(config.insiders))
+    check(entry.scopes, ['insiders', email, 'scopes'], true);
+  for (const [name, entry] of Object.entries(config.keys))
+    if (typeof entry === 'object')
+      check(entry.scopes, ['keys', name, 'scopes'], true);
+  check(config.outsiderPolicy, ['outsiderPolicy'], false);
 }
 
 /**

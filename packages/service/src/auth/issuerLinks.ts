@@ -10,7 +10,6 @@ import { mcpKeyIdentityOf } from './bearer.js';
 import type { Identity } from './credentials.js';
 import { derivedLinkKey } from './derivedSeed.js';
 import { liveGrants } from './grantLinks.js';
-import { scopeListOf } from './scopeAccess.js';
 
 /** The labels one kind of link derives its seeds under. */
 export interface LinkLabels {
@@ -93,7 +92,7 @@ export function resolveLinkIssuer(
       kind: 'machineKey',
       name: machine.name,
       seed: machine.seed,
-      scopes: scopeListOf(machine.scopes),
+      scopes: machine.scopes,
     };
   for (const ri of config.resolvedInsiders) {
     if (!ri.seed) continue;
@@ -105,7 +104,7 @@ export function resolveLinkIssuer(
         name: ri.email,
         email: ri.email,
         seed: ri.seed,
-        scopes: scopeListOf(ri.scopes),
+        scopes: ri.scopes,
       };
   }
   // A link minted through a grant: that grant, while it still counts.

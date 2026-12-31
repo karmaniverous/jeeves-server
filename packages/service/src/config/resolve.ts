@@ -183,8 +183,8 @@ export function buildRuntimeConfig(
           typeof config.outsiderPolicy === 'object' &&
           !Array.isArray(config.outsiderPolicy)
           ? {
-              allow: (config.outsiderPolicy as { allow?: string[] }).allow,
-              deny: (config.outsiderPolicy as { deny?: string[] }).deny,
+              allow: config.outsiderPolicy.allow,
+              deny: config.outsiderPolicy.deny,
             }
           : undefined,
       ) ?? null,

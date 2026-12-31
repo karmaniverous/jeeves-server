@@ -66,7 +66,7 @@ export function newEntry(
   reqPath: string,
 ): OperationPath {
   requireUnreservedName(browseUrl(reqPath).split('/').pop() ?? '');
-  const target = routeTarget(ctx, reqPath, false);
+  const target = routeTarget(ctx, reqPath, false, 'write');
   requireEntryName(path.basename(target.fsPath));
   return target;
 }

@@ -5,7 +5,8 @@
  */
 
 import { type RootEntry, rootUrlOf } from '../util/platform.js';
-import { canNavigateResolved, folderInRoot } from './resolvedScope.js';
+import { folderInRoot } from './browsePaths.js';
+import { canNavigateResolved } from './resolvedScope.js';
 import {
   canAccessPath,
   canNavigatePath,

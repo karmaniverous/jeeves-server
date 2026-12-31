@@ -7,4 +7,5 @@ export {
   jeevesConfigSchema,
   type LoggingConfig,
   prepareConfigFile,
+  type ScopeEntry,
 } from '@karmaniverous/jeeves-server-core';

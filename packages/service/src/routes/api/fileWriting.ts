@@ -6,7 +6,7 @@
 
 import type { ConfigNotLoaded } from '@karmaniverous/jeeves-server-core';
 
-import { realPathOfNearest } from '../../auth/resolvedScope.js';
+import { realPathOfNearest } from '../../auth/browsePaths.js';
 import { getConfig } from '../../config/index.js';
 import {
   type ConfigLogger,
