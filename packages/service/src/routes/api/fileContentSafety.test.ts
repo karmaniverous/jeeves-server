@@ -12,7 +12,8 @@ import { testApp } from '../../testing/testApp.js';
 let tmpDir = '';
 
 vi.mock('../../config/index.js', () => ({ getConfig: () => ({ roots: {} }) }));
-vi.mock('../../util/platform.js', () => ({
+vi.mock('../../util/platform.js', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   getRoots: () => [],
   urlPathToFs: (reqPath: string) => {
     const [root, ...rest] = reqPath.split('/');

@@ -11,6 +11,7 @@ import path from 'node:path';
 import { getUrlKey } from '@karmaniverous/jeeves-server-core';
 import type { FastifyRequest } from 'fastify';
 
+import { rootFirst } from '../../auth/listedRoots.js';
 import { getConfig } from '../../config/index.js';
 import { isDirectoryUrlPath } from '../../services/contentPath.js';
 import { rewriteLinksForDeepShare } from '../../services/deepShareLinks.js';
@@ -48,7 +49,9 @@ export async function renderMarkdownContent(
     // Windows path links map drive letters themselves: no drive scan per
     // render (getRoots probes every letter there).
     linkPathRoots:
-      process.platform === 'win32' ? [] : getRoots(getConfig().roots),
+      process.platform === 'win32'
+        ? []
+        : rootFirst(getRoots(getConfig().roots), reqPath),
     basePath: urlDir,
     contextDir: path.dirname(resolved),
     renderPolicy: renderPolicyOf(request),

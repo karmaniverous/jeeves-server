@@ -263,6 +263,33 @@ jeeves-server config '$.auth.modes'         # Nested query
 
 On Windows, `roots` is ignored. On Linux, if omitted, it defaults to `{ "root": "/" }`. Every root keeps its id in URLs, the default one too: `/home/me/a.md` is `/browse/root/home/me/a.md`. Paths written in Markdown documents become links only when they exist under a root, mapped the same way (with the example above, `/opt/projects/x.md` links to `/browse/projects/x.md`).
 
+#### Roots inside a root
+
+A root may be a folder of another root. That gives each group of people a short way in, without showing them the rest:
+
+```json
+{
+  "roots": {
+    "app": "/opt/app",
+    "content": "/opt/app/content",
+    "dev": "/opt/app/dev"
+  },
+  "insiders": {
+    "admin@example.com": {},
+    "reader@example.com": { "allow": ["/content/**"] },
+    "developer@example.com": { "allow": ["/content/**", "/dev/**"] }
+  }
+}
+```
+
+The administrator sees `app`, the reader `content`, and the developer `content` and `dev`.
+
+- **Who sees which root.** People see the roots their scopes name. Someone who can open all of a root doesn't also see the roots inside it: they find them there as folders. So whoever has no scopes sees only the outermost roots.
+- **One file, several addresses.** `/app/content/a.md` and `/content/a.md` are the same file, and access is decided for the file. Whoever may open it at one address can open it at every one, so a link that the administrator copies works for the reader too, with breadcrumbs that start at `content`.
+- **A `deny` holds at every address.** With `"deny": ["/app/content/private/**"]`, `/content/private` is refused as well. An entry's own `allow` for the one address doesn't lift a `deny` written for the other.
+- **Symbolic links** give no access: a link opens only for someone who may open the place where the link itself is, and not if a `deny` covers what it leads to. For a root whose own folder is a link, name the folder it leads to if it lies inside another root.
+- **`raw.trustedPaths`** has to list a page at each of its addresses, or its scripts don't run.
+
 ### Changing the config
 
 A change takes effect at once, however it is made, except for [the settings that need a restart](#what-needs-a-restart):

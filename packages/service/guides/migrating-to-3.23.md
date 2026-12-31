@@ -56,3 +56,16 @@ The setup without transcripts, a connector added by hand with `jeeves-skills` al
 Until now an insider's MCP key could send events, and `server_record` could file records, even when the insider's config entry said `"deny": ["/event"]`. That `deny` now counts: both are refused with `403 SERVER_OUT_OF_SCOPE`. Only a `deny` directly in the person's own entry does this. Everyone else may send, whatever their scopes.
 
 Look for insiders with a `deny` that covers `/event`, such as `/event` itself or `/**`, before you upgrade.
+
+## 3.23.1: roots inside a root
+
+This changes something only on Linux, where one of your `roots` is a folder of another, such as `/srv` and `/srv/docs`, or `/` and anything else.
+
+- **The inner root is no longer listed for people who can open all of the outer one,** administrators among them. They find it there as a folder, and its old addresses still work.
+- **Access is decided by the file.** Whoever may open a file at one address can open it at the others, for reading and, where they could already change it, for changing. Before, only the address that their scopes name worked.
+- **An inner root no longer looks empty** to people whose scopes name only that root.
+- **A `deny` now also holds for ZIP and tar archives and for `itemCount` at the other address,** as it already did for opening a file.
+
+For everyone, on every system: what a share opens, and the answer of `POST /api/util/share-for`, now also follow a `deny` on the place a symbolic link leads to. Before, a link inside a shared folder could show an outsider a file that is denied to the sharer.
+
+See [Setup & Configuration → Roots inside a root](./setup.md#roots-inside-a-root).

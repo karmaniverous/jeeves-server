@@ -27,10 +27,10 @@ import {
 import { renderMermaidSvg } from '../../services/mermaid.js';
 import { renderPlantUmlSvg } from '../../services/plantuml.js';
 import { sanitizeHtml, sanitizeSvg } from '../../services/sanitize.js';
-import { filterBreadcrumbsForOutsider } from '../../util/breadcrumbs.js';
 import { looksLikeText, PLANTUML_EXTS } from '../../util/fileDetection.js';
 import { readText, sha256Of } from '../../util/fileSha256.js';
-import { breadcrumbParts, getRoots } from '../../util/platform.js';
+import { getRoots } from '../../util/platform.js';
+import { breadcrumbsFor } from './breadcrumbs.js';
 import { isPartialRead, partialRead } from './fileContentPartial.js';
 import { readableLinks, requireReturnable } from './fileContentReading.js';
 import { renderMarkdownContent } from './fileRender.js';
@@ -64,12 +64,7 @@ export const fileContentHandlers: HandlersFor<'fileContent'> = {
     const base = {
       fileName,
       title: fileName,
-      breadcrumbs: filterBreadcrumbsForOutsider(
-        breadcrumbParts(resolved, roots),
-        isInsider,
-        request.authMatchedPath ?? null,
-        false,
-      ),
+      breadcrumbs: breadcrumbsFor(request, resolved, reqPath, roots, false),
       isInsider,
     };
     if (partial)

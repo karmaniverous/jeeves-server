@@ -12,6 +12,7 @@ import type { FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 
 import { TooLarge, UnsupportedMedia } from '../../api/errors.js';
+import { rootFirst } from '../../auth/listedRoots.js';
 import { canAccessResolved } from '../../auth/resolvedScope.js';
 import { getConfig } from '../../config/index.js';
 import { linkTarget, writtenLinks } from '../../services/markdownLinks.js';
@@ -135,7 +136,8 @@ export function readableLinks(
   const origin = getLinkOrigin(getConfig(), request);
   const links = writtenLinks(markdown, {
     // As the web view renders path links (fileRender.ts).
-    linkPathRoots: process.platform === 'win32' ? [] : roots,
+    linkPathRoots:
+      process.platform === 'win32' ? [] : rootFirst(roots, documentPath),
     platform: process.platform,
   });
   return links.flatMap(({ written, href }) => {
