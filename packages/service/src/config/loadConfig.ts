@@ -16,6 +16,7 @@ import {
 import { migrateConfigPath } from './migration.js';
 import { buildRuntimeConfig } from './resolve.js';
 import { jeevesConfigSchema } from './schema.js';
+import { pageDenyWarnings } from './scopeWarnings.js';
 import type { RuntimeConfig } from './types.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -131,6 +132,9 @@ export function parseConfig(resolvedPath: string, text: string): RuntimeConfig {
       `Invalid configuration:\n${issues}`,
     );
   }
+
+  for (const warning of pageDenyWarnings(parseResult.data))
+    console.warn(`[jeeves-server] ${warning}`);
 
   return {
     ...buildRuntimeConfig(parseResult.data, rootDir, resolvedPath),
