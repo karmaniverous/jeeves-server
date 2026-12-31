@@ -45,7 +45,8 @@ async function mutate(body: Record<string, unknown>) {
 }
 
 describe('expected: concurrent changes are 409 SERVER_CONFLICT', () => {
-  const DOC = 'a\r\nb\r\n| x | y |\r\n|---|---|\r\n| 1 | 2 |\r\n';
+  const DOC =
+    'a\r\nb\r\n| x | y |\r\n|---|---|\r\n| 1 | 2 |\r\n\r\n- [ ] t\r\n';
   const CONFLICT = {
     status: 409,
     body: serverError('SERVER_CONFLICT', CONFLICT_MESSAGE),
@@ -62,6 +63,7 @@ describe('expected: concurrent changes are 409 SERVER_CONFLICT', () => {
       { action: 'insert-block', atLine: 2, position: 'after', content: 'z' },
     ],
     ['edit-cell', { action: 'edit-cell', line: 5, col: 0, content: 'z' }],
+    ['toggle-checkbox', { action: 'toggle-checkbox', index: 0, checked: true }],
   ])(
     '%s refuses when they changed, writing nothing',
     {

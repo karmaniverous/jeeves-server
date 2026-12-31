@@ -81,14 +81,15 @@ export const fileMutateBodySchema = z
     /**
      * The addressed lines as the caller last read them (edit-block and
      * delete-block: startLine..endLine; insert-block: atLine; edit-cell:
-     * line). When the file no longer reads so, 409 SERVER_CONFLICT and
-     * nothing is written. Ignored by toggle-checkbox.
+     * line; toggle-checkbox: the line of the checkbox, ticked or not). When
+     * the file no longer reads so, 409 SERVER_CONFLICT and nothing is
+     * written.
      */
     expected: z
       .string()
       .optional()
       .describe(
-        'Text of the addressed lines as last read (edit-block, delete-block: startLine..endLine; insert-block: atLine; edit-cell: line); if the file changed there, 409 SERVER_CONFLICT and nothing is written',
+        'Text of the addressed lines as last read (edit-block, delete-block: startLine..endLine; insert-block: atLine; edit-cell: line; toggle-checkbox: the line of the checkbox, ticked or not); if the file changed there, 409 SERVER_CONFLICT and nothing is written',
       ),
     /** Checkbox index (toggle-checkbox). */
     index: whole('Checkbox index (0-based) for toggle-checkbox'),

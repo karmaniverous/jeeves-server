@@ -54,7 +54,7 @@ interface EditCellBody extends Expected {
   content: string;
 }
 
-interface ToggleCheckboxBody {
+interface ToggleCheckboxBody extends Expected {
   action: 'toggle-checkbox';
   index: number;
   checked: boolean;
@@ -194,14 +194,14 @@ async function toggleCheckboxAction(
   filePath: string,
   body: ToggleCheckboxBody,
 ) {
-  const { index, checked } = body;
+  const { index, checked, expected } = body;
   if (typeof index !== 'number' || typeof checked !== 'boolean')
     throw new InvalidRequest(
       'toggle-checkbox requires index (number) and checked (boolean)',
     );
 
   const file = await readForMutation(filePath);
-  const toggled = toggleCheckbox(file.text, index, checked);
+  const toggled = toggleCheckbox(file.text, index, checked, expected);
   if (!toggled)
     throw new InvalidRequest(`Checkbox index ${String(index)} out of range`);
 

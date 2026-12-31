@@ -83,6 +83,26 @@ export function expectedFor(
   return extractSourceLines(rawContent, start, end);
 }
 
+/**
+ * The line of a task checkbox, as {@link expectedFor} for a tick: the first
+ * one of its list item with a checkbox in it.
+ *
+ * @param box - The checkbox.
+ * @param rawContent - The source its article was rendered from.
+ * @returns The text; `undefined` when the box isn't mapped to a line.
+ */
+export function expectedForBox(
+  box: Element,
+  rawContent: string,
+): string | undefined {
+  const item = box.closest('[data-source-start]');
+  if (!item) return undefined;
+  const { startLine, endLine } = sourceRangeOf(item);
+  return extractSourceLines(rawContent, startLine, endLine)
+    .split('\n')
+    .find((line) => /\[[ xX]\] /.test(line));
+}
+
 /** Extract raw lines from file content by source line range. */
 export function extractSourceLines(
   content: string,
