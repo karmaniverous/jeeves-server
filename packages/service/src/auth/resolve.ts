@@ -17,8 +17,10 @@ import type {
 } from '../config/types.js';
 import { computeInsiderKey, timingSafeEqual } from '../util/crypto.js';
 import { formatRelativeTime } from '../util/formatters.js';
+import { getRoots } from '../util/platform.js';
 import { sameEmail } from '../util/sameEmail.js';
 import { verifyKey } from './keys.js';
+import { canAccessResolved } from './resolvedScope.js';
 import {
   COOKIE_NAME,
   issuedBefore,
@@ -63,6 +65,8 @@ export function resolveKeyAuth(
     config.resolvedInsiders,
     deepParams,
     fileLinks,
+    (path, scopes) =>
+      canAccessResolved(path, [scopes], () => getRoots(config.roots)),
   );
 
   if (result.valid) {

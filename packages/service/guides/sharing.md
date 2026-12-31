@@ -183,7 +183,7 @@ A share with a **depth** lets the outsider follow links from the shared document
 - A link to a **directory** is followed only if the share allows directories (`dirs`). Directories are recognised on the server, whether or not the link ends in `/`.
 - A directory reached this way shows only its **immediate entries**. Opening an entry is another hop: each entry in the listing carries its own link, and once the depth is used up entries are shown as plain text.
 - Subdirectories in such a listing are directory hops too, so they need `dirs` as well.
-- The sharer's own scopes are checked against every path the outsider opens.
+- The sharer's own scopes are checked against every path the outsider opens, at [all its addresses](setup.md#roots-inside-a-root).
 
 ### Raw links for shared files
 

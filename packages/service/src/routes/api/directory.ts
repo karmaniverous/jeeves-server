@@ -24,9 +24,9 @@ import {
   type EntryVisibility,
   entryVisibility,
 } from '../../services/listingVisibility.js';
-import { filterBreadcrumbsForOutsider } from '../../util/breadcrumbs.js';
-import { breadcrumbParts, getRoots } from '../../util/platform.js';
+import { getRoots } from '../../util/platform.js';
 import { hasTempSiblingName } from '../../util/tempSibling.js';
+import { breadcrumbsFor } from './breadcrumbs.js';
 import { fsPathOf, NOT_FOUND_MESSAGE } from './routePath.js';
 import { requireInScope } from './scopeGuard.js';
 
@@ -212,19 +212,10 @@ export const directoryHandlers: HandlersFor<'browse'> = {
           }))
         : mapped;
 
-    const breadcrumbs = breadcrumbParts(resolved, roots);
-    const matchedPath = request.authMatchedPath ?? null;
-    const filteredBreadcrumbs = filterBreadcrumbsForOutsider(
-      breadcrumbs,
-      isInsider,
-      matchedPath,
-      true,
-    );
-
     return ok({
       path: reqPath,
       entries: result,
-      breadcrumbs: filteredBreadcrumbs,
+      breadcrumbs: breadcrumbsFor(request, resolved, reqPath, roots, true),
       isInsider,
       ...(batch
         ? {

@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import type { NormalizedScopes } from '../config/types.js';
-import {
-  canAccessPath,
-  canNavigatePath,
-  scopedEntryFilter,
-} from './scopeAccess.js';
+import { scopedEntryFilter } from './resolvedScope.js';
+import { canAccessPath, canNavigatePath } from './scopeAccess.js';
 
 const scopes = (s: Partial<NormalizedScopes>): NormalizedScopes => ({
   allow: [],
@@ -70,9 +67,11 @@ describe('scopedEntryFilter', () => {
       },
     },
     () => {
-      const include = scopedEntryFilter('/j/', [
-        scopes({ allow: ['/j/**'], deny: ['/j/secrets/**'] }),
-      ]);
+      const include = scopedEntryFilter(
+        '/j/',
+        [scopes({ allow: ['/j/**'], deny: ['/j/secrets/**'] })],
+        [{ id: 'j', label: 'j', fsPath: '/j/' }],
+      );
       expect(include('notes/a.md', false)).toBe(true);
       expect(include('notes\\b.md', false)).toBe(true);
       expect(include('secrets', true)).toBe(false);

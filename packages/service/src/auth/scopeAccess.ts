@@ -1,8 +1,8 @@
 /**
  * Path-level scope decisions: strict content access, directory navigation
- * (ancestors of allowed paths), and archive entry filtering. Pure
- * functions over a {@link ScopeList}, the scope objects that must all
- * pass; no I/O.
+ * (ancestors of allowed paths). Pure functions over a {@link ScopeList}, the
+ * scope objects that must all pass; no I/O. They read one spelling: what a
+ * path names on disk is checked by `resolvedScope.ts`.
  *
  * @packageDocumentation
  */
@@ -134,31 +134,4 @@ export function deniesNavigation(
     deniesAccess(dirPath, scopes) &&
     !scopes.explicitAllow.some((p) => isAncestorOfPattern(dirPath, p))
   );
-}
-
-/**
- * Predicate over entries below a directory: given an entry's `/`- or
- * `\`-separated path relative to that directory, decides inclusion.
- */
-export type EntryFilter = (
-  relativePath: string,
-  isDirectory: boolean,
-) => boolean;
-
-/**
- * Build the {@link EntryFilter} for archiving the directory at `dirUrlPath`
- * under `scopes`: files must be in scope, directories navigable. Directory
- * archive export and its size limit both use it, so they always agree.
- */
-export function scopedEntryFilter(
-  dirUrlPath: string,
-  scopes: ScopeList,
-): EntryFilter {
-  const base = dirUrlPath.replace(/\/+$/, '');
-  return (relativePath, isDirectory) => {
-    const entryUrlPath = `${base}/${relativePath.replace(/\\/g, '/')}`;
-    return isDirectory
-      ? canNavigatePath(entryUrlPath, scopes)
-      : canAccessPath(entryUrlPath, scopes);
-  };
 }

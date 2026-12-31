@@ -15,6 +15,7 @@ import {
   WatcherUnavailable,
 } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
+import { addressesFor } from '../../auth/listedRoots.js';
 import { canAccessResolved } from '../../auth/resolvedScope.js';
 import { getConfig } from '../../config/index.js';
 import {
@@ -22,7 +23,7 @@ import {
   watcherAnswered,
   watcherClient,
 } from '../../services/watcher.js';
-import { getRoots, rootUrlOf, urlPathToFs } from '../../util/platform.js';
+import { getRoots, urlPathToFs } from '../../util/platform.js';
 import { hasTempSiblingName } from '../../util/tempSibling.js';
 import { requireInsider } from './scopeGuard.js';
 
@@ -110,6 +111,7 @@ export function createSearchHandlers(): HandlersFor<'search' | 'searchFacets'> {
 
       const scopes = request.scopes ?? [];
       const roots = getRoots(config.roots);
+      const addressOf = addressesFor(roots, scopes);
 
       // Over-fetch to account for scope filtering
       const fetchLimit = Math.min(limit * 5, 200);
@@ -133,7 +135,7 @@ export function createSearchHandlers(): HandlersFor<'search' | 'searchFacets'> {
 
         // A hit under no root has no URL: its raw path could read as
         // another root's id, so it is never shown.
-        const urlPath = rootUrlOf(fp, roots);
+        const urlPath = addressOf(fp);
         if (urlPath === null) continue;
         const browsePath = urlPath.replace(/^\//, '');
 

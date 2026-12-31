@@ -173,6 +173,9 @@ function checkOutsiderKey(
  * Outsider keys are checked against the requested path and all ancestor
  * paths, enabling directory-level outsider links. A download link's key
  * counts only with `fileLinks`: it opens the raw route and no other.
+ *
+ * The signer's scopes are checked with `inScope`: by default on the path as
+ * spelt, which is enough only for a path that names no file.
  */
 export function verifyKey(
   resolvedKeys: ResolvedKey[],
@@ -182,6 +185,10 @@ export function verifyKey(
   resolvedInsiders: ResolvedInsider[] = [],
   deepParams?: { d: string; dirs: string; s: string },
   fileLinks = false,
+  inScope: (
+    urlPath: string,
+    scopes: NormalizedScopes,
+  ) => boolean = pathMatchesScopes,
 ): KeyVerificationResult {
   const fail: KeyVerificationResult = {
     valid: false,
@@ -199,7 +206,7 @@ export function verifyKey(
     // Check insider key (exact only, no ancestor check)
     const insiderKey = computeInsiderKey(rk.seed);
     if (timingSafeEqual(providedKey, insiderKey)) {
-      if (rk.scopes && !pathMatchesScopes(urlPath, rk.scopes)) {
+      if (rk.scopes && !inScope(urlPath, rk.scopes)) {
         continue;
       }
       return {
@@ -222,7 +229,7 @@ export function verifyKey(
       fileLinks,
     );
     if (machineMatch !== null) {
-      if (rk.scopes && !pathMatchesScopes(urlPath, rk.scopes)) {
+      if (rk.scopes && !inScope(urlPath, rk.scopes)) {
         continue;
       }
       return {
@@ -249,7 +256,7 @@ export function verifyKey(
       fileLinks,
     );
     if (insiderMatch !== null) {
-      if (ri.scopes && !pathMatchesScopes(urlPath, ri.scopes)) {
+      if (ri.scopes && !inScope(urlPath, ri.scopes)) {
         continue;
       }
       return {

@@ -13,11 +13,11 @@ import type { FastifyRequest } from 'fastify';
 
 import { ArchiveTooLarge, InsiderRequired } from '../../api/errors.js';
 import { ok } from '../../api/handlerTypes.js';
-import { scopedEntryFilter } from '../../auth/scopeAccess.js';
+import { scopedEntryFilter } from '../../auth/resolvedScope.js';
 import { getConfig } from '../../config/index.js';
 import { ARCHIVE_FORMATS } from '../../services/exportFormats.js';
 import { attachmentDisposition } from '../../util/contentDisposition.js';
-import { getDirSize } from '../../util/platform.js';
+import { getDirSize, getRoots } from '../../util/platform.js';
 import { hasTempSiblingName } from '../../util/tempSibling.js';
 
 /** Supported directory archive formats. */
@@ -51,7 +51,11 @@ export function directoryArchive(
     throw new InsiderRequired('Archive export requires insider access');
 
   // Temporary siblings, and what a copy's holds, are left out (Decision 118).
-  const inScope = scopedEntryFilter(`/${reqPath}`, request.scopes ?? []);
+  const inScope = scopedEntryFilter(
+    `/${reqPath}`,
+    request.scopes ?? [],
+    getRoots(getConfig().roots),
+  );
   const includeEntry = (relative: string, isDirectory: boolean): boolean =>
     !hasTempSiblingName(relative) && inScope(relative, isDirectory);
   const { maxZipSizeMb } = getConfig();

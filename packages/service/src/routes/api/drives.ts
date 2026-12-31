@@ -3,23 +3,25 @@
  *
  * Handles: GET /api/drives
  *
- * Scoped insiders only see roots they can navigate into.
+ * Everyone sees the roots their scopes name, without those they find as a
+ * folder of another root.
  */
 
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
-import { canNavigatePath } from '../../auth/scopeAccess.js';
+import { listedRoots } from '../../auth/listedRoots.js';
 import { getConfig } from '../../config/index.js';
 import { getRoots } from '../../util/platform.js';
 
-/** `drives`: the roots the caller's scopes can navigate. */
+/** `drives`: the roots the caller is shown. */
 export const drivesHandlers: HandlersFor<'drives'> = {
   drives: (_input, request) => {
     const scopes = request.scopes ?? [];
     return Promise.resolve(
       ok(
-        getRoots(getConfig().roots)
-          .filter((r) => canNavigatePath(`/${r.id}`, scopes))
-          .map((r) => ({ letter: r.id, label: r.label })),
+        listedRoots(getRoots(getConfig().roots), scopes).map((r) => ({
+          letter: r.id,
+          label: r.label,
+        })),
       ),
     );
   },

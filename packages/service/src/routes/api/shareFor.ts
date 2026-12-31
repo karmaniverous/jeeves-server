@@ -6,9 +6,9 @@
 
 import { Unauthorized } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
-import { _pathMatchesScopes } from '../../auth/keys.js';
 import { findInsider } from '../../auth/resolve.js';
-import { canAccessPath, scopeListOf } from '../../auth/scopeAccess.js';
+import { canAccessResolved } from '../../auth/resolvedScope.js';
+import { type ScopeList, scopeListOf } from '../../auth/scopeAccess.js';
 import { getConfig } from '../../config/index.js';
 import { isDirectoryUrlPath } from '../../services/contentPath.js';
 import { createDeepShare, createPathShare } from '../../services/shareLinks.js';
@@ -25,17 +25,21 @@ export const shareForHandlers: HandlersFor<'shareFor'> = {
     if (!sharerSeed) throw new Unauthorized('Authentication required');
 
     const {
-      path: targetPath,
+      path: requested,
       insiders: audienceIds,
       depth,
       dirs,
       enforceOutsiderPolicy,
     } = body;
-    requireNoShareTraversal(targetPath);
+    requireNoShareTraversal(requested);
+    const targetPath = `/${requested.replace(/^\/+/, '')}`;
     // No link to a temporary sibling (Decision 118).
-    requireReachable(targetPath, getRoots(config.roots));
+    const roots = getRoots(config.roots);
+    requireReachable(targetPath, roots);
+    const targetIn = (scopes: ScopeList) =>
+      canAccessResolved(targetPath, scopes, () => roots);
 
-    if (!canAccessPath(targetPath, request.scopes ?? [])) {
+    if (!targetIn(request.scopes ?? [])) {
       return Promise.resolve(
         ok({
           url: null,
@@ -55,7 +59,7 @@ export const shareForHandlers: HandlersFor<'shareFor'> = {
         unknownIds.push(id);
         continue;
       }
-      if (!canAccessPath(targetPath, scopeListOf(insider.scopes))) {
+      if (!targetIn(scopeListOf(insider.scopes))) {
         blockedInsiders.push(id);
       }
     }
@@ -90,7 +94,7 @@ export const shareForHandlers: HandlersFor<'shareFor'> = {
     const policyEnforced = enforceOutsiderPolicy !== false;
 
     if (outsiderPolicy && policyEnforced) {
-      if (!_pathMatchesScopes(targetPath, outsiderPolicy)) {
+      if (!targetIn([outsiderPolicy])) {
         return Promise.resolve(
           ok({
             url: null,
@@ -116,9 +120,7 @@ export const shareForHandlers: HandlersFor<'shareFor'> = {
           });
 
     const wouldDeny =
-      outsiderPolicy &&
-      !policyEnforced &&
-      !_pathMatchesScopes(targetPath, outsiderPolicy);
+      outsiderPolicy && !policyEnforced && !targetIn([outsiderPolicy]);
     return Promise.resolve(
       ok({
         url: `${origin}${share.url}`,

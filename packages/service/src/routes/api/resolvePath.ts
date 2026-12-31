@@ -14,9 +14,10 @@ import path from 'node:path';
 
 import { InvalidPath, NotFound } from '../../api/errors.js';
 import { type HandlersFor, ok } from '../../api/handlerTypes.js';
+import { addressesFor } from '../../auth/listedRoots.js';
 import { getConfig } from '../../config/index.js';
 import { requireReachable } from '../../services/tempReach.js';
-import { encodeUrlPath, getRoots, rootUrlOf } from '../../util/platform.js';
+import { encodeUrlPath, getRoots } from '../../util/platform.js';
 import { requireNoTraversal } from './contentRoute.js';
 import { requireInScope, requireInsider } from './scopeGuard.js';
 
@@ -37,7 +38,7 @@ export const resolvePathHandlers: HandlersFor<'resolvePath'> = {
 
     const config = getConfig();
     const roots = getRoots(config.roots);
-    const urlPath = rootUrlOf(fsPath, roots);
+    const urlPath = addressesFor(roots, request.scopes ?? [])(fsPath);
     const rootIds = roots.map((r) => r.id);
     if (!urlPath || !rootIds.includes(urlPath.split('/')[1]))
       throw new NotFound('Path does not fall under any configured root');

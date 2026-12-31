@@ -180,20 +180,14 @@ export function encodeUrlPath(urlPath: string): string {
 }
 
 /**
- * Split a filesystem path into breadcrumb parts.
- * Returns [\{label, urlPath\}] from root to leaf.
+ * Split a browse path into breadcrumb parts.
  *
- * @param fsPath - The filesystem path.
- * @param roots - The roots ({@link getRoots}).
- * @param platform - The platform (default: this process's).
- * @returns The parts.
+ * @param urlPath - The browse path.
+ * @returns The parts, from root to leaf.
  */
 export function breadcrumbParts(
-  fsPath: string,
-  roots: RootEntry[],
-  platform: NodeJS.Platform = process.platform,
+  urlPath: string,
 ): { label: string; path: string }[] {
-  const urlPath = fsPathToUrl(fsPath, roots, platform);
   const parts = urlPath
     .replace(/^\/+/, '')
     .split('/')
