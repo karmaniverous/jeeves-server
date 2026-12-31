@@ -18,6 +18,7 @@ children:
   - ./migrating-to-3.20.md
   - ./migrating-to-3.22.md
   - ./migrating-to-3.23.md
+  - ./migrating-to-3.24.md
   - ../CHANGELOG.md
 ---
 
@@ -40,4 +41,5 @@ children:
 - [Migrating to 3.20](./migrating-to-3.20.md) — What changes in 3.20.0 (additive: the Claude plugin's server work).
 - [Migrating to 3.22](./migrating-to-3.22.md) — What changes in 3.22.0 (the MCP page becomes the Connect page, at `/connect`).
 - [Migrating to 3.23](./migrating-to-3.23.md) — What changes in 3.23.0 (the server rotates its log file).
+- [Migrating to 3.24](./migrating-to-3.24.md) — What changes in 3.24.0 (a config check before the restart, levels in scopes).
 - [Changelog](../CHANGELOG.md) — Release history for `@karmaniverous/jeeves-server`.

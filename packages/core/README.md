@@ -28,6 +28,7 @@ Shared workspace package consumed by the jeeves-server packages (the service, th
 | `PERMISSION_WORDS` | Each level in plain words (`see files`; `create and change files, including overwriting them`; `delete and move files`; Decision 128), as the consent page, Connected apps and the OpenAPI scopes name them |
 | `RESOURCES`, `resourceIdSchema` | The resources tokens are issued for, by id: `{ mcp: '/mcp' }` (Decision 127) |
 | `grantSchema`, `grantIdSchema`, `grantSummarySchema` | A stored grant (one file per grant in the service's `grantDir`), its id (22 base64url characters), and one row of `grants` |
+| `ACCESS_CHECK_MAX`, `accessCheckSchema`, `accessAnswerSchema` | The 3.24 `check` of `authStatus` (at most 50 paths) and one of its answers, `{ path, level }`, `level` being `null` where nothing is allowed. `browse`, `drives` and `fileContent` have the same `level` for a caller whose scopes use levels |
 | `identityKindSchema` | The kinds of credential `authStatus` reports as `via`: `session`, `machineKey`, `loginSeedKey`, `mcpKey`, `grant` |
 | `entryNameProblem(name, windows?)` | Why a file or folder operation would refuse a new entry's name (a path separator, `.` or `..`, a Windows device name such as `CON` or `CONIN$`, a control character, a trailing dot or space, and with `windows` a `:`), or `null`. The service refuses such a name with `400 SERVER_INVALID_PATH`; the web client checks a new name by the same rule before sending it |
 
@@ -69,6 +70,7 @@ Shared workspace package consumed by the jeeves-server packages (the service, th
 
 | Export | Description |
 | --- | --- |
+| `scopeEntrySchema`, `ScopeEntry` | An entry of an `allow` or `deny` list: a path pattern, or `{ path, level }` (3.24). A `scopes` list that mixes names and paths fails `jeevesConfigSchema` |
 | `loggingConfigSchema` | Zod schema for `logging` config block (`level`, `file`, `rotation`, all optional) |
 | `LoggingConfig` | Inferred TypeScript type from `loggingConfigSchema` |
 | `jeevesConfigSchema` | Full server config Zod schema (includes `logging`, `oauth`, `publicUrl`, `trustProxyHeaders`, the 3.17 `mcp`, `files`, `diagrams` and `browse` blocks, the 3.20 `raw` and `claude` blocks, `consumers` and all other fields; requires `publicUrl` or `trustProxyHeaders: true` when email, Google or OAuth login is configured) |
@@ -90,7 +92,7 @@ Shared workspace package consumed by the jeeves-server packages (the service, th
 | --- | --- |
 | `ShareRequest` / `ShareResponse` | `POST /api/share` payloads (`ShareResponse.isDirectory`, optional: whether the shared path is an existing directory; sent by servers from 3.15.0) |
 | `ShareForRequest` / `ShareForResponse` | `POST /api/util/share-for` payloads (audience-based sharing) |
-| `AuthStatusResponse` | `GET /api/auth/status` response (from its schema; `via`, and for a grant `client` and `permission`, from 3.19) |
+| `AuthStatusResponse` | `GET /api/auth/status` response (from its schema; `via`, and for a grant `client` and `permission`, from 3.19; `access`, the answers to `check`, from 3.24) |
 | `RotateKeyResponse` | `POST /api/rotate-key` response |
 | `OAuthStartRequest` / `OAuthStartResponse` | `POST /api/oauth/start` payloads |
 | `ExportCacheClearResponse` | `DELETE /api/export-cache` response |
