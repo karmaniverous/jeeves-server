@@ -12,7 +12,7 @@
 export const ENTRY_DESCRIPTIONS = {
   health: 'Liveness check: returns { ok: true }, with no downstream checks.',
   authStatus:
-    'Check current authentication status. Returns whether authenticated, email, insider status, and key metadata.',
+    'Check current authentication status. Returns whether authenticated, email, insider status, and key metadata. With check (paths, repeated), also your access level on each: read, write, destructive or null, so you know before you try a change.',
   sendMagicLink:
     'Request a sign-in link by email. Always answers with a verification URL, whether or not the email belongs to an insider.',
   drives: 'List available root drives/labels configured on the server.',

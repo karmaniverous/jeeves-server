@@ -30,6 +30,7 @@ import { sanitizeHtml, sanitizeSvg } from '../../services/sanitize.js';
 import { looksLikeText, PLANTUML_EXTS } from '../../util/fileDetection.js';
 import { readText, sha256Of } from '../../util/fileSha256.js';
 import { getRoots } from '../../util/platform.js';
+import { levelFieldOf } from './accessLevels.js';
 import { breadcrumbsFor } from './breadcrumbs.js';
 import { isPartialRead, partialRead } from './fileContentPartial.js';
 import { readableLinks, requireReturnable } from './fileContentReading.js';
@@ -66,6 +67,7 @@ export const fileContentHandlers: HandlersFor<'fileContent'> = {
       title: fileName,
       breadcrumbs: breadcrumbsFor(request, resolved, reqPath, roots, false),
       isInsider,
+      ...levelFieldOf(request, roots)(reqPath),
     };
     if (partial)
       return ok({ ...partialRead(resolved, stats.size, query), ...base });

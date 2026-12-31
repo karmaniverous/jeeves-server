@@ -648,7 +648,7 @@
     "/api/auth/status": {
       "get": {
         "operationId": "authStatus",
-        "description": "Check current authentication status. Returns whether authenticated, email, insider status, and key metadata.",
+        "description": "Check current authentication status. Returns whether authenticated, email, insider status, and key metadata. With check (paths, repeated), also your access level on each: read, write, destructive or null, so you know before you try a change.",
         "security": [],
         "parameters": [
           {
@@ -704,6 +704,25 @@
               "type": "string"
             },
             "description": "Path a share credential is verified against (default /)."
+          },
+          {
+            "in": "query",
+            "name": "check",
+            "schema": {
+              "description": "Paths to say your access level on, at most 50: files and folders, there yet or not (/<root>/<path>), or /runner and /event. The answer is in access.",
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Paths to say your access level on, at most 50: files and folders, there yet or not (/<root>/<path>), or /runner and /event. The answer is in access."
           }
         ],
         "responses": {
@@ -776,6 +795,41 @@
                         "destructive"
                       ],
                       "description": "Permission level: read (see files), write (also create and change files, including overwriting them) or destructive (also delete and move files)."
+                    },
+                    "access": {
+                      "description": "With check: your access level on each path, in order.",
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string",
+                            "description": "The path, as asked."
+                          },
+                          "level": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "read",
+                                  "write",
+                                  "destructive"
+                                ],
+                                "description": "Permission level: read (see files), write (also create and change files, including overwriting them) or destructive (also delete and move files)."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The highest level allowed there: read, write (also create and change) or destructive (also delete and move); null when the path is outside your scopes, whether or not anything is there."
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "level"
+                        ],
+                        "additionalProperties": false
+                      }
                     }
                   },
                   "required": [
@@ -1259,6 +1313,23 @@
                       },
                       "label": {
                         "type": "string"
+                      },
+                      "level": {
+                        "description": "What the caller may do here: read, write or destructive (each with those before it), or null for a folder they may only pass through. Only sent when a scope of the caller has a level.",
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "read",
+                              "write",
+                              "destructive"
+                            ],
+                            "description": "Permission level: read (see files), write (also create and change files, including overwriting them) or destructive (also delete and move files)."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [
@@ -1516,6 +1587,23 @@
                                   "string",
                                   "null"
                                 ]
+                              },
+                              "level": {
+                                "description": "What the caller may do here: read, write or destructive (each with those before it), or null for a folder they may only pass through. Only sent when a scope of the caller has a level.",
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "read",
+                                      "write",
+                                      "destructive"
+                                    ],
+                                    "description": "Permission level: read (see files), write (also create and change files, including overwriting them) or destructive (also delete and move files)."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
                             },
                             "required": [
@@ -1550,6 +1638,23 @@
                         },
                         "isInsider": {
                           "type": "boolean"
+                        },
+                        "level": {
+                          "description": "What the caller may do here: read, write or destructive (each with those before it), or null for a folder they may only pass through. Only sent when a scope of the caller has a level.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "read",
+                                "write",
+                                "destructive"
+                              ],
+                              "description": "Permission level: read (see files), write (also create and change files, including overwriting them) or destructive (also delete and move files)."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "nextCursor": {
                           "description": "Pass as cursor to get the next batch; absent at the end.",
@@ -1832,6 +1937,23 @@
                     },
                     "isInsider": {
                       "type": "boolean"
+                    },
+                    "level": {
+                      "description": "What the caller may do here: read, write or destructive (each with those before it), or null for a folder they may only pass through. Only sent when a scope of the caller has a level.",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "read",
+                            "write",
+                            "destructive"
+                          ],
+                          "description": "Permission level: read (see files), write (also create and change files, including overwriting them) or destructive (also delete and move files)."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "mtime": {
                       "type": "number"
@@ -3461,6 +3583,23 @@
                     },
                     "isInsider": {
                       "type": "boolean"
+                    },
+                    "level": {
+                      "description": "What the caller may do here: read, write or destructive (each with those before it), or null for a folder they may only pass through. Only sent when a scope of the caller has a level.",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "read",
+                            "write",
+                            "destructive"
+                          ],
+                          "description": "Permission level: read (see files), write (also create and change files, including overwriting them) or destructive (also delete and move files)."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "mtime": {
                       "type": "number"

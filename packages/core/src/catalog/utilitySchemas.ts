@@ -6,6 +6,11 @@
 
 import { z } from 'zod';
 
+import {
+  ACCESS_CHECK_MAX,
+  accessAnswerSchema,
+  accessCheckSchema,
+} from './accessLevelSchemas.js';
 import { identityKindSchema, permissionSchema } from './grantSchemas.js';
 import { shareQuerySchema } from './route.js';
 
@@ -19,13 +24,20 @@ export const healthResponseSchema = z.object({
  * `authStatus` query: the share parameters (a share credential is resolved
  * like any other) and the path it is checked against.
  */
-export const authStatusQuerySchema = shareQuerySchema.extend({
-  /** Path a share credential is verified against (default `/`). */
-  path: z
-    .string()
-    .optional()
-    .describe('Path a share credential is verified against (default /).'),
-});
+export const authStatusQuerySchema = shareQuerySchema
+  .extend({
+    /** Path a share credential is verified against (default `/`). */
+    path: z
+      .string()
+      .optional()
+      .describe('Path a share credential is verified against (default /).'),
+    /** Paths to answer `access` for, repeated for each one. */
+    check: accessCheckSchema,
+  })
+  .refine(({ check = [] }) => check.length <= ACCESS_CHECK_MAX, {
+    path: ['check'],
+    message: `At most ${String(ACCESS_CHECK_MAX)} paths`,
+  });
 
 /** `authStatus` response. */
 export const authStatusResponseSchema = z.object({
@@ -57,6 +69,14 @@ export const authStatusResponseSchema = z.object({
     .describe('The app an OAuth grant was given to (via grant only).'),
   /** A grant only: its permission level. */
   permission: permissionSchema.optional(),
+  /**
+   * With `check`: the caller's level on each path. Not sent to an unknown
+   * caller or one with a share credential.
+   */
+  access: z
+    .array(accessAnswerSchema)
+    .optional()
+    .describe('With check: your access level on each path, in order.'),
 });
 
 /** `sendMagicLink` body. */

@@ -26,6 +26,7 @@ import {
 } from '../../services/listingVisibility.js';
 import { getRoots } from '../../util/platform.js';
 import { hasTempSiblingName } from '../../util/tempSibling.js';
+import { levelFieldOf } from './accessLevels.js';
 import { breadcrumbsFor } from './breadcrumbs.js';
 import { fsPathOf, NOT_FOUND_MESSAGE } from './routePath.js';
 import { requireInScope } from './scopeGuard.js';
@@ -198,6 +199,7 @@ export const directoryHandlers: HandlersFor<'browse'> = {
         }),
       ),
     );
+    const levelField = levelFieldOf(request, roots);
     const result =
       deepContext && seed
         ? mapped.map((entry) => ({
@@ -210,13 +212,17 @@ export const directoryHandlers: HandlersFor<'browse'> = {
               deepContext,
             ),
           }))
-        : mapped;
+        : mapped.map((entry) => ({
+            ...entry,
+            ...levelField(`${dirPath}/${entry.name}`),
+          }));
 
     return ok({
       path: reqPath,
       entries: result,
       breadcrumbs: breadcrumbsFor(request, resolved, reqPath, roots, true),
       isInsider,
+      ...levelField(dirPath),
       ...(batch
         ? {
             ...(batch.nextCursor === undefined
