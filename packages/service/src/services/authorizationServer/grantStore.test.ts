@@ -149,11 +149,14 @@ describe('loadGrantStore', () => {
       const store = await loadGrantStore(grantDir);
       await store.create(grant('A'));
       const file = grantFilePath(grantDir, 'A'.repeat(22));
-      const before = fs.statSync(file).ino;
+      // bigint: a Windows id is past what a number holds exactly, so two
+      // files' ids can round to the same one.
+      const idOf = () => fs.statSync(file, { bigint: true }).ino;
+      const before = idOf();
       await store.transact('A'.repeat(22), (tx) =>
         tx.save(grant('A', { permission: 'read' })),
       );
-      expect(fs.statSync(file).ino).not.toBe(before);
+      expect(idOf()).not.toBe(before);
       expect(fs.readdirSync(grantDir)).toEqual([`${'A'.repeat(22)}.json`]);
     },
   );
