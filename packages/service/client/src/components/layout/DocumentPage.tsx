@@ -8,6 +8,7 @@ import { Loading } from '@/components/Loading';
 import { MarkdownView } from '@/components/MarkdownView';
 import { useTopBar } from '@/hooks/useTopBar';
 import type { BreadcrumbItem, FileContent } from '@/lib/apiTypes';
+import { NO_EDITS } from '@/lib/documentEdits';
 import { useTheme } from '@/lib/theme';
 
 /** Props of {@link DocumentPage}. */
@@ -23,9 +24,6 @@ interface DocumentPageProps {
   /** Why loading failed, if it did. */
   error: string | null;
 }
-
-/** Nothing to load again: a document page's content is fixed. */
-const noRefetch = () => Promise.resolve();
 
 /** A page showing one Markdown document. */
 export function DocumentPage({
@@ -70,14 +68,13 @@ export function DocumentPage({
           <div className="px-4 md:px-6 pt-4">
             <MarkdownView
               fileRendered={file}
-              fileRaw={file}
               reqPath={reqPath}
               proseWidth="medium"
               topBarHeight={topBarHeight}
               mainRef={mainRef}
               mobileTocOpen={mobileTocOpen}
               setMobileTocOpen={setMobileTocOpen}
-              refetch={noRefetch}
+              edits={NO_EDITS}
             />
           </div>
         )}

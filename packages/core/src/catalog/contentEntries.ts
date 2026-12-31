@@ -16,7 +16,6 @@ import {
   fileWriteBodySchema,
   fileWriteResponseSchema,
   linkInfoResponseSchema,
-  okResponseSchema,
 } from './contentSchemas.js';
 import {
   RENDER_DIAGRAM_BODY_LIMIT,
@@ -27,7 +26,10 @@ import {
   fileEditBodySchema,
   fileEditResponseSchema,
 } from './fileEditSchemas.js';
-import { fileMutateBodySchema } from './fileMutateSchema.js';
+import {
+  fileMutateBodySchema,
+  fileMutateResponseSchema,
+} from './fileMutateSchema.js';
 import {
   access,
   BROWSE_PATH,
@@ -128,8 +130,11 @@ export const CONTENT_ENTRIES = [
      * `action` needs.
      */
     body: fileMutateBodySchema,
-    /** Only that it was applied: read the file again for its new text. */
-    response: okResponseSchema,
+    /**
+     * The file's version before and after the change. Read the file again
+     * for its new text.
+     */
+    response: fileMutateResponseSchema,
     ...access(INSIDER_ONLY, 'write'),
   },
   {

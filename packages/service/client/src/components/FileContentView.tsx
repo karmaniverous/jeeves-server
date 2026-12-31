@@ -20,6 +20,7 @@ import { scrollToIdInContainer } from '@/components/scrollUtils';
 import { SvgViewer } from '@/components/SvgViewer';
 import { useScrollAnchor } from '@/hooks/useScrollAnchor';
 import type { FileContent } from '@/lib/apiTypes';
+import type { DocumentEdits } from '@/lib/documentEdits';
 import { pageRawUrl } from '@/lib/pageAuth';
 import type { SavedFile } from '@/lib/saveFile';
 import { pageCredential } from '@/lib/server';
@@ -38,7 +39,7 @@ interface FileContentViewProps {
   mobileTocOpen: boolean;
   setMobileTocOpen: (open: boolean) => void;
   onSave: (content: string, version: string | undefined) => Promise<SavedFile>;
-  refetch: () => Promise<void>;
+  edits: DocumentEdits;
   loading: boolean;
 }
 
@@ -56,7 +57,7 @@ export function FileContentView({
   mobileTocOpen,
   setMobileTocOpen,
   onSave,
-  refetch,
+  edits,
 }: FileContentViewProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   useScrollAnchor(mainRef, contentRef);
@@ -66,10 +67,13 @@ export function FileContentView({
   // With the page's share credential, so it opens in a share-link view.
   const rawUrl = pageRawUrl(reqPath, pageCredential);
 
-  // Scroll to hash on file load
+  // Scroll to hash on file load, not when it is read again, as after a
+  // ticked box.
+  const loaded = !!file;
+  const rendered = !!fileRendered;
   useEffect(() => {
     const hash = window.location.hash.slice(1);
-    if (hash && file) {
+    if (hash && loaded) {
       const timer = setTimeout(() => {
         scrollToIdInContainer(mainRef.current, hash);
       }, 100);
@@ -77,7 +81,7 @@ export function FileContentView({
         clearTimeout(timer);
       };
     }
-  }, [file, mainRef]);
+  }, [loaded, rendered, mainRef]);
 
   return (
     <div ref={contentRef} className="px-4 md:px-6 pt-4">
@@ -145,14 +149,13 @@ export function FileContentView({
         activeTab === 'rendered' && (
           <MarkdownView
             fileRendered={fileRendered}
-            fileRaw={fileRaw}
             reqPath={reqPath}
             proseWidth={proseWidth}
             topBarHeight={topBarHeight}
             mainRef={mainRef}
             mobileTocOpen={mobileTocOpen}
             setMobileTocOpen={setMobileTocOpen}
-            refetch={refetch}
+            edits={edits}
           />
         )}
 

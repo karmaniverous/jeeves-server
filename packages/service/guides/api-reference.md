@@ -480,6 +480,8 @@ Apply a structured mutation to a .md file. Insider-only. Supports: edit-block, d
 | Field | Type | Description |
 | --- | --- | --- |
 | `ok` | `true` |  |
+| `previousSha256` | `string` (optional) |  |
+| `sha256` | `string` (optional) |  |
 
 ### raw
 

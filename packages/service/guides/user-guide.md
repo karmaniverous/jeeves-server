@@ -139,7 +139,7 @@ Insiders can edit Markdown and text files directly in the browser:
 3. Make your changes in the code editor.
 4. Press `Ctrl+Enter` to save, or click Cancel to discard.
 
-Undo/redo buttons appear in the tab bar after edits are saved.
+Undo/redo buttons appear in the tab bar after edits are saved. An undo or redo that would erase another change to the file, somebody else's or your own (such as a checkbox you ticked since), is refused, and the page says why.
 
 ### Managing Files and Folders
 

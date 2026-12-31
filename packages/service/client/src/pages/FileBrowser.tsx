@@ -7,12 +7,14 @@ import { DirectoryListingView } from '@/components/DirectoryListingView';
 import { DownloadDropdown } from '@/components/DownloadDropdown';
 import { DriveList } from '@/components/DriveList';
 import { EntryActions } from '@/components/EntryActions';
+import { ErrorToast } from '@/components/ErrorToast';
 import { FileContentView } from '@/components/FileContentView';
 import { Header } from '@/components/layout/Header';
 import { LinkDropdown } from '@/components/LinkDropdown';
 import { Loading } from '@/components/Loading';
 import { TabBar } from '@/components/TabBar';
 import { UndoRedoControls } from '@/components/UndoRedoControls';
+import { useErrorToast } from '@/hooks/useErrorToast';
 import { useFileBrowser } from '@/hooks/useFileBrowser';
 import { useUndoRedo } from '@/hooks/useUndoRedo';
 import { useAuthStatus } from '@/lib/AuthStatusContext';
@@ -57,16 +59,17 @@ export function FileBrowser() {
     topBarHeight,
     handleSave,
     refetch,
+    ticks,
   } = useFileBrowser();
   const { isAdmin } = useAuthStatus();
   const navigate = useNavigate();
 
-  // Undo/redo controls for header
-  const currentContent = (fileRaw ?? fileRendered)?.content ?? '';
-  const { handleUndo, handleRedo, saving, canUndo, canRedo } = useUndoRedo(
+  // Undo and redo, for the header's buttons and the page's shortcuts
+  const { error: toast, showError } = useErrorToast();
+  const { onUndo, onRedo, saving, canUndo, canRedo } = useUndoRedo(
     reqPath,
-    currentContent,
     refetch,
+    showError,
   );
 
   const showFileView = !!file || (loading && !!reqPath);
@@ -170,12 +173,8 @@ export function FileBrowser() {
                   canUndo={canUndo}
                   canRedo={canRedo}
                   saving={saving}
-                  onUndo={() => {
-                    void handleUndo();
-                  }}
-                  onRedo={() => {
-                    void handleRedo();
-                  }}
+                  onUndo={onUndo}
+                  onRedo={onRedo}
                 />
               ) : undefined
             }
@@ -239,11 +238,13 @@ export function FileBrowser() {
             mobileTocOpen={mobileTocOpen}
             setMobileTocOpen={setMobileTocOpen}
             onSave={handleSave}
-            refetch={refetch}
+            edits={{ onUndo, onRedo, onError: showError, refetch, ticks }}
             loading={loading}
           />
         )}
       </main>
+
+      <ErrorToast message={toast} />
     </div>
   );
 }

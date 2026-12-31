@@ -4,11 +4,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { DirectoryListing, DriveEntry, FileContent } from '@/lib/apiTypes';
+import { createClickQueue } from '@/lib/clickQueue';
+import { getFileRaw } from '@/lib/fileRaw';
 import { LISTING_BATCH, listingParamsOf } from '@/lib/listingParams';
 import { saveFile } from '@/lib/saveFile';
 import { server } from '@/lib/server';
 import { errorMessage } from '@/lib/serverErrors';
 
+import { useArticle } from './useArticle';
 import { useLatestRef } from './useLatestRef';
 
 /** A file's rendered view; forwards `render_diagrams` from the page URL (PDF/DOCX export via Puppeteer). */
@@ -22,18 +25,15 @@ function getFile(path: string): Promise<FileContent> {
   });
 }
 
-/** A file's source, unrendered. */
-function getFileRaw(path: string): Promise<FileContent> {
-  return server.fileContent({ '*': path, raw: '1' });
-}
-
 export function useFileData(reqPath: string, searchParams: URLSearchParams) {
   const [drives, setDrives] = useState<DriveEntry[] | null>(null);
   const [directory, setDirectory] = useState<DirectoryListing | null>(null);
   /** The path `directory` was loaded for. */
   const [directoryPath, setDirectoryPath] = useState<string | null>(null);
   const [fileRaw, setFileRaw] = useState<FileContent | null>(null);
-  const [fileRendered, setFileRendered] = useState<FileContent | null>(null);
+  const { fileRendered, ticks, showArticle, addTick, redrawTicks, takeText } =
+    useArticle();
+  const [queue] = useState(createClickQueue);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   /** Failure of the rendered-view request (drives the export render state). */
@@ -47,30 +47,54 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
 
   const file = fileRendered ?? fileRaw;
 
-  /** The path asked for last: an older load's late answer is dropped. */
+  /** The path asked for last, and its load: an older one's late answer is dropped. */
   const latestPath = useRef<string | null>(null);
+  const latestLoad = useRef(0);
 
   const loadData = useCallback(
     async (path: string, params: URLSearchParams) => {
       latestPath.current = path;
+      const load = ++latestLoad.current;
+      const isShown = () => load === latestLoad.current;
+
+      /** Read the file both ways; each is shown as it arrives. */
+      const readFile = (onRawError: (e: unknown) => void) => {
+        getFileRaw(path)
+          .then((raw) => {
+            if (!isShown()) return;
+            setFileRaw(raw);
+            setLoading(false);
+          })
+          .catch((e: unknown) => {
+            if (isShown()) onRawError(e);
+          });
+        getFile(path)
+          .then((rendered) => {
+            if (isShown()) showArticle(rendered);
+          })
+          .catch((e: unknown) => {
+            if (isShown()) setRenderError(errorMessage(e));
+          });
+      };
+
       setLoading(true);
       setError(null);
       setRenderError(null);
       setDrives(null);
       setDirectory(null);
       setFileRaw(null);
-      setFileRendered(null);
+      showArticle(null);
       setEditing(false);
       setViewTabInternal(params.get('tab') === 'raw' ? 'raw' : 'rendered');
 
       if (!path) {
         try {
           const data = await server.drives();
-          setDrives(data);
+          if (isShown()) setDrives(data);
         } catch (e: unknown) {
-          setError(errorMessage(e));
+          if (isShown()) setError(errorMessage(e));
         } finally {
-          setLoading(false);
+          if (isShown()) setLoading(false);
         }
       } else {
         try {
@@ -81,43 +105,24 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
             ...listingParamsOf(params),
             limit: LISTING_BATCH,
           });
-          if (latestPath.current !== path) return;
+          if (!isShown()) return;
           if ('entries' in data) {
             setDirectory(data);
             setDirectoryPath(path);
             setLoading(false);
           } else {
-            getFileRaw(path)
-              .then((raw) => {
-                setFileRaw(raw);
-                setLoading(false);
-              })
-              .catch(() => undefined);
-            getFile(path)
-              .then(setFileRendered)
-              .catch((e: unknown) => {
-                setRenderError(errorMessage(e));
-              });
+            readFile(() => undefined);
           }
         } catch {
-          getFileRaw(path)
-            .then((raw) => {
-              setFileRaw(raw);
-              setLoading(false);
-            })
-            .catch((e: unknown) => {
-              setError(errorMessage(e));
-              setLoading(false);
-            });
-          getFile(path)
-            .then(setFileRendered)
-            .catch((e: unknown) => {
-              setRenderError(errorMessage(e));
-            });
+          if (!isShown()) return;
+          readFile((e) => {
+            setError(errorMessage(e));
+            setLoading(false);
+          });
         }
       }
     },
-    [],
+    [showArticle],
   );
 
   // Only reload data when the path changes, not when tab params change:
@@ -148,11 +153,36 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
     }
     try {
       const rendered = await getFile(reqPath);
-      if (isLatest()) setFileRendered(rendered);
+      if (isLatest()) showArticle(rendered);
     } catch {
       /* ignore */
     }
-  }, [reqPath]);
+  }, [reqPath, showArticle]);
+
+  /** Show a saved tick; a reading asked for before it doesn't have it, so it is dropped. */
+  const saveTick = useCallback<typeof addTick>(
+    (...tick) => {
+      if (latestPath.current !== reqPath) return;
+      latestRead.current += 1;
+      addTick(...tick);
+    },
+    [reqPath, addTick],
+  );
+
+  const failTick = useCallback(() => {
+    if (latestPath.current === reqPath) redrawTicks();
+  }, [reqPath, redrawTicks]);
+
+  /** Read the text the ticks left, and render the file again only when it isn't what the page shows. */
+  const settleTicks = useCallback(async () => {
+    if (latestPath.current !== reqPath) return;
+    const read = ++latestRead.current;
+    const raw = await getFileRaw(reqPath).catch(() => undefined);
+    if (!raw || read !== latestRead.current || latestPath.current !== reqPath)
+      return;
+    if (takeText(raw)) setFileRaw(raw);
+    else await refetch();
+  }, [reqPath, takeText, refetch]);
 
   /** Save the editor's text over the version it opened, and show it. */
   const handleSave = async (content: string, version: string | undefined) => {
@@ -187,5 +217,12 @@ export function useFileData(reqPath: string, searchParams: URLSearchParams) {
     setViewTab: setViewTabInternal,
     handleSave,
     refetch,
+    ticks: {
+      saved: ticks,
+      queue,
+      add: saveTick,
+      fail: failTick,
+      settle: settleTicks,
+    },
   };
 }

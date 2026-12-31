@@ -7,6 +7,7 @@ import { expectedFor } from '@/components/blockHoverDom';
 import { Loading } from '@/components/Loading';
 import { server } from '@/lib/server';
 import { errorMessage } from '@/lib/serverErrors';
+import { editStep, type SourceText } from '@/lib/undoState';
 import { useUndo } from '@/lib/useUndo';
 
 const CodeEditor = lazy(() =>
@@ -35,10 +36,39 @@ interface BlockEditPopupProps {
   mode: BlockEditMode;
   reqPath: string;
   blockLabel: string;
-  fileContent: string;
+  /** The file as the edit was opened on it. */
+  source: SourceText;
   onClose: () => void;
   onSaved: () => void;
   onError: (msg: string) => void;
+}
+
+/** The mutation that saves `content` for an edit. */
+function mutationOf(mode: BlockEditMode, content: string) {
+  switch (mode.kind) {
+    case 'edit-block':
+      return {
+        action: 'edit-block' as const,
+        startLine: mode.startLine,
+        endLine: mode.endLine,
+        content: content + '\n',
+      };
+    case 'insert-block':
+      return {
+        action: 'insert-block' as const,
+        atLine: mode.atLine,
+        position: mode.position,
+        content: content + '\n',
+        ...(mode.context ? { context: mode.context } : {}),
+      };
+    case 'edit-cell':
+      return {
+        action: 'edit-cell' as const,
+        line: mode.line,
+        col: mode.col,
+        content,
+      };
+  }
 }
 
 /** Capitalize the first letter of each word. */
@@ -50,7 +80,7 @@ export function BlockEditPopup({
   mode,
   reqPath,
   blockLabel,
-  fileContent,
+  source,
   onClose,
   onSaved,
   onError,
@@ -61,43 +91,19 @@ export function BlockEditPopup({
   const handleSave = useCallback(
     async (content: string) => {
       try {
-        if (mode.kind === 'edit-block') {
-          await server.fileMutate({
-            '*': reqPath,
-            action: 'edit-block',
-            startLine: mode.startLine,
-            endLine: mode.endLine,
-            content: content + '\n',
-            expected: expectedFor(mode, fileContent),
-          });
-        } else if (mode.kind === 'insert-block') {
-          await server.fileMutate({
-            '*': reqPath,
-            action: 'insert-block',
-            atLine: mode.atLine,
-            position: mode.position,
-            content: content + '\n',
-            ...(mode.context ? { context: mode.context } : {}),
-            expected: expectedFor(mode, fileContent),
-          });
-        } else {
-          await server.fileMutate({
-            '*': reqPath,
-            action: 'edit-cell',
-            line: mode.line,
-            col: mode.col,
-            content,
-            expected: expectedFor(mode, fileContent),
-          });
-        }
-        pushUndo(reqPath, fileContent);
+        const reply = await server.fileMutate({
+          '*': reqPath,
+          ...mutationOf(mode, content),
+          expected: expectedFor(mode, source.content),
+        });
+        pushUndo(reqPath, editStep(source, reply));
         onSaved();
       } catch (e: unknown) {
         onError(errorMessage(e));
       }
       return undefined;
     },
-    [mode, reqPath, fileContent, pushUndo, onSaved, onError],
+    [mode, reqPath, source, pushUndo, onSaved, onError],
   );
 
   const initialContent = mode.content ?? '';

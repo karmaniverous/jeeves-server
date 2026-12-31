@@ -1,45 +1,42 @@
 # AGENTS.md
 
-These are the standing rules for every agent, human or AI, working in this repository. They cover every task of the **jeeves-server 3.23.0** release and stay until replaced.
+These are the standing rules for every agent, human or AI, working in this repository. They cover every task of the **jeeves-server 3.24.0** release and stay until replaced.
 
-3.23.0 keeps transcripts under each person's own sign-in. Claude asks people first, through the new tool `server_sharing`; only the conversation is sent, to one instance at most; and the plugin's hooks send it with a short-lived pass instead of a key, or, where a network shuts the hooks off or they fail, through the person's connector. It also has the log rotation of PR 434 and the Node 24 of PR 433, both merged. Its packages, with the versions the last release left them at:
+3.24.0 does two things, the second built on the first. A pattern in any scope can carry a level, so someone can be given a folder to read and not to change. And an operator can make a web page an app of the site, with a menu entry, the site's header around it, and access of its own. Two small fixes come first: undo no longer erases a change that someone else made, and a task checkbox that wasn't saved goes back. Its packages, with the versions the last release left them at:
 
-- service 3.22.1
-- core 0.11.0
-- `@karmaniverous/jeeves-server-claude` (`packages/claude`) 0.6.0
-- SDK 0.8.0
-- `@karmaniverous/jeeves-server-mcp` 0.6.0
-- the OpenClaw plugin 0.22.0
+- core 0.12.0
+- service 3.23.0
+- SDK 0.9.0
+- `@karmaniverous/jeeves-server-mcp` 0.7.0
+- the OpenClaw plugin 0.23.0
+- `@karmaniverous/jeeves-server-ui` (`packages/ui`), new with UI1
 
-The branch base is `main` at `2f0267dd`, or `main` as each PR merges.
+`@karmaniverous/jeeves-server-claude` (`packages/claude`) isn't part of it.
 
-The work ships as nine PRs into `main`, in waves. A wave starts when the PRs it depends on have merged, each PR on its own branch from an up-to-date `main`. The owner merges each one. The row ids are the Dev Plan's.
+The work ships as six PRs into `main`, **strictly one at a time**: a PR starts only after the one before it is merged, on its own branch from an up-to-date `main`. The owner merges each one. The row ids are the Dev Plan's.
 
-- **CT1** (`packages/claude/src/contracts/`): the shared shapes for asking, the ticket, the pass and the answer to a send, and the function that picks the conversation. It also updates this file.
-- **SV1** (`packages/core/src/`, `packages/service/src/` without the client, the changed replies in `migrating-to-3.23.md`), after CT1: the catalog entries with their routes, since an entry without a route doesn't build; tickets and passes; the sharing settings; the `/event` rule. Its first commits re-recorded the wire baseline, which is gone since.
-- **PL1** (`packages/claude/src/hooks/`, `content/hooks/`, and in `src/contracts/` the state file and the file the instances' plugins share), after CT1 and beside SV1: the plugin asks.
-- **PL2** (`packages/claude/src/`), after PL1 and SV1: the plugin sends with a pass, and only the conversation.
-- **CP1** (`packages/service/client/` without _Cloud environments_, `packages/service/guides/`), after SV1 and beside PL2: the Connect page and the operator's guides.
-- **GD1**, after PL2 and CP1: nobody is told to set the key or the variables any more.
-- **DB1** (`packages/service/client/`, `packages/service/guides/`, the passages on the page and on setups in the plugin's user guide, the README of `jeeves-skills` and `jeeves-cloud-setup`), after GD1: the Connect page as a dashboard, built from the controls the site already has.
-- **MC1** (`packages/core/src/`, `packages/service/`, `packages/mcp/`, `packages/claude/`, and the texts that name a project's main chat), after DB1: the main chat of a claude.ai project, whose network can't reach an instance, is sent through the connector.
-- **MC2** (the same places), after MC1: the environment decides. While a main chat's network refuses the instance, Claude sends it itself, with `server_transcript`, and the hooks don't try. Anywhere else, a main chat included, the hooks send, and Claude does only where they fail.
+1. **FX1** (`packages/core/src/catalog/`, block editing in `packages/service/src/`, undo, checkboxes and block editing in `packages/service/client/`): the two small fixes. It also updates this file, and tests three older issues.
+2. **LV1** (`packages/core/`, `packages/service/`, `packages/mcp/`, `packages/openclaw/`): levels in scopes, and the site's controls that follow them.
+3. **UI1** (`packages/ui/`, `packages/service/client/`): the site's basic components and colours become a package. The site looks the same.
+4. **AP1** (`packages/core/`, `packages/service/src/`): apps in the server, with a page from a folder or from an installed npm package.
+5. **AP2** (`packages/service/client/`, `packages/sdk/`, `examples/app/`): apps in the site and the SDK, and an example app.
+6. **AP3** (`packages/core/`, `packages/service/`): public apps, open without signing in.
 
-The owner then pre-releases every package, acceptance runs on the pre-release, and the release follows. jeeves-scripts-core takes the contracts in a PR of its own (row SC1), and is installed on a host before the service.
+The owner then pre-releases every package, acceptance runs on the pre-release, and the release follows. Nothing is released between AP1 and AP2.
 
 These hold in every one of them:
 
-- **Nothing but the conversation leaves the machine.** Tool calls, results, reasoning and subagents are left out by `conversationOf` before a request is made, and before a long line is cut into parts. The drain applies it again.
-- **No text goes to any instance before the person has chosen one,** and never to two.
-- **A pass never appears in a log, in an error or in Claude's context.** Nothing changes anyone's `settings.json`.
-- **The event endpoint stays compatible:** a plugin with a key works with a new server, and a new plugin with an old one.
+- **A config without the new settings behaves as in 3.23.0.** No upgrade takes access away or gives it without a change of the config. One thing is refused that was accepted: a `scopes` list that mixes scope names and paths, which lost the paths ([#453](https://github.com/karmaniverous/jeeves-server/issues/453)).
+- **What someone may do is decided by the server,** by the real path as well as by the address. The site only hides what would be refused.
+- **A change never overwrites a version the person hasn't seen.** It is refused, and the person is shown why.
+- **The version on `main` stays 3.23.0** until the release.
 
 Each PR is opened as a draft when its task starts. Its gates, the `jeeves-pull-requests` finishing passes and an independent review of its diff are completed in that PR before it is marked ready. A PR that outgrows one context window is split at a commit boundary. Branch names follow the commit hook (`feature/…`, `bugfix/…`, `chore/…`, `docs/…`) and carry no number the hook would take for an issue; a Claude cloud thread pushes its branch under that same name, not to the `claude/…` branch it is given. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup and conventions; these rules sit on top of it.
 
 ## Source of truth
 
-- The product spec on the Jeeves server is the source of truth: `jeeves-server-v3.23.0.md` and the two decision logs, `jeeves-server-decisions.md` and `jeeves-server-claude-decisions.md` (the Claude plugin's, closed: new decisions go in the server's). The Dev Plan of `jeeves-server-v3.23.0.md` is the plan of record for these PRs. Do only the task of your row, inside the footprint its Waves table gives; a change needed outside it is reported.
-- Owner decisions in the spec are fixed. Never reverse one in code, and don't edit the spec from a PR. If the code contradicts the spec, or a decision looks wrong, stop and report it.
+- The product spec on the Jeeves server is the source of truth: `jeeves-server-v3.24.0.md` and the two decision logs, `jeeves-server-decisions.md` and `jeeves-server-claude-decisions.md` (the Claude plugin's, closed: new decisions go in the server's). The Dev Plan of `jeeves-server-v3.24.0.md` is the plan of record for these PRs, and each PR has a plan of its own with the details, linked there. Do only the task of your row, inside the footprint its Waves table gives; a change needed outside it is reported.
+- The spec's Scope, Requirements, Design and choices are locked, and the decisions in it are fixed, the owner's and those of whoever manages the build. Never reverse one in code, and don't edit the spec from a PR. If the code contradicts the spec, or a decision looks wrong, stop and report it.
 - Build only on released `@karmaniverous/jeeves`. If a design detail needs a jeeves change, stop and report it.
 
 ## Gates (before every push)

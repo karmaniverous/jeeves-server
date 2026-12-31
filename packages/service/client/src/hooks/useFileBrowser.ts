@@ -57,6 +57,7 @@ export function useFileBrowser() {
     setViewTab: setViewTabInternal,
     handleSave,
     refetch,
+    ticks,
   } = useFileData(reqPath, searchParams);
 
   // Export render-state signal (#295): set after React commits the view.
@@ -161,5 +162,6 @@ export function useFileBrowser() {
     topBarHeight,
     handleSave,
     refetch,
+    ticks,
   };
 }

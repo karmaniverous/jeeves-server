@@ -5,6 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { serverError } from '../../testing/testApp.js';
+import { sha256Of } from '../../util/fileSha256.js';
 import { createReply, setupRoute } from './fileMutations.testHelpers.js';
 import { CONFLICT_MESSAGE } from './mutationChecks.js';
 
@@ -79,3 +80,30 @@ describe('expected: concurrent changes are 409 SERVER_CONFLICT', () => {
     },
   );
 });
+
+it(
+  'names the version it changed, not the one the caller read',
+  {
+    meta: {
+      harm: 'data-loss',
+      catches:
+        "The reply hides that somebody else's change was already in the file, so an undo of the edit erases it.",
+    },
+  },
+  async () => {
+    const found = 'mine\n\nchanged by somebody else\n';
+    fs.writeFileSync(testFile, found);
+    const { body } = await mutate({
+      action: 'edit-block',
+      startLine: 1,
+      endLine: 1,
+      content: 'edited\n',
+      expected: 'mine',
+    });
+    expect(body).toEqual({
+      ok: true,
+      previousSha256: sha256Of(found),
+      sha256: sha256Of('edited\n\nchanged by somebody else\n'),
+    });
+  },
+);

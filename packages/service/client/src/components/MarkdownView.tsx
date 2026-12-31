@@ -18,9 +18,9 @@ import { TocSidebar } from '@/components/TocSidebar';
 import { buildTocTree } from '@/components/tocUtils';
 import { useCollapsed } from '@/hooks/useCollapsed';
 import { useTaskCheckboxes } from '@/hooks/useTaskCheckboxes';
-import { useUndoRedo } from '@/hooks/useUndoRedo';
 import type { FileContent } from '@/lib/apiTypes';
 import { initCodeBlockCm6 } from '@/lib/codeBlockCm6';
+import type { DocumentEdits } from '@/lib/documentEdits';
 import {
   PROSE_THEME_STYLE,
   proseCardClass,
@@ -33,26 +33,24 @@ import { scrollToIdInContainer } from './scrollUtils';
 
 interface MarkdownViewProps {
   fileRendered: FileContent;
-  fileRaw: FileContent | null;
   reqPath: string;
   proseWidth: ProseWidth;
   topBarHeight: number;
   mainRef: React.RefObject<HTMLElement | null>;
   mobileTocOpen: boolean;
   setMobileTocOpen: (open: boolean) => void;
-  refetch: () => Promise<void>;
+  edits: DocumentEdits;
 }
 
 export function MarkdownView({
   fileRendered,
-  fileRaw,
   reqPath,
   proseWidth,
   topBarHeight,
   mainRef,
   mobileTocOpen,
   setMobileTocOpen,
-  refetch,
+  edits: { onUndo, onRedo, onError, refetch, ticks },
 }: MarkdownViewProps) {
   const [theme] = useTheme();
   const plainCode = new URLSearchParams(window.location.search).has(
@@ -87,12 +85,6 @@ export function MarkdownView({
   }, [fileRendered.html, mainRef]);
 
   const isInsider = fileRendered.isInsider;
-  const currentContent = (fileRaw ?? fileRendered).content ?? '';
-  const { handleUndo, handleRedo } = useUndoRedo(
-    reqPath,
-    currentContent,
-    refetch,
-  );
 
   // Build TOC tree and collapse state
   const tocTree = useMemo(
@@ -125,20 +117,20 @@ export function MarkdownView({
       if (popupOpenRef.current) return;
       if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
         e.preventDefault();
-        void handleUndo();
+        onUndo();
       }
       if ((e.ctrlKey || e.metaKey) && e.key === 'z' && e.shiftKey) {
         e.preventDefault();
-        void handleRedo();
+        onRedo();
       }
     }
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isInsider, handleUndo, handleRedo]);
+  }, [isInsider, onUndo, onRedo]);
 
-  useTaskCheckboxes(articleRef, fileRendered.html, isInsider, reqPath);
+  useTaskCheckboxes(articleRef, fileRendered, reqPath, ticks, onError);
 
   return (
     <>
@@ -216,10 +208,10 @@ export function MarkdownView({
           <BlockHoverControls
             containerRef={articleRef}
             fileRendered={fileRendered}
-            fileRaw={fileRaw}
             reqPath={reqPath}
             refetch={refetch}
             popupOpenRef={popupOpenRef}
+            onError={onError}
           />
         </div>
       </div>

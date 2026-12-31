@@ -1,54 +1,71 @@
 /**
- * Task-list checkboxes in rendered Markdown: enabled for insiders (disabled otherwise) whenever the HTML changes, and a toggle sent to the API as a `toggle-checkbox` mutation.
+ * Task-list checkboxes in rendered Markdown: enabled for insiders (disabled otherwise), a click sent to the API as a `toggle-checkbox` mutation. A box always shows its unanswered click, else what is saved, so one that can't be saved goes back.
  */
 import { useCallback, useEffect, useLayoutEffect } from 'react';
 
+import type { FileContent } from '@/lib/apiTypes';
+import type { Click } from '@/lib/clickQueue';
+import type { DocumentTicks } from '@/lib/documentEdits';
 import { server } from '@/lib/server';
+import { errorMessage } from '@/lib/serverErrors';
+
+import { useLatestRef } from './useLatestRef';
+
+const BOX = 'input[type="checkbox"][data-checkbox-index]';
+
+const indexOf = (box: HTMLInputElement): number =>
+  parseInt(box.getAttribute('data-checkbox-index') ?? '', 10);
 
 /**
  * Wire the checkboxes of the article in `articleRef`.
  *
  * @param articleRef - The rendered article.
- * @param html - The rendered HTML (re-applied on change).
- * @param isInsider - Whether the viewer may toggle them.
+ * @param file - The reading it shows (applied again with each new one).
  * @param reqPath - The file's browse path.
+ * @param ticks - The saved ticks, and what a click does to them.
+ * @param onError - Show why a box wasn't saved.
  */
 export function useTaskCheckboxes(
   articleRef: React.RefObject<HTMLElement | null>,
-  html: string | null | undefined,
-  isInsider: boolean | undefined,
+  file: FileContent,
   reqPath: string,
+  ticks: DocumentTicks,
+  onError: (message: string) => void,
 ): void {
-  // Enable/disable checkboxes — runs via useLayoutEffect (synchronous, before
-  // paint) so checkboxes are interactive as soon as the DOM is visible.
-  // Uses removeAttribute to strip the HTML content attribute, not just the IDL
-  // property — mobile WebViews (e.g. Slack) may not reflect .disabled=false
-  // to the content attribute, leaving the checkbox visually enabled but
-  // unresponsive to taps.
-  const enableCheckboxes = useCallback(
-    (el: HTMLElement) => {
-      const checkboxes = el.querySelectorAll<HTMLInputElement>(
-        'input[type="checkbox"][data-checkbox-index]',
-      );
-      checkboxes.forEach((cb) => {
-        if (isInsider) {
-          cb.removeAttribute('disabled');
-          cb.disabled = false;
-          cb.style.cursor = 'pointer';
-        } else {
-          cb.setAttribute('disabled', '');
-          cb.disabled = true;
-          cb.style.cursor = '';
-        }
-      });
-    },
-    [isInsider],
-  );
+  const { isInsider } = file;
+  const { saved, queue } = ticks;
 
-  useLayoutEffect(() => {
+  // Enable/disable checkboxes and show their state — runs via useLayoutEffect
+  // (synchronous, before paint) so checkboxes are interactive as soon as the
+  // DOM is visible. Uses removeAttribute to strip the HTML content attribute,
+  // not just the IDL property — mobile WebViews (e.g. Slack) may not reflect
+  // .disabled=false to the content attribute, leaving the checkbox visually
+  // enabled but unresponsive to taps.
+  const showBoxes = useCallback(() => {
     const el = articleRef.current;
-    if (el) enableCheckboxes(el);
-  }, [articleRef, html, enableCheckboxes]);
+    if (!el) return;
+    el.querySelectorAll<HTMLInputElement>(BOX).forEach((cb) => {
+      const index = indexOf(cb);
+      // The HTML's own state is what was saved when it was read.
+      cb.checked =
+        queue.newest(reqPath, index) ?? saved?.[index] ?? cb.defaultChecked;
+      if (isInsider) {
+        cb.removeAttribute('disabled');
+        cb.disabled = false;
+        cb.style.cursor = 'pointer';
+      } else {
+        cb.setAttribute('disabled', '');
+        cb.disabled = true;
+        cb.style.cursor = '';
+      }
+    });
+  }, [articleRef, isInsider, reqPath, queue, saved]);
+
+  // With each reading, as `saved` is a new object then. Also when its HTML is
+  // the same: React leaves the DOM alone, and with it what was clicked there.
+  useLayoutEffect(showBoxes, [showBoxes]);
+
+  const latest = useLatestRef({ ticks, onError });
 
   // Delegated change handler on the article element — survives innerHTML
   // replacement because it's bound to the stable parent, not individual
@@ -59,24 +76,37 @@ export function useTaskCheckboxes(
     const el = articleRef.current;
     if (!el || !isInsider) return;
 
+    async function save(click: Click, page: typeof latest.current) {
+      const { queue, add, fail, settle } = page.ticks;
+      const { index, checked } = click;
+      try {
+        const versions = await queue.send(click, () =>
+          server.fileMutate({
+            '*': reqPath,
+            action: 'toggle-checkbox',
+            index,
+            checked,
+          }),
+        );
+        add(index, checked, versions);
+      } catch (e: unknown) {
+        fail();
+        page.onError(errorMessage(e));
+      }
+      // After a failure too: an answer that was lost may have been a save.
+      if (!queue.isWaiting(reqPath)) void settle();
+    }
+
     function handleChange(e: Event) {
-      const target = e.target;
-      if (!(target instanceof HTMLInputElement)) return;
-      if (target.type !== 'checkbox') return;
-      const indexAttr = target.getAttribute('data-checkbox-index');
-      if (indexAttr === null) return;
-      const index = parseInt(indexAttr, 10);
-      const checked = target.checked;
-      server
-        .fileMutate({ '*': reqPath, action: 'toggle-checkbox', index, checked })
-        .catch(() => {
-          console.warn('Checkbox toggle failed for index', index);
-        });
+      const { target } = e;
+      if (!(target instanceof HTMLInputElement) || !target.matches(BOX)) return;
+      const { checked } = target;
+      void save({ reqPath, index: indexOf(target), checked }, latest.current);
     }
 
     el.addEventListener('change', handleChange);
     return () => {
       el.removeEventListener('change', handleChange);
     };
-  }, [articleRef, isInsider, reqPath]);
+  }, [articleRef, isInsider, reqPath, latest]);
 }

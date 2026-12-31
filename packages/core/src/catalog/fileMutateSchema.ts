@@ -1,10 +1,12 @@
 /**
- * The `fileMutate` request body: one object with an `action` enum and the union of the actions' fields, each action's required fields checked by a refinement (catalog bodies must be Zod objects). Pure.
+ * The `fileMutate` reply and request body, the body being one object with an `action` enum and the union of the actions' fields, each action's required fields checked by a refinement (catalog bodies must be Zod objects). Pure.
  *
  * @packageDocumentation
  */
 
 import { z } from 'zod';
+
+import { okResponseSchema } from './contentSchemas.js';
 
 /** The mutation actions. */
 export const FILE_MUTATION_ACTIONS = [
@@ -109,3 +111,17 @@ export const fileMutateBodySchema = z
 
 /** A parsed `fileMutate` body. */
 export type FileMutateBody = z.infer<typeof fileMutateBodySchema>;
+
+/**
+ * `fileMutate` response. Both hashes are taken under the lock the change was
+ * made under, so nothing else changed the file between them.
+ */
+export const fileMutateResponseSchema = okResponseSchema.extend({
+  /**
+   * Hex SHA-256 of the file as the change found it. It isn't the one the
+   * caller read when someone changed another part of the file since.
+   */
+  previousSha256: z.string().optional(),
+  /** Hex SHA-256 of the file as the change left it. */
+  sha256: z.string().optional(),
+});
