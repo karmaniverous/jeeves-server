@@ -16,7 +16,7 @@ export type Rules = readonly string[];
 
 const EMAIL = 'ann@places.test';
 
-/** The insider's seed, which signs their share links. */
+/** The insider's seed, for their share links and for their MCP key. */
 export const PERSON_SEED = 'places-seed';
 
 /** The app: set by {@link useScopedPerson}'s hooks. */
@@ -59,6 +59,7 @@ export const scopeTo = (allow: Rules, deny: Rules = []): void => {
     insiders: {
       [EMAIL]: {
         seed: PERSON_SEED,
+        mcpSeed: PERSON_SEED,
         allow: entriesOf(allow),
         deny: entriesOf(deny),
       },

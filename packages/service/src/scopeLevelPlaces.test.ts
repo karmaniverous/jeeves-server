@@ -1,11 +1,12 @@
 /**
- * Levels in scopes (server spec 3.24, Designs 1 and 2) where one call needs more than one: copy, move and rename, folders that hold a file with a lower level, upload links and `/event`.
+ * Levels in scopes (server spec 3.24, Designs 1 and 2) where one call needs more than one: copy, move and rename, folders that hold a file with a lower level, share links and `/event`.
  *
  * @packageDocumentation
  */
 
 import { isDeepStrictEqual } from 'node:util';
 
+import { computeMcpKey } from '@karmaniverous/jeeves-server-core';
 import { describe, expect, it } from 'vitest';
 
 import { filesIn } from './testing/filesIn.js';
@@ -13,6 +14,7 @@ import { patchConfig } from './testing/grantWire.js';
 import {
   entriesOf,
   get,
+  PERSON_SEED,
   post,
   type Rules,
   scopeTo,
@@ -98,39 +100,22 @@ describe('a level on each side', () => {
   );
 });
 
-describe('an upload link', () => {
+describe('a share link', () => {
   it(
-    'writes only as long as its maker may',
+    'opens when its maker may only read',
     {
       meta: {
-        harm: 'access',
+        harm: 'silent-failure',
         catches:
-          'A link made by someone who may write still writes after they were held to reading.',
+          'Someone who may only read is given a link, and nobody can open it.',
       },
     },
     async () => {
-      const put = async (change: () => void) => {
-        scopeTo(['public/** write']);
-        const made = await post(
-          `/api/upload-link${wire.rootUrl}/public/up.bin`,
-          { mode: 'create' },
-        );
-        const { url } = made.json<{ url: string }>();
-        change();
-        const res = await wire.app.inject({
-          method: 'PUT',
-          url: url.replace('https://wire.test', ''),
-          headers: { 'content-type': 'application/octet-stream' },
-          payload: Buffer.from('new'),
-        });
-        return res.statusCode < 300;
-      };
-      expect(
-        await put(() => {
-          scopeTo(['public/** read']);
-        }),
-      ).toBe(false);
-      expect(await put(() => undefined)).toBe(true);
+      scopeTo(['public/** read']);
+      const at = `${wire.rootUrl}/${FILE}`;
+      const made = await post('/api/share', { path: at });
+      const query = made.json<{ url: string }>().url.split('?')[1];
+      expect((await get(`/api/raw${at}?${query}`, {})).statusCode).toBe(200);
     },
   );
 });
@@ -146,7 +131,7 @@ describe('/event', () => {
       },
     },
     async () => {
-      const own = async (deny: Rules) => {
+      const setUp = (deny: Rules) => {
         scopeTo(['public/**'], deny);
         patchConfig({
           keys: {
@@ -154,23 +139,24 @@ describe('/event', () => {
             writes: { key: 'k-writes', scopes: entriesOf(['/event write']) },
           },
         });
-        const { access } = (await get('/api/auth/status?check=/event')).json<{
-          access: { level: string | null }[];
-        }>();
-        return access[0].level;
       };
-      const send = async (seed: string) =>
+      const send = async (url: string, headers = {}) =>
         (
           await wire.app.inject({
             method: 'POST',
-            url: `/event?key=${computeInsiderKey(seed)}`,
+            url,
+            headers,
             payload: { kind: 'ping' },
           })
         ).statusCode;
-      expect(await own([])).toBe('destructive');
-      expect(await own(['/event write'])).toBe('read');
-      expect(await send('k-reads')).toBe(401);
-      expect(await send('k-writes')).toBe(200);
+      const person = { 'x-jeeves-event-key': computeMcpKey(PERSON_SEED) };
+      const keyed = (seed: string) => `/event?key=${computeInsiderKey(seed)}`;
+      setUp([]);
+      expect(await send('/event', person)).toBe(200);
+      setUp(['/event write']);
+      expect(await send('/event', person)).toBe(403);
+      expect(await send(keyed('k-reads'))).toBe(401);
+      expect(await send(keyed('k-writes'))).toBe(200);
     },
   );
 });
