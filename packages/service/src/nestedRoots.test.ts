@@ -28,6 +28,11 @@ const PEOPLE = {
       deny: ['/jeeves/content/private/**'],
     },
   },
+  /** May read a folder that is denied from writing by its other address. */
+  keptReader: {
+    allow: ['/content/**', '/scripts/**'],
+    deny: [{ path: '/jeeves/content/private/**', level: 'write' }],
+  },
 } as const;
 type Person = keyof typeof PEOPLE;
 
@@ -220,6 +225,38 @@ describe.skipIf(process.platform === 'win32').each([
         expect(tar.body).toContain('a.md');
         expect(tar.body).not.toContain('p.md');
       }
+    },
+  );
+
+  it(
+    'keeps a folder from being changed at each of its addresses',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A file that someone may only read is written through a link, or at its address under another root.',
+      },
+    },
+    async () => {
+      const write = async (at: string) => {
+        const res = await wire.app.inject({
+          method: 'PUT',
+          url: `/api/file${at}`,
+          headers: as('keptReader'),
+          payload: { content: '# P' },
+        });
+        return res.statusCode;
+      };
+      for (const at of [
+        '/content/private/p.md',
+        '/jeeves/content/private/p.md',
+        '/scripts/docs/private/p.md',
+        '/scripts/link.md',
+      ]) {
+        const read = await get('keptReader', `/api/raw${at}`);
+        expect([at, read.statusCode, await write(at)]).toEqual([at, 200, 403]);
+      }
+      expect(await write('/content/a.md')).toBe(200);
     },
   );
 

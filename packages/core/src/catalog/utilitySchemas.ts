@@ -36,7 +36,7 @@ export const authStatusQuerySchema = shareQuerySchema
   })
   .refine(({ check = [] }) => check.length <= ACCESS_CHECK_MAX, {
     path: ['check'],
-    message: `At most ${String(ACCESS_CHECK_MAX)} paths`,
+    error: `At most ${String(ACCESS_CHECK_MAX)} paths`,
   });
 
 /** `authStatus` response. */
