@@ -61,11 +61,11 @@ Look for insiders with a `deny` that covers `/event`, such as `/event` itself or
 
 This changes something only on Linux, where one of your `roots` is a folder of another, such as `/srv` and `/srv/docs`, or `/` and anything else.
 
-- **The inner root is no longer listed for people who can open all of the outer one,** administrators among them. They find it there as a folder, and its old addresses still work.
+- **The inner root is no longer listed for people who can open all of the outer one,** administrators among them. They find it there as a folder, and its old addresses still work. It stays listed where they couldn't find it that way: when a folder on the way to it is denied to them, or is a symbolic link.
 - **Access is decided by the file.** Whoever may open a file at one address can open it at the others, for reading and, where they could already change it, for changing. Before, only the address that their scopes name worked.
 - **An inner root no longer looks empty** to people whose scopes name only that root.
 - **A `deny` now also holds for ZIP and tar archives and for `itemCount` at the other address,** as it already did for opening a file.
 
-For everyone, on every system: what a share opens, and the answer of `POST /api/util/share-for`, now also follow a `deny` on the place a symbolic link leads to. Before, a link inside a shared folder could show an outsider a file that is denied to the sharer.
+On every system, shares, `POST /api/util/share-for`, archives and `itemCount` now apply the scopes the same way as opening a file does.
 
 See [Setup & Configuration → Roots inside a root](./setup.md#roots-inside-a-root).

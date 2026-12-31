@@ -1,5 +1,5 @@
 /**
- * Scope checks on the file a request names, not only the string it spells. A file has one address under every root whose folder holds it (roots may lie inside each other), and it is the same file at each. So one address in scope is enough, whichever the request uses, and a deny on any address holds for all of them. Other spellings may only add denials (reviews of PR #330): a doubled separator, an NTFS stream suffix, an 8.3 short name, and the real path behind a symbolic link, under every root's configured and real folder. A link therefore never opens what no address of the link itself allows. The one thing given up: an explicit allow of one address doesn't override a deny written for the same file under another. The `Resolved` checks read the file system, and only when scopes apply; the `Address` checks don't, and suit loops over entries whose links are looked at elsewhere.
+ * Scope checks on the file a request names, not only the string it spells. A file has one address under every root whose folder holds it (roots may lie inside each other), and it is the same file at each. So one address in scope is enough, whichever the request uses, and a deny on any address holds for all of them. Other spellings may only add denials (reviews of PR #330): a doubled separator, an NTFS stream suffix, an 8.3 short name, and the real path behind a symbolic link, under every root's configured and real folder. A link therefore never opens what no address of the link itself allows. The one thing given up: an explicit allow of one address doesn't override a deny written for the same file under another. The `Resolved` checks read the file system, and only when scopes apply; {@link scopedEntryFilter} looks up only the folder it is for, and suits loops over its entries.
  *
  * @packageDocumentation
  */
@@ -120,6 +120,32 @@ export function browsePathsOf(
   return urls.length > 0 ? urls : [fsPathToUrl(fsPath, roots, platform)];
 }
 
+/**
+ * The address of a root as a folder of another, where a person finds it by
+ * opening one folder after another: no link leads to it on the way.
+ *
+ * @param root - The root.
+ * @param outer - The other root.
+ * @param platform - The platform (default: this process's).
+ * @returns The browse path, or null when it isn't a folder of the other.
+ */
+export function folderInRoot(
+  root: RootEntry,
+  outer: RootEntry,
+  platform: NodeJS.Platform = process.platform,
+): string | null {
+  const folder = root.fsPath.replace(/[\\/]+$/, '');
+  const address = underFolder(folder, outer.id, outer.fsPath, platform);
+  if (address === null || address === `/${outer.id}`) return null;
+  const real = underFolder(
+    rootRealPath(root),
+    outer.id,
+    rootRealPath(outer),
+    platform,
+  );
+  return real === address ? address : null;
+}
+
 /** The other browse paths of what a browse path names. */
 interface OtherPaths {
   /**
@@ -157,9 +183,15 @@ function otherPathsOf(
   if (platform === 'win32' && fsPath.slice(2).includes(':')) return null;
   const lexical = path.resolve(fsPath);
   return {
-    addresses: roots.flatMap(
-      (root) => underFolder(lexical, root.id, root.fsPath, platform) ?? [],
-    ),
+    addresses: roots
+      .flatMap(
+        (root) => underFolder(lexical, root.id, root.fsPath, platform) ?? [],
+      )
+      // A root id may hold a `/`, so an address could name another file.
+      .filter((address) => {
+        const named = urlPathToFs(address, roots, platform);
+        return named !== null && path.resolve(named) === lexical;
+      }),
     spellings: () => [
       ...new Set([
         ...browsePathsOf(lexical, roots, platform),
@@ -216,14 +248,10 @@ export const canNavigateResolved = fileCheck(
 );
 
 /** {@link canAccessResolved} without the real path: no file system access. */
-export const canAccessAddress = fileCheck(canAccessPath, deniesAccess, false);
+const canAccessAddress = fileCheck(canAccessPath, deniesAccess, false);
 
 /** {@link canNavigateResolved} without the real path: no file system access. */
-export const canNavigateAddress = fileCheck(
-  canNavigatePath,
-  deniesNavigation,
-  false,
-);
+const canNavigateAddress = fileCheck(canNavigatePath, deniesNavigation, false);
 
 /**
  * Predicate over entries below a directory: given an entry's `/`- or
@@ -232,9 +260,11 @@ export const canNavigateAddress = fileCheck(
 type EntryFilter = (relativePath: string, isDirectory: boolean) => boolean;
 
 /**
- * Build the {@link EntryFilter} for archiving the directory at `dirUrlPath`
- * under `scopes`: files must be in scope, directories navigable. Directory
- * archive export and its size limit both use it, so they always agree.
+ * Build the {@link EntryFilter} for the entries below the directory at
+ * `dirUrlPath` under `scopes`: files must be in scope, directories
+ * navigable. Archive export, its size limit and `itemCount` all use it, so
+ * they agree. The directory's real path is looked up, once; an entry that is
+ * itself a link is the caller's to look at.
  *
  * @param dirUrlPath - The directory's browse path.
  * @param scopes - The scope list.
@@ -246,11 +276,22 @@ export function scopedEntryFilter(
   scopes: ScopeList,
   roots: RootEntry[],
 ): EntryFilter {
+  if (scopes.length === 0) return () => true;
   const base = dirUrlPath.replace(/\/+$/, '');
+  const fsPath = urlPathToFs(base, roots);
+  const folder = fsPath === null ? null : path.resolve(fsPath);
+  const real = folder === null ? null : realPathOfNearest(folder);
+  const realBases =
+    real === null || real === folder
+      ? []
+      : browsePathsOf(real, roots, process.platform);
   return (relativePath, isDirectory) => {
-    const entryUrlPath = `${base}/${relativePath.replace(/\\/g, '/')}`;
-    return isDirectory
-      ? canNavigateAddress(entryUrlPath, scopes, () => roots)
-      : canAccessAddress(entryUrlPath, scopes, () => roots);
+    const name = relativePath.replace(/\\/g, '/');
+    const allowed = isDirectory ? canNavigateAddress : canAccessAddress;
+    const denies = isDirectory ? deniesNavigation : deniesAccess;
+    return (
+      allowed(`${base}/${name}`, scopes, () => roots) &&
+      !realBases.some((at) => scopes.some((s) => denies(`${at}/${name}`, s)))
+    );
   };
 }

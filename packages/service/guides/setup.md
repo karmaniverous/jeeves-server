@@ -284,7 +284,7 @@ A root may be a folder of another root. That gives each group of people a short 
 
 The administrator sees `app`, the reader `content`, and the developer `content` and `dev`.
 
-- **Who sees which root.** People see the roots their scopes name. Someone who can open all of a root doesn't also see the roots inside it: they find them there as folders. So whoever has no scopes sees only the outermost roots.
+- **Who sees which root.** People see the roots their scopes name. Someone who can open all of a root doesn't also see the roots inside it: they find them there as folders. (A root stays listed if a folder on the way to it is denied to them, or is a symbolic link.) So whoever has no scopes sees only the outermost roots.
 - **One file, several addresses.** `/app/content/a.md` and `/content/a.md` are the same file, and access is decided for the file. Whoever may open it at one address can open it at every one, so a link that the administrator copies works for the reader too, with breadcrumbs that start at `content`.
 - **A `deny` holds at every address.** With `"deny": ["/app/content/private/**"]`, `/content/private` is refused as well. An entry's own `allow` for the one address doesn't lift a `deny` written for the other.
 - **Symbolic links** give no access: a link opens only for someone who may open the place where the link itself is, and not if a `deny` covers what it leads to. For a root whose own folder is a link, name the folder it leads to if it lies inside another root.

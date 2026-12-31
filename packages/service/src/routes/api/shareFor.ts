@@ -25,13 +25,14 @@ export const shareForHandlers: HandlersFor<'shareFor'> = {
     if (!sharerSeed) throw new Unauthorized('Authentication required');
 
     const {
-      path: targetPath,
+      path: requested,
       insiders: audienceIds,
       depth,
       dirs,
       enforceOutsiderPolicy,
     } = body;
-    requireNoShareTraversal(targetPath);
+    requireNoShareTraversal(requested);
+    const targetPath = `/${requested.replace(/^\/+/, '')}`;
     // No link to a temporary sibling (Decision 118).
     const roots = getRoots(config.roots);
     requireReachable(targetPath, roots);

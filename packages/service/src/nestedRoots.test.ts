@@ -21,8 +21,6 @@ const PEOPLE = {
   developer: { allow: ['/content/**', '/dev/**', '/scripts/**'] },
   /** Scoped by the address under the outer root. */
   outerReader: { allow: ['/jeeves/content/**'] },
-  /** Everything but one folder, denied by its address under the outer root. */
-  denied: { scopes: { deny: ['/jeeves/content/private/**'] } },
   /** Two roots, but one folder in them, denied by the other address. */
   deniedReader: {
     scopes: {
@@ -53,6 +51,7 @@ function loadRoots(ids: readonly string[]): void {
           { ...entry, seed: `nested-seed-${name}` },
         ]),
       ),
+      outsiderPolicy: { deny: ['/content/private/**'] },
       roots: Object.fromEntries(ids.map((id) => [id, folder(id)])),
     }),
   );
@@ -86,6 +85,7 @@ beforeAll(async () => {
   const links = {
     'jeeves/dev/link.md': 'jeeves/content/a.md',
     'jeeves/scripts/link.md': 'jeeves/content/private/p.md',
+    'jeeves/scripts/docs': 'jeeves/content',
   };
   for (const [link, target] of Object.entries(links))
     fs.symlinkSync(
@@ -199,8 +199,8 @@ describe.skipIf(process.platform === 'win32').each([
     },
   );
 
-  it.each(['denied', 'deniedReader'] as const)(
-    'refuses a denied folder at its other address too (%s)',
+  it(
+    'refuses a denied folder at its other address too',
     {
       meta: {
         harm: 'access',
@@ -208,8 +208,9 @@ describe.skipIf(process.platform === 'win32').each([
           'A folder denied by one address opens, is counted or is archived by another.',
       },
     },
-    async (person) => {
-      for (const at of ['/content', '/jeeves/content']) {
+    async () => {
+      const person = 'deniedReader';
+      for (const at of ['/content', '/jeeves/content', '/scripts/docs']) {
         expect(
           (await get(person, `/api/raw${at}/private/p.md`)).statusCode,
         ).toBe(403);
@@ -259,7 +260,7 @@ describe.skipIf(process.platform === 'win32').each([
       meta: {
         harm: 'access',
         catches:
-          'A share opens a file that is denied to the sharer by another address, or behind a link.',
+          'A share opens a file that is denied by another address, to its maker or to outsiders.',
       },
     },
     async () => {
@@ -283,6 +284,16 @@ describe.skipIf(process.platform === 'win32').each([
       expect((await share('deniedReader', '/content/private')).statusCode).toBe(
         403,
       );
+      const outside = await wire.app.inject({
+        method: 'POST',
+        url: '/api/util/share-for',
+        headers: as('admin'),
+        payload: {
+          path: '/jeeves/content/private/p.md',
+          insiders: ['someone@outside.test'],
+        },
+      });
+      expect(outside.json<{ type: string }>().type).toBe('policy-denied');
     },
   );
 });

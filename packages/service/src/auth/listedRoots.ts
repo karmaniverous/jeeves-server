@@ -1,11 +1,11 @@
 /**
- * Which roots a person is shown, and under which of them a file is shown to that person. Roots may lie inside each other, so a file can have several addresses, and each opens it (`resolvedScope.ts`). A root is listed when the scopes name it, unless the person can open all of a listed root that holds it: there they find it as a folder. A file's address is the one under a root the person is shown, so its breadcrumbs open too. Reads the file system (real paths of roots), only when scopes apply.
+ * Which roots a person is shown, and under which of them a file is shown to that person. Roots may lie inside each other, so a file can have several addresses, and each opens it (`resolvedScope.ts`). A root is listed when the scopes name it, unless the person can open all of a listed root that holds it: there they find it as a folder. A file's address is the one under a root the person is shown, so its breadcrumbs open too. Reads the file system: the real paths of roots that lie inside each other, once, and what the scope checks read.
  *
  * @packageDocumentation
  */
 
 import { type RootEntry, rootUrlOf } from '../util/platform.js';
-import { canNavigateResolved } from './resolvedScope.js';
+import { canNavigateResolved, folderInRoot } from './resolvedScope.js';
 import {
   canAccessPath,
   canNavigatePath,
@@ -13,24 +13,35 @@ import {
 } from './scopeAccess.js';
 
 /**
- * Whether a root is found as a folder of another that the scopes open whole.
+ * Whether a root is found as a folder of another that the scopes open whole,
+ * with every folder on the way.
  *
  * @param root - The root.
  * @param outer - The other root.
  * @param scopes - The scope list.
+ * @param roots - The configured roots.
  * @returns Whether it is.
  */
 function foundIn(
   root: RootEntry,
   outer: RootEntry,
   scopes: ScopeList,
+  roots: RootEntry[],
 ): boolean {
-  const address = rootUrlOf(root.fsPath.replace(/[\\/]+$/, ''), [outer]);
+  const address = folderInRoot(root, outer);
+  if (address === null) return false;
+  const top = `/${outer.id}`;
+  const below = address.slice(top.length + 1).split('/');
   return (
-    address !== null &&
-    address.startsWith(`/${outer.id}/`) &&
-    canAccessPath(`/${outer.id}`, scopes) &&
-    canAccessPath(address, scopes)
+    canAccessPath(top, scopes) &&
+    canAccessPath(address, scopes) &&
+    below.every((_, i) =>
+      canNavigateResolved(
+        [top, ...below.slice(0, i + 1)].join('/'),
+        scopes,
+        () => roots,
+      ),
+    )
   );
 }
 
@@ -51,7 +62,7 @@ export function listedRoots(
       canNavigateResolved(`/${id}`, scopes, () => roots),
   );
   return named.filter(
-    (root) => !named.some((outer) => foundIn(root, outer, scopes)),
+    (root) => !named.some((outer) => foundIn(root, outer, scopes, roots)),
   );
 }
 
