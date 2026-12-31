@@ -25,7 +25,8 @@ interface TabBarProps {
   setViewTab: (tab: 'rendered' | 'raw') => void;
   proseWidth: 'narrow' | 'medium' | 'wide';
   toggleProseWidth: (w: 'narrow' | 'medium' | 'wide') => void;
-  isInsider: boolean;
+  /** Whether to offer Edit: an insider who may write the file. */
+  mayEdit: boolean;
   editing: boolean;
   setEditing: (editing: boolean) => void;
   mobileTocOpen: boolean;
@@ -45,7 +46,7 @@ export function TabBar({
   setViewTab,
   proseWidth,
   toggleProseWidth,
-  isInsider,
+  mayEdit,
   editing,
   setEditing,
   mobileTocOpen,
@@ -113,7 +114,7 @@ export function TabBar({
       )}
       {undoRedoControls}
       {entryActions}
-      {isInsider && file?.content != null && !editing && (
+      {mayEdit && file?.content != null && !editing && (
         <button
           onClick={() => {
             if (activeTab !== 'raw') setViewTab('raw');

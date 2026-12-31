@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useActionState } from '@/components/useActionState';
 import { useDiagramFormats } from '@/hooks/useDiagramFormats';
+import type { AccessLevel } from '@/lib/accessLevel';
 import { useAuthStatus } from '@/lib/AuthStatusContext';
 import { getDownloadItems, showClearCache } from '@/lib/downloadItems';
 import { download } from '@/lib/downloads';
@@ -20,6 +21,8 @@ interface DownloadDropdownProps {
   reqPath: string;
   file: { fileName: string; type: string } | null;
   isDirectory?: boolean;
+  /** The caller's level on it. */
+  level: AccessLevel;
   compact?: boolean;
   variant?: 'header' | 'default' | 'menuItem';
   onError?: (error: string) => void;
@@ -30,6 +33,7 @@ export function DownloadDropdown({
   reqPath,
   file,
   isDirectory,
+  level,
   compact,
   variant = 'default',
   onError,
@@ -79,7 +83,7 @@ export function DownloadDropdown({
           {item.label}
         </DropdownMenuItem>
       ))}
-      {showClearCache(isDirectory, isInsider) && (
+      {showClearCache(isDirectory, isInsider, level) && (
         <>
           <DropdownMenuSeparator />
           <DropdownMenuItem

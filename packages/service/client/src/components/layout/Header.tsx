@@ -68,7 +68,8 @@ export function Header({
   // Breadcrumbs keep a share link's auth query, so a crumb followed under
   // an outsider share still opens when refreshed or copied (#299).
   const { search } = useLocation();
-  const { isAdmin, hasSession = false } = useAuthStatus();
+  const { isAdmin, hasSession = false, runnerLevel } = useAuthStatus();
+  const showRunner = isInsider && runnerLevel !== null;
   const hasKeyMgmt = isInsider && showKeyMenu;
 
   const [searchOpen, setSearchOpen] = useState(false);
@@ -80,7 +81,7 @@ export function Header({
 
   // Account menu collapsed items in left-to-right header order
   const collapsedItems = headerMenuItems({
-    isInsider,
+    showRunner,
     isAdmin,
     hasSession,
     theme,
@@ -177,7 +178,7 @@ export function Header({
           )}
 
           {/* Runner: visible md+ (768px) */}
-          {isInsider && (
+          {showRunner && (
             <Link
               to="/runner"
               title="Runner Dashboard"

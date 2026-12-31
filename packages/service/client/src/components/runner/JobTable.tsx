@@ -27,7 +27,8 @@ interface JobTableHeaderProps {
 
 interface JobTableBodyProps {
   jobs: RunnerJob[];
-  onRunNow: (id: string) => void;
+  /** Runs a job; left out for someone who may not. */
+  onRunNow?: (id: string) => void;
 }
 
 /** Shared column widths so header and body stay aligned. */
@@ -144,18 +145,20 @@ export function JobTableBody({ jobs, onRunNow }: JobTableBodyProps) {
                 {formatTime(job.lastRun)}
               </td>
               <td className={colClass.action}>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7"
-                  title="Run Now"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onRunNow(job.id);
-                  }}
-                >
-                  <Play className="h-3.5 w-3.5" />
-                </Button>
+                {onRunNow && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7"
+                    title="Run Now"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onRunNow(job.id);
+                    }}
+                  >
+                    <Play className="h-3.5 w-3.5" />
+                  </Button>
+                )}
               </td>
             </tr>
           ))}

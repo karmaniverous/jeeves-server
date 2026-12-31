@@ -1,5 +1,5 @@
 /**
- * Runner job detail view — job info, enable/disable, run history.
+ * Runner job detail view — job info, run history, and enable, disable and run for someone who may.
  */
 
 import { ArrowLeft, Play, Power, PowerOff } from 'lucide-react';
@@ -12,6 +12,8 @@ import { Loading } from '@/components/Loading';
 import { RunHistory } from '@/components/runner/RunHistory';
 import { StatusPill } from '@/components/runner/StatusPill';
 import { Button } from '@/components/ui/button';
+import { allowsLevel } from '@/lib/accessLevel';
+import { useAuthStatus } from '@/lib/AuthStatusContext';
 import { useDocumentTitle } from '@/lib/documentTitle';
 import type { RunEntry, RunnerJob as RunnerJobType } from '@/lib/runner-api';
 import {
@@ -24,6 +26,7 @@ import {
 
 export function RunnerJob() {
   useDocumentTitle(null);
+  const mayRun = allowsLevel(useAuthStatus().runnerLevel, 'write');
   const { jobId } = useParams<{ jobId: string }>();
   const [job, setJob] = useState<RunnerJobType | null>(null);
   const [runs, setRuns] = useState<RunEntry[]>([]);
@@ -124,33 +127,35 @@ export function RunnerJob() {
                 <StatusPill status={job.enabled ? job.status : 'disabled'} />
               </div>
 
-              <div className="flex items-center gap-2 pt-2 border-t border-border">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void handleToggleEnabled()}
-                  className="gap-1.5"
-                >
-                  {job.enabled ? (
-                    <>
-                      <PowerOff className="h-3.5 w-3.5" /> Disable
-                    </>
-                  ) : (
-                    <>
-                      <Power className="h-3.5 w-3.5" /> Enable
-                    </>
-                  )}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void handleRunNow()}
-                  className="gap-1.5"
-                >
-                  <Play className="h-3.5 w-3.5" />
-                  Run Now
-                </Button>
-              </div>
+              {mayRun && (
+                <div className="flex items-center gap-2 pt-2 border-t border-border">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void handleToggleEnabled()}
+                    className="gap-1.5"
+                  >
+                    {job.enabled ? (
+                      <>
+                        <PowerOff className="h-3.5 w-3.5" /> Disable
+                      </>
+                    ) : (
+                      <>
+                        <Power className="h-3.5 w-3.5" /> Enable
+                      </>
+                    )}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void handleRunNow()}
+                    className="gap-1.5"
+                  >
+                    <Play className="h-3.5 w-3.5" />
+                    Run Now
+                  </Button>
+                </div>
+              )}
             </div>
 
             {/* Run History */}

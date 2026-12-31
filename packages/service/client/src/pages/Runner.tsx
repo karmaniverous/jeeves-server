@@ -1,5 +1,5 @@
 /**
- * Runner dashboard — job list view with stats summary and auto-refresh.
+ * Runner dashboard — job list view with stats summary and auto-refresh; Run Now only for someone who may.
  */
 
 import { RefreshCw } from 'lucide-react';
@@ -13,6 +13,8 @@ import { JobTableBody, JobTableHeader } from '@/components/runner/JobTable';
 import { nextSort, sortJobs } from '@/components/runner/jobTableUtils';
 import { StatsBar } from '@/components/runner/StatsBar';
 import { Button } from '@/components/ui/button';
+import { allowsLevel } from '@/lib/accessLevel';
+import { useAuthStatus } from '@/lib/AuthStatusContext';
 import { useDocumentTitle } from '@/lib/documentTitle';
 import type { RunnerJob, RunnerStats } from '@/lib/runner-api';
 import { getRunnerJobs, getRunnerStats, triggerJobRun } from '@/lib/runner-api';
@@ -21,6 +23,7 @@ const REFRESH_INTERVAL = 10_000;
 
 export function Runner() {
   useDocumentTitle(null);
+  const mayRun = allowsLevel(useAuthStatus().runnerLevel, 'write');
   const [jobs, setJobs] = useState<RunnerJob[]>([]);
   const [stats, setStats] = useState<RunnerStats | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -138,7 +141,7 @@ export function Runner() {
             <div className="flex-1 overflow-y-auto pb-32">
               <JobTableBody
                 jobs={sortedJobs}
-                onRunNow={(id) => void handleRunNow(id)}
+                onRunNow={mayRun ? (id) => void handleRunNow(id) : undefined}
               />
             </div>
           </div>

@@ -17,6 +17,7 @@ import { UndoRedoControls } from '@/components/UndoRedoControls';
 import { useErrorToast } from '@/hooks/useErrorToast';
 import { useFileBrowser } from '@/hooks/useFileBrowser';
 import { useUndoRedo } from '@/hooks/useUndoRedo';
+import { mayWriteFile } from '@/lib/accessLevel';
 import { useAuthStatus } from '@/lib/AuthStatusContext';
 import { browseRoute } from '@/lib/pageAuth';
 import { pathAfter } from '@/lib/pathOperations';
@@ -72,15 +73,16 @@ export function FileBrowser() {
     showError,
   );
 
+  const mayEdit = !!file && mayWriteFile(file);
   const showFileView = !!file || (loading && !!reqPath);
 
   // What the download control exports (none while editing).
   const download = editing
     ? undefined
     : file
-      ? { file }
+      ? { file, level: file.level }
       : directory
-        ? { file: null, isDirectory: true }
+        ? { file: null, isDirectory: true, level: directory.level }
         : undefined;
   // The link control's props (insiders only, none while editing).
   const link =
@@ -149,7 +151,7 @@ export function FileBrowser() {
             setViewTab={setViewTab}
             proseWidth={proseWidth}
             toggleProseWidth={toggleProseWidth}
-            isInsider={isInsider}
+            mayEdit={mayEdit}
             editing={editing}
             setEditing={setEditing}
             mobileTocOpen={mobileTocOpen}
@@ -160,6 +162,7 @@ export function FileBrowser() {
                 <EntryActions
                   path={reqPath}
                   variant="buttons"
+                  level={file.level}
                   onDone={({ operation, source, target }) => {
                     const next = pathAfter(operation, source, target);
                     if (next !== null) void navigate(browseRoute(next, ''));
@@ -168,7 +171,7 @@ export function FileBrowser() {
               ) : undefined
             }
             undoRedoControls={
-              !editing && isInsider && (canUndo || canRedo) ? (
+              !editing && mayEdit && (canUndo || canRedo) ? (
                 <UndoRedoControls
                   canUndo={canUndo}
                   canRedo={canRedo}

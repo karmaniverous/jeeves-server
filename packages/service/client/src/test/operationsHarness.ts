@@ -60,6 +60,7 @@ export async function mountControls(
         : createElement(EntryActions, {
             path,
             variant: what,
+            level: undefined,
             onDone: (done) => {
               reported.done.push(done);
             },

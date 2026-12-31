@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 
 import { KeyDialogsProvider } from '@/components/KeyDialogs';
+import { RunnerGate } from '@/components/runner/RunnerGate';
 import { AuthStatusProvider } from '@/lib/AuthStatusProvider';
 import { BrandingProvider } from '@/lib/BrandingProvider';
 import { MCP_GUIDE_PATH, MCP_PAGE_PATH } from '@/lib/mcpPagePath';
@@ -46,8 +47,10 @@ export default function App() {
                   path="/terms"
                   element={<PublicContent key="terms" slug="terms" />}
                 />
-                <Route path="/runner/:jobId" element={<RunnerJob />} />
-                <Route path="/runner" element={<Runner />} />
+                <Route path="/runner" element={<RunnerGate />}>
+                  <Route index element={<Runner />} />
+                  <Route path=":jobId" element={<RunnerJob />} />
+                </Route>
                 <Route path="/system" element={<SystemStatus />} />
                 <Route
                   path={`/${MCP_PAGE_PATH}`}

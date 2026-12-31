@@ -176,7 +176,7 @@ Liveness check: returns { ok: true }, with no downstream checks.
 
 `GET /api/auth/status`
 
-Check current authentication status. Returns whether authenticated, email, insider status, and key metadata.
+Check current authentication status. Returns whether authenticated, email, insider status, and key metadata. With check (paths, repeated), also your access level on each: read, write, destructive or null, so you know before you try a change.
 
 **Access:** `public`: anyone (a credential, when sent, is resolved but never refused).
 
@@ -185,6 +185,7 @@ Check current authentication status. Returns whether authenticated, email, insid
 | Field | In | Type | Description |
 | --- | --- | --- | --- |
 | `path` | query | `string` (optional) | Path a share credential is verified against (default /). |
+| `check` | query | `string[] \| string` (optional) | Paths to say your access level on, at most 50: files and folders, there yet or not (/<root>/<path>), or /runner and /event. The answer is in access. |
 
 **Response** (JSON):
 
@@ -200,6 +201,7 @@ Check current authentication status. Returns whether authenticated, email, insid
 | `via` | `"session" \| "machineKey" \| "loginSeedKey" \| "mcpKey" \| "grant"` (optional) | The credential that identified the caller: session, machineKey, loginSeedKey, mcpKey or grant (an OAuth access token). |
 | `client` | `object` (optional) | The app an OAuth grant was given to (via grant only). |
 | `permission` | `"read" \| "write" \| "destructive"` (optional) | Permission level: read (see files), write (also create and change files, including overwriting them) or destructive (also delete and move files). |
+| `access` | `object[]` (optional) | With check: your access level on each path, in order. |
 
 ### sendMagicLink
 
@@ -340,6 +342,7 @@ Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see
 | `entries` | `object[]` |  |
 | `breadcrumbs` | `object[]` |  |
 | `isInsider` | `boolean` |  |
+| `level` | `"read" \| "write" \| "destructive" \| null` (optional) | What the caller may do here: read, write or destructive (each with those before it), or null for a folder they may only pass through. Only sent when a scope of the caller has a level. |
 | `nextCursor` | `string` (optional) | Pass as cursor to get the next batch; absent at the end. |
 | `total` | `number` (optional) | Entries matching the filters, across every batch. |
 | `extensions` | `string[]` (optional) | Extensions present among the files of the folder (sorted). |
@@ -380,6 +383,7 @@ Also accepts the share-link query parameters (`k`, `exp`, `d`, `dirs`, `s`); see
 | `fileName` | `string` |  |
 | `breadcrumbs` | `object[]` |  |
 | `isInsider` | `boolean` |  |
+| `level` | `"read" \| "write" \| "destructive" \| null` (optional) | What the caller may do here: read, write or destructive (each with those before it), or null for a folder they may only pass through. Only sent when a scope of the caller has a level. |
 | `mtime` | `number` (optional) |  |
 | `renderAs` | `string` (optional) |  |
 | `matchedRules` | `string[]` (optional) |  |
@@ -668,6 +672,7 @@ Get one of the public pages of the server (readme, privacy, terms, and mcp-for-u
 | `fileName` | `string` |  |
 | `breadcrumbs` | `object[]` |  |
 | `isInsider` | `boolean` |  |
+| `level` | `"read" \| "write" \| "destructive" \| null` (optional) | What the caller may do here: read, write or destructive (each with those before it), or null for a folder they may only pass through. Only sent when a scope of the caller has a level. |
 | `mtime` | `number` (optional) |  |
 | `renderAs` | `string` (optional) |  |
 | `matchedRules` | `string[]` (optional) |  |
