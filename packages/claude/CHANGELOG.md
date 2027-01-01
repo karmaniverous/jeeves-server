@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.1] - 2027-01-01
+
+### 🐛 Bug Fixes
+
+- *(claude)* Sign in to AWS with jeeves-tools in the jeeves-admin start note
+- *(claude)* Say how an IAM user's sign-in is handed over
+
+### 🔨 Refactoring
+
+- Remove unused exports and unchecked type assertions
+
+### 📚 Documentation
+
+- Don't name tests that are gone
+- *(claude)* Correct when a cloud session adds a fleet, and name the renamed skill in the test files
+
+### 🧪 Testing
+
+- Keep only tests with a harm and a bug of their own
+- Drop tests that catch nothing of their own, repair three
+- Cover the bugs the review found uncaught
+- Drop two rows that another test covers
+
 ## [0.7.0] - 2026-12-28
 
 ### 🚀 Features
