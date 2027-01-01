@@ -2,6 +2,51 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.23.1] - 2027-01-01
+
+### 🚀 Features
+
+- A block edit answers the file's version before and after it (#450)
+
+### 🐛 Bug Fixes
+
+- *(service)* Show each person the right roots when roots lie inside each other
+- *(service)* Apply the scopes alike in listings, archives and shares
+- *(service)* Apply a deny below the top folder of a root at /
+- Refuse an undo that would erase a change, put back an unsaved checkbox (#450, #451)
+- Checkboxes and block edits follow the article that is shown
+- A click on a checkbox outlives a tab switch, and a late file is dropped
+- A save that hangs on one file holds back no other file's ticks
+- Ctrl+Shift+Z redoes, also when the browser sends a capital Z
+- A tick is refused when another task has taken its place
+- A link definition before a task isn't taken for its line
+
+### 🔨 Refactoring
+
+- Remove unused exports and unchecked type assertions
+
+### 📚 Documentation
+
+- Don't name tests that are gone
+- Say when an undo is refused (#450)
+
+### 🧪 Testing
+
+- Keep only tests with a harm and a bug of their own
+- Drop tests that catch nothing of their own, repair three
+- Cover the bugs the review found uncaught
+- Drop two rows that another test covers
+- A folder loaded in batches gives every row once
+- Move away the row that the cursor stands on
+
+### 🎨 Styling
+
+- Format resolvedScope.ts
+
+### 🔧 Build & CI
+
+- Write openapi.json and the API reference in the build
+
 ## [3.23.0] - 2026-12-28
 
 ### 🚀 Features
