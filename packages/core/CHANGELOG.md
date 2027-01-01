@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.12.1] - 2027-01-01
+
+### 🚀 Features
+
+- A block edit answers the file's version before and after it (#450)
+
+### 🐛 Bug Fixes
+
+- A tick is refused when another task has taken its place
+
+### 🔨 Refactoring
+
+- Keep the fileMutate reply next to its body
+
+### 📚 Documentation
+
+- Don't name tests that are gone
+
+### 🧪 Testing
+
+- Keep only tests with a harm and a bug of their own
+- Drop tests that catch nothing of their own, repair three
+
+### 🔧 Build & CI
+
+- Write openapi.json and the API reference in the build
+
 ## [0.12.0] - 2026-12-28
 
 ### 🚀 Features
